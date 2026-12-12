@@ -1,433 +1,1040 @@
-# Harbor Hook — Working Plan (v3: management sim + hands-on fishing)
+# Harbor Hook — Working Plan (v4: full game — island harbor, story, 3D fishing)
 
-Status: design direction set. Reference: *The Executive – Movie Industry Tycoon*
-(camera, layout and game structure only; theme, art, names and UI are our own).
-Last updated: 2026-12-12
+Status: v3 vertical slice shipped (M0–M6, see §17). v4 expands it into the full
+game: a story with endings, a harbor that grows along an island coast and opens
+branch harbors, a full redesign of hands-on fishing in 3D, deeper crew,
+quests, upgrades, weather, fish ecology, an aquarium, animation and music.
+Reference: *The Executive – Movie Industry Tycoon* (camera, layout and game
+structure only; theme, art, names and UI are our own).
+Last updated: 2026-12-13
 
-## 0. Decisions so far
+> **Live roadmap = GitHub.** Every unexecuted part of this plan (M7–M18 and the
+> bugs) is tracked as GitHub issues: one milestone and one `epic` issue per
+> milestone, with small sub-issues (goal, tasks, "done when", size, priority,
+> dependencies). See the [milestones](https://github.com/hafizardd/harbor-hook/milestones)
+> and [epics](https://github.com/hafizardd/harbor-hook/issues?q=label%3Aepic).
+> This file keeps the **design** (the why and the rules); issues hold the
+> **work** (the what and the order). When a design rule changes, update this
+> file; when a task changes, update the issue.
+
+---
+
+## 0. Decisions
+
+### 0a. Kept from v3
 
 | Topic | Decision |
 | --- | --- |
-| Genre | Fishing-company management sim with an isometric cut-away diorama, like The Executive |
-| Hands-on fishing | **Kept.** The player can fish themselves (the v1 cast loop), from the pier or as skipper of a boat trip |
-| Player character | **Visible** in the diorama: the owner, who works in the office and can walk out to fish |
-| Era | Present-day small harbor, no decade-by-decade tech history (see §2) |
-| Name | **Harbor Hook** |
-| Web build | **Yes**, as the playable mock/demo; desktop (Windows) is the main release |
-| Platform | PC first, mouse + keyboard; mobile not a v1 goal |
+| Genre | Fishing-company management sim with a cut-away diorama, plus hands-on fishing |
+| Player character | Visible owner in the diorama; name + 3 looks |
+| Era / tone | Present-day small Nordic-style harbor, warm and cozy, light humor |
+| Name | **Harbor Hook** (locked) |
+| Engine | Godot 4.8-stable, GDScript, Compatibility renderer |
+| Platform | PC first (Windows), web build as the free demo, mouse + keyboard |
 | Business model | Premium ($10–15), no ads |
-| Central twist | Fish starts losing value the day it lands (the spoil clock) |
+| Central twist | The spoil clock: fish loses grade every day after it lands |
+| Art | Perspective narrow-FOV camera, clay-toy look, Nordic palette, Kenney CC0 kits, day/night cycle |
+
+### 0b. New in v4 (interview, 2026-12-13)
+
+| # | Topic | Decision |
+| --- | --- | --- |
+| 1 | Harbor expansion | **Grow, then branch.** The home cove grows through 4 tiers (Pier Shack → Dock → Harbor → Port) on coastal plots. Late game opens 2 branch harbors on other islands, reached on the sea chart. |
+| 2 | Animation | **Rigged CC0 characters** (the Kenney Mini Characters we already ship have 30+ clips) plus procedural animation for boats, rods, fish, cranes, flags and UI. |
+| 3 | Fishing | **Full redesign: hybrid 3D + fight.** Fish in the 3D world from the pier or boat: read the water, aim and cast, work a lure, strike, fight with tension, rod angle and drag, then land with a net or gaff. Replaces the 2D side cut-away. |
+| 4 | Music | **CC0/CC-BY tracks now, originals before Steam**, played through an adaptive music system. |
+| 5 | Fish | **Low-poly 3D fish** (CC0 base meshes recolored to our palette) with a swim shader, plus 2D card renders made from the same models. Size variants and rare color morphs. |
+| 6 | Map | **Island diorama**: the harbor sits in a sheltered cove on the island's south coast, the town on the slope behind, a lighthouse on the headland. Fishing grounds and branch harbors are on a separate **sea chart**. |
+| 7 | Manual fishing depth | All four upgrade tracks: **rod / reel / line**, **lures and bait**, **boat parts**, **angler perks** (owner XP). |
+| 8 | Crew | **Levels + perks + roles.** XP, levels 1–10, a choice of 1 of 2 perks at levels 3/6/9, combining traits, morale and fatigue, assignment to a boat or a room. You need real crew to sail. |
+| 9 | Quests | All four: **story chapters**, **townsfolk requests**, **fish collection log**, **contracts and milestones**. |
+| 10 | Story | **Revive the old harbor.** You inherit your aunt's run-down pier on a fading island town. A trawling company wants the bay. 5 chapters in 5 in-game years (8–12 h), **3 endings**, then endless mode. |
+| 11 | Extras | **Weather + storms**, **fish stock ecology**, **trophy aquarium**, **fleet + sea chart**. |
+
+### 0c. Scope changes vs v3
+
+- **Now in scope:** a second and third harbor (branch harbors), several boats,
+  story and endings, a scripted antagonist company (not an AI rival).
+- **Career:** 20 years → **5-year story + endless mode**.
+- **Web demo:** stays, but only as a **demo of Year 1** (prologue + Chapter 1).
+  The full game is the Windows build. The web demo has its own size budget (§15).
+- **Still out of scope:** multiplayer, accounts, cloud save, mobile, AI rival
+  companies, modding, paid DLC.
+
+---
 
 ## 1. Goal
 
-- Build a small, original fishing-company management sim where you can also
-  fish yourself, as a paid side project.
-- Web build first as the playable mock (itch.io), then a Windows build for Steam.
-- Prove the loop before content: a stranger plays one in-game year (~45 min),
-  fishes at least once by choice after the tutorial, understands *why* each
-  trip earned what it did, and asks for "one more season".
-- Out of scope for v1: multiplayer, accounts, cloud save, mobile, AI rival
-  companies, multiple harbors, modding, paid DLC.
+- Ship a complete, original fishing-company sim with a beginning, middle and
+  end: 8–12 hours of story, then endless play.
+- Free web demo (Year 1) on itch.io → Windows build on Steam.
+- A stranger should: finish the prologue without help, fish by hand by choice
+  after the tutorial, explain one trip report, notice the spoil clock without
+  text, and want to see the next chapter.
 
 ## 2. Concept
 
-One-liner: *Grow a one-rod pier business into a harbor fishing company: fish
-with your own hands, crew the boats, beat the spoil clock, and sell before the
-market floods.*
+One-liner: *Inherit your aunt's crumbling pier on a fading island, fish it back
+to life with your own hands and a crew you train, and decide who owns the bay
+when the trawlers come.*
 
-**Two layers, one world:**
+**Two layers, one world** (unchanged): hands-on fishing in the 3D world, and
+running the company from the diorama. Both now feed the story and the town.
 
-1. **Hands-on fishing (60–90 s per session).** The v1 cast loop: choose a depth
-   band, cast, steer the line past hazards, hook, reel in a timing bar, land the
-   fish. Played from the pier, or from the boat when you skipper a trip.
-2. **Management (the main game).** From the diorama office: plan trips, hire
-   crew, build rooms, process and sell. Crewed trips run without you.
+**Pillars:**
 
-**Why you keep fishing yourself** (so it never feels like a chore or optional
-filler):
-
-- **Early game:** you start with one rod and a pier. Fishing pays for the first
-  boat's fuel. Fishing is the tutorial.
-- **Better results:** trips you skipper land a higher grade and can catch
-  species only you can hook (rare and trophy fish).
-- **Know-how:** your first hand-catch of a species reveals its depth, season
-  and best gear for the whole company (feeds the trip planner).
-- **Festival:** the yearly harbor festival has a fishing contest you play.
-- **Never forced:** any trip can be auto-fished. Auto uses your crew's skill,
-  so playing it yourself is worth more but skipping is never a punishment.
-
-**Central twist — the spoil clock.** Every catch, yours or the crew's, loses
-grade every day on the dock. Sell fast and cheap (dock auction), sell slow and
-dear (wholesaler, restaurant contract), or process it (smoke, later can) into
-stock that keeps. Visible in the diorama: crates in the cold store turn
-green → yellow → red.
-
-**Era and tone:** present-day small harbor, warm and cozy, light humor. No
-historical tech timeline (simpler, fits CC0 low-poly kits, no research on
-period detail). Progress comes from know-how, rooms and boats instead.
-Career: 20 in-game years with a score, then endless mode.
-
-**Reference mapping** (Executive mechanic → ours):
-
-| The Executive | Harbor Hook |
-| --- | --- |
-| Film project (pre-production → production → post) | **Trip**: Plan → Provision → At sea → Landing & grading → Process → Sell |
-| Genre + theme choice | Fishing ground + target species + gear |
-| Director / star / crew | Skipper (you or a hire) / deckhands / processors, each with traits |
-| Budget split across departments | Trip budget split: fuel (range), ice (freshness), bait/gear (yield) |
-| Critics score vs audience score | **Grade** (quality, freshness) vs **Price** (demand on sale day) |
-| Profitable film → sequel | Profitable product → **house brand** (e.g. "Harbor Hook Smoked Mackerel") |
-| Genre/theme trends % | Market demand % per species and product |
-| Genre / franchise fatigue | **Market saturation**: sell too much to one buyer and the price drops, recovers when rested |
-| Distributor vs self-release | Dock auction (instant, low) vs wholesaler (takes a cut and the risk) vs direct contracts (best price, needs reputation) |
-| Ancillaries / back catalogue | Processed stock and standing contracts that pay over time |
-| Research points | **Know-how** points → grounds, species, gear, processing, buyers |
-| Studio star rating | Harbor reputation (stars) |
-| Awards season | Yearly harbor festival: fishing contest + best-product prize |
-| Production incidents | Storms, engine failure, net loss, record haul, inspector visit |
-| Office grows | Building grows: pier shack → dock office → warehouse, room by room |
-| *(no equivalent)* | **You fish yourself** — the hands-on layer |
+1. **Your hands matter.** Hand fishing is the best way to catch rare fish, to
+   raise grades, to learn species, and to grow the owner's perks. It is never
+   required for income.
+2. **Fresh fish is a clock.** Every decision about selling, icing, processing
+   and contracts comes back to the spoil clock.
+3. **A harbor you can see grow.** Each tier changes the coastline, the town and
+   the number of boats in the cove.
+4. **A town worth saving.** Named people with requests, a story with choices,
+   and an ending that reflects how you fished (including whether you overfished).
 
 ## 3. Audience and session
 
 - PC players who like light management sims (Game Dev Tycoon, The Executive,
-  cozy builders) and casual fishing games. 18–45.
-- Sessions of 30–90 min; pause anytime; save anywhere.
-- Mouse first, keyboard shortcuts for time, speed and panels. Readable at
-  1080p and on a laptop; no color-only cues (grade = letter + color + icon).
-- Web mock must run in a desktop browser; phone browsers are not a target.
+  cozy builders) and casual fishing games (Dredge-lite, Animal Crossing
+  fishing, Stardew fishing). 18–45.
+- Sessions of 30–90 min; pause any time; save anywhere; autosave weekly and at
+  the start of each chapter.
+- Readable at 1080p and on a laptop; no color-only cues (grade = letter +
+  color + icon). Assist options for fishing (§7.8).
 
-## 4. Views and camera
+---
 
-Two views of the same world, swapped with a short camera move.
+## 4. Story and storyboard (feature #10)
 
-### 4a. Diorama view (management, ~80% of play time)
+### 4.1 Setting
 
-What the reference does (from your screenshot and reviews): one building as a
-floating cut-away room, two near walls removed, on a thick slab, surrounded by
-a themed backdrop on a plain ground; high fixed angle; staff at desks with name
-tags. Reviewers said the room is mostly a backdrop to menus.
+- **Skarra Isle**, a small island in a cold northern sea. The town of
+  **Lyngvik** sits on a slope above a sheltered cove on the south coast.
+- The fishing fleet left a decade ago. Shops are shuttered, the lighthouse is
+  dark, the ferry comes once a week.
+- **Aunt Solveig**, the last harbor-master, has died and left you her pier
+  shack, a tarped boat, and her logbooks (which double as the tutorial voice
+  and the fish journal's flavor text).
 
-What we do:
+### 4.2 Cast
 
-- **Camera:** orthographic `Camera3D`, pitch ~30°, yaw 45°. Pan bounded, 3 zoom
-  steps, rotate in 90° steps (Q/E); the walls facing the camera hide.
-- **Diorama:** the building on a pier slab cut out of the sea; water plane,
-  berths, crane, crates, gulls, lamp post; a stylized sea fading to fog beyond
-  (our version of the film-set backdrop). Day/night and weather tint.
-- **The room does work:**
-  - The **player character** (you pick a look at start) sits at the office desk,
-    walks to the pier to fish, boards the boat to skipper. Click them for your
-    actions.
-  - Boats visibly leave and return; a trip chip floats over the empty berth.
-  - Cold-store crates appear per catch and change color as grade drops.
-  - Smoker smokes, stock stacks on shelves.
-  - Staff walk between rooms (waypoints, not full pathfinding), with mood
-    icons and simple faces/hats (reviewers disliked faceless NPCs).
-  - Clicking a room or person opens its panel.
-- **Rooms (unlock order):** Office → Cold store → Processing floor → Net loft →
-  Sales counter → Crew mess → second berth. 2–3 upgrade tiers each, visible.
+| Character | Role in play | Role in story |
+| --- | --- | --- |
+| **You (the owner)** | Player character; name + look chosen at start | Heir to the pier |
+| **Aunt Solveig** (logbook only) | Tutorial tips, species notes | Her notes reveal why the fleet left |
+| **Pella** (café owner) | First restaurant buyer; requests | First friend in town; reopens the café in Ch1 |
+| **Gunnar** (shipwright) | Boat parts shop | Repairs your boat; restores the old slipway |
+| **Old Ebbe** (lighthouse keeper) | Weather forecasts, night fishing | Wants the lighthouse lit again (Ch2) |
+| **Dr. Noor Haddad** (marine biologist) | Shows fish stock data on the sea chart | Arrives in Ch3 to study the collapse of the Outer Shelf |
+| **Mayor Ingrid Moen** | Town restoration board | Calls the council vote in the finale |
+| **Juno Park** (ferry captain) | Opens the route to branch harbors | Restores the ferry in Ch4 |
+| **Mara Quinn, Captain Hal** | Festival rivals; occasional buyers | Old fleet families who return if the harbor grows |
+| **Calder Voss** (Northgate Trawling Co.) | Buyout offers, market pressure | Antagonist: wants exclusive rights to the bay |
 
-### 4b. Fishing view (hands-on)
+All names, the island and the company are fictional.
 
-- Camera moves from the diorama down to the pier or boat and switches to a
-  **side cut-away of the water**: surface at top, 3 depth bands below, the
-  player character's silhouette on the pier/boat. Same low-poly art, same palette,
-  so it reads as the same world.
-- Pier fishing uses the shallow band only. Boat fishing opens the bands the
-  ground has (shallow / mid / deep).
-- Exit back to the diorama at any time; the catch goes to the cold store.
+### 4.3 Story structure (5 in-game years)
 
-## 5. UI layout
+Each chapter is one in-game year. A chapter has **3–5 main quests**, ends at
+the autumn festival or the year-end review, and unlocks the next harbor tier or
+system. Optional townsfolk requests run alongside.
 
-Mirrors genre conventions, not the reference's art.
+| Chapter | Year | Theme | Main goals | Unlocks |
+| --- | --- | --- | --- | --- |
+| **Prologue — "The Letter"** | Y1 spring, ~20 min | Arrival, tutorial | Catch 3 fish, sell, fix the boat, take her out, hire your first deckhand | Hand fishing, market, first boat, crew |
+| **Ch1 — "Lights in the Café"** | Y1 | Get the business running | Supply Pella's café 3 times, build the cold store and smoker, win or place at the festival | Tier 2 **Dock**, second berth, townsfolk board |
+| **Ch2 — "The Dark Headland"** | Y2 | Light the lighthouse | Fund the lighthouse repair, catch a night species, survive the first storm season. Calder Voss makes the **first buyout offer** (choice). | Night fishing, weather forecast, Outer Shelf, Tier 3 **Harbor** plans |
+| **Ch3 — "The Empty Shelf"** | Y3 | Ecology | Outer Shelf yields crash (Northgate trawlers). Help Dr. Haddad survey 3 grounds; choose to rest a ground or keep fishing it; build the aquarium | Fish stock overlay, aquarium, Tier 3 **Harbor** |
+| **Ch4 — "The Ferry Home"** | Y4 | Reach out | Restore the ferry with Juno, open the first **branch harbor**, deliver to a mainland contract, keep the town projects going | Branch harbors, fleet of 3+, Tier 4 **Port** |
+| **Finale — "The Council Vote"** | Y5 | Decide the bay | Reputation, town restoration and ground health are tallied. The council votes at the Y5 festival. A last **legendary catch** can swing an undecided vote. | Ending + endless mode |
 
-- **Top-left:** money, reputation stars, know-how points.
-- **Top-right:** pause / 1× / 2× / 3×, date (day, month, season, year), menu.
-- **Left:** goals checklist (also the tutorial).
-- **Right, stacked collapsible cards:** Market (demand % with arrows), Stock &
-  contracts income, one card per active trip or batch with a progress bar and
-  next step.
-- **Bottom toolbar (8):** Plan trip, **Go fishing**, Fleet, Staff, Market,
-  Know-how, Build, Finances.
-- **Trip report** after each sale: grade, price, costs, profit, and *why*
-  ("Gillnet poor for cod −15%", "Mackerel low: sold here 3× this month",
-  "You skippered: +1 grade").
-- **Fishing HUD (4b):** depth band selector, line tension/timing bar, catch
-  counter, day timer, "Auto-fish the rest" button.
+### 4.4 Endings
 
-## 6. Core loop
+Scored at the Y5 festival from four meters shown all game in the Town panel:
+**Reputation** (0–5★), **Town restoration** (0–10 projects), **Sea health**
+(average fish stock across your grounds, %), **Buyout** (refused or accepted).
 
-Session: check market + goals → plan a trip (choose crew skipper, or yourself)
-→ crew trip leaves; meanwhile run the office or fish from the pier → boats land
-→ grade, store or process → choose buyer and timing → trip report → spend
-money / know-how → repeat.
+| Ending | Condition | Epilogue |
+| --- | --- | --- |
+| **A — "The Lantern Harbor"** (best) | Buyout refused; rep ≥ 4★; restoration ≥ 8; sea health ≥ 60% | The council grants the bay to a harbor cooperative you lead. The fleet families return. Montage of the busy port, the lit lighthouse, kids at the aquarium. |
+| **B — "Our Little Cove"** | Buyout refused; rep ≥ 2.5★; restoration ≥ 5 | You keep the cove; Northgate keeps the outer waters. Cozy, small, alive. |
+| **C — "Northgate Bay"** | Buyout accepted at any point, **or** thresholds for B not met | Bittersweet: trawlers fill the bay; you keep Aunt Solveig's shack and fish from the pier at sunset. |
 
-**Trip pipeline** (one card on the right; 4–8 in-game days):
+- Accepting the buyout ends the story early (a deliberate "quit" ending) with a
+  confirm dialog that shows the cost.
+- After any ending: **endless mode** continues the same save (festivals,
+  legendary hunts, branch harbors, contracts). Ending C offers "New Game+"
+  (keep the fish journal and owner perks).
+- No mid-story game over. If money stays below −$500 for 30 days, the bank
+  offers a loan (story event) and Calder Voss repeats his offer.
 
-1. **Plan** — ground, target species, gear, skipper and crew, budget sliders.
-2. **Provision** — 1 day, costs paid.
-3. **At sea** — crew skipper: days pass with 0–1 event (choice). **You as
-   skipper:** each day at sea is one fishing session (60–90 s) in view 4b, or
-   press auto for that day. The game clock is paused while you fish.
-4. **Landing & grading** — haul by species and grade (A–D).
-5. **Store / Process** — cold store loses grade daily; processing converts to
-   stock.
-6. **Sell** — buyer choice, saturation updates, trip report.
+### 4.5 Town restoration (feeds the ending)
 
-**Pier fishing:** available any day from the toolbar or by clicking your
-character. One session costs one in-game day of your time (you are not in the
-office that day: no hiring or building). Small, common fish; good early cash,
-bait, and first-catch know-how.
+10 projects, each funded with money plus a quest (e.g. "deliver 20 kg of
+smoked mackerel to the opening feast"). Each one changes the town in the
+diorama and gives a lasting bonus.
 
-**Meta loop:** profit → rooms and boats → know-how → contracts and festival →
-year-end review.
+| Project | Bonus |
+| --- | --- |
+| Pella's Café | Restaurant buyer, daily small orders |
+| Lighthouse | Night fishing, storm warnings 2 days ahead |
+| Slipway | Boat repairs at half cost, bigger hulls |
+| Fish Market Hall | New buyer with high saturation limit |
+| Ice House | Ice budget −30% |
+| Net-maker's Cottage | Cheaper gear, net repair |
+| Ferry Pier | Branch harbor route, tourists |
+| Aquarium | Tourist income, trophy display |
+| Festival Stage | Bigger festival prizes, extra contest |
+| Boat Club | Trainee deckhands (cheap, low level) |
 
-## 7. Systems (first-pass rules, tune in a spreadsheet)
+### 4.6 Storyboard (key scenes)
 
-### Hands-on fishing (from v1, refined)
+Cutscenes are short (≤ 30 s), skippable, and built from the game's own assets:
+a camera move on the diorama + dialogue box with portrait + one animation per
+character. No pre-rendered video.
 
-- **Controls:** click to choose depth band, click+hold to cast (power), move
-  the mouse (or A/D) to steer the sinking line around hazards, click when a fish
-  bites to hook, then hold/release to keep the reel marker inside a moving
-  safe zone. Keyboard-only alternative for all of it.
-- **Depth bands:** shallow (common, easy, cheap), mid (seasonal, medium),
-  deep (rare, hard reel, hazards like snags and jellyfish). Ground decides which
-  bands exist.
-- **Fish:** each species has depth, season, fight pattern (steady, darting,
-  heavy) and a distinct silhouette. Rare/trophy fish only on hand-fishing.
-- **Failure:** a lost fish or snapped line wastes time and a bit of bait;
-  never lose the boat or money. A bad session is a speed bump.
-- **Grade from skill:** clean reel (few slack/strain moments) = higher grade.
-- **Gear:** rod/reel/line upgrades in the Net loft widen the safe zone, add
-  line strength, unlock deep band.
-- **Auto-fish:** result = expected haul × crew skill, never better than a good
-  hand session. Avoids forcing the minigame in late game.
+| # | Scene | Shot | Beat | Gameplay after |
+| --- | --- | --- | --- | --- |
+| S1 | Ferry arrival | Wide shot of Skarra Isle from the sea at dawn, slow push in to the cove | The ferry horn; the dark lighthouse; the town shuttered | Title card, name and look |
+| S2 | The shack | Interior of the pier shack, dusty; zoom on the logbook | Solveig's letter: "The sea still gives, if you listen." | Goal: catch 3 fish |
+| S3 | First catch | Over-the-shoulder on the pier, fish splashes into the net | Logbook page fills in (first-catch know-how) | Selling tutorial |
+| S4 | Tarp off | Gunnar pulls the tarp off the boat, dust and gulls | "She'll float. Probably." | Take her out yourself |
+| S5 | Pella | Café front, shutters half up | Pella: "If you bring fish, I'll open." | Ch1 quest chain |
+| S6 | Festival Y1 | Festival stage at dusk, lanterns, rivals line up | Mara Quinn: "Solveig's kid? Let's see." | Contest |
+| S7 | The offer | Calder Voss's sleek trawler moors at the end of the pier; low angle | Buyout offer #1 (accept/refuse) | Ch2 |
+| S8 | Lighthouse lit | Night, the beam sweeps the cove for the first time | Old Ebbe salutes; the town lights come on one by one | Night fishing |
+| S9 | Empty nets | Crew hauls an empty net on the Outer Shelf; Northgate trawlers on the horizon | Dr. Haddad arrives on the ferry | Ecology quests |
+| S10 | The ferry | Ferry departs to the branch harbor with your crate stack aboard | Juno: "Mainland's listening now." | Branch harbor |
+| S11 | Council vote | Town hall, all named characters; the votes tally as lanterns lighting | Ending branch | Epilogue |
+| S12 | Epilogue | Slow orbit of the harbor at sunset in its final state (A/B/C variants) | Credits roll over your fish journal | Endless mode |
 
-### Business
+Deliverable: a storyboard sheet (12 panels, rough thumbnails) in
+`docs/storyboard/` before M13 starts. Thumbnails can be screenshots of the
+diorama posed with the capture tool, with arrows for camera moves.
 
-- **Time:** 1 tick = 1 in-game day; paused during fishing sessions. Seasons
-  change species and storm odds.
-- **Haul (crew trips):** `base(ground, species, season) × gear_fit ×
-  skipper_skill × crew_morale × bait_budget × event`, shown as a range on the
-  plan screen that narrows with know-how.
-- **Grade:** start from skipper (or your session) + ice budget; drops one step
-  every N days in the cold store; N grows with upgrades.
-- **Price:** `species_base × demand_trend × saturation(buyer) × grade_mult ×
-  buyer_terms`. Demand drifts with mean reversion; festivals and events spike.
-  Saturation per buyer: pressure decays ~10%/day; multiplier `1/(1 + k × pressure)`.
-  Always shown before you commit.
-- **Staff:** role (skipper, deckhand, processor, clerk), 1–3 skills, one trait,
-  salary, morale. Trait pairs adjust morale. Gentle, visible decay.
-- **Reputation:** 0–5 stars from grades sold, contracts met, festival. Unlocks
-  buyers. Slow decay only when you stop delivering.
-- **Know-how:** per trip, more for new grounds/species and first hand-catches.
-  ~8 nodes in the slice.
-- **Brands (post-slice):** 3 profitable batches of one product → house brand
-  with a price bonus that fades if over-produced.
-- **Parallel work:** a crew trip can be at sea while you fish from the pier and
-  the last catch is processed (answers the reference's "one film at a time" complaint).
+---
 
-## 8. Vertical slice scope
+## 5. World and map (features #1, #6)
 
-**In scope (one in-game year, ~45 min):**
+### 5.1 Skarra Isle diorama
 
-- One harbor, building with 4 rooms (Office, Cold store, Processing, Net loft),
-  2 tiers each.
-- Player character (3 looks), pier fishing, 1 boat you or a hire can skipper.
-- Fishing view with 3 depth bands, 2 hazards, 3 fight patterns, auto-fish.
-- 3 grounds (1 locked), 6 species (3 common, 2 seasonal, 1 rare hand-only).
-- Products: fresh, smoked. Buyers: dock auction, wholesaler, 1 restaurant contract.
-- 6–8 hireable staff, 4 roles. 5 events, 1 festival with fishing contest,
-  year-end summary.
-- Full HUD, trip report, goals as tutorial, save/load, settings.
-- **Web build (the mock)** + Windows build.
+- One island mesh, about 3× the current playable area, built once in Blender
+  (or assembled from Kenney Nature Kit cliffs, rocks and trees) and exported as
+  glTF. The camera only frames the cove and its plots; the rest of the island
+  is backdrop.
+- **Layout (south coast):**
+  - **The cove**: sheltered water, a sand-and-shingle beach on the west side,
+    the pier in the middle, rock shelf on the east.
+  - **Town of Lyngvik** on the terraced slope behind (8–12 houses + restoration
+    buildings). Houses light up at night.
+  - **Lighthouse headland** to the east, with a path.
+  - **Breakwater** built at Tier 3, closing the cove mouth.
+  - **Cliffs and pines** on the north side; sea fog beyond.
+- **Coast plots:** 8 numbered plots (A–H) along the shore. Each plot holds one
+  building and unlocks at a harbor tier. The plot grid replaces the current
+  hard-coded room positions in `harbor_set.gd` / `harbor_diorama.gd`.
+- **Water:** extend `shaders/harbor_water.gdshader` with a shoreline foam mask
+  (a baked distance-to-shore texture, since depth-texture effects are limited
+  in the Compatibility renderer) and shallow/deep color from the same texture.
+- **Camera:** bounds grow with tier. Add a "town view" bookmark and a
+  "headland view" bookmark (keys 1–3).
 
-**Out of scope for the slice:** canning, brands, multiple boats, rivals, loans,
-second harbor, endless mode, localization, achievements, gamepad.
+### 5.2 Harbor tiers
 
-## 9. First five minutes (beat by beat)
+| Tier | Name | Requirements | Adds |
+| --- | --- | --- | --- |
+| 1 | **Pier Shack** | Start | Pier, office shack, 1 berth, plots A–B |
+| 2 | **Dock** | Ch1 done, $3,000, rep 1.5★ | Quay wall, 2 berths, plots C–D, cold store tier 2, crane |
+| 3 | **Harbor** | Ch2 done, $12,000, rep 2.5★ | Breakwater, 3 berths, plots E–F, market hall link, aquarium plot |
+| 4 | **Port** | Ch4 done, $35,000, rep 3.5★ | Ferry pier, 4 berths, plots G–H, cannery, big crane |
 
-1. **0:00** Camera fades in on a tiny pier shack. Your character stands on the
-   pier with a rod. Goal: "Catch 3 fish".
-2. **0:15** Click your character → fishing view. Shallow band only. Cast, steer,
-   hook, reel. First fish lands with a splash and coin pop. Species card:
-   "Mackerel — shallow, spring–autumn" (first-catch know-how).
-3. **1:30** Third fish. Back to the diorama; three green crates in the cold corner.
-   Goal: "Sell your catch".
-4. **1:50** Market card: auction pays now; the café pays more but wants 5 fish by
-   Friday. Most players sell now.
-5. **2:10** Goal: "Fix up the boat" (money from fish). The boat at the berth
-   loses its tarp. Goal: "Take her out yourself".
-6. **2:40** Plan screen: one ground, you as skipper. Boat leaves; camera follows
-   to the fishing view with shallow + mid bands. A mid-band fish fights harder.
-7. **3:40** Back on the dock: a bigger haul. Goal: "Hire a deckhand". They walk
-   in. Next day the unsold crates turn yellow (grade B): spoil clock learned
-   without text.
-8. **4:20** Trip report with two "why" lines ("You skippered: +1 grade").
-9. **4:40** Goal: "Send the crew out while you fish the pier". Two things now
-   happen at once. The loop is open.
+Each tier upgrade is a construction event: scaffolding and workers for 5–10
+days, then a short camera reveal. Rooms keep their own 2–3 upgrade tiers.
 
-## 10. Technical plan
+### 5.3 Buildings (plots)
 
-- **Engine:** Godot 4.8-stable (pinned in `game/project.godot`). GDScript, so the web build
-  works (Godot 4 C# cannot export to web).
-- **Rendering:** low-poly 3D, orthographic diorama, Compatibility renderer
-  (required for web); no SSR/SDFGI/volumetrics. The fishing view is the same 3D
-  scene with a side-on camera and a stylized water cross-section.
-- **Architecture:** simulation is plain data and code with no nodes: `Sim`
-  ticks days, owns state, emits signals. Diorama, fishing view and UI read state
-  and send commands. The fishing minigame is a self-contained scene that returns
-  a `CatchResult` to the sim. Enables a headless "auto-play 10 years" balance
-  script and clean saves.
-- **Data:** species (incl. depth, fight pattern), grounds, gear, buyers, traits,
-  rooms, know-how, events as Resources/JSON.
-- **Scenes:** Boot, Main Menu, Harbor (diorama + HUD), Fishing, modal panels.
-- **UI:** one Godot `Theme` from day one; reusable card, stat row, progress
-  bar, tooltip.
-- **Save:** versioned JSON in `user://` (IndexedDB on web), autosave weekly.
-- **Web mock:** single-threaded export (no special server headers, works on
-  itch.io), Brotli, compressed textures. Budget: first load under ~20 MB,
-  60 fps on a mid-range laptop browser.
-- **Build/CI:** GitHub Actions exports web + Windows on tags.
-- **Tools:** Git + LFS, Blender (glTF), CC0 kits (Kenney, Quaternius) recolored
-  to one palette, Audacity, a balance spreadsheet.
+Office, Cold Store, Smoker, Net Loft (gear workshop), Bait Station, Crew Mess
+(rest, morale), Training Shed (crew XP), Sales Counter, Cannery (Tier 4),
+Aquarium (Tier 3), Boat Shed (repairs, boat parts). Each building is a cut-away
+room like today's `cutaway_room.gd`.
 
-## 11. Milestones (8–10 h/week)
+### 5.4 Sea chart and fleet
 
-- **M0 (week 1) — DONE:** repo, this plan, Godot 4.8-stable (`gl_compatibility`)
-  camera spike (`game/scenes/harbor_spike.tscn`): orthographic diorama with one
-  cut-away office room, automatic 2-wall hiding on 90° Q/E rotate, 3 zoom steps,
-  bounded pan, and smooth camera move into a 3-band side water view. Verified
-  headlessly (`game/tests/verify_m0_spike.gd`) and via single-threaded Web export
-  (`8.09 MB` Brotli / `9.75 MB` gzip, `0.50 MB` `.pck`, zero console errors in
-  Chromium/Edge WebGL 2.0 without COOP/COEP headers). Gate passed; ready for M1.
-- **M1 (weeks 2–3) — DONE:** gray-box **fishing** (v1 loop) implemented in
-  `game/scenes/fishing_session.tscn` + `game/scripts/fishing_session.gd`, backed
-  by `game/data/species.json`, `game/sim/species_db.gd`, and `game/sim/catch_result.gd`:
-  3 depth bands (Shallow/Mid/Deep, with pier vs boat restrictions), cast power bar,
-  mouse + keyboard (`A`/`D`) sinking-line steering past moon jellyfish and kelp snags,
-  bite/hook timing window, tension/safe-zone reel bar with 3 fight patterns
-  (`steady`, `darting`, `heavy`), skill-based grading (`A`–`D`), auto-fish fallback,
-  and `CatchResult` hand-off wired into `harbor_spike.tscn` (`F`). Verified headlessly
-  via `game/tests/verify_m1_fishing.gd`. Ready for M2 (gray-box management sim).
-- **M2 (weeks 4–6) — DONE:** plain-data **sim** (`game/sim/harbor_sim.gd`, no Nodes)
-  backed by `game/data/grounds.json` and `game/data/buyers.json`, plus M2 Debug UI
-  (`game/scenes/sim_debug.tscn`): 120-day 4-season calendar, trip pipeline
-  (`Plan → Provision → At sea → Landing → Cold Store / Smoker → Sell`), daily spoil
-  clock (`A→B→C→D`), market demand drift & buyer saturation (`1/(1 + k×p)`, 10%/day
-  recovery), quote-vs-sale parity with `"why"` report lines, and M1 `CatchResult`
-  ingestion. Verified by headless 1-year run (`game/tests/verify_m2_sim.gd`): blind
-  auction dumping ends Year 1 at `$-452.49` (`0.60★`) vs smart selling + smoking at
-  `$5,604.63` (`5.00★`). Gate passed; ready for M3 (diorama hookup).
-- **M3 (weeks 7–9) — DONE:** diorama hookup (`game/scripts/harbor_diorama.gd`,
-  `game/scripts/harbor_hud.gd`, `game/data/staff.json`, wired into `harbor_spike.tscn`):
-  Office, Cold Store (live grade-colored 3D catch crates reflecting the spoil clock),
-  Smoker Shed (unbuilt/built states + rising smoke puffs), Net Loft upgrade, boat
-  departure/return with floating `Label3D` berth trip chip, 6 hireable staff across
-  4 roles walking pier waypoints, 3D raycast click-to-open hitboxes, real Harbor HUD
-  (Pause/1×/2×/3×/+1d, live Trip/Stock/Market cards, slide-out Plan Trip / Market /
-  Staff / Build panels), and live M1 `FishingSession` → M2 `HarborSim` catch ingestion.
-  Verified via `game/tests/verify_m3_diorama.gd`. Ready for M4 (slice content, events,
-  festival, goals/tutorial, save/load).
-- **M4 (weeks 10–12) — DONE:** vertical-slice content wired end-to-end:
-  5 harbor events (`game/data/events.json`) with choice modals, Yearly Harbor
-  Festival on Autumn Day 15 (45 s fishing contest vs named rivals Mara Quinn /
-  Captain Hal / Juno Park), 6-step progressive tutorial Goals checklist in HUD,
-  Year-End Review modal, and versioned JSON save/load (`user://harbor_save_v1.json`,
-  schema v1, manual Save/Load + weekly autosave). Verified via
-  `game/tests/verify_m4_slice.gd` and clean single-threaded Web export
-  (`exports/web/index.html`). Ready for M5 (playtests, balance, juice, sound).
-- **M5 (weeks 13–14) — DONE (build ready for playtests):** procedural cozy SFX
-  synthesizer (`game/scripts/harbor_audio.gd` — cast, bite, catch, snap, coin, click;
-  persisted mute/volume settings), Main Menu with Skipper Name & 3 looks
-  (`Oilskin` / `Knit` / `Captain`) + Continue Save (`game/scenes/main_menu.tscn` set
-  as main scene), and verified via `game/tests/verify_m5_polish.gd`.
-- **M6 (weeks 15–16) — DONE (CI & export pipeline ready):** automated GitHub Actions
-  release workflow (`.github/workflows/release.yml`) running all M0–M5 headless tests
-  and exporting single-threaded Web + Windows Desktop builds on `v*` tags or manual
-  dispatch. Ready for external playtests and public demo tag (`v0.5.0`).
+- A separate view (key **M** or the Fleet button): a stylized paper chart of
+  the sea around Skarra Isle, drawn in 2D (Control nodes + a textured
+  background) for clarity and low cost.
+- **Grounds:** 6 home grounds (Harbor Shallows, Outer Shelf, Kelp Trench, Seal
+  Rocks, Northern Banks, The Deep) + 2 per branch harbor. Each shows travel
+  days, bands, species seen, **stock %** (after Ch3), and weather.
+- **Boats as chips** that move along routes; click for the trip card.
+- **Fleet:** boats are data with a hull class (Skiff, Cutter, Longliner,
+  Trawler), crew slots, hold size and part slots (§8.3). Several trips can run
+  at once (one per boat).
 
-Two games in one is the biggest scope risk; that is why fishing (M1) and the
-sim (M2) each get their own gate before art.
+### 5.5 Branch harbors (late game)
 
-## 12. Validation
+- **Saltbridge** (mainland coast town): deep grounds, a cannery buyer, big
+  contracts. **Kestrel Rock** (tiny outpost island): trophy and legendary
+  waters, few buyers.
+- Each branch harbor is a **smaller diorama** (3 plots, prebuilt layout) you
+  switch to from the sea chart. Shared money and reputation; separate cold
+  store, crew roster and berths.
+- A **harbor manager** (clerk role, level 5+) runs the branch when you are
+  away: sells by your standing rules (e.g. "sell A/B at wholesaler, smoke C").
+- Ferry routes move stock between harbors (1–2 days; spoil clock keeps running).
 
-- Observe 5–10 players for 30–45 min without helping. Track: time to first
-  catch and first sale; whether they fish again after the tutorial; ratio of
-  self-skippered to auto trips; whether they notice the spoil clock without text;
-  whether they ever wait or process instead of dumping at auction; whether they
-  can explain one trip report; whether they start year 2.
-- Gates: if nobody fishes after the tutorial, the hands-on rewards are too
-  weak (or the minigame isn't fun). If everyone always skippers, auto is too
-  weak and the management layer gets ignored. If everyone dumps at auction,
-  the spoil/sell choice isn't working.
+---
 
-## 13. Market and positioning
+## 6. Views and camera
 
-- The Executive (Aniki Games, Feb 2025, $14.99): Very Positive on Steam (~80%,
-  1,000+ reviews). Praised for layered management; criticized for repetition,
-  menus over visuals, one project at a time, opaque balance, harsh star decay,
-  abrupt ending. §4–§7 answer each.
-- Fishing management is getting crowded (*Fishing Company Tycoon: Harbor to
-  Market* Q1 2027, *AquaCo*, *Fishing Tycoon Simulator*, a processing builder in
-  Early Access). Market saturation alone isn't new. Ours: **diorama-first
-  presentation + you fish yourself + spoil clock + named crew.**
-- $10–15 premium; free web demo; diorama + fishing GIFs lead marketing.
+| View | Use | Notes |
+| --- | --- | --- |
+| **Diorama** | Management, ~70% of play | Existing perspective camera; bounds grow per tier; bookmarks |
+| **Fishing (3D)** | Hands-on fishing | New (§7). Camera descends from the diorama to an over-the-shoulder shot at the pier or on the boat deck |
+| **Sea chart** | Fleet, grounds, branches | 2D chart overlay |
+| **Cutscene** | Story beats | Scripted camera on the diorama, letterbox bars, dialogue box |
 
-## 14. Risks
+---
 
-- **Two games in one:** separate gates (M1, M2); fishing kept to one view and
-  one control scheme; no fishing-only content tracks.
-- **Fishing becomes a chore late game:** auto-fish, hand-only rewards stay
-  special (rare fish, festival), not required for income.
-- **UI workload:** theme and components early; one layout pattern everywhere.
-- **Balance:** headless auto-play + spreadsheet; formulas shown in trip reports.
-- **Repetition:** seasons, event choices, contracts with deadlines, visible upgrades.
-- **Web performance:** M0 gate; low poly; fall back to desktop-only demo if needed.
-- **Looking like a clone:** our theme, palette, building, names, icons; never
-  copy the reference's UI art or text.
-- **Asset licensing:** CC0/CC-BY only, attribution log.
-- **Solo burnout:** weekly goals, stop rules, playtest each milestone.
+## 7. Hands-on fishing redesign (features #3, #7)
 
-## 15. Decided 2026-12-12 (and the mock)
+### 7.1 Why redesign
 
-- **Player look:** simple customization: name + 3 looks (oilskin, knit, captain).
-  Colors per look can come later.
-- **Festival contest:** score-based against named rivals. Rivals post their best
-  weight before the day (e.g. Mara Quinn 5.2 kg); you fish 45 s and the heaviest
-  total wins. Simple to build (no rival AI), still gives the harbor characters.
-  Rivals improve each year.
-- **Name:** "Harbor Hook" is locked for store pages.
-- **Clickable HTML mock:** `mock/index.html` (also published as a private
-  artifact). It plays the first-five-minutes path: pick a look, pier fishing,
-  selling with spoil and saturation, boat repair, a self-skippered trip, hiring,
-  a crew trip with a radio event, building processing and smoking, and the
-  festival contest.
-- **Procedural Asset Foundry & Starter Asset Pack:**
-  - `assets/harbor-assets.js`: deterministic Canvas 2D procedural engine generating
-    seamless tileable textures (`256×256` coastal sea day/night, caustics, pier
-    planks, office oak, cold-store tile, processing stone, loft pine, quay
-    concrete, clapboard walls, corrugated cold metal, kiln brick), customizable
-    characters (`160×220` + side-view angler poses + circular portraits),
-    graded ice-packed fish crates (`A`–`D` across species), smoked goods & harbor
-    cargo, 6 fish species + moon jellyfish, and isometric props, lighthouse, and
-    trawler sprites (`boat_repaired`, `boat_tarped`).
-  - `tools/asset-studio/index.html`: interactive **Harbor Hook Asset Foundry**
-    web workbench (specimen tray, cutting-mat stage with pivot crosshair and
-    2×2 seamless tile wrap checker, live inspector, and 1×/2×/4× PNG, JSON spec,
-    category sprite sheet, and contact sheet downloads).
-  - `tools/export-assets.mjs` + `tools/asset-studio/export.html`: automated
-    headless Chrome/Edge pipeline exporting 65 starter PNGs into `assets/png/`,
-    4 packed sprite sheets + `contact_sheet.png` in `assets/sheets/`, and
-    `assets/manifest.json`.
-  - `mock/index.html` now bakes and renders these procedural textures, sprites,
-    portraits, graded fish crates, fishing view fish/angler sprites, and animated
-    sea caustics directly in the playable mock.
+The v1 side cut-away works but reads as a separate minigame on a diagram: the
+fish are flat sprites, the fight is one timing bar, and upgrades only widen a
+zone. v4 moves fishing into the same 3D world and gives each phase its own
+skill, so upgrades, lures, perks and weather all have a place to act.
+
+### 7.2 Session flow
+
+1. **Arrive.** Camera moves from the diorama to an over-the-shoulder view of
+   the owner on the pier or boat deck. The sea is the same water shader.
+2. **Read the water** (5–20 s). Clues: diving birds, ripples on the surface,
+   jumping fish, **fish shadows** in clear shallows, and the **sonar** panel on
+   a boat (shows depth and fish arcs; better parts show species icons).
+3. **Cast.** Aim with the mouse (reticle on the water), hold to charge power,
+   release. Wind (from weather) drifts the lure; the reticle shows the drift.
+   Distance is limited by rod tier.
+4. **Work the lure** (retrieve). Each lure has retrieve styles: **steady**
+   (hold reel), **twitch** (taps), **pause** (let it sink). Nearby fish show an
+   **interest meter** (a small "?" → "!" over the fish shadow). The right style
+   for the species fills it faster. Depth = how long you let it sink
+   (shallow / mid / deep, gated by line and winch).
+5. **Strike.** On a bite the rod tip dips, the line twitches and a sound plays.
+   Click within the strike window. Too early pulls the lure away; too late and
+   the fish spits it.
+6. **Fight.** The core skill (see 7.3). Ends when the fish's stamina is 0 and
+   it is near the boat.
+7. **Land.** Small fish: auto. Medium: a **net** timing tap. Large/trophy: a
+   **gaff** timing tap with a narrow window; missing gives one more run.
+8. **Result card.** 3D fish turntable, species, **length (cm) and weight (kg)**,
+   grade, "New record!" or "First catch!", color morph, and XP gained.
+
+A session is a **fishing day** of 90–150 s real time (a day clock on screen),
+paused game clock (as now). "Auto-fish the rest" stays.
+
+### 7.3 Fight model
+
+State per hooked fish: `stamina`, `pull` (current force), `direction` (left,
+right, down, toward the boat), `behavior` (from fight pattern).
+
+- **Line tension** (0–100%) = fish pull − give from drag + reel input.
+  Above 100% for ~0.5 s → snap. Below 5% for 1.5 s → slack, fish may throw
+  the hook.
+- **Reel** (hold left mouse / Space): gains line, raises tension.
+- **Rod angle** (move mouse left/right or A/D): pull **against** the fish's
+  direction to drain its stamina faster and lower tension. Wrong side raises
+  tension.
+- **Drag** (mouse wheel or W/S, 5 steps): high drag = more stamina drain and
+  more tension; low drag = safer but the fish takes line. Line out over the
+  reel's capacity also snaps.
+- **Fight patterns** (extends v1's steady / darting / heavy):
+  - **Steady**: constant pull, slow direction changes (sardine, mackerel).
+  - **Darting**: fast side switches (bream, sea bass).
+  - **Heavy**: long downward runs, high pull (cod, halibut, ling).
+  - **Jumper**: leaps; drop the rod (stop reeling) during a jump or it
+    throws the hook (garfish, sea trout, tuna).
+  - **Diver**: heads for rocks/kelp; keep tension high or the line fouls
+    (conger, wolffish).
+  - **Inker**: squid/cuttlefish blind the view briefly with ink.
+- **Handling score** = time in the good tension band, few spikes, quick
+  landing. Feeds grade (7.6).
+
+### 7.4 Fish behavior (AI)
+
+Each fish in view is a lightweight state machine: **Wander → Notice (lure in
+range) → Follow → Strike** or **Flee** (spooked by a bad cast near it,
+too-visible line, or noise). Parameters per species in `species.json`:
+`notice_radius`, `preferred_retrieve`, `lure_likes`, `spook`, `school_size`,
+`time_of_day`, `weather_likes`. Schools move together; legendaries spawn alone
+with a special ripple and music cue.
+
+### 7.5 Places and modes
+
+| Mode | Where | Notes |
+| --- | --- | --- |
+| Pier | Home cove | Shallow band; free; Prologue tutorial |
+| Boat (skipper) | Any ground you sail to | Bands of the ground; sonar; boat bobs with waves; crew can help net big fish |
+| Night | After the lighthouse (Ch2) | Night-only species; lantern light radius on the water |
+| Festival contest | Cove, Y1–Y5 | 60 s, heaviest total vs rivals (existing rule) |
+| Legendary hunt | Specific ground + conditions | One named fish per ground (§9.3) |
+| Branch waters | Saltbridge / Kestrel Rock | New species set |
+
+### 7.6 Grade from hand fishing
+
+`grade = base(ice box tier, weather) + handling bonus (0 to +2 steps)`
+capped at A, with a separate **"Hand-caught"** tag that some buyers pay
++15–30% for (Pella's café, aquarium, restaurant contracts). Trips you skipper
+still give +1 grade to the whole haul (existing rule).
+
+### 7.7 Why hand fishing stays worth it (benefits list)
+
+- Rare species, color morphs, trophies and legendaries: **hand only**.
+- +1 to +2 grade steps from handling; "Hand-caught" price premium.
+- First-catch know-how and fish journal entries.
+- **Owner XP → angler perks** (§8.4).
+- Crew morale +10% on trips you skipper ("Skipper's presence").
+- Quests and town requests that ask for hand-caught fish.
+- Festival contests and the finale's legendary catch.
+- Bait: small hand-caught fish can be turned into bait (§8.2).
+
+Auto-fish stays: expected haul × crew skill, never better than a good hand
+session.
+
+### 7.8 Controls and assists
+
+- Mouse: aim/cast, hold to reel, move for rod angle, wheel for drag.
+- Keyboard: arrows/WASD + Space, fully playable.
+- Assists (settings): auto-strike, wider tension band, no snap (line only
+  slips), slower fish, hold-to-toggle reel, colorblind-safe tension colors.
+
+### 7.9 Implementation notes
+
+- New scene `scenes/fishing_3d.tscn` + `scripts/fishing/` folder:
+  `fishing_controller.gd` (state machine), `cast.gd`, `lure.gd`,
+  `fish_agent.gd`, `fight.gd`, `fishing_hud.gd`.
+- Keep the `CatchResult` contract (`sim/catch_result.gd`) and extend it:
+  `length_cm`, `weight_kg`, `morph`, `lure_id`, `handling`, `hand_caught`,
+  `is_record`, `is_legendary`. Bump the save schema (§15.4).
+- Line: a `Curve3D` sagging between rod tip and lure, drawn with an
+  `ImmediateMesh` strip each frame. Rod bend: a few bones on the rod mesh, or a
+  vertex shader bend driven by tension (cheaper, works on web).
+- Fish under water: draw the fish mesh with a depth-fade tint and the shadow as
+  a projected blob, so no refraction is needed (Compatibility renderer).
+- Keep `fishing_session.tscn` until the new scene reaches parity, then delete it
+  and port `verify_m1_fishing.gd` to the new contract.
+- Gate (M8): a stranger lands 5 fish in 5 minutes without help and says the
+  fight was the fun part; 60 fps in the web build on the RTX 3050 laptop and a
+  mid-range iGPU.
+
+---
+
+## 8. Upgrades and progression (feature #7)
+
+All costs are first-pass; tune with the balance script.
+
+### 8.1 Rod / reel / line (Net Loft, then Boat Shed)
+
+| Part | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Stat |
+| --- | --- | --- | --- | --- | --- |
+| **Rod** | Aunt's bamboo | Fiberglass ($150) | Carbon ($600) | Master-built (quest from Gunnar) | Cast distance, aim steadiness, tension buffer |
+| **Reel** | Old spinning | Smooth ($120) | Heavy-drag ($500) | Big-game ($1,500) | Reel speed, drag steps, line capacity |
+| **Line** | Mono 6 kg | Mono 12 kg ($60) | Braid 25 kg ($250) | Fluoro leader ($400) | Max tension; fluoro lowers spook (stealth) |
+
+### 8.2 Lures and bait (Bait Station)
+
+| Item | Best for | Retrieve |
+| --- | --- | --- |
+| Spoon | Mackerel, herring, sea trout | Steady |
+| Jig | Cod, pollock, ling | Pause (vertical) |
+| Soft shad | Sea bass, bream | Twitch |
+| Popper | Garfish, tuna (summer) | Twitch on surface |
+| Squid lure | Squid, cuttlefish (night) | Slow pause |
+| Deep rig | Halibut, monkfish, The Deep | Pause, heavy weight |
+| Live/cut bait | Everything; more bites, less selective | Pause |
+
+- Lures wear and can be lost on snags or snaps. Bought, or crafted in the Bait
+  Station.
+- **Bait crafting** turns grade-D fish and bycatch into bait. This gives the
+  spoil clock's losers a use and links the management and fishing layers.
+
+### 8.3 Boat parts (Boat Shed / Gunnar)
+
+| Slot | Effect on crew trips | Effect on hand fishing |
+| --- | --- | --- |
+| **Engine** | Travel days −, range to far grounds | Faster arrival, more time per fishing day |
+| **Hull** | Storm safety, larger hold | Less boat rocking in the fight |
+| **Sonar** | Haul range narrows (better forecasts) | Shows fish arcs → species icons → sizes |
+| **Ice box / live well** | Grade kept at sea; live well brings fish home alive for the aquarium | Same |
+| **Winch** | Deep band for crew trips | Deep band, faster landing of heavy fish |
+| **Lights** | Night trips | Night fishing from the boat |
+
+### 8.4 Angler perks (owner XP)
+
+Owner XP from hand fishing (more for new species, bigger fish, clean fights).
+Owner level 1–20, one perk point per level, four short branches (5 perks each):
+
+- **Finesse:** wider strike window; +tension band; "Perfect Hook" chance (fish
+  starts at 70% stamina).
+- **Strength:** faster reel; heavy fish drain faster; gaff window +30%.
+- **Instinct:** see interest meters from farther; rare spawn chance +; legend
+  clue reveals.
+- **Trader:** haggle +5–10% at sale; "Hand-caught" premium +; contract slots +1.
+
+---
+
+## 9. Fish redesign and fish journal (feature #5)
+
+### 9.1 Art direction
+
+- Low-poly, clay-toy look matching Kenney kits: flat-shaded, 150–600 tris per
+  fish, one material with a palette texture (gradient strip) so a species and
+  its morphs are a texture swap.
+- **Base meshes:** the Quaternius *Animated Fish* pack (CC0, 50+ fish, FBX/OBJ/
+  Blend, rigged with swim animation) as a starting point; remodel or recolor
+  in Blender for species it lacks. Keep a per-asset row in
+  `game/assets/CREDITS.md`.
+- **Swim animation:** a vertex shader (sine wave along the body axis, amplitude
+  rising to the tail, speed from velocity) instead of skeletons. Cheap,
+  one shader for all fish, and works in the Compatibility renderer. Flatfish
+  use a vertical wave; squid use a pulse.
+- **Size variants:** each catch rolls a length in the species range; the mesh
+  scales and the record list tracks the biggest.
+- **Morphs:** rare colorings (golden, albino, spotted, dusk) at ~1/150, worth
+  2–3× and wanted by the aquarium.
+- **2D cards:** a Godot tool script renders each fish in a `SubViewport` on a
+  turntable (front three-quarter, soft studio light) to PNG for the journal,
+  HUD and crates. Replaces `game/assets/fish/*.png`.
+
+### 9.2 Species list (first pass, 24 + 6 legendaries)
+
+| Ground | Common | Seasonal | Rare (hand-only) |
+| --- | --- | --- | --- |
+| Harbor Shallows (pier) | Sardine, Herring, Flounder | Garfish (spring) | Sea Trout |
+| Outer Shelf | Mackerel, Pollock, Whiting | Sea Bass (summer) | John Dory |
+| Kelp Trench | Black Bream, Wrasse | Squid (night, autumn) | Cuttlefish |
+| Seal Rocks | Cod, Haddock | Lumpfish (spring) | Wolffish |
+| Northern Banks | Ling, Redfish | Bluefin Tuna (late summer) | Halibut |
+| The Deep | Tusk, Monkfish | Conger Eel (night) | Anglerfish |
+| Saltbridge waters | Plaice, Hake | Sprat (winter) | Turbot |
+| Kestrel Rock waters | Pollack, Coalfish | Porbeagle (catch-and-release only) | Lobster (pots, later) |
+
+Existing species (sardine, mackerel, bream, snapper, cod, squid, jellyfish)
+carry over; **snapper is renamed or replaced** (not a northern fish), and
+**jellyfish stays a hazard**, not a catch.
+
+### 9.3 Legendary fish (one per home ground)
+
+| Legend | Ground | Condition | Logbook clue |
+| --- | --- | --- | --- |
+| Old Copperjaw (giant cod) | Seal Rocks | Winter, storm day | "He feeds when the sea is angry." |
+| The Silver Widow (huge herring school leader) | Harbor Shallows | Spring dawn | "Only at first light, only once a year." |
+| Lantern Queen (anglerfish) | The Deep | Night, after the lighthouse | "Look for a light that isn't ours." |
+| Greywall (giant halibut) | Northern Banks | Calm, slack tide | "She lies flat as a door." |
+| Storm Tuna | Northern Banks | Late summer, wind ≥ strong | — |
+| The Harbor King | Any (finale) | Y5, rep ≥ 4★ | Solveig's last page |
+
+Each is a unique fight (multi-phase: run, sulk, final dash) and a trophy for
+the aquarium.
+
+### 9.4 Fish journal (collection log)
+
+Pages per species: card render, found where/when, best lure, record size,
+morphs seen, times caught, flavor note in Solveig's voice. Completion rewards:
+know-how, lures, a title, and rep.
+
+---
+
+## 10. Crew 2.0 (feature #8)
+
+### 10.1 Rules that fix bug #1
+
+- A boat can sail only with a **skipper** (a hired skipper **or the owner**)
+  and its hull's **minimum deckhands** (Skiff 0, Cutter 1, Longliner 2,
+  Trawler 3).
+- Each crew member can be in **one place at a time** (a boat at sea, a room,
+  or resting). Busy crew cannot be picked.
+- The Plan Trip panel shows a crew picker per boat; **Send** stays disabled with
+  a reason ("Needs a skipper", "Needs 1 more deckhand", "Mira is at sea") until
+  the rules pass. The sim enforces the same rules, so the UI cannot bypass them.
+
+### 10.2 Roles
+
+| Role | Works at | Main stat effect |
+| --- | --- | --- |
+| Skipper | Boat | Haul size, grade at sea, storm safety |
+| Deckhand | Boat | Haul size, landing speed, net/gaff help |
+| Processor | Smoker, Cannery | Batch speed and quality |
+| Clerk | Office, Sales Counter, branch manager | Price, contracts, forecasts |
+| Mechanic (new) | Boat Shed | Breakdown odds −, repair cost − |
+| Cook (new) | Crew Mess | Morale and fatigue recovery |
+
+### 10.3 Stats and growth
+
+- **Skill** (role stat, 0–100), **Stamina**, **Morale** (0–100),
+  **Fatigue** (rises per sea day, falls when resting in the Crew Mess).
+- **XP** from work (trips, batches, sales). **Level 1–10.** Level raises skill
+  and wage.
+- **Perks at levels 3, 6, 9:** choose 1 of 2. Examples:
+
+| Role | Lv 3 | Lv 6 | Lv 9 |
+| --- | --- | --- | --- |
+| Skipper | *Weather Eye* (storm odds −30%) / *Lucky Charts* (+1 species roll) | *Ice Discipline* (grade +1 on landing) / *Fast Hauls* (sea days −1) | *Legend Sense* (crew can spot legend clues) / *Fleet Captain* (+5% to all boats) |
+| Deckhand | *Strong Back* (hold +10%) / *Knot Master* (gear loss −50%) | *Night Owl* (night trip bonus) / *Steady Hands* (bycatch → bait) | *Second Skipper* (can skipper a Skiff) / *Gaff Ace* (helps you land trophies) |
+| Processor | *Oak Smoke* (smoked value +10%) / *Quick Hands* (batch −1 day) | *Salt Cure* (new product: salt fish) / *Zero Waste* (offcuts → bait) | *House Recipe* (brand bonus) / *Cannery Lead* (cannery +20%) |
+| Clerk | *Haggler* (+5% price) / *Ledger* (wages −10%) | *Contract Book* (+1 contract) / *Forecaster* (3-day market forecast) | *Harbor Manager* (runs a branch) / *Market Maker* (saturation recovery +) |
+
+- **Traits** (1–2 each, from a list of ~16): positive, negative, and pair
+  effects, e.g. *Early Riser* + *Night Owl* on the same boat = morale −;
+  *Storyteller* raises the whole crew's morale; *Seasick* (stat − on rough
+  days, fades with level).
+- **Training Shed:** spend money and time to give XP without sailing.
+- **Hiring:** candidates arrive on the notice board each week (Boat Club gives
+  cheap trainees). You see 1 trait before hiring, the rest after a trip.
+- **Events:** raise requests, a bad trip mood, a crew member's small personal
+  request (a townsfolk-style quest).
+
+---
+
+## 11. Quests (feature #9)
+
+### 11.1 Quest system
+
+- Data-driven: `data/quests/*.json`. A quest has `id`, `type`
+  (`story` / `request` / `collection` / `contract` / `milestone`), `giver`,
+  `prereqs`, `objectives[]`, `deadline_days` (optional), `rewards`,
+  `on_complete` (unlocks, dialogue id).
+- **Objective types:** `catch` (species, count, min grade, hand-caught, size),
+  `deliver` (to buyer, by day), `sell_total`, `build`, `upgrade`, `reach_tier`,
+  `hire` (role, level), `trip` (ground, count), `keep_stock` (ground ≥ %),
+  `festival_place`, `journal` (species count), `talk`.
+- A **Quest Journal** panel and a **tracker** (the current Goals card becomes
+  the tracker; pin up to 3).
+- The Prologue's quests replace today's `get_goals()` tutorial list.
+
+### 11.2 Quest types
+
+| Type | Source | Example | Reward |
+| --- | --- | --- | --- |
+| **Story** | Chapter script | "Fund the lighthouse lamp ($2,500 + 10 kg smoked cod for the keeper's feast)" | Unlocks, cutscene |
+| **Townsfolk request** | Notice board, NPC portraits | Pella: "5 grade-A mackerel by Friday" | Money, **friendship** (0–5 hearts), items |
+| **Fish collection** | Fish journal | "Catch all 5 Outer Shelf species" | Know-how, lures, title |
+| **Contract** | Buyers | Market Hall: 50 kg cod every 2 weeks for a season | Steady income; breach costs rep |
+| **Milestone** | Always on | "Sell 1 tonne", "10 trips with no spoiled crate", "Catch a golden morph" | Rep, titles; maps to Steam achievements later |
+
+### 11.3 Friendship
+
+Each named NPC has 0–5 hearts from finished requests and gifts (their favorite
+fish). Hearts unlock bonuses: Pella pays more for hand-caught fish, Gunnar
+sells Tier 4 parts, Old Ebbe gives storm warnings, Dr. Haddad reveals stock
+numbers, Juno gives cheaper ferry freight.
+
+---
+
+## 12. Extras (feature #11)
+
+### 12.1 Weather and storms
+
+- States: Clear, Cloudy, Fog, Rain, Windy, Storm. Seasonal odds per ground
+  (extends `grounds.json` `storm_odds`).
+- **Forecast:** 1 day on the radio; 2 days with the lighthouse; 3 with a clerk
+  perk. Shown on the sea chart and the HUD date card.
+- **Effects:** species activity (cod like storms, mackerel like calm), cast
+  drift, boat rocking in the fight, fishing day length, crew trip risk by hull,
+  spoil speed in summer heat.
+- **Visuals:** rain and spray particles (GPUParticles3D is supported in
+  Compatibility; keep counts low for web), fog density in the Environment,
+  wave height uniform in the water shader, darker sky tint in `time_of_day.gd`,
+  lightning flashes, flags and smoke bend with the wind.
+- **Storm events:** boat damage, crew injured (rest days), lost gear; a well
+  equipped boat and a good skipper reduce them.
+
+### 12.2 Fish stock ecology
+
+- Each ground keeps a **stock % per species** (0–100). Daily logistic regrowth:
+  `stock += r × stock × (1 − stock/100)` with r per species (sardine fast, ling
+  slow).
+- Every catch removes stock (crew trips by tonnage, hand catches small).
+  Northgate trawlers remove a scripted amount from the Outer Shelf in Ch3.
+- Low stock → smaller hauls, smaller fish, fewer rare spawns. Very low stock →
+  species absent until it recovers.
+- **Resting a ground** (no trips for 30 days) speeds regrowth ×2.
+- Shown on the sea chart after Ch3 (Dr. Haddad), as a bar per species.
+- Feeds the **Sea health** ending meter (§4.4) and gives the player a reason to
+  spread trips around grounds instead of farming one.
+
+### 12.3 Trophy aquarium
+
+- Built on the Tier 3 plot. Tanks (start 3, up to 12 with upgrades).
+- Fish must arrive **alive** (live well part) or be **mounted** (trophy wall,
+  for legendaries).
+- **Visitors per day** = f(sum of tank rarity, town restoration, reputation,
+  weather, season). Ticket income + reputation.
+- Tanks need upkeep (feed, cleaning) — a light job for a processor or cook.
+- Display swaps keep it fresh: visitors get bored of the same tanks (a gentle
+  use of the saturation idea).
+
+### 12.4 Fleet and sea chart
+
+See §5.4. Fleet adds: boat purchase from Gunnar or second-hand listings,
+per-boat condition (repair), per-boat crew assignment, and a "standing orders"
+option for repeat trips (route, gear, sell rules) so late game is not menu
+busywork.
+
+### 12.5 Parking lot (ideas not scheduled)
+
+Photo mode; cooking in Pella's café; lobster/crab pots as a passive gear type;
+gamepad support; localization (English + Bahasa Indonesia first); Steam
+achievements and cloud save; seasonal harbor decorations.
+
+---
+
+## 13. Animation (feature #2)
+
+### 13.1 Characters
+
+- The Kenney **Mini Characters** models we already ship
+  (`game/assets/models/mini-characters/*.glb`) contain 32 clips, including
+  `idle`, `walk`, `sprint`, `sit`, `pick-up`, `holding-both`, `holding-right`,
+  `interact-right`, `emote-yes`, `emote-no`, `jump`, `drive`. Today the game
+  only loops one clip via `HarborArt` (`harbor_art.gd:206`).
+- Add a small `CharacterAnimator` component: an `AnimationTree` with a state
+  machine (Idle, Walk, Carry, Work, Sit, Celebrate, Sad, Drive) and blend times,
+  driven by what the staff agent is doing.
+
+| Situation | Clip(s) |
+| --- | --- |
+| Walking between rooms | `walk` (blend to `sprint` when late) |
+| Carrying crates from boat to cold store | `holding-both` + a crate attached to a hand bone |
+| Working at smoker, desk, nets | `interact-right` loop, `sit` at the desk |
+| Owner at desk | `sit` |
+| Boat skipper | `drive` |
+| Good sale, festival win | `emote-yes`, `jump` |
+| Lost fish, storm damage | `emote-no` |
+
+- **Fishing animations** (cast, reel, hold rod, net, gaff) are not in the kit.
+  Plan: make 5 short clips in Blender on the Kenney rig (the rig is simple) and
+  import them as an extra `AnimationLibrary`. Fallback: procedural arm bone
+  rotation driven by the fight state.
+- **Movement:** replace waypoint walking with a `NavigationRegion3D` navmesh on
+  the pier and quay plus `NavigationAgent3D`, so staff path around new
+  buildings as plots fill. Keep simple avoidance.
+- **Faces and mood:** mood bubble icons (existing) + idle variety (look around,
+  stretch) every 8–15 s.
+
+### 13.2 World and props
+
+- Boats: bob and roll with wave height, wake trail, departure turn, mooring
+  rope tension.
+- Crane swinging crates at Tier 2+; forklift-style cart at Tier 3.
+- Lighthouse beam (rotating cone + flare), town windows light up at dusk.
+- Flags, nets and laundry with a vertex wind shader driven by weather.
+- Gulls flock, land on posts, steal a fish from a crate (rare gag).
+- Fish: swim shader (§9.1), jumping fish arcs, splash particles.
+- Construction: scaffolding rises, workers hammer, dust puffs.
+
+### 13.3 UI motion
+
+Tweened panel slides (exists), coin fly-to-counter on sales, crate grade flip
+animation, quest-complete banner, level-up burst on crew portraits, fish card
+turntable.
+
+---
+
+## 14. Music and sound (feature #4)
+
+### 14.1 Music system
+
+- New autoload `Music` built on Godot's `AudioStreamInteractive` (clips +
+  transition table, transitions on beat/bar/end with automatic fades).
+  Fallback if a track lacks tempo data: two `AudioStreamPlayer`s with a tween
+  crossfade.
+- **States:** Menu, Harbor Day, Harbor Dusk/Night, Fishing Calm, Fishing Fight
+  (layer or stinger on top of Calm), Festival, Storm, Story Moment, Ending.
+- **Ambience** on its own bus: waves, gulls, rain, wind, town chatter, creaking
+  rope; volume follows camera zoom and weather.
+- **Stingers:** first catch, record, legendary appears, chapter complete,
+  level up.
+- Buses: Master → Music, Ambience, SFX, UI; volumes in Settings (extends the
+  current mute/volume in `harbor_audio.gd`).
+- Keep the procedural SFX synth for UI ticks; add sampled SFX for reel clicks,
+  splashes, net, gaff, crowd.
+
+### 14.2 Sources (phase 1: free tracks)
+
+Check each track's license page before adding it and log it in
+`game/assets/CREDITS.md` (title, author, URL, license, date).
+
+| Source | License | Notes |
+| --- | --- | --- |
+| OpenGameArt.org (filter CC0) | CC0 | Search "folk", "sea", "tavern", "calm" |
+| FreePD.com | CC0 | Small catalog, calm pieces |
+| Kenney audio packs (e.g. Music Jingles, Interface Sounds) | CC0 | Stingers and UI sounds |
+| incompetech.com (Kevin MacLeod) | CC-BY 4.0 | Credit required in game credits and store page |
+| Pixabay Music | Pixabay Content License | No credit required; verify the license allows use inside a sold game at time of download |
+
+Wanted mood: Nordic folk and coastal acoustic — accordion, fiddle, nylon
+guitar, tin whistle, soft piano; slower and sparse at night, a jaunty reel for
+the festival, low drones and percussion for storms.
+
+### 14.3 Phase 2: original soundtrack (before Steam)
+
+- Option A — commission: 8–10 loops (2–3 min each) + 8 stingers from a
+  composer on a buyout or non-exclusive license. Budget it in §16.
+- Option B — compose: Bosca Ceoil / LMMS / BeepBox for sketches, record a real
+  instrument or two over the top.
+- Deliver stems (melody, bed, percussion) so the music system can layer them.
+
+### 14.4 Web budget
+
+OGG Vorbis ~96–128 kbps, looped with loop points set in the import. Load the
+menu and Harbor Day tracks with the game; load the rest lazily after the first
+frame. Target ≤ 8 MB of music in the web demo.
+
+---
+
+## 15. Technical plan
+
+### 15.1 Architecture changes
+
+- `sim/harbor_sim.gd` (832 lines) would triple with v4. Split it into plain-data
+  modules owned by a thin `HarborSim` facade (same public signals, so the HUD
+  and diorama keep working):
+  `calendar.gd`, `market.gd`, `inventory.gd` (crates, stock, spoil),
+  `fleet.gd` (boats, parts, trips), `crew.gd`, `quests.gd`, `story.gd`,
+  `town.gd` (restoration, friendship), `ecology.gd`, `weather.gd`,
+  `harbor_layout.gd` (tiers, plots, buildings), `branches.gd`.
+- Data in `game/data/`: new `boats.json`, `parts.json`, `lures.json`,
+  `perks.json`, `traits.json`, `quests/`, `dialogue/`, `npcs.json`,
+  `projects.json`, `weather.json`, `legends.json`, `plots.json`.
+- **Autoloads:** `App` (lifecycle, safe quit, cache cleanup — see bug B2),
+  `Music`, `Settings`, `SceneRouter` (diorama ↔ fishing ↔ chart ↔ cutscene).
+- **Dialogue:** a small in-house runner (JSON lines: speaker, portrait, text,
+  choices, effects). Dialogic 2 is the alternative if branching grows, but the
+  in-house runner is lighter for web.
+- **HUD:** `harbor_hud.gd` (835 lines) splits into panels:
+  `plan_trip_panel.gd`, `crew_panel.gd`, `build_panel.gd`, `market_panel.gd`,
+  `quest_panel.gd`, `journal_panel.gd`, `town_panel.gd`.
+
+### 15.2 Rendering
+
+Compatibility renderer stays. No SSR/SDFGI/volumetrics. Shaders: water
+(extend), fish swim, wind sway, rod bend, shoreline foam. Particle counts
+scale with a "Effects: Low/High" setting.
+
+### 15.3 Performance budgets
+
+| Target | Budget |
+| --- | --- |
+| Windows build | 60 fps at 1080p on an RTX 3050 laptop; 60 fps at 720p on a mid-range iGPU |
+| Web demo | ≤ 35 MB first load (Brotli), music lazy-loaded; 60 fps on a mid-range laptop browser |
+| Draw calls (diorama, Tier 4) | ≤ 400; use MultiMesh for houses, crates and rocks |
+| Characters on screen | ≤ 20 animated; distant ones drop to `idle` with reduced update rate |
+
+### 15.4 Save
+
+- Schema **v2** with a migration from v1 (`user://harbor_save_v1.json` →
+  `harbor_save_v2.json`): v1 staff become level-1 crew, the single boat becomes
+  boat #1, Goals map to Prologue quests, missing fields get defaults.
+- Several save slots + autosave slot; chapter-start autosave.
+- Save test: round-trip every module (`to_dict` → `from_dict` → equal).
+
+### 15.5 Tests
+
+- Keep the headless verification scripts; add one per milestone
+  (`verify_m7_fixes.gd` … ).
+- Headless **5-year auto-play** balance run (extends the M2 1-year run): reach
+  each ending with a scripted strategy; check money curve, stock curves and
+  quest completion.
+- **Exit-leak check** (bug B2) in CI.
+
+---
+
+## 16. Bugs and fixes (to do first, M7)
+
+### B1. You can send the crew out with no crew ([#9](https://github.com/hafizardd/harbor-hook/issues/9))
+
+- **Where:** `game/sim/harbor_sim.gd:234` `plan_trip()` takes
+  `skipper = "crew"` and only checks for an active trip, the ground, the lock
+  and money. It never checks `hired_staff`. The HUD "Send Crew" button
+  (`game/scripts/harbor_hud.gd:629-631`) is only disabled for locked grounds or
+  an active trip. `_recompute_crew_skill()` also starts at a baseline of 0.68,
+  so a crew of nobody fishes at 68% skill.
+- **Also affected:** `scripts/sim_debug.gd:71`, `tools/capture.gd:23`, and the
+  tests that call `plan_trip(..., "crew")` without hiring first.
+- **Fix:**
+  1. Add `HarborSim.can_launch_trip(boat_id, skipper_id, crew_ids) ->
+     {ok, reasons[]}` with the rules in §10.1, and make `plan_trip` call it.
+  2. `crew_skill` with no hired skipper = 0 (owner skippering uses the hand
+     fishing path instead).
+  3. Plan Trip panel: skipper picker (Owner / hired skippers) and deckhand
+     picker; disabled Send button with the reason as tooltip; "Hire crew"
+     shortcut button when nobody is available.
+  4. Mark crew busy while at sea; release on landing.
+  5. Reorder tutorial goals: "Hire your first crew member" comes **before**
+     "Send the boat on a crew trip" (today the order is reversed in
+     `get_goals()`).
+  6. Update `sim_debug.gd`, `capture.gd` and tests to hire first.
+- **Regression test:** new sim with no staff → `plan_trip(..., "crew")`
+  returns `ok: false` with "Needs a skipper"; after hiring a skipper → ok; that
+  skipper cannot be picked for a second trip while at sea.
+
+### B2. Leaked GPU resources and objects at exit ([#10](https://github.com/hafizardd/harbor-hook/issues/10))
+
+Log (Windows, Godot 4.8-stable, OpenGL 3.3, RTX 3050):
+`Pages in use exist at exit in PagedAllocator` (geometry instances),
+`2 RID allocations of type Mesh/Material leaked`, `1 Shader never freed`,
+`1 Texture leaked`, `2 RendererSceneCull Instance leaked`,
+`8 ObjectDB instances were leaked at exit`.
+
+- **Likely causes** (to confirm with `--verbose`):
+  1. **Static caches** that hold GPU resources past shutdown:
+     `HarborArt._mat_cache`, `_model_cache`, `_blob_tex`
+     (`game/scripts/harbor_art.gd:26-28`) and `HudIcons._cache`
+     (`game/ui/hud_icons.gd:7`). Static variables live until the script class
+     is torn down, which is after the RenderingServer frees its storage, so
+     their materials, textures and shaders show up as leaks.
+  2. **Orphan nodes:** 2 leaked scene instances + meshes means two
+     `MeshInstance3D` (or a model) were created with `.new()` / `instantiate()`
+     and never added to the tree, or were removed with `remove_child()` and
+     never freed. Candidates: the owner model swap in
+     `harbor_spike.gd:91`, the preview model in `main_menu.gd:201`, helper
+     nodes built by `HarborArt.box()` / `cylinder()` that a caller drops, the
+     main menu `SubViewport` world when the scene changes.
+  3. `MainMenu.pending_launch` (static Dictionary) — harmless data, but clear it
+     on use.
+- **Fix:**
+  1. Reproduce: `godot --path game --verbose` from a terminal, open the menu,
+     start a game, quit. Note the leaked classes. Call
+     `Node.print_orphan_nodes()` in a debug build just before quit.
+  2. Add `HarborArt.clear_caches()` and `HudIcons.clear_cache()` (set
+     dictionaries to `{}` and textures to `null`).
+  3. New `App` autoload: set `get_tree().auto_accept_quit = false`, handle
+     `NOTIFICATION_WM_CLOSE_REQUEST`, and route every quit (menu Quit button,
+     window close, tests) through `App.quit()`, which clears the caches, frees
+     orphaned helpers, waits one frame, then calls `get_tree().quit()`.
+  4. Fix every orphan found in step 1: `queue_free()` after `remove_child()`,
+     or add to the tree.
+  5. Audit `static var` across the project; ban static Resource caches without
+     a `clear` function (note in a CONTRIBUTING section of the README).
+- **Regression test:** `tests/verify_exit_clean.gd` boots the main menu and the
+  harbor scene for 120 frames, calls `App.quit()`, and CI fails if stderr
+  contains `leaked at exit`, `Pages in use exist at exit` or `were never
+  freed`. Headless uses a dummy renderer, so also run it locally with the
+  OpenGL driver before each release.
+
+### B3. Other cleanup found during review ([#11](https://github.com/hafizardd/harbor-hook/issues/11))
+
+- **Dirty `.import` files** (17 files under `game/assets/` and `game/icon.svg`)
+  show as modified on every checkout with LF→CRLF warnings. Add a
+  `.gitattributes` (`* text=auto eol=lf`, plus `*.png binary`, `*.glb
+  binary`, `*.ogg binary`) and re-commit the import files once.
+- **Tutorial order** (part of B1).
+- **Bug sweep checklist** before each milestone: play one full in-game year at
+  3× speed; save, quit, load mid-trip; resize the window to 1280×720 and
+  2560×1440; check the web build console for errors.
+
+---
+
+## 17. Shipped so far (v3, M0–M6)
+
+| Milestone | Result |
+| --- | --- |
+| M0 | Camera spike, cut-away wall hiding, web export gate (8 MB Brotli) |
+| M1 | Gray-box 2D fishing (3 bands, cast, steer, bite, reel, grades, auto-fish), `CatchResult` contract |
+| M2 | Plain-data `HarborSim`: calendar, trip pipeline, spoil clock, demand and saturation, quote parity, 1-year headless gate |
+| M3 | Live diorama: rooms, crates by grade, smoker, boat departures, 6 staff, click picking, HUD |
+| M4 | 5 events, festival contest, goals tutorial, year-end review, save/load v1 |
+| M5 | Procedural SFX, main menu with name + 3 looks, Continue |
+| M6 | GitHub Actions release CI (web + Windows) |
+| Visual overhaul (PR #8) | Kenney models, perspective camera, day cycle, water shader, HUD restyle, fishing view redraw, 3D menu backdrop |
+
+---
+
+## 18. Milestones (v4, 8–10 h/week)
+
+Each milestone is an `epic` issue (linked below) with its sub-issues; the
+GitHub milestone tracks progress. Parking-lot ideas are issues labeled `idea`
+(#110–#116) with no milestone.
+
+Order: fix bugs and split the sim first, then the riskiest feature (3D fishing)
+behind its own gate, then the world, then story content on top of working
+systems. Each milestone ends with a headless test, a web export check and a
+short playtest.
+
+| # | Milestone | Weeks | Contents | Gate |
+| --- | --- | --- | --- | --- |
+| **M7** ([#117](https://github.com/hafizardd/harbor-hook/issues/117)) | Fixes + foundations | 2 | B1, B2, B3; split `HarborSim` into modules; `App`, `Settings`, `SceneRouter` autoloads; save v2 + migration; split HUD panels | All v3 tests pass on the new modules; exit-leak check clean; no crew trip without crew |
+| **M8** ([#118](https://github.com/hafizardd/harbor-hook/issues/118)) | 3D fishing spike → full | 4 | §7: cast, lure, fish agents, fight, land, result card, assists, pier + boat modes; keep `CatchResult` | Stranger lands 5 fish in 5 min; 60 fps web; fight rated the fun part |
+| **M9** ([#119](https://github.com/hafizardd/harbor-hook/issues/119)) | Fish redesign + journal | 2 | §9: 24 species + morphs + swim shader, card renderer, journal panel | All species readable at a glance in the water and on cards |
+| **M10** ([#120](https://github.com/hafizardd/harbor-hook/issues/120)) | Upgrades + perks | 2 | §8: rod/reel/line, lures, bait station, boat parts, owner XP and perks | Hand fishing earns ≥ 20% more per in-game day than auto in a mid-game save (but is optional) |
+| **M11** ([#121](https://github.com/hafizardd/harbor-hook/issues/121)) | Island map + tiers | 3 | §5.1–5.3: island mesh, cove plots, 4 tiers, construction, navmesh, shoreline foam | Tier 4 diorama ≤ 400 draw calls, 60 fps |
+| **M12** ([#122](https://github.com/hafizardd/harbor-hook/issues/122)) | Crew 2.0 + fleet + sea chart | 3 | §10, §5.4, §12.4: levels, perks, traits, roles, fatigue; boats, hulls, crew slots; chart view | 3 boats can sail at once; no rule bypass |
+| **M13** ([#123](https://github.com/hafizardd/harbor-hook/issues/123)) | Quests + dialogue + Prologue/Ch1 | 3 | §11, dialogue runner, notice board, friendship, storyboard sheet, Prologue + Ch1 content | New player finishes the Prologue without help |
+| **M14** ([#124](https://github.com/hafizardd/harbor-hook/issues/124)) | Weather, ecology, aquarium | 3 | §12.1–12.3 | Overfishing one ground visibly hurts it; resting recovers it |
+| **M15** ([#125](https://github.com/hafizardd/harbor-hook/issues/125)) | Story Ch2–Finale + endings | 4 | §4.3–4.6, restoration projects, cutscenes, 3 endings, endless mode | Scripted auto-play reaches each ending |
+| **M16** ([#126](https://github.com/hafizardd/harbor-hook/issues/126)) | Branch harbors | 3 | §5.5: Saltbridge, Kestrel Rock, ferry freight, harbor manager | Branch runs a season unattended without losses from bugs |
+| **M17** ([#127](https://github.com/hafizardd/harbor-hook/issues/127)) | Animation + music pass | 3 | §13, §14 phase 1 (free tracks), sampled SFX | Every staff action has a clip; music follows all states |
+| **M18** ([#128](https://github.com/hafizardd/harbor-hook/issues/128)) | Balance, playtest, release | 3 | 5-year balance run, 2 external playtest rounds, web demo (Y1), Windows build, store page; §14 phase 2 starts | §19 gates pass |
+
+Total ≈ 35 weeks (~8 months at 8–10 h/week). If time runs short, cut in this
+order: branch harbors → aquarium → fleet beyond 2 boats → legendaries beyond 3.
+
+---
+
+## 19. Validation
+
+- Observe 5–10 players, 45–60 min, without helping. Track: time to first catch,
+  first sale, first crew trip; whether they fish by hand after the Prologue;
+  whether they use lures and drag; whether they notice the spoil clock without
+  text; whether they read and act on a townsfolk request; whether they can
+  name the antagonist and the goal of the story at the end of Year 1.
+- **Gates:** nobody fishes after the Prologue → hand rewards too weak or the
+  fight isn't fun. Everyone always skippers → auto too weak. Everyone dumps at
+  the auction → the spoil/sell choice isn't working. Players don't know what to
+  do next → quest tracker or chapter goals unclear. Stock never drops below
+  80% in a 5-year run → ecology too soft to matter.
+
+## 20. Market and positioning
+
+- The Executive (Aniki Games, Feb 2025, $14.99): praised for layered
+  management; criticized for repetition, menus over visuals, one project at a
+  time, opaque balance, harsh star decay, **abrupt ending**. v4's story and
+  endings answer the last point directly.
+- Fishing management is crowded (*Fishing Company Tycoon: Harbor to Market*,
+  *AquaCo*, *Fishing Tycoon Simulator*). Ours: **diorama-first + 3D hand
+  fishing you upgrade + spoil clock + a town and a story with endings + fish
+  ecology that matters**.
+- $10–15 premium; free web demo (Year 1); trailer beats: cast → fight → crate
+  turns yellow → harbor tier reveal → lighthouse lights up.
+
+## 21. Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| Scope tripled from v3 | Milestone gates; cut list in §18; each system data-driven so content is cheap once the system works |
+| 3D fishing too heavy for web | M8 gate with a web export; fall back to a desktop-only full game and a web demo with fewer fish in view |
+| Story content workload | 5 chapters × 3–5 quests; reuse diorama for cutscenes; dialogue in JSON |
+| Sim module split breaks things | Facade keeps public API; all v3 tests must pass before new features |
+| Asset licenses | CC0 / CC-BY only; one row per asset in CREDITS.md; check license at download time |
+| Music quality / originality | Free tracks are placeholders; originals before Steam |
+| Balance across 5 years | Headless auto-play to each ending; formulas shown in reports |
+| Looking like a clone | Own story, island, cast, palette and UI; never copy the reference's UI art or text |
+| Solo burnout | 2–4 week milestones, playtest each, stop rules |
+
+## 22. Open questions (decide later)
+
+- Town names, NPC names and look: placeholders above; confirm before M13.
+- Commission or self-compose the original soundtrack (decide at M17).
+- Localization: Bahasa Indonesia alongside English for the Steam release?
+- Lobster/crab pots as a second gear type (parking lot).
+
+---
 
 ## Sources
 
-- Reviews: [Finger Guns](https://fingerguns.net/reviews/2025/02/16/the-executive-movie-industry-tycoon-review-pc-blah-blah-land/),
+- Reference reviews: [Finger Guns](https://fingerguns.net/reviews/2025/02/16/the-executive-movie-industry-tycoon-review-pc-blah-blah-land/),
   [Bonus Action](https://bonus-action.com/review/the-executive-review-a-promising-sim-with-plot-holes/),
   [KeenGamer](https://www.keengamer.com/articles/reviews/pc-reviews/the-executive-movie-industry-tycoon-review-movie-moguls-making-moolah-pc/),
   [Steam page](https://store.steampowered.com/app/2315430),
@@ -438,4 +1045,13 @@ sim (M2) each get their own gate before art.
   [Steam app 5452400](https://store.steampowered.com/app/5452400),
   [Fishing Tycoon Simulator](https://store.steampowered.com/app/3570170)
 - Design clarity: [Clarity in Game Dev Tycoon](https://dshen6.github.io/posts/clarity-in-game-dev-tycoon)
+- Fish models: [Quaternius — Lowpoly Animated Fish (CC0)](https://quaternius.itch.io/lowpoly-animated-fish),
+  [OpenGameArt mirror](https://opengameart.org/content/animated-fish)
+- Adaptive music: [Godot docs — AudioStreamInteractive](https://docs.godotengine.org/en/4.3/classes/class_audiostreaminteractive.html)
+- Music sources (verify per track): [OpenGameArt](https://opengameart.org),
+  [FreePD](https://freepd.com), [Kenney assets](https://kenney.nl/assets),
+  [incompetech](https://incompetech.com), [Pixabay Music](https://pixabay.com/music/)
+- Exit leaks: [Godot forum — RID allocations leaked at exit](https://forum.godotengine.org/t/x-rid-allocations-of-type-type-were-leaked-at-exit/71252),
+  [Godot forum — Pages in use at exit](https://forum.godotengine.org/t/pages-in-use-at-exit-when-closing/68827),
+  [Godot forum — tracking a leaking instance](https://forum.godotengine.org/t/help-track-down-a-leaking-instance/85229)
 - Tech: [Kenney: isometric sprites in Godot](https://www.kenney.nl/knowledge-base/learning/rendering-isometric-sprites-using-godot)
