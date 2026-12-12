@@ -113,11 +113,11 @@ func _build_sea() -> void:
 
 	_sea_mat = StandardMaterial3D.new()
 	_sea_mat.albedo_color = Color(0.30, 0.68, 0.78)
-	_sea_mat.roughness = 0.35
+	_sea_mat.roughness = 0.22
 	if _tex_water_day != null:
 		_sea_mat.albedo_texture = _tex_water_day
 		_sea_mat.albedo_color = Color.WHITE
-		_sea_mat.uv1_scale = Vector3(26.0, 26.0, 1.0)
+		_sea_mat.uv1_scale = Vector3(14.0, 14.0, 1.0)
 	sea.material_override = _sea_mat
 	harbor_world.add_child(sea)
 
@@ -129,12 +129,12 @@ func _build_sea() -> void:
 	caustics.position = Vector3(0.0, 0.03, 0.0)
 	_caustics_mat = StandardMaterial3D.new()
 	_caustics_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_caustics_mat.albedo_color = Color(0.82, 0.96, 1.0, 0.24)
+	_caustics_mat.albedo_color = Color(0.86, 0.98, 1.0, 0.18)
 	_caustics_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var tex_caustics := _load_tex("water_caustics.png")
 	if tex_caustics != null:
 		_caustics_mat.albedo_texture = tex_caustics
-		_caustics_mat.uv1_scale = Vector3(22.0, 22.0, 1.0)
+		_caustics_mat.uv1_scale = Vector3(11.0, 11.0, 1.0)
 	caustics.material_override = _caustics_mat
 	harbor_world.add_child(caustics)
 
