@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "events": [
+    {
+      "id": "storm_front",
+      "title": "Sudden Squall",
+      "description": "A sharp coastal squall rolls across the outer buoys.",
+      "choices": [
+        {
+          "label": "Ride it out (+3 KH, -$15 repair)",
+          "money": -15,
+          "reputation": 0.05,
+          "know_how": 3,
+          "demand_boost": 0.0
+        },
+        {
+          "label": "Shelter in harbor (safe)",
+          "money": 0,
+          "reputation": 0.0,
+          "know_how": 1,
+          "demand_boost": 0.0
+        }
+      ]
+    },
+    {
+      "id": "engine_sputter",
+      "title": "Engine Sputter",
+      "description": "The trawler's diesel coughs near the breakwater.",
+      "choices": [
+        {
+          "label": "Call dock mechanic (-$25, +0.1★)",
+          "money": -25,
+          "reputation": 0.1,
+          "know_how": 1,
+          "demand_boost": 0.0
+        },
+        {
+          "label": "Patch it yourself (+2 KH)",
+          "money": -8,
+          "reputation": 0.0,
+          "know_how": 2,
+          "demand_boost": 0.0
+        }
+      ]
+    },
+    {
+      "id": "record_shoal",
+      "title": "Silver Shoal Spotted",
+      "description": "Gulls wheel over a dense mackerel shoal right outside the harbor.",
+      "choices": [
+        {
+          "label": "Log coordinates (+4 KH)",
+          "money": 0,
+          "reputation": 0.05,
+          "know_how": 4,
+          "demand_boost": 0.0
+        },
+        {
+          "label": "Share tip with harbor (+0.2★, +$20)",
+          "money": 20,
+          "reputation": 0.2,
+          "know_how": 1,
+          "demand_boost": 0.0
+        }
+      ]
+    },
+    {
+      "id": "harbor_inspector",
+      "title": "Harbor Inspector Visit",
+      "description": "The health inspector checks your cold-store crates and dock ledger.",
+      "choices": [
+        {
+          "label": "Welcome full inspection (+0.25★, +$30)",
+          "money": 30,
+          "reputation": 0.25,
+          "know_how": 1,
+          "demand_boost": 0.0
+        },
+        {
+          "label": "Quick paperwork check (+0.05★)",
+          "money": 0,
+          "reputation": 0.05,
+          "know_how": 0,
+          "demand_boost": 0.0
+        }
+      ]
+    },
+    {
+      "id": "tourist_rush",
+      "title": "Coastal Tourists Arrive",
+      "description": "A weekend ferry brings hungry visitors to the waterfront cafés.",
+      "choices": [
+        {
+          "label": "Promote fresh catch (+22% market demand)",
+          "money": 0,
+          "reputation": 0.1,
+          "know_how": 1,
+          "demand_boost": 0.22
+        },
+        {
+          "label": "Host tasting stand (-$15, +0.3★, +15% demand)",
+          "money": -15,
+          "reputation": 0.3,
+          "know_how": 2,
+          "demand_boost": 0.15
+        }
+      ]
+    }
+  ],
+  "festival_rivals": [
+    { "name": "Mara Quinn", "base_weight_kg": 5.2 },
+    { "name": "Captain Hal", "base_weight_kg": 4.1 },
+    { "name": "Juno Park", "base_weight_kg": 3.3 }
+  ]
+}

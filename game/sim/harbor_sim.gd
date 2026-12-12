@@ -11,7 +11,12 @@ signal spoil_occurred(events: Array[Dictionary])
 signal sale_completed(report: Dictionary)
 signal staff_changed(hired: Array[Dictionary])
 signal upgrades_changed
+signal event_triggered(event_data: Dictionary)
+signal festival_ready(rivals: Array[Dictionary])
+signal year_completed(summary: Dictionary)
 
+const SCHEMA_VERSION: int = 1
+const DEFAULT_SAVE_PATH := "user://harbor_save_v1.json"
 const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
 const DAYS_PER_SEASON: int = 30
 const GRADE_ORDER: Array[String] = ["A", "B", "C", "D"]
@@ -21,6 +26,8 @@ var species_db: SpeciesDB
 var grounds: Array[Dictionary] = []
 var buyers: Array[Dictionary] = []
 var staff_pool: Array[Dictionary] = []
+var events_pool: Array[Dictionary] = []
+var festival_rivals: Array[Dictionary] = []
 var _grounds_by_id: Dictionary = {}
 var _buyers_by_id: Dictionary = {}
 var _staff_by_id: Dictionary = {}
@@ -42,6 +49,15 @@ var smoker_unlocked: bool = false
 var net_loft_level: int = 1
 var crew_skill: float = 0.68
 var hired_staff: Array[Dictionary] = []
+var player_name: String = "Skipper"
+var player_look: String = "oilskin" # oilskin | knit | captain
+var trips_launched: int = 0
+var crates_smoked: int = 0
+var festival_wins: int = 0
+var festival_entries: int = 0
+var pending_event: Dictionary = {}
+var autosave_enabled: bool = false
+var _days_since_event: int = 0
 
 # Market & saturation
 var demand: Dictionary = {} # species_id -> float
@@ -63,7 +79,25 @@ func _init(seed_val: int = 2026) -> void:
 	_load_json_list("res://data/grounds.json", "grounds", grounds, _grounds_by_id)
 	_load_json_list("res://data/buyers.json", "buyers", buyers, _buyers_by_id)
 	_load_json_list("res://data/staff.json", "staff", staff_pool, _staff_by_id)
+	_load_events_data()
 	_init_market()
+
+
+func _load_events_data() -> void:
+	events_pool.clear()
+	festival_rivals.clear()
+	var path := "res://data/events.json"
+	if not FileAccess.file_exists(path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	for ev in parsed.get("events", []):
+		if typeof(ev) == TYPE_DICTIONARY:
+			events_pool.append(ev)
+	for rv in parsed.get("festival_rivals", []):
+		if typeof(rv) == TYPE_DICTIONARY:
+			festival_rivals.append(rv)
 
 
 func _load_json_list(path: String, key: String, out_list: Array[Dictionary], out_map: Dictionary) -> void:
@@ -234,6 +268,7 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 		"total_cost": total_cost,
 	}
 	_next_id += 1
+	trips_launched += 1
 	trip_updated.emit(active_trip)
 	return {"ok": true, "trip": active_trip}
 
@@ -241,12 +276,14 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 func tick_day() -> Dictionary:
 	total_days += 1
 	day_of_season += 1
+	var rolled_year := false
 	if day_of_season > DAYS_PER_SEASON:
 		day_of_season = 1
 		season_index += 1
 		if season_index >= SEASONS.size():
 			season_index = 0
 			year += 1
+			rolled_year = true
 
 	# Daily fixed overhead + staff wages
 	money = snappedf(money - (daily_overhead + get_daily_wages()), 0.01)
@@ -271,6 +308,25 @@ func tick_day() -> Dictionary:
 
 	# Advance active trip pipeline
 	_tick_trip()
+
+	# Periodic harbor events (roughly every 20 days if none pending)
+	_days_since_event += 1
+	if pending_event.is_empty() and _days_since_event >= 20 and not events_pool.is_empty():
+		_days_since_event = 0
+		var ev: Dictionary = events_pool[_rng.randi() % events_pool.size()]
+		trigger_event(str(ev["id"]))
+
+	# Yearly Harbor Festival on Autumn Day 15
+	if get_season() == "autumn" and day_of_season == 15:
+		festival_ready.emit(get_festival_rivals())
+
+	# Year-end review on rollover
+	if rolled_year:
+		year_completed.emit(get_year_summary(year - 1))
+
+	# Weekly autosave when enabled at runtime
+	if autosave_enabled and (total_days % 7 == 0):
+		save_to_file()
 
 	var info := {
 		"total_days": total_days,
@@ -459,6 +515,7 @@ func start_smoking(crate_id: int) -> Dictionary:
 	batch["days_remaining"] = 1
 	batch["cost_basis"] = snappedf(float(batch.get("cost_basis", 0.0)) + fee, 0.01)
 	processing_batches.append(batch)
+	crates_smoked += 1
 	return {"ok": true, "batch": batch}
 
 
@@ -566,3 +623,210 @@ func _find_item_index(list: Array[Dictionary], item_id: int) -> int:
 		if int(list[i].get("id", -1)) == item_id:
 			return i
 	return -1
+
+
+func trigger_event(event_id: String) -> Dictionary:
+	for ev in events_pool:
+		if str(ev.get("id", "")) == event_id:
+			pending_event = ev.duplicate(true)
+			event_triggered.emit(pending_event)
+			return pending_event
+	return {}
+
+
+func resolve_event(choice_index: int) -> Dictionary:
+	if pending_event.is_empty():
+		return {"ok": false, "reason": "No pending event."}
+	var choices: Array = pending_event.get("choices", [])
+	if choice_index < 0 or choice_index >= choices.size():
+		return {"ok": false, "reason": "Invalid choice."}
+	var choice: Dictionary = choices[choice_index]
+	var resolved_title := str(pending_event.get("title", "Event"))
+	pending_event.clear()
+
+	var dm := float(choice.get("money", 0.0))
+	var dr := float(choice.get("reputation", 0.0))
+	var dk := int(choice.get("know_how", 0))
+	var boost := float(choice.get("demand_boost", 0.0))
+
+	money = snappedf(money + dm, 0.01)
+	reputation = clampf(snappedf(reputation + dr, 0.01), 0.0, 5.0)
+	know_how += dk
+	if boost > 0.0:
+		for sp_id in demand.keys():
+			demand[sp_id] = snappedf(clampf(float(demand[sp_id]) + boost, 0.72, 1.50), 0.01)
+
+	return {
+		"ok": true,
+		"title": resolved_title,
+		"choice_label": str(choice.get("label", "")),
+		"money_delta": dm,
+		"rep_delta": dr,
+		"kh_delta": dk,
+	}
+
+
+func get_festival_rivals() -> Array[Dictionary]:
+	var scale := float(maxi(0, year - 1)) * 0.45
+	var out: Array[Dictionary] = []
+	for rv in festival_rivals:
+		out.append({
+			"name": str(rv["name"]),
+			"weight_kg": snappedf(float(rv["base_weight_kg"]) + scale, 0.1),
+		})
+	return out
+
+
+func submit_festival_result(result: CatchResult) -> Dictionary:
+	festival_entries += 1
+	var player_kg := result.total_weight_kg() if result != null else 0.0
+	var rivals := get_festival_rivals()
+	var rank := 1
+	for rv in rivals:
+		if float(rv["weight_kg"]) > player_kg:
+			rank += 1
+
+	var won := (rank == 1)
+	var prize := 120.0 if won else 40.0
+	var rep_gain := 0.50 if won else 0.15
+	var kh_gain := 5 if won else 2
+	if won:
+		festival_wins += 1
+
+	money = snappedf(money + prize, 0.01)
+	reputation = clampf(snappedf(reputation + rep_gain, 0.01), 0.0, 5.0)
+	know_how += kh_gain
+
+	return {
+		"won": won,
+		"rank": rank,
+		"player_kg": player_kg,
+		"prize": prize,
+		"rep_gain": rep_gain,
+		"kh_gain": kh_gain,
+		"rivals": rivals,
+	}
+
+
+func get_year_summary(finished_year: int) -> Dictionary:
+	return {
+		"year": finished_year,
+		"money": money,
+		"reputation": reputation,
+		"know_how": know_how,
+		"sales_count": sale_history.size(),
+		"discovered_species": discovered_species.size(),
+		"festival_wins": festival_wins,
+		"hired_staff": hired_staff.size(),
+	}
+
+
+func get_goals() -> Array[Dictionary]:
+	return [
+		{"id": "catch_first", "label": "Catch your first fish (F)", "done": not discovered_species.is_empty()},
+		{"id": "first_sale", "label": "Sell catch in Market", "done": not sale_history.is_empty()},
+		{"id": "launch_trip", "label": "Send the boat on a crew trip", "done": trips_launched > 0},
+		{"id": "hire_crew", "label": "Hire your first crew member", "done": not hired_staff.is_empty()},
+		{"id": "build_smoker", "label": "Build Smoker & smoke a crate", "done": smoker_unlocked and crates_smoked > 0},
+		{"id": "enter_festival", "label": "Enter the Harbor Festival", "done": festival_entries > 0},
+	]
+
+
+func to_dict() -> Dictionary:
+	return {
+		"schema_version": SCHEMA_VERSION,
+		"total_days": total_days,
+		"year": year,
+		"season_index": season_index,
+		"day_of_season": day_of_season,
+		"money": money,
+		"reputation": reputation,
+		"know_how": know_how,
+		"cold_store_level": cold_store_level,
+		"smoker_unlocked": smoker_unlocked,
+		"net_loft_level": net_loft_level,
+		"crew_skill": crew_skill,
+		"player_name": player_name,
+		"player_look": player_look,
+		"trips_launched": trips_launched,
+		"crates_smoked": crates_smoked,
+		"festival_wins": festival_wins,
+		"festival_entries": festival_entries,
+		"demand": demand.duplicate(true),
+		"buyer_pressure": buyer_pressure.duplicate(true),
+		"next_id": _next_id,
+		"active_trip": active_trip.duplicate(true),
+		"cold_store": cold_store.duplicate(true),
+		"processing_batches": processing_batches.duplicate(true),
+		"smoked_stock": smoked_stock.duplicate(true),
+		"hired_staff": hired_staff.duplicate(true),
+		"discovered_species": discovered_species.duplicate(true),
+		"sale_history": sale_history.duplicate(true),
+	}
+
+
+func from_dict(data: Dictionary) -> bool:
+	if int(data.get("schema_version", 0)) != SCHEMA_VERSION:
+		return false
+	total_days = int(data.get("total_days", 0))
+	year = int(data.get("year", 1))
+	season_index = clampi(int(data.get("season_index", 0)), 0, SEASONS.size() - 1)
+	day_of_season = clampi(int(data.get("day_of_season", 1)), 1, DAYS_PER_SEASON)
+	money = float(data.get("money", 220.0))
+	reputation = float(data.get("reputation", 0.6))
+	know_how = int(data.get("know_how", 0))
+	cold_store_level = int(data.get("cold_store_level", 1))
+	smoker_unlocked = bool(data.get("smoker_unlocked", false))
+	net_loft_level = int(data.get("net_loft_level", 1))
+	crew_skill = float(data.get("crew_skill", 0.68))
+	player_name = str(data.get("player_name", "Skipper"))
+	player_look = str(data.get("player_look", "oilskin"))
+	trips_launched = int(data.get("trips_launched", 0))
+	crates_smoked = int(data.get("crates_smoked", 0))
+	festival_wins = int(data.get("festival_wins", 0))
+	festival_entries = int(data.get("festival_entries", 0))
+	_next_id = int(data.get("next_id", 1))
+	demand = (data.get("demand", {}) as Dictionary).duplicate(true)
+	buyer_pressure = (data.get("buyer_pressure", {}) as Dictionary).duplicate(true)
+	active_trip = (data.get("active_trip", {}) as Dictionary).duplicate(true)
+	discovered_species = (data.get("discovered_species", {}) as Dictionary).duplicate(true)
+
+	cold_store = _copy_dict_array(data.get("cold_store", []))
+	processing_batches = _copy_dict_array(data.get("processing_batches", []))
+	smoked_stock = _copy_dict_array(data.get("smoked_stock", []))
+	hired_staff = _copy_dict_array(data.get("hired_staff", []))
+	sale_history = _copy_dict_array(data.get("sale_history", []))
+	pending_event.clear()
+
+	upgrades_changed.emit()
+	staff_changed.emit(hired_staff)
+	trip_updated.emit(active_trip)
+	day_advanced.emit({"total_days": total_days, "year": year, "season": get_season(), "day_of_season": day_of_season, "money": money, "spoil_events": []})
+	return true
+
+
+func _copy_dict_array(raw: Variant) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if typeof(raw) == TYPE_ARRAY:
+		for item in raw:
+			if typeof(item) == TYPE_DICTIONARY:
+				out.append((item as Dictionary).duplicate(true))
+	return out
+
+
+func save_to_file(path: String = DEFAULT_SAVE_PATH) -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(to_dict(), "\t"))
+	f.close()
+	return true
+
+
+func load_from_file(path: String = DEFAULT_SAVE_PATH) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return false
+	return from_dict(parsed)
