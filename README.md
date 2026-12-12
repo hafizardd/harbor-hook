@@ -10,6 +10,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
 | --- | --- |
 | `PLAN.md` | Working game design, vertical slice scope, Godot 4 architecture, and decisions log |
 | `game/` | Godot 4.8 (`gl_compatibility`) project — M0 camera spike, M1 gray-box fishing (`scenes/fishing_session.tscn`), M2 management sim (`sim/harbor_sim.gd`, `scenes/sim_debug.tscn`), M3 live diorama & HUD (`scripts/harbor_diorama.gd`, `scripts/harbor_hud.gd`, `data/staff.json`), and headless tests (`tests/verify_m0..m3_*.gd`) |
+| `game/scripts/harbor_set.gd`, `harbor_art.gd`, `time_of_day.gd`, `game/shaders/harbor_water.gdshader`, `game/ui/hud_icons.gd` | Visual overhaul: plank-by-plank pier, shoreline + lighthouse, ambient life (gulls, buoys, jumping fish), stylized water, day→dusk→night cycle, procedural HUD icons. CC0 Kenney models + Nunito font are credited in `game/assets/CREDITS.md` |
 | `mock/index.html` | Self-contained clickable HTML/JS/Canvas mock implementing the core loop and textured harbor visuals |
 | `assets/harbor-assets.js` | Deterministic Canvas 2D procedural engine for sprites, portraits, fish, props, and seamless textures |
 | `assets/png/` | Exported transparent PNGs (`characters/`, `goods/`, `fish/`, `textures/`, `props/`) |
@@ -20,7 +21,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
 
 ## Quick commands
 
-- **Godot 4.8 M0 Camera Spike:** open `game/project.godot` in Godot 4.8-stable and run `scenes/harbor_spike.tscn` (`WASD`/drag pan, `Q`/`E` 90° rotate with wall hiding, mouse wheel 3-step zoom, `F` toggle side water view, `N` day/night).
+- **Godot 4.8 M0 Camera Spike:** open `game/project.godot` in Godot 4.8-stable and run `scenes/harbor_spike.tscn` (`WASD`/right-drag pan, `Q`/`E` 90° rotate with cut-away walls, mouse wheel 3-step zoom on a narrow-FOV perspective camera, `F` fishing view, `N` skip to night/morning; hover buildings for labels).
 - **Run headless M0–M5 verification:**
 
 ```bash
