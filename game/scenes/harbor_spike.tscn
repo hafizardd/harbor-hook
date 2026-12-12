@@ -1,0 +1,139 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/harbor_spike.gd" id="1_spike"]
+[ext_resource type="Script" path="res://scripts/diorama_camera.gd" id="2_cam"]
+
+[node name="HarborSpike" type="Node3D"]
+script = ExtResource("1_spike")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.848048, -0.393797, 0.354705, 0, 0.669131, 0.743145, -0.529919, -0.630222, 0.567455, 0, 12, 0)
+shadow_enabled = true
+
+[node name="DioramaCamera" type="Node3D" parent="."]
+script = ExtResource("2_cam")
+
+[node name="Camera3D" type="Camera3D" parent="DioramaCamera"]
+projection = 1
+current = true
+size = 16.0
+near = 0.1
+far = 140.0
+
+[node name="HarborWorld" type="Node3D" parent="."]
+
+[node name="WaterCrossSection" type="Node3D" parent="."]
+visible = false
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="TopLeftPanel" type="PanelContainer" parent="HUD"]
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 468.0
+offset_bottom = 112.0
+
+[node name="VBox" type="VBoxContainer" parent="HUD/TopLeftPanel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="TitleLabel" type="Label" parent="HUD/TopLeftPanel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Harbor Hook — M0 Camera Spike"
+
+[node name="StatusLabel" type="Label" parent="HUD/TopLeftPanel/VBox"]
+layout_mode = 2
+text = "View: Harbor Diorama"
+
+[node name="PerfLabel" type="Label" parent="HUD/TopLeftPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.337, 0.408, 0.424, 1)
+text = "FPS: --"
+
+[node name="FishingBandsOverlay" type="Control" parent="HUD"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="BandsVBox" type="VBoxContainer" parent="HUD/FishingBandsOverlay"]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 16.0
+offset_top = -105.0
+offset_right = 180.0
+offset_bottom = 135.0
+grow_vertical = 2
+theme_override_constants/separation = 42
+
+[node name="ShallowTag" type="PanelContainer" parent="HUD/FishingBandsOverlay/BandsVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="HUD/FishingBandsOverlay/BandsVBox/ShallowTag"]
+layout_mode = 2
+text = "Shallow (0–2 m)"
+
+[node name="MidTag" type="PanelContainer" parent="HUD/FishingBandsOverlay/BandsVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="HUD/FishingBandsOverlay/BandsVBox/MidTag"]
+layout_mode = 2
+text = "Mid (2–4 m)"
+
+[node name="DeepTag" type="PanelContainer" parent="HUD/FishingBandsOverlay/BandsVBox"]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="HUD/FishingBandsOverlay/BandsVBox/DeepTag"]
+layout_mode = 2
+text = "Deep (4–6 m)"
+
+[node name="BottomBar" type="PanelContainer" parent="HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -330.0
+offset_top = -66.0
+offset_right = 330.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="HBox" type="HBoxContainer" parent="HUD/BottomBar"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="RotateLeftButton" type="Button" parent="HUD/BottomBar/HBox"]
+layout_mode = 2
+text = "Rotate Q"
+
+[node name="RotateRightButton" type="Button" parent="HUD/BottomBar/HBox"]
+layout_mode = 2
+text = "Rotate E"
+
+[node name="ZoomInButton" type="Button" parent="HUD/BottomBar/HBox"]
+layout_mode = 2
+text = "Zoom +"
+
+[node name="ZoomOutButton" type="Button" parent="HUD/BottomBar/HBox"]
+layout_mode = 2
+text = "Zoom -"
+
+[node name="ViewButton" type="Button" parent="HUD/BottomBar/HBox"]
+layout_mode = 2
+text = "Go Fishing (F)"
+
+[node name="DayNightButton" type="Button" parent="HUD/BottomBar/HBox"]
+layout_mode = 2
+text = "Night Mode (N)"
