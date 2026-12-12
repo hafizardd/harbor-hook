@@ -21,7 +21,10 @@ const FISHING_SCENE := preload("res://scenes/fishing_session.tscn")
 @onready var day_night_btn: Button = $HUD/BottomBar/HBox/DayNightButton
 @onready var fishing_bands_overlay: Control = $HUD/FishingBandsOverlay
 
+var sim: HarborSim
 var _office_room: CutawayRoom
+var _diorama: HarborDiorama
+var _harbor_hud: HarborHUD
 var _fishing_session: FishingSession
 var _last_catch_summary: String = ""
 var _sea_mat: StandardMaterial3D
@@ -40,10 +43,12 @@ func _ready() -> void:
 	_tex_water_day = _load_tex("water_day.png")
 	_tex_water_night = _load_tex("water_night.png")
 
+	sim = HarborSim.new(2026)
 	_setup_environment()
 	_build_sea()
 	_build_pier_and_props()
 	_build_office_room()
+	_build_diorama_and_hud()
 	_build_water_cross_section()
 	_build_fishing_session()
 	_connect_signals()
@@ -54,6 +59,10 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_day_night"):
 		_apply_day_night(not _is_night)
+	elif event is InputEventMouseButton and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _diorama != null:
+			_diorama.try_pick_at_screen_pos(camera_rig.camera, mb.position)
 
 
 func _process(delta: float) -> void:
@@ -67,8 +76,8 @@ func _process(delta: float) -> void:
 		_caustics_mat.uv1_offset.x = fmod(-_time * 0.032, 1.0)
 		_caustics_mat.uv1_offset.y = fmod(_time * 0.022, 1.0)
 
-	# Gentle boat bobbing
-	if _boat_pivot != null:
+	# Boat bobbing & departure/return are driven by HarborDiorama once attached
+	if _boat_pivot != null and _diorama == null:
 		_boat_pivot.position.y = 0.15 + sin(_time * 1.9) * 0.08
 		_boat_pivot.rotation.z = sin(_time * 1.3) * 0.035
 
@@ -178,14 +187,7 @@ func _build_pier_and_props() -> void:
 		piling.material_override = piling_mat
 		harbor_world.add_child(piling)
 
-	# Three catch crates previewing spoil grades (A green, B yellow, C red)
-	var crate_specs := [
-		["CrateGradeA", Vector3(3.3, 1.18, -1.2), Color(0.18, 0.56, 0.38)],
-		["CrateGradeB", Vector3(4.15, 1.18, -1.2), Color(0.84, 0.67, 0.22)],
-		["CrateGradeC", Vector3(3.7, 1.18, -0.35), Color(0.76, 0.25, 0.23)],
-	]
-	for cs in crate_specs:
-		harbor_world.add_child(_make_box(cs[0], Vector3(0.72, 0.56, 0.62), cs[1], _make_mat(null, cs[2], Vector3.ONE, 0.75)))
+	# Live catch crates are spawned dynamically by HarborDiorama inside the Cold Store pad
 
 	# Lamp post with warm light
 	var post_mat := _make_mat(null, Color(0.17, 0.22, 0.25), Vector3.ONE, 0.55)
@@ -293,6 +295,21 @@ func _build_water_cross_section() -> void:
 		})
 
 
+func _build_diorama_and_hud() -> void:
+	_diorama = HarborDiorama.new()
+	_diorama.name = "HarborDiorama"
+	harbor_world.add_child(_diorama)
+	_diorama.setup(sim, _boat_pivot)
+
+	_harbor_hud = HarborHUD.new()
+	_harbor_hud.name = "HarborHUD"
+	$HUD.add_child(_harbor_hud)
+	_harbor_hud.setup(sim)
+
+	_diorama.object_clicked.connect(func(action: String) -> void: _harbor_hud.open_panel(action))
+	_harbor_hud.go_fishing_requested.connect(func() -> void: camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING))
+
+
 func _build_fishing_session() -> void:
 	_fishing_session = FISHING_SCENE.instantiate() as FishingSession
 	_fishing_session.name = "FishingSession"
@@ -303,6 +320,9 @@ func _build_fishing_session() -> void:
 
 
 func _on_fishing_completed(result: CatchResult) -> void:
+	if sim != null:
+		sim.ingest_catch_result(result)
+		sim.tick_day()
 	_last_catch_summary = result.summary_text()
 	_update_hud()
 
@@ -333,6 +353,8 @@ func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 				"location": "boat",
 				"duration": 65.0,
 			})
+	if _harbor_hud != null:
+		_harbor_hud.visible = not in_fishing
 	top_left_panel.visible = not in_fishing
 	bottom_bar.visible = not in_fishing
 	view_btn.text = "Back to Harbor (F)" if in_fishing else "Go Fishing (F)"

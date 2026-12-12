@@ -9,6 +9,8 @@ signal trip_updated(trip: Dictionary)
 signal catch_landed(crates: Array[Dictionary])
 signal spoil_occurred(events: Array[Dictionary])
 signal sale_completed(report: Dictionary)
+signal staff_changed(hired: Array[Dictionary])
+signal upgrades_changed
 
 const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
 const DAYS_PER_SEASON: int = 30
@@ -18,8 +20,10 @@ const GRADE_MULT := {"A": 1.25, "B": 1.00, "C": 0.72, "D": 0.45}
 var species_db: SpeciesDB
 var grounds: Array[Dictionary] = []
 var buyers: Array[Dictionary] = []
+var staff_pool: Array[Dictionary] = []
 var _grounds_by_id: Dictionary = {}
 var _buyers_by_id: Dictionary = {}
+var _staff_by_id: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 # Calendar
@@ -35,7 +39,9 @@ var know_how: int = 0
 var daily_overhead: float = 6.0
 var cold_store_level: int = 1
 var smoker_unlocked: bool = false
+var net_loft_level: int = 1
 var crew_skill: float = 0.68
+var hired_staff: Array[Dictionary] = []
 
 # Market & saturation
 var demand: Dictionary = {} # species_id -> float
@@ -56,6 +62,7 @@ func _init(seed_val: int = 2026) -> void:
 	species_db = SpeciesDB.new()
 	_load_json_list("res://data/grounds.json", "grounds", grounds, _grounds_by_id)
 	_load_json_list("res://data/buyers.json", "buyers", buyers, _buyers_by_id)
+	_load_json_list("res://data/staff.json", "staff", staff_pool, _staff_by_id)
 	_init_market()
 
 
@@ -117,6 +124,7 @@ func unlock_smoker() -> bool:
 		return false
 	money = snappedf(money - 140.0, 0.01)
 	smoker_unlocked = true
+	upgrades_changed.emit()
 	return true
 
 
@@ -125,7 +133,68 @@ func upgrade_cold_store() -> bool:
 		return false
 	money = snappedf(money - 160.0, 0.01)
 	cold_store_level = 2
+	upgrades_changed.emit()
 	return true
+
+
+func upgrade_net_loft() -> bool:
+	if net_loft_level >= 2 or money < 120.0:
+		return false
+	money = snappedf(money - 120.0, 0.01)
+	net_loft_level = 2
+	crew_skill = minf(1.0, crew_skill + 0.08)
+	upgrades_changed.emit()
+	return true
+
+
+func get_available_staff() -> Array[Dictionary]:
+	var hired_ids: Dictionary = {}
+	for s in hired_staff:
+		hired_ids[str(s["id"])] = true
+	var out: Array[Dictionary] = []
+	for s in staff_pool:
+		if not hired_ids.has(str(s["id"])):
+			out.append(s)
+	return out
+
+
+func hire_staff(staff_id: String) -> Dictionary:
+	if not _staff_by_id.has(staff_id):
+		return {"ok": false, "reason": "Unknown candidate."}
+	for s in hired_staff:
+		if str(s["id"]) == staff_id:
+			return {"ok": false, "reason": "Already hired."}
+	var cand: Dictionary = _staff_by_id[staff_id]
+	var cost := float(cand.get("hire_cost", 50))
+	if money < cost:
+		return {"ok": false, "reason": "Need $%.0f to hire %s." % [cost, cand["name"]]}
+	money = snappedf(money - cost, 0.01)
+	var member := cand.duplicate(true)
+	member["morale"] = 0.85
+	hired_staff.append(member)
+	_recompute_crew_skill()
+	staff_changed.emit(hired_staff)
+	return {"ok": true, "member": member}
+
+
+func _recompute_crew_skill() -> void:
+	var best_skill := 0.68
+	for s in hired_staff:
+		var role := str(s.get("role", ""))
+		if role == "skipper":
+			best_skill = maxf(best_skill, float(s.get("skill", 0.75)))
+		elif role == "deckhand":
+			best_skill = minf(1.0, best_skill + 0.06)
+	if net_loft_level >= 2:
+		best_skill = minf(1.0, best_skill + 0.06)
+	crew_skill = snappedf(best_skill, 0.01)
+
+
+func get_daily_wages() -> float:
+	var total := 0.0
+	for s in hired_staff:
+		total += float(s.get("daily_wage", 4))
+	return total
 
 
 func plan_trip(ground_id: String, target_species_id: String = "", skipper: String = "crew", budgets: Dictionary = {}) -> Dictionary:
@@ -179,8 +248,8 @@ func tick_day() -> Dictionary:
 			season_index = 0
 			year += 1
 
-	# Daily fixed overhead
-	money = snappedf(money - daily_overhead, 0.01)
+	# Daily fixed overhead + staff wages
+	money = snappedf(money - (daily_overhead + get_daily_wages()), 0.01)
 
 	# Market demand mean reversion + daily drift
 	for sp_id in demand.keys():

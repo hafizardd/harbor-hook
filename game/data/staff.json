@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "staff": [
+    {
+      "id": "tomas_reed",
+      "name": "Tomas Reed",
+      "role": "deckhand",
+      "skill": 0.72,
+      "trait": "Early Riser",
+      "hire_cost": 45,
+      "daily_wage": 4,
+      "coat_color": "#3d6b82",
+      "hat_color": "#d97b29"
+    },
+    {
+      "id": "mira_solis",
+      "name": "Mira Solis",
+      "role": "skipper",
+      "skill": 0.84,
+      "trait": "Weather Eye",
+      "hire_cost": 85,
+      "daily_wage": 7,
+      "coat_color": "#214e5e",
+      "hat_color": "#f2c14e"
+    },
+    {
+      "id": "bram_keller",
+      "name": "Bram Keller",
+      "role": "processor",
+      "skill": 0.78,
+      "trait": "Oak-Smoke Touch",
+      "hire_cost": 65,
+      "daily_wage": 5,
+      "coat_color": "#7c4734",
+      "hat_color": "#e8dcc8"
+    },
+    {
+      "id": "lin_chen",
+      "name": "Lin Chen",
+      "role": "clerk",
+      "skill": 0.80,
+      "trait": "Sharp Ledger",
+      "hire_cost": 70,
+      "daily_wage": 5,
+      "coat_color": "#3f6a56",
+      "hat_color": "#1e3238"
+    },
+    {
+      "id": "owen_hale",
+      "name": "Owen Hale",
+      "role": "deckhand",
+      "skill": 0.76,
+      "trait": "Fast Hands",
+      "hire_cost": 55,
+      "daily_wage": 4,
+      "coat_color": "#4f6d7a",
+      "hat_color": "#c94c4c"
+    },
+    {
+      "id": "nadia_voss",
+      "name": "Nadia Voss",
+      "role": "skipper",
+      "skill": 0.90,
+      "trait": "Deep-Water Ace",
+      "hire_cost": 120,
+      "daily_wage": 9,
+      "coat_color": "#193545",
+      "hat_color": "#f2662b"
+    }
+  ]
+}
