@@ -311,9 +311,15 @@ second harbor, endless mode, localization, achievements, gamepad.
   (`steady`, `darting`, `heavy`), skill-based grading (`A`–`D`), auto-fish fallback,
   and `CatchResult` hand-off wired into `harbor_spike.tscn` (`F`). Verified headlessly
   via `game/tests/verify_m1_fishing.gd`. Ready for M2 (gray-box management sim).
-- **M2 (weeks 4–6):** gray-box **sim** with debug UI: calendar, trip pipeline,
-  spoil clock, market and saturation, buyers, auto-fish. Headless 1-year run.
-  Gate: is the sell-or-wait choice interesting?
+- **M2 (weeks 4–6) — DONE:** plain-data **sim** (`game/sim/harbor_sim.gd`, no Nodes)
+  backed by `game/data/grounds.json` and `game/data/buyers.json`, plus M2 Debug UI
+  (`game/scenes/sim_debug.tscn`): 120-day 4-season calendar, trip pipeline
+  (`Plan → Provision → At sea → Landing → Cold Store / Smoker → Sell`), daily spoil
+  clock (`A→B→C→D`), market demand drift & buyer saturation (`1/(1 + k×p)`, 10%/day
+  recovery), quote-vs-sale parity with `"why"` report lines, and M1 `CatchResult`
+  ingestion. Verified by headless 1-year run (`game/tests/verify_m2_sim.gd`): blind
+  auction dumping ends Year 1 at `$-452.49` (`0.60★`) vs smart selling + smoking at
+  `$5,604.63` (`5.00★`). Gate passed; ready for M3 (diorama hookup).
 - **M3 (weeks 7–9):** diorama hookup: rooms, player character, boat
   departure/return, crates, staff, click-to-open panels, real HUD.
 - **M4 (weeks 10–12):** slice content (§8), trip report, goals/tutorial,

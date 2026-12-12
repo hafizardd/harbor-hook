@@ -1,0 +1,167 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/sim_debug.gd" id="1_sim"]
+
+[node name="SimDebug" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_sim")
+
+[node name="Bg" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.122, 0.349, 0.435, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 14
+
+[node name="RootVBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderPanel" type="PanelContainer" parent="Margin/RootVBox"]
+layout_mode = 2
+
+[node name="HeaderHBox" type="HBoxContainer" parent="Margin/RootVBox/HeaderPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="StatsLabel" type="Label" parent="Margin/RootVBox/HeaderPanel/HeaderHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "Year 1, Spring Day 1"
+
+[node name="NextDayBtn" type="Button" parent="Margin/RootVBox/HeaderPanel/HeaderHBox"]
+layout_mode = 2
+text = "+1 Day"
+
+[node name="NextWeekBtn" type="Button" parent="Margin/RootVBox/HeaderPanel/HeaderHBox"]
+layout_mode = 2
+text = "+7 Days"
+
+[node name="Columns" type="HBoxContainer" parent="Margin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+
+[node name="LeftCol" type="VBoxContainer" parent="Margin/RootVBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.42
+theme_override_constants/separation = 10
+
+[node name="TripPanel" type="PanelContainer" parent="Margin/RootVBox/Columns/LeftCol"]
+layout_mode = 2
+
+[node name="TripVBox" type="VBoxContainer" parent="Margin/RootVBox/Columns/LeftCol/TripPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TripTitle" type="Label" parent="Margin/RootVBox/Columns/LeftCol/TripPanel/TripVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Trip Planner"
+
+[node name="GroundOption" type="OptionButton" parent="Margin/RootVBox/Columns/LeftCol/TripPanel/TripVBox"]
+layout_mode = 2
+
+[node name="PlanTripBtn" type="Button" parent="Margin/RootVBox/Columns/LeftCol/TripPanel/TripVBox"]
+layout_mode = 2
+text = "Launch Crew Trip"
+
+[node name="TripStatusLabel" type="Label" parent="Margin/RootVBox/Columns/LeftCol/TripPanel/TripVBox"]
+layout_mode = 2
+text = "No active trip."
+
+[node name="UpgradesPanel" type="PanelContainer" parent="Margin/RootVBox/Columns/LeftCol"]
+layout_mode = 2
+
+[node name="UpgradesVBox" type="VBoxContainer" parent="Margin/RootVBox/Columns/LeftCol/UpgradesPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="UpTitle" type="Label" parent="Margin/RootVBox/Columns/LeftCol/UpgradesPanel/UpgradesVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Harbor Upgrades"
+
+[node name="UnlockSmokerBtn" type="Button" parent="Margin/RootVBox/Columns/LeftCol/UpgradesPanel/UpgradesVBox"]
+layout_mode = 2
+text = "Unlock Smoker ($140)"
+
+[node name="UpgradeColdBtn" type="Button" parent="Margin/RootVBox/Columns/LeftCol/UpgradesPanel/UpgradesVBox"]
+layout_mode = 2
+text = "Upgrade Cold Store ($160)"
+
+[node name="MarketPanel" type="PanelContainer" parent="Margin/RootVBox/Columns/LeftCol"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MarketVBox" type="VBoxContainer" parent="Margin/RootVBox/Columns/LeftCol/MarketPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="MarketTitle" type="Label" parent="Margin/RootVBox/Columns/LeftCol/MarketPanel/MarketVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Market & Buyer Saturation"
+
+[node name="MarketLabel" type="Label" parent="Margin/RootVBox/Columns/LeftCol/MarketPanel/MarketVBox"]
+layout_mode = 2
+text = "Loading..."
+
+[node name="RightCol" type="VBoxContainer" parent="Margin/RootVBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.58
+theme_override_constants/separation = 10
+
+[node name="StockPanel" type="PanelContainer" parent="Margin/RootVBox/Columns/RightCol"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.62
+
+[node name="StockScroll" type="ScrollContainer" parent="Margin/RootVBox/Columns/RightCol/StockPanel"]
+layout_mode = 2
+
+[node name="StockVBox" type="VBoxContainer" parent="Margin/RootVBox/Columns/RightCol/StockPanel/StockScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="ReportPanel" type="PanelContainer" parent="Margin/RootVBox/Columns/RightCol"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.38
+
+[node name="ReportVBox" type="VBoxContainer" parent="Margin/RootVBox/Columns/RightCol/ReportPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="RepTitle" type="Label" parent="Margin/RootVBox/Columns/RightCol/ReportPanel/ReportVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Trip & Sale Reports"
+
+[node name="LogLabel" type="Label" parent="Margin/RootVBox/Columns/RightCol/ReportPanel/ReportVBox"]
+layout_mode = 2
+autowrap_mode = 3
+text = ""
