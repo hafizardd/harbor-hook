@@ -133,15 +133,15 @@ func _setup_environment() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.24, 0.56, 0.67)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.75, 0.86, 0.90)
-	env.ambient_light_energy = 0.65
+	env.ambient_light_color = Color(0.68, 0.80, 0.86)
+	env.ambient_light_energy = 0.34
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.28, 0.60, 0.70)
-	env.fog_density = 0.012
+	env.fog_light_color = Color(0.22, 0.50, 0.62)
+	env.fog_density = 0.011
 	world_env.environment = env
 
 	sun_light.rotation_degrees = Vector3(-48.0, 32.0, 0.0)
-	sun_light.light_energy = 1.15
+	sun_light.light_energy = 0.72
 	sun_light.shadow_enabled = true
 
 
@@ -158,7 +158,7 @@ func _build_sea() -> void:
 	_sea_mat.roughness = 0.22
 	if _tex_water_day != null:
 		_sea_mat.albedo_texture = _tex_water_day
-		_sea_mat.albedo_color = Color.WHITE
+		_sea_mat.albedo_color = Color(0.78, 0.90, 0.94)
 		_sea_mat.uv1_scale = Vector3(14.0, 14.0, 1.0)
 	sea.material_override = _sea_mat
 	harbor_world.add_child(sea)
@@ -334,6 +334,10 @@ func _build_diorama_and_hud() -> void:
 	$HUD.add_child(_harbor_hud)
 	_harbor_hud.setup(sim)
 
+	# Hide legacy M0 debug bars now that HarborHUD provides the full polished layout
+	top_left_panel.visible = false
+	bottom_bar.visible = false
+
 	_diorama.object_clicked.connect(func(action: String) -> void: _harbor_hud.open_panel(action))
 	_harbor_hud.go_fishing_requested.connect(func() -> void:
 		_fishing_is_festival = false
@@ -343,6 +347,9 @@ func _build_diorama_and_hud() -> void:
 		_fishing_is_festival = true
 		camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING)
 	)
+	_harbor_hud.day_night_toggled.connect(func() -> void: _apply_day_night(not _is_night))
+	_harbor_hud.rotate_requested.connect(func(dir: int) -> void: camera_rig.rotate_step(dir))
+	_harbor_hud.zoom_requested.connect(func(dir: int) -> void: camera_rig.step_zoom(dir))
 
 
 func _build_fishing_session() -> void:
@@ -403,8 +410,8 @@ func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 			})
 	if _harbor_hud != null:
 		_harbor_hud.visible = not in_fishing
-	top_left_panel.visible = not in_fishing
-	bottom_bar.visible = not in_fishing
+	top_left_panel.visible = false
+	bottom_bar.visible = false
 	view_btn.text = "Back to Harbor (F)" if in_fishing else "Go Fishing (F)"
 	_update_hud()
 
@@ -429,17 +436,20 @@ func _apply_day_night(night: bool) -> void:
 			_sea_mat.albedo_texture = _tex_water_night
 		day_night_btn.text = "Day Mode (N)"
 	else:
-		env.background_color = Color(0.24, 0.56, 0.67)
-		env.fog_light_color = Color(0.28, 0.60, 0.70)
-		env.ambient_light_color = Color(0.78, 0.88, 0.92)
-		env.ambient_light_energy = 0.68
-		sun_light.light_color = Color(1.0, 0.96, 0.88)
-		sun_light.light_energy = 1.15
+		env.background_color = Color(0.20, 0.48, 0.60)
+		env.fog_light_color = Color(0.22, 0.50, 0.62)
+		env.ambient_light_color = Color(0.70, 0.82, 0.88)
+		env.ambient_light_energy = 0.34
+		sun_light.light_color = Color(1.0, 0.95, 0.86)
+		sun_light.light_energy = 0.72
 		if _lamp_light != null:
 			_lamp_light.light_energy = 0.0
 		if _sea_mat != null and _tex_water_day != null:
 			_sea_mat.albedo_texture = _tex_water_day
+			_sea_mat.albedo_color = Color(0.78, 0.90, 0.94)
 		day_night_btn.text = "Night Mode (N)"
+	if _harbor_hud != null:
+		_harbor_hud.set_night_label(night)
 
 
 func _update_hud() -> void:
