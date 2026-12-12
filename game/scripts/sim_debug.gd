@@ -107,7 +107,7 @@ func _append_log(line: String) -> void:
 
 
 func _refresh_ui() -> void:
-	header_label.text = "%s   |   Money: $%.2f   |   Rep: %.2f★   |   Know-how: %d" % [
+	header_label.text = "%s   |   Money: $%.2f   |   Rep: %.2f   |   Know-how: %d" % [
 		sim.get_date_string(),
 		sim.money,
 		sim.reputation,
