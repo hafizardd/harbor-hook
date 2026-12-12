@@ -320,8 +320,16 @@ second harbor, endless mode, localization, achievements, gamepad.
   ingestion. Verified by headless 1-year run (`game/tests/verify_m2_sim.gd`): blind
   auction dumping ends Year 1 at `$-452.49` (`0.60★`) vs smart selling + smoking at
   `$5,604.63` (`5.00★`). Gate passed; ready for M3 (diorama hookup).
-- **M3 (weeks 7–9):** diorama hookup: rooms, player character, boat
-  departure/return, crates, staff, click-to-open panels, real HUD.
+- **M3 (weeks 7–9) — DONE:** diorama hookup (`game/scripts/harbor_diorama.gd`,
+  `game/scripts/harbor_hud.gd`, `game/data/staff.json`, wired into `harbor_spike.tscn`):
+  Office, Cold Store (live grade-colored 3D catch crates reflecting the spoil clock),
+  Smoker Shed (unbuilt/built states + rising smoke puffs), Net Loft upgrade, boat
+  departure/return with floating `Label3D` berth trip chip, 6 hireable staff across
+  4 roles walking pier waypoints, 3D raycast click-to-open hitboxes, real Harbor HUD
+  (Pause/1×/2×/3×/+1d, live Trip/Stock/Market cards, slide-out Plan Trip / Market /
+  Staff / Build panels), and live M1 `FishingSession` → M2 `HarborSim` catch ingestion.
+  Verified via `game/tests/verify_m3_diorama.gd`. Ready for M4 (slice content, events,
+  festival, goals/tutorial, save/load).
 - **M4 (weeks 10–12):** slice content (§8), trip report, goals/tutorial,
   save. **First web mock on itch.io (private link).**
 - **M5 (weeks 13–14):** 5–10 playtests, balance, juice, sound.
