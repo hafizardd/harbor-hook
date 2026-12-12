@@ -270,7 +270,7 @@ second harbor, endless mode, localization, achievements, gamepad.
 
 ## 10. Technical plan
 
-- **Engine:** Godot 4 (pinned version in repo). GDScript, so the web build
+- **Engine:** Godot 4.8-stable (pinned in `game/project.godot`). GDScript, so the web build
   works (Godot 4 C# cannot export to web).
 - **Rendering:** low-poly 3D, orthographic diorama, Compatibility renderer
   (required for web); no SSR/SDFGI/volumetrics. The fishing view is the same 3D
@@ -296,8 +296,10 @@ second harbor, endless mode, localization, achievements, gamepad.
 ## 11. Milestones (8–10 h/week)
 
 - **M0 (week 1):** repo, this plan. Camera spike: diorama with one cut-away room,
-  wall hiding on rotate, camera move into a side water view. Export to web, test
-  in Chrome/Firefox. Gate: acceptable load and fps.
+  wall hiding on rotate, camera move into a side water view (`game/scenes/harbor_spike.tscn`,
+  verified headlessly via `game/tests/verify_m0_spike.gd`; single-threaded Web export preset
+  in `game/export_presets.example.cfg`). Next: install Godot 4.8 export templates and run
+  browser load/fps gate in Chrome/Firefox, then start M1.
 - **M1 (weeks 2–3):** gray-box **fishing** (v1 loop): depth bands, cast, steer,
   hook, reel, `CatchResult`. Gate: is one session fun on its own?
 - **M2 (weeks 4–6):** gray-box **sim** with debug UI: calendar, trip pipeline,
