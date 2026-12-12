@@ -302,8 +302,15 @@ second harbor, endless mode, localization, achievements, gamepad.
   headlessly (`game/tests/verify_m0_spike.gd`) and via single-threaded Web export
   (`8.09 MB` Brotli / `9.75 MB` gzip, `0.50 MB` `.pck`, zero console errors in
   Chromium/Edge WebGL 2.0 without COOP/COEP headers). Gate passed; ready for M1.
-- **M1 (weeks 2–3):** gray-box **fishing** (v1 loop): depth bands, cast, steer,
-  hook, reel, `CatchResult`. Gate: is one session fun on its own?
+- **M1 (weeks 2–3) — DONE:** gray-box **fishing** (v1 loop) implemented in
+  `game/scenes/fishing_session.tscn` + `game/scripts/fishing_session.gd`, backed
+  by `game/data/species.json`, `game/sim/species_db.gd`, and `game/sim/catch_result.gd`:
+  3 depth bands (Shallow/Mid/Deep, with pier vs boat restrictions), cast power bar,
+  mouse + keyboard (`A`/`D`) sinking-line steering past moon jellyfish and kelp snags,
+  bite/hook timing window, tension/safe-zone reel bar with 3 fight patterns
+  (`steady`, `darting`, `heavy`), skill-based grading (`A`–`D`), auto-fish fallback,
+  and `CatchResult` hand-off wired into `harbor_spike.tscn` (`F`). Verified headlessly
+  via `game/tests/verify_m1_fishing.gd`. Ready for M2 (gray-box management sim).
 - **M2 (weeks 4–6):** gray-box **sim** with debug UI: calendar, trip pipeline,
   spoil clock, market and saturation, buyers, auto-fish. Headless 1-year run.
   Gate: is the sell-or-wait choice interesting?

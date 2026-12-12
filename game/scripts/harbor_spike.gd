@@ -4,6 +4,7 @@ extends Node3D
 ## and wires HUD controls + day/night lighting.
 
 const TEX_DIR := "res://assets/textures/"
+const FISHING_SCENE := preload("res://scenes/fishing_session.tscn")
 
 @onready var world_env: WorldEnvironment = $WorldEnvironment
 @onready var sun_light: DirectionalLight3D = $SunLight
@@ -12,6 +13,8 @@ const TEX_DIR := "res://assets/textures/"
 @onready var water_cross_section: Node3D = $WaterCrossSection
 
 # HUD nodes
+@onready var top_left_panel: PanelContainer = $HUD/TopLeftPanel
+@onready var bottom_bar: PanelContainer = $HUD/BottomBar
 @onready var status_label: Label = $HUD/TopLeftPanel/VBox/StatusLabel
 @onready var perf_label: Label = $HUD/TopLeftPanel/VBox/PerfLabel
 @onready var view_btn: Button = $HUD/BottomBar/HBox/ViewButton
@@ -19,6 +22,8 @@ const TEX_DIR := "res://assets/textures/"
 @onready var fishing_bands_overlay: Control = $HUD/FishingBandsOverlay
 
 var _office_room: CutawayRoom
+var _fishing_session: FishingSession
+var _last_catch_summary: String = ""
 var _sea_mat: StandardMaterial3D
 var _caustics_mat: StandardMaterial3D
 var _boat_pivot: Node3D
@@ -40,6 +45,7 @@ func _ready() -> void:
 	_build_pier_and_props()
 	_build_office_room()
 	_build_water_cross_section()
+	_build_fishing_session()
 	_connect_signals()
 	_apply_day_night(false)
 	_update_hud()
@@ -287,6 +293,20 @@ func _build_water_cross_section() -> void:
 		})
 
 
+func _build_fishing_session() -> void:
+	_fishing_session = FISHING_SCENE.instantiate() as FishingSession
+	_fishing_session.name = "FishingSession"
+	_fishing_session.visible = false
+	$HUD.add_child(_fishing_session)
+	_fishing_session.session_completed.connect(_on_fishing_completed)
+	_fishing_session.return_requested.connect(func() -> void: camera_rig.set_view_mode(DioramaCamera.ViewMode.DIORAMA))
+
+
+func _on_fishing_completed(result: CatchResult) -> void:
+	_last_catch_summary = result.summary_text()
+	_update_hud()
+
+
 func _connect_signals() -> void:
 	camera_rig.view_mode_changed.connect(_on_view_mode_changed)
 	camera_rig.yaw_step_changed.connect(func(_s: int, _y: float) -> void: _update_hud())
@@ -304,6 +324,17 @@ func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 	var in_fishing := new_mode == DioramaCamera.ViewMode.FISHING
 	water_cross_section.visible = in_fishing
 	fishing_bands_overlay.visible = in_fishing
+	if _fishing_session != null:
+		_fishing_session.visible = in_fishing
+		if in_fishing:
+			_fishing_session.start_session({
+				"allowed_bands": ["shallow", "mid", "deep"],
+				"season": "spring",
+				"location": "boat",
+				"duration": 65.0,
+			})
+	top_left_panel.visible = not in_fishing
+	bottom_bar.visible = not in_fishing
 	view_btn.text = "Back to Harbor (F)" if in_fishing else "Go Fishing (F)"
 	_update_hud()
 
@@ -346,11 +377,13 @@ func _update_hud() -> void:
 		return
 	var mode_str := "Fishing Side-View" if camera_rig.mode == DioramaCamera.ViewMode.FISHING else "Harbor Diorama"
 	var hidden := ", ".join(_office_room.get_hidden_walls()) if _office_room != null else "-"
-	status_label.text = "View: %s  |  Yaw: %d°  |  Zoom: %d/3\nHidden walls: %s" % [
+	var catch_line := ("\nLast haul: " + _last_catch_summary) if _last_catch_summary != "" else ""
+	status_label.text = "View: %s  |  Yaw: %d°  |  Zoom: %d/3\nHidden walls: %s%s" % [
 		mode_str,
 		int(round(camera_rig.get_canonical_yaw_degrees())),
 		camera_rig.zoom_index + 1,
 		hidden if hidden != "" else "None",
+		catch_line,
 	]
 
 

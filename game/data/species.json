@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "species": [
+    {
+      "id": "sardine",
+      "name": "Sardine",
+      "depth_band": "shallow",
+      "seasons": ["spring", "summer", "autumn", "winter"],
+      "fight_pattern": "steady",
+      "difficulty": 0.25,
+      "base_weight_kg": 0.45,
+      "base_price": 8,
+      "hand_only": false,
+      "color": "#9bc0d1",
+      "sprite": "res://assets/fish/sardine.png"
+    },
+    {
+      "id": "mackerel",
+      "name": "Mackerel",
+      "depth_band": "shallow",
+      "seasons": ["spring", "summer", "autumn"],
+      "fight_pattern": "steady",
+      "difficulty": 0.35,
+      "base_weight_kg": 0.95,
+      "base_price": 14,
+      "hand_only": false,
+      "color": "#639ab8",
+      "sprite": "res://assets/fish/mackerel.png"
+    },
+    {
+      "id": "bream",
+      "name": "Sea bream",
+      "depth_band": "shallow",
+      "seasons": ["spring", "summer", "autumn", "winter"],
+      "fight_pattern": "darting",
+      "difficulty": 0.48,
+      "base_weight_kg": 1.35,
+      "base_price": 22,
+      "hand_only": false,
+      "color": "#d3a598",
+      "sprite": "res://assets/fish/bream.png"
+    },
+    {
+      "id": "squid",
+      "name": "Squid",
+      "depth_band": "mid",
+      "seasons": ["summer", "autumn", "winter"],
+      "fight_pattern": "darting",
+      "difficulty": 0.62,
+      "base_weight_kg": 1.80,
+      "base_price": 34,
+      "hand_only": false,
+      "color": "#e9b2c0",
+      "sprite": "res://assets/fish/squid.png"
+    },
+    {
+      "id": "cod",
+      "name": "Cod",
+      "depth_band": "mid",
+      "seasons": ["autumn", "winter", "spring"],
+      "fight_pattern": "heavy",
+      "difficulty": 0.70,
+      "base_weight_kg": 3.40,
+      "base_price": 46,
+      "hand_only": false,
+      "color": "#b7a46e",
+      "sprite": "res://assets/fish/cod.png"
+    },
+    {
+      "id": "snapper",
+      "name": "Golden snapper",
+      "depth_band": "deep",
+      "seasons": ["spring", "summer", "autumn", "winter"],
+      "fight_pattern": "heavy",
+      "difficulty": 0.86,
+      "base_weight_kg": 4.80,
+      "base_price": 88,
+      "hand_only": true,
+      "color": "#f0b232",
+      "sprite": "res://assets/fish/snapper.png"
+    }
+  ]
+}
