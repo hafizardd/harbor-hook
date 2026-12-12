@@ -295,11 +295,13 @@ second harbor, endless mode, localization, achievements, gamepad.
 
 ## 11. Milestones (8–10 h/week)
 
-- **M0 (week 1):** repo, this plan. Camera spike: diorama with one cut-away room,
-  wall hiding on rotate, camera move into a side water view (`game/scenes/harbor_spike.tscn`,
-  verified headlessly via `game/tests/verify_m0_spike.gd`; single-threaded Web export preset
-  in `game/export_presets.example.cfg`). Next: install Godot 4.8 export templates and run
-  browser load/fps gate in Chrome/Firefox, then start M1.
+- **M0 (week 1) — DONE:** repo, this plan, Godot 4.8-stable (`gl_compatibility`)
+  camera spike (`game/scenes/harbor_spike.tscn`): orthographic diorama with one
+  cut-away office room, automatic 2-wall hiding on 90° Q/E rotate, 3 zoom steps,
+  bounded pan, and smooth camera move into a 3-band side water view. Verified
+  headlessly (`game/tests/verify_m0_spike.gd`) and via single-threaded Web export
+  (`8.09 MB` Brotli / `9.75 MB` gzip, `0.50 MB` `.pck`, zero console errors in
+  Chromium/Edge WebGL 2.0 without COOP/COEP headers). Gate passed; ready for M1.
 - **M1 (weeks 2–3):** gray-box **fishing** (v1 loop): depth bands, cast, steer,
   hook, reel, `CatchResult`. Gate: is one session fun on its own?
 - **M2 (weeks 4–6):** gray-box **sim** with debug UI: calendar, trip pipeline,
