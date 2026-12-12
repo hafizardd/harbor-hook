@@ -28,24 +28,29 @@ var _diorama: HarborDiorama
 var _harbor_hud: HarborHUD
 var _fishing_session: FishingSession
 var _owner_body_mat: StandardMaterial3D
+var _owner_model: Node3D
+var _rod_pivot: Node3D
+var _fishing_line: MeshInstance3D
+var _bobber: MeshInstance3D
 var _fishing_is_festival: bool = false
 var _last_catch_summary: String = ""
-var _sea_mat: StandardMaterial3D
-var _caustics_mat: StandardMaterial3D
+var _sea_mat: ShaderMaterial
 var _boat_pivot: Node3D
-var _lamp_light: OmniLight3D
-var _fish_swimmers: Array[Dictionary] = []
+var _set: HarborSet
+var _time_of_day: TimeOfDay
 var _is_night: bool = false
 var _time: float = 0.0
 
-var _tex_water_day: Texture2D
-var _tex_water_night: Texture2D
+const CHARACTER_SCALE := 1.75
+## Main-menu look -> Kenney Mini Character model for the owner.
+const LOOK_MODELS := {
+	"oilskin": "character-worker",
+	"knit": "character-female-c",
+	"captain": "character-male-c",
+}
 
 
 func _ready() -> void:
-	_tex_water_day = _load_tex("water_day.png")
-	_tex_water_night = _load_tex("water_night.png")
-
 	sim = HarborSim.new(2026)
 	_audio = HarborAudio.new()
 	_audio.name = "HarborAudio"
@@ -78,9 +83,16 @@ func _apply_pending_launch() -> void:
 
 
 func _apply_owner_look() -> void:
-	if _owner_body_mat == null or sim == null:
+	if _owner_model == null or sim == null:
 		return
-	_owner_body_mat.albedo_color = MainMenu.LOOK_COAT_COLORS.get(sim.player_look, Color(0.95, 0.72, 0.18))
+	var model_name: String = LOOK_MODELS.get(sim.player_look, "character-worker")
+	var parent := _owner_model.get_parent()
+	var xform := _owner_model.transform
+	_owner_model.queue_free()
+	_owner_model = HarborArt.model("mini-characters", model_name, CHARACTER_SCALE)
+	_owner_model.transform = xform
+	parent.add_child(_owner_model)
+	HarborArt.play_anim(_owner_model, "holding-right", 0.6)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -90,40 +102,31 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _diorama != null:
 			_diorama.try_pick_at_screen_pos(camera_rig.camera, mb.position)
+	elif event is InputEventMouseMotion and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _diorama != null:
+		_diorama.update_hover(camera_rig.camera, (event as InputEventMouseMotion).position)
 
 
 func _process(delta: float) -> void:
 	_time += delta
 
-	# Scroll sea surface & caustics subtly
-	if _sea_mat != null:
-		_sea_mat.uv1_offset.x = fmod(_time * 0.015, 1.0)
-		_sea_mat.uv1_offset.y = fmod(_time * 0.010, 1.0)
-	if _caustics_mat != null:
-		_caustics_mat.uv1_offset.x = fmod(-_time * 0.032, 1.0)
-		_caustics_mat.uv1_offset.y = fmod(_time * 0.022, 1.0)
+	# Keep the water foam wrapped around the (moving) boat hull
+	if _sea_mat != null and _boat_pivot != null:
+		_sea_mat.set_shader_parameter("boat", Vector4(_boat_pivot.position.x, _boat_pivot.position.z, 1.7, 1.0))
+	_update_fishing_line()
+	if _harbor_hud != null and _time_of_day != null:
+		_harbor_hud.set_clock(_time_of_day.get_clock_string(), _time_of_day.is_night())
 
 	# Boat bobbing & departure/return are driven by HarborDiorama once attached
 	if _boat_pivot != null and _diorama == null:
 		_boat_pivot.position.y = 0.15 + sin(_time * 1.9) * 0.08
 		_boat_pivot.rotation.z = sin(_time * 1.3) * 0.035
 
-	# Swim placeholder fish in the side water cross-section
-	for f in _fish_swimmers:
-		var node: Node3D = f["node"]
-		var speed: float = f["speed"]
-		var min_x: float = f["min_x"]
-		var max_x: float = f["max_x"]
-		node.position.x += speed * delta
-		if speed > 0.0 and node.position.x > max_x:
-			node.position.x = min_x
-		elif speed < 0.0 and node.position.x < min_x:
-			node.position.x = max_x
-
 	# Keep cut-away room walls synced with camera facing
 	if _office_room != null:
 		var in_fishing := camera_rig.mode == DioramaCamera.ViewMode.FISHING
 		_office_room.update_for_camera(camera_rig.camera, in_fishing)
+		if _diorama != null:
+			_diorama.update_cutaways(camera_rig.camera, in_fishing)
 
 	_update_perf_label()
 
@@ -131,139 +134,116 @@ func _process(delta: float) -> void:
 func _setup_environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.24, 0.56, 0.67)
+	env.background_color = Color(0.50, 0.70, 0.78)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.68, 0.80, 0.86)
-	env.ambient_light_energy = 0.34
+	env.ambient_light_color = Color(0.70, 0.80, 0.88)
+	env.ambient_light_energy = 0.42
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.05
+	env.tonemap_white = 6.0
+	# Aerial perspective: distant sea melts into the sky colour.
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.22, 0.50, 0.62)
-	env.fog_density = 0.011
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 34.0
+	env.fog_depth_end = 95.0
+	env.fog_depth_curve = 1.4
+	env.fog_density = 1.0
+	env.fog_light_color = env.background_color
+	env.fog_sky_affect = 0.0
+	# Gentle bloom so lanterns and the lighthouse glow at dusk.
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_strength = 0.9
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 0.95
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.04
 	world_env.environment = env
 
-	sun_light.rotation_degrees = Vector3(-48.0, 32.0, 0.0)
-	sun_light.light_energy = 0.72
 	sun_light.shadow_enabled = true
+	sun_light.shadow_bias = 0.04
+	sun_light.shadow_normal_bias = 1.2
+	sun_light.shadow_blur = 1.6
+	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun_light.directional_shadow_max_distance = 55.0
+	if OS.has_feature("web"):
+		RenderingServer.directional_shadow_atlas_set_size(2048, true)
+	sun_light.light_angular_distance = 1.5
+
+	_time_of_day = TimeOfDay.new()
+	_time_of_day.name = "TimeOfDay"
+	add_child(_time_of_day)
 
 
 func _build_sea() -> void:
 	var sea := MeshInstance3D.new()
 	sea.name = "SeaSurface"
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(110.0, 110.0)
+	plane.size = Vector2(220.0, 220.0)
+	plane.subdivide_width = 72
+	plane.subdivide_depth = 72
 	sea.mesh = plane
 	sea.position = Vector3(0.0, 0.0, 0.0)
-
-	_sea_mat = StandardMaterial3D.new()
-	_sea_mat.albedo_color = Color(0.30, 0.68, 0.78)
-	_sea_mat.roughness = 0.22
-	if _tex_water_day != null:
-		_sea_mat.albedo_texture = _tex_water_day
-		_sea_mat.albedo_color = Color(0.78, 0.90, 0.94)
-		_sea_mat.uv1_scale = Vector3(14.0, 14.0, 1.0)
+	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sea.layers = 2 # interior room lights exclude this layer (saves full-screen light passes)
+	_sea_mat = ShaderMaterial.new()
+	_sea_mat.shader = load("res://shaders/harbor_water.gdshader")
 	sea.material_override = _sea_mat
 	harbor_world.add_child(sea)
-
-	var caustics := MeshInstance3D.new()
-	caustics.name = "SeaCaustics"
-	var c_plane := PlaneMesh.new()
-	c_plane.size = Vector2(96.0, 96.0)
-	caustics.mesh = c_plane
-	caustics.position = Vector3(0.0, 0.03, 0.0)
-	_caustics_mat = StandardMaterial3D.new()
-	_caustics_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_caustics_mat.albedo_color = Color(0.86, 0.98, 1.0, 0.18)
-	_caustics_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var tex_caustics := _load_tex("water_caustics.png")
-	if tex_caustics != null:
-		_caustics_mat.albedo_texture = tex_caustics
-		_caustics_mat.uv1_scale = Vector3(11.0, 11.0, 1.0)
-	caustics.material_override = _caustics_mat
-	harbor_world.add_child(caustics)
+	_time_of_day.setup(sun_light, world_env.environment, _sea_mat)
+	_time_of_day.phase_changed.connect(func(night: bool) -> void:
+		_is_night = night
+		if _harbor_hud != null:
+			_harbor_hud.set_night_label(night)
+	)
 
 
 func _build_pier_and_props() -> void:
-	var pier_tex := _load_tex("pier_planks.png")
-	var quay_tex := _load_tex("concrete_quay.png")
+	_set = HarborSet.new()
+	_set.name = "HarborSet"
+	harbor_world.add_child(_set)
+	_set.build(_time_of_day)
 
-	# Main pier slab cut out of the sea
-	var pier := _make_box("PierSlab", Vector3(11.0, 0.9, 8.6), Vector3(0.0, 0.45, 0.0), _make_mat(pier_tex, Color(0.60, 0.46, 0.34), Vector3(4.0, 3.0, 1.0), 0.86))
-	harbor_world.add_child(pier)
-
-	# Concrete quay edge trim
-	var quay_edge := _make_box("QuayEdge", Vector3(11.4, 0.3, 9.0), Vector3(0.0, 0.08, 0.0), _make_mat(quay_tex, Color(0.56, 0.58, 0.57), Vector3(4.0, 4.0, 1.0), 0.92))
-	harbor_world.add_child(quay_edge)
-
-	# Fishing finger pier extending toward +Z (where the side-view camera looks)
-	var finger := _make_box("FishingPier", Vector3(3.2, 0.45, 4.2), Vector3(4.2, 0.58, 5.4), _make_mat(pier_tex, Color(0.58, 0.44, 0.32), Vector3(1.5, 2.0, 1.0), 0.88))
-	harbor_world.add_child(finger)
-
-	# Wooden pilings under the pier
-	var piling_mat := _make_mat(null, Color(0.28, 0.21, 0.16), Vector3.ONE, 0.9)
-	for pos in [
-		Vector3(-5.0, -0.8, -3.8), Vector3(5.0, -0.8, -3.8),
-		Vector3(-5.0, -0.8, 3.8), Vector3(5.0, -0.8, 3.8),
-		Vector3(3.0, -0.8, 7.1), Vector3(5.4, -0.8, 7.1),
-	]:
-		var piling := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.22
-		cyl.bottom_radius = 0.24
-		cyl.height = 2.4
-		piling.mesh = cyl
-		piling.position = pos
-		piling.material_override = piling_mat
-		harbor_world.add_child(piling)
-
-	# Live catch crates are spawned dynamically by HarborDiorama inside the Cold Store pad
-
-	# Lamp post with warm light
-	var post_mat := _make_mat(null, Color(0.17, 0.22, 0.25), Vector3.ONE, 0.55)
-	harbor_world.add_child(_make_box("LampPost", Vector3(0.16, 3.2, 0.16), Vector3(4.6, 2.5, 2.6), post_mat))
-	var bulb := _make_box("LampBulb", Vector3(0.36, 0.36, 0.36), Vector3(4.6, 4.15, 2.6), _make_mat(null, Color(1.0, 0.88, 0.58), Vector3.ONE, 0.2))
-	harbor_world.add_child(bulb)
-	_lamp_light = OmniLight3D.new()
-	_lamp_light.name = "LampLight"
-	_lamp_light.position = Vector3(4.6, 4.0, 2.6)
-	_lamp_light.light_color = Color(1.0, 0.82, 0.48)
-	_lamp_light.light_energy = 0.0
-	_lamp_light.omni_range = 11.0
-	harbor_world.add_child(_lamp_light)
-
-	# Owner character placeholder standing at the fishing pier edge
+	# Owner character fishing from the end of the finger pier
 	var angler := Node3D.new()
 	angler.name = "OwnerCharacter"
-	angler.position = Vector3(4.2, 0.82, 6.6)
-	var body := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.26
-	cap.height = 1.05
-	body.mesh = cap
-	body.position = Vector3(0.0, 0.55, 0.0)
-	_owner_body_mat = _make_mat(null, Color(0.95, 0.72, 0.18), Vector3.ONE, 0.65)
-	body.material_override = _owner_body_mat
-	angler.add_child(body)
-
-	var head := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radius = 0.22
-	head.mesh = sph
-	head.position = Vector3(0.0, 1.24, 0.0)
-	head.material_override = _make_mat(null, Color(0.92, 0.76, 0.64), Vector3.ONE, 0.7)
-	angler.add_child(head)
-
-	var rod := _make_box("FishingRod", Vector3(0.06, 0.06, 2.2), Vector3(0.24, 1.25, 0.9), _make_mat(null, Color(0.34, 0.22, 0.14), Vector3.ONE, 0.6))
-	rod.rotation_degrees = Vector3(18.0, 0.0, 0.0)
-	angler.add_child(rod)
+	angler.position = Vector3(4.2, HarborSet.FINGER_Y, 6.6)
 	harbor_world.add_child(angler)
+	_owner_model = HarborArt.model("mini-characters", "character-worker", CHARACTER_SCALE)
+	_owner_model.rotation.y = 0.0
+	angler.add_child(_owner_model)
+	angler.add_child(HarborArt.blob_shadow(0.45, 0.42))
+	HarborArt.play_anim(_owner_model, "holding-right", 0.6)
+	# Rod + line
+	var rod_pivot := Node3D.new()
+	rod_pivot.name = "RodPivot"
+	rod_pivot.position = Vector3(0.2, 0.62, 0.18)
+	rod_pivot.rotation_degrees = Vector3(-38.0, 0.0, 0.0)
+	angler.add_child(rod_pivot)
+	_rod_pivot = rod_pivot
+	rod_pivot.add_child(HarborArt.cylinder("Rod", 0.025, 2.1, Vector3(0.0, 1.0, 0.0), HarborArt.mat(Color(0.30, 0.20, 0.13), 0.6), 6))
+	var line_mat := StandardMaterial3D.new()
+	line_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	line_mat.albedo_color = Color(0.95, 0.95, 0.9, 0.8)
+	line_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_fishing_line = HarborArt.box("Line", Vector3(0.012, 1.0, 0.012), Vector3.ZERO, line_mat)
+	harbor_world.add_child(_fishing_line)
+	_bobber = HarborArt.cylinder("Bobber", 0.07, 0.12, Vector3(4.3, 0.05, 9.0), HarborArt.mat(Color(0.95, 0.3, 0.2), 0.5), 8)
+	harbor_world.add_child(_bobber)
+	_owner_body_mat = null
 
-	# Low-poly moored boat placeholder at the west berth
+	# Fishing boat (Kenney CC0) moored at the west berth; HarborDiorama moves this pivot.
 	_boat_pivot = Node3D.new()
 	_boat_pivot.name = "HarborBoat"
 	_boat_pivot.position = Vector3(-3.0, 0.15, 6.2)
-	_boat_pivot.add_child(_make_box("Hull", Vector3(4.2, 0.85, 1.85), Vector3(0.0, 0.32, 0.0), _make_mat(null, Color(0.94, 0.91, 0.84), Vector3.ONE, 0.65)))
-	_boat_pivot.add_child(_make_box("TrimStripe", Vector3(4.26, 0.22, 1.90), Vector3(0.0, 0.56, 0.0), _make_mat(null, Color(0.95, 0.40, 0.17), Vector3.ONE, 0.55)))
-	_boat_pivot.add_child(_make_box("Cabin", Vector3(1.5, 1.15, 1.35), Vector3(-0.55, 1.22, 0.0), _make_mat(null, Color(0.20, 0.44, 0.54), Vector3.ONE, 0.6)))
 	harbor_world.add_child(_boat_pivot)
+	var boat := HarborArt.model("watercraft-kit", "boat-fishing-small", 1.15)
+	boat.name = "BoatModel"
+	boat.rotation.y = PI * 0.5
+	boat.position = Vector3(0.0, -0.32, 0.0)
+	_boat_pivot.add_child(boat)
 
 
 func _build_office_room() -> void:
@@ -277,57 +257,16 @@ func _build_office_room() -> void:
 
 
 func _build_water_cross_section() -> void:
-	# Side-on water cut-away positioned below the fishing pier (x centered at 4.2, z at 6.4)
+	# The fishing minigame draws its own full-screen side view; keep the node for tests/compat.
 	water_cross_section.position = Vector3(4.2, 0.0, 6.4)
 	water_cross_section.visible = false
-
-	var band_specs := [
-		["ShallowBand", Vector3(15.0, 2.0, 0.35), Vector3(0.0, -1.0, -0.4), Color(0.22, 0.64, 0.74, 0.92)],
-		["MidBand", Vector3(15.0, 2.0, 0.35), Vector3(0.0, -3.0, -0.4), Color(0.11, 0.42, 0.56, 0.95)],
-		["DeepBand", Vector3(15.0, 2.2, 0.35), Vector3(0.0, -5.1, -0.4), Color(0.06, 0.22, 0.35, 0.98)],
-	]
-	for bs in band_specs:
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = bs[3]
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		water_cross_section.add_child(_make_box(bs[0], bs[1], bs[2], mat))
-
-	# Depth band divider lines
-	var line_mat := StandardMaterial3D.new()
-	line_mat.albedo_color = Color(0.88, 0.97, 1.0, 0.45)
-	line_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	line_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for y_pos in [0.0, -2.0, -4.0]:
-		water_cross_section.add_child(_make_box("BandLine_%s" % str(y_pos), Vector3(15.0, 0.06, 0.08), Vector3(0.0, y_pos, -0.1), line_mat))
-
-	# Placeholder swimming fish silhouettes across the 3 bands
-	var fish_defs := [
-		[-0.9, 1.4, Color(0.84, 0.93, 0.96), 0.75],
-		[-1.4, -1.1, Color(0.84, 0.93, 0.96), 0.65],
-		[-2.8, 1.8, Color(0.95, 0.67, 0.32), 0.95],
-		[-3.4, -1.5, Color(0.95, 0.67, 0.32), 0.85],
-		[-4.9, 1.2, Color(0.95, 0.40, 0.24), 1.20],
-	]
-	for i in range(fish_defs.size()):
-		var fd: Array = fish_defs[i]
-		var fish_mat := StandardMaterial3D.new()
-		fish_mat.albedo_color = fd[2]
-		fish_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		var fish := _make_box("Fish_%d" % i, Vector3(fd[3], fd[3] * 0.42, 0.14), Vector3(-5.0 + float(i) * 2.2, fd[0], 0.1), fish_mat)
-		water_cross_section.add_child(fish)
-		_fish_swimmers.append({
-			"node": fish,
-			"speed": fd[1],
-			"min_x": -6.8,
-			"max_x": 6.8,
-		})
 
 
 func _build_diorama_and_hud() -> void:
 	_diorama = HarborDiorama.new()
 	_diorama.name = "HarborDiorama"
 	harbor_world.add_child(_diorama)
-	_diorama.setup(sim, _boat_pivot)
+	_diorama.setup(sim, _boat_pivot, _time_of_day)
 
 	_harbor_hud = HarborHUD.new()
 	_harbor_hud.name = "HarborHUD"
@@ -398,7 +337,7 @@ func _connect_signals() -> void:
 func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 	var in_fishing := new_mode == DioramaCamera.ViewMode.FISHING
 	water_cross_section.visible = in_fishing
-	fishing_bands_overlay.visible = in_fishing
+	fishing_bands_overlay.visible = false # FishingSession draws its own depth tags
 	if _fishing_session != null:
 		_fishing_session.visible = in_fishing
 		if in_fishing:
@@ -422,34 +361,31 @@ func _on_hidden_walls_changed(_hidden: PackedStringArray) -> void:
 
 func _apply_day_night(night: bool) -> void:
 	_is_night = night
-	var env := world_env.environment
-	if night:
-		env.background_color = Color(0.05, 0.15, 0.21)
-		env.fog_light_color = Color(0.06, 0.17, 0.24)
-		env.ambient_light_color = Color(0.28, 0.42, 0.56)
-		env.ambient_light_energy = 0.45
-		sun_light.light_color = Color(0.62, 0.76, 1.0)
-		sun_light.light_energy = 0.42
-		if _lamp_light != null:
-			_lamp_light.light_energy = 2.6
-		if _sea_mat != null and _tex_water_night != null:
-			_sea_mat.albedo_texture = _tex_water_night
-		day_night_btn.text = "Day Mode (N)"
-	else:
-		env.background_color = Color(0.20, 0.48, 0.60)
-		env.fog_light_color = Color(0.22, 0.50, 0.62)
-		env.ambient_light_color = Color(0.70, 0.82, 0.88)
-		env.ambient_light_energy = 0.34
-		sun_light.light_color = Color(1.0, 0.95, 0.86)
-		sun_light.light_energy = 0.72
-		if _lamp_light != null:
-			_lamp_light.light_energy = 0.0
-		if _sea_mat != null and _tex_water_day != null:
-			_sea_mat.albedo_texture = _tex_water_day
-			_sea_mat.albedo_color = Color(0.78, 0.90, 0.94)
-		day_night_btn.text = "Night Mode (N)"
+	if _time_of_day != null:
+		if night:
+			_time_of_day.skip_to_night()
+		else:
+			_time_of_day.skip_to_day()
+	day_night_btn.text = "Day Mode (N)" if night else "Night Mode (N)"
 	if _harbor_hud != null:
 		_harbor_hud.set_night_label(night)
+
+
+func _update_fishing_line() -> void:
+	if _rod_pivot == null or _fishing_line == null or _bobber == null:
+		return
+	var tip := _rod_pivot.global_transform * Vector3(0.0, 2.05, 0.0)
+	var bob := Vector3(4.35, 0.04 + sin(_time * 1.8) * 0.05, 9.4)
+	_bobber.position = bob
+	var mid := (tip + bob) * 0.5
+	var length := tip.distance_to(bob)
+	_fishing_line.global_position = mid
+	var up := (tip - bob).normalized()
+	var side := up.cross(Vector3.FORWARD)
+	if side.length_squared() < 0.001:
+		side = up.cross(Vector3.RIGHT)
+	side = side.normalized()
+	_fishing_line.global_transform.basis = Basis(side, up * length, side.cross(up))
 
 
 func _update_hud() -> void:
