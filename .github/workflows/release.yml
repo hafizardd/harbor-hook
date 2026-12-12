@@ -1,0 +1,56 @@
+name: Export Web and Windows builds
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.8-stable
+      GODOT_TEMPLATE_DIR: 4.8.stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot 4.8-stable and export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          curl -fSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
+          mv "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+
+          curl -fSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q -o templates.tpz -d templates_tmp
+          mv templates_tmp/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+          rm -rf godot.zip templates.tpz templates_tmp
+
+      - name: Import project and run M0–M5 headless tests
+        run: |
+          godot --headless --import --path game
+          for test in verify_m0_spike.gd verify_m1_fishing.gd verify_m2_sim.gd verify_m3_diorama.gd verify_m4_slice.gd verify_m5_polish.gd; do
+            echo "=== Running $test ==="
+            godot --headless --path game -s "res://tests/$test"
+          done
+
+      - name: Export single-threaded Web and Windows Desktop builds
+        run: |
+          cp game/export_presets.example.cfg game/export_presets.cfg
+          mkdir -p exports/web exports/windows
+          godot --headless --path game --export-release "Web" "../exports/web/index.html"
+          godot --headless --path game --export-release "Windows Desktop" "../exports/windows/HarborHook.exe"
+
+      - name: Upload Web build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: harbor-hook-web
+          path: exports/web/
+
+      - name: Upload Windows build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: harbor-hook-windows
+          path: exports/windows/

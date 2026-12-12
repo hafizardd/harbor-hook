@@ -22,10 +22,12 @@ const FISHING_SCENE := preload("res://scenes/fishing_session.tscn")
 @onready var fishing_bands_overlay: Control = $HUD/FishingBandsOverlay
 
 var sim: HarborSim
+var _audio: HarborAudio
 var _office_room: CutawayRoom
 var _diorama: HarborDiorama
 var _harbor_hud: HarborHUD
 var _fishing_session: FishingSession
+var _owner_body_mat: StandardMaterial3D
 var _fishing_is_festival: bool = false
 var _last_catch_summary: String = ""
 var _sea_mat: StandardMaterial3D
@@ -45,9 +47,14 @@ func _ready() -> void:
 	_tex_water_night = _load_tex("water_night.png")
 
 	sim = HarborSim.new(2026)
+	_audio = HarborAudio.new()
+	_audio.name = "HarborAudio"
+	add_child(_audio)
+	_apply_pending_launch()
 	_setup_environment()
 	_build_sea()
 	_build_pier_and_props()
+	_apply_owner_look()
 	_build_office_room()
 	_build_diorama_and_hud()
 	_build_water_cross_section()
@@ -55,6 +62,25 @@ func _ready() -> void:
 	_connect_signals()
 	_apply_day_night(false)
 	_update_hud()
+
+
+func _apply_pending_launch() -> void:
+	if MainMenu.pending_launch.is_empty():
+		return
+	var cfg := MainMenu.pending_launch
+	MainMenu.pending_launch = {}
+	if bool(cfg.get("load_save", false)):
+		sim.load_from_file()
+	else:
+		sim.player_name = str(cfg.get("player_name", "Skipper"))
+		sim.player_look = str(cfg.get("player_look", "oilskin"))
+	sim.autosave_enabled = true
+
+
+func _apply_owner_look() -> void:
+	if _owner_body_mat == null or sim == null:
+		return
+	_owner_body_mat.albedo_color = MainMenu.LOOK_COAT_COLORS.get(sim.player_look, Color(0.95, 0.72, 0.18))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -213,7 +239,8 @@ func _build_pier_and_props() -> void:
 	cap.height = 1.05
 	body.mesh = cap
 	body.position = Vector3(0.0, 0.55, 0.0)
-	body.material_override = _make_mat(null, Color(0.95, 0.72, 0.18), Vector3.ONE, 0.65) # Yellow oilskin
+	_owner_body_mat = _make_mat(null, Color(0.95, 0.72, 0.18), Vector3.ONE, 0.65)
+	body.material_override = _owner_body_mat
 	angler.add_child(body)
 
 	var head := MeshInstance3D.new()
@@ -324,6 +351,14 @@ func _build_fishing_session() -> void:
 	_fishing_session.visible = false
 	$HUD.add_child(_fishing_session)
 	_fishing_session.session_completed.connect(_on_fishing_completed)
+	_fishing_session.fish_landed.connect(func(_e: Dictionary) -> void:
+		if _audio != null:
+			_audio.play_sfx("catch")
+	)
+	sim.sale_completed.connect(func(_r: Dictionary) -> void:
+		if _audio != null:
+			_audio.play_sfx("coin")
+	)
 	_fishing_session.return_requested.connect(func() -> void: camera_rig.set_view_mode(DioramaCamera.ViewMode.DIORAMA))
 
 
