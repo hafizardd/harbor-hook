@@ -1,0 +1,194 @@
+class_name HudIcons
+extends RefCounted
+## Procedural, anti-aliased HUD icons rasterised from signed-distance shapes into ImageTextures.
+## Avoids font glyph gaps on Web (★ ✓ ○ ⚓ …) and keeps the UI asset-free and crisp at any scale.
+
+const SIZE := 64
+static var _cache: Dictionary = {}
+
+const INK := Color(0.16, 0.20, 0.22)
+const ORANGE := Color(0.93, 0.42, 0.18)
+const GOLD := Color(0.96, 0.74, 0.22)
+const TEAL := Color(0.18, 0.50, 0.54)
+const GREEN := Color(0.24, 0.62, 0.40)
+const CREAM := Color(0.99, 0.96, 0.90)
+const RED := Color(0.78, 0.25, 0.20)
+
+
+static func get_icon(icon_name: String, tint: Color = Color(0, 0, 0, 0)) -> ImageTexture:
+	var key := icon_name + "|" + tint.to_html()
+	if _cache.has(key):
+		return _cache[key]
+	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in range(SIZE):
+		for x in range(SIZE):
+			var p := Vector2((float(x) + 0.5) / SIZE * 2.0 - 1.0, (float(y) + 0.5) / SIZE * 2.0 - 1.0)
+			var c := _shade(icon_name, p, tint)
+			if c.a > 0.0:
+				img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(img)
+	_cache[key] = tex
+	return tex
+
+
+# ---- SDF primitives (p in -1..1, y down) ----
+static func _circle(p: Vector2, c: Vector2, r: float) -> float:
+	return p.distance_to(c) - r
+
+
+static func _box(p: Vector2, c: Vector2, half: Vector2, r: float = 0.0) -> float:
+	var d := (p - c).abs() - half + Vector2(r, r)
+	return Vector2(maxf(d.x, 0.0), maxf(d.y, 0.0)).length() + minf(maxf(d.x, d.y), 0.0) - r
+
+
+static func _seg(p: Vector2, a: Vector2, b: Vector2, r: float) -> float:
+	var pa := p - a
+	var ba := b - a
+	var h := clampf(pa.dot(ba) / ba.dot(ba), 0.0, 1.0)
+	return (pa - ba * h).length() - r
+
+
+static func _poly(p: Vector2, pts: PackedVector2Array) -> float:
+	var d := (p - pts[0]).dot(p - pts[0])
+	var s := 1.0
+	var j := pts.size() - 1
+	for i in range(pts.size()):
+		var e := pts[j] - pts[i]
+		var w := p - pts[i]
+		var b := w - e * clampf(w.dot(e) / e.dot(e), 0.0, 1.0)
+		d = minf(d, b.dot(b))
+		var c1 := p.y >= pts[i].y
+		var c2 := p.y < pts[j].y
+		var c3 := e.x * w.y > e.y * w.x
+		if (c1 and c2 and c3) or (not c1 and not c2 and not c3):
+			s = -s
+		j = i
+	return s * sqrt(d)
+
+
+static func _star_pts(r_out: float, r_in: float, center: Vector2) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(10):
+		var a := -PI * 0.5 + float(i) * PI / 5.0
+		var r := r_out if i % 2 == 0 else r_in
+		pts.append(center + Vector2(cos(a), sin(a)) * r)
+	return pts
+
+
+static func _cov(d: float) -> float:
+	# anti-aliased coverage, ~1.5px feather
+	return clampf(0.5 - d * float(SIZE) * 0.5 / 1.4, 0.0, 1.0)
+
+
+static func _over(dst: Color, col: Color, cov: float) -> Color:
+	if cov <= 0.0:
+		return dst
+	var a := col.a * cov
+	var out_a := a + dst.a * (1.0 - a)
+	if out_a <= 0.0:
+		return Color(0, 0, 0, 0)
+	var rgb := (Color(col.r, col.g, col.b) * a + Color(dst.r, dst.g, dst.b) * dst.a * (1.0 - a)) / out_a
+	return Color(rgb.r, rgb.g, rgb.b, out_a)
+
+
+static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
+	var c := Color(0, 0, 0, 0)
+	var ink := tint if tint.a > 0.0 else INK
+	match icon_name:
+		"coin":
+			c = _over(c, Color(0.72, 0.50, 0.12), _cov(_circle(p, Vector2(0, 0.06), 0.82)))
+			c = _over(c, GOLD, _cov(_circle(p, Vector2(0, -0.02), 0.80)))
+			c = _over(c, Color(1.0, 0.86, 0.45), _cov(_circle(p, Vector2(0, -0.02), 0.56)))
+			c = _over(c, Color(0.80, 0.56, 0.14), _cov(_box(p, Vector2(0, -0.02), Vector2(0.12, 0.34), 0.06)))
+		"star":
+			c = _over(c, Color(0.76, 0.52, 0.10), _cov(_poly(p, _star_pts(0.92, 0.42, Vector2(0, 0.08)))))
+			c = _over(c, GOLD, _cov(_poly(p, _star_pts(0.88, 0.40, Vector2(0, 0.0)))))
+		"book":
+			c = _over(c, TEAL.darkened(0.3), _cov(_box(p, Vector2(0, 0.06), Vector2(0.72, 0.74), 0.1)))
+			c = _over(c, TEAL, _cov(_box(p, Vector2(0, 0.0), Vector2(0.70, 0.72), 0.1)))
+			c = _over(c, CREAM, _cov(_box(p, Vector2(0.12, 0.0), Vector2(0.44, 0.56), 0.04)))
+			c = _over(c, TEAL.darkened(0.2), _cov(_seg(p, Vector2(-0.05, -0.25), Vector2(0.4, -0.25), 0.05)))
+			c = _over(c, TEAL.darkened(0.2), _cov(_seg(p, Vector2(-0.05, 0.0), Vector2(0.4, 0.0), 0.05)))
+		"check":
+			c = _over(c, GREEN.darkened(0.25), _cov(_circle(p, Vector2(0, 0.05), 0.86)))
+			c = _over(c, GREEN, _cov(_circle(p, Vector2(0, 0), 0.84)))
+			var dc := minf(_seg(p, Vector2(-0.42, 0.02), Vector2(-0.12, 0.32), 0.12), _seg(p, Vector2(-0.12, 0.32), Vector2(0.44, -0.3), 0.12))
+			c = _over(c, Color.WHITE, _cov(dc))
+		"ring":
+			var dr := absf(_circle(p, Vector2.ZERO, 0.7)) - 0.12
+			c = _over(c, Color(0.55, 0.50, 0.42), _cov(dr))
+		"boat":
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(-0.9, 0.1), Vector2(0.9, 0.1), Vector2(0.6, 0.62), Vector2(-0.6, 0.62)]))))
+			c = _over(c, ink, _cov(_box(p, Vector2(-0.1, -0.12), Vector2(0.34, 0.22), 0.06)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(0.2, -0.8), Vector2(0.2, 0.1), 0.06)))
+		"fish":
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(0.55, 0.0), Vector2(0.95, -0.42), Vector2(0.95, 0.42)]))))
+			var body := (Vector2(p.x / 0.72, p.y / 0.42) - Vector2(-0.15 / 0.72, 0)).length() - 1.0
+			c = _over(c, ink, _cov(body * 0.42))
+			c = _over(c, Color(1, 1, 1, 0.95), _cov(_circle(p, Vector2(-0.4, -0.08), 0.09)))
+		"market":
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(-0.9, -0.3), Vector2(0.0, -0.85), Vector2(0.9, -0.3)]))))
+			c = _over(c, ink, _cov(_box(p, Vector2(0, 0.28), Vector2(0.72, 0.52), 0.06)))
+			c = _over(c, Color(1, 1, 1, 0.9), _cov(_box(p, Vector2(0, 0.42), Vector2(0.22, 0.38), 0.04)))
+		"staff":
+			c = _over(c, ink, _cov(_circle(p, Vector2(0, -0.42), 0.32)))
+			c = _over(c, ink, _cov(_box(p, Vector2(0, 0.5), Vector2(0.66, 0.4), 0.3)))
+		"build":
+			var hd := _box(p.rotated(-0.78), Vector2(0.0, -0.55), Vector2(0.48, 0.18), 0.06)
+			c = _over(c, ink, _cov(hd))
+			c = _over(c, ink, _cov(_seg(p, Vector2(-0.1, -0.1), Vector2(0.62, 0.7), 0.13)))
+		"pause":
+			c = _over(c, ink, _cov(_box(p, Vector2(-0.3, 0), Vector2(0.16, 0.62), 0.06)))
+			c = _over(c, ink, _cov(_box(p, Vector2(0.3, 0), Vector2(0.16, 0.62), 0.06)))
+		"play":
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(-0.5, -0.7), Vector2(0.75, 0.0), Vector2(-0.5, 0.7)]))))
+		"sun":
+			c = _over(c, GOLD, _cov(_circle(p, Vector2.ZERO, 0.42)))
+			for i in range(8):
+				var a := float(i) * PI / 4.0
+				c = _over(c, GOLD, _cov(_seg(p, Vector2(cos(a), sin(a)) * 0.6, Vector2(cos(a), sin(a)) * 0.86, 0.08)))
+		"moon":
+			var dm := maxf(_circle(p, Vector2(0, 0), 0.72), -_circle(p, Vector2(0.38, -0.28), 0.58))
+			c = _over(c, Color(0.42, 0.50, 0.78), _cov(dm))
+		"save":
+			c = _over(c, ink, _cov(_box(p, Vector2(0, 0), Vector2(0.74, 0.74), 0.12)))
+			c = _over(c, Color(1, 1, 1, 0.9), _cov(_box(p, Vector2(0, -0.42), Vector2(0.4, 0.2), 0.03)))
+			c = _over(c, Color(1, 1, 1, 0.9), _cov(_circle(p, Vector2(0, 0.3), 0.22)))
+		"load":
+			c = _over(c, ink, _cov(_box(p, Vector2(0, 0.12), Vector2(0.8, 0.56), 0.1)))
+			c = _over(c, ink, _cov(_box(p, Vector2(-0.4, -0.5), Vector2(0.38, 0.14), 0.06)))
+		"rot_left", "rot_right":
+			var q := p if icon_name == "rot_right" else Vector2(-p.x, p.y)
+			var arc := absf(_circle(q, Vector2(0.0, 0.08), 0.56)) - 0.12
+			if q.x > 0.0 and q.y < 0.08:
+				arc = 1.0 # gap in the top-right quadrant where the arrow head sits
+			c = _over(c, ink, _cov(arc))
+			c = _over(c, ink, _cov(_poly(q, PackedVector2Array([Vector2(0.28, 0.1), Vector2(0.86, 0.1), Vector2(0.57, -0.38)]))))
+		"zoom_in", "zoom_out":
+			var lens := absf(_circle(p, Vector2(-0.15, -0.15), 0.52)) - 0.11
+			c = _over(c, ink, _cov(lens))
+			c = _over(c, ink, _cov(_seg(p, Vector2(0.25, 0.25), Vector2(0.72, 0.72), 0.14)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(-0.38, -0.15), Vector2(0.08, -0.15), 0.07)))
+			if icon_name == "zoom_in":
+				c = _over(c, ink, _cov(_seg(p, Vector2(-0.15, -0.38), Vector2(-0.15, 0.08), 0.07)))
+		"close":
+			c = _over(c, ink, _cov(_seg(p, Vector2(-0.5, -0.5), Vector2(0.5, 0.5), 0.12)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(0.5, -0.5), Vector2(-0.5, 0.5), 0.12)))
+		"chevron_down":
+			c = _over(c, ink, _cov(minf(_seg(p, Vector2(-0.5, -0.2), Vector2(0.0, 0.3), 0.11), _seg(p, Vector2(0.0, 0.3), Vector2(0.5, -0.2), 0.11))))
+		"chevron_up":
+			c = _over(c, ink, _cov(minf(_seg(p, Vector2(-0.5, 0.2), Vector2(0.0, -0.3), 0.11), _seg(p, Vector2(0.0, -0.3), Vector2(0.5, 0.2), 0.11))))
+		"crate":
+			c = _over(c, Color(0.56, 0.38, 0.22), _cov(_box(p, Vector2(0, 0.06), Vector2(0.78, 0.6), 0.08)))
+			c = _over(c, Color(0.72, 0.52, 0.32), _cov(_box(p, Vector2(0, 0.0), Vector2(0.76, 0.58), 0.08)))
+			c = _over(c, Color(0.56, 0.38, 0.22), _cov(_seg(p, Vector2(-0.7, -0.2), Vector2(0.7, -0.2), 0.06)))
+			c = _over(c, Color(0.56, 0.38, 0.22), _cov(_seg(p, Vector2(-0.7, 0.2), Vector2(0.7, 0.2), 0.06)))
+		"clock":
+			c = _over(c, ink, _cov(absf(_circle(p, Vector2.ZERO, 0.72)) - 0.11))
+			c = _over(c, ink, _cov(_seg(p, Vector2.ZERO, Vector2(0.0, -0.45), 0.08)))
+			c = _over(c, ink, _cov(_seg(p, Vector2.ZERO, Vector2(0.32, 0.12), 0.08)))
+		_:
+			c = _over(c, ink, _cov(_circle(p, Vector2.ZERO, 0.5)))
+	return c

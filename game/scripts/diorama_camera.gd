@@ -1,10 +1,11 @@
 class_name DioramaCamera
 extends Node3D
-## Orthographic diorama camera with bounded pan, 3 zoom steps, 90-degree rotation,
-## and smooth transition to the side-on fishing water cross-section view.
+## Narrow-FOV perspective diorama camera (keeps the isometric silhouette but adds parallax),
+## bounded pan, 3 zoom steps (framed view heights), 90-degree rotation, zoom-coupled pitch,
+## and a smooth transition to the side-on fishing view.
 
 signal view_mode_changed(mode: ViewMode)
-signal zoom_step_changed(step_index: int, ortho_size: float)
+signal zoom_step_changed(step_index: int, view_height: float)
 signal yaw_step_changed(step_index: int, yaw_degrees: float)
 
 enum ViewMode {
@@ -12,17 +13,21 @@ enum ViewMode {
 	FISHING,
 }
 
-@export var pitch_degrees: float = -30.0
+@export var pitch_degrees: float = -38.0
+@export var fov_degrees: float = 30.0
+## Pitch used at the closest / farthest zoom step (zoom-coupled tilt).
+@export var pitch_near_degrees: float = -31.0
+@export var pitch_far_degrees: float = -44.0
 @export var base_yaw_degrees: float = 45.0
-@export var camera_distance: float = 26.0
-@export var zoom_steps: Array[float] = [11.0, 16.0, 22.0]
+## Framed view height (world units) at the focus point for each zoom step.
+@export var zoom_steps: Array[float] = [10.0, 16.5, 25.0]
 @export var pan_speed: float = 11.0
 @export var pan_bounds: Rect2 = Rect2(-7.5, -7.5, 15.0, 15.0)
 @export var transition_duration: float = 0.65
 
 @export var fishing_focus: Vector3 = Vector3(4.2, -2.2, 6.4)
 @export var fishing_camera_offset: Vector3 = Vector3(0.0, 0.0, 18.0)
-@export var fishing_ortho_size: float = 9.4
+@export var fishing_view_height: float = 9.4
 
 var mode: ViewMode = ViewMode.DIORAMA
 var zoom_index: int = 1
@@ -32,9 +37,10 @@ var _target_pan: Vector3 = Vector3.ZERO
 var _current_pan: Vector3 = Vector3.ZERO
 var _target_yaw_deg: float = 45.0
 var _current_yaw_deg: float = 45.0
-var _target_pitch_deg: float = -30.0
-var _current_pitch_deg: float = -30.0
-var _target_ortho_size: float = 16.0
+var _target_pitch_deg: float = -38.0
+var _current_pitch_deg: float = -38.0
+var _target_view_height: float = 15.0
+var _current_view_height: float = 15.0
 var _dragging: bool = false
 var _last_mouse_pos: Vector2 = Vector2.ZERO
 var _transition_tween: Tween = null
@@ -43,15 +49,16 @@ var _transition_tween: Tween = null
 
 
 func _ready() -> void:
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.near = 0.1
-	camera.far = 140.0
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	camera.fov = fov_degrees
+	camera.near = 0.5
+	camera.far = 260.0
 	_target_yaw_deg = base_yaw_degrees
 	_current_yaw_deg = base_yaw_degrees
-	_target_pitch_deg = pitch_degrees
-	_current_pitch_deg = pitch_degrees
-	_target_ortho_size = zoom_steps[zoom_index]
-	camera.size = _target_ortho_size
+	_target_view_height = zoom_steps[zoom_index]
+	_current_view_height = _target_view_height
+	_target_pitch_deg = _pitch_for_zoom(zoom_index)
+	_current_pitch_deg = _target_pitch_deg
 	_apply_diorama_transform()
 
 
@@ -80,7 +87,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mm := event as InputEventMouseMotion
 		var delta_px := mm.position - _last_mouse_pos
 		_last_mouse_pos = mm.position
-		var units_per_px := camera.size / maxf(get_viewport().get_visible_rect().size.y, 1.0)
+		var units_per_px := _current_view_height / maxf(get_viewport().get_visible_rect().size.y, 1.0)
 		_pan_by_screen_delta(Vector2(-delta_px.x, -delta_px.y) * units_per_px * 1.15)
 
 
@@ -97,7 +104,7 @@ func _process(delta: float) -> void:
 		_current_pan = _current_pan.lerp(_target_pan, smooth)
 		_current_yaw_deg = lerpf(_current_yaw_deg, _target_yaw_deg, smooth)
 		_current_pitch_deg = lerpf(_current_pitch_deg, _target_pitch_deg, smooth)
-		camera.size = lerpf(camera.size, _target_ortho_size, smooth)
+		_current_view_height = lerpf(_current_view_height, _target_view_height, smooth)
 		_apply_diorama_transform()
 
 
@@ -116,8 +123,9 @@ func step_zoom(delta_step: int) -> void:
 	if next_index == zoom_index:
 		return
 	zoom_index = next_index
-	_target_ortho_size = zoom_steps[zoom_index]
-	zoom_step_changed.emit(zoom_index, _target_ortho_size)
+	_target_view_height = zoom_steps[zoom_index]
+	_target_pitch_deg = _pitch_for_zoom(zoom_index)
+	zoom_step_changed.emit(zoom_index, _target_view_height)
 
 
 func toggle_view_mode() -> void:
@@ -136,22 +144,18 @@ func set_view_mode(next_mode: ViewMode, instant: bool = false) -> void:
 		_transition_tween.kill()
 
 	var target_transform: Transform3D
-	var target_size: float
 	if mode == ViewMode.FISHING:
-		var eye := fishing_focus + fishing_camera_offset
+		var eye := fishing_focus + fishing_camera_offset.normalized() * _distance_for_height(fishing_view_height)
 		target_transform = Transform3D(Basis.IDENTITY, eye).looking_at(fishing_focus, Vector3.UP)
-		target_size = fishing_ortho_size
 	else:
-		target_transform = _compute_diorama_transform(_target_pan, _target_yaw_deg, _target_pitch_deg)
-		target_size = _target_ortho_size
+		_current_view_height = _target_view_height
+		target_transform = _compute_diorama_transform(_target_pan, _target_yaw_deg, _target_pitch_deg, _target_view_height)
 
 	if instant:
 		camera.global_transform = target_transform
-		camera.size = target_size
 	else:
-		_transition_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		_transition_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 		_transition_tween.tween_property(camera, "global_transform", target_transform, transition_duration)
-		_transition_tween.tween_property(camera, "size", target_size, transition_duration)
 
 	view_mode_changed.emit(mode)
 
@@ -169,12 +173,29 @@ func _pan_by_screen_delta(screen_delta: Vector2) -> void:
 	_target_pan.z = clampf(_target_pan.z, pan_bounds.position.y, pan_bounds.end.y)
 
 
+func get_view_height() -> float:
+	return _current_view_height
+
+
+func _pitch_for_zoom(index: int) -> float:
+	if zoom_steps.size() <= 1:
+		return pitch_degrees
+	var t := float(index) / float(zoom_steps.size() - 1)
+	return lerpf(pitch_near_degrees, pitch_far_degrees, t)
+
+
+func _distance_for_height(view_height: float) -> float:
+	return view_height / (2.0 * tan(deg_to_rad(fov_degrees) * 0.5))
+
+
 func _apply_diorama_transform() -> void:
-	camera.global_transform = _compute_diorama_transform(_current_pan, _current_yaw_deg, _current_pitch_deg)
+	if _transition_tween != null and _transition_tween.is_running():
+		return
+	camera.global_transform = _compute_diorama_transform(_current_pan, _current_yaw_deg, _current_pitch_deg, _current_view_height)
 
 
-func _compute_diorama_transform(focus: Vector3, yaw_deg: float, pitch_deg: float) -> Transform3D:
+func _compute_diorama_transform(focus: Vector3, yaw_deg: float, pitch_deg: float, view_height: float) -> Transform3D:
 	var rot := Basis.from_euler(Vector3(deg_to_rad(pitch_deg), deg_to_rad(yaw_deg), 0.0))
-	var offset := rot * Vector3(0.0, 0.0, camera_distance)
+	var offset := rot * Vector3(0.0, 0.0, _distance_for_height(view_height))
 	var eye := focus + offset
 	return Transform3D(Basis.IDENTITY, eye).looking_at(focus, Vector3.UP)

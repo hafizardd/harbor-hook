@@ -1,0 +1,133 @@
+class_name TimeOfDay
+extends Node
+## Continuous harbor lighting cycle: dawn -> bright day -> golden hour -> dusk (lanterns on) -> night.
+## Drives the sun, ambient, fog/background, water shader colours, and registered lantern lights.
+## `time` is 0..1 over one visual day. The sim's days are only seconds long, so the visual
+## cycle runs on its own gentle real-time clock (cycle_seconds) and can be skipped with
+## `skip_to_night()` / `skip_to_day()` (the HUD Night/Day button).
+
+signal phase_changed(is_night: bool)
+
+@export var cycle_seconds: float = 300.0
+@export var running: bool = true
+
+var time: float = 0.30
+var sun: DirectionalLight3D
+var environment: Environment
+var water_material: ShaderMaterial
+var _lanterns: Array[Dictionary] = [] # { light: OmniLight3D, energy: float, glow: StandardMaterial3D }
+var _was_night: bool = false
+
+# Keyframes: t, sun colour, sun energy, sun pitch, ambient colour, ambient energy, bg/fog colour,
+#            water shallow, water deep, water sky, lantern factor
+var _keys: Array = [
+	[0.00, Color(1.00, 0.70, 0.55), 0.45, -10.0, Color(0.62, 0.62, 0.78), 0.40, Color(0.60, 0.62, 0.72), Color(0.38, 0.55, 0.60), Color(0.15, 0.27, 0.35), Color(0.96, 0.78, 0.74), 0.6],
+	[0.10, Color(1.00, 0.88, 0.74), 0.85, -28.0, Color(0.66, 0.74, 0.84), 0.42, Color(0.55, 0.68, 0.74), Color(0.33, 0.58, 0.60), Color(0.12, 0.30, 0.38), Color(0.80, 0.86, 0.90), 0.0],
+	[0.40, Color(1.00, 0.96, 0.88), 1.05, -52.0, Color(0.70, 0.80, 0.88), 0.42, Color(0.52, 0.68, 0.76), Color(0.32, 0.58, 0.60), Color(0.11, 0.30, 0.38), Color(0.76, 0.86, 0.92), 0.0],
+	[0.62, Color(1.00, 0.84, 0.62), 1.00, -34.0, Color(0.74, 0.74, 0.80), 0.40, Color(0.64, 0.66, 0.70), Color(0.34, 0.60, 0.60), Color(0.12, 0.30, 0.38), Color(0.98, 0.80, 0.62), 0.0],
+	[0.72, Color(1.00, 0.62, 0.36), 0.80, -14.0, Color(0.66, 0.56, 0.62), 0.42, Color(0.72, 0.54, 0.50), Color(0.40, 0.54, 0.58), Color(0.16, 0.26, 0.36), Color(1.00, 0.62, 0.40), 0.7],
+	[0.80, Color(0.60, 0.58, 0.86), 0.32, -24.0, Color(0.32, 0.36, 0.56), 0.50, Color(0.20, 0.24, 0.38), Color(0.18, 0.32, 0.42), Color(0.06, 0.12, 0.22), Color(0.36, 0.40, 0.62), 1.0],
+	[0.92, Color(0.56, 0.68, 1.00), 0.26, -48.0, Color(0.26, 0.34, 0.52), 0.52, Color(0.08, 0.13, 0.22), Color(0.14, 0.28, 0.38), Color(0.04, 0.09, 0.17), Color(0.24, 0.32, 0.50), 1.0],
+	[1.00, Color(1.00, 0.70, 0.55), 0.45, -10.0, Color(0.62, 0.62, 0.78), 0.40, Color(0.60, 0.62, 0.72), Color(0.38, 0.55, 0.60), Color(0.15, 0.27, 0.35), Color(0.96, 0.78, 0.74), 0.6],
+]
+
+
+func setup(p_sun: DirectionalLight3D, p_env: Environment, p_water: ShaderMaterial) -> void:
+	sun = p_sun
+	environment = p_env
+	water_material = p_water
+	apply()
+
+
+func register_lantern(light: OmniLight3D, energy: float, glow_mat: StandardMaterial3D = null) -> void:
+	_lanterns.append({"light": light, "energy": energy, "glow": glow_mat})
+	apply()
+
+
+func _process(delta: float) -> void:
+	if not running or cycle_seconds <= 0.0:
+		return
+	time = fposmod(time + delta / cycle_seconds, 1.0)
+	apply()
+
+
+func is_night() -> bool:
+	return time >= 0.78 or time < 0.04
+
+
+func set_time(t: float) -> void:
+	time = fposmod(t, 1.0)
+	apply()
+
+
+func skip_to_night() -> void:
+	set_time(0.84)
+
+
+func skip_to_day() -> void:
+	set_time(0.18)
+
+
+func get_clock_string() -> String:
+	# Piecewise map: long bright day, short night (0.0 = 05:00 dawn, 0.72 = 19:30 sunset).
+	var keys := [[0.0, 5.0], [0.10, 7.0], [0.40, 12.5], [0.72, 19.5], [0.80, 20.75], [0.92, 24.0], [1.0, 29.0]]
+	var hours := 5.0
+	for i in range(keys.size() - 1):
+		if time >= float(keys[i][0]) and time <= float(keys[i + 1][0]):
+			var f := (time - float(keys[i][0])) / (float(keys[i + 1][0]) - float(keys[i][0]))
+			hours = lerpf(float(keys[i][1]), float(keys[i + 1][1]), f)
+			break
+	hours = fposmod(hours, 24.0)
+	return "%02d:%02d" % [int(hours), int(fmod(hours, 1.0) * 60.0)]
+
+
+func apply() -> void:
+	var a: Array = _keys[0]
+	var b: Array = _keys[1]
+	for i in range(_keys.size() - 1):
+		if time >= float(_keys[i][0]) and time <= float(_keys[i + 1][0]):
+			a = _keys[i]
+			b = _keys[i + 1]
+			break
+	var span := maxf(float(b[0]) - float(a[0]), 0.0001)
+	var f := smoothstep(0.0, 1.0, (time - float(a[0])) / span)
+
+	var sun_col: Color = (a[1] as Color).lerp(b[1], f)
+	var sun_energy := lerpf(a[2], b[2], f)
+	var sun_pitch := lerpf(a[3], b[3], f)
+	var amb_col: Color = (a[4] as Color).lerp(b[4], f)
+	var amb_energy := lerpf(a[5], b[5], f)
+	var bg_col: Color = (a[6] as Color).lerp(b[6], f)
+	var w_shallow: Color = (a[7] as Color).lerp(b[7], f)
+	var w_deep: Color = (a[8] as Color).lerp(b[8], f)
+	var w_sky: Color = (a[9] as Color).lerp(b[9], f)
+	var lantern := lerpf(a[10], b[10], f)
+
+	if sun != null:
+		sun.light_color = sun_col
+		sun.light_energy = sun_energy
+		# Sun swings east -> west across the day; moonlight comes from the opposite side.
+		var yaw := lerpf(70.0, -40.0, clampf(time / 0.78, 0.0, 1.0))
+		sun.rotation_degrees = Vector3(sun_pitch, yaw, 0.0)
+	if environment != null:
+		environment.background_color = bg_col
+		environment.fog_light_color = bg_col
+		environment.ambient_light_color = amb_col
+		environment.ambient_light_energy = amb_energy
+	if water_material != null:
+		water_material.set_shader_parameter("shallow_color", w_shallow)
+		water_material.set_shader_parameter("deep_color", w_deep)
+		water_material.set_shader_parameter("sky_color", w_sky)
+	for l in _lanterns:
+		var light: OmniLight3D = l["light"]
+		if is_instance_valid(light):
+			light.light_energy = float(l["energy"]) * lantern
+			light.visible = lantern > 0.02
+		var glow: StandardMaterial3D = l["glow"]
+		if glow != null:
+			glow.emission_energy_multiplier = 0.25 + lantern * 2.2
+
+	var night := is_night()
+	if night != _was_night:
+		_was_night = night
+		phase_changed.emit(night)

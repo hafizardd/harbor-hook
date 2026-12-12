@@ -22,9 +22,17 @@ var _audio: HarborAudio
 @onready var mute_btn: Button = $Center/Card/VBox/MuteBtn
 
 
+var _backdrop_pivot: Node3D
+var _backdrop_t: float = 0.0
+var _preview_root: Node3D
+var _preview_model: Node3D
+
+
 func _ready() -> void:
 	_audio = HarborAudio.new()
 	add_child(_audio)
+	_build_backdrop()
+	_style_card()
 
 	oilskin_btn.pressed.connect(func() -> void: select_look("oilskin"))
 	knit_btn.pressed.connect(func() -> void: select_look("knit"))
@@ -42,6 +50,7 @@ func select_look(look_id: String) -> void:
 	if not LOOK_COAT_COLORS.has(look_id):
 		return
 	selected_look = look_id
+	_refresh_preview()
 	oilskin_btn.button_pressed = (look_id == "oilskin")
 	knit_btn.button_pressed = (look_id == "knit")
 	captain_btn.button_pressed = (look_id == "captain")
@@ -69,3 +78,166 @@ func _on_toggle_mute() -> void:
 
 func _refresh_mute_label() -> void:
 	mute_btn.text = "Sound: MUTED" if _audio.muted else "Sound: ON"
+
+
+func _process(delta: float) -> void:
+	if _backdrop_pivot != null:
+		_backdrop_t += delta
+		_backdrop_pivot.rotation.y = deg_to_rad(35.0) + _backdrop_t * 0.06
+
+
+## Live 3D harbor behind the menu card: same set dressing as the game, golden-hour light,
+## slowly orbiting camera.
+func _build_backdrop() -> void:
+	var container := SubViewportContainer.new()
+	container.name = "Backdrop3D"
+	container.stretch = true
+	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(container)
+	move_child(container, 1) # just above the flat Bg colour
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.msaa_3d = Viewport.MSAA_2X
+	container.add_child(vp)
+
+	var world := Node3D.new()
+	vp.add_child(world)
+	var env_node := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 30.0
+	env.fog_depth_end = 80.0
+	env.fog_density = 1.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.5
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env_node.environment = env
+	world.add_child(env_node)
+	var sun := DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 60.0
+	world.add_child(sun)
+
+	var sea := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(160.0, 160.0)
+	plane.subdivide_width = 80
+	plane.subdivide_depth = 80
+	sea.mesh = plane
+	var sea_mat := ShaderMaterial.new()
+	sea_mat.shader = load("res://shaders/harbor_water.gdshader")
+	sea.material_override = sea_mat
+	sea.layers = 2
+	world.add_child(sea)
+
+	var tod := TimeOfDay.new()
+	tod.running = false
+	world.add_child(tod)
+	tod.setup(sun, env, sea_mat)
+	tod.set_time(0.66)
+
+	var set_node := HarborSet.new()
+	world.add_child(set_node)
+	set_node.build(tod)
+	var office := CutawayRoom.new()
+	office.position = Vector3(-1.4, 0.9, -0.7)
+	office.floor_texture = load("res://assets/textures/office_oak.png")
+	office.wall_texture = load("res://assets/textures/wall_clapboard.png")
+	world.add_child(office)
+	var cold := CutawayRoom.new()
+	cold.room_kind = "cold"
+	cold.room_size = Vector3(3.2, 2.1, 3.1)
+	cold.wall_thickness = 0.18
+	cold.floor_texture = load("res://assets/textures/cold_tile.png")
+	cold.wall_texture = load("res://assets/textures/wall_cold_metal.png")
+	cold.wall_tint = Color(0.62, 0.74, 0.82)
+	cold.interior_light_color = HarborArt.FROST
+	cold.position = Vector3(3.25, 0.9, 0.45)
+	world.add_child(cold)
+	var boat := HarborArt.model("watercraft-kit", "boat-fishing-small", 1.15)
+	boat.position = Vector3(-3.0, -0.17, 6.2)
+	boat.rotation.y = PI * 0.5
+	world.add_child(boat)
+
+	# Owner preview standing at the end of the fishing pier (changes with the chosen look)
+	_preview_root = Node3D.new()
+	_preview_root.position = Vector3(4.2, HarborSet.FINGER_Y, 6.6)
+	_preview_root.rotation.y = 0.5
+	world.add_child(_preview_root)
+	_preview_root.add_child(HarborArt.blob_shadow(0.45, 0.42))
+	_refresh_preview()
+
+	_backdrop_pivot = Node3D.new()
+	_backdrop_pivot.position = Vector3(1.0, 1.0, 1.5)
+	world.add_child(_backdrop_pivot)
+	var cam := Camera3D.new()
+	cam.fov = 32.0
+	cam.position = Vector3(0.0, 13.0, 26.0)
+	_backdrop_pivot.add_child(cam)
+	cam.look_at_from_position(cam.position, Vector3(0.0, 0.0, 0.0), Vector3.UP)
+	cam.current = true
+
+	# Soft vignette so the card reads cleanly over the scene
+	var bg := get_node_or_null("Bg") as ColorRect
+	if bg != null:
+		bg.color = Color(0.16, 0.30, 0.36, 1.0)
+	var shade := ColorRect.new()
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.05, 0.10, 0.14, 0.18)
+	add_child(shade)
+	move_child(shade, 2)
+
+
+func _refresh_preview() -> void:
+	if _preview_root == null:
+		return
+	if _preview_model != null:
+		_preview_model.queue_free()
+	var model_name := "character-worker"
+	match selected_look:
+		"knit":
+			model_name = "character-female-c"
+		"captain":
+			model_name = "character-male-c"
+	_preview_model = HarborArt.model("mini-characters", model_name, 1.75)
+	_preview_root.add_child(_preview_model)
+	HarborArt.play_anim(_preview_model, "emote-yes", 1.0)
+	var ap := HarborArt.find_anim_player(_preview_model)
+	if ap != null:
+		ap.animation_finished.connect(func(_n: StringName) -> void: HarborArt.play_anim(_preview_model, "idle", 1.0), CONNECT_ONE_SHOT)
+	HarborArt.pop_in(_preview_model)
+
+
+func _style_card() -> void:
+	var title := get_node_or_null("Center/Card/VBox/Title") as Label
+	if title != null:
+		title.add_theme_font_override("font", load("res://ui/fonts/Nunito-800.ttf"))
+		title.add_theme_font_size_override("font_size", 40)
+		title.add_theme_color_override("font_color", Color(0.93, 0.42, 0.18))
+	var new_btn_node := get_node_or_null("Center/Card/VBox/ActionsRow/NewBtn") as Button
+	if new_btn_node != null:
+		var normal := StyleBoxFlat.new()
+		normal.bg_color = Color(0.93, 0.42, 0.18)
+		normal.set_corner_radius_all(10)
+		normal.border_width_bottom = 4
+		normal.border_color = Color(0.70, 0.27, 0.09)
+		normal.content_margin_top = 9.0
+		normal.content_margin_bottom = 10.0
+		var hover := normal.duplicate() as StyleBoxFlat
+		hover.bg_color = Color(0.97, 0.50, 0.25)
+		new_btn_node.add_theme_stylebox_override("normal", normal)
+		new_btn_node.add_theme_stylebox_override("hover", hover)
+		new_btn_node.add_theme_stylebox_override("pressed", hover)
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			new_btn_node.add_theme_color_override(c, Color.WHITE)
+		new_btn_node.add_theme_font_override("font", load("res://ui/fonts/Nunito-800.ttf"))
+	var card := get_node_or_null("Center/Card") as PanelContainer
+	if card != null:
+		card.modulate.a = 0.0
+		create_tween().tween_property(card, "modulate:a", 1.0, 0.6).set_delay(0.2)

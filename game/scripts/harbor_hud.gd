@@ -1,26 +1,45 @@
 class_name HarborHUD
 extends Control
-## M3 Real Harbor HUD overlay:
-## Top-right time controls (Pause/1x/2x/3x/+1d), right-side live summary cards
-## (Trip, Cold Store, Market), and slide-out management panels (Plan Trip,
-## Market & Sell, Staff, Build & Upgrades).
+## Polished Harbor Hook HUD using responsive MarginContainer/BoxContainer layout
+## (zero overlap at any viewport size):
+## - Top-left: Brand + Money + Reputation + Know-how
+## - Top-right: Date + Pause/1x/2x/3x/+1d + Save/Load + Day/Night
+## - Left: Harbor Goals checklist
+## - Right: Stacked live cards (Active Trip, Cold Store & Stock, Market & Buyers)
+## - Bottom-center: Main Harbor Toolbar + compact camera controls
+## - Center overlays: Slide-out Management Sheet, Event/Festival/Year-End Modal, Toast
 
 signal go_fishing_requested
 signal festival_fishing_requested
 signal day_night_toggled
+signal rotate_requested(dir: int)
+signal zoom_requested(dir: int)
+
+const ACCENT_ORANGE := Color(0.949, 0.400, 0.169, 1.0)
+const ACCENT_ORANGE_HOVER := Color(0.847, 0.322, 0.114, 1.0)
+const INK_MUTED := Color(0.337, 0.408, 0.424, 1.0)
+const GOOD_GREEN := Color(0.184, 0.561, 0.384, 1.0)
+const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
 
 var sim: HarborSim
 var _speed_level: int = 0 # 0=paused, 1=1x, 2=2x, 3=3x
 var _day_accum: float = 0.0
 var _active_panel: String = ""
 
-var _date_label: Label
+var _money_lbl: Label
+var _rep_lbl: Label
+var _kh_lbl: Label
+var _date_lbl: Label
+var _day_night_btn: Button
 var _speed_btns: Array[Button] = []
-var _cards_vbox: VBoxContainer
 var _trip_card_lbl: Label
 var _stock_card_lbl: Label
 var _market_card_lbl: Label
 var _goals_lbl: Label
+var _goals_box: VBoxContainer
+var _clock_lbl: Label
+var _clock_icon: TextureRect
+var _cards: Dictionary = {} # card name -> body Label
 var _sheet_panel: PanelContainer
 var _sheet_title: Label
 var _sheet_content: VBoxContainer
@@ -28,6 +47,7 @@ var _modal_panel: PanelContainer
 var _modal_title: Label
 var _modal_body: Label
 var _modal_buttons: VBoxContainer
+var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_timer: float = 0.0
 
@@ -35,7 +55,7 @@ var _toast_timer: float = 0.0
 func setup(p_sim: HarborSim) -> void:
 	sim = p_sim
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_layout()
 
 	sim.day_advanced.connect(func(_i: Dictionary) -> void: refresh())
@@ -46,7 +66,7 @@ func setup(p_sim: HarborSim) -> void:
 	)
 	sim.spoil_occurred.connect(func(ev: Array[Dictionary]) -> void:
 		if not ev.is_empty():
-			show_toast("Spoil clock: %s -> %s" % [ev[0]["species"], ev[0]["to"]])
+			show_toast("Spoil clock: %s dropped to %s" % [ev[0]["species"], ev[0]["to"]])
 		refresh()
 	)
 	sim.sale_completed.connect(func(rep: Dictionary) -> void:
@@ -64,8 +84,8 @@ func setup(p_sim: HarborSim) -> void:
 func _process(delta: float) -> void:
 	if _toast_timer > 0.0:
 		_toast_timer = maxf(0.0, _toast_timer - delta)
-		if _toast_timer <= 0.0 and _toast_label != null:
-			_toast_label.visible = false
+		if _toast_timer <= 0.0 and _toast_panel != null:
+			_toast_panel.visible = false
 
 	if not visible or sim == null or _speed_level <= 0:
 		return
@@ -82,6 +102,12 @@ func set_speed(level: int) -> void:
 	_day_accum = 0.0
 	for i in range(_speed_btns.size()):
 		_speed_btns[i].button_pressed = (i == _speed_level)
+
+
+func set_night_label(is_night: bool) -> void:
+	if _day_night_btn != null:
+		_day_night_btn.text = "Morning" if is_night else "Night"
+		_day_night_btn.icon = HudIcons.get_icon("sun" if is_night else "moon")
 
 
 func open_panel(panel_id: String) -> void:
@@ -108,27 +134,25 @@ func get_active_panel() -> String:
 
 
 func show_toast(msg: String) -> void:
-	if _toast_label == null:
+	if _toast_label == null or _toast_panel == null:
 		return
 	_toast_label.text = msg
-	_toast_label.visible = true
+	_toast_panel.visible = true
 	_toast_timer = 3.2
 
 
 func refresh() -> void:
-	if sim == null or _date_label == null:
+	if sim == null or _money_lbl == null:
 		return
-	_date_label.text = "%s  |  $%.0f  |  %.1f★  |  %d KH" % [
-		sim.get_date_string(),
-		sim.money,
-		sim.reputation,
-		sim.know_how,
-	]
+	_money_lbl.text = "$%.0f" % sim.money
+	_rep_lbl.text = "%.1f" % sim.reputation
+	_kh_lbl.text = "%d KH" % sim.know_how
+	_date_lbl.text = sim.get_date_string()
 
 	if sim.active_trip.is_empty():
-		_trip_card_lbl.text = "Active Trip: Idle at berth\nClick Office or Plan Trip to launch."
+		_trip_card_lbl.text = "Idle at berth\nClick Boat or Plan Trip to sail."
 	else:
-		_trip_card_lbl.text = "Active Trip: %s\n%s — %d day(s) left" % [
+		_trip_card_lbl.text = "%s\n%s — %d day(s) left" % [
 			str(sim.active_trip["ground_name"]),
 			str(sim.active_trip["phase"]).capitalize(),
 			int(sim.active_trip["days_remaining"]),
@@ -138,53 +162,110 @@ func refresh() -> void:
 	for c in sim.cold_store:
 		var g := str(c["grade"])
 		gc[g] = int(gc.get(g, 0)) + int(c["qty"])
-	_stock_card_lbl.text = "Cold Store: %d crates (A:%d B:%d C:%d D:%d)\nSmoking: %d  |  Smoked stock: %d" % [
+	_stock_card_lbl.text = "%d fresh crate(s) (A:%d B:%d C:%d D:%d)\nSmoking: %d  •  Smoked: %d" % [
 		sim.cold_store.size(),
 		gc["A"], gc["B"], gc["C"], gc["D"],
 		sim.processing_batches.size(),
 		sim.smoked_stock.size(),
 	]
 
-	var m_lines: Array[String] = ["Market & Buyers:"]
+	var m_lines: Array[String] = []
 	for b in sim.buyers:
 		var bid := str(b["id"])
-		m_lines.append("  %s: %d%% price" % [b["name"], int(round(sim.get_buyer_saturation_mult(bid) * 100.0))])
+		m_lines.append("%s: %d%%" % [b["name"], int(round(sim.get_buyer_saturation_mult(bid) * 100.0))])
 	_market_card_lbl.text = "\n".join(m_lines)
 
 	if _goals_lbl != null:
-		var g_lines: Array[String] = ["Harbor Goals:"]
+		var g_lines: Array[String] = []
 		for g in sim.get_goals():
-			var mark := "[x]" if bool(g["done"]) else "[ ]"
-			g_lines.append("%s %s" % [mark, str(g["label"])])
+			g_lines.append(str(g["label"]))
 		_goals_lbl.text = "\n".join(g_lines)
+		_rebuild_goal_rows()
 
 	if _sheet_panel.visible and _active_panel != "":
 		_rebuild_panel_content()
 
 
 func _build_layout() -> void:
-	# Top-right time & economy bar
-	var top_right := PanelContainer.new()
-	top_right.name = "TopRightTimeBar"
-	top_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	top_right.offset_left = -560.0
-	top_right.offset_top = 14.0
-	top_right.offset_right = -14.0
-	top_right.offset_bottom = 66.0
-	add_child(top_right)
+	var margin := MarginContainer.new()
+	margin.name = "RootMargin"
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_bottom", 12)
+	add_child(margin)
 
+	var root_vbox := VBoxContainer.new()
+	root_vbox.name = "RootVBox"
+	root_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_vbox.add_theme_constant_override("separation", 10)
+	margin.add_child(root_vbox)
+
+	# --- TOP BAR (Brand + Stats on left, Date + Time + Save/Load on right) ---
+	var top_row := HBoxContainer.new()
+	top_row.name = "TopRow"
+	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_row.add_theme_constant_override("separation", 10)
+	root_vbox.add_child(top_row)
+
+	var stats_panel := PanelContainer.new()
+	stats_panel.name = "TopLeftStats"
+	top_row.add_child(stats_panel)
+	var stats_hbox := HBoxContainer.new()
+	stats_hbox.add_theme_constant_override("separation", 12)
+	stats_panel.add_child(stats_hbox)
+
+	var brand := Label.new()
+	brand.text = "Harbor Hook"
+	brand.add_theme_font_override("font", HEADING_FONT)
+	brand.add_theme_font_size_override("font_size", 19)
+	brand.add_theme_color_override("font_color", ACCENT_ORANGE)
+	stats_hbox.add_child(brand)
+
+	_money_lbl = _make_stat_pill(stats_hbox, "$220", "coin", "Cash")
+	_rep_lbl = _make_stat_pill(stats_hbox, "0.6", "star", "Reputation")
+	_kh_lbl = _make_stat_pill(stats_hbox, "0 KH", "book", "Know-how")
+
+	var top_spacer := Control.new()
+	top_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_row.add_child(top_spacer)
+
+	var time_panel := PanelContainer.new()
+	time_panel.name = "TopRightTimeBar"
+	top_row.add_child(time_panel)
 	var tr_box := HBoxContainer.new()
 	tr_box.add_theme_constant_override("separation", 6)
-	top_right.add_child(tr_box)
+	time_panel.add_child(tr_box)
 
-	_date_label = Label.new()
-	_date_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tr_box.add_child(_date_label)
+	_date_lbl = Label.new()
+	_date_lbl.text = "Year 1, Spring Day 1"
+	_date_lbl.add_theme_font_override("font", HEADING_FONT)
+	tr_box.add_child(_date_lbl)
+	_clock_icon = TextureRect.new()
+	_clock_icon.texture = HudIcons.get_icon("sun")
+	_clock_icon.custom_minimum_size = Vector2(18, 18)
+	_clock_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_clock_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr_box.add_child(_clock_icon)
+	_clock_lbl = Label.new()
+	_clock_lbl.text = "12:00"
+	_clock_lbl.custom_minimum_size = Vector2(44, 0)
+	_clock_lbl.add_theme_color_override("font_color", INK_MUTED)
+	tr_box.add_child(_clock_lbl)
+	tr_box.add_child(VSeparator.new())
 
 	_speed_btns.clear()
-	for spec in [["||", 0], ["1x", 1], ["2x", 2], ["3x", 3]]:
+	for spec in [["", 0], ["1×", 1], ["2×", 2], ["3×", 3]]:
 		var b := Button.new()
 		b.text = spec[0]
+		if spec[1] == 0:
+			b.icon = HudIcons.get_icon("pause")
+			b.tooltip_text = "Pause"
+		else:
+			b.tooltip_text = "Run at %d× speed" % int(spec[1])
 		b.toggle_mode = true
 		b.button_pressed = (spec[1] == 0)
 		var lvl: int = spec[1]
@@ -194,91 +275,148 @@ func _build_layout() -> void:
 
 	var step_btn := Button.new()
 	step_btn.text = "+1d"
+	step_btn.tooltip_text = "Advance one day"
 	step_btn.pressed.connect(func() -> void: sim.tick_day())
 	tr_box.add_child(step_btn)
 
+	tr_box.add_child(VSeparator.new())
 	var save_btn := Button.new()
-	save_btn.text = "Save"
+	save_btn.icon = HudIcons.get_icon("save")
+	save_btn.tooltip_text = "Save harbor"
 	save_btn.pressed.connect(func() -> void:
 		if sim.save_to_file():
-			show_toast("Game saved.")
+			show_toast("Harbor saved.")
 	)
 	tr_box.add_child(save_btn)
 
 	var load_btn := Button.new()
-	load_btn.text = "Load"
+	load_btn.icon = HudIcons.get_icon("load")
+	load_btn.tooltip_text = "Load harbor"
 	load_btn.pressed.connect(func() -> void:
 		if sim.load_from_file():
-			show_toast("Save loaded (%s)." % sim.get_date_string())
+			show_toast("Loaded %s." % sim.get_date_string())
 		else:
-			show_toast("No save file found yet.")
+			show_toast("No saved harbor found yet.")
 	)
 	tr_box.add_child(load_btn)
 
-	# Right stacked live cards
-	_cards_vbox = VBoxContainer.new()
-	_cards_vbox.name = "RightCards"
-	_cards_vbox.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_cards_vbox.offset_left = -310.0
-	_cards_vbox.offset_top = 76.0
-	_cards_vbox.offset_right = -14.0
-	_cards_vbox.offset_bottom = 380.0
-	_cards_vbox.add_theme_constant_override("separation", 8)
-	add_child(_cards_vbox)
+	_day_night_btn = Button.new()
+	_day_night_btn.text = "Night"
+	_day_night_btn.icon = HudIcons.get_icon("moon")
+	_day_night_btn.tooltip_text = "Skip ahead to night / morning (N)"
+	_day_night_btn.pressed.connect(func() -> void: day_night_toggled.emit())
+	tr_box.add_child(_day_night_btn)
 
-	_trip_card_lbl = _add_card("TripCard")
-	_stock_card_lbl = _add_card("StockCard")
-	_market_card_lbl = _add_card("MarketCard")
+	# --- MIDDLE AREA (Goals on left, open 3D diorama in center, stacked cards on right) ---
+	var mid_row := HBoxContainer.new()
+	mid_row.name = "MiddleRow"
+	mid_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid_row.add_theme_constant_override("separation", 12)
+	root_vbox.add_child(mid_row)
 
-	# Management quick-action bar (above bottom camera bar or integrated on left)
-	var left_bar := PanelContainer.new()
-	left_bar.name = "ManagementBar"
-	left_bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	left_bar.offset_left = 14.0
-	left_bar.offset_top = 122.0
-	left_bar.offset_right = 210.0
-	left_bar.offset_bottom = 338.0
-	add_child(left_bar)
+	var left_col := VBoxContainer.new()
+	left_col.name = "LeftCol"
+	left_col.custom_minimum_size = Vector2(236, 0)
+	left_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid_row.add_child(left_col)
 
-	var lb_vbox := VBoxContainer.new()
-	lb_vbox.add_theme_constant_override("separation", 6)
-	left_bar.add_child(lb_vbox)
+	_goals_lbl = _add_titled_card(left_col, "GoalsCard", "Harbor Goals")
+	_goals_lbl.visible = false
+	_goals_box = VBoxContainer.new()
+	_goals_box.add_theme_constant_override("separation", 5)
+	_goals_lbl.get_parent().add_child(_goals_box)
 
-	for btn_spec in [
-		["Plan Trip", "trip"],
-		["Market & Sell", "market"],
-		["Staff Roster", "staff"],
-		["Build & Upgrades", "build"],
-		["Go Fishing (F)", "fish"],
+	var mid_spacer := Control.new()
+	mid_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid_row.add_child(mid_spacer)
+
+	var right_col := VBoxContainer.new()
+	right_col.name = "RightCol"
+	right_col.custom_minimum_size = Vector2(264, 0)
+	right_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right_col.add_theme_constant_override("separation", 8)
+	mid_row.add_child(right_col)
+
+	_trip_card_lbl = _add_titled_card(right_col, "TripCard", "Active Trip")
+	_stock_card_lbl = _add_titled_card(right_col, "StockCard", "Cold Store & Smoker")
+	_market_card_lbl = _add_titled_card(right_col, "MarketCard", "Market & Buyers")
+
+	# --- BOTTOM TOOLBAR (centered, single crisp dock) ---
+	var bottom_row := HBoxContainer.new()
+	bottom_row.name = "BottomRow"
+	bottom_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	bottom_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_vbox.add_child(bottom_row)
+
+	var dock_panel := PanelContainer.new()
+	dock_panel.name = "BottomDock"
+	bottom_row.add_child(dock_panel)
+	var dock_hbox := HBoxContainer.new()
+	dock_hbox.add_theme_constant_override("separation", 8)
+	dock_panel.add_child(dock_hbox)
+
+	for spec in [
+		["Plan Trip", "trip", false, "boat"],
+		["Go Fishing (F)", "fish", true, "fish"],
+		["Market & Sell", "market", false, "market"],
+		["Staff", "staff", false, "staff"],
+		["Build", "build", false, "build"],
 	]:
 		var btn := Button.new()
-		btn.text = btn_spec[0]
-		var pid: String = btn_spec[1]
+		btn.text = spec[0]
+		btn.icon = HudIcons.get_icon(spec[3], Color.WHITE if bool(spec[2]) else Color(0, 0, 0, 0))
+		btn.custom_minimum_size = Vector2(0, 42)
+		if bool(spec[2]):
+			_style_primary_button(btn)
+		var pid: String = spec[1]
 		btn.pressed.connect(func() -> void: open_panel(pid))
-		lb_vbox.add_child(btn)
+		dock_hbox.add_child(btn)
 
-	# Slide-out management panel (center-right)
+	var sep := VSeparator.new()
+	dock_hbox.add_child(sep)
+
+	for cam_spec in [
+		["rot_left", "Rotate left (Q)", func() -> void: rotate_requested.emit(-1)],
+		["rot_right", "Rotate right (E)", func() -> void: rotate_requested.emit(1)],
+		["zoom_in", "Zoom in (wheel)", func() -> void: zoom_requested.emit(-1)],
+		["zoom_out", "Zoom out (wheel)", func() -> void: zoom_requested.emit(1)],
+	]:
+		var cb := Button.new()
+		cb.icon = HudIcons.get_icon(cam_spec[0])
+		cb.tooltip_text = cam_spec[1]
+		cb.custom_minimum_size = Vector2(42, 42)
+		cb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cb.pressed.connect(cam_spec[2])
+		dock_hbox.add_child(cb)
+
+	# --- CENTERED OVERLAYS (Management Sheet, Event/Festival Modal, Toast) ---
+	var center_layer := CenterContainer.new()
+	center_layer.name = "CenterOverlays"
+	center_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(center_layer)
+
 	_sheet_panel = PanelContainer.new()
 	_sheet_panel.name = "ManagementSheet"
 	_sheet_panel.visible = false
-	_sheet_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_sheet_panel.offset_left = -250.0
-	_sheet_panel.offset_top = -220.0
-	_sheet_panel.offset_right = 250.0
-	_sheet_panel.offset_bottom = 220.0
-	add_child(_sheet_panel)
+	_sheet_panel.custom_minimum_size = Vector2(480, 360)
+	center_layer.add_child(_sheet_panel)
 
 	var sheet_vbox := VBoxContainer.new()
-	sheet_vbox.add_theme_constant_override("separation", 8)
+	sheet_vbox.add_theme_constant_override("separation", 10)
 	_sheet_panel.add_child(sheet_vbox)
 
 	var hdr := HBoxContainer.new()
 	_sheet_title = Label.new()
 	_sheet_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_sheet_title.add_theme_font_size_override("font_size", 18)
+	_sheet_title.add_theme_font_override("font", HEADING_FONT)
+	_sheet_title.add_theme_font_size_override("font_size", 20)
 	hdr.add_child(_sheet_title)
 	var close_btn := Button.new()
-	close_btn.text = "X"
+	close_btn.icon = HudIcons.get_icon("close")
+	close_btn.tooltip_text = "Close"
 	close_btn.pressed.connect(close_panel)
 	hdr.add_child(close_btn)
 	sheet_vbox.add_child(hdr)
@@ -292,37 +430,19 @@ func _build_layout() -> void:
 	_sheet_content.add_theme_constant_override("separation", 8)
 	scroll.add_child(_sheet_content)
 
-	# Goals checklist panel (left side below ManagementBar)
-	var goals_panel := PanelContainer.new()
-	goals_panel.name = "GoalsChecklist"
-	goals_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	goals_panel.offset_left = 14.0
-	goals_panel.offset_top = 348.0
-	goals_panel.offset_right = 248.0
-	goals_panel.offset_bottom = 548.0
-	add_child(goals_panel)
-
-	_goals_lbl = Label.new()
-	_goals_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	goals_panel.add_child(_goals_lbl)
-
-	# Modal dialog for Events, Festival, and Year-End Review
 	_modal_panel = PanelContainer.new()
 	_modal_panel.name = "EventModal"
 	_modal_panel.visible = false
-	_modal_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_modal_panel.offset_left = -240.0
-	_modal_panel.offset_top = -170.0
-	_modal_panel.offset_right = 240.0
-	_modal_panel.offset_bottom = 170.0
-	add_child(_modal_panel)
+	_modal_panel.custom_minimum_size = Vector2(460, 0)
+	center_layer.add_child(_modal_panel)
 
 	var mv := VBoxContainer.new()
 	mv.add_theme_constant_override("separation", 10)
 	_modal_panel.add_child(mv)
 
 	_modal_title = Label.new()
-	_modal_title.add_theme_font_size_override("font_size", 20)
+	_modal_title.add_theme_font_override("font", HEADING_FONT)
+	_modal_title.add_theme_font_size_override("font_size", 22)
 	_modal_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mv.add_child(_modal_title)
 
@@ -334,27 +454,156 @@ func _build_layout() -> void:
 	_modal_buttons.add_theme_constant_override("separation", 6)
 	mv.add_child(_modal_buttons)
 
-	# Transient toast at top-center
+	# Toast centered near top
+	var toast_wrap := HBoxContainer.new()
+	toast_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	toast_wrap.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	toast_wrap.offset_top = 72.0
+	add_child(toast_wrap)
+
+	_toast_panel = PanelContainer.new()
+	_toast_panel.name = "ToastPanel"
+	_toast_panel.visible = false
+	var toast_style := StyleBoxFlat.new()
+	toast_style.bg_color = Color(0.11, 0.17, 0.20, 0.92)
+	toast_style.set_corner_radius_all(20)
+	toast_style.content_margin_left = 18.0
+	toast_style.content_margin_right = 18.0
+	toast_style.content_margin_top = 8.0
+	toast_style.content_margin_bottom = 9.0
+	toast_style.shadow_color = Color(0, 0, 0, 0.25)
+	toast_style.shadow_size = 8
+	toast_style.shadow_offset = Vector2(0, 3)
+	_toast_panel.add_theme_stylebox_override("panel", toast_style)
+	toast_wrap.add_child(_toast_panel)
 	_toast_label = Label.new()
-	_toast_label.name = "ToastLabel"
-	_toast_label.visible = false
-	_toast_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_toast_label.offset_left = -220.0
-	_toast_label.offset_top = 74.0
-	_toast_label.offset_right = 220.0
-	_toast_label.offset_bottom = 104.0
-	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(_toast_label)
+	_toast_label.add_theme_color_override("font_color", Color(0.99, 0.96, 0.90))
+	_toast_label.add_theme_font_override("font", HEADING_FONT)
+	_toast_panel.add_child(_toast_label)
 
 
-func _add_card(card_name: String) -> Label:
+func _make_stat_pill(parent: HBoxContainer, initial: String, icon_name: String, tip: String) -> Label:
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	box.tooltip_text = tip
+	box.mouse_filter = Control.MOUSE_FILTER_PASS
+	parent.add_child(box)
+	var ic := TextureRect.new()
+	ic.texture = HudIcons.get_icon(icon_name)
+	ic.custom_minimum_size = Vector2(20, 20)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	box.add_child(ic)
+	var lbl := Label.new()
+	lbl.text = initial
+	lbl.add_theme_font_override("font", HEADING_FONT)
+	lbl.add_theme_font_size_override("font_size", 16)
+	box.add_child(lbl)
+	return lbl
+
+
+func set_clock(text: String, is_night: bool) -> void:
+	if _clock_lbl != null and _clock_lbl.text != text:
+		_clock_lbl.text = text
+	if _clock_icon != null and bool(_clock_icon.get_meta("night", false)) != is_night:
+		_clock_icon.set_meta("night", is_night)
+		_clock_icon.texture = HudIcons.get_icon("moon" if is_night else "sun")
+
+
+func _rebuild_goal_rows() -> void:
+	if _goals_box == null:
+		return
+	for c in _goals_box.get_children():
+		c.queue_free()
+	for g in sim.get_goals():
+		var done := bool(g["done"])
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var ic := TextureRect.new()
+		ic.texture = HudIcons.get_icon("check" if done else "ring")
+		ic.custom_minimum_size = Vector2(16, 16)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(ic)
+		var l := Label.new()
+		l.text = str(g["label"])
+		l.add_theme_font_size_override("font_size", 13)
+		if done:
+			l.add_theme_color_override("font_color", INK_MUTED)
+		row.add_child(l)
+		_goals_box.add_child(row)
+
+
+func _add_titled_card(parent: VBoxContainer, card_name: String, title: String) -> Label:
 	var pc := PanelContainer.new()
 	pc.name = card_name
-	_cards_vbox.add_child(pc)
-	var lbl := Label.new()
-	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	pc.add_child(lbl)
-	return lbl
+	parent.add_child(pc)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 4)
+	pc.add_child(vb)
+
+	# Title row doubles as a collapse toggle so the diorama can stay the hero.
+	var tl := Button.new()
+	tl.text = title
+	tl.flat = true
+	tl.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	tl.icon = HudIcons.get_icon("chevron_up", ACCENT_ORANGE)
+	tl.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	tl.expand_icon = false
+	tl.add_theme_font_override("font", HEADING_FONT)
+	tl.add_theme_font_size_override("font_size", 15)
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		tl.add_theme_color_override(state, ACCENT_ORANGE)
+	var empty := StyleBoxEmpty.new()
+	for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+		tl.add_theme_stylebox_override(st, empty)
+	tl.add_theme_constant_override("icon_max_width", 14)
+	vb.add_child(tl)
+
+	var body := Label.new()
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_font_size_override("font_size", 13)
+	vb.add_child(body)
+	var state := {"collapsed": false}
+	tl.pressed.connect(func() -> void:
+		state["collapsed"] = not bool(state["collapsed"])
+		for i in range(1, vb.get_child_count()):
+			var ch := vb.get_child(i) as Control
+			if ch == body and card_name == "GoalsCard":
+				continue # goals use icon rows instead of the plain label
+			ch.visible = not bool(state["collapsed"])
+		tl.icon = HudIcons.get_icon("chevron_down" if bool(state["collapsed"]) else "chevron_up", ACCENT_ORANGE)
+	)
+	_cards[card_name] = body
+	return body
+
+
+func _style_primary_button(btn: Button) -> void:
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = ACCENT_ORANGE
+	normal.set_corner_radius_all(10)
+	normal.border_width_bottom = 4
+	normal.border_color = Color(0.70, 0.27, 0.09)
+	normal.content_margin_left = 16.0
+	normal.content_margin_right = 16.0
+	normal.content_margin_top = 7.0
+	normal.content_margin_bottom = 8.0
+	normal.anti_aliasing_size = 1.2
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = ACCENT_ORANGE.lightened(0.08)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = ACCENT_ORANGE_HOVER
+	pressed.border_width_bottom = 1
+	pressed.content_margin_top = 10.0
+	pressed.content_margin_bottom = 5.0
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_color_override("font_color", Color.WHITE)
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
 
 
 func _rebuild_panel_content() -> void:
@@ -393,7 +642,7 @@ func _rebuild_panel_content() -> void:
 			_sheet_title.text = "Cold Store & Market"
 			if sim.cold_store.is_empty() and sim.smoked_stock.is_empty():
 				var empty := Label.new()
-				empty.text = "No stock on hand. Go fishing (F) or send a crew trip!"
+				empty.text = "No stock on hand. Press F to fish or launch a crew trip!"
 				_sheet_content.add_child(empty)
 			for crate in sim.cold_store:
 				_sheet_content.add_child(_make_sell_row(crate, false))
@@ -502,7 +751,7 @@ func show_festival_outcome(outcome: Dictionary) -> void:
 	_clear_modal_buttons()
 	var won := bool(outcome.get("won", false))
 	_modal_title.text = "Harbor Festival — 1st Place!" if won else "Harbor Festival — Rank #%d" % int(outcome.get("rank", 2))
-	_modal_body.text = "Your total haul: %.2f kg\nPrize: +$%.0f  |  +%.2f★ Rep  |  +%d KH" % [
+	_modal_body.text = "Your total haul: %.2f kg\nPrize: +$%.0f  |  +%.2f Rep  |  +%d KH" % [
 		float(outcome.get("player_kg", 0.0)),
 		float(outcome.get("prize", 0.0)),
 		float(outcome.get("rep_gain", 0.0)),
@@ -566,7 +815,7 @@ func _on_year_completed(summary: Dictionary) -> void:
 	set_speed(0)
 	_clear_modal_buttons()
 	_modal_title.text = "Year %d Complete!" % int(summary.get("year", 1))
-	_modal_body.text = "Cash: $%.2f  |  Reputation: %.2f★  |  Know-how: %d\nSales completed: %d  |  Species discovered: %d/6  |  Festival wins: %d" % [
+	_modal_body.text = "Cash: $%.2f  |  Reputation: %.2f  |  Know-how: %d\nSales completed: %d  |  Species discovered: %d/6  |  Festival wins: %d" % [
 		float(summary.get("money", 0.0)),
 		float(summary.get("reputation", 0.0)),
 		int(summary.get("know_how", 0)),
