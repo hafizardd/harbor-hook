@@ -17,6 +17,7 @@ enum Phase {
 }
 
 const BAND_ORDER: Array[String] = ["shallow", "mid", "deep"]
+const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
 const BAND_Y_RANGE := {
 	"shallow": Vector2(0.18, 0.42),
 	"mid": Vector2(0.46, 0.70),
@@ -544,42 +545,131 @@ func _draw_playfield() -> void:
 	var sz := playfield.size
 	if sz.x <= 1.0 or sz.y <= 1.0:
 		return
-
-	# Sky & surface
+	var t := float(Time.get_ticks_msec()) * 0.001
 	var surf_y := sz.y * 0.14
-	playfield.draw_rect(Rect2(0, 0, sz.x, surf_y), Color(0.62, 0.84, 0.90, 0.92))
 
-	# 3 smooth depth bands
-	playfield.draw_rect(Rect2(0, surf_y, sz.x, sz.y * 0.30), Color(0.18, 0.59, 0.70, 0.92))
-	playfield.draw_rect(Rect2(0, sz.y * 0.44, sz.x, sz.y * 0.28), Color(0.10, 0.39, 0.53, 0.95))
-	playfield.draw_rect(Rect2(0, sz.y * 0.72, sz.x, sz.y * 0.28), Color(0.05, 0.21, 0.34, 0.98))
+	# --- Sky: warm gradient, distant headland with pines + lighthouse ---
+	_grad_rect(Rect2(0, 0, sz.x, surf_y), Color(0.62, 0.78, 0.86), Color(0.95, 0.88, 0.76))
+	playfield.draw_circle(Vector2(sz.x * 0.82, surf_y * 0.42), surf_y * 0.22, Color(1.0, 0.92, 0.70, 0.9))
+	var hill := PackedVector2Array([Vector2(sz.x * 0.38, surf_y), Vector2(sz.x * 0.46, surf_y * 0.62), Vector2(sz.x * 0.58, surf_y * 0.5),
+		Vector2(sz.x * 0.70, surf_y * 0.66), Vector2(sz.x * 0.76, surf_y)])
+	playfield.draw_colored_polygon(hill, Color(0.36, 0.50, 0.46))
+	for k in range(6):
+		var px := sz.x * (0.45 + float(k) * 0.045)
+		var base_y := surf_y * (0.62 + absf(sin(float(k) * 1.7)) * 0.08)
+		var h := surf_y * (0.26 + 0.08 * sin(float(k) * 2.3))
+		playfield.draw_colored_polygon(PackedVector2Array([Vector2(px - h * 0.32, base_y), Vector2(px, base_y - h), Vector2(px + h * 0.32, base_y)]), Color(0.22, 0.38, 0.36))
+	var lhx := sz.x * 0.72
+	playfield.draw_rect(Rect2(lhx - 6, surf_y * 0.28, 12, surf_y * 0.42), Color(0.96, 0.94, 0.88))
+	playfield.draw_rect(Rect2(lhx - 6, surf_y * 0.40, 12, surf_y * 0.08), Color(0.78, 0.26, 0.20))
+	playfield.draw_rect(Rect2(lhx - 6, surf_y * 0.56, 12, surf_y * 0.08), Color(0.78, 0.26, 0.20))
+	playfield.draw_rect(Rect2(lhx - 8, surf_y * 0.22, 16, surf_y * 0.07), Color(0.78, 0.26, 0.20))
+
+	# --- Water column: smooth gradient through the three depth bands (fully opaque) ---
+	_grad_rect(Rect2(0, surf_y, sz.x, sz.y * 0.30), Color(0.30, 0.66, 0.70), Color(0.18, 0.50, 0.58))
+	_grad_rect(Rect2(0, sz.y * 0.44, sz.x, sz.y * 0.28), Color(0.15, 0.44, 0.54), Color(0.09, 0.30, 0.42))
+	_grad_rect(Rect2(0, sz.y * 0.72, sz.x, sz.y * 0.28 + 1.0), Color(0.07, 0.25, 0.37), Color(0.04, 0.14, 0.24))
+
+	# Light shafts in the shallows
+	for k in range(5):
+		var x0 := fposmod(sz.x * (0.12 + float(k) * 0.21) + sin(t * 0.3 + float(k)) * 30.0, sz.x)
+		var w := 40.0 + 18.0 * sin(t * 0.5 + float(k) * 1.3)
+		var a := 0.06 + 0.03 * sin(t * 0.7 + float(k))
+		var ray_top := Color(0.9, 1.0, 0.95, a)
+		var ray_bot := Color(0.9, 1.0, 0.95, 0.0)
+		playfield.draw_polygon(PackedVector2Array([Vector2(x0, surf_y), Vector2(x0 + w, surf_y),
+			Vector2(x0 + w * 2.4 + 60.0, sz.y * 0.66), Vector2(x0 + 60.0, sz.y * 0.66)]),
+			PackedColorArray([ray_top, ray_top, ray_bot, ray_bot]))
 
 	# Highlight selected target depth band subtly
 	var sel_range: Vector2 = BAND_Y_RANGE.get(selected_band, Vector2(0.18, 0.42))
-	playfield.draw_rect(Rect2(0, sz.y * sel_range.x, sz.x, sz.y * (sel_range.y - sel_range.x)), Color(1.0, 0.95, 0.80, 0.07))
+	playfield.draw_rect(Rect2(0, sz.y * sel_range.x, sz.x, sz.y * (sel_range.y - sel_range.x)), Color(1.0, 0.95, 0.80, 0.06))
 
-	# Surface line & band dividers
-	playfield.draw_line(Vector2(0, surf_y), Vector2(sz.x, surf_y), Color(0.92, 0.98, 1.0, 0.85), 3.0)
-	playfield.draw_line(Vector2(0, sz.y * 0.44), Vector2(sz.x, sz.y * 0.44), Color(0.85, 0.95, 1.0, 0.28), 1.5)
-	playfield.draw_line(Vector2(0, sz.y * 0.72), Vector2(sz.x, sz.y * 0.72), Color(0.85, 0.95, 1.0, 0.28), 1.5)
+	# Band dividers (soft dashed)
+	for yy in [sz.y * 0.44, sz.y * 0.72]:
+		var x := 0.0
+		while x < sz.x:
+			playfield.draw_line(Vector2(x, yy), Vector2(x + 14.0, yy), Color(0.85, 0.95, 1.0, 0.22), 2.0)
+			x += 26.0
 
-	# Pier / boat silhouette at top-left
-	playfield.draw_rect(Rect2(0, surf_y - 18, sz.x * 0.22, 18), Color(0.36, 0.25, 0.17))
-	playfield.draw_circle(Vector2(sz.x * 0.17, surf_y - 34), 11.0, Color(0.95, 0.72, 0.18))
+	# Seabed: sand dunes, rocks, swaying kelp
+	var bed := PackedVector2Array()
+	var steps := 48
+	for i in range(steps + 1):
+		var x := sz.x * float(i) / float(steps)
+		bed.append(Vector2(x, sz.y * 0.95 + sin(float(i) * 0.7) * 6.0 + sin(float(i) * 0.23) * 10.0))
+	bed.append(Vector2(sz.x, sz.y))
+	bed.append(Vector2(0, sz.y))
+	playfield.draw_colored_polygon(bed, Color(0.36, 0.34, 0.28))
+	for k in range(7):
+		var rx := sz.x * (0.06 + float(k) * 0.15)
+		playfield.draw_circle(Vector2(rx, sz.y * 0.955), 10.0 + float(k % 3) * 5.0, Color(0.24, 0.27, 0.27))
+	for k in range(9):
+		var kx := sz.x * (0.04 + float(k) * 0.115)
+		_draw_kelp(Vector2(kx, sz.y * 0.96), sz.y * (0.12 + 0.05 * float(k % 3)), t + float(k) * 0.8, Color(0.16, 0.40, 0.28, 0.9), 5.0)
 
-	# Draw hazards
+	# Rising bubbles
+	for k in range(14):
+		var bx := sz.x * fposmod(float(k) * 0.137 + 0.05, 1.0) + sin(t * 1.6 + float(k)) * 6.0
+		var by := sz.y - fposmod(t * (30.0 + float(k % 4) * 12.0) + float(k) * 97.0, sz.y - surf_y)
+		playfield.draw_arc(Vector2(bx, by), 2.5 + float(k % 3), 0.0, TAU, 10, Color(0.85, 0.97, 1.0, 0.45), 1.2)
+
+	# Surface: rolling wave crest + foam line
+	var crest := PackedVector2Array()
+	for i in range(65):
+		var x := sz.x * float(i) / 64.0
+		crest.append(Vector2(x, surf_y + sin(x * 0.02 + t * 1.6) * 3.0 + sin(x * 0.051 - t * 1.1) * 2.0))
+	var crest_fill := crest.duplicate()
+	crest_fill.append(Vector2(sz.x, surf_y + 14.0))
+	crest_fill.append(Vector2(0, surf_y + 14.0))
+	playfield.draw_colored_polygon(crest_fill, Color(0.42, 0.76, 0.78))
+	playfield.draw_polyline(crest, Color(0.94, 0.99, 1.0, 0.95), 3.0, true)
+
+	# Depth tags at the left edge (readable chips)
+	var font := HEADING_FONT
+	for band_spec in [["shallow", "Shallow  0–2 m", 0.30], ["mid", "Mid  2–4 m", 0.57], ["deep", "Deep  4–6 m", 0.83]]:
+		var by := sz.y * float(band_spec[2]) - 13.0
+		var active := selected_band == str(band_spec[0])
+		var locked := not allowed_bands.has(str(band_spec[0]))
+		var chip := Rect2(14, by, 132, 26)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.99, 0.96, 0.90, 0.92) if active else Color(0.05, 0.12, 0.18, 0.55)
+		sb.set_corner_radius_all(13)
+		playfield.draw_style_box(sb, chip)
+		var txt_col := Color(0.11, 0.17, 0.19) if active else Color(0.86, 0.94, 0.96, 0.4 if locked else 0.9)
+		playfield.draw_string(font, chip.position + Vector2(12, 18), str(band_spec[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, txt_col)
+
+	# Pier with posts going into the water, plus the angler
+	var pier_w := sz.x * 0.24
+	for k in range(4):
+		var px := 12.0 + float(k) * (pier_w - 24.0) / 3.0
+		playfield.draw_rect(Rect2(px, surf_y - 20, 12, sz.y * 0.12), Color(0.26, 0.19, 0.14))
+	playfield.draw_rect(Rect2(0, surf_y - 26, pier_w, 12), Color(0.55, 0.40, 0.28))
+	playfield.draw_rect(Rect2(0, surf_y - 15, pier_w, 4), Color(0.36, 0.25, 0.18))
+	var ax := sz.x * 0.17
+	var ay := surf_y - 26.0
+	playfield.draw_rect(Rect2(ax - 9, ay - 30, 18, 30), Color(0.95, 0.72, 0.18))
+	playfield.draw_circle(Vector2(ax, ay - 38), 9.0, Color(0.96, 0.80, 0.66))
+	playfield.draw_rect(Rect2(ax - 12, ay - 50, 24, 6), Color(0.95, 0.72, 0.18))
+	playfield.draw_line(Vector2(ax + 6, ay - 22), Vector2(sz.x * 0.22, surf_y - 38.0), Color(0.30, 0.20, 0.13), 3.0)
+
+	# Hazards: drifting jellyfish + kelp snag thickets
 	for hz in _hazards:
 		var p := Vector2(hz["pos"].x * sz.x, hz["pos"].y * sz.y)
 		var r := float(hz["radius"]) * minf(sz.x, sz.y)
 		if str(hz["kind"]) == "jellyfish":
+			var pulse := 1.0 + 0.08 * sin(t * 3.0 + p.x)
 			if _jelly_texture != null:
-				playfield.draw_texture_rect(_jelly_texture, Rect2(p - Vector2(r * 1.4, r * 1.1), Vector2(r * 2.8, r * 2.2)), false)
+				playfield.draw_texture_rect(_jelly_texture, Rect2(p - Vector2(r * 1.4, r * 1.1) * pulse, Vector2(r * 2.8, r * 2.2) * pulse), false)
 			else:
 				playfield.draw_circle(p, r, Color(0.90, 0.56, 0.84, 0.85))
 		else:
-			# Kelp snag silhouette
-			playfield.draw_rect(Rect2(p.x - r * 0.7, p.y - r * 0.9, r * 1.4, r * 2.1), Color(0.11, 0.30, 0.20, 0.92))
-			playfield.draw_circle(p, r * 0.65, Color(0.16, 0.42, 0.26, 0.9))
+			var root := Vector2(p.x, p.y + r * 1.3)
+			for k in range(5):
+				var off := Vector2((float(k) - 2.0) * r * 0.35, 0.0)
+				_draw_kelp(root + off, r * (2.2 + 0.4 * float(k % 2)), t * 1.3 + float(k), Color(0.20, 0.48, 0.30, 0.95), 4.0)
+			playfield.draw_circle(root, r * 0.55, Color(0.18, 0.22, 0.22))
+			playfield.draw_arc(p, r * 1.5, 0.0, TAU, 24, Color(0.95, 0.45, 0.30, 0.35 + 0.15 * sin(t * 4.0)), 2.0)
 
 	# Draw swimming fish
 	for sw in _swimmers:
@@ -639,7 +729,30 @@ func _draw_playfield() -> void:
 
 	# Draw transient banner
 	if _banner_timer > 0.0 and _banner_text != "":
-		var font := ThemeDB.fallback_font
-		var b_rect := Rect2(sz.x * 0.5 - 240, sz.y * 0.16, 480, 38)
-		playfield.draw_rect(b_rect, Color(0.07, 0.15, 0.19, 0.88))
-		playfield.draw_string(font, Vector2(b_rect.position.x + 16, b_rect.position.y + 25), _banner_text, HORIZONTAL_ALIGNMENT_CENTER, b_rect.size.x - 32, 16, _banner_color)
+		var b_rect := Rect2(sz.x * 0.5 - 250, sz.y * 0.18, 500, 42)
+		var bsb := StyleBoxFlat.new()
+		bsb.bg_color = Color(0.07, 0.15, 0.19, 0.9)
+		bsb.set_corner_radius_all(21)
+		bsb.shadow_color = Color(0, 0, 0, 0.3)
+		bsb.shadow_size = 8
+		playfield.draw_style_box(bsb, b_rect)
+		playfield.draw_string(HEADING_FONT, Vector2(b_rect.position.x + 16, b_rect.position.y + 28), _banner_text, HORIZONTAL_ALIGNMENT_CENTER, b_rect.size.x - 32, 17, _banner_color)
+
+
+func _grad_rect(r: Rect2, top: Color, bottom: Color) -> void:
+	var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	playfield.draw_polygon(pts, PackedColorArray([top, top, bottom, bottom]))
+
+
+func _draw_kelp(root: Vector2, height: float, phase_t: float, col: Color, width: float) -> void:
+	var pts := PackedVector2Array()
+	var segs := 8
+	for i in range(segs + 1):
+		var f := float(i) / float(segs)
+		var sway := sin(phase_t * 1.2 + f * 2.6) * 10.0 * f
+		pts.append(root + Vector2(sway, -height * f))
+	playfield.draw_polyline(pts, col, width, true)
+	for i in range(2, segs, 2):
+		var f := float(i) / float(segs)
+		var leaf_dir := Vector2(1.0 if i % 4 == 0 else -1.0, -0.6).normalized()
+		playfield.draw_line(pts[i], pts[i] + leaf_dir * width * 2.6, col, width * 0.8, true)
