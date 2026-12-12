@@ -221,33 +221,40 @@
 
         if (id === 'water_day' || id === 'water_night') {
           const night = id === 'water_night';
-          const cA = periodicWorley(u, v, 5, 5, seed);
-          const cB = periodicWorley(u + 0.37, v + 0.19, 8, 8, seed + 44);
-          const web = Math.pow(clamp(1 - cA.edge * 4.5, 0, 1), 2.1) * 0.72 +
-            Math.pow(clamp(1 - cB.edge * 5.2, 0, 1), 2.4) * 0.38;
-          const swell = periodicFbm(u, v, 4, 6, 3, seed + 7);
-          const ripple = Math.sin((v * 14 + periodicNoise(u, v, 4, 4, seed + 21) * 1.4) * Math.PI * 2) * 0.5 + 0.5;
-          const glint = Math.pow(clamp(periodicNoise(u, v, 16, 16, seed + 93) * ripple, 0, 1), 4.5);
+          // Smooth domain-warped swells + soft curved ripples (no hard Voronoi edges)
+          const wu = (periodicFbm(u, v, 2, 2, 3, seed + 11) - 0.5) * 0.18;
+          const wv = (periodicFbm(u + 0.41, v + 0.27, 2, 2, 3, seed + 37) - 0.5) * 0.16;
+          const su = u + wu;
+          const sv = v + wv;
+          const swell = periodicFbm(su, sv, 2, 3, 4, seed + 7);
+          const depth = periodicFbm(u - wu * 0.6, v + wv * 0.6, 3, 2, 3, seed + 73);
+          const wave1 = Math.sin((sv * 4 + Math.sin(su * Math.PI * 2) * 0.35 + (swell - 0.5) * 0.9) * Math.PI * 2) * 0.5 + 0.5;
+          const wave2 = Math.sin((sv * 6 - su * 2 + (depth - 0.5) * 1.1) * Math.PI * 2) * 0.5 + 0.5;
+          const ripple = smoothstep(wave1 * 0.62 + wave2 * 0.38);
+          const crest = Math.pow(clamp(ripple * 0.72 + swell * 0.28, 0, 1), 2.8);
+          const sheen = Math.pow(clamp(wave1 * wave2 * (0.55 + swell * 0.45), 0, 1), 4.2);
 
           if (!night) {
-            r = 34 + swell * 32 + web * 78 + ripple * 10 + glint * 110;
-            g = 124 + swell * 46 + web * 76 + ripple * 16 + glint * 92;
-            b = 148 + swell * 44 + web * 58 + ripple * 18 + glint * 78;
+            r = 38 + swell * 24 + depth * 12 + crest * 42 + sheen * 68;
+            g = 136 + swell * 30 + depth * 14 + crest * 40 + sheen * 54;
+            b = 160 + swell * 26 + depth * 12 + crest * 32 + sheen * 44;
           } else {
-            r = 10 + swell * 18 + web * 44 + ripple * 6 + glint * 75;
-            g = 38 + swell * 34 + web * 74 + ripple * 12 + glint * 95;
-            b = 54 + swell * 38 + web * 82 + ripple * 14 + glint * 110;
+            r = 12 + swell * 12 + depth * 8 + crest * 22 + sheen * 46;
+            g = 46 + swell * 22 + depth * 12 + crest * 34 + sheen * 58;
+            b = 68 + swell * 26 + depth * 14 + crest * 40 + sheen * 64;
           }
         } else if (id === 'water_caustics') {
-          const c1 = periodicWorley(u, v, 4, 4, seed + 5);
-          const c2 = periodicWorley(u + 0.25, v + 0.5, 7, 7, seed + 61);
-          const line1 = Math.pow(clamp(1 - c1.edge * 5.4, 0, 1), 2.2);
-          const line2 = Math.pow(clamp(1 - c2.edge * 6.0, 0, 1), 2.6) * 0.65;
-          const val = clamp(line1 + line2, 0, 1);
-          r = 215 + val * 40;
-          g = 246 + val * 9;
-          b = 252;
-          a = Math.round(val * 165);
+          // Soft undulating light ribbons instead of angular Voronoi cracks
+          const wu = (periodicFbm(u, v, 2, 2, 3, seed + 19) - 0.5) * 0.22;
+          const wv = (periodicFbm(u + 0.33, v + 0.61, 2, 2, 3, seed + 53) - 0.5) * 0.22;
+          const b1 = Math.sin(((v + wv) * 3 + Math.sin((u + wu) * Math.PI * 2) * 0.45) * Math.PI * 2) * 0.5 + 0.5;
+          const b2 = Math.sin(((u + wu) * 2 - (v + wv) * 4) * Math.PI * 2) * 0.5 + 0.5;
+          const softBand = Math.pow(clamp(b1 * 0.65 + b2 * 0.35, 0, 1), 3.0);
+          const val = clamp(softBand * (0.55 + 0.45 * periodicFbm(u + wu, v + wv, 3, 3, 2, seed + 89)), 0, 1);
+          r = 224 + val * 31;
+          g = 248 + val * 7;
+          b = 255;
+          a = Math.round(val * 115);
         } else if (id === 'pier_planks' || id === 'office_oak' || id === 'loft_timber') {
           const isOffice = id === 'office_oak';
           const isLoft = id === 'loft_timber';
