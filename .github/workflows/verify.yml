@@ -1,0 +1,66 @@
+name: Verify scripts and asset manifest
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Check standalone JavaScript syntax
+        run: |
+          node --check assets/harbor-assets.js
+          node --check tools/export-assets.mjs
+
+      - name: Check inline HTML scripts and verify asset manifest
+        run: |
+          node -e '
+          const fs = require("node:fs");
+          const os = require("node:os");
+          const path = require("node:path");
+          const { execFileSync } = require("node:child_process");
+
+          for (const [name, file] of [
+            ["mock", "mock/index.html"],
+            ["studio", "tools/asset-studio/index.html"],
+            ["exporter", "tools/asset-studio/export.html"]
+          ]) {
+            const html = fs.readFileSync(file, "utf8");
+            const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join("\n");
+            const tmp = path.join(os.tmpdir(), `verify_${name}.js`);
+            fs.writeFileSync(tmp, scripts);
+            execFileSync(process.execPath, ["--check", tmp], { stdio: "inherit" });
+          }
+
+          const manifest = JSON.parse(fs.readFileSync("assets/manifest.json", "utf8"));
+          const missing = [];
+          for (const entry of Object.values(manifest.assets || {})) {
+            if (!fs.existsSync(entry.file) || fs.statSync(entry.file).size < 100) missing.push(entry.file);
+          }
+          for (const sheet of Object.values(manifest.sheets || {})) {
+            if (!fs.existsSync(sheet.file) || fs.statSync(sheet.file).size < 100) missing.push(sheet.file);
+          }
+          if (!fs.existsSync("assets/sheets/contact_sheet.png") || fs.statSync("assets/sheets/contact_sheet.png").size < 100) {
+            missing.push("assets/sheets/contact_sheet.png");
+          }
+          if (missing.length) {
+            console.error("Missing or empty asset files:", missing);
+            process.exit(1);
+          }
+          console.log(
+            "Verified scripts and manifest:",
+            Object.keys(manifest.assets || {}).length,
+            "assets,",
+            Object.keys(manifest.sheets || {}).length,
+            "sheets"
+          );
+          '

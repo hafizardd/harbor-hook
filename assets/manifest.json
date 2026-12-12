@@ -1,0 +1,1570 @@
+{
+  "game": "Harbor Hook",
+  "generatedAt": "2026-12-12T10:31:37.309Z",
+  "assets": {
+    "player_oilskin": {
+      "id": "player_oilskin",
+      "category": "characters",
+      "label": "Player · Oilskin",
+      "file": "assets/png/characters/player_oilskin.png",
+      "w": 160,
+      "h": 220,
+      "anchor": {
+        "x": 80,
+        "y": 204
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "player_knit": {
+      "id": "player_knit",
+      "category": "characters",
+      "label": "Player · Fisherman Knit",
+      "file": "assets/png/characters/player_knit.png",
+      "w": 160,
+      "h": 220,
+      "anchor": {
+        "x": 80,
+        "y": 204
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "player_captain": {
+      "id": "player_captain",
+      "category": "characters",
+      "label": "Player · Harbor Captain",
+      "file": "assets/png/characters/player_captain.png",
+      "w": 160,
+      "h": 220,
+      "anchor": {
+        "x": 80,
+        "y": 204
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "staff_rosa": {
+      "id": "staff_rosa",
+      "category": "characters",
+      "label": "Rosa Duarte · Skipper",
+      "file": "assets/png/characters/staff_rosa.png",
+      "w": 160,
+      "h": 220,
+      "anchor": {
+        "x": 80,
+        "y": 204
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "staff_bertie": {
+      "id": "staff_bertie",
+      "category": "characters",
+      "label": "Bertie Lowe · Skipper",
+      "file": "assets/png/characters/staff_bertie.png",
+      "w": 160,
+      "h": 220,
+      "anchor": {
+        "x": 80,
+        "y": 204
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "staff_tomas": {
+      "id": "staff_tomas",
+      "category": "characters",
+      "label": "Tomás Reyes · Deckhand",
+      "file": "assets/png/characters/staff_tomas.png",
+      "w": 160,
+      "h": 220,
+      "anchor": {
+        "x": 80,
+        "y": 204
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "staff_ines": {
+      "id": "staff_ines",
+      "category": "characters",
+      "label": "Ines Kaur · Processor",
+      "file": "assets/png/characters/staff_ines.png",
+      "w": 160,
+      "h": 220,
+      "anchor": {
+        "x": 80,
+        "y": 204
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "angler_oilskin": {
+      "id": "angler_oilskin",
+      "category": "characters",
+      "label": "Angler · oilskin",
+      "file": "assets/png/characters/angler_oilskin.png",
+      "w": 160,
+      "h": 220,
+      "anchor": {
+        "x": 80,
+        "y": 204
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "angler_knit": {
+      "id": "angler_knit",
+      "category": "characters",
+      "label": "Angler · knit",
+      "file": "assets/png/characters/angler_knit.png",
+      "w": 160,
+      "h": 220,
+      "anchor": {
+        "x": 80,
+        "y": 204
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "angler_captain": {
+      "id": "angler_captain",
+      "category": "characters",
+      "label": "Angler · captain",
+      "file": "assets/png/characters/angler_captain.png",
+      "w": 160,
+      "h": 220,
+      "anchor": {
+        "x": 80,
+        "y": 204
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "crate_A": {
+      "id": "crate_A",
+      "category": "goods",
+      "label": "Crate · Grade A",
+      "file": "assets/png/goods/crate_A.png",
+      "w": 128,
+      "h": 128,
+      "anchor": {
+        "x": 64,
+        "y": 102
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "crate_B": {
+      "id": "crate_B",
+      "category": "goods",
+      "label": "Crate · Grade B",
+      "file": "assets/png/goods/crate_B.png",
+      "w": 128,
+      "h": 128,
+      "anchor": {
+        "x": 64,
+        "y": 102
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "crate_C": {
+      "id": "crate_C",
+      "category": "goods",
+      "label": "Crate · Grade C",
+      "file": "assets/png/goods/crate_C.png",
+      "w": 128,
+      "h": 128,
+      "anchor": {
+        "x": 64,
+        "y": 102
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "crate_D": {
+      "id": "crate_D",
+      "category": "goods",
+      "label": "Crate · Grade D",
+      "file": "assets/png/goods/crate_D.png",
+      "w": 128,
+      "h": 128,
+      "anchor": {
+        "x": 64,
+        "y": 102
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "smoked_bundle": {
+      "id": "smoked_bundle",
+      "category": "goods",
+      "label": "Smoked fish parcel",
+      "file": "assets/png/goods/smoked_bundle.png",
+      "w": 128,
+      "h": 128,
+      "anchor": {
+        "x": 64,
+        "y": 102
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "smoked_tray": {
+      "id": "smoked_tray",
+      "category": "goods",
+      "label": "Smoked cedar tray",
+      "file": "assets/png/goods/smoked_tray.png",
+      "w": 128,
+      "h": 128,
+      "anchor": {
+        "x": 64,
+        "y": 102
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "ice_block": {
+      "id": "ice_block",
+      "category": "goods",
+      "label": "Ice block",
+      "file": "assets/png/goods/ice_block.png",
+      "w": 128,
+      "h": 128,
+      "anchor": {
+        "x": 64,
+        "y": 102
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "bait_bucket": {
+      "id": "bait_bucket",
+      "category": "goods",
+      "label": "Bait bucket",
+      "file": "assets/png/goods/bait_bucket.png",
+      "w": 128,
+      "h": 128,
+      "anchor": {
+        "x": 64,
+        "y": 102
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "net_bundle": {
+      "id": "net_bundle",
+      "category": "goods",
+      "label": "Net & floats",
+      "file": "assets/png/goods/net_bundle.png",
+      "w": 128,
+      "h": 128,
+      "anchor": {
+        "x": 64,
+        "y": 102
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "fuel_can": {
+      "id": "fuel_can",
+      "category": "goods",
+      "label": "Fuel jerrycan",
+      "file": "assets/png/goods/fuel_can.png",
+      "w": 128,
+      "h": 128,
+      "anchor": {
+        "x": 64,
+        "y": 102
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "barrel": {
+      "id": "barrel",
+      "category": "goods",
+      "label": "Oak fish barrel",
+      "file": "assets/png/goods/barrel.png",
+      "w": 128,
+      "h": 128,
+      "anchor": {
+        "x": 64,
+        "y": 102
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "buoy": {
+      "id": "buoy",
+      "category": "goods",
+      "label": "Harbor spar buoy",
+      "file": "assets/png/goods/buoy.png",
+      "w": 128,
+      "h": 128,
+      "anchor": {
+        "x": 64,
+        "y": 102
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "crate_sardine": {
+      "id": "crate_sardine",
+      "category": "goods",
+      "label": "Crate · Sardine (A)",
+      "file": "assets/png/goods/crate_sardine.png",
+      "w": 128,
+      "h": 128,
+      "anchor": {
+        "x": 64,
+        "y": 102
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "crate_squid": {
+      "id": "crate_squid",
+      "category": "goods",
+      "label": "Crate · Squid (A)",
+      "file": "assets/png/goods/crate_squid.png",
+      "w": 128,
+      "h": 128,
+      "anchor": {
+        "x": 64,
+        "y": 102
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "crate_snapper": {
+      "id": "crate_snapper",
+      "category": "goods",
+      "label": "Crate · Golden Snapper (A)",
+      "file": "assets/png/goods/crate_snapper.png",
+      "w": 128,
+      "h": 128,
+      "anchor": {
+        "x": 64,
+        "y": 102
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "sardine": {
+      "id": "sardine",
+      "category": "fish",
+      "label": "Sardine",
+      "file": "assets/png/fish/sardine.png",
+      "w": 160,
+      "h": 96,
+      "anchor": {
+        "x": 80,
+        "y": 48
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "mackerel": {
+      "id": "mackerel",
+      "category": "fish",
+      "label": "Mackerel",
+      "file": "assets/png/fish/mackerel.png",
+      "w": 160,
+      "h": 96,
+      "anchor": {
+        "x": 80,
+        "y": 48
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "bream": {
+      "id": "bream",
+      "category": "fish",
+      "label": "Sea bream",
+      "file": "assets/png/fish/bream.png",
+      "w": 160,
+      "h": 96,
+      "anchor": {
+        "x": 80,
+        "y": 48
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "squid": {
+      "id": "squid",
+      "category": "fish",
+      "label": "Squid",
+      "file": "assets/png/fish/squid.png",
+      "w": 160,
+      "h": 96,
+      "anchor": {
+        "x": 80,
+        "y": 48
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "cod": {
+      "id": "cod",
+      "category": "fish",
+      "label": "Cod",
+      "file": "assets/png/fish/cod.png",
+      "w": 160,
+      "h": 96,
+      "anchor": {
+        "x": 80,
+        "y": 48
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "snapper": {
+      "id": "snapper",
+      "category": "fish",
+      "label": "Golden snapper",
+      "file": "assets/png/fish/snapper.png",
+      "w": 160,
+      "h": 96,
+      "anchor": {
+        "x": 80,
+        "y": 48
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "jellyfish": {
+      "id": "jellyfish",
+      "category": "fish",
+      "label": "Moon jellyfish",
+      "file": "assets/png/fish/jellyfish.png",
+      "w": 160,
+      "h": 96,
+      "anchor": {
+        "x": 80,
+        "y": 48
+      },
+      "tileable": false,
+      "unit": null
+    },
+    "water_day": {
+      "id": "water_day",
+      "category": "textures",
+      "label": "Coastal sea (day)",
+      "file": "assets/png/textures/water_day.png",
+      "w": 256,
+      "h": 256,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tileable": true,
+      "unit": null
+    },
+    "water_night": {
+      "id": "water_night",
+      "category": "textures",
+      "label": "Harbor sea (night)",
+      "file": "assets/png/textures/water_night.png",
+      "w": 256,
+      "h": 256,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tileable": true,
+      "unit": null
+    },
+    "water_caustics": {
+      "id": "water_caustics",
+      "category": "textures",
+      "label": "Caustic shimmer",
+      "file": "assets/png/textures/water_caustics.png",
+      "w": 256,
+      "h": 256,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tileable": true,
+      "unit": null
+    },
+    "pier_planks": {
+      "id": "pier_planks",
+      "category": "textures",
+      "label": "Weathered pier planks",
+      "file": "assets/png/textures/pier_planks.png",
+      "w": 256,
+      "h": 256,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tileable": true,
+      "unit": null
+    },
+    "office_oak": {
+      "id": "office_oak",
+      "category": "textures",
+      "label": "Varnished office oak",
+      "file": "assets/png/textures/office_oak.png",
+      "w": 256,
+      "h": 256,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tileable": true,
+      "unit": null
+    },
+    "cold_tile": {
+      "id": "cold_tile",
+      "category": "textures",
+      "label": "Frost-store tile",
+      "file": "assets/png/textures/cold_tile.png",
+      "w": 256,
+      "h": 256,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tileable": true,
+      "unit": null
+    },
+    "proc_stone": {
+      "id": "proc_stone",
+      "category": "textures",
+      "label": "Damp processing stone",
+      "file": "assets/png/textures/proc_stone.png",
+      "w": 256,
+      "h": 256,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tileable": true,
+      "unit": null
+    },
+    "loft_timber": {
+      "id": "loft_timber",
+      "category": "textures",
+      "label": "Net loft pine decking",
+      "file": "assets/png/textures/loft_timber.png",
+      "w": 256,
+      "h": 256,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tileable": true,
+      "unit": null
+    },
+    "concrete_quay": {
+      "id": "concrete_quay",
+      "category": "textures",
+      "label": "Quay concrete slab",
+      "file": "assets/png/textures/concrete_quay.png",
+      "w": 256,
+      "h": 256,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tileable": true,
+      "unit": null
+    },
+    "wall_clapboard": {
+      "id": "wall_clapboard",
+      "category": "textures",
+      "label": "Painted clapboard wall",
+      "file": "assets/png/textures/wall_clapboard.png",
+      "w": 256,
+      "h": 256,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tileable": true,
+      "unit": null
+    },
+    "wall_cold_metal": {
+      "id": "wall_cold_metal",
+      "category": "textures",
+      "label": "Corrugated cold panel",
+      "file": "assets/png/textures/wall_cold_metal.png",
+      "w": 256,
+      "h": 256,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tileable": true,
+      "unit": null
+    },
+    "brick_smoker": {
+      "id": "brick_smoker",
+      "category": "textures",
+      "label": "Kiln brick masonry",
+      "file": "assets/png/textures/brick_smoker.png",
+      "w": 256,
+      "h": 256,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "tileable": true,
+      "unit": null
+    },
+    "desk_office": {
+      "id": "desk_office",
+      "category": "props",
+      "label": "Harbor office desk",
+      "file": "assets/png/props/desk_office.png",
+      "w": 192,
+      "h": 192,
+      "anchor": {
+        "x": 86,
+        "y": 88
+      },
+      "tileable": false,
+      "unit": 44
+    },
+    "cabinet": {
+      "id": "cabinet",
+      "category": "props",
+      "label": "Logbook & chart shelf",
+      "file": "assets/png/props/cabinet.png",
+      "w": 128,
+      "h": 176,
+      "anchor": {
+        "x": 72,
+        "y": 112
+      },
+      "tileable": false,
+      "unit": 44
+    },
+    "plant_pot": {
+      "id": "plant_pot",
+      "category": "props",
+      "label": "Terracotta fern pot",
+      "file": "assets/png/props/plant_pot.png",
+      "w": 96,
+      "h": 128,
+      "anchor": {
+        "x": 48,
+        "y": 88
+      },
+      "tileable": false,
+      "unit": 44
+    },
+    "cold_shelf": {
+      "id": "cold_shelf",
+      "category": "props",
+      "label": "Cold-store rack",
+      "file": "assets/png/props/cold_shelf.png",
+      "w": 288,
+      "h": 248,
+      "anchor": {
+        "x": 48,
+        "y": 102
+      },
+      "tileable": false,
+      "unit": 42
+    },
+    "chiller_unit": {
+      "id": "chiller_unit",
+      "category": "props",
+      "label": "Ice chiller unit",
+      "file": "assets/png/props/chiller_unit.png",
+      "w": 112,
+      "h": 144,
+      "anchor": {
+        "x": 56,
+        "y": 82
+      },
+      "tileable": false,
+      "unit": 44
+    },
+    "smoker_unit": {
+      "id": "smoker_unit",
+      "category": "props",
+      "label": "Brick & iron smoker",
+      "file": "assets/png/props/smoker_unit.png",
+      "w": 160,
+      "h": 224,
+      "anchor": {
+        "x": 80,
+        "y": 144
+      },
+      "tileable": false,
+      "unit": 42
+    },
+    "prep_table": {
+      "id": "prep_table",
+      "category": "props",
+      "label": "Stainless prep table",
+      "file": "assets/png/props/prep_table.png",
+      "w": 176,
+      "h": 168,
+      "anchor": {
+        "x": 64,
+        "y": 72
+      },
+      "tileable": false,
+      "unit": 44
+    },
+    "net_bench": {
+      "id": "net_bench",
+      "category": "props",
+      "label": "Net mending bench",
+      "file": "assets/png/props/net_bench.png",
+      "w": 208,
+      "h": 184,
+      "anchor": {
+        "x": 86,
+        "y": 78
+      },
+      "tileable": false,
+      "unit": 44
+    },
+    "lighthouse": {
+      "id": "lighthouse",
+      "category": "props",
+      "label": "Coastal lighthouse",
+      "file": "assets/png/props/lighthouse.png",
+      "w": 320,
+      "h": 380,
+      "anchor": {
+        "x": 160,
+        "y": 236
+      },
+      "tileable": false,
+      "unit": 34
+    },
+    "lamp_post": {
+      "id": "lamp_post",
+      "category": "props",
+      "label": "Cast-iron lamp post",
+      "file": "assets/png/props/lamp_post.png",
+      "w": 128,
+      "h": 208,
+      "anchor": {
+        "x": 64,
+        "y": 166
+      },
+      "tileable": false,
+      "unit": 44
+    },
+    "bollard": {
+      "id": "bollard",
+      "category": "props",
+      "label": "Mooring bollard",
+      "file": "assets/png/props/bollard.png",
+      "w": 88,
+      "h": 96,
+      "anchor": {
+        "x": 44,
+        "y": 58
+      },
+      "tileable": false,
+      "unit": 44
+    },
+    "boat_repaired": {
+      "id": "boat_repaired",
+      "category": "props",
+      "label": "Trawler · Second Wind",
+      "file": "assets/png/props/boat_repaired.png",
+      "w": 380,
+      "h": 290,
+      "anchor": {
+        "x": 112,
+        "y": 104
+      },
+      "tileable": false,
+      "unit": 34
+    },
+    "boat_tarped": {
+      "id": "boat_tarped",
+      "category": "props",
+      "label": "Tarped boat (needs work)",
+      "file": "assets/png/props/boat_tarped.png",
+      "w": 380,
+      "h": 290,
+      "anchor": {
+        "x": 112,
+        "y": 104
+      },
+      "tileable": false,
+      "unit": 34
+    },
+    "lighthouse_night": {
+      "id": "lighthouse_night",
+      "category": "props",
+      "label": "Coastal lighthouse (night)",
+      "file": "assets/png/props/lighthouse_night.png",
+      "w": 320,
+      "h": 380,
+      "anchor": {
+        "x": 160,
+        "y": 236
+      },
+      "tileable": false,
+      "unit": 34
+    },
+    "lamp_post_night": {
+      "id": "lamp_post_night",
+      "category": "props",
+      "label": "Cast-iron lamp post (night)",
+      "file": "assets/png/props/lamp_post_night.png",
+      "w": 128,
+      "h": 208,
+      "anchor": {
+        "x": 64,
+        "y": 166
+      },
+      "tileable": false,
+      "unit": 44
+    }
+  },
+  "sheets": {
+    "characters_sheet": {
+      "file": "assets/sheets/characters_sheet.png",
+      "w": 1016,
+      "h": 464,
+      "frames": {
+        "player_oilskin": {
+          "frame": {
+            "x": 8,
+            "y": 8,
+            "w": 160,
+            "h": 220
+          },
+          "anchor": {
+            "x": 80,
+            "y": 204
+          }
+        },
+        "player_knit": {
+          "frame": {
+            "x": 176,
+            "y": 8,
+            "w": 160,
+            "h": 220
+          },
+          "anchor": {
+            "x": 80,
+            "y": 204
+          }
+        },
+        "player_captain": {
+          "frame": {
+            "x": 344,
+            "y": 8,
+            "w": 160,
+            "h": 220
+          },
+          "anchor": {
+            "x": 80,
+            "y": 204
+          }
+        },
+        "staff_rosa": {
+          "frame": {
+            "x": 512,
+            "y": 8,
+            "w": 160,
+            "h": 220
+          },
+          "anchor": {
+            "x": 80,
+            "y": 204
+          }
+        },
+        "staff_bertie": {
+          "frame": {
+            "x": 680,
+            "y": 8,
+            "w": 160,
+            "h": 220
+          },
+          "anchor": {
+            "x": 80,
+            "y": 204
+          }
+        },
+        "staff_tomas": {
+          "frame": {
+            "x": 848,
+            "y": 8,
+            "w": 160,
+            "h": 220
+          },
+          "anchor": {
+            "x": 80,
+            "y": 204
+          }
+        },
+        "staff_ines": {
+          "frame": {
+            "x": 8,
+            "y": 236,
+            "w": 160,
+            "h": 220
+          },
+          "anchor": {
+            "x": 80,
+            "y": 204
+          }
+        },
+        "angler_oilskin": {
+          "frame": {
+            "x": 176,
+            "y": 236,
+            "w": 160,
+            "h": 220
+          },
+          "anchor": {
+            "x": 80,
+            "y": 204
+          }
+        },
+        "angler_knit": {
+          "frame": {
+            "x": 344,
+            "y": 236,
+            "w": 160,
+            "h": 220
+          },
+          "anchor": {
+            "x": 80,
+            "y": 204
+          }
+        },
+        "angler_captain": {
+          "frame": {
+            "x": 512,
+            "y": 236,
+            "w": 160,
+            "h": 220
+          },
+          "anchor": {
+            "x": 80,
+            "y": 204
+          }
+        }
+      }
+    },
+    "goods_fish_sheet": {
+      "file": "assets/sheets/goods_fish_sheet.png",
+      "w": 984,
+      "h": 520,
+      "frames": {
+        "crate_A": {
+          "frame": {
+            "x": 8,
+            "y": 8,
+            "w": 128,
+            "h": 128
+          },
+          "anchor": {
+            "x": 64,
+            "y": 102
+          }
+        },
+        "crate_B": {
+          "frame": {
+            "x": 144,
+            "y": 8,
+            "w": 128,
+            "h": 128
+          },
+          "anchor": {
+            "x": 64,
+            "y": 102
+          }
+        },
+        "crate_C": {
+          "frame": {
+            "x": 280,
+            "y": 8,
+            "w": 128,
+            "h": 128
+          },
+          "anchor": {
+            "x": 64,
+            "y": 102
+          }
+        },
+        "crate_D": {
+          "frame": {
+            "x": 416,
+            "y": 8,
+            "w": 128,
+            "h": 128
+          },
+          "anchor": {
+            "x": 64,
+            "y": 102
+          }
+        },
+        "smoked_bundle": {
+          "frame": {
+            "x": 552,
+            "y": 8,
+            "w": 128,
+            "h": 128
+          },
+          "anchor": {
+            "x": 64,
+            "y": 102
+          }
+        },
+        "smoked_tray": {
+          "frame": {
+            "x": 688,
+            "y": 8,
+            "w": 128,
+            "h": 128
+          },
+          "anchor": {
+            "x": 64,
+            "y": 102
+          }
+        },
+        "ice_block": {
+          "frame": {
+            "x": 824,
+            "y": 8,
+            "w": 128,
+            "h": 128
+          },
+          "anchor": {
+            "x": 64,
+            "y": 102
+          }
+        },
+        "bait_bucket": {
+          "frame": {
+            "x": 8,
+            "y": 144,
+            "w": 128,
+            "h": 128
+          },
+          "anchor": {
+            "x": 64,
+            "y": 102
+          }
+        },
+        "net_bundle": {
+          "frame": {
+            "x": 144,
+            "y": 144,
+            "w": 128,
+            "h": 128
+          },
+          "anchor": {
+            "x": 64,
+            "y": 102
+          }
+        },
+        "fuel_can": {
+          "frame": {
+            "x": 280,
+            "y": 144,
+            "w": 128,
+            "h": 128
+          },
+          "anchor": {
+            "x": 64,
+            "y": 102
+          }
+        },
+        "barrel": {
+          "frame": {
+            "x": 416,
+            "y": 144,
+            "w": 128,
+            "h": 128
+          },
+          "anchor": {
+            "x": 64,
+            "y": 102
+          }
+        },
+        "buoy": {
+          "frame": {
+            "x": 552,
+            "y": 144,
+            "w": 128,
+            "h": 128
+          },
+          "anchor": {
+            "x": 64,
+            "y": 102
+          }
+        },
+        "crate_sardine": {
+          "frame": {
+            "x": 688,
+            "y": 144,
+            "w": 128,
+            "h": 128
+          },
+          "anchor": {
+            "x": 64,
+            "y": 102
+          }
+        },
+        "crate_squid": {
+          "frame": {
+            "x": 824,
+            "y": 144,
+            "w": 128,
+            "h": 128
+          },
+          "anchor": {
+            "x": 64,
+            "y": 102
+          }
+        },
+        "crate_snapper": {
+          "frame": {
+            "x": 8,
+            "y": 280,
+            "w": 128,
+            "h": 128
+          },
+          "anchor": {
+            "x": 64,
+            "y": 102
+          }
+        },
+        "sardine": {
+          "frame": {
+            "x": 144,
+            "y": 280,
+            "w": 160,
+            "h": 96
+          },
+          "anchor": {
+            "x": 80,
+            "y": 48
+          }
+        },
+        "mackerel": {
+          "frame": {
+            "x": 312,
+            "y": 280,
+            "w": 160,
+            "h": 96
+          },
+          "anchor": {
+            "x": 80,
+            "y": 48
+          }
+        },
+        "bream": {
+          "frame": {
+            "x": 480,
+            "y": 280,
+            "w": 160,
+            "h": 96
+          },
+          "anchor": {
+            "x": 80,
+            "y": 48
+          }
+        },
+        "squid": {
+          "frame": {
+            "x": 648,
+            "y": 280,
+            "w": 160,
+            "h": 96
+          },
+          "anchor": {
+            "x": 80,
+            "y": 48
+          }
+        },
+        "cod": {
+          "frame": {
+            "x": 816,
+            "y": 280,
+            "w": 160,
+            "h": 96
+          },
+          "anchor": {
+            "x": 80,
+            "y": 48
+          }
+        },
+        "snapper": {
+          "frame": {
+            "x": 8,
+            "y": 416,
+            "w": 160,
+            "h": 96
+          },
+          "anchor": {
+            "x": 80,
+            "y": 48
+          }
+        },
+        "jellyfish": {
+          "frame": {
+            "x": 176,
+            "y": 416,
+            "w": 160,
+            "h": 96
+          },
+          "anchor": {
+            "x": 80,
+            "y": 48
+          }
+        }
+      }
+    },
+    "textures_sheet": {
+      "file": "assets/sheets/textures_sheet.png",
+      "w": 1064,
+      "h": 800,
+      "frames": {
+        "water_day": {
+          "frame": {
+            "x": 8,
+            "y": 8,
+            "w": 256,
+            "h": 256
+          },
+          "anchor": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "water_night": {
+          "frame": {
+            "x": 272,
+            "y": 8,
+            "w": 256,
+            "h": 256
+          },
+          "anchor": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "water_caustics": {
+          "frame": {
+            "x": 536,
+            "y": 8,
+            "w": 256,
+            "h": 256
+          },
+          "anchor": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "pier_planks": {
+          "frame": {
+            "x": 800,
+            "y": 8,
+            "w": 256,
+            "h": 256
+          },
+          "anchor": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "office_oak": {
+          "frame": {
+            "x": 8,
+            "y": 272,
+            "w": 256,
+            "h": 256
+          },
+          "anchor": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "cold_tile": {
+          "frame": {
+            "x": 272,
+            "y": 272,
+            "w": 256,
+            "h": 256
+          },
+          "anchor": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "proc_stone": {
+          "frame": {
+            "x": 536,
+            "y": 272,
+            "w": 256,
+            "h": 256
+          },
+          "anchor": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "loft_timber": {
+          "frame": {
+            "x": 800,
+            "y": 272,
+            "w": 256,
+            "h": 256
+          },
+          "anchor": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "concrete_quay": {
+          "frame": {
+            "x": 8,
+            "y": 536,
+            "w": 256,
+            "h": 256
+          },
+          "anchor": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "wall_clapboard": {
+          "frame": {
+            "x": 272,
+            "y": 536,
+            "w": 256,
+            "h": 256
+          },
+          "anchor": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "wall_cold_metal": {
+          "frame": {
+            "x": 536,
+            "y": 536,
+            "w": 256,
+            "h": 256
+          },
+          "anchor": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "brick_smoker": {
+          "frame": {
+            "x": 800,
+            "y": 536,
+            "w": 256,
+            "h": 256
+          },
+          "anchor": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      }
+    },
+    "props_boat_sheet": {
+      "file": "assets/sheets/props_boat_sheet.png",
+      "w": 1112,
+      "h": 1256,
+      "frames": {
+        "desk_office": {
+          "frame": {
+            "x": 8,
+            "y": 8,
+            "w": 192,
+            "h": 192
+          },
+          "anchor": {
+            "x": 86,
+            "y": 88
+          }
+        },
+        "cabinet": {
+          "frame": {
+            "x": 208,
+            "y": 8,
+            "w": 128,
+            "h": 176
+          },
+          "anchor": {
+            "x": 72,
+            "y": 112
+          }
+        },
+        "plant_pot": {
+          "frame": {
+            "x": 344,
+            "y": 8,
+            "w": 96,
+            "h": 128
+          },
+          "anchor": {
+            "x": 48,
+            "y": 88
+          }
+        },
+        "cold_shelf": {
+          "frame": {
+            "x": 448,
+            "y": 8,
+            "w": 288,
+            "h": 248
+          },
+          "anchor": {
+            "x": 48,
+            "y": 102
+          }
+        },
+        "chiller_unit": {
+          "frame": {
+            "x": 744,
+            "y": 8,
+            "w": 112,
+            "h": 144
+          },
+          "anchor": {
+            "x": 56,
+            "y": 82
+          }
+        },
+        "smoker_unit": {
+          "frame": {
+            "x": 864,
+            "y": 8,
+            "w": 160,
+            "h": 224
+          },
+          "anchor": {
+            "x": 80,
+            "y": 144
+          }
+        },
+        "prep_table": {
+          "frame": {
+            "x": 8,
+            "y": 264,
+            "w": 176,
+            "h": 168
+          },
+          "anchor": {
+            "x": 64,
+            "y": 72
+          }
+        },
+        "net_bench": {
+          "frame": {
+            "x": 192,
+            "y": 264,
+            "w": 208,
+            "h": 184
+          },
+          "anchor": {
+            "x": 86,
+            "y": 78
+          }
+        },
+        "lighthouse": {
+          "frame": {
+            "x": 408,
+            "y": 264,
+            "w": 320,
+            "h": 380
+          },
+          "anchor": {
+            "x": 160,
+            "y": 236
+          }
+        },
+        "lamp_post": {
+          "frame": {
+            "x": 736,
+            "y": 264,
+            "w": 128,
+            "h": 208
+          },
+          "anchor": {
+            "x": 64,
+            "y": 166
+          }
+        },
+        "bollard": {
+          "frame": {
+            "x": 872,
+            "y": 264,
+            "w": 88,
+            "h": 96
+          },
+          "anchor": {
+            "x": 44,
+            "y": 58
+          }
+        },
+        "boat_repaired": {
+          "frame": {
+            "x": 8,
+            "y": 652,
+            "w": 380,
+            "h": 290
+          },
+          "anchor": {
+            "x": 112,
+            "y": 104
+          }
+        },
+        "boat_tarped": {
+          "frame": {
+            "x": 396,
+            "y": 652,
+            "w": 380,
+            "h": 290
+          },
+          "anchor": {
+            "x": 112,
+            "y": 104
+          }
+        },
+        "lighthouse_night": {
+          "frame": {
+            "x": 784,
+            "y": 652,
+            "w": 320,
+            "h": 380
+          },
+          "anchor": {
+            "x": 160,
+            "y": 236
+          }
+        },
+        "lamp_post_night": {
+          "frame": {
+            "x": 8,
+            "y": 1040,
+            "w": 128,
+            "h": 208
+          },
+          "anchor": {
+            "x": 64,
+            "y": 166
+          }
+        }
+      }
+    }
+  }
+}

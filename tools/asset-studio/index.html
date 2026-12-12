@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbor Hook Asset Foundry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --canvas:#e8eff1;
+  --tray:#f4f8f9;
+  --ink:#122630;
+  --muted:#4b6570;
+  --rule:#c5d5dc;
+  --mat:#173442;
+  --accent:#d95626;
+  --sea:#2a8ca3;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{
+  background:var(--canvas);
+  color:var(--ink);
+  font:14px/1.4 "Nunito Sans",system-ui,sans-serif;
+  display:grid;
+  grid-template-rows:auto 1fr;
+  overflow:hidden;
+}
+h1,h2,h3{font-family:"Baloo 2","Nunito Sans",system-ui,sans-serif;margin:0;line-height:1.1}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+
+/* Top header bar */
+.hdr{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:8px 16px;
+  background:var(--tray);
+  border-bottom:1px solid var(--rule);
+  flex-wrap:wrap;
+}
+.title-wrap{display:flex;align-items:baseline;gap:10px}
+.title-wrap h1{font-size:21px;font-weight:800;color:var(--ink)}
+.title-wrap span{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{
+  border:1px solid var(--rule);
+  background:var(--canvas);
+  padding:6px 12px;
+  border-radius:6px;
+  font-weight:700;
+  font-size:13px;
+}
+.tab[aria-selected="true"]{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:#fff;
+}
+.hdr-acts{display:flex;gap:6px;flex-wrap:wrap}
+.btn{
+  border:1px solid var(--rule);
+  background:var(--tray);
+  padding:6px 11px;
+  border-radius:6px;
+  font-weight:700;
+  font-size:13px;
+}
+.btn:hover{border-color:var(--sea)}
+.btn.primary{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:#fff;
+}
+.btn.sea{
+  background:var(--sea);
+  border-color:var(--sea);
+  color:#fff;
+}
+.btn[aria-pressed="true"]{
+  background:var(--ink);
+  border-color:var(--ink);
+  color:#fff;
+}
+
+/* 3-column workbench */
+.bench{
+  display:grid;
+  grid-template-columns:260px 1fr 310px;
+  min-height:0;
+}
+.tray{
+  background:var(--tray);
+  border-right:1px solid var(--rule);
+  display:grid;
+  grid-template-rows:auto 1fr;
+  min-height:0;
+}
+.tray-head{
+  padding:10px 12px;
+  border-bottom:1px solid var(--rule);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+}
+.tray-head h2{font-size:16px}
+.tray-grid{
+  padding:10px;
+  overflow:auto;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  align-content:start;
+}
+.spec-btn{
+  border:1px solid var(--rule);
+  background:var(--canvas);
+  border-radius:6px;
+  padding:6px;
+  display:grid;
+  gap:5px;
+  text-align:center;
+}
+.spec-btn[aria-pressed="true"]{
+  border-color:var(--accent);
+  outline:2px solid rgba(217,86,38,.25);
+  background:#fff;
+}
+.spec-btn canvas{
+  width:100%;
+  height:76px;
+  object-fit:contain;
+  background:var(--mat);
+  border-radius:4px;
+  display:block;
+}
+.spec-btn span{
+  font-size:12px;
+  font-weight:700;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+/* Center cutting-mat stage */
+.stage-col{
+  display:grid;
+  grid-template-rows:auto 1fr auto;
+  min-height:0;
+  background:var(--canvas);
+}
+.stage-bar{
+  padding:8px 14px;
+  border-bottom:1px solid var(--rule);
+  background:var(--tray);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.grp{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.grp label{font-size:12px;font-weight:700;color:var(--muted);margin-right:3px}
+.seg{
+  border:1px solid var(--rule);
+  background:var(--canvas);
+  padding:4px 8px;
+  border-radius:5px;
+  font-size:12px;
+  font-weight:700;
+}
+.seg[aria-pressed="true"]{
+  background:var(--sea);
+  border-color:var(--sea);
+  color:#fff;
+}
+.stage-view{
+  position:relative;
+  display:grid;
+  place-items:center;
+  overflow:auto;
+  padding:20px;
+}
+.mat-frame{
+  position:relative;
+  border:1px solid var(--ink);
+  border-radius:6px;
+  overflow:hidden;
+  display:grid;
+  place-items:center;
+  padding:24px;
+}
+.mat-frame.bg-mat{
+  background:
+    linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px) 0 0/24px 24px,
+    linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px) 0 0/24px 24px,
+    var(--mat);
+}
+.mat-frame.bg-day{background:linear-gradient(180deg,#59b8c9,#1c748e)}
+.mat-frame.bg-night{background:linear-gradient(180deg,#133d4f,#071d27)}
+.mat-frame.bg-check{
+  background:repeating-conic-gradient(#d5dfe3 0% 25%,#f4f8f9 0% 50%) 50%/20px 20px;
+}
+.mat-frame.bg-paper{background:#faf6eb}
+#stageCanvas{
+  image-rendering:auto;
+  display:block;
+}
+.stage-foot{
+  padding:9px 14px;
+  border-top:1px solid var(--rule);
+  background:var(--tray);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.meta{font-size:12px;color:var(--muted);font-weight:700}
+
+/* Right workshop inspector */
+.insp{
+  background:var(--tray);
+  border-left:1px solid var(--rule);
+  overflow:auto;
+  padding:12px 14px;
+  display:grid;
+  gap:12px;
+  align-content:start;
+}
+.insp h2{font-size:18px;border-bottom:1px solid var(--rule);padding-bottom:6px}
+.ctrl{display:grid;gap:4px}
+.ctrl label{
+  display:flex;
+  justify-content:space-between;
+  font-size:12px;
+  font-weight:700;
+  color:var(--muted);
+}
+.ctrl select,.ctrl input[type="range"]{width:100%}
+.ctrl select{
+  border:1px solid var(--rule);
+  background:#fff;
+  padding:5px 7px;
+  border-radius:5px;
+  font-weight:600;
+}
+.color-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.color-row input[type="color"]{
+  width:34px;
+  height:28px;
+  padding:1px;
+  border:1px solid var(--rule);
+  border-radius:4px;
+  background:#fff;
+  cursor:pointer;
+}
+.swatches{display:flex;gap:4px;flex-wrap:wrap}
+.sw{
+  width:18px;
+  height:18px;
+  border-radius:4px;
+  border:1px solid rgba(18,38,48,.35);
+  padding:0;
+}
+.toggle-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:6px 8px;
+  border:1px solid var(--rule);
+  border-radius:6px;
+  background:var(--canvas);
+  font-size:13px;
+  font-weight:700;
+}
+@media (max-width:1020px){
+  .bench{grid-template-columns:220px 1fr 270px}
+}
+@media (max-width:820px){
+  body{overflow:auto;grid-template-rows:auto auto}
+  .bench{grid-template-columns:1fr;grid-template-rows:auto 360px auto}
+  .tray{border-right:0;border-bottom:1px solid var(--rule);max-height:220px}
+  .insp{border-left:0;border-top:1px solid var(--rule)}
+}
+</style>
+</head>
+<body>
+<header class="hdr">
+  <div class="title-wrap">
+    <h1>Harbor Hook Asset Foundry</h1>
+    <span>Procedural coastal sprites &amp; tileable textures</span>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Asset categories">
+    <button class="tab" role="tab" data-cat="characters" aria-selected="true">Characters</button>
+    <button class="tab" role="tab" data-cat="goods" aria-selected="false">Goods</button>
+    <button class="tab" role="tab" data-cat="fish" aria-selected="false">Fish</button>
+    <button class="tab" role="tab" data-cat="textures" aria-selected="false">Textures</button>
+    <button class="tab" role="tab" data-cat="props" aria-selected="false">Props &amp; Boat</button>
+  </nav>
+  <div class="hdr-acts">
+    <button class="btn" id="btnSheet">Export Category Sheet</button>
+    <button class="btn sea" id="btnContact">Export Contact Sheet</button>
+  </div>
+</header>
+
+<main class="bench">
+  <aside class="tray" aria-label="Specimen tray">
+    <div class="tray-head">
+      <h2 id="trayTitle">Characters</h2>
+      <button class="btn" id="btnNewSeed">+ New custom</button>
+    </div>
+    <div class="tray-grid" id="trayGrid"></div>
+  </aside>
+
+  <section class="stage-col" aria-label="Cutting mat preview">
+    <div class="stage-bar">
+      <div class="grp">
+        <label>Backdrop</label>
+        <button class="seg" data-bg="mat" aria-pressed="true">Cutting mat</button>
+        <button class="seg" data-bg="day" aria-pressed="false">Sea day</button>
+        <button class="seg" data-bg="night" aria-pressed="false">Sea night</button>
+        <button class="seg" data-bg="check" aria-pressed="false">Checkerboard</button>
+        <button class="seg" data-bg="paper" aria-pressed="false">Paper</button>
+      </div>
+      <div class="grp">
+        <label>Zoom</label>
+        <button class="seg" data-zoom="1" aria-pressed="false">1×</button>
+        <button class="seg" data-zoom="2" aria-pressed="true">2×</button>
+        <button class="seg" data-zoom="3" aria-pressed="false">3×</button>
+      </div>
+      <div class="grp">
+        <button class="seg" id="btnOverlay" aria-pressed="true">Pivot crosshair</button>
+        <button class="seg" id="btnNight" aria-pressed="false">Night preview</button>
+      </div>
+    </div>
+
+    <div class="stage-view">
+      <div class="mat-frame bg-mat" id="matFrame">
+        <canvas id="stageCanvas" width="320" height="440"></canvas>
+      </div>
+    </div>
+
+    <div class="stage-foot">
+      <div class="meta num" id="stageMeta">160 × 220 px · anchor (80, 204)</div>
+      <div class="grp">
+        <label>Export scale</label>
+        <button class="seg" data-escale="1" aria-pressed="false">1×</button>
+        <button class="seg" data-escale="2" aria-pressed="true">2×</button>
+        <button class="seg" data-escale="4" aria-pressed="false">4×</button>
+        <button class="btn" id="btnJson">Download JSON Spec</button>
+        <button class="btn primary" id="btnPng">Download PNG</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="insp" id="inspector" aria-label="Workshop inspector"></aside>
+</main>
+
+<script src="../../assets/harbor-assets.js"></script>
+<script>
+(function () {
+  'use strict';
+  const HA = window.HarborAssets;
+  const $ = (s) => document.querySelector(s);
+
+  const HARBOR_SWATCHES = ['#efb42d', '#c8463d', '#2d5c6a', '#6b7e3e', '#3969a8', '#7a549c', '#f4f0e4', '#293944'];
+  const SKIN_SWATCHES = ['#f3ccb0', '#efc49e', '#d89b6e', '#b97b52', '#7c4c34'];
+  const HAIR_SWATCHES = ['#261b17', '#4c3222', '#8a5d36', '#c68d46', '#b9b4a8'];
+
+  const state = {
+    category: 'characters',
+    selectedId: 'player_oilskin',
+    bg: 'mat',
+    zoom: 2,
+    exportScale: 2,
+    showCrosshair: true,
+    tileWrap: true,
+    night: false,
+    char: Object.assign({
+      preset: 'player_oilskin',
+      outlineWeight: 2.0,
+      grain: 0.35,
+      seed: 42
+    }, HA.CHARACTER_PRESETS.player_oilskin),
+    good: {
+      kind: 'crate',
+      grade: 0,
+      species: 'mackerel',
+      weathering: 0.45,
+      iceLevel: 1.0,
+      seed: 51
+    },
+    fish: {
+      species: 'mackerel',
+      sizeScale: 1.0,
+      bend: 0,
+      seed: 21
+    },
+    tex: {
+      id: 'water_day',
+      size: 256,
+      weathering: 0.55,
+      seed: 101
+    },
+    prop: {
+      id: 'boat_repaired',
+      night: false,
+      active: true,
+      weathering: 0.45,
+      seed: 88
+    }
+  };
+
+  function getActiveSpriteCanvas(scaleMul) {
+    const sc = scaleMul || 1;
+    let raw;
+    let anchor = { x: 0, y: 0 };
+    if (state.category === 'characters') {
+      raw = HA.renderCharacter(Object.assign({}, state.char, { nightTint: state.night ? 0.75 : 0 }));
+      anchor = { x: 80, y: 204 };
+    } else if (state.category === 'goods') {
+      raw = HA.renderGood(state.good.kind, state.good);
+      anchor = { x: 64, y: 102 };
+    } else if (state.category === 'fish') {
+      raw = HA.renderFish(state.fish.species, state.fish);
+      anchor = { x: 80, y: 48 };
+    } else if (state.category === 'textures') {
+      raw = HA.renderTexture(state.tex.id, state.tex);
+      anchor = { x: 0, y: 0 };
+    } else {
+      raw = HA.renderProp(state.prop.id, Object.assign({}, state.prop, { night: state.night || state.prop.night }));
+      const spec = HA.PROP_SPECS[state.prop.id] || { anchorX: raw.width / 2, anchorY: raw.height / 2 };
+      anchor = { x: spec.anchorX, y: spec.anchorY };
+    }
+
+    if (sc === 1) return { canvas: raw, anchor };
+    const scaled = document.createElement('canvas');
+    scaled.width = raw.width * sc;
+    scaled.height = raw.height * sc;
+    const sctx = scaled.getContext('2d');
+    sctx.imageSmoothingEnabled = true;
+    sctx.drawImage(raw, 0, 0, scaled.width, scaled.height);
+    return {
+      canvas: scaled,
+      anchor: { x: anchor.x * sc, y: anchor.y * sc }
+    };
+  }
+
+  function renderStage() {
+    const { canvas: src, anchor } = getActiveSpriteCanvas(1);
+    const stage = $('#stageCanvas');
+    const ctx = stage.getContext('2d');
+    const isTex = state.category === 'textures';
+    const zoom = state.zoom;
+
+    if (isTex && state.tileWrap) {
+      const dispW = src.width * (zoom === 3 ? 1.5 : zoom === 2 ? 1.15 : 0.85);
+      const dispH = src.height * (zoom === 3 ? 1.5 : zoom === 2 ? 1.15 : 0.85);
+      stage.width = Math.round(dispW * 2);
+      stage.height = Math.round(dispH * 2);
+      ctx.clearRect(0, 0, stage.width, stage.height);
+      for (let ty = 0; ty < 2; ty++) {
+        for (let tx = 0; tx < 2; tx++) {
+          ctx.drawImage(src, tx * dispW, ty * dispH, dispW, dispH);
+        }
+      }
+      ctx.strokeStyle = 'rgba(217, 86, 38, 0.55)';
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(dispW, 0);
+      ctx.lineTo(dispW, stage.height);
+      ctx.moveTo(0, dispH);
+      ctx.lineTo(stage.width, dispH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      const maxDim = Math.max(src.width, src.height);
+      const effectiveZoom = maxDim > 260 ? Math.min(zoom, 1.5) : zoom;
+      stage.width = Math.round(src.width * effectiveZoom);
+      stage.height = Math.round(src.height * effectiveZoom);
+      ctx.clearRect(0, 0, stage.width, stage.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(src, 0, 0, stage.width, stage.height);
+
+      if (state.showCrosshair && !isTex) {
+        const ax = anchor.x * effectiveZoom;
+        const ay = anchor.y * effectiveZoom;
+        ctx.strokeStyle = 'rgba(217, 86, 38, 0.88)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(ax - 14, ay);
+        ctx.lineTo(ax + 14, ay);
+        ctx.moveTo(ax, ay - 14);
+        ctx.lineTo(ax, ay + 14);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(ax, ay, 5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    const overlayBtn = $('#btnOverlay');
+    if (isTex) {
+      overlayBtn.textContent = '2×2 Tile Wrap Check';
+      overlayBtn.setAttribute('aria-pressed', String(state.tileWrap));
+    } else {
+      overlayBtn.textContent = 'Pivot crosshair';
+      overlayBtn.setAttribute('aria-pressed', String(state.showCrosshair));
+    }
+
+    $('#stageMeta').textContent = isTex
+      ? `${src.width} × ${src.height} px · seamless tileable${state.tileWrap ? ' (2×2 wrap preview)' : ''}`
+      : `${src.width} × ${src.height} px · anchor (${anchor.x}, ${anchor.y})`;
+
+    const mf = $('#matFrame');
+    mf.className = 'mat-frame bg-' + state.bg;
+  }
+
+  function renderTray() {
+    const titles = {
+      characters: 'Characters',
+      goods: 'Goods & Crates',
+      fish: 'Fish & Marine',
+      textures: 'Tileable Textures',
+      props: 'Props & Boat'
+    };
+    $('#trayTitle').textContent = titles[state.category];
+    const grid = $('#trayGrid');
+    grid.innerHTML = '';
+
+    const entries = HA.CATALOG[state.category];
+    entries.forEach((item) => {
+      const btn = document.createElement('button');
+      btn.className = 'spec-btn';
+      btn.setAttribute('aria-pressed', String(item.id === state.selectedId));
+      const thumb = document.createElement('canvas');
+      thumb.width = 100;
+      thumb.height = 76;
+      const tctx = thumb.getContext('2d');
+      const rendered = item.render(item.category === 'textures' ? { size: 128 } : undefined);
+      const scale = Math.min(92 / rendered.width, 68 / rendered.height);
+      const dw = rendered.width * scale;
+      const dh = rendered.height * scale;
+      tctx.drawImage(rendered, (100 - dw) / 2, (76 - dh) / 2, dw, dh);
+
+      const label = document.createElement('span');
+      label.textContent = item.label;
+      btn.append(thumb, label);
+      btn.addEventListener('click', () => selectPreset(item.id));
+      grid.append(btn);
+    });
+  }
+
+  function selectPreset(id) {
+    state.selectedId = id;
+    if (state.category === 'characters') {
+      Object.assign(state.char, HA.CHARACTER_PRESETS[id] || {}, { preset: id });
+    } else if (state.category === 'goods') {
+      if (id.startsWith('crate_')) {
+        const gIdx = { crate_A: 0, crate_B: 1, crate_C: 2, crate_D: 3 }[id] || 0;
+        const spMap = ['mackerel', 'bream', 'cod', 'sardine'];
+        state.good.kind = 'crate';
+        state.good.grade = gIdx;
+        state.good.species = spMap[gIdx];
+      } else {
+        state.good.kind = id;
+      }
+    } else if (state.category === 'fish') {
+      state.fish.species = id;
+    } else if (state.category === 'textures') {
+      state.tex.id = id;
+    } else if (state.category === 'props') {
+      state.prop.id = id;
+    }
+    renderTray();
+    renderInspector();
+    renderStage();
+  }
+
+  function colorPickerRow(label, key, obj, swatches, onChange) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ctrl';
+    const lbl = document.createElement('label');
+    lbl.innerHTML = `<span>${label}</span><span class="num">${obj[key]}</span>`;
+    const row = document.createElement('div');
+    row.className = 'color-row';
+    const inp = document.createElement('input');
+    inp.type = 'color';
+    inp.value = obj[key];
+    inp.addEventListener('input', () => {
+      obj[key] = inp.value;
+      lbl.lastChild.textContent = inp.value;
+      onChange();
+    });
+    const swWrap = document.createElement('div');
+    swWrap.className = 'swatches';
+    swatches.forEach((hex) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sw';
+      b.style.background = hex;
+      b.title = hex;
+      b.addEventListener('click', () => {
+        obj[key] = hex;
+        inp.value = hex;
+        lbl.lastChild.textContent = hex;
+        onChange();
+      });
+      swWrap.append(b);
+    });
+    row.append(inp, swWrap);
+    wrap.append(lbl, row);
+    return wrap;
+  }
+
+  function selectRow(label, key, obj, options, onChange) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ctrl';
+    const lbl = document.createElement('label');
+    lbl.textContent = label;
+    const sel = document.createElement('select');
+    options.forEach(([val, text]) => {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = text;
+      if (String(obj[key]) === String(val)) opt.selected = true;
+      sel.append(opt);
+    });
+    sel.addEventListener('change', () => {
+      obj[key] = typeof obj[key] === 'number' ? Number(sel.value) : sel.value;
+      onChange();
+    });
+    wrap.append(lbl, sel);
+    return wrap;
+  }
+
+  function rangeRow(label, key, obj, min, max, step, onChange) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ctrl';
+    const lbl = document.createElement('label');
+    lbl.innerHTML = `<span>${label}</span><span class="num">${obj[key]}</span>`;
+    const inp = document.createElement('input');
+    inp.type = 'range';
+    inp.min = min;
+    inp.max = max;
+    inp.step = step;
+    inp.value = obj[key];
+    inp.addEventListener('input', () => {
+      obj[key] = Number(inp.value);
+      lbl.lastChild.textContent = inp.value;
+      onChange();
+    });
+    wrap.append(lbl, inp);
+    return wrap;
+  }
+
+  function renderInspector() {
+    const insp = $('#inspector');
+    insp.innerHTML = '';
+    const h = document.createElement('h2');
+    h.textContent = 'Workshop Inspector';
+    insp.append(h);
+
+    const refresh = () => renderStage();
+
+    if (state.category === 'characters') {
+      const c = state.char;
+      insp.append(
+        selectRow('Coat style', 'coatStyle', c, [
+          ['oilskin', 'Oilskin slicker'],
+          ['knit', 'Cable-knit sweater'],
+          ['captain', 'Naval captain coat'],
+          ['windbreaker', 'Deck windbreaker'],
+          ['overalls', 'Deckhand overalls'],
+          ['apron', 'Processing apron']
+        ], refresh),
+        colorPickerRow('Coat / garment', 'coatColor', c, HARBOR_SWATCHES, refresh),
+        colorPickerRow('Shirt', 'shirtColor', c, HARBOR_SWATCHES, refresh),
+        colorPickerRow('Trousers', 'pantsColor', c, HARBOR_SWATCHES, refresh),
+        selectRow('Hat type', 'hatType', c, [
+          ['sou', "Sou'wester"],
+          ['beanie', 'Ribbed beanie'],
+          ['cap', 'Peaked cap'],
+          ['none', 'Barehead']
+        ], refresh),
+        colorPickerRow('Hat color', 'hatColor', c, HARBOR_SWATCHES, refresh),
+        colorPickerRow('Skin tone', 'skinColor', c, SKIN_SWATCHES, refresh),
+        colorPickerRow('Hair color', 'hairColor', c, HAIR_SWATCHES, refresh),
+        selectRow('Hair style', 'hairStyle', c, [
+          ['short', 'Short crop'],
+          ['curly', 'Curly'],
+          ['bun', 'Tied bun'],
+          ['bald', 'Bald']
+        ], refresh),
+        selectRow('Facial hair', 'facialHair', c, [
+          ['none', 'Clean shaven'],
+          ['stubble', 'Stubble'],
+          ['beard', 'Full harbor beard']
+        ], refresh),
+        selectRow('Held prop', 'prop', c, [
+          ['rod', 'Fishing rod'],
+          ['clipboard', 'Tide clipboard'],
+          ['rope', 'Coiled rope'],
+          ['crate', 'Fish crate'],
+          ['mug', 'Coffee mug'],
+          ['tongs', 'Smokehouse tongs'],
+          ['none', 'None']
+        ], refresh),
+        selectRow('Pose', 'pose', c, [
+          ['idle', 'Standing idle'],
+          ['work', 'Working'],
+          ['walk', 'Walking'],
+          ['angler', 'Angler side-profile']
+        ], refresh),
+        rangeRow('Outline weight', 'outlineWeight', c, 1.0, 3.0, 0.2, refresh),
+        rangeRow('Painterly grain', 'grain', c, 0, 0.8, 0.05, refresh)
+      );
+
+      const randBtn = document.createElement('button');
+      randBtn.className = 'btn sea';
+      randBtn.textContent = 'Randomize Crewmate';
+      randBtn.addEventListener('click', () => {
+        const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        c.coatStyle = pick(['oilskin', 'knit', 'captain', 'windbreaker', 'overalls', 'apron']);
+        c.coatColor = pick(HARBOR_SWATCHES);
+        c.pantsColor = pick(['#2c3d47', '#293944', '#3a3b34', '#315a90']);
+        c.hatType = pick(['sou', 'beanie', 'cap', 'none']);
+        c.hatColor = pick(HARBOR_SWATCHES);
+        c.skinColor = pick(SKIN_SWATCHES);
+        c.hairColor = pick(HAIR_SWATCHES);
+        c.hairStyle = pick(['short', 'curly', 'bun', 'bald']);
+        c.facialHair = pick(['none', 'stubble', 'beard']);
+        c.prop = pick(['rod', 'clipboard', 'rope', 'crate', 'mug', 'tongs']);
+        c.seed = Math.floor(Math.random() * 9000) + 1;
+        renderInspector();
+        renderStage();
+      });
+      insp.append(randBtn);
+    } else if (state.category === 'goods') {
+      const g = state.good;
+      insp.append(
+        selectRow('Good type', 'kind', g, HA.GOOD_SPECS.map((x) => [x.id, x.label]), () => {
+          renderInspector();
+          refresh();
+        })
+      );
+      if (g.kind === 'crate') {
+        insp.append(
+          selectRow('Spoil grade', 'grade', g, [
+            [0, 'Grade A · Fresh'],
+            [1, 'Grade B · Day old'],
+            [2, 'Grade C · Aging'],
+            [3, 'Grade D · Spoiling']
+          ], refresh),
+          selectRow('Species inside', 'species', g, Object.keys(HA.FISH_SPECS).filter((k) => k !== 'jellyfish').map((k) => [k, HA.FISH_SPECS[k].label]), refresh),
+          rangeRow('Ice fullness', 'iceLevel', g, 0.2, 1.2, 0.1, refresh),
+          rangeRow('Wood weathering', 'weathering', g, 0, 1, 0.05, refresh)
+        );
+      }
+      insp.append(rangeRow('Detail seed', 'seed', g, 1, 999, 1, refresh));
+    } else if (state.category === 'fish') {
+      const f = state.fish;
+      insp.append(
+        selectRow('Species', 'species', f, Object.keys(HA.FISH_SPECS).map((k) => [k, HA.FISH_SPECS[k].label]), refresh),
+        rangeRow('Body scale', 'sizeScale', f, 0.7, 1.25, 0.05, refresh),
+        rangeRow('Swim tail bend', 'bend', f, -1, 1, 0.1, refresh),
+        rangeRow('Pattern seed', 'seed', f, 1, 999, 1, refresh)
+      );
+    } else if (state.category === 'textures') {
+      const t = state.tex;
+      insp.append(
+        selectRow('Surface tile', 'id', t, HA.TEXTURE_SPECS.map((x) => [x.id, x.label]), refresh),
+        selectRow('Tile size (px)', 'size', t, [[128, '128 × 128'], [256, '256 × 256'], [512, '512 × 512']], refresh),
+        rangeRow('Weathering & contrast', 'weathering', t, 0, 1, 0.05, refresh),
+        rangeRow('Noise seed', 'seed', t, 1, 999, 1, refresh)
+      );
+    } else {
+      const p = state.prop;
+      insp.append(
+        selectRow('Prop or vessel', 'id', p, Object.keys(HA.PROP_SPECS).map((k) => [k, HA.PROP_SPECS[k].label]), refresh),
+        rangeRow('Weathering', 'weathering', p, 0, 1, 0.05, refresh),
+        rangeRow('Grain seed', 'seed', p, 1, 999, 1, refresh)
+      );
+      const actRow = document.createElement('label');
+      actRow.className = 'toggle-row';
+      actRow.innerHTML = '<span>Active firebox / glow</span><input type="checkbox">';
+      const cb = actRow.querySelector('input');
+      cb.checked = p.active;
+      cb.addEventListener('change', () => {
+        p.active = cb.checked;
+        refresh();
+      });
+      insp.append(actRow);
+    }
+  }
+
+  function downloadDataUrl(dataUrl, filename) {
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+  }
+
+  function downloadJson(obj, filename) {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    downloadDataUrl(url, filename);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  document.querySelectorAll('.tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      state.category = tab.dataset.cat;
+      const first = HA.CATALOG[state.category][0];
+      selectPreset(first.id);
+    });
+  });
+
+  document.querySelectorAll('[data-bg]').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.bg = b.dataset.bg;
+      document.querySelectorAll('[data-bg]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      renderStage();
+    });
+  });
+
+  document.querySelectorAll('[data-zoom]').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.zoom = Number(b.dataset.zoom);
+      document.querySelectorAll('[data-zoom]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      renderStage();
+    });
+  });
+
+  document.querySelectorAll('[data-escale]').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.exportScale = Number(b.dataset.escale);
+      document.querySelectorAll('[data-escale]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    });
+  });
+
+  $('#btnOverlay').addEventListener('click', () => {
+    if (state.category === 'textures') {
+      state.tileWrap = !state.tileWrap;
+    } else {
+      state.showCrosshair = !state.showCrosshair;
+    }
+    renderStage();
+  });
+
+  $('#btnNight').addEventListener('click', () => {
+    state.night = !state.night;
+    $('#btnNight').setAttribute('aria-pressed', String(state.night));
+    renderStage();
+  });
+
+  $('#btnNewSeed').addEventListener('click', () => {
+    const rndSeed = Math.floor(Math.random() * 900) + 1;
+    if (state.category === 'characters') state.char.seed = rndSeed;
+    else if (state.category === 'goods') state.good.seed = rndSeed;
+    else if (state.category === 'fish') state.fish.seed = rndSeed;
+    else if (state.category === 'textures') state.tex.seed = rndSeed;
+    else state.prop.seed = rndSeed;
+    renderInspector();
+    renderStage();
+  });
+
+  $('#btnPng').addEventListener('click', () => {
+    const { canvas } = getActiveSpriteCanvas(state.exportScale);
+    const id = state.category === 'characters' ? state.char.preset
+      : state.category === 'goods' ? state.good.kind
+      : state.category === 'fish' ? state.fish.species
+      : state.category === 'textures' ? state.tex.id
+      : state.prop.id;
+    downloadDataUrl(canvas.toDataURL('image/png'), `harbor_hook_${id}_${state.exportScale}x.png`);
+  });
+
+  $('#btnJson').addEventListener('click', () => {
+    const { canvas, anchor } = getActiveSpriteCanvas(state.exportScale);
+    const params = state.category === 'characters' ? state.char
+      : state.category === 'goods' ? state.good
+      : state.category === 'fish' ? state.fish
+      : state.category === 'textures' ? state.tex
+      : state.prop;
+    downloadJson({
+      game: 'Harbor Hook',
+      category: state.category,
+      id: state.selectedId,
+      width: canvas.width,
+      height: canvas.height,
+      anchor,
+      exportScale: state.exportScale,
+      params
+    }, `harbor_hook_${state.selectedId}_spec.json`);
+  });
+
+  $('#btnSheet').addEventListener('click', () => {
+    const items = HA.CATALOG[state.category].map((item) => ({
+      id: item.id,
+      anchor: item.anchor,
+      canvas: item.render()
+    }));
+    const packed = HA.packSheet(items, { maxWidth: 1024, padding: 8 });
+    downloadDataUrl(packed.canvas.toDataURL('image/png'), `harbor_hook_${state.category}_sheet.png`);
+    downloadJson({ category: state.category, frames: packed.frames }, `harbor_hook_${state.category}_sheet.json`);
+  });
+
+  $('#btnContact').addEventListener('click', () => {
+    const sheet = HA.renderContactSheet();
+    downloadDataUrl(sheet.toDataURL('image/png'), 'harbor_hook_contact_sheet.png');
+  });
+
+  renderTray();
+  renderInspector();
+  renderStage();
+})();
+</script>
+</body>
+</html>

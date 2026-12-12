@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Harbor Hook Asset Exporter</title>
+</head>
+<body>
+<pre id="log">Starting Harbor Hook asset export...</pre>
+<script src="../../assets/harbor-assets.js"></script>
+<script>
+(async function () {
+  const HA = window.HarborAssets;
+  const logEl = document.getElementById('log');
+  const log = (m) => { logEl.textContent += '\n' + m; };
+
+  async function postJson(url, body) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error(url + ' HTTP ' + res.status);
+    return res.json();
+  }
+
+  function toBase64Png(canvas) {
+    return canvas.toDataURL('image/png').replace(/^data:image\/png;base64,/, '');
+  }
+
+  try {
+    const manifest = {
+      game: 'Harbor Hook',
+      generatedAt: new Date().toISOString(),
+      assets: {},
+      sheets: {}
+    };
+
+    const charItems = [
+      ...HA.CATALOG.characters.map((c) => ({
+        id: c.id,
+        category: 'characters',
+        label: c.label,
+        anchor: c.anchor,
+        canvas: c.render()
+      })),
+      ...['player_oilskin', 'player_knit', 'player_captain'].map((pid) => {
+        const short = pid.replace('player_', '');
+        return {
+          id: 'angler_' + short,
+          category: 'characters',
+          label: 'Angler · ' + short,
+          anchor: { x: 80, y: 204 },
+          canvas: HA.renderCharacter({ preset: pid, pose: 'angler', prop: 'rod' })
+        };
+      })
+    ];
+
+    const goodsItems = [
+      ...HA.CATALOG.goods.map((g) => ({
+        id: g.id,
+        category: 'goods',
+        label: g.label,
+        anchor: g.anchor,
+        canvas: g.render()
+      })),
+      { id: 'crate_sardine', category: 'goods', label: 'Crate · Sardine (A)', anchor: { x: 64, y: 102 }, canvas: HA.renderGood('crate', { grade: 0, species: 'sardine', seed: 101 }) },
+      { id: 'crate_squid', category: 'goods', label: 'Crate · Squid (A)', anchor: { x: 64, y: 102 }, canvas: HA.renderGood('crate', { grade: 0, species: 'squid', seed: 102 }) },
+      { id: 'crate_snapper', category: 'goods', label: 'Crate · Golden Snapper (A)', anchor: { x: 64, y: 102 }, canvas: HA.renderGood('crate', { grade: 0, species: 'snapper', seed: 103 }) }
+    ];
+
+    const fishItems = HA.CATALOG.fish.map((f) => ({
+      id: f.id,
+      category: 'fish',
+      label: f.label,
+      anchor: f.anchor,
+      canvas: f.render()
+    }));
+
+    const texItems = HA.CATALOG.textures.map((t) => ({
+      id: t.id,
+      category: 'textures',
+      label: t.label,
+      anchor: t.anchor,
+      tileable: true,
+      canvas: t.render({ size: 256 })
+    }));
+
+    const propItems = [
+      ...HA.CATALOG.props.map((p) => ({
+        id: p.id,
+        category: 'props',
+        label: p.label,
+        anchor: p.anchor,
+        unit: HA.PROP_SPECS[p.id].unit,
+        canvas: p.render({ active: true })
+      })),
+      {
+        id: 'lighthouse_night',
+        category: 'props',
+        label: 'Coastal lighthouse (night)',
+        anchor: { x: HA.PROP_SPECS.lighthouse.anchorX, y: HA.PROP_SPECS.lighthouse.anchorY },
+        unit: HA.PROP_SPECS.lighthouse.unit,
+        canvas: HA.renderProp('lighthouse', { night: true })
+      },
+      {
+        id: 'lamp_post_night',
+        category: 'props',
+        label: 'Cast-iron lamp post (night)',
+        anchor: { x: HA.PROP_SPECS.lamp_post.anchorX, y: HA.PROP_SPECS.lamp_post.anchorY },
+        unit: HA.PROP_SPECS.lamp_post.unit,
+        canvas: HA.renderProp('lamp_post', { night: true })
+      }
+    ];
+
+    const allGroups = [charItems, goodsItems, fishItems, texItems, propItems];
+    let savedCount = 0;
+
+    for (const group of allGroups) {
+      for (const item of group) {
+        const relPath = `assets/png/${item.category}/${item.id}.png`;
+        await postJson('/save', { path: relPath, base64: toBase64Png(item.canvas) });
+        savedCount++;
+        manifest.assets[item.id] = {
+          id: item.id,
+          category: item.category,
+          label: item.label,
+          file: relPath,
+          w: item.canvas.width,
+          h: item.canvas.height,
+          anchor: item.anchor,
+          tileable: Boolean(item.tileable),
+          unit: item.unit || null
+        };
+      }
+    }
+
+    const sheetDefs = [
+      { id: 'characters_sheet', items: charItems, maxWidth: 1024 },
+      { id: 'goods_fish_sheet', items: [...goodsItems, ...fishItems], maxWidth: 1024 },
+      { id: 'textures_sheet', items: texItems, maxWidth: 1088 },
+      { id: 'props_boat_sheet', items: propItems, maxWidth: 1200 }
+    ];
+
+    for (const sd of sheetDefs) {
+      const packed = HA.packSheet(sd.items, { maxWidth: sd.maxWidth, padding: 8 });
+      const relPath = `assets/sheets/${sd.id}.png`;
+      await postJson('/save', { path: relPath, base64: toBase64Png(packed.canvas) });
+      savedCount++;
+      manifest.sheets[sd.id] = {
+        file: relPath,
+        w: packed.canvas.width,
+        h: packed.canvas.height,
+        frames: packed.frames
+      };
+    }
+
+    const contact = HA.renderContactSheet();
+    await postJson('/save', { path: 'assets/sheets/contact_sheet.png', base64: toBase64Png(contact) });
+    savedCount++;
+
+    await postJson('/save', { path: 'assets/manifest.json', text: JSON.stringify(manifest, null, 2) });
+    savedCount++;
+
+    log(`Saved ${savedCount} files cleanly.`);
+    await postJson('/done', { count: savedCount, manifestFile: 'assets/manifest.json' });
+  } catch (err) {
+    log('ERROR: ' + (err && err.stack ? err.stack : String(err)));
+    try {
+      await postJson('/error', { message: String(err) });
+    } catch (_) {}
+  }
+})();
+</script>
+</body>
+</html>
