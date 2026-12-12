@@ -28,7 +28,7 @@ func _run_checks() -> void:
 
 	_assert(cam_rig != null, "DioramaCamera node missing")
 	_assert(room != null, "OfficeRoom CutawayRoom node missing")
-	_assert(cam_rig.camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "Camera must be orthographic")
+	_assert(cam_rig.camera.projection == Camera3D.PROJECTION_PERSPECTIVE and cam_rig.camera.fov <= 40.0, "Camera must be a narrow-FOV perspective lens")
 	_assert(is_equal_approx(cam_rig.get_canonical_yaw_degrees(), 45.0), "Initial yaw should be 45 degrees")
 	_assert(cam_rig.zoom_index == 1, "Initial zoom step should be 1")
 
@@ -65,13 +65,15 @@ func _run_checks() -> void:
 	cam_rig.set_view_mode(DioramaCamera.ViewMode.FISHING, true)
 	await process_frame
 	_assert(water_sec.visible, "WaterCrossSection should be visible in FISHING mode")
-	_assert(bands_ui.visible, "FishingBandsOverlay should be visible in FISHING mode")
+	_assert(not bands_ui.visible, "Legacy FishingBandsOverlay stays hidden (FishingSession draws depth tags)")
+	_assert(scene.get_node("HUD/FishingSession").visible, "FishingSession playfield should be visible in FISHING mode")
 	_assert(room.get_hidden_walls().is_empty(), "All walls should be shown in FISHING mode")
 
 	cam_rig.set_view_mode(DioramaCamera.ViewMode.DIORAMA, true)
 	await process_frame
 	_assert(not water_sec.visible, "WaterCrossSection should hide in DIORAMA mode")
 	_assert(not bands_ui.visible, "FishingBandsOverlay should hide in DIORAMA mode")
+	_assert(not scene.get_node("HUD/FishingSession").visible, "FishingSession should hide in DIORAMA mode")
 
 	scene.queue_free()
 	_finish()
