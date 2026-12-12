@@ -26,6 +26,7 @@ var _office_room: CutawayRoom
 var _diorama: HarborDiorama
 var _harbor_hud: HarborHUD
 var _fishing_session: FishingSession
+var _fishing_is_festival: bool = false
 var _last_catch_summary: String = ""
 var _sea_mat: StandardMaterial3D
 var _caustics_mat: StandardMaterial3D
@@ -307,7 +308,14 @@ func _build_diorama_and_hud() -> void:
 	_harbor_hud.setup(sim)
 
 	_diorama.object_clicked.connect(func(action: String) -> void: _harbor_hud.open_panel(action))
-	_harbor_hud.go_fishing_requested.connect(func() -> void: camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING))
+	_harbor_hud.go_fishing_requested.connect(func() -> void:
+		_fishing_is_festival = false
+		camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING)
+	)
+	_harbor_hud.festival_fishing_requested.connect(func() -> void:
+		_fishing_is_festival = true
+		camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING)
+	)
 
 
 func _build_fishing_session() -> void:
@@ -322,6 +330,11 @@ func _build_fishing_session() -> void:
 func _on_fishing_completed(result: CatchResult) -> void:
 	if sim != null:
 		sim.ingest_catch_result(result)
+		if _fishing_is_festival:
+			_fishing_is_festival = false
+			var outcome := sim.submit_festival_result(result)
+			if _harbor_hud != null:
+				_harbor_hud.show_festival_outcome(outcome)
 		sim.tick_day()
 	_last_catch_summary = result.summary_text()
 	_update_hud()
@@ -349,9 +362,9 @@ func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 		if in_fishing:
 			_fishing_session.start_session({
 				"allowed_bands": ["shallow", "mid", "deep"],
-				"season": "spring",
-				"location": "boat",
-				"duration": 65.0,
+				"season": sim.get_season() if sim != null else "spring",
+				"location": "festival" if _fishing_is_festival else "boat",
+				"duration": 45.0 if _fishing_is_festival else 65.0,
 			})
 	if _harbor_hud != null:
 		_harbor_hud.visible = not in_fishing

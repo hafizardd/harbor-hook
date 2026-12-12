@@ -330,8 +330,14 @@ second harbor, endless mode, localization, achievements, gamepad.
   Staff / Build panels), and live M1 `FishingSession` → M2 `HarborSim` catch ingestion.
   Verified via `game/tests/verify_m3_diorama.gd`. Ready for M4 (slice content, events,
   festival, goals/tutorial, save/load).
-- **M4 (weeks 10–12):** slice content (§8), trip report, goals/tutorial,
-  save. **First web mock on itch.io (private link).**
+- **M4 (weeks 10–12) — DONE:** vertical-slice content wired end-to-end:
+  5 harbor events (`game/data/events.json`) with choice modals, Yearly Harbor
+  Festival on Autumn Day 15 (45 s fishing contest vs named rivals Mara Quinn /
+  Captain Hal / Juno Park), 6-step progressive tutorial Goals checklist in HUD,
+  Year-End Review modal, and versioned JSON save/load (`user://harbor_save_v1.json`,
+  schema v1, manual Save/Load + weekly autosave). Verified via
+  `game/tests/verify_m4_slice.gd` and clean single-threaded Web export
+  (`exports/web/index.html`). Ready for M5 (playtests, balance, juice, sound).
 - **M5 (weeks 13–14):** 5–10 playtests, balance, juice, sound.
 - **M6 (weeks 15–16):** polish, Windows build, public web demo.
 

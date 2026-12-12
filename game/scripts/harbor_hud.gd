@@ -6,6 +6,7 @@ extends Control
 ## Market & Sell, Staff, Build & Upgrades).
 
 signal go_fishing_requested
+signal festival_fishing_requested
 signal day_night_toggled
 
 var sim: HarborSim
@@ -19,9 +20,14 @@ var _cards_vbox: VBoxContainer
 var _trip_card_lbl: Label
 var _stock_card_lbl: Label
 var _market_card_lbl: Label
+var _goals_lbl: Label
 var _sheet_panel: PanelContainer
 var _sheet_title: Label
 var _sheet_content: VBoxContainer
+var _modal_panel: PanelContainer
+var _modal_title: Label
+var _modal_body: Label
+var _modal_buttons: VBoxContainer
 var _toast_label: Label
 var _toast_timer: float = 0.0
 
@@ -49,6 +55,9 @@ func setup(p_sim: HarborSim) -> void:
 	)
 	sim.staff_changed.connect(func(_h: Array[Dictionary]) -> void: refresh())
 	sim.upgrades_changed.connect(func() -> void: refresh())
+	sim.event_triggered.connect(_on_event_triggered)
+	sim.festival_ready.connect(_on_festival_ready)
+	sim.year_completed.connect(_on_year_completed)
 	refresh()
 
 
@@ -142,6 +151,13 @@ func refresh() -> void:
 		m_lines.append("  %s: %d%% price" % [b["name"], int(round(sim.get_buyer_saturation_mult(bid) * 100.0))])
 	_market_card_lbl.text = "\n".join(m_lines)
 
+	if _goals_lbl != null:
+		var g_lines: Array[String] = ["Harbor Goals:"]
+		for g in sim.get_goals():
+			var mark := "[x]" if bool(g["done"]) else "[ ]"
+			g_lines.append("%s %s" % [mark, str(g["label"])])
+		_goals_lbl.text = "\n".join(g_lines)
+
 	if _sheet_panel.visible and _active_panel != "":
 		_rebuild_panel_content()
 
@@ -180,6 +196,24 @@ func _build_layout() -> void:
 	step_btn.text = "+1d"
 	step_btn.pressed.connect(func() -> void: sim.tick_day())
 	tr_box.add_child(step_btn)
+
+	var save_btn := Button.new()
+	save_btn.text = "Save"
+	save_btn.pressed.connect(func() -> void:
+		if sim.save_to_file():
+			show_toast("Game saved.")
+	)
+	tr_box.add_child(save_btn)
+
+	var load_btn := Button.new()
+	load_btn.text = "Load"
+	load_btn.pressed.connect(func() -> void:
+		if sim.load_from_file():
+			show_toast("Save loaded (%s)." % sim.get_date_string())
+		else:
+			show_toast("No save file found yet.")
+	)
+	tr_box.add_child(load_btn)
 
 	# Right stacked live cards
 	_cards_vbox = VBoxContainer.new()
@@ -257,6 +291,48 @@ func _build_layout() -> void:
 	_sheet_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sheet_content.add_theme_constant_override("separation", 8)
 	scroll.add_child(_sheet_content)
+
+	# Goals checklist panel (left side below ManagementBar)
+	var goals_panel := PanelContainer.new()
+	goals_panel.name = "GoalsChecklist"
+	goals_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	goals_panel.offset_left = 14.0
+	goals_panel.offset_top = 348.0
+	goals_panel.offset_right = 248.0
+	goals_panel.offset_bottom = 548.0
+	add_child(goals_panel)
+
+	_goals_lbl = Label.new()
+	_goals_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	goals_panel.add_child(_goals_lbl)
+
+	# Modal dialog for Events, Festival, and Year-End Review
+	_modal_panel = PanelContainer.new()
+	_modal_panel.name = "EventModal"
+	_modal_panel.visible = false
+	_modal_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_modal_panel.offset_left = -240.0
+	_modal_panel.offset_top = -170.0
+	_modal_panel.offset_right = 240.0
+	_modal_panel.offset_bottom = 170.0
+	add_child(_modal_panel)
+
+	var mv := VBoxContainer.new()
+	mv.add_theme_constant_override("separation", 10)
+	_modal_panel.add_child(mv)
+
+	_modal_title = Label.new()
+	_modal_title.add_theme_font_size_override("font_size", 20)
+	_modal_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mv.add_child(_modal_title)
+
+	_modal_body = Label.new()
+	_modal_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mv.add_child(_modal_body)
+
+	_modal_buttons = VBoxContainer.new()
+	_modal_buttons.add_theme_constant_override("separation", 6)
+	mv.add_child(_modal_buttons)
 
 	# Transient toast at top-center
 	_toast_label = Label.new()
@@ -419,3 +495,92 @@ func _make_sell_row(item: Dictionary, is_smoked: bool) -> VBoxContainer:
 		btns.add_child(sb)
 	box.add_child(btns)
 	return box
+
+
+func show_festival_outcome(outcome: Dictionary) -> void:
+	set_speed(0)
+	_clear_modal_buttons()
+	var won := bool(outcome.get("won", false))
+	_modal_title.text = "Harbor Festival — 1st Place!" if won else "Harbor Festival — Rank #%d" % int(outcome.get("rank", 2))
+	_modal_body.text = "Your total haul: %.2f kg\nPrize: +$%.0f  |  +%.2f★ Rep  |  +%d KH" % [
+		float(outcome.get("player_kg", 0.0)),
+		float(outcome.get("prize", 0.0)),
+		float(outcome.get("rep_gain", 0.0)),
+		int(outcome.get("kh_gain", 0)),
+	]
+	var ok_btn := Button.new()
+	ok_btn.text = "Continue"
+	ok_btn.pressed.connect(func() -> void: _modal_panel.visible = false)
+	_modal_buttons.add_child(ok_btn)
+	_modal_panel.visible = true
+	refresh()
+
+
+func _on_event_triggered(ev: Dictionary) -> void:
+	set_speed(0)
+	_clear_modal_buttons()
+	_modal_title.text = str(ev.get("title", "Harbor Event"))
+	_modal_body.text = str(ev.get("description", ""))
+	var choices: Array = ev.get("choices", [])
+	for i in range(choices.size()):
+		var c: Dictionary = choices[i]
+		var btn := Button.new()
+		btn.text = str(c.get("label", "Option %d" % (i + 1)))
+		var idx := i
+		btn.pressed.connect(func() -> void:
+			var r := sim.resolve_event(idx)
+			_modal_panel.visible = false
+			if bool(r.get("ok", false)):
+				show_toast("%s: %s" % [r["title"], r["choice_label"]])
+			refresh()
+		)
+		_modal_buttons.add_child(btn)
+	_modal_panel.visible = true
+
+
+func _on_festival_ready(rivals: Array[Dictionary]) -> void:
+	set_speed(0)
+	_clear_modal_buttons()
+	_modal_title.text = "Yearly Harbor Festival!"
+	var lines: Array[String] = ["Autumn Day 15 Fishing Contest (45 s). Beat the rivals to win $120 + Harbor Cup:"]
+	for rv in rivals:
+		lines.append("  • %s: %.1f kg" % [rv["name"], float(rv["weight_kg"])])
+	_modal_body.text = "\n".join(lines)
+
+	var enter_btn := Button.new()
+	enter_btn.text = "Enter 45s Fishing Contest"
+	enter_btn.pressed.connect(func() -> void:
+		_modal_panel.visible = false
+		festival_fishing_requested.emit()
+	)
+	_modal_buttons.add_child(enter_btn)
+
+	var skip_btn := Button.new()
+	skip_btn.text = "Skip This Year"
+	skip_btn.pressed.connect(func() -> void: _modal_panel.visible = false)
+	_modal_buttons.add_child(skip_btn)
+	_modal_panel.visible = true
+
+
+func _on_year_completed(summary: Dictionary) -> void:
+	set_speed(0)
+	_clear_modal_buttons()
+	_modal_title.text = "Year %d Complete!" % int(summary.get("year", 1))
+	_modal_body.text = "Cash: $%.2f  |  Reputation: %.2f★  |  Know-how: %d\nSales completed: %d  |  Species discovered: %d/6  |  Festival wins: %d" % [
+		float(summary.get("money", 0.0)),
+		float(summary.get("reputation", 0.0)),
+		int(summary.get("know_how", 0)),
+		int(summary.get("sales_count", 0)),
+		int(summary.get("discovered_species", 0)),
+		int(summary.get("festival_wins", 0)),
+	]
+	var ok_btn := Button.new()
+	ok_btn.text = "Start Year %d" % (int(summary.get("year", 1)) + 1)
+	ok_btn.pressed.connect(func() -> void: _modal_panel.visible = false)
+	_modal_buttons.add_child(ok_btn)
+	_modal_panel.visible = true
+
+
+func _clear_modal_buttons() -> void:
+	for c in _modal_buttons.get_children():
+		c.queue_free()

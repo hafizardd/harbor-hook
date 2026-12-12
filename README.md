@@ -21,13 +21,14 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
 ## Quick commands
 
 - **Godot 4.8 M0 Camera Spike:** open `game/project.godot` in Godot 4.8-stable and run `scenes/harbor_spike.tscn` (`WASD`/drag pan, `Q`/`E` 90° rotate with wall hiding, mouse wheel 3-step zoom, `F` toggle side water view, `N` day/night).
-- **Run headless M0–M3 verification:**
+- **Run headless M0–M4 verification:**
 
 ```bash
 godot_console --headless --path game -s res://tests/verify_m0_spike.gd
 godot_console --headless --path game -s res://tests/verify_m1_fishing.gd
 godot_console --headless --path game -s res://tests/verify_m2_sim.gd
 godot_console --headless --path game -s res://tests/verify_m3_diorama.gd
+godot_console --headless --path game -s res://tests/verify_m4_slice.gd
 ```
 
 - **Web export setup:** copy `game/export_presets.example.cfg` to `game/export_presets.cfg`, install Godot 4.8.stable export templates, then export the single-threaded `Web` preset to `exports/web/index.html`.
