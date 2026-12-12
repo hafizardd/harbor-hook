@@ -9,7 +9,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
 | Path | Description |
 | --- | --- |
 | `PLAN.md` | Working game design, vertical slice scope, Godot 4 architecture, and decisions log |
-| `game/` | Godot 4.8 (`gl_compatibility`) project — M0 camera spike (`scenes/harbor_spike.tscn`), cut-away room, side water view, and headless test (`tests/verify_m0_spike.gd`) |
+| `game/` | Godot 4.8 (`gl_compatibility`) project — M0 camera spike (`scenes/harbor_spike.tscn`), M1 gray-box fishing (`scenes/fishing_session.tscn`, `data/species.json`, `sim/catch_result.gd`), and headless tests (`tests/verify_m0_spike.gd`, `tests/verify_m1_fishing.gd`) |
 | `mock/index.html` | Self-contained clickable HTML/JS/Canvas mock implementing the core loop and textured harbor visuals |
 | `assets/harbor-assets.js` | Deterministic Canvas 2D procedural engine for sprites, portraits, fish, props, and seamless textures |
 | `assets/png/` | Exported transparent PNGs (`characters/`, `goods/`, `fish/`, `textures/`, `props/`) |
@@ -21,10 +21,11 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
 ## Quick commands
 
 - **Godot 4.8 M0 Camera Spike:** open `game/project.godot` in Godot 4.8-stable and run `scenes/harbor_spike.tscn` (`WASD`/drag pan, `Q`/`E` 90° rotate with wall hiding, mouse wheel 3-step zoom, `F` toggle side water view, `N` day/night).
-- **Run headless M0 verification:**
+- **Run headless M0 & M1 verification:**
 
 ```bash
 godot_console --headless --path game -s res://tests/verify_m0_spike.gd
+godot_console --headless --path game -s res://tests/verify_m1_fishing.gd
 ```
 
 - **Web export setup:** copy `game/export_presets.example.cfg` to `game/export_presets.cfg`, install Godot 4.8.stable export templates, then export the single-threaded `Web` preset to `exports/web/index.html`.
