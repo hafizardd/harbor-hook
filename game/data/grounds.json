@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "grounds": [
+    {
+      "id": "harbor_shallows",
+      "name": "Harbor Shallows",
+      "bands": ["shallow"],
+      "sea_days": 2,
+      "fuel_cost": 18,
+      "base_yield": 5,
+      "unlock_know_how": 0,
+      "storm_odds": 0.04
+    },
+    {
+      "id": "outer_shelf",
+      "name": "Outer Shelf",
+      "bands": ["shallow", "mid"],
+      "sea_days": 3,
+      "fuel_cost": 36,
+      "base_yield": 7,
+      "unlock_know_how": 0,
+      "storm_odds": 0.10
+    },
+    {
+      "id": "deep_trench",
+      "name": "Kelp Trench",
+      "bands": ["mid", "deep"],
+      "sea_days": 4,
+      "fuel_cost": 58,
+      "base_yield": 8,
+      "unlock_know_how": 12,
+      "storm_odds": 0.18
+    }
+  ]
+}

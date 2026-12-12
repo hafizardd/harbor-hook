@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "buyers": [
+    {
+      "id": "auction",
+      "name": "Dock Auction",
+      "min_reputation": 0.0,
+      "price_mult": 0.65,
+      "commission": 0.0,
+      "saturation_k": 0.22,
+      "min_grade": "D",
+      "smoked_bonus": 1.0,
+      "description": "Instant sale at low dockside rates; absorbs volume easily."
+    },
+    {
+      "id": "wholesaler",
+      "name": "Harbor Wholesaler",
+      "min_reputation": 0.0,
+      "price_mult": 1.12,
+      "commission": 0.14,
+      "saturation_k": 0.34,
+      "min_grade": "C",
+      "smoked_bonus": 1.12,
+      "description": "Better price with a 14% broker cut; cools down if flooded."
+    },
+    {
+      "id": "cafe",
+      "name": "Harbor Café Direct",
+      "min_reputation": 0.8,
+      "price_mult": 1.42,
+      "commission": 0.0,
+      "saturation_k": 0.55,
+      "min_grade": "B",
+      "smoked_bonus": 1.25,
+      "description": "Top direct price for Grade B+ or smoked stock; saturates quickly."
+    }
+  ]
+}
