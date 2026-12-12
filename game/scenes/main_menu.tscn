@@ -1,0 +1,103 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/main_menu.gd" id="1_menu"]
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
+
+[node name="Bg" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.145, 0.455, 0.561, 1)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/Card/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+horizontal_alignment = 1
+text = "Harbor Hook"
+
+[node name="Subtitle" type="Label" parent="Center/Card/VBox"]
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+text = "Grow a one-rod pier operation into a harbor fishing company. Fish yourself, crew the boats, and beat the spoil clock."
+
+[node name="NameLabel" type="Label" parent="Center/Card/VBox"]
+layout_mode = 2
+text = "Skipper Name"
+
+[node name="NameInput" type="LineEdit" parent="Center/Card/VBox"]
+layout_mode = 2
+text = "Skipper"
+placeholder_text = "Enter skipper name"
+
+[node name="LookLabel" type="Label" parent="Center/Card/VBox"]
+layout_mode = 2
+text = "Choose Your Look"
+
+[node name="LooksRow" type="HBoxContainer" parent="Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="OilskinBtn" type="Button" parent="Center/Card/VBox/LooksRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Yellow Oilskin"
+
+[node name="KnitBtn" type="Button" parent="Center/Card/VBox/LooksRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Harbor Knit"
+
+[node name="CaptainBtn" type="Button" parent="Center/Card/VBox/LooksRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Captain Coat"
+
+[node name="ActionsRow" type="HBoxContainer" parent="Center/Card/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="NewBtn" type="Button" parent="Center/Card/VBox/ActionsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "New Harbor"
+
+[node name="ContinueBtn" type="Button" parent="Center/Card/VBox/ActionsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Continue Save"
+
+[node name="MuteBtn" type="Button" parent="Center/Card/VBox"]
+layout_mode = 2
+text = "Sound: ON"

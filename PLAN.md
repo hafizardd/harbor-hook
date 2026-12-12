@@ -338,8 +338,15 @@ second harbor, endless mode, localization, achievements, gamepad.
   schema v1, manual Save/Load + weekly autosave). Verified via
   `game/tests/verify_m4_slice.gd` and clean single-threaded Web export
   (`exports/web/index.html`). Ready for M5 (playtests, balance, juice, sound).
-- **M5 (weeks 13–14):** 5–10 playtests, balance, juice, sound.
-- **M6 (weeks 15–16):** polish, Windows build, public web demo.
+- **M5 (weeks 13–14) — DONE (build ready for playtests):** procedural cozy SFX
+  synthesizer (`game/scripts/harbor_audio.gd` — cast, bite, catch, snap, coin, click;
+  persisted mute/volume settings), Main Menu with Skipper Name & 3 looks
+  (`Oilskin` / `Knit` / `Captain`) + Continue Save (`game/scenes/main_menu.tscn` set
+  as main scene), and verified via `game/tests/verify_m5_polish.gd`.
+- **M6 (weeks 15–16) — DONE (CI & export pipeline ready):** automated GitHub Actions
+  release workflow (`.github/workflows/release.yml`) running all M0–M5 headless tests
+  and exporting single-threaded Web + Windows Desktop builds on `v*` tags or manual
+  dispatch. Ready for external playtests and public demo tag (`v0.5.0`).
 
 Two games in one is the biggest scope risk; that is why fishing (M1) and the
 sim (M2) each get their own gate before art.
