@@ -4,7 +4,7 @@ extends Node3D
 ## and wires HUD controls + day/night lighting.
 
 const TEX_DIR := "res://assets/textures/"
-const FISHING_SCENE := preload("res://scenes/fishing_session.tscn")
+const FISHING_SCENE := preload("res://scenes/fishing_3d.tscn")
 
 @onready var world_env: WorldEnvironment = $WorldEnvironment
 @onready var sun_light: DirectionalLight3D = $SunLight
@@ -26,13 +26,15 @@ var _audio: HarborAudio
 var _office_room: CutawayRoom
 var _diorama: HarborDiorama
 var _harbor_hud: HarborHUD
-var _fishing_session: FishingSession
+var _fishing: Fishing3D
+var _angler_root: Node3D
 var _owner_body_mat: StandardMaterial3D
 var _owner_model: Node3D
 var _rod_pivot: Node3D
 var _fishing_line: MeshInstance3D
 var _bobber: MeshInstance3D
 var _fishing_is_festival: bool = false
+var _fishing_mode: String = "pier"
 var _last_catch_summary: String = ""
 var _sea_mat: ShaderMaterial
 var _boat_pivot: Node3D
@@ -64,7 +66,7 @@ func _ready() -> void:
 	_build_office_room()
 	_build_diorama_and_hud()
 	_build_water_cross_section()
-	_build_fishing_session()
+	_build_fishing()
 	_connect_signals()
 	_apply_day_night(false)
 	_update_hud()
@@ -110,13 +112,24 @@ func enter_view(view: String, params: Dictionary = {}) -> void:
 	match view:
 		"fishing":
 			_fishing_is_festival = bool(params.get("festival", false))
+			_fishing_mode = "festival" if _fishing_is_festival else str(params.get("mode", "pier"))
 			camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING)
 		"diorama":
 			camera_rig.set_view_mode(DioramaCamera.ViewMode.DIORAMA)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_day_night"):
+	if event.is_action_pressed("toggle_fishing_view"):
+		# F: pick a fishing spot from the harbor; in the fishing view, end the day or go back.
+		if camera_rig.mode == DioramaCamera.ViewMode.DIORAMA:
+			if _harbor_hud != null:
+				_harbor_hud.open_panel("fish")
+		elif _fishing != null and _fishing.controller.is_running():
+			_fishing.controller.finish()
+		else:
+			SceneRouter.go_to("diorama")
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("toggle_day_night"):
 		_apply_day_night(not _is_night)
 	elif event is InputEventMouseButton and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA:
 		var mb := event as InputEventMouseButton
@@ -234,6 +247,7 @@ func _build_pier_and_props() -> void:
 	angler.name = "OwnerCharacter"
 	angler.position = Vector3(4.2, HarborSet.FINGER_Y, 6.6)
 	harbor_world.add_child(angler)
+	_angler_root = angler
 	_owner_model = HarborArt.model("mini-characters", "character-worker", CHARACTER_SCALE)
 	_owner_model.rotation.y = 0.0
 	angler.add_child(_owner_model)
@@ -301,28 +315,69 @@ func _build_diorama_and_hud() -> void:
 	bottom_bar.visible = false
 
 	_diorama.object_clicked.connect(func(action: String) -> void: _harbor_hud.open_panel(action))
-	_harbor_hud.go_fishing_requested.connect(func() -> void: SceneRouter.go_to("fishing", {"festival": false}))
+	_harbor_hud.go_fishing_requested.connect(func(mode: String) -> void: SceneRouter.go_to("fishing", {"festival": false, "mode": mode}))
 	_harbor_hud.festival_fishing_requested.connect(func() -> void: SceneRouter.go_to("fishing", {"festival": true}))
 	_harbor_hud.day_night_toggled.connect(func() -> void: _apply_day_night(not _is_night))
 	_harbor_hud.rotate_requested.connect(func(dir: int) -> void: camera_rig.rotate_step(dir))
 	_harbor_hud.zoom_requested.connect(func(dir: int) -> void: camera_rig.step_zoom(dir))
 
 
-func _build_fishing_session() -> void:
-	_fishing_session = FISHING_SCENE.instantiate() as FishingSession
-	_fishing_session.name = "FishingSession"
-	_fishing_session.visible = false
-	$HUD.add_child(_fishing_session)
-	_fishing_session.session_completed.connect(_on_fishing_completed)
-	_fishing_session.fish_landed.connect(func(_e: Dictionary) -> void:
+func _build_fishing() -> void:
+	_fishing = FISHING_SCENE.instantiate() as Fishing3D
+	_fishing.name = "Fishing3D"
+	harbor_world.add_child(_fishing)
+	_fishing.session_completed.connect(_on_fishing_completed)
+	_fishing.fish_landed.connect(func(_e: Dictionary) -> void:
 		if _audio != null:
 			_audio.play_sfx("catch")
+	)
+	_fishing.controller.bite.connect(func(_a: FishAgent) -> void:
+		if _audio != null:
+			_audio.play_sfx("click")
 	)
 	sim.sale_completed.connect(func(_r: Dictionary) -> void:
 		if _audio != null:
 			_audio.play_sfx("coin")
 	)
-	_fishing_session.return_requested.connect(func() -> void: SceneRouter.go_to("diorama"))
+	_fishing.again_requested.connect(func() -> void:
+		if _fishing_mode == "festival":
+			SceneRouter.go_to("diorama")
+		else:
+			_start_fishing()
+	)
+	_fishing.exit_requested.connect(func() -> void: SceneRouter.go_to("diorama"))
+
+
+## Session config for the hand-fishing scene from the sim (spot, season, records).
+func fishing_config() -> Dictionary:
+	var mode := _fishing_mode
+	var bands: Array = ["shallow"]
+	if mode == "boat":
+		bands = ["shallow", "mid"]
+		if sim != null and sim.is_ground_unlocked("deep_trench"):
+			bands.append("deep")
+	var records := {}
+	var discovered := {}
+	if sim != null:
+		for sp_id in sim.inventory.species_records.keys():
+			records[sp_id] = sim.inventory.get_record_weight(str(sp_id))
+		discovered = sim.inventory.discovered_species.duplicate()
+	return {
+		"mode": mode,
+		"spot": "boat" if mode == "boat" else "pier",
+		"bands": bands,
+		"season": sim.get_season() if sim != null else "spring",
+		"duration": 60.0 if mode == "festival" else 120.0,
+		"records": records,
+		"discovered": discovered,
+		"look": LOOK_MODELS.get(sim.player_look if sim != null else "oilskin", "character-worker"),
+	}
+
+
+func _start_fishing() -> void:
+	if _fishing == null:
+		return
+	_fishing.begin(fishing_config())
 
 
 func _on_fishing_completed(result: CatchResult) -> void:
@@ -354,17 +409,18 @@ func _connect_signals() -> void:
 func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 	var in_fishing := new_mode == DioramaCamera.ViewMode.FISHING
 	SceneRouter.notify_view("fishing" if in_fishing else "diorama")
-	water_cross_section.visible = in_fishing
-	fishing_bands_overlay.visible = false # FishingSession draws its own depth tags
-	if _fishing_session != null:
-		_fishing_session.visible = in_fishing
+	water_cross_section.visible = false # legacy side view; fishing is in the 3D harbor now
+	fishing_bands_overlay.visible = false
+	if _fishing != null:
 		if in_fishing:
-			_fishing_session.start_session({
-				"allowed_bands": ["shallow", "mid", "deep"],
-				"season": sim.get_season() if sim != null else "spring",
-				"location": "festival" if _fishing_is_festival else "boat",
-				"duration": 45.0 if _fishing_is_festival else 65.0,
-			})
+			_start_fishing()
+		else:
+			_fishing.end()
+			camera_rig.camera.current = true
+	# The owner fishes in the fishing scene; hide the harbor's posed angler meanwhile.
+	for n in [_angler_root, _fishing_line, _bobber]:
+		if n != null:
+			n.visible = not in_fishing
 	if _harbor_hud != null:
 		_harbor_hud.visible = not in_fishing
 	top_left_panel.visible = false
@@ -409,7 +465,7 @@ func _update_fishing_line() -> void:
 func _update_hud() -> void:
 	if status_label == null:
 		return
-	var mode_str := "Fishing Side-View" if camera_rig.mode == DioramaCamera.ViewMode.FISHING else "Harbor Diorama"
+	var mode_str := "Hand Fishing" if camera_rig.mode == DioramaCamera.ViewMode.FISHING else "Harbor Diorama"
 	var hidden := ", ".join(_office_room.get_hidden_walls()) if _office_room != null else "-"
 	var catch_line := ("\nLast haul: " + _last_catch_summary) if _last_catch_summary != "" else ""
 	status_label.text = "View: %s  |  Yaw: %d°  |  Zoom: %d/3\nHidden walls: %s%s" % [

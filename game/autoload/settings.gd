@@ -22,6 +22,9 @@ const DEFAULTS := {
 	"assists/fishing_auto_strike": false,
 	"assists/fishing_slow_fight": false,
 	"assists/colorblind_cues": false,
+	"assists/fishing_wide_band": false,
+	"assists/fishing_no_snap": false,
+	"assists/fishing_toggle_reel": false,
 }
 
 var path: String = DEFAULT_PATH

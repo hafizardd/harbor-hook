@@ -131,6 +131,24 @@ func _build_settings_and_quit() -> void:
 		fs.toggled.connect(func(on: bool) -> void: Settings.set_value("video/window_mode", "fullscreen" if on else "windowed"))
 		_settings_box.add_child(fs)
 
+	var assists := Label.new()
+	assists.text = "Fishing assists"
+	_settings_box.add_child(assists)
+	for spec in [
+		["Auto-strike on bites", "assists/fishing_auto_strike"],
+		["Wider tension band and net window", "assists/fishing_wide_band"],
+		["Line never snaps (it slips)", "assists/fishing_no_snap"],
+		["Slower fish", "assists/fishing_slow_fight"],
+		["Click to toggle reel (no holding)", "assists/fishing_toggle_reel"],
+		["Colorblind-safe colors", "assists/colorblind_cues"],
+	]:
+		var cb := CheckButton.new()
+		cb.text = spec[0]
+		var key: String = spec[1]
+		cb.button_pressed = bool(Settings.get_value(key))
+		cb.toggled.connect(func(on: bool) -> void: Settings.set_value(key, on))
+		_settings_box.add_child(cb)
+
 
 func _add_volume_slider(label: String, key: String) -> void:
 	var row := HBoxContainer.new()

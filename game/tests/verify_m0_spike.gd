@@ -61,19 +61,22 @@ func _run_checks() -> void:
 	cam_rig.step_zoom(1)
 	_assert(cam_rig.zoom_index == 2, "Zoom out should clamp at 2")
 
-	# Verify transition to side water fishing view and back
+	# Verify transition to the 3D fishing view and back
+	var fishing := scene.get_node("HarborWorld/Fishing3D") as Fishing3D
 	cam_rig.set_view_mode(DioramaCamera.ViewMode.FISHING, true)
 	await process_frame
-	_assert(water_sec.visible, "WaterCrossSection should be visible in FISHING mode")
-	_assert(not bands_ui.visible, "Legacy FishingBandsOverlay stays hidden (FishingSession draws depth tags)")
-	_assert(scene.get_node("HUD/FishingSession").visible, "FishingSession playfield should be visible in FISHING mode")
+	_assert(not water_sec.visible, "Legacy WaterCrossSection stays hidden (fishing is in 3D)")
+	_assert(not bands_ui.visible, "Legacy FishingBandsOverlay stays hidden")
+	_assert(fishing.visible and fishing.active, "Fishing3D should be active in FISHING mode")
+	_assert(fishing.view.camera.current, "Over-the-shoulder fishing camera should be current")
 	_assert(room.get_hidden_walls().is_empty(), "All walls should be shown in FISHING mode")
 
 	cam_rig.set_view_mode(DioramaCamera.ViewMode.DIORAMA, true)
 	await process_frame
 	_assert(not water_sec.visible, "WaterCrossSection should hide in DIORAMA mode")
 	_assert(not bands_ui.visible, "FishingBandsOverlay should hide in DIORAMA mode")
-	_assert(not scene.get_node("HUD/FishingSession").visible, "FishingSession should hide in DIORAMA mode")
+	_assert(not fishing.visible and not fishing.active, "Fishing3D should hide in DIORAMA mode")
+	_assert(cam_rig.camera.current, "Diorama camera is current again")
 
 	scene.queue_free()
 	_finish()

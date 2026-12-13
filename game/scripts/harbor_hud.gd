@@ -12,7 +12,8 @@ extends Control
 ## The HUD owns the bars, cards, toasts and panel routing; each management
 ## panel is its own HudPanel script.
 
-signal go_fishing_requested
+## mode: "pier" or "boat"
+signal go_fishing_requested(mode: String)
 signal festival_fishing_requested
 signal day_night_toggled
 signal rotate_requested(dir: int)
@@ -115,7 +116,7 @@ func set_night_label(is_night: bool) -> void:
 func open_panel(panel_id: String) -> void:
 	if panel_id == "fish":
 		close_panel()
-		go_fishing_requested.emit()
+		_modal.show_fishing_choice()
 		return
 	if not _panels.has(panel_id):
 		push_warning("HarborHUD: unknown panel '%s'" % panel_id)
@@ -407,6 +408,7 @@ func _build_layout() -> void:
 	_modal.setup(self, sim)
 	_modal.opened.connect(func() -> void: set_speed(0))
 	_modal.festival_entry_chosen.connect(func() -> void: festival_fishing_requested.emit())
+	_modal.fishing_spot_chosen.connect(choose_fishing)
 
 	# Toast centered near top
 	var toast_wrap := HBoxContainer.new()
@@ -558,6 +560,11 @@ func _style_primary_button(btn: Button) -> void:
 	btn.add_theme_color_override("font_color", Color.WHITE)
 	btn.add_theme_color_override("font_hover_color", Color.WHITE)
 	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
+
+
+## Starts hand fishing at a spot ("pier" or "boat"); the spot modal calls this.
+func choose_fishing(mode: String) -> void:
+	go_fishing_requested.emit(mode)
 
 
 func show_festival_outcome(outcome: Dictionary) -> void:

@@ -5,6 +5,7 @@ extends PanelContainer
 
 signal opened
 signal festival_entry_chosen
+signal fishing_spot_chosen(mode: String)
 
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
 
@@ -61,12 +62,31 @@ func show_event(ev: Dictionary) -> void:
 		)
 
 
+## Pier or boat for a day of hand fishing.
+func show_fishing_choice() -> void:
+	var boat_free := not sim.fleet.is_boat_at_sea(SimFleet.DEFAULT_BOAT_ID)
+	var deep := sim.is_ground_unlocked("deep_trench")
+	_begin("Go fishing", "Fish a day by hand. The harbor clock waits while you fish, and the day ends when you come back.")
+	_add_button("Pier — free, shallow water (sardine, mackerel, bream)", func() -> void:
+		visible = false
+		fishing_spot_chosen.emit("pier")
+	)
+	var boat_btn := _add_button("Boat — open water, shallow%s" % (" to deep" if deep else " and mid"), func() -> void:
+		visible = false
+		fishing_spot_chosen.emit("boat")
+	)
+	if not boat_free:
+		boat_btn.disabled = true
+		boat_btn.text = "Boat — at sea with the crew"
+	_add_button("Not now", func() -> void: visible = false)
+
+
 func show_festival_invite(rivals: Array[Dictionary]) -> void:
-	var lines: Array[String] = ["Autumn Day 15 Fishing Contest (45 s). Beat the rivals to win $120 + Harbor Cup:"]
+	var lines: Array[String] = ["Autumn Day 15 Fishing Contest (60 s, heaviest total wins). Beat the rivals to win $120 + Harbor Cup:"]
 	for rv in rivals:
 		lines.append("  • %s: %.1f kg" % [rv["name"], float(rv["weight_kg"])])
 	_begin("Yearly Harbor Festival!", "\n".join(lines))
-	_add_button("Enter 45s Fishing Contest", func() -> void:
+	_add_button("Enter the 60 s Fishing Contest", func() -> void:
 		visible = false
 		festival_entry_chosen.emit()
 	)
@@ -110,8 +130,9 @@ func _begin(title: String, body: String) -> void:
 	opened.emit()
 
 
-func _add_button(text: String, on_pressed: Callable) -> void:
+func _add_button(text: String, on_pressed: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.pressed.connect(on_pressed)
 	_buttons.add_child(b)
+	return b

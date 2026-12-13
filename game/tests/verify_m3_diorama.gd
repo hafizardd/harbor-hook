@@ -70,7 +70,8 @@ func _run_checks() -> void:
 	for p in ["trip", "market", "staff", "build"]:
 		hud.open_panel(p)
 		_assert(hud.get_active_panel() == p, "HUD should open panel '%s'" % p)
-	hud.open_panel("fish")
+	hud.open_panel("fish") # opens the pier / boat picker
+	hud.choose_fishing("pier")
 	await root.get_node("SceneRouter").transition_finished
 	_assert(cam_rig.mode == DioramaCamera.ViewMode.FISHING, "HUD 'fish' action should enter FISHING view")
 	_assert(not hud.visible, "HarborHUD should hide while fishing (pausing management clock)")

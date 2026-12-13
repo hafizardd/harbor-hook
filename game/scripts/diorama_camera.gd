@@ -63,10 +63,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_fishing_view"):
-		toggle_view_mode()
-		return
-
+	# F (toggle_fishing_view) is handled by the harbor scene: it opens the
+	# fishing spot picker and goes through SceneRouter.
 	if mode != ViewMode.DIORAMA:
 		return
 
