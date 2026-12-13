@@ -30,6 +30,10 @@ var _auto_btn: Button
 var _end_btn: Button
 var _card: PanelContainer
 var _card_title: Label
+var _again_btn: Button
+var _again_text: String = "Fish another day"
+var _summary_note: String = ""
+var _last_summary: CatchResult
 var _card_body: Label
 var _card_badge: Label
 var _turntable: Node3D
@@ -163,7 +167,7 @@ func _process(delta: float) -> void:
 		_banner.modulate.a = clampf(_banner_t / 0.4, 0.0, 1.0)
 	var c := controller
 	var S := FishingController.State
-	_title.text = "%s  ·  %s" % [_mode_name(c.mode), c.season.capitalize()]
+	_title.text = "%s  ·  %s" % [c.title if c.title != "" else _mode_name(c.mode), c.season.capitalize()]
 	var secs := int(ceil(c.remaining))
 	_clock.text = "Day clock  %d:%02d" % [secs / 60, secs % 60]
 	if c.remaining < 15.0:
@@ -513,6 +517,7 @@ func _build_summary() -> void:
 	again.text = "Fish another day"
 	again.pressed.connect(func() -> void: again_pressed.emit())
 	hb.add_child(again)
+	_again_btn = again
 	var back := Button.new()
 	back.name = "ReturnBtn"
 	back.text = "Back to the harbor"
@@ -520,7 +525,20 @@ func _build_summary() -> void:
 	hb.add_child(back)
 
 
+## Summary-card options set by the host: again_text "" hides the again button;
+## note is an extra line under the stats. Can be called before or after show_summary.
+func set_summary_options(again_text: String, note: String) -> void:
+	_again_text = again_text
+	_summary_note = note
+	if _again_btn != null:
+		_again_btn.text = again_text
+		_again_btn.visible = again_text != ""
+	if _last_summary != null and _summary.visible:
+		show_summary(_last_summary)
+
+
 func show_summary(r: CatchResult) -> void:
+	_last_summary = r
 	_card.visible = false
 	var hits := 0
 	for s in r.strike_log:
@@ -528,6 +546,8 @@ func show_summary(r: CatchResult) -> void:
 			hits += 1
 	_summary_body.text = "%s\nCasts: %d  ·  Strikes: %d/%d  ·  Snaps: %d  ·  Lost: %d\nOwner XP: +%d" % [
 		r.summary_text(), r.bait_used, hits, r.strike_log.size(), r.line_snaps, r.lost_fish, r.total_xp()]
+	if _summary_note != "":
+		_summary_body.text += "\n" + _summary_note
 	_summary.visible = true
 
 

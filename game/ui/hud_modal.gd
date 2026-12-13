@@ -64,6 +64,13 @@ func show_event(ev: Dictionary) -> void:
 
 ## Pier or boat for a day of hand fishing.
 func show_fishing_choice() -> void:
+	if sim.needs_owner_sea_day():
+		show_sea_day(sim.owner_sea_day_info())
+		return
+	if sim.fleet.is_owner_at_sea():
+		_begin("Go fishing", "You are at sea and today's fishing is done. Advance the day (+1d) to sail on.")
+		_add_button("OK", func() -> void: visible = false)
+		return
 	var boat_free := not sim.fleet.is_boat_at_sea(SimFleet.DEFAULT_BOAT_ID)
 	var deep := sim.is_ground_unlocked("deep_trench")
 	_begin("Go fishing", "Fish a day by hand. The harbor clock waits while you fish, and the day ends when you come back.")
@@ -79,6 +86,25 @@ func show_fishing_choice() -> void:
 		boat_btn.disabled = true
 		boat_btn.text = "Boat — at sea with the crew"
 	_add_button("Not now", func() -> void: visible = false)
+
+
+## The owner skippers the boat: each sea day is a hand-fishing session (#28).
+## Either choice ends the day.
+func show_sea_day(info: Dictionary) -> void:
+	var helpers := int(info.get("deckhands", 0))
+	var crew_line := "Your %d deckhand%s work%s a net alongside and help land big fish." % [
+		helpers, "" if helpers == 1 else "s", "s" if helpers == 1 else ""] if helpers > 0 else "You sail alone."
+	_begin("Sea day %d/%d · %s" % [int(info.get("day", 1)), int(info.get("total_days", 1)), str(info.get("ground_name", ""))],
+		"You skipper this trip. Fish today by hand, or let the boat drift-fish while you mend gear. Catches stay iced in the hold until you land. %s" % crew_line)
+	_add_button("Fish it", func() -> void:
+		visible = false
+		fishing_spot_chosen.emit("trip")
+	)
+	_add_button("Let the lines work (auto)", func() -> void:
+		visible = false
+		sim.auto_owner_sea_day()
+		sim.tick_day()
+	)
 
 
 func show_festival_invite(rivals: Array[Dictionary]) -> void:

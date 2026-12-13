@@ -50,6 +50,12 @@ var records: Dictionary = {} # species_id -> weight_kg
 var discovered: Dictionary = {}
 ## Boat sonar: 0 = none (pier), 1 = fish arcs, 2 = + species icons, 3 = + sizes.
 var sonar_tier: int = 0
+## Deckhands aboard on an owner-skippered trip: they help net and gaff big fish (#28).
+var net_helpers: int = 0
+## HUD heading override, e.g. "Outer Shelf · sea day 2/3". Empty: mode name.
+var title: String = ""
+## CatchResult.location override (a ground id on trips). Empty: the mode.
+var location: String = ""
 
 var pond := FishPond.new()
 var db: SpeciesDB
@@ -86,7 +92,8 @@ var _rng := RandomNumberGenerator.new()
 
 
 ## config: mode, season, bands, duration, origin, region, fish_count,
-## max_depth, wind, gear, assists, crew_skill, records, discovered, seed.
+## max_depth, wind, gear, assists, crew_skill, records, discovered, seed,
+## sonar_tier, net_helpers, title, location.
 func start(config: Dictionary = {}) -> void:
 	if db == null:
 		db = SpeciesDB.new()
@@ -110,10 +117,13 @@ func start(config: Dictionary = {}) -> void:
 	records = config.get("records", {})
 	discovered = config.get("discovered", {})
 	sonar_tier = int(config.get("sonar_tier", 1 if mode == "boat" else 0))
+	net_helpers = maxi(0, int(config.get("net_helpers", 0)))
+	title = str(config.get("title", ""))
+	location = str(config.get("location", ""))
 	_last_fish_only = false
 
 	result = CatchResult.new()
-	result.location = mode
+	result.location = location if location != "" else mode
 	result.season = season
 
 	var max_depth := float(config.get("max_depth", FishingLure.BAND_BOTTOM.get(str(bands.back()), 2.0)))
@@ -483,6 +493,8 @@ func land_window() -> float:
 	var w := float(LAND_WINDOW.get(land_kind, 0.15))
 	if bool(assists.get("wide_band", false)):
 		w *= 1.4
+	# Each deckhand at the rail adds 15% to the net/gaff window, up to +50%.
+	w *= minf(1.0 + 0.15 * float(net_helpers), 1.5)
 	return w
 
 

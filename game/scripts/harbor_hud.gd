@@ -12,7 +12,7 @@ extends Control
 ## The HUD owns the bars, cards, toasts and panel routing; each management
 ## panel is its own HudPanel script.
 
-## mode: "pier" or "boat"
+## mode: "pier", "boat" or "trip" (today's sea day on an owner-skippered trip)
 signal go_fishing_requested(mode: String)
 signal festival_fishing_requested
 signal day_night_toggled
@@ -97,7 +97,16 @@ func _process(delta: float) -> void:
 	_day_accum += delta
 	if _day_accum >= interval:
 		_day_accum = 0.0
-		sim.tick_day()
+		advance_day()
+
+
+## Ends the day, unless the owner is skippering a trip and today's sea day
+## has not been fished: then the clock pauses and asks first (#28).
+func advance_day() -> void:
+	if sim.needs_owner_sea_day():
+		_modal.show_sea_day(sim.owner_sea_day_info())
+		return
+	sim.tick_day()
 
 
 func set_speed(level: int) -> void:
@@ -169,6 +178,11 @@ func refresh() -> void:
 			str(sim.active_trip["phase"]).capitalize(),
 			int(sim.active_trip["days_remaining"]),
 		]
+		if str(sim.active_trip.get("skipper", "")) == SimFleet.OWNER:
+			var held: Array = sim.active_trip.get("sea_catches", [])
+			_trip_card_lbl.text += "\nYou skipper · %d fish in the hold" % held.size()
+			if sim.needs_owner_sea_day():
+				_trip_card_lbl.text += "\nToday: press F to fish"
 
 	var gc := {"A": 0, "B": 0, "C": 0, "D": 0}
 	for c in sim.cold_store:
@@ -288,7 +302,7 @@ func _build_layout() -> void:
 	var step_btn := Button.new()
 	step_btn.text = "+1d"
 	step_btn.tooltip_text = "Advance one day"
-	step_btn.pressed.connect(func() -> void: sim.tick_day())
+	step_btn.pressed.connect(advance_day)
 	tr_box.add_child(step_btn)
 
 	tr_box.add_child(VSeparator.new())

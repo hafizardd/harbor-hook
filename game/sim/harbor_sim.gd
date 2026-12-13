@@ -250,6 +250,23 @@ func can_launch_trip(boat_id: String, skipper_id: String, crew_ids: Array = []) 
 	return fleet.can_launch_trip(boat_id, skipper_id, crew_ids)
 
 
+## Owner-skippered trips: one hand-fishing session per sea day (#28).
+func needs_owner_sea_day() -> bool:
+	return fleet.needs_owner_sea_day()
+
+
+func owner_sea_day_info() -> Dictionary:
+	return fleet.owner_sea_day_info()
+
+
+func record_owner_sea_day(result: CatchResult) -> bool:
+	return fleet.record_owner_sea_day(result)
+
+
+func auto_owner_sea_day() -> bool:
+	return fleet.auto_owner_sea_day()
+
+
 func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[Dictionary]:
 	return inventory.ingest_catch_result(result, cost_basis)
 

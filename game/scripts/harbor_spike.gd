@@ -342,6 +342,8 @@ func _build_fishing() -> void:
 	_fishing.again_requested.connect(func() -> void:
 		if _fishing_mode == "festival":
 			SceneRouter.go_to("diorama")
+		elif _fishing_mode == "trip" and (sim == null or not sim.needs_owner_sea_day()):
+			SceneRouter.go_to("diorama") # the boat has landed
 		else:
 			_start_fishing()
 	)
@@ -352,6 +354,13 @@ func _build_fishing() -> void:
 func fishing_config() -> Dictionary:
 	var mode := _fishing_mode
 	var bands: Array = ["shallow"]
+	var trip_info: Dictionary = {}
+	if mode == "trip":
+		trip_info = sim.owner_sea_day_info() if sim != null and sim.needs_owner_sea_day() else {}
+		if trip_info.is_empty():
+			mode = "boat" # no sea day due (e.g. the trip already landed): plain boat day
+		else:
+			bands = trip_info["bands"]
 	if mode == "boat":
 		bands = ["shallow", "mid"]
 		if sim != null and sim.is_ground_unlocked("deep_trench"):
@@ -362,9 +371,9 @@ func fishing_config() -> Dictionary:
 		for sp_id in sim.inventory.species_records.keys():
 			records[sp_id] = sim.inventory.get_record_weight(str(sp_id))
 		discovered = sim.inventory.discovered_species.duplicate()
-	return {
-		"mode": mode,
-		"spot": "boat" if mode == "boat" else "pier",
+	var cfg := {
+		"mode": "boat" if mode == "trip" else mode,
+		"spot": "boat" if mode in ["boat", "trip"] else "pier",
 		"bands": bands,
 		"season": sim.get_season() if sim != null else "spring",
 		"duration": 60.0 if mode == "festival" else 120.0,
@@ -372,23 +381,39 @@ func fishing_config() -> Dictionary:
 		"discovered": discovered,
 		"look": LOOK_MODELS.get(sim.player_look if sim != null else "oilskin", "character-worker"),
 	}
+	if not trip_info.is_empty():
+		cfg["title"] = "%s  ·  sea day %d/%d" % [trip_info["ground_name"], int(trip_info["day"]), int(trip_info["total_days"])]
+		cfg["location"] = trip_info["ground_id"]
+		cfg["net_helpers"] = int(trip_info["deckhands"])
+	return cfg
 
 
 func _start_fishing() -> void:
 	if _fishing == null:
 		return
+	_fishing.hud.set_summary_options("Fish another day", "")
 	_fishing.begin(fishing_config())
 
 
 func _on_fishing_completed(result: CatchResult) -> void:
 	if sim != null:
-		sim.ingest_catch_result(result)
+		# A sea day on an owner trip: the fish stay in the hold until the boat lands.
+		var at_sea := _fishing_mode == "trip" and sim.record_owner_sea_day(result)
+		if not at_sea:
+			sim.ingest_catch_result(result)
 		if _fishing_is_festival:
 			_fishing_is_festival = false
 			var outcome := sim.submit_festival_result(result)
 			if _harbor_hud != null:
 				_harbor_hud.show_festival_outcome(outcome)
 		sim.tick_day()
+		if at_sea and _fishing != null:
+			if sim.needs_owner_sea_day():
+				var info := sim.owner_sea_day_info()
+				_fishing.hud.set_summary_options("Next sea day (%d/%d)" % [int(info["day"]), int(info["total_days"])],
+					"Iced in the hold: it lands with the boat.")
+			else:
+				_fishing.hud.set_summary_options("", "The boat is home: the whole trip's catch is in the cold store.")
 	_last_catch_summary = result.summary_text()
 	_update_hud()
 

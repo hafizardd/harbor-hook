@@ -1,7 +1,8 @@
 extends SceneTree
 ## Headless M8 3D-fishing checks: CatchResult v4 fields and hand grade (#27),
 ## cast prediction (#19), lure styles (#21), fish agents (#22), strike (#24),
-## the tension fight (#25), landing (#26) and the controller loop (#28).
+## the tension fight (#25), landing (#26), the controller loop and
+## owner-skippered sea days (#28).
 ## Run with: godot --headless --path game -s res://tests/verify_m8_fishing.gd
 
 var _failures: PackedStringArray = PackedStringArray()
@@ -22,6 +23,8 @@ func _run_checks() -> void:
 	_check_fight()
 	_check_clues_and_sonar()
 	await _check_controller_loop()
+	_check_owner_trip()
+	await _check_sea_day_prompt()
 	_finish()
 
 
@@ -534,6 +537,131 @@ func _check_controller_loop() -> void:
 	c.queue_free()
 	fest.queue_free()
 	await process_frame
+
+
+## #28: an owner-skippered trip is one hand-fishing session per sea day.
+func _check_owner_trip() -> void:
+	var sim := HarborSim.new(21)
+	sim.company.money = 1000.0
+	sim.hire_staff("tomas_reed")
+	var plan := sim.plan_trip("outer_shelf", "", SimFleet.OWNER, {}, ["tomas_reed"])
+	_assert(bool(plan.get("ok", false)), "owner can skipper a trip with a deckhand (%s)" % str(plan.get("reason", "")))
+	_assert(not sim.needs_owner_sea_day(), "no session during provisioning")
+	sim.tick_day() # provision -> at sea
+	_assert(sim.needs_owner_sea_day(), "first sea day waits for the owner")
+	var info := sim.owner_sea_day_info()
+	_assert(int(info["day"]) == 1 and int(info["total_days"]) == 3, "sea day 1/3 (%s)" % str(info))
+	_assert(info["bands"] == ["shallow", "mid"] and int(info["deckhands"]) == 1, "ground bands and deckhand count reach the session")
+
+	# Day 1: fished by hand. The fish stay in the hold.
+	var day1 := CatchResult.new()
+	day1.location = "outer_shelf"
+	day1.add_hand_catch(_db.get_by_id("cod"), {"weight_kg": 5.1, "handling": 0.9})
+	day1.add_hand_catch(_db.get_by_id("mackerel"), {"weight_kg": 0.6, "handling": 0.5})
+	day1.lost_fish = 1
+	_assert(sim.record_owner_sea_day(day1), "the sea-day session is recorded")
+	_assert(not sim.needs_owner_sea_day(), "today is done")
+	_assert(not sim.record_owner_sea_day(day1), "a second session the same day is refused")
+	_assert(sim.cold_store.is_empty(), "hand catches stay aboard until landing")
+	sim.tick_day()
+	_assert(sim.needs_owner_sea_day() and int(sim.owner_sea_day_info()["day"]) == 2, "day 2 waits for the owner")
+
+	# Day 2: handed to the lines. Day 3: never answered, the clock auto-fishes it.
+	_assert(sim.auto_owner_sea_day(), "auto sea day")
+	sim.tick_day()
+	_assert(int(sim.owner_sea_day_info()["day"]) == 3, "day 3")
+	var held_before := (sim.active_trip["sea_catches"] as Array).size()
+	sim.tick_day() # unanswered last day: auto-fished, then the boat lands
+	_assert(sim.active_trip.is_empty(), "the boat lands after the last sea day")
+	_assert(not sim.crew.is_busy("tomas_reed"), "the deckhand is back ashore")
+	_assert(held_before >= 3, "auto days add fish to the hold (%d)" % held_before)
+	var hand_a := 0
+	var net := 0
+	var total := 0
+	for crate in sim.cold_store:
+		total += int(crate["qty"])
+		if bool(crate.get("hand_caught", false)) and str(crate["species_id"]) == "cod" and str(crate["grade"]) == "A":
+			hand_a += int(crate["qty"])
+		if not bool(crate.get("hand_caught", true)):
+			net += int(crate["qty"])
+	_assert(hand_a == 1, "the hand-fought cod lands as a hand-caught A crate")
+	_assert(net > 0, "the auto days and the deckhand's net land as net-caught fish")
+	_assert(total > held_before, "the deckhand's net adds to the haul (%d vs %d held)" % [total, held_before])
+	_assert(sim.inventory.get_record_weight("cod") >= 5.1, "the sea-day cod sets the record when landed")
+
+	# Save/load mid-trip keeps the hold.
+	var sim2 := HarborSim.new(22)
+	sim2.company.money = 1000.0
+	sim2.plan_trip("harbor_shallows", "", SimFleet.OWNER, {}, [])
+	sim2.tick_day()
+	sim2.record_owner_sea_day(day1)
+	var sim3 := HarborSim.new(23)
+	sim3.from_dict(sim2.to_dict())
+	_assert((sim3.active_trip.get("sea_catches", []) as Array).size() == 2 and not sim3.needs_owner_sea_day(),
+		"the hold and today's flag survive save/load")
+
+	# Crew-skippered trips are unchanged: no sea-day prompt.
+	var sim4 := HarborSim.new(24)
+	sim4.company.money = 1000.0
+	sim4.hire_staff("mira_solis")
+	sim4.plan_trip("harbor_shallows", "", "crew")
+	sim4.tick_day()
+	_assert(not sim4.needs_owner_sea_day(), "crew trips never ask the owner")
+
+	# Deckhands widen the net/gaff window (capped at +50%).
+	var c := FishingController.new()
+	c.land_kind = "gaff"
+	var base := c.land_window()
+	c.net_helpers = 2
+	_assert(is_equal_approx(c.land_window(), base * 1.3), "two deckhands: +30% landing window")
+	c.net_helpers = 9
+	_assert(is_equal_approx(c.land_window(), base * 1.5), "helpers cap at +50%")
+	c.free()
+
+
+## #28 in the harbor scene: the day clock stops for an unfished sea day,
+## "Fish it" opens a boat session on that ground, and finishing it ends the day.
+func _check_sea_day_prompt() -> void:
+	var scene := (load("res://scenes/harbor_spike.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	await process_frame
+	var sim: HarborSim = scene.sim
+	var hud: HarborHUD = scene.get_node("HUD/HarborHUD") as HarborHUD
+	sim.company.money = 1000.0
+	_assert(bool(sim.plan_trip("outer_shelf", "", SimFleet.OWNER, {}, []).get("ok", false)), "owner trip launches from the harbor")
+	sim.tick_day()
+	var date := sim.get_date_string()
+	hud.advance_day()
+	_assert(sim.get_date_string() == date, "the clock waits for an unfished sea day")
+	var fish_it := _find_button(hud, "Fish it")
+	_assert(fish_it != null and fish_it.is_visible_in_tree(), "the sea-day prompt offers Fish it")
+	if fish_it == null:
+		scene.queue_free()
+		return
+	fish_it.pressed.emit()
+	await root.get_node("SceneRouter").transition_finished
+	var fishing: Fishing3D = scene.get_node("HarborWorld/Fishing3D") as Fishing3D
+	var c := fishing.controller
+	_assert(c.title.contains("sea day 1/3"), "the session is titled with the sea day (%s)" % c.title)
+	_assert(c.bands == ["shallow", "mid"] and c.location == "outer_shelf", "the session fishes the trip's ground")
+	_assert(c.sonar_tier == 1, "the boat's sonar is on")
+	c.auto_fish_rest()
+	_assert(int(sim.owner_sea_day_info().get("day", 0)) == 2, "finishing the session ends the sea day")
+	_assert(sim.cold_store.is_empty(), "the session's fish stay in the hold")
+	var again := _find_button(fishing.hud, "Next sea day (2/3)")
+	_assert(again != null and again.visible, "the summary offers the next sea day")
+	scene.queue_free()
+	await process_frame
+
+
+func _find_button(node: Node, text: String) -> Button:
+	if node is Button and (node as Button).text == text:
+		return node as Button
+	for ch in node.get_children():
+		var b := _find_button(ch, text)
+		if b != null:
+			return b
+	return null
 
 
 func _assert(cond: bool, msg: String) -> void:
