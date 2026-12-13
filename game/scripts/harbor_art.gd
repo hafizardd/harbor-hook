@@ -28,6 +28,14 @@ static var _mat_cache: Dictionary = {}
 static var _blob_tex: Texture2D
 
 
+## Drops the cached models, materials and textures. App.quit() calls this so
+## no GPU resource outlives the RenderingServer (#10).
+static func clear_caches() -> void:
+	_model_cache = {}
+	_mat_cache = {}
+	_blob_tex = null
+
+
 ## Matte clay-like material (cached by colour + roughness).
 static func mat(color: Color, roughness: float = 0.9, emission: Color = Color.BLACK) -> StandardMaterial3D:
 	var key := "%s|%.2f|%s" % [color.to_html(), roughness, emission.to_html()]

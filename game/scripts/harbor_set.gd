@@ -409,9 +409,11 @@ func _build_props() -> void:
 		m.position = p[3]
 		m.rotation.y = p[4]
 		add_child(m)
-		var shadow := HarborArt.blob_shadow(0.45, 0.32)
-		shadow.position = Vector3(p[3].x, p[3].y + 0.01, p[3].z)
+		# Only props standing on the deck get a contact shadow. Build it only
+		# then: an unparented node is never freed and leaks at exit (#10).
 		if p[3].y <= DECK_Y + 0.01:
+			var shadow := HarborArt.blob_shadow(0.45, 0.32)
+			shadow.position = Vector3(p[3].x, p[3].y + 0.01, p[3].z)
 			add_child(shadow)
 
 	# Coiled rope and life ring

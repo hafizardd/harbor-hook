@@ -1,0 +1,50 @@
+name: Feature / task
+description: A roadmap task in the same shape as the milestone issues (goal, tasks, done when).
+title: "feat(<area>): "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: One or two sentences on what changes for the player or the project, and why.
+    validations:
+      required: true
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Tasks
+      description: Small, checkable steps.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: How we know it works. Prefer a test or a playtest observation.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: input
+    id: depends
+    attributes:
+      label: Depends on
+      placeholder: "#12, #14"
+  - type: input
+    id: design
+    attributes:
+      label: Design reference
+      placeholder: "PLAN.md v4 section 7.3"
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size
+      options: ["S (< 2 h)", "M (2-6 h)", "L (> 6 h, consider splitting)"]
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: ["P0 (blocks the milestone)", "P1 (in the milestone)", "P2 (nice to have)"]

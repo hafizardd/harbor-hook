@@ -28,13 +28,10 @@ jobs:
           mv templates_tmp/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
           rm -rf godot.zip templates.tpz templates_tmp
 
-      - name: Import project and run M0–M5 headless tests
+      - name: Import project and run all headless tests (incl. exit-leak check)
         run: |
-          godot --headless --import --path game
-          for test in verify_m0_spike.gd verify_m1_fishing.gd verify_m2_sim.gd verify_m3_diorama.gd verify_m4_slice.gd verify_m5_polish.gd; do
-            echo "=== Running $test ==="
-            godot --headless --path game -s "res://tests/$test"
-          done
+          godot --headless --import --path game || true
+          tools/run_godot_tests.sh
 
       - name: Export single-threaded Web and Windows Desktop builds
         run: |

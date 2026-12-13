@@ -1,0 +1,165 @@
+class_name HudPanel
+extends PanelContainer
+## Base for the HUD's management panels: a title row with a close button, a
+## scrolling content box, and an open/close tween.
+##
+## A panel subclass sets `panel_id`, returns its title from get_title(), and
+## fills the content box in _build(). The HUD routes to panels by id and
+## calls refresh() when the sim changes; refresh() rebuilds the content.
+
+const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
+const OPEN_TIME: float = 0.16
+
+var hud: HarborHUD
+var sim: HarborSim
+var panel_id: String = ""
+var content: VBoxContainer
+
+var _title_lbl: Label
+var _tween: Tween
+var _closing: bool = false
+
+
+func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
+	hud = p_hud
+	sim = p_sim
+	name = "%sPanel" % panel_id.capitalize().replace(" ", "")
+	visible = false
+	custom_minimum_size = Vector2(500, 420)
+	resized.connect(func() -> void: pivot_offset = size * 0.5)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 10)
+	add_child(vbox)
+
+	var hdr := HBoxContainer.new()
+	_title_lbl = Label.new()
+	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_lbl.add_theme_font_override("font", HEADING_FONT)
+	_title_lbl.add_theme_font_size_override("font_size", 20)
+	hdr.add_child(_title_lbl)
+	var close_btn := Button.new()
+	close_btn.icon = HudIcons.get_icon("close")
+	close_btn.tooltip_text = "Close"
+	close_btn.pressed.connect(func() -> void: hud.close_panel())
+	hdr.add_child(close_btn)
+	vbox.add_child(hdr)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vbox.add_child(scroll)
+
+	content = VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 8)
+	scroll.add_child(content)
+
+
+func get_title() -> String:
+	return panel_id.capitalize()
+
+
+func is_open() -> bool:
+	return visible and not _closing
+
+
+func open() -> void:
+	_closing = false
+	visible = true
+	refresh()
+	_kill_tween()
+	modulate.a = 0.0
+	scale = Vector2(0.97, 0.97)
+	_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(self, "modulate:a", 1.0, OPEN_TIME)
+	_tween.tween_property(self, "scale", Vector2.ONE, OPEN_TIME)
+
+
+func close(instant: bool = false) -> void:
+	if not visible:
+		return
+	_kill_tween()
+	if instant:
+		_finish_close()
+		return
+	_closing = true
+	_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_tween.tween_property(self, "modulate:a", 0.0, OPEN_TIME * 0.8)
+	_tween.tween_callback(_finish_close)
+
+
+## Rebuilds the content from the current sim state (only while open).
+func refresh() -> void:
+	if not visible or _closing or sim == null:
+		return
+	_title_lbl.text = get_title()
+	for c in content.get_children():
+		content.remove_child(c)
+		c.queue_free()
+	_build(content)
+
+
+## Subclasses add their rows to `box`.
+func _build(_box: VBoxContainer) -> void:
+	pass
+
+
+func _finish_close() -> void:
+	_closing = false
+	visible = false
+	modulate.a = 1.0
+	scale = Vector2.ONE
+
+
+func _kill_tween() -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	_tween = null
+
+
+# --- Row helpers for subclasses ---
+
+func add_label(text: String, color: Color = Color(0, 0, 0, 0), wrap: bool = false) -> Label:
+	var l := Label.new()
+	l.text = text
+	if color.a > 0.0:
+		l.add_theme_color_override("font_color", color)
+	if wrap:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(l)
+	return l
+
+
+func add_section(text: String) -> Label:
+	var l := add_label(text, HarborHUD.ACCENT_ORANGE)
+	l.add_theme_font_override("font", HEADING_FONT)
+	return l
+
+
+func add_button(text: String, on_pressed: Callable, disabled: bool = false, tooltip: String = "") -> Button:
+	var b := Button.new()
+	b.text = text
+	b.disabled = disabled
+	b.tooltip_text = tooltip
+	b.pressed.connect(on_pressed)
+	content.add_child(b)
+	return b
+
+
+## A label that expands with a button on the right.
+func add_row(text: String, button_text: String, on_pressed: Callable, disabled: bool = false, tooltip: String = "") -> Button:
+	var row := HBoxContainer.new()
+	var lbl := Label.new()
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.text = text
+	row.add_child(lbl)
+	var b := Button.new()
+	b.text = button_text
+	b.disabled = disabled
+	b.tooltip_text = tooltip
+	b.pressed.connect(on_pressed)
+	row.add_child(b)
+	content.add_child(row)
+	return b

@@ -7,7 +7,10 @@ extends Control
 ## - Left: Harbor Goals checklist
 ## - Right: Stacked live cards (Active Trip, Cold Store & Stock, Market & Buyers)
 ## - Bottom-center: Main Harbor Toolbar + compact camera controls
-## - Center overlays: Slide-out Management Sheet, Event/Festival/Year-End Modal, Toast
+## - Center overlays: management panels (ui/panels/*), event modal (ui/hud_modal.gd), toast
+##
+## The HUD owns the bars, cards, toasts and panel routing; each management
+## panel is its own HudPanel script.
 
 signal go_fishing_requested
 signal festival_fishing_requested
@@ -40,13 +43,8 @@ var _goals_box: VBoxContainer
 var _clock_lbl: Label
 var _clock_icon: TextureRect
 var _cards: Dictionary = {} # card name -> body Label
-var _sheet_panel: PanelContainer
-var _sheet_title: Label
-var _sheet_content: VBoxContainer
-var _modal_panel: PanelContainer
-var _modal_title: Label
-var _modal_body: Label
-var _modal_buttons: VBoxContainer
+var _panels: Dictionary = {} # panel id -> HudPanel
+var _modal: HudModal
 var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_timer: float = 0.0
@@ -75,9 +73,13 @@ func setup(p_sim: HarborSim) -> void:
 	)
 	sim.staff_changed.connect(func(_h: Array[Dictionary]) -> void: refresh())
 	sim.upgrades_changed.connect(func() -> void: refresh())
-	sim.event_triggered.connect(_on_event_triggered)
-	sim.festival_ready.connect(_on_festival_ready)
-	sim.year_completed.connect(_on_year_completed)
+	sim.game_saved.connect(func(_slot: String, reason: String) -> void:
+		if reason == "weekly":
+			show_toast("Autosaved.")
+		elif reason == "chapter_start":
+			show_toast("Chapter start: autosaved.")
+		refresh()
+	)
 	refresh()
 
 
@@ -115,18 +117,27 @@ func open_panel(panel_id: String) -> void:
 		close_panel()
 		go_fishing_requested.emit()
 		return
-	if _active_panel == panel_id and _sheet_panel.visible:
+	if not _panels.has(panel_id):
+		push_warning("HarborHUD: unknown panel '%s'" % panel_id)
+		return
+	var panel: HudPanel = _panels[panel_id]
+	if _active_panel == panel_id and panel.is_open():
 		close_panel()
 		return
+	if _active_panel != "" and _panels.has(_active_panel):
+		(_panels[_active_panel] as HudPanel).close(true)
 	_active_panel = panel_id
-	_sheet_panel.visible = true
-	_rebuild_panel_content()
+	panel.open()
 
 
 func close_panel() -> void:
+	if _active_panel != "" and _panels.has(_active_panel):
+		(_panels[_active_panel] as HudPanel).close()
 	_active_panel = ""
-	if _sheet_panel != null:
-		_sheet_panel.visible = false
+
+
+func get_panel(panel_id: String) -> HudPanel:
+	return _panels.get(panel_id, null)
 
 
 func get_active_panel() -> String:
@@ -182,8 +193,8 @@ func refresh() -> void:
 		_goals_lbl.text = "\n".join(g_lines)
 		_rebuild_goal_rows()
 
-	if _sheet_panel.visible and _active_panel != "":
-		_rebuild_panel_content()
+	if _active_panel != "" and _panels.has(_active_panel):
+		(_panels[_active_panel] as HudPanel).refresh()
 
 
 func _build_layout() -> void:
@@ -281,24 +292,11 @@ func _build_layout() -> void:
 
 	tr_box.add_child(VSeparator.new())
 	var save_btn := Button.new()
+	save_btn.name = "SaveLoadButton"
 	save_btn.icon = HudIcons.get_icon("save")
-	save_btn.tooltip_text = "Save harbor"
-	save_btn.pressed.connect(func() -> void:
-		if sim.save_to_file():
-			show_toast("Harbor saved.")
-	)
+	save_btn.tooltip_text = "Save / load (3 slots + autosave)"
+	save_btn.pressed.connect(func() -> void: open_panel("saves"))
 	tr_box.add_child(save_btn)
-
-	var load_btn := Button.new()
-	load_btn.icon = HudIcons.get_icon("load")
-	load_btn.tooltip_text = "Load harbor"
-	load_btn.pressed.connect(func() -> void:
-		if sim.load_from_file():
-			show_toast("Loaded %s." % sim.get_date_string())
-		else:
-			show_toast("No saved harbor found yet.")
-	)
-	tr_box.add_child(load_btn)
 
 	_day_night_btn = Button.new()
 	_day_night_btn.text = "Night"
@@ -361,6 +359,7 @@ func _build_layout() -> void:
 		["Plan Trip", "trip", false, "boat"],
 		["Go Fishing (F)", "fish", true, "fish"],
 		["Market & Sell", "market", false, "market"],
+		["Cold Store", "stock", false, "crate"],
 		["Staff", "staff", false, "staff"],
 		["Build", "build", false, "build"],
 	]:
@@ -398,61 +397,16 @@ func _build_layout() -> void:
 	center_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center_layer)
 
-	_sheet_panel = PanelContainer.new()
-	_sheet_panel.name = "ManagementSheet"
-	_sheet_panel.visible = false
-	_sheet_panel.custom_minimum_size = Vector2(480, 360)
-	center_layer.add_child(_sheet_panel)
+	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new()]:
+		center_layer.add_child(panel)
+		panel.setup(self, sim)
+		_panels[panel.panel_id] = panel
 
-	var sheet_vbox := VBoxContainer.new()
-	sheet_vbox.add_theme_constant_override("separation", 10)
-	_sheet_panel.add_child(sheet_vbox)
-
-	var hdr := HBoxContainer.new()
-	_sheet_title = Label.new()
-	_sheet_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_sheet_title.add_theme_font_override("font", HEADING_FONT)
-	_sheet_title.add_theme_font_size_override("font_size", 20)
-	hdr.add_child(_sheet_title)
-	var close_btn := Button.new()
-	close_btn.icon = HudIcons.get_icon("close")
-	close_btn.tooltip_text = "Close"
-	close_btn.pressed.connect(close_panel)
-	hdr.add_child(close_btn)
-	sheet_vbox.add_child(hdr)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sheet_vbox.add_child(scroll)
-
-	_sheet_content = VBoxContainer.new()
-	_sheet_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_sheet_content.add_theme_constant_override("separation", 8)
-	scroll.add_child(_sheet_content)
-
-	_modal_panel = PanelContainer.new()
-	_modal_panel.name = "EventModal"
-	_modal_panel.visible = false
-	_modal_panel.custom_minimum_size = Vector2(460, 0)
-	center_layer.add_child(_modal_panel)
-
-	var mv := VBoxContainer.new()
-	mv.add_theme_constant_override("separation", 10)
-	_modal_panel.add_child(mv)
-
-	_modal_title = Label.new()
-	_modal_title.add_theme_font_override("font", HEADING_FONT)
-	_modal_title.add_theme_font_size_override("font_size", 22)
-	_modal_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mv.add_child(_modal_title)
-
-	_modal_body = Label.new()
-	_modal_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mv.add_child(_modal_body)
-
-	_modal_buttons = VBoxContainer.new()
-	_modal_buttons.add_theme_constant_override("separation", 6)
-	mv.add_child(_modal_buttons)
+	_modal = HudModal.new()
+	center_layer.add_child(_modal)
+	_modal.setup(self, sim)
+	_modal.opened.connect(func() -> void: set_speed(0))
+	_modal.festival_entry_chosen.connect(func() -> void: festival_fishing_requested.emit())
 
 	# Toast centered near top
 	var toast_wrap := HBoxContainer.new()
@@ -606,230 +560,5 @@ func _style_primary_button(btn: Button) -> void:
 	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
 
 
-func _rebuild_panel_content() -> void:
-	for c in _sheet_content.get_children():
-		c.queue_free()
-
-	match _active_panel:
-		"trip":
-			_sheet_title.text = "Plan Boat Trip"
-			for g in sim.grounds:
-				var gid := str(g["id"])
-				var unlocked := sim.is_ground_unlocked(gid)
-				var row := HBoxContainer.new()
-				var lbl := Label.new()
-				lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				lbl.text = "%s (%dd sea, $%d fuel)%s" % [
-					g["name"], int(g["sea_days"]), int(g["fuel_cost"]),
-					"" if unlocked else " [Need %d KH]" % int(g["unlock_know_how"]),
-				]
-				row.add_child(lbl)
-				var b := Button.new()
-				b.text = "Send Crew"
-				b.disabled = (not unlocked) or (not sim.active_trip.is_empty())
-				b.pressed.connect(func() -> void:
-					var res := sim.plan_trip(gid, "", "crew")
-					if bool(res.get("ok", false)):
-						show_toast("Crew departed for %s!" % g["name"])
-						close_panel()
-					else:
-						show_toast(str(res.get("reason", "Cannot launch")))
-				)
-				row.add_child(b)
-				_sheet_content.add_child(row)
-
-		"market":
-			_sheet_title.text = "Cold Store & Market"
-			if sim.cold_store.is_empty() and sim.smoked_stock.is_empty():
-				var empty := Label.new()
-				empty.text = "No stock on hand. Press F to fish or launch a crew trip!"
-				_sheet_content.add_child(empty)
-			for crate in sim.cold_store:
-				_sheet_content.add_child(_make_sell_row(crate, false))
-			for smoked in sim.smoked_stock:
-				_sheet_content.add_child(_make_sell_row(smoked, true))
-
-		"staff":
-			_sheet_title.text = "Harbor Staff (Crew Skill: %d%%)" % int(round(sim.crew_skill * 100.0))
-			var hired_hdr := Label.new()
-			hired_hdr.text = "Hired (%d) — Daily Wages: $%.0f/day" % [sim.hired_staff.size(), sim.get_daily_wages()]
-			_sheet_content.add_child(hired_hdr)
-			for m in sim.hired_staff:
-				var ml := Label.new()
-				ml.text = "  • %s (%s, %s, $%d/d)" % [m["name"], str(m["role"]).capitalize(), m["trait"], int(m["daily_wage"])]
-				_sheet_content.add_child(ml)
-
-			var avail_hdr := Label.new()
-			avail_hdr.text = "Available to Hire:"
-			_sheet_content.add_child(avail_hdr)
-			for cand in sim.get_available_staff():
-				var row := HBoxContainer.new()
-				var lbl := Label.new()
-				lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				lbl.text = "%s — %s (%s, $%d/d)" % [cand["name"], str(cand["role"]).capitalize(), cand["trait"], int(cand["daily_wage"])]
-				row.add_child(lbl)
-				var hb := Button.new()
-				var cid := str(cand["id"])
-				hb.text = "Hire ($%d)" % int(cand["hire_cost"])
-				hb.disabled = sim.money < float(cand["hire_cost"])
-				hb.pressed.connect(func() -> void:
-					var r := sim.hire_staff(cid)
-					if bool(r.get("ok", false)):
-						show_toast("Hired %s!" % cand["name"])
-				)
-				row.add_child(hb)
-				_sheet_content.add_child(row)
-
-		"build":
-			_sheet_title.text = "Build & Harbor Upgrades"
-			var sm_btn := Button.new()
-			sm_btn.text = "Smoker Shed Unlocked" if sim.smoker_unlocked else "Build Smoker Shed ($140)"
-			sm_btn.disabled = sim.smoker_unlocked or sim.money < 140.0
-			sm_btn.pressed.connect(func() -> void:
-				if sim.unlock_smoker():
-					show_toast("Built Smoker Shed on the pier!")
-			)
-			_sheet_content.add_child(sm_btn)
-
-			var cs_btn := Button.new()
-			cs_btn.text = "Cold Store Lv.2 (3d/grade)" if sim.cold_store_level >= 2 else "Upgrade Cold Store to Lv.2 ($160)"
-			cs_btn.disabled = sim.cold_store_level >= 2 or sim.money < 160.0
-			cs_btn.pressed.connect(func() -> void:
-				if sim.upgrade_cold_store():
-					show_toast("Upgraded Cold Store — fish keeps longer!")
-			)
-			_sheet_content.add_child(cs_btn)
-
-			var nl_btn := Button.new()
-			nl_btn.text = "Net Loft Lv.2 (+Crew Skill)" if sim.net_loft_level >= 2 else "Upgrade Net Loft to Lv.2 ($120)"
-			nl_btn.disabled = sim.net_loft_level >= 2 or sim.money < 120.0
-			nl_btn.pressed.connect(func() -> void:
-				if sim.upgrade_net_loft():
-					show_toast("Upgraded Net Loft!")
-			)
-			_sheet_content.add_child(nl_btn)
-
-
-func _make_sell_row(item: Dictionary, is_smoked: bool) -> VBoxContainer:
-	var box := VBoxContainer.new()
-	var lbl := Label.new()
-	if is_smoked:
-		lbl.text = "[SMOKED] %dx %s (%.1f kg)" % [int(item["qty"]), item["species_name"], float(item["weight_kg"])]
-	else:
-		lbl.text = "[Grade %s | %dd left] %dx %s" % [item["grade"], int(item["days_until_spoil"]), int(item["qty"]), item["species_name"]]
-	box.add_child(lbl)
-
-	var btns := HBoxContainer.new()
-	var iid := int(item["id"])
-	for b in sim.buyers:
-		var bid := str(b["id"])
-		var q := sim.quote_sale(iid, bid, is_smoked)
-		var btn := Button.new()
-		if bool(q.get("ok", false)):
-			btn.text = "%s $%.0f" % [bid.capitalize(), float(q["net"])]
-			btn.pressed.connect(func() -> void: sim.sell_item(iid, bid, is_smoked))
-		else:
-			btn.text = "%s (locked)" % bid.capitalize()
-			btn.disabled = true
-		btns.add_child(btn)
-
-	if not is_smoked and sim.smoker_unlocked:
-		var sb := Button.new()
-		sb.text = "Smoke ($4)"
-		sb.disabled = sim.money < 4.0
-		sb.pressed.connect(func() -> void:
-			sim.start_smoking(iid)
-			refresh()
-		)
-		btns.add_child(sb)
-	box.add_child(btns)
-	return box
-
-
 func show_festival_outcome(outcome: Dictionary) -> void:
-	set_speed(0)
-	_clear_modal_buttons()
-	var won := bool(outcome.get("won", false))
-	_modal_title.text = "Harbor Festival — 1st Place!" if won else "Harbor Festival — Rank #%d" % int(outcome.get("rank", 2))
-	_modal_body.text = "Your total haul: %.2f kg\nPrize: +$%.0f  |  +%.2f Rep  |  +%d KH" % [
-		float(outcome.get("player_kg", 0.0)),
-		float(outcome.get("prize", 0.0)),
-		float(outcome.get("rep_gain", 0.0)),
-		int(outcome.get("kh_gain", 0)),
-	]
-	var ok_btn := Button.new()
-	ok_btn.text = "Continue"
-	ok_btn.pressed.connect(func() -> void: _modal_panel.visible = false)
-	_modal_buttons.add_child(ok_btn)
-	_modal_panel.visible = true
-	refresh()
-
-
-func _on_event_triggered(ev: Dictionary) -> void:
-	set_speed(0)
-	_clear_modal_buttons()
-	_modal_title.text = str(ev.get("title", "Harbor Event"))
-	_modal_body.text = str(ev.get("description", ""))
-	var choices: Array = ev.get("choices", [])
-	for i in range(choices.size()):
-		var c: Dictionary = choices[i]
-		var btn := Button.new()
-		btn.text = str(c.get("label", "Option %d" % (i + 1)))
-		var idx := i
-		btn.pressed.connect(func() -> void:
-			var r := sim.resolve_event(idx)
-			_modal_panel.visible = false
-			if bool(r.get("ok", false)):
-				show_toast("%s: %s" % [r["title"], r["choice_label"]])
-			refresh()
-		)
-		_modal_buttons.add_child(btn)
-	_modal_panel.visible = true
-
-
-func _on_festival_ready(rivals: Array[Dictionary]) -> void:
-	set_speed(0)
-	_clear_modal_buttons()
-	_modal_title.text = "Yearly Harbor Festival!"
-	var lines: Array[String] = ["Autumn Day 15 Fishing Contest (45 s). Beat the rivals to win $120 + Harbor Cup:"]
-	for rv in rivals:
-		lines.append("  • %s: %.1f kg" % [rv["name"], float(rv["weight_kg"])])
-	_modal_body.text = "\n".join(lines)
-
-	var enter_btn := Button.new()
-	enter_btn.text = "Enter 45s Fishing Contest"
-	enter_btn.pressed.connect(func() -> void:
-		_modal_panel.visible = false
-		festival_fishing_requested.emit()
-	)
-	_modal_buttons.add_child(enter_btn)
-
-	var skip_btn := Button.new()
-	skip_btn.text = "Skip This Year"
-	skip_btn.pressed.connect(func() -> void: _modal_panel.visible = false)
-	_modal_buttons.add_child(skip_btn)
-	_modal_panel.visible = true
-
-
-func _on_year_completed(summary: Dictionary) -> void:
-	set_speed(0)
-	_clear_modal_buttons()
-	_modal_title.text = "Year %d Complete!" % int(summary.get("year", 1))
-	_modal_body.text = "Cash: $%.2f  |  Reputation: %.2f  |  Know-how: %d\nSales completed: %d  |  Species discovered: %d/6  |  Festival wins: %d" % [
-		float(summary.get("money", 0.0)),
-		float(summary.get("reputation", 0.0)),
-		int(summary.get("know_how", 0)),
-		int(summary.get("sales_count", 0)),
-		int(summary.get("discovered_species", 0)),
-		int(summary.get("festival_wins", 0)),
-	]
-	var ok_btn := Button.new()
-	ok_btn.text = "Start Year %d" % (int(summary.get("year", 1)) + 1)
-	ok_btn.pressed.connect(func() -> void: _modal_panel.visible = false)
-	_modal_buttons.add_child(ok_btn)
-	_modal_panel.visible = true
-
-
-func _clear_modal_buttons() -> void:
-	for c in _modal_buttons.get_children():
-		c.queue_free()
+	_modal.show_festival_outcome(outcome)

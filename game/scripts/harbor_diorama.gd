@@ -20,7 +20,7 @@ const STAFF_MODELS := ["character-male-a", "character-female-a", "character-male
 const STAFF_SCALE := 1.6
 const HOVER_TEXT := {
 	"OfficeHitbox": "Harbor Office  ·  Plan a trip",
-	"ColdStoreHitbox": "Cold Store  ·  Market & sell",
+	"ColdStoreHitbox": "Cold Store  ·  Crates & smoker",
 	"SmokerHitbox": "Smokehouse  ·  Build & smoke",
 	"NetLoftHitbox": "Net Loft  ·  Upgrades",
 	"OwnerHitbox": "You  ·  Go fishing",
@@ -71,7 +71,10 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 	_build_hover_label()
 
 	sim.day_advanced.connect(func(_i: Dictionary) -> void: sync_all())
-	sim.trip_updated.connect(func(_t: Dictionary) -> void: sync_boat_and_chip())
+	sim.trip_updated.connect(func(_t: Dictionary) -> void:
+		sync_boat_and_chip()
+		sync_staff_visibility()
+	)
 	sim.catch_landed.connect(func(c: Array[Dictionary]) -> void:
 		sync_crates()
 		HarborArt.popup(self, _berth_pos + Vector3(0.0, 2.6, -1.0), "+%d crate%s" % [c.size(), "" if c.size() == 1 else "s"], Color(0.62, 0.88, 1.0))
@@ -271,6 +274,17 @@ func sync_staff() -> void:
 			"offset": offset,
 			"phase": float(i) * 1.7,
 		})
+	sync_staff_visibility()
+
+
+## Crew who are out at sea are not on the pier.
+func sync_staff_visibility() -> void:
+	if sim == null:
+		return
+	for actor in _staff_actors:
+		var node: Node3D = actor["node"]
+		if is_instance_valid(node):
+			node.visible = not sim.crew.is_busy(str(actor["id"]))
 
 
 func get_live_crate_count() -> int:
@@ -546,7 +560,7 @@ func _build_hover_label() -> void:
 func _build_click_hitboxes() -> void:
 	var boxes := [
 		["OfficeHitbox", Vector3(5.2, 2.8, 4.4), Vector3(-1.4, 2.3, -0.7), "trip"],
-		["ColdStoreHitbox", Vector3(3.2, 2.0, 3.1), Vector3(3.25, 1.9, 0.45), "market"],
+		["ColdStoreHitbox", Vector3(3.2, 2.0, 3.1), Vector3(3.25, 1.9, 0.45), "stock"],
 		["SmokerHitbox", Vector3(3.0, 2.2, 2.4), Vector3(3.3, 2.0, -2.75), "build"],
 		["NetLoftHitbox", Vector3(2.4, 1.8, 2.8), Vector3(-4.2, 1.8, 2.4), "build"],
 		["OwnerHitbox", Vector3(1.2, 2.0, 1.2), Vector3(4.2, 1.8, 6.6), "fish"],

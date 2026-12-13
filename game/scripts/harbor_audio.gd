@@ -4,10 +4,11 @@ extends Node
 ## Works identically on Windows desktop and single-threaded WebGL exports.
 
 const SAMPLE_RATE: int = 22050
-const SETTINGS_PATH := "user://harbor_settings.json"
+const BUS := "SFX"
 
-var muted: bool = false
-var volume_db: float = -6.0
+## Mute and volumes live in the Settings autoload (audio/* keys).
+var muted: bool:
+	get: return Settings.is_muted()
 
 var _streams: Dictionary = {}
 var _player: AudioStreamPlayer
@@ -15,9 +16,9 @@ var _player: AudioStreamPlayer
 
 func _ready() -> void:
 	_player = AudioStreamPlayer.new()
+	_player.bus = BUS if AudioServer.get_bus_index(BUS) >= 0 else "Master"
 	add_child(_player)
 	_build_streams()
-	load_settings()
 
 
 func _build_streams() -> void:
@@ -32,15 +33,12 @@ func _build_streams() -> void:
 func play_sfx(sfx_name: String) -> void:
 	if muted or _player == null or not _streams.has(sfx_name):
 		return
-	_player.volume_db = volume_db
 	_player.stream = _streams[sfx_name]
 	_player.play()
 
 
 func set_muted(value: bool, persist: bool = true) -> void:
-	muted = value
-	if persist:
-		save_settings()
+	Settings.set_muted(value, persist)
 
 
 func get_stream_names() -> PackedStringArray:
@@ -48,26 +46,6 @@ func get_stream_names() -> PackedStringArray:
 	for k in _streams.keys():
 		names.append(str(k))
 	return names
-
-
-func save_settings(path: String = SETTINGS_PATH) -> bool:
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify({"muted": muted, "volume_db": volume_db}))
-	f.close()
-	return true
-
-
-func load_settings(path: String = SETTINGS_PATH) -> bool:
-	if not FileAccess.file_exists(path):
-		return false
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if typeof(parsed) != TYPE_DICTIONARY:
-		return false
-	muted = bool(parsed.get("muted", false))
-	volume_db = clampf(float(parsed.get("volume_db", -6.0)), -30.0, 0.0)
-	return true
 
 
 func _synth_tone_sweep(f0: float, f1: float, dur: float, amp: float) -> AudioStreamWAV:

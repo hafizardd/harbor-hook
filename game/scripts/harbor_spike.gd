@@ -55,7 +55,8 @@ func _ready() -> void:
 	_audio = HarborAudio.new()
 	_audio.name = "HarborAudio"
 	add_child(_audio)
-	_apply_pending_launch()
+	SceneRouter.register_host(self)
+	_apply_launch_params(SceneRouter.take_params())
 	_setup_environment()
 	_build_sea()
 	_build_pier_and_props()
@@ -69,16 +70,20 @@ func _ready() -> void:
 	_update_hud()
 
 
-func _apply_pending_launch() -> void:
-	if MainMenu.pending_launch.is_empty():
+## Launch parameters from the main menu (via SceneRouter.go_to("diorama", ...)).
+func _apply_launch_params(cfg: Dictionary) -> void:
+	if cfg.is_empty():
 		return
-	var cfg := MainMenu.pending_launch
-	MainMenu.pending_launch = {}
 	if bool(cfg.get("load_save", false)):
-		sim.load_from_file()
+		var path := str(cfg.get("load_path", SaveGame.latest_save_path()))
+		if sim.load_from_file(path):
+			var slot := SaveGame.slot_for_path(path)
+			# Autosave and the legacy v1 file keep saving to a manual slot.
+			sim.current_slot = slot if slot in SaveGame.SLOTS else SaveGame.first_free_slot()
 	else:
 		sim.player_name = str(cfg.get("player_name", "Skipper"))
 		sim.player_look = str(cfg.get("player_look", "oilskin"))
+		sim.current_slot = str(cfg.get("slot", sim.current_slot))
 	sim.autosave_enabled = true
 
 
@@ -93,6 +98,21 @@ func _apply_owner_look() -> void:
 	_owner_model.transform = xform
 	parent.add_child(_owner_model)
 	HarborArt.play_anim(_owner_model, "holding-right", 0.6)
+
+
+# --- SceneRouter view host ---
+
+func can_enter_view(view: String) -> bool:
+	return view in ["diorama", "fishing"]
+
+
+func enter_view(view: String, params: Dictionary = {}) -> void:
+	match view:
+		"fishing":
+			_fishing_is_festival = bool(params.get("festival", false))
+			camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING)
+		"diorama":
+			camera_rig.set_view_mode(DioramaCamera.ViewMode.DIORAMA)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -162,7 +182,10 @@ func _setup_environment() -> void:
 	env.adjustment_contrast = 1.04
 	world_env.environment = env
 
-	sun_light.shadow_enabled = true
+	# Effects quality (Settings): Low drops sun shadows and bloom.
+	var high_fx := not Settings.is_low_effects()
+	env.glow_enabled = high_fx
+	sun_light.shadow_enabled = high_fx
 	sun_light.shadow_bias = 0.04
 	sun_light.shadow_normal_bias = 1.2
 	sun_light.shadow_blur = 1.6
@@ -278,14 +301,8 @@ func _build_diorama_and_hud() -> void:
 	bottom_bar.visible = false
 
 	_diorama.object_clicked.connect(func(action: String) -> void: _harbor_hud.open_panel(action))
-	_harbor_hud.go_fishing_requested.connect(func() -> void:
-		_fishing_is_festival = false
-		camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING)
-	)
-	_harbor_hud.festival_fishing_requested.connect(func() -> void:
-		_fishing_is_festival = true
-		camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING)
-	)
+	_harbor_hud.go_fishing_requested.connect(func() -> void: SceneRouter.go_to("fishing", {"festival": false}))
+	_harbor_hud.festival_fishing_requested.connect(func() -> void: SceneRouter.go_to("fishing", {"festival": true}))
 	_harbor_hud.day_night_toggled.connect(func() -> void: _apply_day_night(not _is_night))
 	_harbor_hud.rotate_requested.connect(func(dir: int) -> void: camera_rig.rotate_step(dir))
 	_harbor_hud.zoom_requested.connect(func(dir: int) -> void: camera_rig.step_zoom(dir))
@@ -305,7 +322,7 @@ func _build_fishing_session() -> void:
 		if _audio != null:
 			_audio.play_sfx("coin")
 	)
-	_fishing_session.return_requested.connect(func() -> void: camera_rig.set_view_mode(DioramaCamera.ViewMode.DIORAMA))
+	_fishing_session.return_requested.connect(func() -> void: SceneRouter.go_to("diorama"))
 
 
 func _on_fishing_completed(result: CatchResult) -> void:
@@ -336,6 +353,7 @@ func _connect_signals() -> void:
 
 func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 	var in_fishing := new_mode == DioramaCamera.ViewMode.FISHING
+	SceneRouter.notify_view("fishing" if in_fishing else "diorama")
 	water_cross_section.visible = in_fishing
 	fishing_bands_overlay.visible = false # FishingSession draws its own depth tags
 	if _fishing_session != null:

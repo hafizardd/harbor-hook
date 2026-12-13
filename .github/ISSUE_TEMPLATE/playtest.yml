@@ -1,0 +1,60 @@
+name: Playtest notes
+description: Notes from watching one player (PLAN.md v4 section 19). Watch without helping.
+title: "playtest: <tester> <date>"
+labels: ["area:balance"]
+body:
+  - type: input
+    id: tester
+    attributes:
+      label: Tester
+      description: First name or handle, plus how familiar they are with management or fishing games.
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Build and platform
+      placeholder: "v0.6.0 web, Chrome, laptop"
+    validations:
+      required: true
+  - type: input
+    id: duration
+    attributes:
+      label: Duration (minutes)
+    validations:
+      required: true
+  - type: textarea
+    id: timings
+    attributes:
+      label: Time to first ...
+      value: |
+        - First catch:
+        - First sale:
+        - First crew trip:
+  - type: checkboxes
+    id: observations
+    attributes:
+      label: Observed (tick what happened)
+      options:
+        - label: Fished by hand after the Prologue
+        - label: Used lures and drag
+        - label: Noticed the spoil clock without reading text
+        - label: Read and acted on a townsfolk request
+        - label: Could name the antagonist and the story goal at the end of Year 1
+        - label: Always skippered themselves (auto may be too weak)
+        - label: Dumped everything at the auction (spoil/sell choice not working)
+        - label: Did not know what to do next at some point
+  - type: textarea
+    id: stuck
+    attributes:
+      label: Where they got stuck or confused
+      description: What they tried, what they said, how long it lasted.
+  - type: textarea
+    id: fun
+    attributes:
+      label: Moments they enjoyed
+  - type: textarea
+    id: bugs
+    attributes:
+      label: Bugs seen
+      description: Short list; file each as its own bug report and link it here.

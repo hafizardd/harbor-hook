@@ -1,0 +1,117 @@
+class_name HudModal
+extends PanelContainer
+## Centered modal for harbor events, the festival and the year-end review.
+## Opening one pauses the clock (the HUD does that through `opened`).
+
+signal opened
+signal festival_entry_chosen
+
+const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
+
+var sim: HarborSim
+var hud: HarborHUD
+
+var _title: Label
+var _body: Label
+var _buttons: VBoxContainer
+
+
+func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
+	hud = p_hud
+	sim = p_sim
+	name = "EventModal"
+	visible = false
+	custom_minimum_size = Vector2(460, 0)
+
+	var mv := VBoxContainer.new()
+	mv.add_theme_constant_override("separation", 10)
+	add_child(mv)
+
+	_title = Label.new()
+	_title.add_theme_font_override("font", HEADING_FONT)
+	_title.add_theme_font_size_override("font_size", 22)
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mv.add_child(_title)
+
+	_body = Label.new()
+	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mv.add_child(_body)
+
+	_buttons = VBoxContainer.new()
+	_buttons.add_theme_constant_override("separation", 6)
+	mv.add_child(_buttons)
+
+	sim.event_triggered.connect(show_event)
+	sim.festival_ready.connect(show_festival_invite)
+	sim.year_completed.connect(show_year_review)
+
+
+func show_event(ev: Dictionary) -> void:
+	_begin(str(ev.get("title", "Harbor Event")), str(ev.get("description", "")))
+	var choices: Array = ev.get("choices", [])
+	for i in range(choices.size()):
+		var c: Dictionary = choices[i]
+		var idx := i
+		_add_button(str(c.get("label", "Option %d" % (i + 1))), func() -> void:
+			var r := sim.resolve_event(idx)
+			visible = false
+			if bool(r.get("ok", false)):
+				hud.show_toast("%s: %s" % [r["title"], r["choice_label"]])
+			hud.refresh()
+		)
+
+
+func show_festival_invite(rivals: Array[Dictionary]) -> void:
+	var lines: Array[String] = ["Autumn Day 15 Fishing Contest (45 s). Beat the rivals to win $120 + Harbor Cup:"]
+	for rv in rivals:
+		lines.append("  • %s: %.1f kg" % [rv["name"], float(rv["weight_kg"])])
+	_begin("Yearly Harbor Festival!", "\n".join(lines))
+	_add_button("Enter 45s Fishing Contest", func() -> void:
+		visible = false
+		festival_entry_chosen.emit()
+	)
+	_add_button("Skip This Year", func() -> void: visible = false)
+
+
+func show_festival_outcome(outcome: Dictionary) -> void:
+	var won := bool(outcome.get("won", false))
+	_begin(
+		"Harbor Festival — 1st Place!" if won else "Harbor Festival — Rank #%d" % int(outcome.get("rank", 2)),
+		"Your total haul: %.2f kg\nPrize: +$%.0f  |  +%.2f Rep  |  +%d KH" % [
+			float(outcome.get("player_kg", 0.0)),
+			float(outcome.get("prize", 0.0)),
+			float(outcome.get("rep_gain", 0.0)),
+			int(outcome.get("kh_gain", 0)),
+		])
+	_add_button("Continue", func() -> void: visible = false)
+	hud.refresh()
+
+
+func show_year_review(summary: Dictionary) -> void:
+	_begin("Year %d Complete!" % int(summary.get("year", 1)),
+		"Cash: $%.2f  |  Reputation: %.2f  |  Know-how: %d\nSales completed: %d  |  Species discovered: %d/6  |  Festival wins: %d" % [
+			float(summary.get("money", 0.0)),
+			float(summary.get("reputation", 0.0)),
+			int(summary.get("know_how", 0)),
+			int(summary.get("sales_count", 0)),
+			int(summary.get("discovered_species", 0)),
+			int(summary.get("festival_wins", 0)),
+		])
+	_add_button("Start Year %d" % (int(summary.get("year", 1)) + 1), func() -> void: visible = false)
+
+
+func _begin(title: String, body: String) -> void:
+	for c in _buttons.get_children():
+		_buttons.remove_child(c)
+		c.queue_free()
+	_title.text = title
+	_body.text = body
+	visible = true
+	opened.emit()
+
+
+func _add_button(text: String, on_pressed: Callable) -> void:
+	var b := Button.new()
+	b.text = text
+	b.pressed.connect(on_pressed)
+	_buttons.add_child(b)

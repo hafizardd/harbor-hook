@@ -35,8 +35,8 @@ func _run_checks() -> void:
 	# 3. Goals checklist progression
 	sim.ingest_catch_result(big_haul)
 	sim.sell_item(int(sim.cold_store[0]["id"]), "wholesaler", false)
+	sim.hire_staff("mira_solis")
 	sim.plan_trip("harbor_shallows", "", "crew")
-	sim.hire_staff("tomas_reed")
 	sim.money = 300.0
 	sim.unlock_smoker()
 	var extra := CatchResult.new()

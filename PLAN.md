@@ -851,7 +851,7 @@ scale with a "Effects: Low/High" setting.
 
 ---
 
-## 16. Bugs and fixes (to do first, M7)
+## 16. Bugs and fixes (to do first, M7 — fixed)
 
 ### B1. You can send the crew out with no crew ([#9](https://github.com/hafizardd/harbor-hook/issues/9))
 
@@ -949,13 +949,15 @@ Log (Windows, Godot 4.8-stable, OpenGL 3.3, RTX 3050):
 | M5 | Procedural SFX, main menu with name + 3 looks, Continue |
 | M6 | GitHub Actions release CI (web + Windows) |
 | Visual overhaul (PR #8) | Kenney models, perspective camera, day cycle, water shader, HUD restyle, fishing view redraw, 3D menu backdrop |
+| M7 (v4) | B1–B3 fixed (crew rules, exit leaks, line endings); `HarborSim` split into modules; `App` / `Settings` / `SceneRouter` autoloads; save v2 + v1 migration + 3 slots and autosave; HUD panels; CI runs every test with an exit-leak check; issue templates |
 
 ---
 
 ## 18. Milestones (v4, 8–10 h/week)
 
 Each milestone is an `epic` issue (linked below) with its sub-issues; the
-GitHub milestone tracks progress. Parking-lot ideas are issues labeled `idea`
+[GitHub milestone](https://github.com/hafizardd/harbor-hook/milestones) tracks
+progress and is the live roadmap (this table is the plan, GitHub is the status). Parking-lot ideas are issues labeled `idea`
 (#110–#116) with no milestone.
 
 Order: fix bugs and split the sim first, then the riskiest feature (3D fishing)

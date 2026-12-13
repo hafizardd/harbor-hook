@@ -32,11 +32,11 @@ func _run_checks() -> void:
 
 	# 1. Staff hire spawns 3D crew figure and updates crew skill
 	var skill_before := sim.crew_skill
-	var hire_res := sim.hire_staff("tomas_reed")
-	_assert(bool(hire_res.get("ok", false)), "Hiring tomas_reed should succeed")
+	var hire_res := sim.hire_staff("mira_solis")
+	_assert(bool(hire_res.get("ok", false)), "Hiring mira_solis should succeed")
 	await process_frame
 	_assert(diorama.get_staff_actor_count() == 1, "Hired staff should appear in 3D diorama")
-	_assert(sim.crew_skill > skill_before, "Deckhand hire should improve crew_skill")
+	_assert(sim.crew_skill > skill_before, "Skipper hire should improve crew_skill")
 
 	# 2. Boat departure/return + berth trip chip + live 3D crates
 	var trip_res := sim.plan_trip("harbor_shallows", "", "crew")
@@ -71,7 +71,7 @@ func _run_checks() -> void:
 		hud.open_panel(p)
 		_assert(hud.get_active_panel() == p, "HUD should open panel '%s'" % p)
 	hud.open_panel("fish")
-	await process_frame
+	await root.get_node("SceneRouter").transition_finished
 	_assert(cam_rig.mode == DioramaCamera.ViewMode.FISHING, "HUD 'fish' action should enter FISHING view")
 	_assert(not hud.visible, "HarborHUD should hide while fishing (pausing management clock)")
 

@@ -1,0 +1,172 @@
+class_name SimMarket
+extends SimModule
+## Buyers, species demand, buyer saturation, quotes and sales.
+
+const GRADE_ORDER: Array[String] = ["A", "B", "C", "D"]
+const GRADE_MULT := {"A": 1.25, "B": 1.00, "C": 0.72, "D": 0.45}
+
+var buyers: Array[Dictionary] = []
+var buyers_by_id: Dictionary = {}
+var demand: Dictionary = {} # species_id -> float
+var buyer_pressure: Dictionary = {} # buyer_id -> float
+var sale_history: Array[Dictionary] = []
+
+
+func module_id() -> String:
+	return "market"
+
+
+func load_data() -> void:
+	SimModule.load_json_list("res://data/buyers.json", "buyers", buyers, buyers_by_id)
+
+
+func init_market() -> void:
+	var s := sim()
+	demand.clear()
+	for sp in s.species_db.all_species():
+		demand[str(sp["id"])] = snappedf(s.rng.randf_range(0.92, 1.12), 0.01)
+	buyer_pressure.clear()
+	for b in buyers:
+		buyer_pressure[str(b["id"])] = 0.0
+
+
+## Daily demand drift (mean-reverting) and ~10% buyer saturation recovery.
+func tick_day() -> void:
+	var rng := sim().rng
+	for sp_id in demand.keys():
+		var cur := float(demand[sp_id])
+		var pull := (1.0 - cur) * 0.14
+		var noise := rng.randf_range(-0.07, 0.07)
+		demand[sp_id] = snappedf(clampf(cur + pull + noise, 0.72, 1.38), 0.01)
+
+	for b_id in buyer_pressure.keys():
+		var next_p := float(buyer_pressure[b_id]) * 0.90
+		buyer_pressure[b_id] = 0.0 if next_p < 0.01 else snappedf(next_p, 0.001)
+
+
+func boost_demand(boost: float) -> void:
+	for sp_id in demand.keys():
+		demand[sp_id] = snappedf(clampf(float(demand[sp_id]) + boost, 0.72, 1.50), 0.01)
+
+
+func get_buyer_saturation_mult(buyer_id: String) -> float:
+	var buyer: Dictionary = buyers_by_id.get(buyer_id, {})
+	if buyer.is_empty():
+		return 1.0
+	var k := float(buyer.get("saturation_k", 0.25))
+	var p := float(buyer_pressure.get(buyer_id, 0.0))
+	return 1.0 / (1.0 + k * p)
+
+
+func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dictionary:
+	var s := sim()
+	var list := s.inventory.stock_list(is_smoked)
+	var idx := SimInventory.find_item_index(list, item_id)
+	if idx < 0:
+		return {"ok": false, "reason": "Item not found."}
+	if not buyers_by_id.has(buyer_id):
+		return {"ok": false, "reason": "Unknown buyer."}
+
+	var item: Dictionary = list[idx]
+	var buyer: Dictionary = buyers_by_id[buyer_id]
+	var min_rep := float(buyer.get("min_reputation", 0.0))
+	if s.company.reputation < min_rep:
+		return {"ok": false, "reason": "Requires %.1f★ reputation." % min_rep}
+
+	var min_grade := str(buyer.get("min_grade", "D"))
+	if not is_smoked and GRADE_ORDER.find(str(item["grade"])) > GRADE_ORDER.find(min_grade):
+		return {"ok": false, "reason": "%s requires Grade %s or better." % [buyer["name"], min_grade]}
+
+	var sp_id := str(item["species_id"])
+	var base_p := float(item["base_price"])
+	var d_mult := float(demand.get(sp_id, 1.0))
+	var s_mult := get_buyer_saturation_mult(buyer_id)
+	var g_mult := 1.60 if is_smoked else float(GRADE_MULT.get(str(item["grade"]), 1.0))
+	var b_mult := float(buyer.get("price_mult", 1.0)) * (float(buyer.get("smoked_bonus", 1.0)) if is_smoked else 1.0)
+	var comm_rate := float(buyer.get("commission", 0.0))
+
+	var qty := int(item["qty"])
+	var unit_gross := base_p * d_mult * s_mult * g_mult * b_mult
+	var gross := snappedf(unit_gross * float(qty), 0.01)
+	var commission := snappedf(gross * comm_rate, 0.01)
+	var net := snappedf(gross - commission, 0.01)
+	var cost_basis := float(item.get("cost_basis", 0.0))
+	var profit := snappedf(net - cost_basis, 0.01)
+
+	var why: Array[String] = []
+	if is_smoked:
+		why.append("Smoked stock: +45% base value & no spoilage")
+	else:
+		why.append("Grade %s: ×%.2f" % [item["grade"], g_mult])
+	if d_mult >= 1.08:
+		why.append("High %s demand (+%d%%)" % [item["species_name"], int(round((d_mult - 1.0) * 100))])
+	elif d_mult <= 0.92:
+		why.append("Soft %s demand (%d%%)" % [item["species_name"], int(round((d_mult - 1.0) * 100))])
+	if s_mult < 0.92:
+		why.append("%s saturated (%d%% price)" % [buyer["name"], int(round(s_mult * 100))])
+	if comm_rate > 0.0:
+		why.append("Broker cut: -%d%% ($%.2f)" % [int(round(comm_rate * 100)), commission])
+	if bool(item.get("hand_caught", false)):
+		why.append("Hand-caught haul")
+
+	return {
+		"ok": true,
+		"item_id": item_id,
+		"buyer_id": buyer_id,
+		"buyer_name": str(buyer["name"]),
+		"species_id": sp_id,
+		"species_name": str(item["species_name"]),
+		"qty": qty,
+		"grade": str(item["grade"]),
+		"is_smoked": is_smoked,
+		"gross": gross,
+		"commission": commission,
+		"net": net,
+		"cost_basis": cost_basis,
+		"profit": profit,
+		"demand_mult": d_mult,
+		"saturation_mult": s_mult,
+		"grade_mult": g_mult,
+		"why": why,
+	}
+
+
+func sell_item(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dictionary:
+	var q := quote_sale(item_id, buyer_id, is_smoked)
+	if not bool(q.get("ok", false)):
+		return q
+
+	var s := sim()
+	var list := s.inventory.stock_list(is_smoked)
+	list.remove_at(SimInventory.find_item_index(list, item_id))
+
+	s.company.add_money(float(q["net"]))
+	buyer_pressure[buyer_id] = snappedf(float(buyer_pressure.get(buyer_id, 0.0)) + float(q["qty"]) * 0.22, 0.001)
+
+	if buyer_id != "auction":
+		if is_smoked or str(q["grade"]) == "A":
+			s.company.add_reputation(0.08)
+		elif str(q["grade"]) == "B":
+			s.company.add_reputation(0.04)
+	if str(q["grade"]) == "D":
+		s.company.add_reputation(-0.03)
+
+	q["day"] = s.calendar.total_days
+	q["date"] = s.calendar.get_date_string()
+	sale_history.append(q)
+	s.sale_completed.emit(q)
+	return q
+
+
+func to_dict() -> Dictionary:
+	return {
+		"demand": demand.duplicate(true),
+		"buyer_pressure": buyer_pressure.duplicate(true),
+		"sale_history": sale_history.duplicate(true),
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	demand = SimModule.copy_dict(data.get("demand", {}))
+	buyer_pressure = SimModule.copy_dict(data.get("buyer_pressure", {}))
+	sale_history = SimModule.copy_dict_array(data.get("sale_history", []))
