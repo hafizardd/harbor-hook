@@ -17,9 +17,11 @@ signal upgrades_changed
 signal event_triggered(event_data: Dictionary)
 signal festival_ready(rivals: Array[Dictionary])
 signal year_completed(summary: Dictionary)
+signal game_saved(slot: String, reason: String)
 
-const SCHEMA_VERSION: int = 1
-const DEFAULT_SAVE_PATH := "user://harbor_save_v1.json"
+const SCHEMA_VERSION: int = SaveGame.VERSION
+## Manual slot 1 in the default save folder (see SaveGame for slots).
+const DEFAULT_SAVE_PATH := "user://saves/slot_1.json"
 const SEASONS: Array[String] = SimCalendar.SEASONS
 const DAYS_PER_SEASON: int = SimCalendar.DAYS_PER_SEASON
 const GRADE_ORDER: Array[String] = SimMarket.GRADE_ORDER
@@ -28,6 +30,8 @@ const GRADE_MULT := SimMarket.GRADE_MULT
 var species_db: SpeciesDB
 var rng := RandomNumberGenerator.new()
 var autosave_enabled: bool = false
+## Manual slot this game saves to (set when started or loaded from a slot).
+var current_slot: String = SaveGame.SLOTS[0]
 var _next_id: int = 1
 
 # --- Modules (tick order is fixed in tick_day) ---
@@ -309,7 +313,7 @@ func tick_day() -> Dictionary:
 
 	# Weekly autosave when enabled at runtime
 	if autosave_enabled and (calendar.total_days % 7 == 0):
-		save_to_file()
+		autosave("weekly")
 
 	var info := _day_info()
 	info["spoil_events"] = spoil_events
@@ -341,21 +345,45 @@ func get_year_summary(finished_year: int) -> Dictionary:
 	}
 
 
-# --- Save / load ---
+# --- Save / load (schema v2, see SaveGame) ---
 
 func to_dict() -> Dictionary:
-	var out := {"schema_version": SCHEMA_VERSION, "next_id": _next_id}
+	var modules := {}
 	for m in get_modules():
-		out.merge(m.to_dict())
-	return out
+		var d := m.to_dict()
+		if not d.is_empty():
+			modules[m.module_id()] = d
+	return {
+		"version": SaveGame.VERSION,
+		"saved_at": int(Time.get_unix_time_from_system()),
+		"meta": {
+			"player_name": company.player_name,
+			"date": calendar.get_date_string(),
+			"money": company.money,
+			"slot": current_slot,
+		},
+		"next_id": _next_id,
+		# 64-bit values as strings: JSON numbers are doubles and would round them.
+		"rng": {"seed": str(rng.seed), "state": str(rng.state)},
+		"modules": modules,
+	}
 
 
+## Loads a v2 save, or migrates a v1 save first. False when unsupported.
 func from_dict(data: Dictionary) -> bool:
-	if int(data.get("schema_version", 0)) != SCHEMA_VERSION:
+	var v2 := SaveGame.migrate(data)
+	if v2.is_empty():
 		return false
-	_next_id = int(data.get("next_id", 1))
+	_next_id = int(v2.get("next_id", 1))
+	var rng_data: Variant = v2.get("rng", {})
+	if typeof(rng_data) == TYPE_DICTIONARY and rng_data.has("seed"):
+		rng.seed = str(rng_data["seed"]).to_int()
+		if rng_data.has("state"):
+			rng.state = str(rng_data["state"]).to_int()
+	var modules: Dictionary = v2["modules"]
 	for m in get_modules():
-		m.from_dict(data)
+		var md: Variant = modules.get(m.module_id(), {})
+		m.from_dict(md if typeof(md) == TYPE_DICTIONARY else {})
 	_emit_all_changed()
 	return true
 
@@ -367,19 +395,37 @@ func _emit_all_changed() -> void:
 	day_advanced.emit(_day_info())
 
 
-func save_to_file(path: String = DEFAULT_SAVE_PATH) -> bool:
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
+## Writes to a file path ("" = this game's current slot).
+func save_to_file(path: String = "") -> bool:
+	return SaveGame.write_file(path if path != "" else SaveGame.slot_path(current_slot), to_dict())
+
+
+## Reads a v1 or v2 save file ("" = this game's current slot).
+func load_from_file(path: String = "") -> bool:
+	var data := SaveGame.read_file(path if path != "" else SaveGame.slot_path(current_slot))
+	return not data.is_empty() and from_dict(data)
+
+
+func save_slot(slot: String) -> bool:
+	var ok := SaveGame.write_file(SaveGame.slot_path(slot), to_dict())
+	if ok:
+		if slot != SaveGame.AUTOSAVE_SLOT:
+			current_slot = slot
+		game_saved.emit(slot, "manual")
+	return ok
+
+
+func load_slot(slot: String) -> bool:
+	if not load_from_file(SaveGame.slot_path(slot)):
 		return false
-	f.store_string(JSON.stringify(to_dict(), "\t"))
-	f.close()
+	if slot != SaveGame.AUTOSAVE_SLOT:
+		current_slot = slot
 	return true
 
 
-func load_from_file(path: String = DEFAULT_SAVE_PATH) -> bool:
-	if not FileAccess.file_exists(path):
-		return false
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if typeof(parsed) != TYPE_DICTIONARY:
-		return false
-	return from_dict(parsed)
+## Writes the autosave slot. reason: "weekly", "chapter_start", ...
+func autosave(reason: String = "weekly") -> bool:
+	var ok := SaveGame.write_file(SaveGame.slot_path(SaveGame.AUTOSAVE_SLOT), to_dict())
+	if ok:
+		game_saved.emit(SaveGame.AUTOSAVE_SLOT, reason)
+	return ok

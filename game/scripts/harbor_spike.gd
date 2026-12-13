@@ -75,10 +75,15 @@ func _apply_launch_params(cfg: Dictionary) -> void:
 	if cfg.is_empty():
 		return
 	if bool(cfg.get("load_save", false)):
-		sim.load_from_file()
+		var path := str(cfg.get("load_path", SaveGame.latest_save_path()))
+		if sim.load_from_file(path):
+			var slot := SaveGame.slot_for_path(path)
+			# Autosave and the legacy v1 file keep saving to a manual slot.
+			sim.current_slot = slot if slot in SaveGame.SLOTS else SaveGame.first_free_slot()
 	else:
 		sim.player_name = str(cfg.get("player_name", "Skipper"))
 		sim.player_look = str(cfg.get("player_look", "oilskin"))
+		sim.current_slot = str(cfg.get("slot", sim.current_slot))
 	sim.autosave_enabled = true
 
 

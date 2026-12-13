@@ -44,7 +44,7 @@ func _ready() -> void:
 	mute_btn.pressed.connect(_on_toggle_mute)
 	_build_settings_and_quit()
 
-	continue_btn.disabled = not FileAccess.file_exists(HarborSim.DEFAULT_SAVE_PATH)
+	continue_btn.disabled = not SaveGame.has_any_save()
 	select_look("oilskin")
 	_refresh_mute_label()
 
@@ -65,11 +65,12 @@ func _on_new_harbor() -> void:
 	var pname := name_input.text.strip_edges()
 	if pname == "":
 		pname = "Skipper"
-	SceneRouter.go_to("diorama", {"load_save": false, "player_name": pname, "player_look": selected_look})
+	SceneRouter.go_to("diorama", {"load_save": false, "player_name": pname, "player_look": selected_look, "slot": SaveGame.first_free_slot()})
 
 
 func _on_continue_harbor() -> void:
-	SceneRouter.go_to("diorama", {"load_save": true})
+	# Newest save: a slot, the autosave, or the pre-M7 v1 file (migrated on load).
+	SceneRouter.go_to("diorama", {"load_save": true, "load_path": SaveGame.latest_save_path()})
 
 
 func _on_toggle_mute() -> void:

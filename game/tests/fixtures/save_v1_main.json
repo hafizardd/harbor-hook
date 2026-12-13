@@ -1,0 +1,157 @@
+{
+	"active_trip": {
+		"bait_budget": 1.0,
+		"days_remaining": 2,
+		"fuel_budget": 1.0,
+		"ground_id": "harbor_shallows",
+		"ground_name": "Harbor Shallows",
+		"ice_budget": 1.0,
+		"id": 14,
+		"phase": "at_sea",
+		"skipper": "crew",
+		"target_species_id": "",
+		"total_cost": 40.0,
+		"total_sea_days": 2
+	},
+	"buyer_pressure": {
+		"auction": 0.0,
+		"cafe": 0.0,
+		"wholesaler": 0.259
+	},
+	"cold_store": [
+		{
+			"base_price": 14,
+			"cost_basis": 24.0,
+			"days_in_store": 5,
+			"days_until_spoil": 1,
+			"grade": "D",
+			"hand_caught": false,
+			"id": 10,
+			"qty": 3,
+			"species_id": "mackerel",
+			"species_name": "Mackerel",
+			"weight_kg": 3.03
+		},
+		{
+			"base_price": 8,
+			"cost_basis": 16.0,
+			"days_in_store": 5,
+			"days_until_spoil": 1,
+			"grade": "D",
+			"hand_caught": false,
+			"id": 11,
+			"qty": 2,
+			"species_id": "sardine",
+			"species_name": "Sardine",
+			"weight_kg": 0.87
+		}
+	],
+	"cold_store_level": 1,
+	"crates_smoked": 2,
+	"crew_skill": 0.84,
+	"day_of_season": 15,
+	"demand": {
+		"bream": 1.16,
+		"cod": 0.93,
+		"mackerel": 1.06,
+		"sardine": 1.05,
+		"snapper": 1.03,
+		"squid": 1.09
+	},
+	"discovered_species": {
+		"bream": true,
+		"mackerel": true,
+		"sardine": true
+	},
+	"festival_entries": 0,
+	"festival_wins": 0,
+	"hired_staff": [
+		{
+			"coat_color": "#3d6b82",
+			"daily_wage": 4.0,
+			"hat_color": "#d97b29",
+			"hire_cost": 45.0,
+			"id": "tomas_reed",
+			"morale": 0.85,
+			"name": "Tomas Reed",
+			"role": "deckhand",
+			"skill": 0.72,
+			"trait": "Early Riser"
+		},
+		{
+			"coat_color": "#214e5e",
+			"daily_wage": 7.0,
+			"hat_color": "#f2c14e",
+			"hire_cost": 85.0,
+			"id": "mira_solis",
+			"morale": 0.85,
+			"name": "Mira Solis",
+			"role": "skipper",
+			"skill": 0.84,
+			"trait": "Weather Eye"
+		}
+	],
+	"know_how": 6,
+	"money": 244.0,
+	"net_loft_level": 1,
+	"next_id": 15,
+	"player_look": "knit",
+	"player_name": "Ada Fixture",
+	"processing_batches": [],
+	"reputation": 0.6,
+	"sale_history": [
+		{
+			"buyer_id": "wholesaler",
+			"buyer_name": "Harbor Wholesaler",
+			"commission": 3.26,
+			"cost_basis": 16.0,
+			"date": "Year 1, Spring Day 10",
+			"day": 9,
+			"demand_mult": 1.03,
+			"grade": "C",
+			"grade_mult": 0.72,
+			"gross": 23.26,
+			"is_smoked": false,
+			"item_id": 7,
+			"net": 20.0,
+			"ok": true,
+			"profit": 4.0,
+			"qty": 2,
+			"saturation_mult": 1.0,
+			"species_id": "mackerel",
+			"species_name": "Mackerel",
+			"why": [
+				"Grade C: ×0.72",
+				"Broker cut: -14% ($3.26)"
+			]
+		}
+	],
+	"schema_version": 1,
+	"season_index": 0,
+	"smoked_stock": [
+		{
+			"base_price": 8,
+			"cost_basis": 20.0,
+			"grade": "C",
+			"id": 12,
+			"qty": 2,
+			"species_id": "sardine",
+			"species_name": "Sardine",
+			"weight_kg": 0.79
+		},
+		{
+			"base_price": 22,
+			"cost_basis": 12.0,
+			"grade": "D",
+			"id": 13,
+			"qty": 1,
+			"species_id": "bream",
+			"species_name": "Sea bream",
+			"weight_kg": 1.63
+		}
+	],
+	"smoker_unlocked": true,
+	"total_days": 14,
+	"trips_launched": 4,
+	"year": 1
+}

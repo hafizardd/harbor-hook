@@ -73,6 +73,13 @@ func setup(p_sim: HarborSim) -> void:
 	)
 	sim.staff_changed.connect(func(_h: Array[Dictionary]) -> void: refresh())
 	sim.upgrades_changed.connect(func() -> void: refresh())
+	sim.game_saved.connect(func(_slot: String, reason: String) -> void:
+		if reason == "weekly":
+			show_toast("Autosaved.")
+		elif reason == "chapter_start":
+			show_toast("Chapter start: autosaved.")
+		refresh()
+	)
 	refresh()
 
 
@@ -285,24 +292,11 @@ func _build_layout() -> void:
 
 	tr_box.add_child(VSeparator.new())
 	var save_btn := Button.new()
+	save_btn.name = "SaveLoadButton"
 	save_btn.icon = HudIcons.get_icon("save")
-	save_btn.tooltip_text = "Save harbor"
-	save_btn.pressed.connect(func() -> void:
-		if sim.save_to_file():
-			show_toast("Harbor saved.")
-	)
+	save_btn.tooltip_text = "Save / load (3 slots + autosave)"
+	save_btn.pressed.connect(func() -> void: open_panel("saves"))
 	tr_box.add_child(save_btn)
-
-	var load_btn := Button.new()
-	load_btn.icon = HudIcons.get_icon("load")
-	load_btn.tooltip_text = "Load harbor"
-	load_btn.pressed.connect(func() -> void:
-		if sim.load_from_file():
-			show_toast("Loaded %s." % sim.get_date_string())
-		else:
-			show_toast("No saved harbor found yet.")
-	)
-	tr_box.add_child(load_btn)
 
 	_day_night_btn = Button.new()
 	_day_night_btn.text = "Night"
@@ -403,7 +397,7 @@ func _build_layout() -> void:
 	center_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center_layer)
 
-	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), CrewPanel.new(), BuildPanel.new()]:
+	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new()]:
 		center_layer.add_child(panel)
 		panel.setup(self, sim)
 		_panels[panel.panel_id] = panel

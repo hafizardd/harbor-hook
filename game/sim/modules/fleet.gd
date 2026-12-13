@@ -235,11 +235,17 @@ func resolve_crew_trip(trip: Dictionary) -> CatchResult:
 
 func to_dict() -> Dictionary:
 	return {
+		"boats": boats.duplicate(true),
 		"active_trip": active_trip.duplicate(true),
 		"trips_launched": trips_launched,
 	}
 
 
 func from_dict(data: Dictionary) -> void:
+	var saved_boats := SimModule.copy_dict_array(data.get("boats", []))
+	if not saved_boats.is_empty():
+		boats = saved_boats
 	active_trip = SimModule.copy_dict(data.get("active_trip", {}))
+	if not active_trip.is_empty() and not active_trip.has("boat_id"):
+		active_trip["boat_id"] = DEFAULT_BOAT_ID
 	trips_launched = int(data.get("trips_launched", 0))

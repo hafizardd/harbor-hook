@@ -3,6 +3,7 @@ extends SceneTree
 ## Run with: godot_console --headless --path game -s res://tests/verify_m7_fixes.gd
 
 var _failures: PackedStringArray = PackedStringArray()
+var _checks: int = 0
 
 
 func _initialize() -> void:
@@ -13,6 +14,9 @@ func _run_checks() -> void:
 	_test_no_crew_no_trip()
 	_test_crew_rules()
 	_test_goal_order()
+	_test_v1_migration()
+	_test_module_round_trip()
+	_test_slots_and_autosave()
 	await _test_plan_trip_panel()
 	await _test_hud_panels()
 	_finish()
@@ -132,6 +136,145 @@ func _test_plan_trip_panel() -> void:
 	await process_frame
 
 
+# --- #15: save schema v2, v1 migration, slots ---
+
+const V1_FIXTURE := "res://tests/fixtures/save_v1_main.json"
+const TEST_SAVE_DIR := "user://test_m7_saves"
+
+
+## A v1 save written by main (pre-M7) loads with money, stock, staff and date.
+func _test_v1_migration() -> void:
+	var v1 := SaveGame.read_file(V1_FIXTURE)
+	_assert(SaveGame.version_of(v1) == 1, "Fixture should be a v1 save")
+	var sim := HarborSim.new(1)
+	_assert(sim.from_dict(v1), "v1 save should load through migration")
+	_assert(is_equal_approx(sim.money, float(v1["money"])) and is_equal_approx(sim.money, 244.0), "Money should survive migration (got %.2f)" % sim.money)
+	_assert(sim.get_date_string() == "Year 1, Spring Day 15", "Date should survive migration (got %s)" % sim.get_date_string())
+	_assert(sim.cold_store.size() == 2 and sim.smoked_stock.size() == 2, "Cold store and smoked stock should survive migration")
+	_assert(sim.hired_staff.size() == 2, "Hired staff should survive migration")
+	for m in sim.hired_staff:
+		_assert(int(m.get("level", 0)) == 1 and int(m.get("xp", -1)) == 0 and str(m.get("assignment", "x")) == "", "v1 staff should become level-1 crew, free at the harbor")
+	_assert(is_equal_approx(sim.crew_skill, 0.9), "Crew skill should be recomputed (Mira + Tomas = 0.90, got %.2f)" % sim.crew_skill)
+	_assert(sim.fleet.boats.size() == 1 and str(sim.active_trip.get("boat_id", "")) == SimFleet.DEFAULT_BOAT_ID, "The single boat should become boat #1 and own the trip at sea")
+	_assert(str(sim.active_trip.get("phase", "")) == "at_sea", "The v1 trip should still be at sea")
+	var done := {}
+	for g in sim.get_goals():
+		done[str(g["id"])] = bool(g["done"])
+	_assert(done["catch_first"] and done["first_sale"] and done["hire_crew"] and done["launch_trip"] and done["build_smoker"], "v1 progress should map to Prologue goals: %s" % [done])
+	_assert(not done["enter_festival"], "Festival goal was not reached in the fixture")
+	var crates_before := sim.cold_store.size()
+	for _d in range(4):
+		sim.tick_day()
+	_assert(sim.active_trip.is_empty() and sim.cold_store.size() > 0, "The migrated trip should land (cold store %d -> %d)" % [crates_before, sim.cold_store.size()])
+	_assert(not sim.from_dict({"schema_version": 99}) and not sim.from_dict({"version": 99, "modules": {}}), "Unknown versions must be rejected")
+
+
+## Every module: to_dict -> from_dict -> to_dict is equal, also through a file.
+func _test_module_round_trip() -> void:
+	var sim := HarborSim.new(77)
+	sim.money = 2000.0
+	sim.player_name = "Round Trip"
+	sim.hire_staff("mira_solis")
+	sim.hire_staff("tomas_reed")
+	sim.unlock_smoker()
+	sim.upgrade_net_loft()
+	sim.story.chapter = "prologue"
+	for d in range(25):
+		if sim.active_trip.is_empty():
+			sim.plan_trip("harbor_shallows", "mackerel", "crew")
+		if sim.cold_store.size() > 1:
+			sim.start_smoking(int(sim.cold_store[0]["id"]))
+			sim.sell_item(int(sim.cold_store[0]["id"]), "wholesaler", false)
+		if not sim.pending_event.is_empty():
+			sim.resolve_event(0)
+		sim.tick_day()
+	sim.plan_trip("harbor_shallows", "", "crew")
+	sim.tick_day()
+
+	var d1 := sim.to_dict()
+	_assert(int(d1["version"]) == 2 and d1["modules"] is Dictionary, "to_dict should write schema v2")
+	var copy := HarborSim.new(5)
+	_assert(copy.from_dict(d1), "v2 save should load")
+	var d2 := copy.to_dict()
+	for m in sim.get_modules():
+		var id := m.module_id()
+		_assert(_norm(d1["modules"].get(id, {})) == _norm(d2["modules"].get(id, {})), "Module '%s' should round-trip unchanged" % id)
+
+	SaveGame.save_dir = TEST_SAVE_DIR
+	var path := SaveGame.slot_path("slot_3")
+	_assert(sim.save_to_file(path), "save_to_file should write")
+	var from_file := HarborSim.new(6)
+	_assert(from_file.load_from_file(path), "load_from_file should read")
+	var d3 := from_file.to_dict()
+	for m in sim.get_modules():
+		var id := m.module_id()
+		_assert(_norm(d1["modules"].get(id, {})) == _norm(d3["modules"].get(id, {})), "Module '%s' should round-trip through a file" % id)
+
+	# Same RNG state after load: both play out the same next 20 days
+	for s in [sim, from_file]:
+		for _d in range(20):
+			if s.active_trip.is_empty():
+				s.plan_trip("outer_shelf", "", "crew")
+			if not s.pending_event.is_empty():
+				s.resolve_event(1)
+			s.tick_day()
+	_assert(is_equal_approx(sim.money, from_file.money) and sim.know_how == from_file.know_how, "A loaded game should continue identically (money %.2f vs %.2f)" % [sim.money, from_file.money])
+	SaveGame.save_dir = SaveGame.DEFAULT_DIR
+	_clean_test_saves()
+
+
+func _test_slots_and_autosave() -> void:
+	SaveGame.save_dir = TEST_SAVE_DIR
+	SaveGame.legacy_v1_path = TEST_SAVE_DIR + "/legacy_v1.json"
+	_clean_test_saves()
+	_assert(not SaveGame.has_any_save(), "Scratch save folder should start empty")
+	_assert(SaveGame.list_slots().size() == 4, "3 manual slots + 1 autosave slot")
+
+	# The legacy v1 file is what Continue finds when no slot exists
+	var legacy := FileAccess.open(SaveGame.legacy_v1_path, FileAccess.WRITE) if DirAccess.make_dir_recursive_absolute(TEST_SAVE_DIR) == OK else null
+	if legacy != null:
+		legacy.store_string(FileAccess.get_file_as_string(V1_FIXTURE))
+		legacy.close()
+	_assert(SaveGame.latest_save_path() == SaveGame.legacy_v1_path, "Continue should fall back to the v1 save")
+
+	var sim := HarborSim.new(3)
+	var saved: Array = []
+	sim.game_saved.connect(func(slot: String, reason: String) -> void: saved.append("%s:%s" % [slot, reason]))
+	_assert(sim.save_slot("slot_2") and sim.current_slot == "slot_2", "Manual save to slot 2")
+	_assert(bool(SaveGame.slot_info("slot_2")["exists"]) and not bool(SaveGame.slot_info("slot_1")["exists"]), "Only slot 2 should exist")
+	_assert(SaveGame.first_free_slot() == "slot_1", "First free slot should be slot 1")
+	_assert(SaveGame.latest_save_path() == SaveGame.slot_path("slot_2"), "Continue should prefer a slot over the legacy file")
+
+	sim.story.start_chapter("chapter_1")
+	_assert(saved.has("autosave:chapter_start") and bool(SaveGame.slot_info("autosave")["exists"]), "Starting a chapter should write the autosave slot")
+	sim.autosave_enabled = true
+	saved.clear()
+	for _d in range(7):
+		sim.tick_day()
+	_assert(saved.has("autosave:weekly"), "Day 7 should autosave")
+	_assert(sim.current_slot == "slot_2", "Autosaving should not change the current manual slot")
+
+	var other := HarborSim.new(4)
+	_assert(other.load_slot("autosave") and other.total_days == 7 and other.story.chapter == "chapter_1", "Autosave slot should load the latest state")
+
+	_clean_test_saves()
+	SaveGame.save_dir = SaveGame.DEFAULT_DIR
+	SaveGame.legacy_v1_path = SaveGame.DEFAULT_LEGACY_V1_PATH
+
+
+func _clean_test_saves() -> void:
+	var dir := DirAccess.open(TEST_SAVE_DIR)
+	if dir == null:
+		return
+	for f in dir.get_files():
+		dir.remove(f)
+
+
+## JSON-normalize (ints become floats, keys sorted) so values compare by content.
+func _norm(v: Variant) -> String:
+	return JSON.stringify(JSON.parse_string(JSON.stringify(v)), "", true)
+
+
 # --- #16: HUD panels are separate HudPanel scripts routed by the HUD ---
 
 func _test_hud_panels() -> void:
@@ -146,7 +289,7 @@ func _test_hud_panels() -> void:
 	res.add_catch(sim.species_db.get_by_id("cod"), 0.9, true)
 	sim.ingest_catch_result(res)
 
-	var ids := ["trip", "market", "stock", "staff", "build"]
+	var ids := ["trip", "market", "stock", "staff", "build", "saves"]
 	for id in ids:
 		hud.open_panel(id)
 		await process_frame
@@ -195,6 +338,7 @@ func _has_reason(check: Dictionary, reason: String) -> bool:
 
 
 func _assert(cond: bool, msg: String) -> void:
+	_checks += 1
 	if not cond:
 		_failures.append(msg)
 		push_error("M7 ASSERT FAILED: " + msg)
@@ -202,7 +346,7 @@ func _assert(cond: bool, msg: String) -> void:
 
 func _finish() -> void:
 	if _failures.is_empty():
-		print("M7_FIXES_OK: all checks passed")
+		print("M7_FIXES_OK: all %d checks passed" % _checks)
 		quit(0)
 	else:
 		printerr("M7_FIXES_FAILED: %d failure(s)" % _failures.size())

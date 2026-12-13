@@ -45,6 +45,9 @@ func hire_staff(staff_id: String) -> Dictionary:
 	s.company.add_money(-cost)
 	var member := cand.duplicate(true)
 	member["morale"] = 0.85
+	member["level"] = 1
+	member["xp"] = 0
+	member["assignment"] = ""
 	hired_staff.append(member)
 	recompute_crew_skill()
 	s.staff_changed.emit(hired_staff)
@@ -143,11 +146,20 @@ func get_daily_wages() -> float:
 
 func to_dict() -> Dictionary:
 	return {
-		"crew_skill": crew_skill,
 		"hired_staff": hired_staff.duplicate(true),
 	}
 
 
 func from_dict(data: Dictionary) -> void:
 	hired_staff = SimModule.copy_dict_array(data.get("hired_staff", []))
+	for m in hired_staff:
+		# Fields added in v2; older members get defaults.
+		var cand: Dictionary = staff_by_id.get(str(m.get("id", "")), {})
+		for k in ["name", "role", "skill", "trait", "daily_wage"]:
+			if not m.has(k) and cand.has(k):
+				m[k] = cand[k]
+		m["morale"] = float(m.get("morale", 0.85))
+		m["level"] = int(m.get("level", 1))
+		m["xp"] = int(m.get("xp", 0))
+		m["assignment"] = str(m.get("assignment", ""))
 	recompute_crew_skill()
