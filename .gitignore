@@ -25,3 +25,6 @@ builds/
 exports/
 *.translation
 .mono/
+
+# Local scratch tests
+game/tests/_tmp/
