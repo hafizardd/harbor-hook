@@ -146,6 +146,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_day_night"):
 		_apply_day_night(not _is_night)
+	elif event is InputEventKey:
+		# J: the fish journal, from the harbor only (fishing keeps its own keys).
+		var key := event as InputEventKey
+		if key.pressed and not key.echo and key.physical_keycode == KEY_J and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null:
+			_harbor_hud.open_panel("journal")
+			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _diorama != null:
