@@ -359,9 +359,19 @@ func _update_fish(delta: float) -> void:
 		var which := a.interest_icon()
 		icon.visible = which > 0
 		if which > 0:
-			icon.text = "!" if which == 2 else "?"
-			icon.modulate = Color(1.0, 0.82, 0.25) if which == 2 else Color(0.92, 0.96, 1.0)
-			icon.position = mi.position + Vector3(0.0, 0.75 + 0.06 * sin(_time * 6.0), 0.0)
+			match which:
+				3:
+					icon.text = "!"
+					icon.modulate = Color(1.0, 0.85, 0.25)
+					icon.position = mi.position + Vector3(0.0, 0.85 + 0.08 * sin(_time * 12.0), 0.0)
+				2:
+					icon.text = "..."
+					icon.modulate = Color(0.99, 0.96, 0.90)
+					icon.position = mi.position + Vector3(0.0, 0.75 + 0.05 * sin(_time * 8.0), 0.0)
+				_:
+					icon.text = "?"
+					icon.modulate = Color(0.88, 0.95, 1.0)
+					icon.position = mi.position + Vector3(0.0, 0.72 + 0.04 * sin(_time * 5.0), 0.0)
 	for k in _shadows.keys():
 		if not live.has(k):
 			_free_shadow(k)

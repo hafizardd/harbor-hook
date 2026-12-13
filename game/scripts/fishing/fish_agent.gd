@@ -52,11 +52,15 @@ func is_interested() -> bool:
 	return state in [State.NOTICE, State.FOLLOW, State.NIBBLE, State.BITE]
 
 
-## 0 = none, 1 = "?" (noticed), 2 = "!" (about to bite)
+## 0 = none, 1 = "?" (noticed/following), 2 = "..." (nibbling), 3 = "!" (biting)
 func interest_icon() -> int:
 	if not is_interested():
 		return 0
-	return 2 if interest >= 0.7 or state in [State.NIBBLE, State.BITE] else 1
+	if state == State.BITE:
+		return 3
+	if state == State.NIBBLE:
+		return 2
+	return 1
 
 
 func set_state(s: State) -> void:

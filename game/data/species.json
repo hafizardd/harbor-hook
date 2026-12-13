@@ -4,6 +4,7 @@
     {
       "id": "sardine",
       "name": "Sardine",
+      "rarity": "common",
       "depth_band": "shallow",
       "seasons": [
         "spring",
@@ -33,6 +34,7 @@
     {
       "id": "mackerel",
       "name": "Mackerel",
+      "rarity": "common",
       "depth_band": "shallow",
       "seasons": [
         "spring",
@@ -60,6 +62,7 @@
     {
       "id": "bream",
       "name": "Sea bream",
+      "rarity": "uncommon",
       "depth_band": "shallow",
       "seasons": [
         "spring",
@@ -89,6 +92,7 @@
     {
       "id": "squid",
       "name": "Squid",
+      "rarity": "rare",
       "depth_band": "mid",
       "seasons": [
         "summer",
@@ -117,6 +121,7 @@
     {
       "id": "cod",
       "name": "Cod",
+      "rarity": "rare",
       "depth_band": "mid",
       "seasons": [
         "autumn",
@@ -145,6 +150,7 @@
     {
       "id": "snapper",
       "name": "Golden snapper",
+      "rarity": "epic",
       "depth_band": "deep",
       "seasons": [
         "spring",

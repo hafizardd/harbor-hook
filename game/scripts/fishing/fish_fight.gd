@@ -20,9 +20,19 @@ const LAND_DISTANCE: float = 2.5
 const RUN_SPEED: float = 6.0 # metres of line per second per unit of slipping pull
 const JUMP_TIME: float = 1.1
 const INK_TIME: float = 1.6
-## Half-width of the safe band (normal / wide-band assist).
+## Half-width of the safe band scales down with rarity and weight.
 const BAND_HALF: float = 0.105
-const BAND_HALF_WIDE: float = 0.22
+const BASE_BAND_HALF: float = 0.145
+const MIN_BAND_HALF: float = 0.050
+const WIDE_BAND_MULT: float = 1.85
+const MAX_WIDE_BAND_HALF: float = 0.24
+const RARITY_BAND_SCALE := {
+	"common": 1.00,
+	"uncommon": 0.86,
+	"rare": 0.72,
+	"epic": 0.58,
+	"legendary": 0.46,
+}
 ## Band centre for each kind of run; the band glides between them.
 const BAND_CENTER := {
 	Dir.AWAY: 0.6,
@@ -39,8 +49,10 @@ const BAND_REACH_FLOOR: float = 0.22 # the band centre never drops below this
 # Setup
 var species: Dictionary
 var pattern: String = "steady"
+var rarity: String = "common"
 var difficulty: float = 0.4
 var weight_kg: float = 1.0
+var band_half: float = BAND_HALF
 var line_strength: float = 1.0
 var reel_speed: float = 1.6
 var capacity: float = 40.0
@@ -93,6 +105,7 @@ var _reach: float = 1.0 # tension full reeling can hold right now
 func setup(p_species: Dictionary, p_weight: float, line_out_m: float, gear: Dictionary = {}, assists: Dictionary = {}) -> void:
 	species = p_species
 	pattern = str(species.get("fight_pattern", "steady"))
+	rarity = SpeciesDB.rarity_of(species)
 	difficulty = float(species.get("difficulty", 0.4))
 	weight_kg = p_weight
 	line_out = maxf(line_out_m, LAND_DISTANCE + 1.0)
@@ -102,6 +115,7 @@ func setup(p_species: Dictionary, p_weight: float, line_out_m: float, gear: Dict
 	no_snap = bool(assists.get("no_snap", false))
 	slow_fish = bool(assists.get("slow_fish", false))
 	wide_band = bool(assists.get("wide_band", false))
+	band_half = band_half_for(rarity, weight_kg, wide_band)
 	_band_center = BAND_CENTER[Dir.AWAY]
 	_update_band(0.0)
 	_surge_wait = 2.5
@@ -125,18 +139,27 @@ func rod_against() -> float:
 	return 0.0
 
 
+static func band_half_for(p_rarity: String, p_weight_kg: float, p_wide_band: bool = false) -> float:
+	var r_scale: float = float(RARITY_BAND_SCALE.get(p_rarity.to_lower(), 1.0))
+	var w_scale: float = clampf(1.0 - 0.10 * sqrt(maxf(p_weight_kg, 0.1)), 0.52, 1.0)
+	var half: float = maxf(MIN_BAND_HALF, BASE_BAND_HALF * r_scale * w_scale)
+	if p_wide_band:
+		half = minf(MAX_WIDE_BAND_HALF, half * WIDE_BAND_MULT)
+	return half
+
+
 func _update_band(delta: float) -> void:
+	band_half = band_half_for(rarity, weight_kg, wide_band)
 	var target := BAND_CENTER_JUMP if jumping else float(BAND_CENTER.get(direction, 0.58))
 	if not jumping:
 		# Never ask for more than full reeling can give: a tired fish, or one
 		# swimming at you, pulls too little to reach the designed centre.
-		target = minf(target, maxf(_reach - BAND_HALF * 0.6, BAND_REACH_FLOOR))
+		target = minf(target, maxf(_reach - band_half * 0.6, BAND_REACH_FLOOR))
 	if delta <= 0.0:
 		_band_center = target
 	else:
 		_band_center = move_toward(_band_center, target, BAND_GLIDE * delta)
-	var half := BAND_HALF_WIDE if wide_band else BAND_HALF
-	safe_band = Vector2(_band_center - half, _band_center + half)
+	safe_band = Vector2(maxf(SLACK_LEVEL, _band_center - band_half), minf(1.0, _band_center + band_half))
 
 
 ## Sudden lunges every few seconds: the tension jumps unless you stop reeling.

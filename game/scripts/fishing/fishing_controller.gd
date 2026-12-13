@@ -439,7 +439,7 @@ func _strike() -> void:
 	reel_held = false
 	_set_state(State.FIGHT)
 	fish_hooked.emit(biter, fight)
-	message.emit("Hooked a %s! Keep the tension in the band." % str(biter.species.get("name", "fish")), "good")
+	message.emit("Fish on! Keep tension in the green band.", "good")
 
 
 func _step_fight(delta: float) -> void:

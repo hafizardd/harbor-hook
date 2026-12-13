@@ -6,7 +6,7 @@ extends RefCounted
 ##   species_id, species_name, weight_kg, grade, base_price, hand_caught,
 ##   depth_band                      (v1 fields, always present)
 ##   length_cm, morph, lure_id, handling, is_record, is_first, is_legendary,
-##   xp                              (v4 / M8 fields; defaults for old producers)
+##   rarity, xp                      (v4 / M8 fields; defaults for old producers)
 ## `handling` is -1.0 when the fish was not fought by hand.
 
 const GRADE_ORDER: Array[String] = ["A", "B", "C", "D"]
@@ -89,6 +89,8 @@ func add_hand_catch(species: Dictionary, info: Dictionary) -> Dictionary:
 	entry["is_record"] = bool(info.get("is_record", false))
 	entry["is_first"] = bool(info.get("is_first", false))
 	entry["is_legendary"] = bool(info.get("is_legendary", false))
+	if bool(entry["is_legendary"]):
+		entry["rarity"] = "legendary"
 	entry["xp"] = xp_for(entry)
 	catches.append(entry)
 	return entry
@@ -125,6 +127,7 @@ func _make_entry(species: Dictionary, weight: float, grade: String, hand_caught:
 		"is_record": false,
 		"is_first": false,
 		"is_legendary": bool(species.get("legendary", false)),
+		"rarity": SpeciesDB.rarity_of(species),
 		"xp": 0,
 	}
 

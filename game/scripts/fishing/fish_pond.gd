@@ -16,6 +16,13 @@ var _respawn_t: float = 0.0
 var _next_school_id: int = 1
 
 const MAX_BIRD_FLOCKS: int = 2
+const RARITY_SPAWN_WEIGHT := {
+	"common": 3.2,
+	"uncommon": 2.0,
+	"rare": 1.3,
+	"epic": 0.85,
+	"legendary": 0.35,
+}
 
 
 func setup(db: SpeciesDB, config: Dictionary, rng: RandomNumberGenerator) -> void:
@@ -40,14 +47,14 @@ func setup(db: SpeciesDB, config: Dictionary, rng: RandomNumberGenerator) -> voi
 		_spawn_school()
 
 
-## Weighted towards common, small fish: weight ~ 1 / difficulty.
+## Weighted by rarity: common fish appear most often, epic and legendary rarely.
 func _pick_species() -> Dictionary:
 	var total := 0.0
 	for sp in _pool:
-		total += 1.0 / maxf(float(sp.get("difficulty", 0.5)), 0.15)
+		total += float(RARITY_SPAWN_WEIGHT.get(SpeciesDB.rarity_of(sp), 1.0))
 	var roll := _rng.randf() * total
 	for sp in _pool:
-		roll -= 1.0 / maxf(float(sp.get("difficulty", 0.5)), 0.15)
+		roll -= float(RARITY_SPAWN_WEIGHT.get(SpeciesDB.rarity_of(sp), 1.0))
 		if roll <= 0.0:
 			return sp
 	return _pool.back()

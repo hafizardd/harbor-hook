@@ -12,37 +12,86 @@ signal return_pressed
 
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
 const BODY_FONT := preload("res://ui/fonts/Nunito-600.ttf")
-const INK := Color(0.07, 0.13, 0.17, 0.86)
+const INK := Color(0.07, 0.13, 0.17, 0.88)
 const PAPER := Color(0.99, 0.96, 0.9)
+const DRIFTWOOD := Color(0.80, 0.70, 0.55)
+const TRACK := Color(0.15, 0.22, 0.26)
+const OUTLINE := Color(0.05, 0.09, 0.12)
+const INK_MUTED := Color(0.337, 0.408, 0.424)
+const ACCENT_ORANGE := Color(0.949, 0.400, 0.169)
+const INSET_BG := Color(0.953, 0.918, 0.843)
+const INSET_BORDER := Color(0.835, 0.753, 0.616)
+const GRADE_COLORS := {
+	"A": Color(0.184, 0.561, 0.384),
+	"B": Color(0.18, 0.50, 0.54),
+	"C": Color(0.78, 0.54, 0.18),
+	"D": Color(0.45, 0.48, 0.50),
+}
+const ARC_A0: float = -2.4783675 # -142 deg
+const ARC_A1: float = -0.6632251 # -38 deg
+const ARC_MAX_TENSION: float = 1.2
+const DRAG_NAMES: Array[String] = ["Light", "Gentle", "Balanced", "Firm", "Heavy"]
 const STYLE_NAMES := {"steady": "Steady", "twitch": "Twitch", "pause": "Pause / sink"}
 
 var controller: FishingController
 var colorblind: bool = false
 
 var _title: Label
+var _season_lbl: Label
 var _clock: Label
-var _catch: Label
-var _lure: Label
-var _hint: Label
+var _catch_count: Label
+var _catch_weight: Label
+var _lure_panel: PanelContainer
+var _lure_name: Label
+var _lure_best: Label
+var _lure_status: Label
+var _lure_depth: Label
+var _controls_bar: HBoxContainer
+var _ctrl_chips: Array[Dictionary] = []
+var _chip_box: StyleBoxFlat
+var _chip_accent_box: StyleBoxFlat
+var _last_controls_state: int = -1
 var _banner: Label
 var _banner_t: float = 0.0
 var _auto_btn: Button
 var _end_btn: Button
 var _card: PanelContainer
+var _card_badges_row: HBoxContainer
+var _badge_first: PanelContainer
+var _badge_record: PanelContainer
 var _card_title: Label
+var _card_rarity_row: HBoxContainer
+var _card_stars: Array[TextureRect] = []
+var _card_rarity_lbl: Label
+var _card_morph_pill: PanelContainer
+var _card_morph_lbl: Label
+var _card_weight_lbl: Label
+var _card_length_lbl: Label
+var _card_grade_box: PanelContainer
+var _card_grade_lbl: Label
+var _card_handling_lbl: Label
+var _card_xp_lbl: Label
 var _again_btn: Button
 var _summary_shown_ms: int = 0
 const SUMMARY_KEY_DELAY_MS := 600
 var _again_text: String = "Fish another day"
 var _summary_note: String = ""
 var _last_summary: CatchResult
-var _card_body: Label
-var _card_badge: Label
 var _turntable: Node3D
 var _summary: PanelContainer
-var _summary_body: Label
+var _summary_headline: Label
+var _summary_grades_row: HBoxContainer
+var _summary_grade_pills: Array[Dictionary] = []
+var _sum_casts_lbl: Label
+var _sum_strikes_lbl: Label
+var _sum_lost_lbl: Label
+var _sum_xp_lbl: Label
+var _summary_note_lbl: Label
 var _flash: float = 0.0
 var _time: float = 0.0
+var _ring_x_offset: float = 0.0
+var _crank_angle: float = 0.0
+var _alert_pulse: float = 0.0
 
 
 func _ready() -> void:
@@ -55,11 +104,78 @@ func _ready() -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top)
 	var tv := VBoxContainer.new()
-	tv.add_theme_constant_override("separation", 2)
+	tv.add_theme_constant_override("separation", 6)
+	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(tv)
-	_title = _label(tv, 18, true)
-	_clock = _label(tv, 16, false)
-	_catch = _label(tv, 15, false)
+
+	var th := HBoxContainer.new()
+	th.add_theme_constant_override("separation", 10)
+	th.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tv.add_child(th)
+	_title = _label(th, 18, true)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var season_pill := _make_pill(Color(0.92, 0.87, 0.77), DRIFTWOOD, 8, 8, 2)
+	th.add_child(season_pill)
+	_season_lbl = _label(season_pill, 12, true)
+	_season_lbl.add_theme_color_override("font_color", Color(0.28, 0.36, 0.39))
+
+	var div := ColorRect.new()
+	div.custom_minimum_size = Vector2(0, 1)
+	div.color = Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.55)
+	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tv.add_child(div)
+
+	var stats := HBoxContainer.new()
+	stats.add_theme_constant_override("separation", 12)
+	stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tv.add_child(stats)
+
+	var time_col := VBoxContainer.new()
+	time_col.add_theme_constant_override("separation", 1)
+	time_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stats.add_child(time_col)
+	var time_cap := _label(time_col, 11, false)
+	time_cap.text = "Time left"
+	time_cap.add_theme_color_override("font_color", INK_MUTED)
+	var time_row := HBoxContainer.new()
+	time_row.add_theme_constant_override("separation", 5)
+	time_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	time_col.add_child(time_row)
+	var clock_ic := TextureRect.new()
+	clock_ic.custom_minimum_size = Vector2(15, 15)
+	clock_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	clock_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	clock_ic.texture = HudIcons.get_icon("clock")
+	clock_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	time_row.add_child(clock_ic)
+	_clock = _label(time_row, 16, true)
+
+	var vsep := VSeparator.new()
+	vsep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stats.add_child(vsep)
+
+	var haul_col := VBoxContainer.new()
+	haul_col.add_theme_constant_override("separation", 1)
+	haul_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stats.add_child(haul_col)
+	var haul_cap := _label(haul_col, 11, false)
+	haul_cap.text = "Haul"
+	haul_cap.add_theme_color_override("font_color", INK_MUTED)
+	var haul_row := HBoxContainer.new()
+	haul_row.add_theme_constant_override("separation", 5)
+	haul_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	haul_col.add_child(haul_row)
+	var fish_ic := TextureRect.new()
+	fish_ic.custom_minimum_size = Vector2(15, 15)
+	fish_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fish_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	fish_ic.texture = HudIcons.get_icon("fish")
+	fish_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	haul_row.add_child(fish_ic)
+	_catch_count = _label(haul_row, 16, true)
+	_catch_weight = _label(haul_row, 13, false)
+	_catch_weight.add_theme_color_override("font_color", INK_MUTED)
+	_catch_weight.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 
 	var right := HBoxContainer.new()
 	right.name = "TopRight"
@@ -82,28 +198,76 @@ func _ready() -> void:
 	_end_btn.pressed.connect(func() -> void: end_day_pressed.emit())
 	right.add_child(_end_btn)
 
-	var bottom := PanelContainer.new()
-	bottom.name = "LurePanel"
-	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	bottom.offset_left = 16
-	bottom.offset_top = -86
-	bottom.offset_bottom = -14
-	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bottom)
-	_lure = _label(bottom, 15, false)
+	_lure_panel = PanelContainer.new()
+	_lure_panel.name = "LurePanel"
+	_lure_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_lure_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_lure_panel.offset_left = 16
+	_lure_panel.offset_top = -84
+	_lure_panel.offset_bottom = -14
+	_lure_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_lure_panel)
+	var lv := VBoxContainer.new()
+	lv.custom_minimum_size = Vector2(215, 0)
+	lv.add_theme_constant_override("separation", 5)
+	lv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lure_panel.add_child(lv)
+	var lr1 := HBoxContainer.new()
+	lr1.add_theme_constant_override("separation", 8)
+	lr1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lv.add_child(lr1)
+	_lure_name = _label(lr1, 15, true)
+	_lure_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var best_pill := _make_pill(Color(0.92, 0.87, 0.77), DRIFTWOOD, 7, 7, 2)
+	lr1.add_child(best_pill)
+	_lure_best = _label(best_pill, 11, true)
+	_lure_best.add_theme_color_override("font_color", Color(0.28, 0.36, 0.39))
+	var lr2 := HBoxContainer.new()
+	lr2.add_theme_constant_override("separation", 10)
+	lr2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lv.add_child(lr2)
+	_lure_status = _label(lr2, 13, false)
+	_lure_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lure_status.add_theme_color_override("font_color", INK_MUTED)
+	_lure_depth = _label(lr2, 13, true)
+	_lure_depth.add_theme_color_override("font_color", Color(0.18, 0.42, 0.48))
 
-	_hint = Label.new()
-	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_hint.offset_left = -360
-	_hint.offset_right = 360
-	_hint.offset_top = -44
-	_hint.offset_bottom = -14
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.add_theme_font_size_override("font_size", 16)
-	_hint.add_theme_color_override("font_color", PAPER)
-	_hint.add_theme_color_override("font_outline_color", Color(0.05, 0.09, 0.12))
-	_hint.add_theme_constant_override("outline_size", 6)
-	add_child(_hint)
+	_chip_box = _make_box(INK, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.45), 10, 9, 5, 1, 2)
+	_chip_accent_box = _make_box(INK, Color(1.0, 0.82, 0.35, 0.9), 10, 9, 5, 1, 2)
+	_controls_bar = HBoxContainer.new()
+	_controls_bar.name = "ControlsBar"
+	_controls_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_controls_bar.offset_left = -360
+	_controls_bar.offset_right = 360
+	_controls_bar.offset_top = -52
+	_controls_bar.offset_bottom = -14
+	_controls_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_controls_bar.add_theme_constant_override("separation", 10)
+	_controls_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_controls_bar)
+	_ctrl_chips.clear()
+	for i in 3:
+		var chip := PanelContainer.new()
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.add_theme_stylebox_override("panel", _chip_box)
+		chip.visible = false
+		_controls_bar.add_child(chip)
+		var ch := HBoxContainer.new()
+		ch.add_theme_constant_override("separation", 7)
+		ch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.add_child(ch)
+		var key_pill := _make_pill(Color(0.965, 0.925, 0.845, 0.96), Color(0.75, 0.65, 0.49), 6, 7, 2, 1, 2)
+		ch.add_child(key_pill)
+		var key_lbl := _label(key_pill, 12, true)
+		key_lbl.add_theme_color_override("font_color", Color(0.11, 0.17, 0.19))
+		var action_lbl := _label(ch, 13, true)
+		action_lbl.add_theme_color_override("font_color", PAPER)
+		_ctrl_chips.append({
+			"panel": chip,
+			"key_pill": key_pill,
+			"key_lbl": key_lbl,
+			"action_lbl": action_lbl,
+		})
 
 	_banner = Label.new()
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -121,6 +285,12 @@ func _ready() -> void:
 
 	_build_card()
 	_build_summary()
+	# Pre-warm HUD icons once on load so the first fight/result frame stays hitch-free.
+	HudIcons.get_icon("star", Color.WHITE)
+	HudIcons.get_icon("fish", PAPER)
+	HudIcons.get_icon("fish", _good_color())
+	HudIcons.get_icon("clock")
+	HudIcons.get_icon("fish")
 
 
 func setup(p_controller: FishingController) -> void:
@@ -143,6 +313,10 @@ func reset() -> void:
 	_summary.visible = false
 	_banner_t = 0.0
 	_banner.text = ""
+	_ring_x_offset = 0.0
+	_crank_angle = 0.0
+	_alert_pulse = 0.0
+	_last_controls_state = -1
 
 
 func show_message(text: String, kind: String) -> void:
@@ -169,23 +343,45 @@ func _process(delta: float) -> void:
 		_banner.modulate.a = clampf(_banner_t / 0.4, 0.0, 1.0)
 	var c := controller
 	var S := FishingController.State
-	_title.text = "%s  ·  %s" % [c.title if c.title != "" else _mode_name(c.mode), c.season.capitalize()]
+	_title.text = c.title if c.title != "" else _mode_name(c.mode)
+	_season_lbl.text = c.season.capitalize()
 	var secs := int(ceil(c.remaining))
-	_clock.text = "Day clock  %d:%02d" % [secs / 60, secs % 60]
+	_clock.text = "%d:%02d" % [secs / 60, secs % 60]
 	if c.remaining < 15.0:
 		_clock.add_theme_color_override("font_color", Color(0.85, 0.3, 0.2))
 	else:
 		_clock.remove_theme_color_override("font_color")
-	_catch.text = "Catch  %d fish  ·  %.2f kg" % [c.result.catches.size(), c.result.total_weight_kg()]
+	var n_fish := c.result.catches.size()
+	_catch_count.text = "%d fish" % n_fish
+	_catch_weight.visible = n_fish > 0
+	if n_fish > 0:
+		_catch_weight.text = "%.2f kg" % c.result.total_weight_kg()
 	var lure_name := str(c.lure.data.get("name", "Lure"))
 	var best := str(c.lure.data.get("best_retrieve", "steady"))
-	var lure_line := "Lure: %s  (best: %s)" % [lure_name, STYLE_NAMES.get(best, best)]
+	_lure_name.text = lure_name
+	_lure_best.text = "Best: %s" % str(STYLE_NAMES.get(best, best))
 	if c.state in [S.RETRIEVE, S.STRIKE]:
-		lure_line += "\nWorking it: %s  ·  depth %.1f m (%s)" % [STYLE_NAMES.get(c.lure.style, c.lure.style), c.lure.depth(), c.lure.band()]
-	elif c.state == S.READ:
-		lure_line += "\nTab / 1-%d: change lure" % c.available_lures().size()
-	_lure.text = lure_line
-	_hint.text = _hint_for(c)
+		_lure_status.text = str(STYLE_NAMES.get(c.lure.style, c.lure.style))
+		_lure_depth.text = "%.1f m (%s)" % [c.lure.depth(), c.lure.band()]
+		_lure_depth.visible = true
+	else:
+		_lure_status.text = "Tab or 1-%d to switch" % c.available_lures().size()
+		_lure_depth.visible = false
+	var in_fight_ui := c.state in [S.FIGHT, S.LAND]
+	_lure_panel.visible = c.state in [S.READ, S.CAST, S.RETRIEVE, S.STRIKE]
+	if int(c.state) != _last_controls_state:
+		_last_controls_state = int(c.state)
+		_update_controls_bar(c.state)
+	_banner.offset_top = 14 if in_fight_ui else 92
+	_banner.offset_bottom = 52 if in_fight_ui else 132
+	if in_fight_ui and c.fight != null:
+		var target_off := -1.0 if c.fight.direction == FishFight.Dir.LEFT else (1.0 if c.fight.direction == FishFight.Dir.RIGHT else 0.0)
+		_ring_x_offset = lerpf(_ring_x_offset, target_off, clampf(delta * 8.0, 0.0, 1.0))
+		if c.fight.reeling:
+			_crank_angle = fmod(_crank_angle + delta * 6.5, TAU)
+		_alert_pulse += delta * 6.0
+	else:
+		_ring_x_offset = 0.0
 	_auto_btn.disabled = c.state == S.SUMMARY
 	_end_btn.disabled = c.state == S.SUMMARY
 	if _turntable != null and _card.visible:
@@ -193,26 +389,43 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-func _hint_for(c: FishingController) -> String:
+func _update_controls_bar(s: int) -> void:
 	var S := FishingController.State
-	match c.state:
+	var items: Array[Dictionary] = []
+	match s:
 		S.ARRIVE:
-			return "Reading the water..."
+			items = [{"key": "", "action": "Reading the water...", "accent": false}]
 		S.READ:
-			return "Aim with the mouse or A/D + W/S. Hold click / Space to cast, let go at the marker."
-		S.CAST:
-			return ""
+			items = [
+				{"key": "Mouse / WASD", "action": "Aim", "accent": false},
+				{"key": "Hold LMB / Space", "action": "Cast", "accent": false},
+			]
 		S.RETRIEVE:
-			return "Hold = steady reel  ·  Tap = twitch  ·  Let go = pause and sink. Wait for the BITE."
+			items = [
+				{"key": "Hold", "action": "Steady", "accent": false},
+				{"key": "Tap", "action": "Twitch", "accent": false},
+				{"key": "Release", "action": "Sink", "accent": false},
+			]
 		S.STRIKE:
-			return "STRIKE! Click / Space now!"
-		S.FIGHT:
-			return "Keep tension in the moving band: hold to reel  ·  Rod against the run: mouse or A/D  ·  Drag: wheel or W/S"
-		S.LAND:
-			return "Tap when the marker is in the window!"
-		S.RESULT:
-			return "Click / Space to continue"
-	return ""
+			items = [{"key": "LMB / Space", "action": "Strike now!", "accent": true}]
+	_controls_bar.visible = not items.is_empty()
+	for i in _ctrl_chips.size():
+		var chip: Dictionary = _ctrl_chips[i]
+		var panel: PanelContainer = chip["panel"]
+		if i >= items.size():
+			panel.visible = false
+			continue
+		panel.visible = true
+		var item: Dictionary = items[i]
+		var key_txt := str(item.get("key", ""))
+		var accent := bool(item.get("accent", false))
+		panel.add_theme_stylebox_override("panel", _chip_accent_box if accent else _chip_box)
+		var kp: PanelContainer = chip["key_pill"]
+		kp.visible = key_txt != ""
+		(chip["key_lbl"] as Label).text = key_txt
+		var act_lbl: Label = chip["action_lbl"]
+		act_lbl.text = str(item.get("action", ""))
+		act_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35) if accent else PAPER)
 
 
 func _mode_name(m: String) -> String:
@@ -241,7 +454,7 @@ func _draw() -> void:
 	if c.state in [S.RETRIEVE, S.STRIKE]:
 		_draw_depth(Rect2(sz.x - 62, sz.y * 0.3, 22, sz.y * 0.4))
 	if c.state in [S.FIGHT, S.LAND] and c.fight != null:
-		_draw_fight(Rect2(sz.x - 140, sz.y * 0.22, 34, sz.y * 0.5))
+		_draw_fight(sz)
 		if c.fight.inked > 0.0:
 			_draw_ink(c.fight.inked / FishFight.INK_TIME)
 	if c.state == S.LAND:
@@ -265,6 +478,60 @@ func _draw_panel(r: Rect2) -> void:
 	sb.bg_color = INK
 	sb.set_corner_radius_all(8)
 	draw_style_box(sb, r.grow(6))
+
+
+func _draw_pill(r: Rect2, bg: Color, border_col: Color, radius: int, border_w: int = 1, bottom_w: int = 2) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border_col
+	sb.border_width_left = border_w
+	sb.border_width_top = border_w
+	sb.border_width_right = border_w
+	sb.border_width_bottom = bottom_w
+	sb.set_corner_radius_all(radius)
+	sb.anti_aliasing_size = 1.2
+	draw_style_box(sb, r)
+
+
+func _draw_text(font: Font, pos: Vector2, text: String, align: HorizontalAlignment, width: float, font_size: int, col: Color, outline_px: int = 0) -> void:
+	if outline_px > 0:
+		draw_string_outline(font, pos, text, align, width, font_size, outline_px, OUTLINE)
+	draw_string(font, pos, text, align, width, font_size, col)
+
+
+func _arc_dir(norm: float) -> Vector2:
+	var a := lerpf(ARC_A0, ARC_A1, clampf(norm, 0.0, 1.0))
+	return Vector2(cos(a), sin(a))
+
+
+func _draw_arc_seg(center: Vector2, radius: float, n0: float, n1: float, width: float, col: Color, cap_ends: bool = false) -> void:
+	if n1 <= n0:
+		return
+	var a0 := lerpf(ARC_A0, ARC_A1, clampf(n0, 0.0, 1.0))
+	var a1 := lerpf(ARC_A0, ARC_A1, clampf(n1, 0.0, 1.0))
+	var segs := maxi(6, int(ceil((a1 - a0) * 18.0)))
+	draw_arc(center, radius, a0, a1, segs, col, width, true)
+	if cap_ends:
+		var cap_r := width * 0.5
+		draw_circle(center + Vector2(cos(a0), sin(a0)) * radius, cap_r, col, true, -1.0, true)
+		draw_circle(center + Vector2(cos(a1), sin(a1)) * radius, cap_r, col, true, -1.0, true)
+
+
+func _draw_chevrons(at: Vector2, dir: Vector2, col: Color, sc: float) -> void:
+	var n := dir.normalized()
+	var perp := Vector2(-n.y, n.x)
+	var arm := 6.5 * sc
+	var depth := 5.5 * sc
+	var w := 2.8 * sc
+	for i in 2:
+		var tip := at + n * (float(i) * 7.5 * sc - 3.5 * sc)
+		var pts := PackedVector2Array([
+			tip - n * depth + perp * arm,
+			tip,
+			tip - n * depth - perp * arm,
+		])
+		draw_polyline(pts, Color(OUTLINE.r, OUTLINE.g, OUTLINE.b, 0.75), w + 2.0 * sc, true)
+		draw_polyline(pts, col, w, true)
 
 
 func _draw_power(r: Rect2) -> void:
@@ -308,51 +575,193 @@ func _draw_depth(r: Rect2) -> void:
 	draw_string(BODY_FONT, Vector2(r.position.x - 30, r.position.y - 10), "Depth", HORIZONTAL_ALIGNMENT_CENTER, 80, 13, PAPER)
 
 
-func _draw_fight(r: Rect2) -> void:
+func _draw_fight(sz: Vector2) -> void:
 	var f := controller.fight
-	_draw_panel(Rect2(r.position.x - 10, r.position.y - 30, 124, r.size.y + 112))
-	draw_string(BODY_FONT, r.position + Vector2(-4, -10), "Line", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
-	draw_rect(r, Color(0.15, 0.22, 0.26))
-	var top := 1.2
-	var b0 := r.end.y - r.size.y * (f.safe_band.x / top)
-	var b1 := r.end.y - r.size.y * (f.safe_band.y / top)
-	draw_rect(Rect2(r.position.x, b1, r.size.x, b0 - b1), _good_color().darkened(0.25))
-	var snap_y := r.end.y - r.size.y * (1.0 / top)
-	draw_rect(Rect2(r.position.x, r.position.y, r.size.x, snap_y - r.position.y), _bad_color().darkened(0.35))
-	var t := clampf(f.tension, 0.0, top)
-	var ty := r.end.y - r.size.y * (t / top)
-	var tcol := _good_color() if f.in_band() else (_bad_color() if f.tension > f.safe_band.y else Color(0.75, 0.8, 0.85))
-	draw_rect(Rect2(r.position.x - 6, ty - 4, r.size.x + 12, 8), tcol.lightened(0.2))
-	# Stamina
-	var sr := Rect2(r.end.x + 14, r.position.y, 14, r.size.y)
-	draw_rect(sr, Color(0.15, 0.22, 0.26))
-	var sh := sr.size.y * f.stamina
-	draw_rect(Rect2(sr.position.x, sr.end.y - sh, sr.size.x, sh), Color(0.95, 0.75, 0.25))
-	draw_string(BODY_FONT, sr.position + Vector2(0, -10), "Fish", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
-	# Drag pips + line out
-	var py := r.end.y + 18
-	draw_string(BODY_FONT, Vector2(r.position.x - 2, py + 10), "Drag", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
-	for i in 5:
-		var on := i < f.drag_step
-		draw_rect(Rect2(r.position.x + 36 + i * 12, py, 9, 12), PAPER if on else Color(0.3, 0.38, 0.42))
-	draw_string(BODY_FONT, Vector2(r.position.x - 2, py + 34), "Line %.1f m" % f.line_out, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
-	var dir_txt := ""
-	match f.direction:
-		FishFight.Dir.LEFT:
-			dir_txt = "<< runs left"
-		FishFight.Dir.RIGHT:
-			dir_txt = "runs right >>"
-		FishFight.Dir.DOWN:
-			dir_txt = "dives!"
-		FishFight.Dir.TOWARD:
-			dir_txt = "comes in"
-		_:
-			dir_txt = "pulls away"
-	if f.surging:
-		dir_txt = "SURGE! ease off"
+	var sc := clampf(minf(sz.x / 1280.0, sz.y / 720.0), 0.78, 1.45)
+	var cx := sz.x * 0.5
+	var good := _good_color()
+	var bad := _bad_color()
+	var muted := Color(0.75, 0.83, 0.87)
+
+	# Urgent edge highlight during surges or jumps.
 	if f.jumping:
-		dir_txt = "JUMP! stop reeling"
-	draw_string(BODY_FONT, Vector2(r.position.x - 2, py + 54), dir_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.85, 0.45))
+		draw_rect(Rect2(Vector2.ZERO, sz), Color(1.0, 0.76, 0.22, 0.16 + 0.08 * sin(_alert_pulse)), false, 16.0 * sc)
+	elif f.surging:
+		draw_rect(Rect2(Vector2.ZERO, sz), Color(bad.r, bad.g, bad.b, 0.18 + 0.10 * sin(_alert_pulse * 1.4)), false, 18.0 * sc)
+
+	# --- 1. Curved overhead tension arc ---------------------------------------
+	var arc_top_y := 72.0 * sc
+	var radius := 214.0 * sc
+	var center := Vector2(cx, arc_top_y + radius)
+	_draw_arc_seg(center, radius, 0.0, 1.0, 34.0 * sc, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.42), true)
+	_draw_arc_seg(center, radius, 0.0, 1.0, 30.0 * sc, INK, true)
+	_draw_arc_seg(center, radius, 0.0, 1.0, 19.0 * sc, TRACK, true)
+
+	# Slack & snap danger zones
+	_draw_arc_seg(center, radius, 0.0, FishFight.SLACK_LEVEL / ARC_MAX_TENSION, 19.0 * sc, Color(0.50, 0.66, 0.76, 0.35), false)
+	_draw_arc_seg(center, radius, 1.0 / ARC_MAX_TENSION, 1.0, 19.0 * sc, bad.darkened(0.15), false)
+
+	# Dynamic green sweet-spot band (scales with fish rarity & weight)
+	var b0 := clampf(f.safe_band.x / ARC_MAX_TENSION, 0.0, 1.0)
+	var b1 := clampf(f.safe_band.y / ARC_MAX_TENSION, b0, 1.0)
+	_draw_arc_seg(center, radius, b0, b1, 25.0 * sc, Color(good.r, good.g, good.b, 0.25), false)
+	_draw_arc_seg(center, radius, b0, b1, 19.0 * sc, good, false)
+	for bn: float in [b0, b1]:
+		var b_dir := _arc_dir(bn)
+		draw_line(center + b_dir * (radius - 12.0 * sc), center + b_dir * (radius + 12.0 * sc), PAPER, 2.4 * sc, true)
+
+	# Live tension fill sweep
+	var t_norm := clampf(f.tension / ARC_MAX_TENSION, 0.005, 1.0)
+	var over_band := f.tension > f.safe_band.y
+	var fill_col := bad.lightened(0.1) if over_band else Color(PAPER.r, PAPER.g, PAPER.b, 0.52)
+	_draw_arc_seg(center, radius, 0.005, t_norm, 6.0 * sc, fill_col, false)
+
+	# Fine tick marks along arc (10 = 1.0 snap threshold)
+	for i in range(1, 12):
+		var tn := float(i) / 12.0
+		var is_snap := i == 10
+		var t_dir := _arc_dir(tn)
+		var r_in := radius - (11.5 if is_snap else 7.5) * sc
+		var r_out := radius + (11.5 if is_snap else 7.5) * sc
+		var t_col := Color(1.0, 0.85, 0.82) if is_snap else Color(PAPER.r, PAPER.g, PAPER.b, 0.26)
+		draw_line(center + t_dir * r_in, center + t_dir * r_out, t_col, (2.4 if is_snap else 1.2) * sc, true)
+
+	# Gold sweet-spot pinch arrows when inside band and countering a side run
+	if f.in_band() and f.is_side_run() and f.rod_against() > 0.3:
+		var m_dir := _arc_dir((b0 + b1) * 0.5)
+		var m_tan := Vector2(-m_dir.y, m_dir.x)
+		var a_col := Color(1.0, 0.85, 0.38)
+		var p_out := center + m_dir * (radius + 16.5 * sc)
+		draw_colored_polygon(PackedVector2Array([p_out, p_out + m_dir * (7.5 * sc) - m_tan * (4.5 * sc), p_out + m_dir * (7.5 * sc) + m_tan * (4.5 * sc)]), a_col)
+		var p_in := center + m_dir * (radius - 16.5 * sc)
+		draw_colored_polygon(PackedVector2Array([p_in, p_in - m_dir * (7.5 * sc) - m_tan * (4.5 * sc), p_in - m_dir * (7.5 * sc) + m_tan * (4.5 * sc)]), a_col)
+
+	# Tension pointer needle
+	var n_dir := _arc_dir(t_norm)
+	draw_line(center + n_dir * (radius - 15.5 * sc), center + n_dir * (radius + 15.5 * sc), PAPER, 4.2 * sc, true)
+	var dot_col := good if f.in_band() else (bad if over_band else Color(0.76, 0.84, 0.88))
+	draw_circle(center + n_dir * radius, 5.2 * sc, PAPER, true, -1.0, true)
+	draw_circle(center + n_dir * radius, 3.4 * sc, dot_col, true, -1.0, true)
+
+	# Slack / Snap tip labels
+	var p_left := center + _arc_dir(0.0) * radius
+	var p_right := center + _arc_dir(1.0) * radius
+	_draw_text(BODY_FONT, Vector2(p_left.x - 40.0 * sc, p_left.y + 34.0 * sc), "Slack", HORIZONTAL_ALIGNMENT_CENTER, 80.0 * sc, int(round(12.0 * sc)), Color(0.88, 0.95, 0.98), 4)
+	_draw_text(HEADING_FONT, Vector2(p_right.x - 40.0 * sc, p_right.y + 34.0 * sc), "Snap!", HORIZONTAL_ALIGNMENT_CENTER, 80.0 * sc, int(round(12.0 * sc)), bad.lightened(0.32), 4)
+
+	# --- 2. Urgent state callout pill inside arc hollow ---------------------
+	var alert_txt := ""
+	var alert_bg := INK
+	var alert_border := DRIFTWOOD
+	var alert_fg := PAPER
+	if f.jumping:
+		alert_txt = "JUMP — Release reel!"
+		alert_bg = Color(0.92, 0.64, 0.14, 0.96)
+		alert_border = Color(1.0, 0.90, 0.62)
+		alert_fg = Color(0.10, 0.08, 0.04)
+	elif f.surging:
+		alert_txt = "SURGE — Ease off!"
+		alert_bg = Color(bad.r, bad.g, bad.b, 0.95)
+		alert_border = bad.lightened(0.45)
+	elif f.direction == FishFight.Dir.DOWN and f.pattern == "diver":
+		alert_txt = "DIVE — Keep line taut"
+		alert_bg = Color(0.09, 0.24, 0.34, 0.94)
+		alert_border = Color(0.42, 0.76, 0.94)
+	if alert_txt != "":
+		var ap_w := 184.0 * sc
+		var ap_h := 26.0 * sc
+		var ap_r := Rect2(cx - ap_w * 0.5, arc_top_y + 49.0 * sc, ap_w, ap_h)
+		_draw_pill(ap_r, alert_bg, alert_border, int(round(13.0 * sc)))
+		_draw_text(HEADING_FONT, Vector2(ap_r.position.x, ap_r.position.y + 17.5 * sc), alert_txt, HORIZONTAL_ALIGNMENT_CENTER, ap_w, int(round(12.0 * sc)), alert_fg)
+
+	# --- 3. Fish stamina ring, directional chevrons & rod counter cue ---------
+	var ring_c := Vector2(cx + _ring_x_offset * 66.0 * sc, arc_top_y + 126.0 * sc)
+	var badge_r := 29.0 * sc
+	draw_circle(ring_c, badge_r, INK, true, -1.0, true)
+	draw_arc(ring_c, badge_r, 0.0, TAU, 40, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.5), 1.6 * sc, true)
+	draw_arc(ring_c, 22.0 * sc, 0.0, TAU, 36, Color(1.0, 1.0, 1.0, 0.14), 5.2 * sc, true)
+	var stam := clampf(f.stamina, 0.0, 1.0)
+	if stam > 0.005:
+		draw_arc(ring_c, 22.0 * sc, -PI * 0.5, -PI * 0.5 + TAU * stam, maxi(6, int(ceil(stam * 36.0))), Color(0.95, 0.75, 0.25), 5.2 * sc, true)
+	var fish_col := good if f.in_band() else PAPER
+	var fish_tex := HudIcons.get_icon("fish", fish_col)
+	var icon_sz := 24.0 * sc
+	draw_set_transform(ring_c, 0.0, Vector2(-1.0 if f.direction == FishFight.Dir.RIGHT else 1.0, 1.0))
+	draw_texture_rect(fish_tex, Rect2(-icon_sz * 0.5, -icon_sz * 0.5, icon_sz, icon_sz), false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	if f.is_side_run():
+		var countered := f.rod_against() > 0.3
+		var ch_col := good if countered else Color(1.0, 0.83, 0.42)
+		var bob := 0.0 if countered else sin(_alert_pulse) * 3.0 * sc
+		var ch_dir := Vector2.LEFT if f.direction == FishFight.Dir.LEFT else Vector2.RIGHT
+		_draw_chevrons(ring_c + ch_dir * (42.0 * sc + bob), ch_dir, ch_col, sc)
+
+		var cue_w := 156.0 * sc
+		var cue_h := 24.0 * sc
+		var cue_r := Rect2(ring_c.x - cue_w * 0.5, ring_c.y + 38.0 * sc, cue_w, cue_h)
+		if countered:
+			_draw_pill(cue_r, Color(0.08, 0.34, 0.24, 0.92), good, int(round(12.0 * sc)))
+			_draw_text(HEADING_FONT, Vector2(cue_r.position.x, cue_r.position.y + 16.5 * sc), "Countered  ×1.8", HORIZONTAL_ALIGNMENT_CENTER, cue_w, int(round(11.5 * sc)), Color(0.90, 1.0, 0.94))
+		else:
+			var cue_txt := "Lean rod right (D)" if f.direction == FishFight.Dir.LEFT else "Lean rod left (A)"
+			_draw_pill(cue_r, INK, Color(1.0, 0.80, 0.36, 0.88), int(round(12.0 * sc)))
+			_draw_text(HEADING_FONT, Vector2(cue_r.position.x, cue_r.position.y + 16.5 * sc), cue_txt, HORIZONTAL_ALIGNMENT_CENTER, cue_w, int(round(11.5 * sc)), Color(1.0, 0.88, 0.54))
+	elif f.direction == FishFight.Dir.DOWN:
+		_draw_chevrons(ring_c + Vector2(0.0, 39.0 * sc + sin(_alert_pulse) * 2.5 * sc), Vector2.DOWN, Color(0.48, 0.84, 1.0), sc)
+
+	# --- 4. Bottom-center tactile Drag / Reel / Line-out deck -----------------
+	var deck_y := sz.y - 54.0 * sc
+	var hub_r := 39.0 * sc
+	var wing_w := 154.0 * sc
+	var wing_h := 66.0 * sc
+	var gap := 14.0 * sc
+	var pad := 11.0 * sc
+
+	# Left wing: Drag 5-step dial
+	var left_r := Rect2(cx - hub_r - gap - wing_w, deck_y - wing_h * 0.5, wing_w, wing_h)
+	_draw_pill(left_r, INK, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.45), int(round(12.0 * sc)))
+	_draw_text(BODY_FONT, Vector2(left_r.position.x + pad, left_r.position.y + 17.0 * sc), "Drag", HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(11.5 * sc)), muted)
+	_draw_text(HEADING_FONT, Vector2(left_r.position.x + pad, left_r.position.y + 17.5 * sc), "Step %d / 5" % f.drag_step, HORIZONTAL_ALIGNMENT_RIGHT, wing_w - pad * 2.0, int(round(12.0 * sc)), PAPER)
+	var pip_gap := 4.5 * sc
+	var pip_w := (wing_w - pad * 2.0 - pip_gap * 4.0) / 5.0
+	var pip_h := 10.0 * sc
+	var pip_y := left_r.position.y + 27.0 * sc
+	for i in 5:
+		var pr := Rect2(left_r.position.x + pad + float(i) * (pip_w + pip_gap), pip_y, pip_w, pip_h)
+		var on := i < f.drag_step
+		var p_bg := (bad if i == 4 else Color(0.95, 0.75, 0.25)) if on else Color(1.0, 1.0, 1.0, 0.14)
+		draw_rect(pr, p_bg)
+	var drag_name := DRAG_NAMES[clampi(f.drag_step - 1, 0, DRAG_NAMES.size() - 1)]
+	_draw_text(BODY_FONT, Vector2(left_r.position.x + pad, left_r.end.y - 10.0 * sc), "Wheel / W-S", HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(10.0 * sc)), muted)
+	_draw_text(BODY_FONT, Vector2(left_r.position.x + pad, left_r.end.y - 10.0 * sc), drag_name, HORIZONTAL_ALIGNMENT_RIGHT, wing_w - pad * 2.0, int(round(10.0 * sc)), muted)
+
+	# Center Reel Hub
+	var hub_c := Vector2(cx, deck_y)
+	var hub_bg := Color(0.08, 0.26, 0.23, 0.94) if f.reeling else INK
+	var hub_ring := good if f.reeling else (Color(0.96, 0.74, 0.22) if f.jumping else DRIFTWOOD)
+	draw_circle(hub_c, hub_r, hub_bg, true, -1.0, true)
+	draw_arc(hub_c, hub_r, 0.0, TAU, 48, hub_ring, 3.0 * sc, true)
+	draw_arc(hub_c, hub_r - 7.0 * sc, 0.0, TAU, 36, Color(PAPER.r, PAPER.g, PAPER.b, 0.16), 1.5 * sc, true)
+	var crank_p := hub_c + Vector2(cos(_crank_angle - PI * 0.5), sin(_crank_angle - PI * 0.5)) * (hub_r + 2.5 * sc)
+	draw_circle(crank_p, 5.2 * sc, OUTLINE, true, -1.0, true)
+	draw_circle(crank_p, 3.6 * sc, Color(0.95, 0.75, 0.25), true, -1.0, true)
+	_draw_text(HEADING_FONT, Vector2(hub_c.x - hub_r, hub_c.y + 1.0 * sc), "REELING" if f.reeling else "REEL", HORIZONTAL_ALIGNMENT_CENTER, hub_r * 2.0, int(round(12.0 * sc)), PAPER)
+	_draw_text(BODY_FONT, Vector2(hub_c.x - hub_r, hub_c.y + 15.0 * sc), "Hold / Space", HORIZONTAL_ALIGNMENT_CENTER, hub_r * 2.0, int(round(9.5 * sc)), muted)
+
+	# Right wing: Line out & spool bar
+	var right_r := Rect2(cx + hub_r + gap, deck_y - wing_h * 0.5, wing_w, wing_h)
+	_draw_pill(right_r, INK, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.45), int(round(12.0 * sc)))
+	_draw_text(BODY_FONT, Vector2(right_r.position.x + pad, right_r.position.y + 17.0 * sc), "Line out", HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(11.5 * sc)), muted)
+	_draw_text(HEADING_FONT, Vector2(right_r.position.x + pad, right_r.position.y + 17.5 * sc), "%.1f m" % f.line_out, HORIZONTAL_ALIGNMENT_RIGHT, wing_w - pad * 2.0, int(round(12.0 * sc)), PAPER)
+	var bar_r := Rect2(right_r.position.x + pad, right_r.position.y + 28.0 * sc, wing_w - pad * 2.0, 8.0 * sc)
+	draw_rect(bar_r, Color(1.0, 1.0, 1.0, 0.14))
+	var ratio := clampf(f.line_out / maxf(f.capacity, 1.0), 0.0, 1.0)
+	var spool_col := bad if ratio > 0.70 else Color(0.38, 0.78, 0.86)
+	if ratio > 0.02:
+		draw_rect(Rect2(bar_r.position, Vector2(maxf(bar_r.size.y, bar_r.size.x * ratio), bar_r.size.y)), spool_col)
+	_draw_text(BODY_FONT, Vector2(right_r.position.x + pad, right_r.end.y - 10.0 * sc), "Land < %.1f m" % FishFight.LAND_DISTANCE, HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(10.0 * sc)), muted)
+	_draw_text(BODY_FONT, Vector2(right_r.position.x + pad, right_r.end.y - 10.0 * sc), "Max %d m" % int(f.capacity), HORIZONTAL_ALIGNMENT_RIGHT, wing_w - pad * 2.0, int(round(10.0 * sc)), muted)
 
 
 ## Boat sonar: the water column along the aim line (or lure / hooked fish).
@@ -360,7 +769,7 @@ func _draw_fight(r: Rect2) -> void:
 func _draw_sonar(r: Rect2) -> void:
 	var c := controller
 	_draw_panel(r)
-	var title := "Sonar" + ("  ·  species" if c.sonar_tier >= 2 else "") + ("  ·  sizes" if c.sonar_tier >= 3 else "")
+	var title := "Sonar (species, sizes)" if c.sonar_tier >= 3 else ("Sonar (species)" if c.sonar_tier >= 2 else "Sonar")
 	draw_string(BODY_FONT, r.position + Vector2(2, 12), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
 	var plot := Rect2(r.position + Vector2(0, 20), r.size - Vector2(0, 20))
 	var max_d := 6.0
@@ -411,7 +820,8 @@ func _draw_land(r: Rect2) -> void:
 	draw_rect(Rect2(r.position.x + r.size.x * (0.5 - w), r.position.y, r.size.x * w * 2.0, r.size.y), _good_color())
 	var mx := r.position.x + r.size.x * c.land_marker()
 	draw_rect(Rect2(mx - 3, r.position.y - 6, 6, r.size.y + 12), PAPER)
-	draw_string(HEADING_FONT, r.position + Vector2(0, -12), ("NET IT!" if c.land_kind == "net" else "GAFF IT!"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18, PAPER)
+	_draw_text(HEADING_FONT, r.position + Vector2(0, -12), ("NET IT!" if c.land_kind == "net" else "GAFF IT!"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18, PAPER, 5)
+	_draw_text(BODY_FONT, Vector2(r.position.x, r.end.y + 32), "Click / Space when the marker is in the window", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14, PAPER, 4)
 
 
 func _draw_ink(amount: float) -> void:
@@ -428,23 +838,64 @@ func _build_card() -> void:
 	_card = PanelContainer.new()
 	_card.name = "ResultCard"
 	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_card.offset_left = -190
-	_card.offset_right = 190
-	_card.offset_top = -170
-	_card.offset_bottom = 150
+	_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_card.offset_left = -205
+	_card.offset_right = 205
+	_card.offset_top = -205
+	_card.offset_bottom = 195
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.visible = false
 	add_child(_card)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
+	v.add_theme_constant_override("separation", 6)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.add_child(v)
-	_card_badge = _label(v, 15, true)
-	_card_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_card_badge.add_theme_color_override("font_color", Color(0.85, 0.45, 0.1))
+
+	_card_badges_row = HBoxContainer.new()
+	_card_badges_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_card_badges_row.add_theme_constant_override("separation", 6)
+	_card_badges_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(_card_badges_row)
+	_badge_first = _make_pill(ACCENT_ORANGE, ACCENT_ORANGE.darkened(0.25), 8, 9, 2, 1, 2)
+	var bf_lbl := _label(_badge_first, 11, true)
+	bf_lbl.text = "FIRST CATCH"
+	bf_lbl.add_theme_color_override("font_color", Color.WHITE)
+	_card_badges_row.add_child(_badge_first)
+	_badge_record = _make_pill(Color(0.84, 0.58, 0.12), Color(0.64, 0.42, 0.08), 8, 9, 2, 1, 2)
+	var br_lbl := _label(_badge_record, 11, true)
+	br_lbl.text = "NEW RECORD"
+	br_lbl.add_theme_color_override("font_color", Color.WHITE)
+	_card_badges_row.add_child(_badge_record)
+
 	_card_title = _label(v, 24, true)
 	_card_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_card_rarity_row = HBoxContainer.new()
+	_card_rarity_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_card_rarity_row.add_theme_constant_override("separation", 4)
+	_card_rarity_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(_card_rarity_row)
+	_card_stars.clear()
+	for i in 5:
+		var star := TextureRect.new()
+		star.custom_minimum_size = Vector2(16, 16)
+		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_card_rarity_row.add_child(star)
+		_card_stars.append(star)
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(3, 0)
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_card_rarity_row.add_child(spacer)
+	_card_rarity_lbl = _label(_card_rarity_row, 15, true)
+	_card_morph_pill = _make_pill(Color(0.92, 0.87, 0.77), DRIFTWOOD, 7, 8, 2)
+	_card_morph_lbl = _label(_card_morph_pill, 12, true)
+	_card_morph_lbl.add_theme_color_override("font_color", Color(0.28, 0.36, 0.39))
+	_card_rarity_row.add_child(_card_morph_pill)
+
 	var svc := SubViewportContainer.new()
-	svc.custom_minimum_size = Vector2(340, 130)
+	svc.custom_minimum_size = Vector2(360, 124)
 	svc.stretch = true
 	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(svc)
@@ -465,27 +916,104 @@ func _build_card() -> void:
 	var fish := HarborArt.model("food-kit", "fish", 1.4)
 	fish.rotation.z = PI * 0.5
 	_turntable.add_child(fish)
-	_card_body = _label(v, 15, false)
-	_card_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var hint := _label(v, 13, false)
-	hint.text = "Click / Space to continue"
+
+	var inset := _make_pill(INSET_BG, INSET_BORDER, 10, 12, 8, 1, 2)
+	v.add_child(inset)
+	var mh := HBoxContainer.new()
+	mh.add_theme_constant_override("separation", 10)
+	mh.alignment = BoxContainer.ALIGNMENT_CENTER
+	mh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inset.add_child(mh)
+	_card_weight_lbl = _make_stat_col(mh, "Weight", 17)
+	var vs1 := VSeparator.new()
+	vs1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mh.add_child(vs1)
+	_card_length_lbl = _make_stat_col(mh, "Length", 17)
+	var vs2 := VSeparator.new()
+	vs2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mh.add_child(vs2)
+	var grade_wrap := HBoxContainer.new()
+	grade_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grade_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	grade_wrap.add_theme_constant_override("separation", 8)
+	grade_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mh.add_child(grade_wrap)
+	var grade_cap := _label(grade_wrap, 11, false)
+	grade_cap.text = "Grade"
+	grade_cap.add_theme_color_override("font_color", INK_MUTED)
+	_card_grade_box = _make_pill(GRADE_COLORS["A"], GRADE_COLORS["A"].darkened(0.25), 8, 0, 0, 1, 3)
+	_card_grade_box.custom_minimum_size = Vector2(34, 34)
+	grade_wrap.add_child(_card_grade_box)
+	_card_grade_lbl = _label(_card_grade_box, 19, true)
+	_card_grade_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_card_grade_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_card_grade_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_card_grade_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_card_grade_lbl.add_theme_color_override("font_color", Color.WHITE)
+
+	var foot_margin := MarginContainer.new()
+	foot_margin.add_theme_constant_override("margin_left", 4)
+	foot_margin.add_theme_constant_override("margin_right", 4)
+	foot_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(foot_margin)
+	var fh := HBoxContainer.new()
+	fh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot_margin.add_child(fh)
+	var hand_row := HBoxContainer.new()
+	hand_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hand_row.add_theme_constant_override("separation", 6)
+	hand_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fh.add_child(hand_row)
+	var hand_cap := _label(hand_row, 13, false)
+	hand_cap.text = "Handling"
+	hand_cap.add_theme_color_override("font_color", INK_MUTED)
+	_card_handling_lbl = _label(hand_row, 14, true)
+	_card_xp_lbl = _label(fh, 14, true)
+	_card_xp_lbl.add_theme_color_override("font_color", ACCENT_ORANGE)
+
+	var hint := _label(v, 12, false)
+	hint.text = "Click or press Space to continue"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.modulate.a = 0.7
+	hint.modulate.a = 0.72
 
 
 func show_result(e: Dictionary) -> void:
-	var badges: Array[String] = []
-	if bool(e.get("is_first", false)):
-		badges.append("FIRST CATCH!")
-	if bool(e.get("is_record", false)):
-		badges.append("NEW RECORD!")
-	_card_badge.text = "  ·  ".join(badges)
-	_card_badge.visible = not badges.is_empty()
+	var is_first := bool(e.get("is_first", false))
+	var is_record := bool(e.get("is_record", false))
+	_badge_first.visible = is_first
+	_badge_record.visible = is_record
+	_card_badges_row.visible = is_first or is_record
 	_card_title.text = str(e.get("species_name", "Fish"))
+	var rarity: String = str(e.get("rarity", "common"))
+	var stars: int = clampi(int(SpeciesDB.RARITY_STARS.get(rarity, 1)), 1, 5)
+	var r_label: String = str(SpeciesDB.RARITY_LABEL.get(rarity, "Common"))
+	var r_col: Color = SpeciesDB.RARITY_COLOR.get(rarity, Color(0.56, 0.66, 0.72))
+	var star_tex := HudIcons.get_icon("star", Color.WHITE)
+	for i in _card_stars.size():
+		var st: TextureRect = _card_stars[i]
+		st.visible = i < stars
+		if st.visible:
+			st.texture = star_tex
+			st.modulate = r_col
+	_card_rarity_lbl.text = r_label
+	_card_rarity_lbl.add_theme_color_override("font_color", r_col.darkened(0.26))
+	var morph := str(e.get("morph", "normal"))
+	_card_morph_pill.visible = morph != "normal" and morph != ""
+	if _card_morph_pill.visible:
+		_card_morph_lbl.text = morph.capitalize()
+
+	_card_weight_lbl.text = "%.2f kg" % float(e.get("weight_kg", 0.0))
+	_card_length_lbl.text = "%.1f cm" % float(e.get("length_cm", 0.0))
+	var grade := str(e.get("grade", "C"))
+	var g_col: Color = GRADE_COLORS.get(grade, GRADE_COLORS["C"])
+	_card_grade_box.add_theme_stylebox_override("panel", _make_box(g_col, g_col.darkened(0.25), 8, 0, 0, 1, 3))
+	_card_grade_lbl.text = grade
 	var handling := float(e.get("handling", 0.0))
-	_card_body.text = "%.1f cm  ·  %.2f kg  ·  Grade %s\nHandling %d%%  ·  %s  ·  +%d XP" % [
-		float(e.get("length_cm", 0.0)), float(e.get("weight_kg", 0.0)), str(e.get("grade", "C")),
-		int(round(handling * 100.0)), str(e.get("morph", "normal")).capitalize(), int(e.get("xp", 0))]
+	var hpct := int(round(handling * 100.0))
+	_card_handling_lbl.text = "%d%%" % hpct
+	_card_handling_lbl.add_theme_color_override("font_color", GRADE_COLORS["A"] if hpct >= 80 else Color(0.11, 0.17, 0.19))
+	_card_xp_lbl.text = "+%d XP" % int(e.get("xp", 0))
+
 	_card.visible = true
 	_card.scale = Vector2(0.85, 0.85)
 	_card.pivot_offset = _card.size * 0.5
@@ -496,10 +1024,12 @@ func _build_summary() -> void:
 	_summary = PanelContainer.new()
 	_summary.name = "Summary"
 	_summary.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_summary.offset_left = -230
-	_summary.offset_right = 230
-	_summary.offset_top = -110
-	_summary.offset_bottom = 110
+	_summary.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_summary.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_summary.offset_left = -245
+	_summary.offset_right = 245
+	_summary.offset_top = -112
+	_summary.offset_bottom = 112
 	_summary.visible = false
 	add_child(_summary)
 	var v := VBoxContainer.new()
@@ -508,8 +1038,50 @@ func _build_summary() -> void:
 	var t := _label(v, 22, true)
 	t.text = "Fishing day over"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_summary_body = _label(v, 15, false)
-	_summary_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_summary_headline = _label(v, 16, true)
+	_summary_headline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_summary_grades_row = HBoxContainer.new()
+	_summary_grades_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_summary_grades_row.add_theme_constant_override("separation", 8)
+	_summary_grades_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(_summary_grades_row)
+	_summary_grade_pills.clear()
+	for g: String in CatchResult.GRADE_ORDER:
+		var g_col: Color = GRADE_COLORS.get(g, GRADE_COLORS["C"])
+		var pill := _make_pill(g_col, g_col.darkened(0.25), 8, 10, 3, 1, 2)
+		var lbl := _label(pill, 12, true)
+		lbl.add_theme_color_override("font_color", Color.WHITE)
+		_summary_grades_row.add_child(pill)
+		_summary_grade_pills.append({"grade": g, "pill": pill, "label": lbl})
+
+	var stat_box := _make_pill(INSET_BG, INSET_BORDER, 10, 12, 8, 1, 2)
+	v.add_child(stat_box)
+	var sh := HBoxContainer.new()
+	sh.add_theme_constant_override("separation", 10)
+	sh.alignment = BoxContainer.ALIGNMENT_CENTER
+	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stat_box.add_child(sh)
+	_sum_casts_lbl = _make_stat_col(sh, "Casts", 16)
+	var sv1 := VSeparator.new()
+	sv1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sh.add_child(sv1)
+	_sum_strikes_lbl = _make_stat_col(sh, "Strikes", 16)
+	var sv2 := VSeparator.new()
+	sv2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sh.add_child(sv2)
+	_sum_lost_lbl = _make_stat_col(sh, "Lost", 16)
+	var sv3 := VSeparator.new()
+	sv3.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sh.add_child(sv3)
+	_sum_xp_lbl = _make_stat_col(sh, "Owner XP", 16)
+	_sum_xp_lbl.add_theme_color_override("font_color", ACCENT_ORANGE)
+
+	_summary_note_lbl = _label(v, 13, false)
+	_summary_note_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_summary_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_summary_note_lbl.add_theme_color_override("font_color", INK_MUTED)
+	_summary_note_lbl.visible = false
+
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	hb.add_theme_constant_override("separation", 10)
@@ -560,11 +1132,65 @@ func show_summary(r: CatchResult) -> void:
 	for s in r.strike_log:
 		if s >= 0.0:
 			hits += 1
-	_summary_body.text = "%s\nCasts: %d  ·  Strikes: %d/%d  ·  Snaps: %d  ·  Lost: %d\nOwner XP: +%d" % [
-		r.summary_text(), r.bait_used, hits, r.strike_log.size(), r.line_snaps, r.lost_fish, r.total_xp()]
-	if _summary_note != "":
-		_summary_body.text += "\n" + _summary_note
+	if r.catches.is_empty():
+		_summary_headline.text = "No fish landed"
+	else:
+		var auto_tag := " — Auto-fished" if r.auto_fished else ""
+		_summary_headline.text = "Landed %d fish (%.2f kg)%s" % [r.catches.size(), r.total_weight_kg(), auto_tag]
+	var gc := r.grade_counts()
+	_summary_grades_row.visible = not r.catches.is_empty()
+	for gp in _summary_grade_pills:
+		var g := str(gp["grade"])
+		var cnt := int(gc.get(g, 0))
+		(gp["pill"] as PanelContainer).visible = cnt > 0
+		(gp["label"] as Label).text = "Grade %s: %d" % [g, cnt]
+	_sum_casts_lbl.text = "%d" % r.bait_used
+	_sum_strikes_lbl.text = "%d/%d" % [hits, r.strike_log.size()]
+	_sum_lost_lbl.text = "%d (%d snap)" % [r.lost_fish, r.line_snaps] if r.line_snaps > 0 else "%d" % r.lost_fish
+	_sum_xp_lbl.text = "+%d" % r.total_xp()
+	_summary_note_lbl.text = _summary_note
+	_summary_note_lbl.visible = _summary_note != ""
 	_summary.visible = true
+
+
+func _make_box(bg: Color, border_col: Color, radius: int, pad_h: float, pad_v: float, border_w: int = 1, bottom_w: int = 1) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border_col
+	sb.border_width_left = border_w
+	sb.border_width_top = border_w
+	sb.border_width_right = border_w
+	sb.border_width_bottom = bottom_w
+	sb.content_margin_left = pad_h
+	sb.content_margin_right = pad_h
+	sb.content_margin_top = pad_v
+	sb.content_margin_bottom = pad_v
+	sb.set_corner_radius_all(radius)
+	sb.anti_aliasing_size = 1.2
+	return sb
+
+
+func _make_pill(bg: Color, border_col: Color, radius: int, pad_h: float, pad_v: float, border_w: int = 1, bottom_w: int = 1) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", _make_box(bg, border_col, radius, pad_h, pad_v, border_w, bottom_w))
+	return p
+
+
+func _make_stat_col(parent: Node, caption: String, val_size: int, centered: bool = true) -> Label:
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 1)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(col)
+	var cap := _label(col, 11, false)
+	cap.text = caption
+	cap.add_theme_color_override("font_color", INK_MUTED)
+	var val := _label(col, val_size, true)
+	if centered:
+		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return val
 
 
 func _label(parent: Node, font_size: int, heading: bool) -> Label:

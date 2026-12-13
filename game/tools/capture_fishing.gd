@@ -1,7 +1,7 @@
 extends SceneTree
 ## Dev-only: renders the 3D fishing view through each phase and saves
 ## screenshots, plus an fps sample (spike gate #18).
-## Usage: godot --path game --rendering-driver opengl3 -s res://tools/capture_fishing.gd -- <out_dir> [pier|boat]
+## Usage: godot --path game --rendering-driver opengl3 -s res://tools/capture_fishing.gd -- <out_dir> [pier|boat] [WxH]
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -10,7 +10,9 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out_dir: String = args[0] if args.size() > 0 else "user://"
 	var mode: String = args[1] if args.size() > 1 else "pier"
-	root.size = Vector2i(1600, 900)
+	var res_str: String = args[2] if args.size() > 2 else "1600x900"
+	var parts := res_str.split("x")
+	root.size = Vector2i(int(parts[0]), int(parts[1])) if parts.size() == 2 else Vector2i(1600, 900)
 	var scene: Node = load("res://scenes/harbor_spike.tscn").instantiate()
 	root.add_child(scene)
 	for i in range(5):
@@ -39,17 +41,20 @@ func _run() -> void:
 		await process_frame
 	for i in range(40):
 		await process_frame
-	# Put a hungry fish on the lure and fight it.
+	# Put a hungry fish on the lure (prefer >= 1.5 kg on boat so net/gaff triggers) and fight it.
 	var biter: FishAgent = null
 	for a in c.pond.agents:
 		if a.state != FishAgent.State.FLEE:
-			biter = a
-			break
-	biter.pos = c.lure.pos + Vector3(0.3, 0, 0.3)
-	biter.interest = 0.8
+			if biter == null or (mode == "boat" and a.weight_kg >= 1.5):
+				biter = a
+				if mode != "boat" or a.weight_kg >= 1.5:
+					break
+	biter.interest = 1.0
 	biter.set_state(FishAgent.State.FOLLOW)
-	c.lure.pos.y = -biter.home_depth
-	for i in range(240):
+	for i in range(360):
+		c.lure.pos.y = -biter.home_depth
+		if biter.state in [FishAgent.State.WANDER, FishAgent.State.FOLLOW]:
+			biter.pos = c.lure.pos + Vector3(0.2, 0.0, 0.2)
 		await process_frame
 		if c.state == FishingController.State.STRIKE:
 			break
@@ -57,6 +62,7 @@ func _run() -> void:
 	c.primary_pressed()
 	c.primary_released()
 	var frames := 0
+	var saved_fight := false
 	var t0 := Time.get_ticks_usec()
 	while c.state == FishingController.State.FIGHT and frames < 1500:
 		var f := c.fight
@@ -64,7 +70,8 @@ func _run() -> void:
 		c.set_rod_input(1.0 if f.direction == FishFight.Dir.LEFT else (-1.0 if f.direction == FishFight.Dir.RIGHT else 0.0))
 		await process_frame
 		frames += 1
-		if frames == 90:
+		if not saved_fight and ((frames >= 60 and c.fight != null and c.fight.is_side_run()) or frames == 95):
+			saved_fight = true
 			_save(out_dir, mode + "_fight")
 	var fps := float(frames) / maxf(float(Time.get_ticks_usec() - t0) / 1000000.0, 0.001)
 	print("fight frames=%d fps=%.1f fish=%d draw_calls=%d" % [frames, fps, c.pond.agents.size(),
@@ -77,7 +84,11 @@ func _run() -> void:
 	for i in range(30):
 		await process_frame
 	_save(out_dir, mode + "_result")
-	quit()
+	var app := root.get_node_or_null("App")
+	if app != null and app.has_method("quit"):
+		app.call("quit")
+	else:
+		quit()
 
 
 func _save(out_dir: String, shot: String) -> void:

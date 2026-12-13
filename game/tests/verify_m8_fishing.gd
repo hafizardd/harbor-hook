@@ -22,6 +22,7 @@ func _run_checks() -> void:
 	_check_agents()
 	_check_fight()
 	_check_band_reachable()
+	_check_rarity_and_band()
 	_check_clues_and_sonar()
 	await _check_controller_loop()
 	_check_owner_trip()
@@ -364,6 +365,52 @@ func _check_band_reachable() -> void:
 		g.reeling = false
 		g.step(1.0 / 60.0, rng)
 	_assert(not g.in_band(), "not reeling still drops out of the band")
+
+
+func _check_rarity_and_band() -> void:
+	for sp in _db.all_species():
+		var r: String = str(sp.get("rarity", ""))
+		_assert(SpeciesDB.RARITY_ORDER.has(r), "species %s has valid rarity '%s'" % [str(sp.get("id", "")), r])
+
+	var res := CatchResult.new()
+	var old_entry := res.add_catch(_db.get_by_id("bream"), 0.8, true)
+	_assert(str(old_entry.get("rarity", "")) == "uncommon", "add_catch records species rarity")
+	var epic_entry := res.add_hand_catch(_db.get_by_id("snapper"), {"weight_kg": 5.0, "handling": 0.9})
+	_assert(str(epic_entry.get("rarity", "")) == "epic", "add_hand_catch records epic rarity")
+	var leg_entry := res.add_hand_catch(_db.get_by_id("cod"), {"weight_kg": 8.0, "handling": 0.9, "is_legendary": true})
+	_assert(str(leg_entry.get("rarity", "")) == "legendary", "is_legendary forces legendary rarity")
+
+	# Higher rarity narrows the green band at equal weight.
+	var prev_r := 999.0
+	for r_id: String in SpeciesDB.RARITY_ORDER:
+		var bw := FishFight.band_half_for(r_id, 2.0, false)
+		_assert(bw >= FishFight.MIN_BAND_HALF, "%s band stays above floor (%.3f)" % [r_id, bw])
+		_assert(bw < prev_r, "%s band (%.3f) is narrower than previous rarity (%.3f)" % [r_id, bw, prev_r])
+		prev_r = bw
+
+	# Heavier weight narrows the green band at equal rarity.
+	var prev_w := 999.0
+	for wt: float in [0.5, 2.0, 5.0, 10.0]:
+		var bw := FishFight.band_half_for("rare", wt, false)
+		_assert(bw >= FishFight.MIN_BAND_HALF, "%.1f kg band stays above floor (%.3f)" % [wt, bw])
+		_assert(bw < prev_w, "%.1f kg band (%.3f) is narrower than lighter weight (%.3f)" % [wt, bw, prev_w])
+		prev_w = bw
+
+	# Wide-band assist widens the scaled band cleanly.
+	var normal_half := FishFight.band_half_for("epic", 4.8, false)
+	var wide_half := FishFight.band_half_for("epic", 4.8, true)
+	_assert(wide_half > normal_half + 0.04, "wide-band assist widens scaled epic band (%.3f -> %.3f)" % [normal_half, wide_half])
+
+	# FishAgent interest icon separates notice/follow (1), nibble (2), and bite (3).
+	var ag := FishAgent.new(_db.get_by_id("mackerel"), 1.0)
+	_assert(ag.interest_icon() == 0, "wandering fish shows no icon")
+	ag.set_state(FishAgent.State.FOLLOW)
+	ag.interest = 0.9
+	_assert(ag.interest_icon() == 1, "following fish shows '?' even at high interest")
+	ag.set_state(FishAgent.State.NIBBLE)
+	_assert(ag.interest_icon() == 2, "nibbling fish shows '...' (wait)")
+	ag.set_state(FishAgent.State.BITE)
+	_assert(ag.interest_icon() == 3, "biting fish shows '!' (strike)")
 
 
 func _check_clues_and_sonar() -> void:
