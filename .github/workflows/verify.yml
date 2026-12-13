@@ -1,4 +1,4 @@
-name: Verify scripts and asset manifest
+name: Verify scripts, assets and Godot tests
 
 on:
   push:
@@ -64,3 +64,33 @@ jobs:
             "sheets"
           );
           '
+
+  godot-tests:
+    name: Godot headless tests + exit-leak check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GODOT_VERSION: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          curl -fSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          chmod +x "Godot_v${GODOT_VERSION}_linux.x86_64"
+          sudo mv "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+          rm godot.zip
+
+      - name: Import project
+        run: godot --headless --import --path game || true
+
+      - name: Run verify_* scripts and fail on script errors or leaks at exit
+        run: tools/run_godot_tests.sh
+
+      - name: Upload test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-test-logs
+          path: game/.godot/test-logs/

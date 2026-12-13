@@ -22,18 +22,28 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
 ## Quick commands
 
 - **Godot 4.8 M0 Camera Spike:** open `game/project.godot` in Godot 4.8-stable and run `scenes/harbor_spike.tscn` (`WASD`/right-drag pan, `Q`/`E` 90° rotate with cut-away walls, mouse wheel 3-step zoom on a narrow-FOV perspective camera, `F` fishing view, `N` skip to night/morning; hover buildings for labels).
-- **Run headless M0–M5 verification:**
+- **Run all headless tests (M0–M7 + exit-leak check):**
 
 ```bash
-godot_console --headless --path game -s res://tests/verify_m0_spike.gd
-godot_console --headless --path game -s res://tests/verify_m1_fishing.gd
-godot_console --headless --path game -s res://tests/verify_m2_sim.gd
-godot_console --headless --path game -s res://tests/verify_m3_diorama.gd
-godot_console --headless --path game -s res://tests/verify_m4_slice.gd
-godot_console --headless --path game -s res://tests/verify_m5_polish.gd
+GODOT=/path/to/godot_console tools/run_godot_tests.sh            # every game/tests/verify_*.gd
+GODOT=/path/to/godot_console tools/run_godot_tests.sh verify_m2_sim  # one script
 ```
 
-- **Automated Web + Windows Release CI:** push a version tag (`v*`) or run [`.github/workflows/release.yml`](.github/workflows/release.yml) via `workflow_dispatch` to run all M0–M5 tests and export Web + Windows artifacts.
+  The runner fails on a non-zero exit, a timeout, any `SCRIPT ERROR`, or a leak reported at exit (`leaked at exit`, `Pages in use exist at exit`, `were never freed`, `ObjectDB instances were leaked`). Logs land in `game/.godot/test-logs/`. CI runs it on every pull request ([`verify.yml`](.github/workflows/verify.yml)).
+
+- **Automated Web + Windows Release CI:** push a version tag (`v*`) or run [`.github/workflows/release.yml`](.github/workflows/release.yml) via `workflow_dispatch` to run every test and export Web + Windows artifacts.
+
+### Release checklist
+
+1. `tools/run_godot_tests.sh` passes (headless, dummy renderer).
+2. **Exit-leak check on a real renderer.** Headless uses a dummy renderer, so before each release also run the exit test locally with OpenGL (opens a window for a few seconds):
+
+   ```bash
+   GODOT=/path/to/godot_console GODOT_ARGS="--rendering-driver opengl3" tools/run_godot_tests.sh verify_exit_clean
+   ```
+
+3. Bug sweep (see [Bug-sweep checklist](#bug-sweep-checklist)).
+4. Tag `vX.Y.Z` and push; download the Web and Windows artifacts from the release workflow.
 
 - **Web export setup:** copy `game/export_presets.example.cfg` to `game/export_presets.cfg`, install Godot 4.8.stable export templates, then export the single-threaded `Web` preset to `exports/web/index.html`.
 - **Playable mock:** open `mock/index.html` directly in a desktop browser (works over `file://` or any static HTTP server).
