@@ -6,7 +6,7 @@ branch harbors, a full redesign of hands-on fishing in 3D, deeper crew,
 quests, upgrades, weather, fish ecology, an aquarium, animation and music.
 Reference: *The Executive – Movie Industry Tycoon* (camera, layout and game
 structure only; theme, art, names and UI are our own).
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
 > **Live roadmap = GitHub.** Every unexecuted part of this plan (M7–M18 and the
 > bugs) is tracked as GitHub issues: one milestone and one `epic` issue per
@@ -426,7 +426,8 @@ session.
   and port `verify_m1_fishing.gd` to the new contract.
 - Gate (M8): a stranger lands 5 fish in 5 minutes without help and says the
   fight was the fun part; 60 fps in the web build on the RTX 3050 laptop and a
-  mid-range iGPU.
+  mid-range iGPU. The player half was deferred to the M18 external rounds
+  (#105) on 2026-12-14; the perf half passed (§15.3).
 
 ---
 
@@ -992,6 +993,12 @@ short playtest.
 | **M17** ([#127](https://github.com/hafizardd/harbor-hook/issues/127)) | Animation + music pass | 3 | §13, §14 phase 1 (free tracks), sampled SFX | Every staff action has a clip; music follows all states |
 | **M18** ([#128](https://github.com/hafizardd/harbor-hook/issues/128)) | Balance, playtest, release | 3 | 5-year balance run, 2 external playtest rounds, web demo (Y1), Windows build, store page; §14 phase 2 starts | §19 gates pass |
 | **M19** ([#137](https://github.com/hafizardd/harbor-hook/issues/137)) | Pre-release bugs + polish | — | Every bug and improvement found before release (first: #133–#136) | All issues closed and tests pass before the web demo (#106) and Windows build (#107) ship |
+
+M8 shipped on 2026-12-14 with its player gate deferred: the 3–5 player playtest
+runs in M18's two external rounds ([#105](https://github.com/hafizardd/harbor-hook/issues/105)).
+The automated checks and the fishing perf gate (#18, §15.3) passed. The
+protocol and results sheet stay in `docs/playtest-m8.md`, so the M18 rounds can
+pick them up unchanged.
 
 M19 is the last milestone before release: new bugs and improvement ideas go
 there, and the release tasks in M18 wait for it.
