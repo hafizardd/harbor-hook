@@ -87,7 +87,15 @@ jobs:
           rm godot.zip
 
       - name: Import project
-        run: godot --headless --import --path game || true
+        run: |
+          set +e
+          timeout 180 godot --headless --import --path game
+          code=$?
+          set -e
+          if [ "$code" -eq 124 ]; then
+            echo "ERROR: godot --headless --import timed out after 180s" >&2
+            exit 1
+          fi
 
       - name: Run verify_* scripts and fail on script errors or leaks at exit
         run: tools/run_godot_tests.sh
