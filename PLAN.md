@@ -852,8 +852,12 @@ open `index.html?bench=fishing` (result in the console and `window.harborBench`)
 | RTX 3050 laptop, desktop build, vsync off | Compatibility (OpenGL 3) | 1280×720 | 493 | 360 | 122 |
 | Same laptop, Chromium (Electron 44), Intel iGPU | WebGL 2 (ANGLE D3D11) | 1843×1037 | 59.7 | 55.4 | 129 |
 | Same laptop, Chromium, Intel iGPU, portrait pane | WebGL 2 | 1280×2384 | 60.0 | 60.0 | 88 |
+| RTX 3050 laptop, 30-fish M9 bench, desktop, vsync on | Compatibility (OpenGL 3) | 1280×720 | 59.8 | — | 133 |
 
-The browser numbers are capped by the display's 60 Hz. Web download: `index.wasm` 32 MB + `index.pck` 2.5 MB uncompressed, under the 35 MB budget once Brotli is applied.
+The browser numbers are capped by the display's 60 Hz. M9 web export (2026-12-14):
+`index.wasm` 30.5 MB + `index.pck` 4.1 MB uncompressed = 34.9 MB total, under
+the 35 MB first-load budget before Brotli. The 30-fish bench peaks at 133 draw
+calls and 26.5k primitives.
 
 ### 15.4 Save
 

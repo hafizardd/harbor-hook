@@ -10,7 +10,7 @@ extends SceneTree
 ## Generate / refresh the cards first (see tools/README.md).
 
 const MORPHS: Array[String] = ["normal", "golden", "albino", "spotted", "dusk"]
-const CARD_SIZE: int = 320
+const CARD_SIZE: int = 256
 const MIN_TRIS: int = 150
 const MAX_TRIS: int = 600
 const BODIES: Array[String] = ["round", "slim", "flat", "eel", "tuna", "shark", "angler", "blob", "squid", "lobster"]

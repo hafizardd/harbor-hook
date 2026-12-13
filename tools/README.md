@@ -39,16 +39,16 @@ RenderingServer (test #10).
 ### Render the cards
 
 ```bash
-& "D:\tools\godot\Godot_v4.8-stable_win64_console.exe" --path game --rendering-driver opengl3 -s res://tools/render_fish_cards.gd -- game/assets/fish 320
+& "D:\tools\godot\Godot_v4.8-stable_win64_console.exe" --path game --rendering-driver opengl3 -s res://tools/render_fish_cards.gd -- game/assets/fish 256
 & "D:\tools\godot\Godot_v4.8-stable_win64_console.exe" --headless --path game --import
 ```
 
 Args are the output folder (default `res://assets/fish`) and the card size
-(default 320). Every species and morph is rendered from a transparent
+(default 256). Every species and morph is rendered from a transparent
 `SubViewport` (soft key light, ambient environment, front three-quarter camera)
 and saved as `<id>.png` for normal and `<id>_<morph>.png` for the four morphs:
 40 x 5 = 200 PNGs. Commit the PNGs with their generated `.import` files. The
-card set is ~2.35 MB at 320 px.
+card set is ~1.8 MB at 256 px.
 
 Regenerate every card when the mesh, palette or lights change; do not hand-edit
 a PNG. The journal, HUD and summary modal read the cards through

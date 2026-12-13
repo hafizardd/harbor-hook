@@ -6,15 +6,15 @@ extends SceneTree
 ## Transparent background, soft studio key + ambient, front three-quarter.
 ##
 ## Usage, from the repo root (real renderer, not headless):
-##   godot --path game --rendering-driver opengl3 -s res://tools/render_fish_cards.gd -- game/assets/fish 320
+##   godot --path game --rendering-driver opengl3 -s res://tools/render_fish_cards.gd -- game/assets/fish 256
 ## Then import the new PNGs so their .import files exist:
 ##   godot --headless --path game --import
-## Args: [output_dir] [card_size]; defaults res://assets/fish and 320.
+## Args: [output_dir] [card_size]; defaults res://assets/fish and 256.
 
 const MORPHS: Array[String] = ["normal", "golden", "albino", "spotted", "dusk"]
 
 var _out_dir: String = "res://assets/fish"
-var _card: int = 320
+var _card: int = 256
 var _vp: SubViewport
 var _cam: Camera3D
 var _model: MeshInstance3D
