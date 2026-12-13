@@ -50,6 +50,8 @@ var _modal_buttons: VBoxContainer
 var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_timer: float = 0.0
+var _trip_skipper_id: String = ""
+var _trip_deckhands: Dictionary = {} # deckhand id -> true when picked
 
 
 func setup(p_sim: HarborSim) -> void:
@@ -613,30 +615,7 @@ func _rebuild_panel_content() -> void:
 	match _active_panel:
 		"trip":
 			_sheet_title.text = "Plan Boat Trip"
-			for g in sim.grounds:
-				var gid := str(g["id"])
-				var unlocked := sim.is_ground_unlocked(gid)
-				var row := HBoxContainer.new()
-				var lbl := Label.new()
-				lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				lbl.text = "%s (%dd sea, $%d fuel)%s" % [
-					g["name"], int(g["sea_days"]), int(g["fuel_cost"]),
-					"" if unlocked else " [Need %d KH]" % int(g["unlock_know_how"]),
-				]
-				row.add_child(lbl)
-				var b := Button.new()
-				b.text = "Send Crew"
-				b.disabled = (not unlocked) or (not sim.active_trip.is_empty())
-				b.pressed.connect(func() -> void:
-					var res := sim.plan_trip(gid, "", "crew")
-					if bool(res.get("ok", false)):
-						show_toast("Crew departed for %s!" % g["name"])
-						close_panel()
-					else:
-						show_toast(str(res.get("reason", "Cannot launch")))
-				)
-				row.add_child(b)
-				_sheet_content.add_child(row)
+			_build_trip_panel()
 
 		"market":
 			_sheet_title.text = "Cold Store & Market"
@@ -656,7 +635,7 @@ func _rebuild_panel_content() -> void:
 			_sheet_content.add_child(hired_hdr)
 			for m in sim.hired_staff:
 				var ml := Label.new()
-				ml.text = "  • %s (%s, %s, $%d/d)" % [m["name"], str(m["role"]).capitalize(), m["trait"], int(m["daily_wage"])]
+				ml.text = "  • %s (%s, %s, $%d/d)%s" % [m["name"], str(m["role"]).capitalize(), m["trait"], int(m["daily_wage"]), " - at sea" if sim.crew.is_busy(str(m["id"])) else ""]
 				_sheet_content.add_child(ml)
 
 			var avail_hdr := Label.new()
@@ -708,6 +687,130 @@ func _rebuild_panel_content() -> void:
 					show_toast("Upgraded Net Loft!")
 			)
 			_sheet_content.add_child(nl_btn)
+
+
+func _build_trip_panel() -> void:
+	var crew := sim.crew
+	var boat_id := SimFleet.DEFAULT_BOAT_ID
+	var skippers: Array[Dictionary] = []
+	var deckhands: Array[Dictionary] = []
+	for m in sim.hired_staff:
+		match str(m.get("role", "")):
+			"skipper":
+				skippers.append(m)
+			"deckhand":
+				deckhands.append(m)
+
+	# Keep the picked skipper valid: default to the best free one.
+	if _trip_skipper_id == "" or not crew.is_hired(_trip_skipper_id) or crew.is_busy(_trip_skipper_id):
+		_trip_skipper_id = crew.best_skipper_id(crew.get_available("skipper"))
+
+	var boat_lbl := Label.new()
+	boat_lbl.text = "Boat: %s (needs a skipper + %d deckhand%s)" % [
+		str(sim.fleet.get_boat(boat_id).get("name", "Boat")),
+		sim.fleet.get_min_deckhands(boat_id),
+		"" if sim.fleet.get_min_deckhands(boat_id) == 1 else "s",
+	]
+	boat_lbl.add_theme_color_override("font_color", INK_MUTED)
+	_sheet_content.add_child(boat_lbl)
+
+	if skippers.is_empty():
+		var none := Label.new()
+		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		none.text = "No skipper hired yet. Hire one to send the boat out, or fish yourself with Go Fishing (F)."
+		_sheet_content.add_child(none)
+		var hire_btn := Button.new()
+		hire_btn.text = "Hire crew"
+		hire_btn.icon = HudIcons.get_icon("staff")
+		hire_btn.pressed.connect(func() -> void: open_panel("staff"))
+		_sheet_content.add_child(hire_btn)
+	else:
+		_sheet_content.add_child(_section_label("Skipper"))
+		var sk_row := HBoxContainer.new()
+		sk_row.add_theme_constant_override("separation", 6)
+		for m in skippers:
+			var mid := str(m["id"])
+			var b := Button.new()
+			b.toggle_mode = true
+			var busy := crew.is_busy(mid)
+			b.text = "%s (%d%%)%s" % [m["name"], int(round(float(m.get("skill", 0.0)) * 100.0)), " - at sea" if busy else ""]
+			b.disabled = busy
+			b.button_pressed = (mid == _trip_skipper_id)
+			b.pressed.connect(func() -> void:
+				_trip_skipper_id = mid
+				_rebuild_panel_content()
+			)
+			sk_row.add_child(b)
+		_sheet_content.add_child(sk_row)
+
+		if not deckhands.is_empty():
+			_sheet_content.add_child(_section_label("Deckhands"))
+			for m in deckhands:
+				var mid := str(m["id"])
+				var busy := crew.is_busy(mid)
+				var cb := CheckBox.new()
+				cb.text = "%s%s" % [m["name"], " - at sea" if busy else ""]
+				cb.disabled = busy
+				cb.button_pressed = bool(_trip_deckhands.get(mid, true)) and not busy
+				cb.toggled.connect(func(on: bool) -> void:
+					_trip_deckhands[mid] = on
+					_rebuild_panel_content()
+				)
+				_sheet_content.add_child(cb)
+
+	var picked: Array = []
+	for m in deckhands:
+		var mid := str(m["id"])
+		if bool(_trip_deckhands.get(mid, true)) and not crew.is_busy(mid):
+			picked.append(mid)
+	var check := sim.can_launch_trip(boat_id, _trip_skipper_id, picked)
+	var reasons: Array = check["reasons"]
+
+	_sheet_content.add_child(_section_label("Fishing grounds"))
+	if not reasons.is_empty():
+		var why := Label.new()
+		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		why.text = "Cannot sail: " + ", ".join(reasons)
+		why.add_theme_color_override("font_color", ACCENT_ORANGE_HOVER)
+		_sheet_content.add_child(why)
+
+	for g in sim.grounds:
+		var gid := str(g["id"])
+		var unlocked := sim.is_ground_unlocked(gid)
+		var row := HBoxContainer.new()
+		var lbl := Label.new()
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.text = "%s (%dd sea, $%d fuel)%s" % [
+			g["name"], int(g["sea_days"]), int(g["fuel_cost"]),
+			"" if unlocked else " [Need %d KH]" % int(g["unlock_know_how"]),
+		]
+		row.add_child(lbl)
+		var b := Button.new()
+		b.text = "Send"
+		b.disabled = (not unlocked) or (not bool(check["ok"]))
+		if not unlocked:
+			b.tooltip_text = "Needs %d know-how" % int(g["unlock_know_how"])
+		elif not bool(check["ok"]):
+			b.tooltip_text = "\n".join(reasons)
+		var skipper_id := _trip_skipper_id
+		b.pressed.connect(func() -> void:
+			var res := sim.plan_trip(gid, "", skipper_id, {}, picked, boat_id)
+			if bool(res.get("ok", false)):
+				show_toast("Crew departed for %s!" % g["name"])
+				close_panel()
+			else:
+				show_toast(str(res.get("reason", "Cannot launch")))
+		)
+		row.add_child(b)
+		_sheet_content.add_child(row)
+
+
+func _section_label(text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", HEADING_FONT)
+	l.add_theme_color_override("font_color", ACCENT_ORANGE)
+	return l
 
 
 func _make_sell_row(item: Dictionary, is_smoked: bool) -> VBoxContainer:

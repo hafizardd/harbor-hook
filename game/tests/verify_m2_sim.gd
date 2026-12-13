@@ -95,6 +95,7 @@ func _test_one_year_strategies() -> void:
 
 func _run_year_sim(strategy: String, seed_val: int) -> Dictionary:
 	var sim := HarborSim.new(seed_val)
+	sim.hire_staff("mira_solis") # crew trips need a hired skipper (bug #9)
 	for _day in range(120):
 		if strategy == "smart_smoke":
 			if not sim.smoker_unlocked and sim.money >= 220.0:

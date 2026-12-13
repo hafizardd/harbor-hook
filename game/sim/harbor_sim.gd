@@ -236,8 +236,14 @@ func get_daily_wages() -> float:
 	return crew.get_daily_wages()
 
 
-func plan_trip(ground_id: String, target_species_id: String = "", skipper: String = "crew", budgets: Dictionary = {}) -> Dictionary:
-	return fleet.plan_trip(ground_id, target_species_id, skipper, budgets)
+## skipper: "crew" (auto-pick free hired crew), "owner", or a hired skipper id.
+func plan_trip(ground_id: String, target_species_id: String = "", skipper: String = "crew", budgets: Dictionary = {}, crew_ids: Array = [], boat_id: String = SimFleet.DEFAULT_BOAT_ID) -> Dictionary:
+	return fleet.plan_trip(ground_id, target_species_id, skipper, budgets, crew_ids, boat_id)
+
+
+## {ok, reasons[]} for sailing boat_id with this skipper and deckhands.
+func can_launch_trip(boat_id: String, skipper_id: String, crew_ids: Array = []) -> Dictionary:
+	return fleet.can_launch_trip(boat_id, skipper_id, crew_ids)
 
 
 func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[Dictionary]:

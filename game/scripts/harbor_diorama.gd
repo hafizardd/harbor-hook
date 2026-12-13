@@ -71,7 +71,10 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 	_build_hover_label()
 
 	sim.day_advanced.connect(func(_i: Dictionary) -> void: sync_all())
-	sim.trip_updated.connect(func(_t: Dictionary) -> void: sync_boat_and_chip())
+	sim.trip_updated.connect(func(_t: Dictionary) -> void:
+		sync_boat_and_chip()
+		sync_staff_visibility()
+	)
 	sim.catch_landed.connect(func(c: Array[Dictionary]) -> void:
 		sync_crates()
 		HarborArt.popup(self, _berth_pos + Vector3(0.0, 2.6, -1.0), "+%d crate%s" % [c.size(), "" if c.size() == 1 else "s"], Color(0.62, 0.88, 1.0))
@@ -271,6 +274,17 @@ func sync_staff() -> void:
 			"offset": offset,
 			"phase": float(i) * 1.7,
 		})
+	sync_staff_visibility()
+
+
+## Crew who are out at sea are not on the pier.
+func sync_staff_visibility() -> void:
+	if sim == null:
+		return
+	for actor in _staff_actors:
+		var node: Node3D = actor["node"]
+		if is_instance_valid(node):
+			node.visible = not sim.crew.is_busy(str(actor["id"]))
 
 
 func get_live_crate_count() -> int:

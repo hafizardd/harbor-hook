@@ -42,7 +42,7 @@ func upgrade_net_loft() -> bool:
 		return false
 	s.company.add_money(-NET_LOFT_COST)
 	net_loft_level = 2
-	s.crew.crew_skill = minf(1.0, s.crew.crew_skill + 0.08)
+	s.crew.recompute_crew_skill()
 	s.upgrades_changed.emit()
 	return true
 

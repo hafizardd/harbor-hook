@@ -68,6 +68,12 @@ func _on_plan_trip() -> void:
 	if idx < 0 or idx >= sim.grounds.size():
 		return
 	var g: Dictionary = sim.grounds[idx]
+	if not sim.crew.has_role("skipper"):
+		# Debug convenience: crew trips need a hired skipper (bug #9).
+		for cand in sim.get_available_staff():
+			if str(cand["role"]) == "skipper" and bool(sim.hire_staff(str(cand["id"])).get("ok", false)):
+				_append_log("Hired %s as skipper for the trip." % cand["name"])
+				break
 	var res := sim.plan_trip(str(g["id"]), "", "crew")
 	if bool(res.get("ok", false)):
 		_append_log("Planned crew trip to %s (cost $%.2f)." % [g["name"], float(res["trip"]["total_cost"])])

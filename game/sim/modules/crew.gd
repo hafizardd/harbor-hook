@@ -6,7 +6,10 @@ extends SimModule
 var staff_pool: Array[Dictionary] = []
 var staff_by_id: Dictionary = {}
 var hired_staff: Array[Dictionary] = []
-var crew_skill: float = 0.68
+var crew_skill: float = 0.0
+
+const DECKHAND_BONUS: float = 0.06
+const NET_LOFT_BONUS: float = 0.06
 
 
 func module_id() -> String:
@@ -48,17 +51,87 @@ func hire_staff(staff_id: String) -> Dictionary:
 	return {"ok": true, "member": member}
 
 
+## Best crew the company could send right now: the best hired skipper plus
+## every hired deckhand. With no hired skipper the crew cannot sail, so 0.
 func recompute_crew_skill() -> void:
-	var best_skill := 0.68
+	var skipper_ids: Array[String] = []
+	var deckhand_ids: Array[String] = []
 	for m in hired_staff:
-		var role := str(m.get("role", ""))
-		if role == "skipper":
-			best_skill = maxf(best_skill, float(m.get("skill", 0.75)))
-		elif role == "deckhand":
-			best_skill = minf(1.0, best_skill + 0.06)
+		match str(m.get("role", "")):
+			"skipper":
+				skipper_ids.append(str(m["id"]))
+			"deckhand":
+				deckhand_ids.append(str(m["id"]))
+	var best := best_skipper_id(skipper_ids)
+	crew_skill = 0.0 if best == "" else trip_skill(best, deckhand_ids)
+
+
+## Skill of one boat crew (hired skipper + deckhands), 0..1.
+func trip_skill(skipper_id: String, deckhand_ids: Array) -> float:
+	var skipper := get_member(skipper_id)
+	if skipper.is_empty():
+		return 0.0
+	var skill := float(skipper.get("skill", 0.75))
+	for _id in deckhand_ids:
+		skill = minf(1.0, skill + DECKHAND_BONUS)
 	if sim().layout.net_loft_level >= 2:
-		best_skill = minf(1.0, best_skill + 0.06)
-	crew_skill = snappedf(best_skill, 0.01)
+		skill = minf(1.0, skill + NET_LOFT_BONUS)
+	return snappedf(skill, 0.01)
+
+
+func get_member(staff_id: String) -> Dictionary:
+	for m in hired_staff:
+		if str(m["id"]) == staff_id:
+			return m
+	return {}
+
+
+func is_hired(staff_id: String) -> bool:
+	return not get_member(staff_id).is_empty()
+
+
+## Where a hired member is right now: "" when free at the harbor, else a
+## boat id while at sea.
+func get_assignment(staff_id: String) -> String:
+	return str(get_member(staff_id).get("assignment", ""))
+
+
+func is_busy(staff_id: String) -> bool:
+	return get_assignment(staff_id) != ""
+
+
+func set_assignment(staff_ids: Array, assignment: String) -> void:
+	for id in staff_ids:
+		var m := get_member(str(id))
+		if not m.is_empty():
+			m["assignment"] = assignment
+
+
+func has_role(role: String) -> bool:
+	for m in hired_staff:
+		if str(m.get("role", "")) == role:
+			return true
+	return false
+
+
+## Hired, free members with the given role.
+func get_available(role: String) -> Array[String]:
+	var out: Array[String] = []
+	for m in hired_staff:
+		if str(m.get("role", "")) == role and str(m.get("assignment", "")) == "":
+			out.append(str(m["id"]))
+	return out
+
+
+func best_skipper_id(candidate_ids: Array) -> String:
+	var best_id := ""
+	var best_skill := -1.0
+	for id in candidate_ids:
+		var skill := float(get_member(str(id)).get("skill", 0.0))
+		if skill > best_skill:
+			best_skill = skill
+			best_id = str(id)
+	return best_id
 
 
 func get_daily_wages() -> float:
@@ -76,5 +149,5 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(data: Dictionary) -> void:
-	crew_skill = float(data.get("crew_skill", 0.68))
 	hired_staff = SimModule.copy_dict_array(data.get("hired_staff", []))
+	recompute_crew_skill()
