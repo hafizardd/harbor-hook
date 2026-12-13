@@ -162,6 +162,8 @@ func _check_grounds() -> void:
 	_assert(sim.is_ground_unlocked("harbor_shallows") and not sim.is_ground_unlocked("seal_rocks"), "availability gates the unlock check")
 	_assert(sim.fleet.available_grounds().size() == 3, "fleet lists only available grounds")
 	_assert(not bool(sim.plan_trip("seal_rocks", "", "crew").get("ok", true)), "planning a locked ground is refused")
+	var alias: Dictionary = sim.fleet.grounds_by_id.get("deep_trench", {})
+	_assert(str(alias.get("id", "")) == "kelp_trench", "old deep_trench trips resolve to kelp_trench")
 
 
 func _check_filter() -> void:
