@@ -37,6 +37,7 @@ static func requested() -> String:
 
 func setup(p_fishing: Fishing3D) -> void:
 	fishing = p_fishing
+	fishing.play_log_path = "" # bench days are not play data
 	if not OS.has_feature("web"):
 		# Desktop: uncapped, to show headroom over 60. (Browsers always pace to the display.)
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)

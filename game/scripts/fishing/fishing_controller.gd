@@ -63,6 +63,8 @@ var lures: Array[Dictionary] = []
 var lure: FishingLure
 var lure_index: int = 0
 var result: CatchResult
+## Local playtest log for this day (#31, #23); Fishing3D writes it out.
+var play_log := FishingPlayLog.new()
 
 # Read / cast
 var aim_target: Vector3 = Vector3(4.4, 0.0, 16.0)
@@ -123,6 +125,7 @@ func start(config: Dictionary = {}) -> void:
 	_last_fish_only = false
 
 	result = CatchResult.new()
+	play_log.begin(mode, duration)
 	result.location = location if location != "" else mode
 	result.season = season
 
@@ -402,6 +405,7 @@ func _handle_pond_events(events: Array[Dictionary]) -> void:
 
 func _land_cast() -> void:
 	lure.drop_at(cast_to)
+	play_log.on_cast(cast_to, pond) # before the splash scatters the school
 	var spooked := pond.splash(cast_to, 1.0)
 	cast_landed.emit(cast_to, spooked)
 	if spooked > 0:
@@ -525,6 +529,7 @@ func _land_success() -> void:
 	discovered[sp_id] = true
 	records[sp_id] = maxf(best, biter.weight_kg)
 	last_entry = entry
+	play_log.on_landed(duration - remaining)
 	pond.remove(biter)
 	biter = null
 	fight = null
@@ -560,13 +565,19 @@ func auto_fish_rest() -> void:
 		result.bait_used += 1
 		result.add_catch(sp, clampf(crew_skill * 0.85, 0.35, 0.72), false, _rng)
 	result.auto_fished = true
+	var played := duration - remaining
 	remaining = 0.0
-	finish()
+	_finish(played)
 
 
 func finish() -> void:
+	_finish(duration - remaining)
+
+
+func _finish(played: float) -> void:
 	if state == State.SUMMARY:
 		return
+	play_log.on_finish(played, result)
 	charging = false
 	reel_held = false
 	if biter != null and state in [State.FIGHT, State.LAND]:

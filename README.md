@@ -65,6 +65,7 @@ GODOT=/path/to/godot_console tools/run_godot_tests.sh verify_m2_sim  # one scrip
 4. Tag `vX.Y.Z` and push; download the Web and Windows artifacts from the release workflow.
 
 - **Fishing benchmark (#18):** open the web build as `index.html?bench=fishing`, or run desktop with `godot --path game -- --bench=fishing`. The game skips the menu, plays a boat day by itself for 23 s and reports `HARBOR_BENCH {fps_avg, fps_1pct_low, draw_calls_max, ...}` in the console (and `window.harborBench` on web). It never saves. Results so far are in PLAN.md §15.3.
+- **Fishing playtest (#31):** every finished fishing day appends one line to a local play log (`user://playtest/fishing_log.jsonl`; on web also `window.harborPlayLog`). Nothing is sent anywhere. `godot --headless --path game -s res://tools/playtest_report.gd -- [log]` prints the gate numbers. The full protocol is in [docs/playtest-m8.md](docs/playtest-m8.md).
 - **Web export setup:** copy `game/export_presets.example.cfg` to `game/export_presets.cfg`, install Godot 4.8.stable export templates, then export the single-threaded `Web` preset to `exports/web/index.html`.
 - **Playable mock:** open `mock/index.html` directly in a desktop browser (works over `file://` or any static HTTP server).
 - **Asset Foundry:** open `tools/asset-studio/index.html` in a browser to tweak characters, crates, fish, seamless tileable textures (`2×2` wrap check), or isometric props.

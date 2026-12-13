@@ -30,6 +30,8 @@ const AIM_DIST_SPEED: float = 7.0 # m/s
 var controller: FishingController
 var view: FishingView
 var hud: FishingHUD
+## Where each finished day's play log goes (#31); "" turns logging off.
+var play_log_path: String = FishingPlayLog.LOG_PATH
 var hud_layer: CanvasLayer
 var active: bool = false
 var _extra_assists: Dictionary = {}
@@ -55,7 +57,10 @@ func _ready() -> void:
 	hud.end_day_pressed.connect(func() -> void: controller.finish())
 	hud.again_pressed.connect(func() -> void: again_requested.emit())
 	hud.return_pressed.connect(func() -> void: exit_requested.emit())
-	controller.session_completed.connect(func(r: CatchResult) -> void: session_completed.emit(r))
+	controller.session_completed.connect(func(r: CatchResult) -> void:
+		if play_log_path != "":
+			FishingPlayLog.append(controller.play_log.to_dict(), play_log_path)
+		session_completed.emit(r))
 	controller.fish_landed.connect(func(e: Dictionary) -> void: fish_landed.emit(e))
 	_set_active(false)
 

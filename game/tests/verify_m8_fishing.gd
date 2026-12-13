@@ -720,6 +720,37 @@ func _find_button(node: Node, text: String) -> Button:
 	return null
 
 
+const TEST_LOG := "user://test_m8/fishing_log.jsonl"
+
+
+## #31/#23: the local play log and the gate numbers it feeds.
+func _check_play_log() -> void:
+	var days: Array[Dictionary] = [
+		{"casts": ["birds", "none"], "catch_times": [40.0, 100.0], "played_s": 120.0},
+		{"casts": ["none"], "catch_times": [10.0, 50.0, 130.0, 170.0], "played_s": 200.0},
+	]
+	var s := FishingPlayLog.summarize(days)
+	_assert(is_equal_approx(float(s["first_catch_s"]), 40.0), "time to first catch")
+	_assert(int(s["landed_in_window"]) == 6, "fish in the first 5 min count across days (%d)" % int(s["landed_in_window"]))
+	_assert(is_equal_approx(float(s["first_cast_clue_share"]), 0.5), "first cast at a clue: 1 of 2 days")
+	_assert(is_equal_approx(float(s["clue_cast_share"]), 0.33), "casts at a clue: 1 of 3")
+
+	var c := FishingController.new()
+	root.add_child(c)
+	c.set_process(false)
+	c.start({"mode": "boat", "seed": 4, "season": "summer"})
+	var birds := c.pond.clue_points().filter(func(cl: Dictionary) -> bool: return bool(cl["birds"]))
+	if not birds.is_empty():
+		_assert(FishingPlayLog.clue_at(birds[0]["pos"], c.pond) == "birds", "a cast on a bird flock counts as birds")
+	_assert(FishingPlayLog.clue_at(Vector3(500, 0, 500), c.pond) == "none", "open water is no clue")
+	c.queue_free()
+
+	DirAccess.remove_absolute(TEST_LOG)
+	_assert(FishingPlayLog.append({"casts": ["shadow"]}, TEST_LOG) and FishingPlayLog.append({"casts": []}, TEST_LOG), "log lines append")
+	_assert(FishingPlayLog.read(TEST_LOG).size() == 2, "log reads back line by line")
+	DirAccess.remove_absolute(TEST_LOG)
+
+
 func _assert(cond: bool, msg: String) -> void:
 	if not cond:
 		_failures.append(msg)
