@@ -162,7 +162,7 @@ func _check_agents() -> void:
 
 ## A decent player: reel when tension is low, ease off when high, rod against the run.
 func _fight_policy(f: FishFight) -> void:
-	f.reeling = f.tension < 0.62 and not f.jumping
+	f.reeling = f.tension < (f.safe_band.x + f.safe_band.y) * 0.5 and not f.jumping
 	if f.direction == FishFight.Dir.LEFT:
 		f.rod = 1.0
 	elif f.direction == FishFight.Dir.RIGHT:
@@ -272,6 +272,63 @@ func _check_fight() -> void:
 	_assert(hand.handling() > 0.8, "a clean fight scores high handling")
 	hand.spikes = 8
 	_assert(hand.handling() < 0.6, "spikes lower handling")
+	# The safe band is narrow and moves with the fish's run.
+	var band := FishFight.new()
+	band.setup(_db.get_by_id("cod"), 3.4, 12.0)
+	_assert(band.safe_band.y - band.safe_band.x <= 0.26, "safe band is narrow (%.2f wide)" % (band.safe_band.y - band.safe_band.x))
+	var away_center := (band.safe_band.x + band.safe_band.y) * 0.5
+	for i in 60:
+		band.direction = FishFight.Dir.DOWN
+		band._dir_t = 9.0
+		band.step(1.0 / 30.0, rng)
+	var down_center := (band.safe_band.x + band.safe_band.y) * 0.5
+	_assert(down_center < away_center - 0.1, "band drops when the fish dives (%.2f -> %.2f)" % [away_center, down_center])
+	var wide := FishFight.new()
+	wide.setup(_db.get_by_id("cod"), 3.4, 12.0, {}, {"wide_band": true})
+	_assert(wide.safe_band.y - wide.safe_band.x > band.safe_band.y - band.safe_band.x + 0.1, "wide-band assist widens it")
+
+	# Surges come every few seconds.
+	var surge := FishFight.new()
+	surge.setup(_db.get_by_id("mackerel"), 1.0, 30.0)
+	var surged := false
+	for i in 300:
+		_fight_policy(surge)
+		surge.step(1.0 / 30.0, rng)
+		if surge.surging:
+			surged = true
+			break
+	_assert(surged, "the fish surges during a fight")
+
+	# Rod work counts towards handling.
+	var lazy := FishFight.new()
+	lazy.setup(_db.get_by_id("bream"), 1.3, 10.0)
+	lazy.time = 10.0
+	lazy.band_time = 8.0
+	lazy.side_time = 5.0
+	lazy.rod_time = 0.0
+	var worked := FishFight.new()
+	worked.setup(_db.get_by_id("bream"), 1.3, 10.0)
+	worked.time = 10.0
+	worked.band_time = 8.0
+	worked.side_time = 5.0
+	worked.rod_time = 5.0
+	_assert(worked.handling() > lazy.handling() + 0.15, "holding the rod against runs raises handling")
+
+	# Mashing reel through a whole snapper fight at normal drag often snaps it.
+	var mash_snaps := 0
+	for trial in 10:
+		rng.seed = 300 + trial
+		var m := FishFight.new()
+		m.setup(_db.get_by_id("snapper"), 4.8, 12.0)
+		var k := 0
+		while m.outcome == "" and k < 6000:
+			m.reeling = true
+			m.step(1.0 / 30.0, rng)
+			k += 1
+		if m.outcome == "snap":
+			mash_snaps += 1
+	_assert(mash_snaps >= 3, "holding reel through surges snaps a snapper often (%d/10)" % mash_snaps)
+
 	_assert(FishFight.landing_kind(0.5) == "auto" and FishFight.landing_kind(2.0) == "net" and FishFight.landing_kind(5.0) == "gaff", "landing gear by weight")
 
 
@@ -337,7 +394,7 @@ func _check_controller_loop() -> void:
 	var steps := 0
 	while c.state == FishingController.State.FIGHT and steps < 4000:
 		var f := c.fight
-		c.reel_held = f.tension < 0.62 and not f.jumping
+		c.reel_held = f.tension < (f.safe_band.x + f.safe_band.y) * 0.5 and not f.jumping
 		c.set_rod_input(1.0 if f.direction == FishFight.Dir.LEFT else (-1.0 if f.direction == FishFight.Dir.RIGHT else 0.0))
 		c.tick(1.0 / 30.0)
 		steps += 1

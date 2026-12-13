@@ -20,6 +20,20 @@ const LAND_DISTANCE: float = 2.5
 const RUN_SPEED: float = 6.0 # metres of line per second per unit of slipping pull
 const JUMP_TIME: float = 1.1
 const INK_TIME: float = 1.6
+## Half-width of the safe band (normal / wide-band assist).
+const BAND_HALF: float = 0.125
+const BAND_HALF_WIDE: float = 0.22
+## Band centre for each kind of run; the band glides between them.
+const BAND_CENTER := {
+	Dir.AWAY: 0.6,
+	Dir.LEFT: 0.48,
+	Dir.RIGHT: 0.48,
+	Dir.DOWN: 0.4,
+	Dir.TOWARD: 0.68,
+}
+const BAND_CENTER_JUMP: float = 0.3
+const BAND_GLIDE: float = 0.55 # band centre speed when the run changes (tension units per second)
+const SURGE_TIME: float = 0.7
 
 # Setup
 var species: Dictionary
@@ -29,7 +43,10 @@ var weight_kg: float = 1.0
 var line_strength: float = 1.0
 var reel_speed: float = 1.6
 var capacity: float = 40.0
-var safe_band: Vector2 = Vector2(0.3, 0.85)
+## The good tension band. It is narrow and moves with what the fish does:
+## ease off on dives and jumps, keep it higher when the fish comes in.
+var safe_band: Vector2 = Vector2(0.455, 0.705)
+var wide_band: bool = false
 var no_snap: bool = false
 var slow_fish: bool = false
 
@@ -55,6 +72,8 @@ var outcome_reason: String = ""
 var time: float = 0.0
 var band_time: float = 0.0
 var spikes: int = 0
+var side_time: float = 0.0 # time the fish spent running left or right
+var rod_time: float = 0.0 # ... of which the rod was held against the run
 
 var _dir_t: float = 0.0
 var _jump_t: float = 0.0
@@ -63,6 +82,10 @@ var _over_t: float = 0.0
 var _slack_t: float = 0.0
 var _spiking: bool = false
 var _side: int = 1
+var _band_center: float = 0.58
+var _surge_t: float = 0.0
+var _surge_wait: float = 2.5
+var surging: bool = false
 
 
 func setup(p_species: Dictionary, p_weight: float, line_out_m: float, gear: Dictionary = {}, assists: Dictionary = {}) -> void:
@@ -76,7 +99,10 @@ func setup(p_species: Dictionary, p_weight: float, line_out_m: float, gear: Dict
 	capacity = float(gear.get("capacity", 40.0))
 	no_snap = bool(assists.get("no_snap", false))
 	slow_fish = bool(assists.get("slow_fish", false))
-	safe_band = Vector2(0.22, 0.92) if bool(assists.get("wide_band", false)) else Vector2(0.3, 0.85)
+	wide_band = bool(assists.get("wide_band", false))
+	_band_center = BAND_CENTER[Dir.AWAY]
+	_update_band(0.0)
+	_surge_wait = 2.5
 	stamina = 1.0
 	tension = 0.3
 	direction = Dir.AWAY
@@ -97,6 +123,32 @@ func rod_against() -> float:
 	return 0.0
 
 
+func _update_band(delta: float) -> void:
+	var target := BAND_CENTER_JUMP if jumping else float(BAND_CENTER.get(direction, 0.58))
+	if delta <= 0.0:
+		_band_center = target
+	else:
+		_band_center = move_toward(_band_center, target, BAND_GLIDE * delta)
+	var half := BAND_HALF_WIDE if wide_band else BAND_HALF
+	safe_band = Vector2(_band_center - half, _band_center + half)
+
+
+## Sudden lunges every few seconds: the tension jumps unless you stop reeling.
+func _step_surge(delta: float, rng: RandomNumberGenerator) -> void:
+	if surging:
+		_surge_t -= delta
+		if _surge_t <= 0.0:
+			surging = false
+			_surge_wait = rng.randf_range(2.0, 5.0) * (1.3 if slow_fish else 1.0)
+		return
+	if stamina < 0.1:
+		return
+	_surge_wait -= delta
+	if _surge_wait <= 0.0:
+		surging = true
+		_surge_t = SURGE_TIME
+
+
 func in_band() -> bool:
 	return tension >= safe_band.x and tension <= safe_band.y
 
@@ -111,6 +163,8 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 	time += delta
 	inked = maxf(0.0, inked - delta)
 	_step_behavior(delta, rng)
+	_step_surge(delta, rng)
+	_update_band(delta)
 
 	# Fish pull
 	var dir_power := 1.0
@@ -125,6 +179,8 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 	if slow_fish:
 		base *= 0.8
 	base *= 1.0 + 0.18 * sin(time * 7.0 + difficulty * 3.0)
+	if surging:
+		base += 0.2 + 0.25 * difficulty
 	if jumping:
 		base *= 0.15
 	pull = lerpf(pull, base, clampf(8.0 * delta, 0.0, 1.0))
@@ -166,6 +222,10 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 	# Handling
 	if in_band():
 		band_time += delta
+	if is_side_run():
+		side_time += delta
+		if rod_against() > 0.3:
+			rod_time += delta
 	if tension > 0.95 and not _spiking:
 		spikes += 1
 	_spiking = tension > 0.95
@@ -260,9 +320,10 @@ func handling() -> float:
 	if time <= 0.0:
 		return 0.0
 	var ratio := band_time / time
+	var rod_ratio := rod_time / side_time if side_time > 0.5 else 1.0
 	var expected := 8.0 + 14.0 * difficulty
 	var slow_pen := clampf((time - expected) / expected, 0.0, 1.0) * 0.2
-	return clampf(ratio * 1.05 - float(spikes) * 0.06 - slow_pen, 0.0, 1.0)
+	return clampf(ratio * 0.85 + rod_ratio * 0.2 - float(spikes) * 0.06 - slow_pen, 0.0, 1.0)
 
 
 ## A missed net/gaff: the fish gets its second wind for one more run.

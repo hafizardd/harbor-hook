@@ -60,7 +60,7 @@ func _run() -> void:
 	var t0 := Time.get_ticks_usec()
 	while c.state == FishingController.State.FIGHT and frames < 1500:
 		var f := c.fight
-		c.reel_held = f.tension < 0.6 and not f.jumping
+		c.reel_held = f.tension < (f.safe_band.x + f.safe_band.y) * 0.5 and not f.jumping
 		c.set_rod_input(1.0 if f.direction == FishFight.Dir.LEFT else (-1.0 if f.direction == FishFight.Dir.RIGHT else 0.0))
 		await process_frame
 		frames += 1

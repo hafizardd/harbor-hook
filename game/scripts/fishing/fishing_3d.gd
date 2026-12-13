@@ -118,7 +118,7 @@ func apply_assists(assists: Dictionary, colorblind: bool) -> void:
 	if f != null:
 		f.no_snap = bool(assists.get("no_snap", false))
 		f.slow_fish = bool(assists.get("slow_fish", false))
-		f.safe_band = Vector2(0.22, 0.92) if bool(assists.get("wide_band", false)) else Vector2(0.3, 0.85)
+		f.wide_band = bool(assists.get("wide_band", false))
 
 
 ## Reads the Settings autoload at runtime (false when it is not loaded).

@@ -201,7 +201,7 @@ func _hint_for(c: FishingController) -> String:
 		S.STRIKE:
 			return "STRIKE! Click / Space now!"
 		S.FIGHT:
-			return "Hold to reel  ·  Rod against the run: mouse or A/D  ·  Drag: wheel or W/S"
+			return "Keep tension in the moving band: hold to reel  ·  Rod against the run: mouse or A/D  ·  Drag: wheel or W/S"
 		S.LAND:
 			return "Tap when the marker is in the window!"
 		S.RESULT:
@@ -340,6 +340,8 @@ func _draw_fight(r: Rect2) -> void:
 			dir_txt = "comes in"
 		_:
 			dir_txt = "pulls away"
+	if f.surging:
+		dir_txt = "SURGE! ease off"
 	if f.jumping:
 		dir_txt = "JUMP! stop reeling"
 	draw_string(BODY_FONT, Vector2(r.position.x - 2, py + 54), dir_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.85, 0.45))
