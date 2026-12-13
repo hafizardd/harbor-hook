@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Roadmap (milestones M7-M18)
+    url: https://github.com/hafizardd/harbor-hook/milestones
+    about: Check the milestones and their epic issues before filing a new task.

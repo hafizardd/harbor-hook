@@ -10,6 +10,9 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
 | --- | --- |
 | `PLAN.md` | Working game design, vertical slice scope, Godot 4 architecture, and decisions log |
 | `game/` | Godot 4.8 (`gl_compatibility`) project — M0 camera spike, M1 gray-box fishing (`scenes/fishing_session.tscn`), M2 management sim (`sim/harbor_sim.gd`, `scenes/sim_debug.tscn`), M3 live diorama & HUD (`scripts/harbor_diorama.gd`, `scripts/harbor_hud.gd`, `data/staff.json`), and headless tests (`tests/verify_m0..m3_*.gd`) |
+| `game/sim/harbor_sim.gd` + `game/sim/modules/` | Management sim: a thin `HarborSim` facade over plain-data modules (calendar, company, harbor layout, crew, market, inventory, fleet, events, quests; stubs for story, town, ecology, weather, branches). `game/sim/save_game.gd` holds save schema v2, the v1 migration and the save slots |
+| `game/autoload/` | `App` (lifecycle, safe quit), `Settings` (`user://settings.cfg`), `SceneRouter` (menu / diorama / fishing / later sea chart and cutscenes) |
+| `game/ui/panels/` | HUD management panels, one script each on a shared `HudPanel` base (plan trip, market, cold store, crew, build, save & load) |
 | `game/scripts/harbor_set.gd`, `harbor_art.gd`, `time_of_day.gd`, `game/shaders/harbor_water.gdshader`, `game/ui/hud_icons.gd` | Visual overhaul: plank-by-plank pier, shoreline + lighthouse, ambient life (gulls, buoys, jumping fish), stylized water, day→dusk→night cycle, procedural HUD icons. CC0 Kenney models + Nunito font are credited in `game/assets/CREDITS.md` |
 | `mock/index.html` | Self-contained clickable HTML/JS/Canvas mock implementing the core loop and textured harbor visuals |
 | `assets/harbor-assets.js` | Deterministic Canvas 2D procedural engine for sprites, portraits, fish, props, and seamless textures |
@@ -59,3 +62,24 @@ node tools/export-assets.mjs
 - `main` is the stable base branch; work on short-lived feature/fix branches (`feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `chore/<topic>`) and open Pull Requests into `main`.
 - Use Conventional Commits (`<type>(<scope>): <imperative subject>`).
 - Pull requests and pushes to `main` run [`.github/workflows/verify.yml`](.github/workflows/verify.yml) to check JavaScript syntax and `assets/manifest.json` integrity.
+
+## Bug-sweep checklist
+
+Run before closing each milestone and before every release (PLAN.md v4 section 16, B3):
+
+- [ ] `tools/run_godot_tests.sh` passes, and the exit-leak test passes with `--rendering-driver opengl3`.
+- [ ] Play one full in-game year at 3× speed: events, the Autumn festival and the year-end review all appear and can be closed.
+- [ ] Save, quit and load **mid-trip**: the boat is still at sea, the crew are still marked at sea, and the trip lands.
+- [ ] Load the newest save with **Continue** from the main menu; load each slot and the autosave from the Save & Load panel.
+- [ ] Resize the window to 1280×720 and 2560×1440: no HUD overlap, panels fit.
+- [ ] Web build: the browser console shows no errors; a save survives a page reload.
+- [ ] Quit from the menu and by closing the window: the console shows no leak messages.
+
+## Contributing
+
+- File bugs, tasks and playtest notes with the issue templates (**New issue** offers Bug report, Feature / task and Playtest notes). The live roadmap is the [GitHub milestones](https://github.com/hafizardd/harbor-hook/milestones).
+- Quit only through `App.quit()` (never `get_tree().quit()` directly) so caches are cleared before shutdown.
+- A `static var` that caches a Resource (material, mesh, texture, shader, PackedScene) needs a `clear` function that `App.clear_caches()` calls; otherwise it outlives the renderer and leaks at exit.
+- Every node you create with `.new()` or `instantiate()` must be added to the tree or freed. `remove_child()` alone leaks; follow it with `queue_free()`.
+- Sim modules hold the `HarborSim` facade through a weak reference (`SimModule.sim()`), so no RefCounted cycle forms.
+- Tests (`-s` scripts) compile before autoloads exist: reach autoloads with `root.get_node("App")` and `load()` scripts that use them.
