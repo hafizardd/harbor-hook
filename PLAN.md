@@ -991,6 +991,10 @@ short playtest.
 | **M16** ([#126](https://github.com/hafizardd/harbor-hook/issues/126)) | Branch harbors | 3 | §5.5: Saltbridge, Kestrel Rock, ferry freight, harbor manager | Branch runs a season unattended without losses from bugs |
 | **M17** ([#127](https://github.com/hafizardd/harbor-hook/issues/127)) | Animation + music pass | 3 | §13, §14 phase 1 (free tracks), sampled SFX | Every staff action has a clip; music follows all states |
 | **M18** ([#128](https://github.com/hafizardd/harbor-hook/issues/128)) | Balance, playtest, release | 3 | 5-year balance run, 2 external playtest rounds, web demo (Y1), Windows build, store page; §14 phase 2 starts | §19 gates pass |
+| **M19** ([#137](https://github.com/hafizardd/harbor-hook/issues/137)) | Pre-release bugs + polish | — | Every bug and improvement found before release (first: #133–#136) | All issues closed and tests pass before the web demo (#106) and Windows build (#107) ship |
+
+M19 is the last milestone before release: new bugs and improvement ideas go
+there, and the release tasks in M18 wait for it.
 
 Total ≈ 35 weeks (~8 months at 8–10 h/week). If time runs short, cut in this
 order: branch harbors → aquarium → fleet beyond 2 boats → legendaries beyond 3.
