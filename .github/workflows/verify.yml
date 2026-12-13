@@ -20,6 +20,10 @@ jobs:
         run: |
           node --check assets/harbor-assets.js
           node --check tools/export-assets.mjs
+          node --check tools/sync-agent-skills.mjs
+
+      - name: Check agent skill mirrors match .agents/skills
+        run: node tools/sync-agent-skills.mjs --check
 
       - name: Check inline HTML scripts and verify asset manifest
         run: |

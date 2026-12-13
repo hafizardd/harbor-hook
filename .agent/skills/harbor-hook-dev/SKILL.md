@@ -1,0 +1,136 @@
+---
+name: harbor-hook-dev
+description: How to develop Harbor Hook (Godot 4.8 GDScript fishing-harbor sim) - project map, branch and commit rules, running the headless tests, Godot pitfalls (warnings as errors, class_name import, autoloads in -s scripts, exit leaks), screenshots, web export and perf benchmark. Use for any code change, bug fix, refactor, test, build or release task in this repo.
+---
+
+# Harbor Hook development workflow
+
+For UI work, also read `../harbor-hook-hud/SKILL.md`. For models, textures, materials
+or any new asset, also read `../harbor-hook-assets/SKILL.md`.
+
+## 1. Know where things live
+
+| Path | What it is |
+| --- | --- |
+| `PLAN.md` | Design doc. §0 holds the settled decisions, §15 the tech plan and perf budgets, §18 the milestones |
+| `game/` | The Godot 4.8 project (`project.godot`, main scene `scenes/main_menu.tscn`) |
+| `game/autoload/` | `App` (lifecycle, `App.quit()`, `clear_caches()`), `Settings` (`user://settings.cfg`), `SceneRouter` |
+| `game/sim/harbor_sim.gd` + `sim/modules/*.gd` | Management sim: a thin `HarborSim` facade over plain-data `SimModule`s (calendar, company, crew, market, inventory, fleet, events, quests, …) |
+| `game/sim/save_game.gd` | Save schema v2, the v1 migration, slots and autosave |
+| `game/scripts/harbor_spike.gd` | Harbor scene root: diorama, camera, time of day, HUD and the fishing view |
+| `game/scripts/harbor_hud.gd`, `game/ui/` | Harbor HUD, panels (`ui/panels/*`), modal, theme, icons |
+| `game/scripts/fishing/` | 3D hand fishing: `FishingController` (state machine), `FishFight`, `FishAgent`, `FishPond`, `FishingView`, `FishingHUD` |
+| `game/scripts/harbor_art.gd`, `harbor_set.gd`, `cutaway_room.gd`, `time_of_day.gd` | Art helpers, code-built harbor, rooms, day cycle |
+| `game/data/*.json` | Species, lures, grounds, buyers, events, staff. Gameplay numbers go here, not into code |
+| `game/tests/verify_*.gd` | Headless test scripts, one per milestone |
+| `game/tools/*.gd` | Dev scripts: screenshots, playtest report |
+| `tools/` | Test runner, asset exporter, skill sync |
+| `mock/`, `assets/`, `tools/asset-studio/` | Older HTML mock and the 2D procedural asset pipeline |
+
+Keep the split: **sim = plain data and rules, no nodes**. Scenes and HUD read the
+sim and listen to its signals (`day_advanced`, `catch_landed`, `sale_completed`, …).
+UI never changes sim fields directly; it calls sim methods such as
+`sim.start_smoking(id)`, which return `{"ok": bool, "reason": String}`.
+
+## 2. Branches, commits, PRs
+
+- Start from `main` on a short-lived branch: `feat/<topic>`, `fix/<topic>`,
+  `docs/<topic>`, `chore/<topic>`. Milestone work may use `feat/m<N>-<topic>`.
+- Conventional Commits: `<type>(<scope>): <imperative subject>`. Recent scopes:
+  `fishing`, `sim`, `ui`, `tech`, `perf`, `playtest`, `repo`. Example:
+  `fix(fishing): keep the safe band within reach of full reeling`.
+- One logical change per commit. Commit or push only when the user asks.
+- Open PRs into `main`. CI (`.github/workflows/verify.yml`) checks the JS, the
+  asset manifest, the skill mirrors and runs the Godot tests.
+- Reference issues as `#<n>`. The roadmap is the GitHub milestones.
+
+## 3. Run the tests (required before calling work done)
+
+```bash
+GODOT=/path/to/Godot_v4.8-stable_console tools/run_godot_tests.sh              # all
+GODOT=/path/to/Godot_v4.8-stable_console tools/run_godot_tests.sh verify_m8_fishing  # one
+```
+
+On Windows use Git Bash. Godot may not be on PATH; ask the user where it lives,
+or check `D:\tools\godot\` on the main dev machine. The runner fails on a non-zero
+exit, a timeout, any `SCRIPT ERROR` / `Parse Error`, or a leak message at exit.
+Logs go to `game/.godot/test-logs/`.
+
+- New feature: add checks to the current milestone's `verify_m<N>_*.gd` file (or a
+  new one), in the same style.
+- Before a release, also run the leak test on a real renderer:
+  `GODOT_ARGS="--rendering-driver opengl3" tools/run_godot_tests.sh verify_exit_clean`.
+
+## 4. Godot pitfalls that have broken this project before
+
+1. **Warnings are errors.** Type every variable whose type can't be inferred:
+   `var x: float = dict["k"]`, not `var x := dict["k"]` (a Variant inference
+   fails). Use `int()`, `float()`, `str()` around Dictionary reads.
+2. **New `class_name` script?** Run `godot --headless --import --path game` once
+   before any `-s` script or test, or you get "Could not find type".
+3. **`-s` scripts compile before autoloads exist.** In tests and tools, reach them
+   with `root.get_node("App")` or `get_node_or_null("/root/Settings")`, and
+   `load()` scripts that use them. Don't name `Settings`/`SceneRouter` directly in
+   classes those scripts compile early.
+4. **Tool scripts** start from `_initialize()` + `call_deferred("_run")`, not `_init`.
+5. **Exit leaks (#10).** Quit only through `App.quit()`, never
+   `get_tree().quit()`. Any `static var` cache of a Resource (material, mesh,
+   texture, shader, PackedScene) needs a `clear` function that `App.clear_caches()`
+   calls (`HarborArt.clear_caches()` and `HudIcons.clear_cache()` show how).
+   A node from `.new()`/`instantiate()` must enter the tree or be freed;
+   `remove_child()` alone leaks, so follow it with `queue_free()`.
+6. **No RefCounted cycles.** Sim modules hold the facade weakly (`SimModule.sim()`).
+7. **Line endings are LF** (`.gitattributes`). Keep `.import` and `.uid` files
+   committed next to their source.
+8. **Compatibility renderer only** (WebGL 2): no compute shaders, Decals, SSAO,
+   SSR, SDFGI or volumetric fog. Use `HarborArt.blob_shadow()` for contact shadows.
+9. Every input works with **mouse and keyboard**. Add actions to `project.godot`
+   `[input]` or follow how the fishing controller reads keys. Update the
+   controls table in `README.md` when you add one.
+
+## 5. See your change (don't trust tests alone for visuals)
+
+Screenshots need a real renderer, so don't use `--headless`:
+
+```bash
+godot --path game --rendering-driver opengl3 -s res://tools/capture.gd -- <out_dir> [populated]
+godot --path game --rendering-driver opengl3 -s res://tools/capture_fishing.gd -- <out_dir> pier|boat
+godot --path game --rendering-driver opengl3 -s res://tools/capture_menu.gd -- <out_dir>
+```
+
+Open the PNGs and look at them. For UI, check 1280×720 and 2560×1440 (see the HUD
+skill checklist). Put screenshots in a temp folder, not in the repo.
+
+## 6. Web export and performance
+
+- Copy `game/export_presets.example.cfg` to `game/export_presets.cfg` (gitignored),
+  install the 4.8.stable export templates, then:
+  `godot --headless --path game --export-release "Web" ../exports/web/index.html`.
+- Serve with `python -m http.server` from `exports/web`.
+- Benchmark: `index.html?bench=fishing` (web; result in the console and in
+  `window.harborBench`) or `godot --path game -- --bench=fishing` (desktop). It
+  prints `HARBOR_BENCH {json}`. Record results in `PLAN.md` §15.3.
+- Budgets: 60 fps on a mid-range iGPU in the browser, ≤ 400 draw calls in the
+  diorama, ≤ 35 MB first web load, ≤ 20 animated characters on screen.
+
+## 7. Data, saves and tuning
+
+- Gameplay numbers (species, lures, prices, events, staff) live in `game/data/*.json`.
+  Change them there, and keep fields consistent across entries.
+- Adding a sim field: add it to the module's `to_dict`/`from_dict` with a default,
+  so old saves still load. Bump the schema and add a migration in `save_game.gd`
+  only for breaking changes. The save round-trip test must still pass.
+- Fishing playtests append to `user://playtest/fishing_log.jsonl`;
+  `godot --headless --path game -s res://tools/playtest_report.gd -- [log]` prints the
+  gate numbers (`docs/playtest-m8.md`).
+
+## 8. Definition of done
+
+- [ ] Change is on a feature branch with Conventional Commit messages.
+- [ ] `tools/run_godot_tests.sh` passes, and new behavior has a check in a `verify_*.gd`.
+- [ ] No new warnings, leaks or `push_warning` spam in the log.
+- [ ] UI follows `harbor-hook-hud`, and assets follow `harbor-hook-assets`.
+- [ ] Visual changes were checked in a screenshot.
+- [ ] `README.md` (controls, commands) and `PLAN.md` (decisions, shipped list) are
+      updated when behavior or scope changed.
+- [ ] Report what you ran and what passed, failed or was skipped.

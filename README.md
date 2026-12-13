@@ -20,6 +20,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
 | `assets/sheets/` | Packed category sprite sheets and labeled `contact_sheet.png` |
 | `assets/manifest.json` | Frame atlas, dimensions, anchors, and metadata for web and Godot import |
 | `tools/asset-studio/index.html` | Interactive **Harbor Hook Asset Foundry** web workbench (`1×`/`2×`/`4×` PNG, JSON spec, and sheet exports) |
+| `AGENTS.md`, `.agents/skills/` | Rules and skills for coding agents (mirrored to `.claude/skills/`, `.agent/skills/` by `tools/sync-agent-skills.mjs`) |
 | `tools/export-assets.mjs` | Automated Node 24 + headless Chrome/Edge exporter regenerating `assets/png/`, `assets/sheets/`, and `assets/manifest.json` |
 
 ## Quick commands
@@ -59,6 +60,7 @@ node tools/export-assets.mjs
 
 ## Development workflow
 
+- **Coding agents** (Claude Code, Codex, OpenCode, Antigravity, Gemini CLI, …) follow [`AGENTS.md`](AGENTS.md) and the project skills in [`.agents/skills/`](.agents/skills): `harbor-hook-dev` (workflow), `harbor-hook-hud` (UI standard) and `harbor-hook-assets` (art and asset standard). Edit only `.agents/skills/`, then run `node tools/sync-agent-skills.mjs` to update the `.claude/skills/` and `.agent/skills/` copies; CI fails if they drift.
 - `main` is the stable base branch; work on short-lived feature/fix branches (`feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `chore/<topic>`) and open Pull Requests into `main`.
 - Use Conventional Commits (`<type>(<scope>): <imperative subject>`).
 - Pull requests and pushes to `main` run [`.github/workflows/verify.yml`](.github/workflows/verify.yml) to check JavaScript syntax and `assets/manifest.json` integrity.
