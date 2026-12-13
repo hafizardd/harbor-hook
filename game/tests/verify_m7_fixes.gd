@@ -14,6 +14,7 @@ func _run_checks() -> void:
 	_test_crew_rules()
 	_test_goal_order()
 	await _test_plan_trip_panel()
+	await _test_hud_panels()
 	_finish()
 
 
@@ -127,6 +128,55 @@ func _test_plan_trip_panel() -> void:
 	sends[0].pressed.emit()
 	_assert(not sim.active_trip.is_empty(), "Pressing Send should launch the trip")
 	_assert(sim.crew.is_busy("mira_solis"), "The picked skipper should be at sea")
+	scene.queue_free()
+	await process_frame
+
+
+# --- #16: HUD panels are separate HudPanel scripts routed by the HUD ---
+
+func _test_hud_panels() -> void:
+	var scene := (load("res://scenes/harbor_spike.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	await process_frame
+	var sim: HarborSim = scene.sim
+	var hud: HarborHUD = scene.get_node("HUD/HarborHUD") as HarborHUD
+	sim.money = 1000.0
+	sim.unlock_smoker()
+	var res := CatchResult.new()
+	res.add_catch(sim.species_db.get_by_id("cod"), 0.9, true)
+	sim.ingest_catch_result(res)
+
+	var ids := ["trip", "market", "stock", "staff", "build"]
+	for id in ids:
+		hud.open_panel(id)
+		await process_frame
+		var panel := hud.get_panel(id)
+		_assert(panel != null and panel is HudPanel, "Panel '%s' should be a HudPanel" % id)
+		if panel == null:
+			continue
+		_assert(panel.is_open() and hud.get_active_panel() == id, "Panel '%s' should open" % id)
+		_assert(panel.content.get_child_count() > 0, "Panel '%s' should have content" % id)
+		for other in ids:
+			if other != id:
+				_assert(not hud.get_panel(other).visible, "Only '%s' should be visible, but '%s' is too" % [id, other])
+
+	# Stock panel smokes a crate and stays in sync
+	hud.open_panel("stock")
+	await process_frame
+	var smoke := _find_buttons(hud, "Smoke ($4)")
+	_assert(smoke.size() == 1, "Stock panel should offer Smoke for the one crate")
+	if smoke.size() == 1:
+		smoke[0].pressed.emit()
+		_assert(sim.cold_store.is_empty() and sim.processing_batches.size() == 1, "Smoke should move the crate to the smoker")
+
+	# Event modal pauses the clock
+	hud.set_speed(2)
+	sim.trigger_event("tourist_rush")
+	var modal := hud.find_child("EventModal", true, false) as Control
+	_assert(modal != null and modal.visible, "Event modal should show")
+	_assert(hud._speed_level == 0, "An event should pause the clock")
+
+	hud.close_panel()
 	scene.queue_free()
 	await process_frame
 

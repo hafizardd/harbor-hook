@@ -20,7 +20,7 @@ const STAFF_MODELS := ["character-male-a", "character-female-a", "character-male
 const STAFF_SCALE := 1.6
 const HOVER_TEXT := {
 	"OfficeHitbox": "Harbor Office  ·  Plan a trip",
-	"ColdStoreHitbox": "Cold Store  ·  Market & sell",
+	"ColdStoreHitbox": "Cold Store  ·  Crates & smoker",
 	"SmokerHitbox": "Smokehouse  ·  Build & smoke",
 	"NetLoftHitbox": "Net Loft  ·  Upgrades",
 	"OwnerHitbox": "You  ·  Go fishing",
@@ -560,7 +560,7 @@ func _build_hover_label() -> void:
 func _build_click_hitboxes() -> void:
 	var boxes := [
 		["OfficeHitbox", Vector3(5.2, 2.8, 4.4), Vector3(-1.4, 2.3, -0.7), "trip"],
-		["ColdStoreHitbox", Vector3(3.2, 2.0, 3.1), Vector3(3.25, 1.9, 0.45), "market"],
+		["ColdStoreHitbox", Vector3(3.2, 2.0, 3.1), Vector3(3.25, 1.9, 0.45), "stock"],
 		["SmokerHitbox", Vector3(3.0, 2.2, 2.4), Vector3(3.3, 2.0, -2.75), "build"],
 		["NetLoftHitbox", Vector3(2.4, 1.8, 2.8), Vector3(-4.2, 1.8, 2.4), "build"],
 		["OwnerHitbox", Vector3(1.2, 2.0, 1.2), Vector3(4.2, 1.8, 6.6), "fish"],
