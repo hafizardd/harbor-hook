@@ -24,6 +24,7 @@ func _run_checks() -> void:
 	_check_band_reachable()
 	_check_rarity_and_band()
 	_check_clues_and_sonar()
+	await _check_jump_clue()
 	await _check_controller_loop()
 	_check_owner_trip()
 	await _check_sea_day_prompt()
@@ -467,6 +468,35 @@ func _check_clues_and_sonar() -> void:
 	_assert(FishPond.sonar_label(ct0, 1)["icon"] == "" and FishPond.sonar_label(ct0, 1)["size"] == "", "tier 1 sonar: arcs only")
 	_assert(FishPond.sonar_label(ct0, 2)["icon"] == "C" and FishPond.sonar_label(ct0, 2)["size"] == "", "tier 2 sonar: species icon")
 	_assert(FishPond.sonar_label(ct0, 3)["size"] == "3.4 kg", "tier 3 sonar: sizes")
+
+
+## #23: a shallow school throws a jumping fish, tied to its real position.
+func _check_jump_clue() -> void:
+	var c := FishingController.new()
+	root.add_child(c)
+	c.set_process(false)
+	c.start({"mode": "pier", "seed": 5, "season": "summer"})
+	var view := FishingView.new()
+	root.add_child(view)
+	view.set_process(false)
+	view.setup(c, {"angler_pos": Vector3(4.2, 0.8, 6.6), "platform": "pier"})
+	view._next_jump = 0.0
+	view._update_ripples(1.0 / 60.0)
+	_assert(view._jump_fish.visible, "a shallow school throws a jumping fish now and then")
+	var near := false
+	for clue in c.pond.clue_points():
+		if not bool(clue["ripples"]):
+			continue
+		var p: Vector3 = clue["pos"]
+		if Vector2(view._jump_from.x - p.x, view._jump_from.z - p.z).length() <= 1.0:
+			near = true
+	_assert(near, "the jumper starts on a live shallow school")
+	view._jump_t = 0.5
+	view._update_ripples(0.0)
+	_assert(view._jump_fish.position.y > 0.5, "the jump arcs above the surface")
+	view.queue_free()
+	c.queue_free()
+	await process_frame
 
 
 func _check_controller_loop() -> void:

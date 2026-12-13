@@ -5,7 +5,7 @@ The gate for Milestone 8 ([#118](https://github.com/hafizardd/harbor-hook/issues
 > A stranger lands 5 fish in 5 minutes without help and names the fight as the fun part.
 > 60 fps in the web build on the RTX 3050 laptop and a mid-range iGPU.
 
-#23 adds one more check: most players cast toward a clue (birds, ripples or fish shadows) first.
+#23 adds one more check: most players cast toward a clue (birds, ripples, jumping fish or fish shadows) first.
 
 The fps half is already measured (PLAN.md §15.3; re-run any time with `index.html?bench=fishing`).
 This sheet covers the player half.
