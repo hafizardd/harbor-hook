@@ -1,0 +1,145 @@
+class_name SimEvents
+extends SimModule
+## Random harbor events with choices, and the yearly Harbor Festival.
+
+const EVENT_INTERVAL_DAYS: int = 20
+
+var events_pool: Array[Dictionary] = []
+var festival_rivals: Array[Dictionary] = []
+var pending_event: Dictionary = {}
+var days_since_event: int = 0
+var festival_wins: int = 0
+var festival_entries: int = 0
+
+
+func module_id() -> String:
+	return "events"
+
+
+func load_data() -> void:
+	events_pool.clear()
+	festival_rivals.clear()
+	var path := "res://data/events.json"
+	if not FileAccess.file_exists(path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return
+	for ev in parsed.get("events", []):
+		if typeof(ev) == TYPE_DICTIONARY:
+			events_pool.append(ev)
+	for rv in parsed.get("festival_rivals", []):
+		if typeof(rv) == TYPE_DICTIONARY:
+			festival_rivals.append(rv)
+
+
+## Rolls a harbor event roughly every 20 days and opens the festival on Autumn Day 15.
+func tick_day() -> void:
+	var s := sim()
+	days_since_event += 1
+	if pending_event.is_empty() and days_since_event >= EVENT_INTERVAL_DAYS and not events_pool.is_empty():
+		days_since_event = 0
+		var ev: Dictionary = events_pool[s.rng.randi() % events_pool.size()]
+		trigger_event(str(ev["id"]))
+
+	if s.calendar.get_season() == "autumn" and s.calendar.day_of_season == 15:
+		s.festival_ready.emit(get_festival_rivals())
+
+
+func trigger_event(event_id: String) -> Dictionary:
+	for ev in events_pool:
+		if str(ev.get("id", "")) == event_id:
+			pending_event = ev.duplicate(true)
+			sim().event_triggered.emit(pending_event)
+			return pending_event
+	return {}
+
+
+func resolve_event(choice_index: int) -> Dictionary:
+	if pending_event.is_empty():
+		return {"ok": false, "reason": "No pending event."}
+	var choices: Array = pending_event.get("choices", [])
+	if choice_index < 0 or choice_index >= choices.size():
+		return {"ok": false, "reason": "Invalid choice."}
+	var s := sim()
+	var choice: Dictionary = choices[choice_index]
+	var resolved_title := str(pending_event.get("title", "Event"))
+	pending_event.clear()
+
+	var dm := float(choice.get("money", 0.0))
+	var dr := float(choice.get("reputation", 0.0))
+	var dk := int(choice.get("know_how", 0))
+	var boost := float(choice.get("demand_boost", 0.0))
+
+	s.company.add_money(dm)
+	s.company.add_reputation(dr)
+	s.company.know_how += dk
+	if boost > 0.0:
+		s.market.boost_demand(boost)
+
+	return {
+		"ok": true,
+		"title": resolved_title,
+		"choice_label": str(choice.get("label", "")),
+		"money_delta": dm,
+		"rep_delta": dr,
+		"kh_delta": dk,
+	}
+
+
+func get_festival_rivals() -> Array[Dictionary]:
+	var scale := float(maxi(0, sim().calendar.year - 1)) * 0.45
+	var out: Array[Dictionary] = []
+	for rv in festival_rivals:
+		out.append({
+			"name": str(rv["name"]),
+			"weight_kg": snappedf(float(rv["base_weight_kg"]) + scale, 0.1),
+		})
+	return out
+
+
+func submit_festival_result(result: CatchResult) -> Dictionary:
+	var s := sim()
+	festival_entries += 1
+	var player_kg := result.total_weight_kg() if result != null else 0.0
+	var rivals := get_festival_rivals()
+	var rank := 1
+	for rv in rivals:
+		if float(rv["weight_kg"]) > player_kg:
+			rank += 1
+
+	var won := (rank == 1)
+	var prize := 120.0 if won else 40.0
+	var rep_gain := 0.50 if won else 0.15
+	var kh_gain := 5 if won else 2
+	if won:
+		festival_wins += 1
+
+	s.company.add_money(prize)
+	s.company.add_reputation(rep_gain)
+	s.company.know_how += kh_gain
+
+	return {
+		"won": won,
+		"rank": rank,
+		"player_kg": player_kg,
+		"prize": prize,
+		"rep_gain": rep_gain,
+		"kh_gain": kh_gain,
+		"rivals": rivals,
+	}
+
+
+func to_dict() -> Dictionary:
+	return {
+		"festival_wins": festival_wins,
+		"festival_entries": festival_entries,
+		"days_since_event": days_since_event,
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	festival_wins = int(data.get("festival_wins", 0))
+	festival_entries = int(data.get("festival_entries", 0))
+	days_since_event = int(data.get("days_since_event", 0))
+	pending_event.clear()
