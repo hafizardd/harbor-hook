@@ -422,7 +422,7 @@ session.
   vertex shader bend driven by tension (cheaper, works on web).
 - Fish under water: draw the fish mesh with a depth-fade tint and the shadow as
   a projected blob, so no refraction is needed (Compatibility renderer).
-- Keep `fishing_session.tscn` until the new scene reaches parity, then delete it
+- Keep `fishing_session.tscn` until the new scene reaches parity, then delete it (done: removed in M8, #30)
   and port `verify_m1_fishing.gd` to the new contract.
 - Gate (M8): a stranger lands 5 fish in 5 minutes without help and says the
   fight was the fun part; 60 fps in the web build on the RTX 3050 laptop and a

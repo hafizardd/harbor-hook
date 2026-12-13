@@ -1,6 +1,10 @@
 extends SceneTree
-## Headless M1 Gray-box Fishing verification test.
+## Headless core-fishing checks. Started in M1 against the 2D side-view
+## session; ported to the 3D FishingController in M8 (#30). The controller is
+## driven directly (no rendering), so this stays headless-safe.
 ## Run with: godot_console --headless --path game -s res://tests/verify_m1_fishing.gd
+
+const S := FishingController.State
 
 var _failures: PackedStringArray = PackedStringArray()
 
@@ -16,82 +20,139 @@ func _run_checks() -> void:
 	_assert(db.filter("deep", "", true).size() == 1, "Expected 1 deep species (hand-only snapper)")
 	_assert(db.filter("deep", "", false).is_empty(), "Deep rare species should be hand_only")
 
-	# 2. CatchResult grade checks
+	# 2. CatchResult grade checks (v1 accuracy grades, still used by auto-fish and crew trips)
 	_assert(CatchResult.grade_from_accuracy(0.90) == "A", "0.90 accuracy should be Grade A")
 	_assert(CatchResult.grade_from_accuracy(0.70) == "B", "0.70 accuracy should be Grade B")
 	_assert(CatchResult.grade_from_accuracy(0.50) == "C", "0.50 accuracy should be Grade C")
 	_assert(CatchResult.grade_from_accuracy(0.20) == "D", "0.20 accuracy should be Grade D")
 
-	# 3. FishingSession scene checks
-	var packed := load("res://scenes/fishing_session.tscn") as PackedScene
-	_assert(packed != null, "fishing_session.tscn failed to load")
-	if packed == null:
-		_finish()
-		return
+	# 3. Pier restriction: shallow fish only.
+	var pier := _new_controller({"mode": "pier", "seed": 42})
+	_assert(pier.bands == ["shallow"], "The pier fishes the shallow band only")
+	for a in pier.pond.agents:
+		_assert(str(a.species.get("depth_band", "")) == "shallow", "Pier fish are shallow (%s)" % str(a.species.get("id")))
+	pier.queue_free()
 
-	var session := packed.instantiate() as FishingSession
-	root.add_child(session)
-	await process_frame
-
-	# Pier restriction check (shallow only)
-	session.start_session({"allowed_bands": ["shallow"], "location": "pier", "seed": 42})
-	_assert(session.select_band("shallow"), "Shallow should be selectable on pier")
-	_assert(not session.select_band("mid"), "Mid should be locked on pier")
-	_assert(not session.select_band("deep"), "Deep should be locked on pier")
-
-	# Full boat session with all 3 bands
-	session.start_session({"allowed_bands": ["shallow", "mid", "deep"], "location": "boat", "seed": 77})
-	_assert(session.select_band("deep"), "Deep should be selectable on boat")
-
+	# 4. Boat with all 3 bands: the deep hand-only snapper can be met.
+	var boat := _new_controller({"mode": "boat", "bands": ["shallow", "mid", "deep"], "seed": 77, "fish_count": 30})
+	_assert(boat.bands.has("deep"), "Deep should be fishable from the boat")
 	var obs := {"landed": 0, "completed": null}
-	session.fish_landed.connect(func(_e: Dictionary) -> void: obs["landed"] = int(obs["landed"]) + 1)
-	session.session_completed.connect(func(r: CatchResult) -> void: obs["completed"] = r)
+	boat.fish_landed.connect(func(_e: Dictionary) -> void: obs["landed"] = int(obs["landed"]) + 1)
+	boat.session_completed.connect(func(r: CatchResult) -> void: obs["completed"] = r)
 
-	# Cast -> Sink -> Bite -> Hook -> Clean Reel -> Land
-	session.begin_cast(0.75)
-	_assert(session.phase == FishingSession.Phase.SINKING, "begin_cast should enter SINKING")
-	_assert(session.get_result().bait_used == 1, "Cast should consume 1 bait")
+	# Cast -> bite -> strike -> clean fight -> land
+	_cast(boat)
+	_assert(boat.state == S.RETRIEVE, "A cast should land the lure and start the retrieve")
+	_assert(boat.result.bait_used == 1, "Cast should consume 1 bait")
+	_force_bite(boat, "mackerel")
+	_assert(boat.state == S.STRIKE, "A bite should open the strike window")
+	boat.tick(0.1)
+	boat.primary_pressed()
+	boat.primary_released()
+	_assert(boat.state == S.FIGHT, "Striking in the window should hook the fish")
+	_clean_fight(boat)
+	_assert(int(obs["landed"]) == 1, "A clean fight should land 1 fish, got %d" % int(obs["landed"]))
+	_assert(boat.result.catches.size() == 1, "CatchResult should record 1 catch")
+	if boat.result.catches.size() == 1:
+		var e: Dictionary = boat.result.catches[0]
+		_assert(str(e["grade"]) == "A", "A clean fight should award Grade A (got %s, handling %.2f)" % [e["grade"], float(e["handling"])])
+		_assert(bool(e["hand_caught"]), "Fought fish are hand-caught")
+	boat.primary_pressed()
+	_assert(boat.state == S.READ, "After the result card the angler is back to reading the water")
 
-	var snapper := db.get_by_id("snapper")
-	session._trigger_bite(snapper)
-	_assert(session.phase == FishingSession.Phase.BITE, "_trigger_bite should enter BITE")
+	# Line snap (replaces the M1 jellyfish hazard): holding the reel through a big
+	# fish's runs breaks the line.
+	_cast(boat)
+	_force_bite(boat, "snapper")
+	boat.tick(0.1)
+	boat.primary_pressed()
+	var snaps_before := boat.result.line_snaps
+	var steps := 0
+	while boat.state == S.FIGHT and steps < 3000:
+		boat.reel_held = true
+		boat.change_drag(1)
+		boat.tick(1.0 / 30.0)
+		steps += 1
+	_assert(boat.result.line_snaps == snaps_before + 1, "Reeling flat out against a snapper should snap the line")
+	_assert(boat.state == S.READ, "A snap should send the angler back to reading the water (state %d)" % boat.state)
 
-	session._hook_fish_success()
-	_assert(session.phase == FishingSession.Phase.REELING, "_hook_fish_success should enter REELING")
-
-	# Simulate clean reeling by keeping marker aligned with safe zone
-	for _step in range(260):
-		if session.phase != FishingSession.Phase.REELING:
-			break
-		session._reel_marker = session._zone_center
-		session._reel_vel = 0.0
-		session._step_reeling(0.03)
-
-	_assert(int(obs["landed"]) == 1, "Clean reel should land 1 fish, got %d" % int(obs["landed"]))
-	_assert(session.get_result().catches.size() == 1, "CatchResult should record 1 catch")
-	_assert(session.get_result().catches[0]["grade"] == "A", "Perfect reel should award Grade A")
-	_assert(session.phase == FishingSession.Phase.AIM_CAST, "Landing a fish should return to AIM_CAST")
-
-	# Hazard collision check
-	session.begin_cast(0.5)
-	session._on_hazard_hit("jellyfish")
-	_assert(session.get_result().line_snaps == 1, "Hazard hit should increment line_snaps")
-	_assert(session.phase == FishingSession.Phase.AIM_CAST, "Hazard hit should reset to AIM_CAST")
-
-	# Auto-fish check
-	session.trigger_auto_fish()
-	var completed_result: CatchResult = obs["completed"] as CatchResult
-	_assert(completed_result != null, "trigger_auto_fish should emit session_completed")
-	if completed_result != null:
-		_assert(completed_result.auto_fished, "CatchResult.auto_fished should be true")
-		_assert(completed_result.catches.size() >= 2, "Auto-fish should add catches to existing haul")
-		for i in range(1, completed_result.catches.size()):
-			var c: Dictionary = completed_result.catches[i]
+	# Auto-fish the rest: net-caught fish only, never hand-only species.
+	boat.auto_fish_rest()
+	var done: CatchResult = obs["completed"] as CatchResult
+	_assert(done != null, "auto_fish_rest should emit session_completed")
+	if done != null:
+		_assert(done.auto_fished, "CatchResult.auto_fished should be true")
+		_assert(done.catches.size() >= 2, "Auto-fish should add catches to the existing haul")
+		for i in range(1, done.catches.size()):
+			var c: Dictionary = done.catches[i]
 			_assert(not bool(c["hand_caught"]), "Auto-fished catches must have hand_caught == false")
 			_assert(str(c["species_id"]) != "snapper", "Auto-fish must never catch hand-only species")
+	_assert(boat.state == S.SUMMARY, "Auto-fish ends the day on the summary")
 
-	session.queue_free()
+	boat.queue_free()
+	await process_frame
 	_finish()
+
+
+func _new_controller(config: Dictionary) -> FishingController:
+	var c := FishingController.new()
+	root.add_child(c)
+	c.set_process(false)
+	c.start(config)
+	for i in 40:
+		c.tick(1.0 / 30.0)
+	return c
+
+
+func _cast(c: FishingController) -> void:
+	c.set_aim_target(c.origin + Vector3(0.0, -c.origin.y, 8.0))
+	c.primary_pressed()
+	c.power = 0.55
+	c.primary_released()
+	for i in 120:
+		c.tick(1.0 / 30.0)
+		if c.state != S.CAST:
+			break
+
+
+## Puts a fish of species_id (or any fish) on the lure and waits for the bite.
+func _force_bite(c: FishingController, species_id: String) -> void:
+	var biter: FishAgent = null
+	for a in c.pond.agents:
+		if a.state == FishAgent.State.FLEE:
+			continue
+		if biter == null or str(a.species.get("id", "")) == species_id:
+			biter = a
+		if str(a.species.get("id", "")) == species_id:
+			break
+	if biter == null:
+		return
+	c.lure.pos.y = -biter.home_depth
+	biter.pos = c.lure.pos + Vector3(0.2, 0, 0)
+	biter.interest = 1.0
+	biter.set_state(FishAgent.State.FOLLOW)
+	for i in 240:
+		c.tick(1.0 / 30.0)
+		if c.state == S.STRIKE:
+			return
+
+
+## A textbook fight: reel while tension is safely inside the band, rod against every side run,
+## then tap the net/gaff when the marker is centred.
+func _clean_fight(c: FishingController) -> void:
+	var steps := 0
+	while c.state == S.FIGHT and steps < 6000:
+		var f := c.fight
+		c.reel_held = f.tension < f.safe_band.y - 0.04 and not f.jumping
+		c.set_rod_input(1.0 if f.direction == FishFight.Dir.LEFT else (-1.0 if f.direction == FishFight.Dir.RIGHT else 0.0))
+		c.tick(1.0 / 60.0)
+		steps += 1
+	if c.state == S.LAND:
+		var g := 0
+		while absf(c.land_marker() - 0.5) > c.land_window() * 0.3 and g < 600:
+			c.tick(1.0 / 120.0)
+			g += 1
+		c.primary_pressed()
 
 
 func _assert(cond: bool, msg: String) -> void:

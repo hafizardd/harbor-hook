@@ -10,7 +10,6 @@ const FISHING_SCENE := preload("res://scenes/fishing_3d.tscn")
 @onready var sun_light: DirectionalLight3D = $SunLight
 @onready var camera_rig: DioramaCamera = $DioramaCamera
 @onready var harbor_world: Node3D = $HarborWorld
-@onready var water_cross_section: Node3D = $WaterCrossSection
 
 # HUD nodes
 @onready var top_left_panel: PanelContainer = $HUD/TopLeftPanel
@@ -19,7 +18,6 @@ const FISHING_SCENE := preload("res://scenes/fishing_3d.tscn")
 @onready var perf_label: Label = $HUD/TopLeftPanel/VBox/PerfLabel
 @onready var view_btn: Button = $HUD/BottomBar/HBox/ViewButton
 @onready var day_night_btn: Button = $HUD/BottomBar/HBox/DayNightButton
-@onready var fishing_bands_overlay: Control = $HUD/FishingBandsOverlay
 
 var sim: HarborSim
 var _audio: HarborAudio
@@ -65,7 +63,6 @@ func _ready() -> void:
 	_apply_owner_look()
 	_build_office_room()
 	_build_diorama_and_hud()
-	_build_water_cross_section()
 	_build_fishing()
 	_connect_signals()
 	_apply_day_night(false)
@@ -293,12 +290,6 @@ func _build_office_room() -> void:
 	_office_room.hidden_walls_changed.connect(_on_hidden_walls_changed)
 
 
-func _build_water_cross_section() -> void:
-	# The fishing minigame draws its own full-screen side view; keep the node for tests/compat.
-	water_cross_section.position = Vector3(4.2, 0.0, 6.4)
-	water_cross_section.visible = false
-
-
 func _build_diorama_and_hud() -> void:
 	_diorama = HarborDiorama.new()
 	_diorama.name = "HarborDiorama"
@@ -434,8 +425,6 @@ func _connect_signals() -> void:
 func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 	var in_fishing := new_mode == DioramaCamera.ViewMode.FISHING
 	SceneRouter.notify_view("fishing" if in_fishing else "diorama")
-	water_cross_section.visible = false # legacy side view; fishing is in the 3D harbor now
-	fishing_bands_overlay.visible = false
 	if _fishing != null:
 		if in_fishing:
 			_start_fishing()
