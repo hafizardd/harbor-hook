@@ -1,5 +1,10 @@
 # M8 fishing playtest (#31)
 
+> **Status (2026-12-14): the player half of this gate was deferred to the two
+> external playtest rounds in M18 ([#105](https://github.com/hafizardd/harbor-hook/issues/105)).
+> It has not been run.** The M8 automated checks and the fishing perf gate
+> (#18) passed; this protocol and sheet are kept for the M18 rounds.
+
 The gate for Milestone 8 ([#118](https://github.com/hafizardd/harbor-hook/issues/118)):
 
 > A stranger lands 5 fish in 5 minutes without help and names the fight as the fun part.
