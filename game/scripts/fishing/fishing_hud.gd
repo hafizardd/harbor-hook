@@ -31,6 +31,8 @@ var _end_btn: Button
 var _card: PanelContainer
 var _card_title: Label
 var _again_btn: Button
+var _summary_shown_ms: int = 0
+const SUMMARY_KEY_DELAY_MS := 600
 var _again_text: String = "Fish another day"
 var _summary_note: String = ""
 var _last_summary: CatchResult
@@ -69,7 +71,7 @@ func _ready() -> void:
 	right.add_theme_constant_override("separation", 8)
 	add_child(right)
 	_auto_btn = Button.new()
-	_auto_btn.text = "Auto-fish the rest"
+	_auto_btn.text = "Auto-fish the rest (Q)"
 	_auto_btn.tooltip_text = "Let the day finish on its own: an average haul, no rare fish."
 	_auto_btn.focus_mode = Control.FOCUS_NONE
 	_auto_btn.pressed.connect(func() -> void: auto_fish_pressed.emit())
@@ -209,7 +211,7 @@ func _hint_for(c: FishingController) -> String:
 		S.LAND:
 			return "Tap when the marker is in the window!"
 		S.RESULT:
-			return "Click to continue"
+			return "Click / Space to continue"
 	return ""
 
 
@@ -466,7 +468,7 @@ func _build_card() -> void:
 	_card_body = _label(v, 15, false)
 	_card_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var hint := _label(v, 13, false)
-	hint.text = "Click to continue"
+	hint.text = "Click / Space to continue"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.modulate.a = 0.7
 
@@ -514,13 +516,15 @@ func _build_summary() -> void:
 	v.add_child(hb)
 	var again := Button.new()
 	again.name = "AgainBtn"
-	again.text = "Fish another day"
+	again.text = "Fish another day (Space)"
+	again.focus_mode = Control.FOCUS_NONE
 	again.pressed.connect(func() -> void: again_pressed.emit())
 	hb.add_child(again)
 	_again_btn = again
 	var back := Button.new()
 	back.name = "ReturnBtn"
-	back.text = "Back to the harbor"
+	back.text = "Back to the harbor (Esc)"
+	back.focus_mode = Control.FOCUS_NONE
 	back.pressed.connect(func() -> void: return_pressed.emit())
 	hb.add_child(back)
 
@@ -531,13 +535,25 @@ func set_summary_options(again_text: String, note: String) -> void:
 	_again_text = again_text
 	_summary_note = note
 	if _again_btn != null:
-		_again_btn.text = again_text
+		_again_btn.text = again_text + " (Space)"
 		_again_btn.visible = again_text != ""
 	if _last_summary != null and _summary.visible:
 		show_summary(_last_summary)
 
 
+## True once the summary has been up long enough to take keyboard input, so the
+## key that ended the day (or dismissed the last card) can't also skip it.
+func summary_accepts_keys() -> bool:
+	return _summary.visible and Time.get_ticks_msec() - _summary_shown_ms >= SUMMARY_KEY_DELAY_MS
+
+
+func has_again() -> bool:
+	return _again_btn != null and _again_btn.visible
+
+
 func show_summary(r: CatchResult) -> void:
+	if not _summary.visible:
+		_summary_shown_ms = Time.get_ticks_msec()
 	_last_summary = r
 	_card.visible = false
 	var hits := 0

@@ -635,6 +635,8 @@ func _check_sea_day_prompt() -> void:
 	_assert(sim.get_date_string() == date, "the clock waits for an unfished sea day")
 	var fish_it := _find_button(hud, "Fish it")
 	_assert(fish_it != null and fish_it.is_visible_in_tree(), "the sea-day prompt offers Fish it")
+	await process_frame
+	_assert(fish_it != null and fish_it.has_focus(), "the modal's first button takes keyboard focus (#29)")
 	if fish_it == null:
 		scene.queue_free()
 		return
@@ -648,10 +650,34 @@ func _check_sea_day_prompt() -> void:
 	c.auto_fish_rest()
 	_assert(int(sim.owner_sea_day_info().get("day", 0)) == 2, "finishing the session ends the sea day")
 	_assert(sim.cold_store.is_empty(), "the session's fish stay in the hold")
-	var again := _find_button(fishing.hud, "Next sea day (2/3)")
+	var again := _find_button(fishing.hud, "Next sea day (2/3) (Space)")
 	_assert(again != null and again.visible, "the summary offers the next sea day")
+
+	# #29 keyboard: Space on the summary goes on (after a short guard), Q auto-fishes,
+	# Esc on the summary goes back to the harbor.
+	_key(KEY_SPACE)
+	_assert(c.state == FishingController.State.SUMMARY, "a Space press right as the summary opens is ignored")
+	await create_timer(0.7).timeout
+	_key(KEY_SPACE)
+	_assert(c.state == FishingController.State.ARRIVE and c.title.contains("sea day 2/3"), "Space starts the next sea day (%s)" % c.title)
+	_key(KEY_Q)
+	_assert(c.state == FishingController.State.SUMMARY, "Q auto-fishes the rest of the day")
+	_assert(int(sim.owner_sea_day_info().get("day", 0)) == 3, "the auto-fished day ended too")
+	await create_timer(0.7).timeout
+	_key(KEY_ESCAPE)
+	await root.get_node("SceneRouter").transition_finished
+	_assert(scene.camera_rig.mode == DioramaCamera.ViewMode.DIORAMA, "Esc on the summary returns to the harbor")
 	scene.queue_free()
 	await process_frame
+
+
+func _key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = code
+		ev.keycode = code
+		ev.pressed = pressed
+		root.push_input(ev)
 
 
 func _find_button(node: Node, text: String) -> Button:

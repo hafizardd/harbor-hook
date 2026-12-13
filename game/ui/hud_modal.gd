@@ -154,6 +154,19 @@ func _begin(title: String, body: String) -> void:
 	_body.text = body
 	visible = true
 	opened.emit()
+	_focus_first.call_deferred()
+
+
+## Keyboard play (#29): the first usable button takes focus, so arrows pick
+## and Enter/Space press it.
+func _focus_first() -> void:
+	if not visible:
+		return
+	for c in _buttons.get_children():
+		var b := c as Button
+		if b != null and b.visible and not b.disabled and not b.is_queued_for_deletion():
+			b.grab_focus()
+			return
 
 
 func _add_button(text: String, on_pressed: Callable) -> Button:

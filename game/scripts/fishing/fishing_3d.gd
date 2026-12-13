@@ -194,6 +194,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		var k := event as InputEventKey
 		if k.echo:
 			return
+		if c.state == S.SUMMARY:
+			_summary_key(k)
+			return
 		match k.physical_keycode:
 			KEY_SPACE, KEY_ENTER:
 				if k.pressed:
@@ -218,6 +221,25 @@ func _unhandled_input(event: InputEvent) -> void:
 				if k.pressed and c.is_running():
 					c.finish()
 					get_viewport().set_input_as_handled()
+			KEY_Q:
+				if k.pressed and c.is_running():
+					c.auto_fish_rest()
+					get_viewport().set_input_as_handled()
+
+
+## Summary card: Space/Enter = fish again (or the next sea day), Esc/Backspace = harbor.
+func _summary_key(k: InputEventKey) -> void:
+	if not k.pressed:
+		return
+	match k.physical_keycode:
+		KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
+			get_viewport().set_input_as_handled()
+			if hud.summary_accepts_keys() and hud.has_again():
+				again_requested.emit()
+		KEY_ESCAPE, KEY_BACKSPACE:
+			get_viewport().set_input_as_handled()
+			if hud.summary_accepts_keys():
+				exit_requested.emit()
 
 
 ## Mouse ray onto the water plane (y = 0); null when it misses.
