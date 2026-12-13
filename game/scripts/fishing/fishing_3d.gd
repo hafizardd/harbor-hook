@@ -1,0 +1,262 @@
+class_name Fishing3D
+extends Node3D
+## Hands-on 3D fishing (scenes/fishing_3d.tscn): puts the controller, the 3D
+## view and the HUD together and maps mouse and keyboard to the controller.
+## The harbor scene instances it and calls begin()/end().
+##
+## Controls: mouse aims / leans the rod, left click or Space casts, reels and
+## strikes, wheel or W/S sets drag, A/D aims or leans the rod, Tab or 1-4
+## change lure, Esc ends the day.
+
+signal session_completed(result: CatchResult)
+signal fish_landed(entry: Dictionary)
+signal again_requested
+signal exit_requested
+
+## Where the angler stands for each spot (harbor coordinates).
+const SPOTS := {
+	"pier": {
+		"angler_pos": Vector3(4.2, 0.8, 6.6), "platform": "pier",
+		"origin": Vector3(4.4, 2.6, 8.1), "region": Rect2(-4.0, 10.0, 17.0, 13.0),
+	},
+	"boat": {
+		"angler_pos": Vector3(1.0, 0.25, 21.0), "platform": "boat",
+		"origin": Vector3(1.2, 2.6, 22.5), "region": Rect2(-8.0, 24.0, 18.0, 12.0),
+	},
+}
+const AIM_TURN_SPEED: float = 1.2 # rad/s
+const AIM_DIST_SPEED: float = 7.0 # m/s
+
+var controller: FishingController
+var view: FishingView
+var hud: FishingHUD
+## Where each finished day's play log goes (#31); "" turns logging off.
+var play_log_path: String = FishingPlayLog.LOG_PATH
+var hud_layer: CanvasLayer
+var active: bool = false
+var _extra_assists: Dictionary = {}
+
+
+func _ready() -> void:
+	controller = FishingController.new()
+	controller.name = "Controller"
+	controller.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(controller)
+	view = FishingView.new()
+	view.name = "View"
+	add_child(view)
+	hud_layer = CanvasLayer.new()
+	hud_layer.name = "FishingHUDLayer"
+	hud_layer.layer = 5
+	add_child(hud_layer)
+	hud = FishingHUD.new()
+	hud.name = "FishingHUD"
+	hud_layer.add_child(hud)
+	hud.setup(controller)
+	hud.auto_fish_pressed.connect(func() -> void: controller.auto_fish_rest())
+	hud.end_day_pressed.connect(func() -> void: controller.finish())
+	hud.again_pressed.connect(func() -> void: again_requested.emit())
+	hud.return_pressed.connect(func() -> void: exit_requested.emit())
+	controller.session_completed.connect(func(r: CatchResult) -> void:
+		if play_log_path != "":
+			FishingPlayLog.append(controller.play_log.to_dict(), play_log_path)
+		session_completed.emit(r))
+	controller.fish_landed.connect(func(e: Dictionary) -> void: fish_landed.emit(e))
+	_set_active(false)
+
+
+## config: everything FishingController.start() takes, plus
+## spot ("pier" | "boat"), look (owner model name).
+func begin(config: Dictionary) -> void:
+	var spot_id := str(config.get("spot", "boat" if str(config.get("mode", "pier")) == "boat" else "pier"))
+	var spot: Dictionary = SPOTS.get(spot_id, SPOTS["pier"]).duplicate()
+	spot["look"] = config.get("look", "character-worker")
+	var cfg := config.duplicate()
+	if not cfg.has("origin"):
+		cfg["origin"] = spot["origin"]
+	if not cfg.has("region"):
+		cfg["region"] = spot["region"]
+	cfg["assists"] = _assists_from_settings(cfg.get("assists", {}))
+	var colorblind := bool(_setting("assists/colorblind_cues"))
+	view.colorblind = colorblind
+	hud.colorblind = colorblind
+	controller.start(cfg)
+	_extra_assists = config.get("assists", {})
+	var settings := get_node_or_null("/root/Settings")
+	if settings != null and not settings.is_connected("changed", _on_setting_changed):
+		settings.connect("changed", _on_setting_changed)
+	view.setup(controller, spot)
+	hud.reset()
+	_set_active(true)
+	view.make_current()
+
+
+func end() -> void:
+	if controller.is_running():
+		controller.finish()
+	_set_active(false)
+
+
+func _set_active(on: bool) -> void:
+	active = on
+	visible = on
+	hud.visible = on
+	controller.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	set_process(on)
+	set_process_unhandled_input(on)
+	if not on and view.camera != null:
+		view.camera.current = false
+
+
+## Assists toggle live, also mid-fight.
+func _on_setting_changed(key: String, _value: Variant) -> void:
+	if not key.begins_with("assists/"):
+		return
+	apply_assists(_assists_from_settings(_extra_assists), bool(_setting("assists/colorblind_cues")))
+
+
+func apply_assists(assists: Dictionary, colorblind: bool) -> void:
+	controller.assists = assists
+	view.colorblind = colorblind
+	hud.colorblind = colorblind
+	var f := controller.fight
+	if f != null:
+		f.no_snap = bool(assists.get("no_snap", false))
+		f.slow_fish = bool(assists.get("slow_fish", false))
+		f.wide_band = bool(assists.get("wide_band", false))
+
+
+## Reads the Settings autoload at runtime (false when it is not loaded).
+func _setting(key: String) -> Variant:
+	var settings := get_node_or_null("/root/Settings")
+	return settings.call("get_value", key) if settings != null else false
+
+
+func _assists_from_settings(extra: Dictionary) -> Dictionary:
+	var out := {
+		"auto_strike": bool(_setting("assists/fishing_auto_strike")),
+		"slow_fish": bool(_setting("assists/fishing_slow_fight")),
+		"wide_band": bool(_setting("assists/fishing_wide_band")),
+		"no_snap": bool(_setting("assists/fishing_no_snap")),
+		"toggle_reel": bool(_setting("assists/fishing_toggle_reel")),
+	}
+	out.merge(extra, true)
+	return out
+
+
+func _process(delta: float) -> void:
+	var c := controller
+	var S := FishingController.State
+	var turn := _key_axis(KEY_A, KEY_D, KEY_LEFT, KEY_RIGHT)
+	var dist := _key_axis(KEY_S, KEY_W, KEY_DOWN, KEY_UP)
+	if c.state == S.READ and (absf(turn) > 0.0 or absf(dist) > 0.0):
+		# Looking out to sea (+z), "right" on screen is -x: turn the other way.
+		c.nudge_aim(-turn * AIM_TURN_SPEED * delta, dist * AIM_DIST_SPEED * delta)
+	if c.state in [S.FIGHT, S.LAND]:
+		if absf(turn) > 0.0:
+			c.set_rod_input(turn)
+		else:
+			var vp := get_viewport()
+			var w := vp.get_visible_rect().size.x
+			var mx := vp.get_mouse_position().x
+			c.set_rod_input(clampf((mx - w * 0.5) / (w * 0.3), -1.0, 1.0))
+
+
+func _key_axis(neg: Key, pos: Key, neg2: Key, pos2: Key) -> float:
+	var v := 0.0
+	if Input.is_physical_key_pressed(neg) or Input.is_physical_key_pressed(neg2):
+		v -= 1.0
+	if Input.is_physical_key_pressed(pos) or Input.is_physical_key_pressed(pos2):
+		v += 1.0
+	return v
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not active:
+		return
+	var c := controller
+	var S := FishingController.State
+	if event is InputEventMouseMotion and c.state == S.READ:
+		var hit: Variant = _water_point((event as InputEventMouseMotion).position)
+		if hit != null:
+			c.set_aim_target(hit)
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		match mb.button_index:
+			MOUSE_BUTTON_LEFT:
+				if mb.pressed:
+					c.primary_pressed()
+				else:
+					c.primary_released()
+				get_viewport().set_input_as_handled()
+			MOUSE_BUTTON_WHEEL_UP:
+				if mb.pressed:
+					c.change_drag(1)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				if mb.pressed:
+					c.change_drag(-1)
+	elif event is InputEventKey:
+		var k := event as InputEventKey
+		if k.echo:
+			return
+		if c.state == S.SUMMARY:
+			_summary_key(k)
+			return
+		match k.physical_keycode:
+			KEY_SPACE, KEY_ENTER:
+				if k.pressed:
+					c.primary_pressed()
+				else:
+					c.primary_released()
+				get_viewport().set_input_as_handled()
+			KEY_W, KEY_UP:
+				if k.pressed and c.state in [S.FIGHT, S.LAND]:
+					c.change_drag(1)
+			KEY_S, KEY_DOWN:
+				if k.pressed and c.state in [S.FIGHT, S.LAND]:
+					c.change_drag(-1)
+			KEY_TAB:
+				if k.pressed:
+					c.cycle_lure(1)
+					get_viewport().set_input_as_handled()
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+				if k.pressed:
+					c.select_lure(int(k.physical_keycode - KEY_1))
+			KEY_ESCAPE:
+				if k.pressed and c.is_running():
+					c.finish()
+					get_viewport().set_input_as_handled()
+			KEY_Q:
+				if k.pressed and c.is_running():
+					c.auto_fish_rest()
+					get_viewport().set_input_as_handled()
+
+
+## Summary card: Space/Enter = fish again (or the next sea day), Esc/Backspace = harbor.
+func _summary_key(k: InputEventKey) -> void:
+	if not k.pressed:
+		return
+	match k.physical_keycode:
+		KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
+			get_viewport().set_input_as_handled()
+			if hud.summary_accepts_keys() and hud.has_again():
+				again_requested.emit()
+		KEY_ESCAPE, KEY_BACKSPACE:
+			get_viewport().set_input_as_handled()
+			if hud.summary_accepts_keys():
+				exit_requested.emit()
+
+
+## Mouse ray onto the water plane (y = 0); null when it misses.
+func _water_point(screen: Vector2) -> Variant:
+	var cam := view.camera
+	if cam == null or not cam.current:
+		return null
+	var from := cam.project_ray_origin(screen)
+	var dir := cam.project_ray_normal(screen)
+	if absf(dir.y) < 0.0001:
+		return null
+	var t := -from.y / dir.y
+	if t <= 0.0:
+		return null
+	return from + dir * t

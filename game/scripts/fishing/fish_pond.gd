@@ -1,0 +1,254 @@
+class_name FishPond
+extends RefCounted
+## All fish in view (no nodes): spawn table, schools that move together,
+## spooking, and which fish holds the lure. Also feeds water-reading clues.
+
+var agents: Array[FishAgent] = []
+var schools: Array[Dictionary] = []
+var region: Rect2 = Rect2(-5.0, 9.5, 19.0, 14.0) # x, z, w, d of open water
+var target_count: int = 18
+var max_depth: float = 2.0
+
+var _db: SpeciesDB
+var _rng: RandomNumberGenerator
+var _pool: Array[Dictionary] = []
+var _respawn_t: float = 0.0
+var _next_school_id: int = 1
+
+const MAX_BIRD_FLOCKS: int = 2
+const RARITY_SPAWN_WEIGHT := {
+	"common": 3.2,
+	"uncommon": 2.0,
+	"rare": 1.3,
+	"epic": 0.85,
+	"legendary": 0.35,
+}
+
+
+func setup(db: SpeciesDB, config: Dictionary, rng: RandomNumberGenerator) -> void:
+	_db = db
+	_rng = rng
+	region = config.get("region", region)
+	target_count = int(config.get("fish_count", target_count))
+	max_depth = float(config.get("max_depth", max_depth))
+	var bands: Array = config.get("bands", ["shallow"])
+	var season := str(config.get("season", ""))
+	_pool.clear()
+	for b in bands:
+		var list := db.filter(str(b), season, true)
+		if list.is_empty():
+			list = db.filter(str(b), "", true)
+		_pool.append_array(list)
+	agents.clear()
+	schools.clear()
+	var guard := 0
+	while agents.size() < target_count and not _pool.is_empty() and guard < 100:
+		guard += 1
+		_spawn_school()
+
+
+## Weighted by rarity: common fish appear most often, epic and legendary rarely.
+func _pick_species() -> Dictionary:
+	var total := 0.0
+	for sp in _pool:
+		total += float(RARITY_SPAWN_WEIGHT.get(SpeciesDB.rarity_of(sp), 1.0))
+	var roll := _rng.randf() * total
+	for sp in _pool:
+		roll -= float(RARITY_SPAWN_WEIGHT.get(SpeciesDB.rarity_of(sp), 1.0))
+		if roll <= 0.0:
+			return sp
+	return _pool.back()
+
+
+func _spawn_school() -> void:
+	var sp := _pick_species()
+	var size := clampi(int(sp.get("school_size", 1)), 1, maxi(1, target_count - agents.size()))
+	var center := Vector3(
+		_rng.randf_range(region.position.x + 1.0, region.end.x - 1.0), 0.0,
+		_rng.randf_range(region.position.y + 1.0, region.end.y - 1.0))
+	var school := {"id": _next_school_id, "center": center, "target": center, "members": size, "species_id": str(sp["id"])}
+	_next_school_id += 1
+	schools.append(school)
+	var dr: Vector2 = FishAgent.DEPTH_RANGE.get(str(sp.get("depth_band", "shallow")), Vector2(0.4, 1.8))
+	for i in range(size):
+		var w := float(sp.get("base_weight_kg", 1.0)) * _rng.randf_range(0.75, 1.35)
+		var a := FishAgent.new(sp, snappedf(w, 0.01))
+		a.school = school
+		a.offset = Vector3(_rng.randf_range(-0.9, 0.9), 0.0, _rng.randf_range(-0.9, 0.9)) * (1.0 if size > 1 else 0.0)
+		a.home_depth = minf(_rng.randf_range(dr.x, dr.y), maxf(max_depth - 0.2, 0.3))
+		a.pos = Vector3(center.x + a.offset.x, -a.home_depth, center.z + a.offset.z)
+		a.heading = Vector3(_rng.randf_range(-1.0, 1.0), 0.0, _rng.randf_range(-1.0, 1.0)).normalized()
+		agents.append(a)
+
+
+## Returns events: [{type: "nibble" | "bite" | "spit", agent: FishAgent}].
+func update(delta: float, lure: Dictionary) -> Array[Dictionary]:
+	_move_schools(delta)
+	var events: Array[Dictionary] = []
+	var holder := lure_holder()
+	for a in agents:
+		if a.state == FishAgent.State.HOOKED or a.state == FishAgent.State.GONE:
+			continue
+		var can_bite := holder == null or holder == a
+		var ev := a.update(delta, lure, can_bite, _rng)
+		if ev != "":
+			events.append({"type": ev, "agent": a})
+			if ev == "nibble":
+				holder = a
+			elif ev == "spit":
+				_spook_school(a, a.pos)
+		_keep_in_region(a)
+	_respawn_t -= delta
+	if _respawn_t <= 0.0:
+		_respawn_t = 4.0
+		_cull_and_respawn()
+	return events
+
+
+## The fish that is nibbling or biting the lure, if any.
+func lure_holder() -> FishAgent:
+	for a in agents:
+		if a.state == FishAgent.State.NIBBLE or a.state == FishAgent.State.BITE:
+			return a
+	return null
+
+
+## A lure landing near fish may spook them (and their school).
+## Returns how many fish fled.
+func splash(at: Vector3, strength: float = 1.0) -> int:
+	var fled := 0
+	for a in agents:
+		if a.state in [FishAgent.State.HOOKED, FishAgent.State.GONE, FishAgent.State.FLEE]:
+			continue
+		var d := Vector2(a.pos.x - at.x, a.pos.z - at.z).length()
+		var radius := (0.9 + float(a.species.get("spook", 0.5)) * 1.4) * strength
+		# Deep fish notice a splash less.
+		radius *= clampf(1.2 - (-a.pos.y) * 0.15, 0.4, 1.2)
+		if d < radius:
+			fled += _spook_school(a, at)
+	return fled
+
+
+func _spook_school(a: FishAgent, from: Vector3) -> int:
+	var n := 0
+	for other in agents:
+		if other.school == a.school and other.state not in [FishAgent.State.HOOKED, FishAgent.State.GONE, FishAgent.State.FLEE]:
+			other.flee_from(from)
+			n += 1
+	return n
+
+
+func hook(a: FishAgent) -> void:
+	a.set_state(FishAgent.State.HOOKED)
+	a.interest = 0.0
+
+
+## Hooked fish was landed or lost: take it out of the pond.
+func remove(a: FishAgent) -> void:
+	a.set_state(FishAgent.State.GONE)
+	agents.erase(a)
+	a.school["members"] = int(a.school.get("members", 1)) - 1
+
+
+## Water-reading clues (PLAN §7.2 step 2), one per live school, always at
+## the school's real position:
+##   ripples - shallow schools ring the surface
+##   birds   - gulls work shallow schools of bait fish (sardine, mackerel)
+## {id, pos, species_id, band, size, ripples, birds}
+func clue_points() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for s in schools:
+		var members := int(s.get("members", 0))
+		if members <= 0:
+			continue
+		var sp := _db.get_by_id(str(s.get("species_id", ""))) if _db != null else {}
+		var band := str(sp.get("depth_band", "shallow"))
+		out.append({
+			"id": int(s.get("id", 0)),
+			"pos": s["center"],
+			"species_id": str(s.get("species_id", "")),
+			"band": band,
+			"size": members,
+			"ripples": band == "shallow",
+			"birds": band == "shallow" and bool(sp.get("bird_bait", false)) and members >= 2,
+		})
+	# Only the biggest few bait schools draw birds, so a flock stays a strong clue.
+	var flagged: Array[Dictionary] = out.filter(func(cl: Dictionary) -> bool: return bool(cl["birds"]))
+	flagged.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x["size"]) > int(y["size"]))
+	for i in range(MAX_BIRD_FLOCKS, flagged.size()):
+		flagged[i]["birds"] = false
+	return out
+
+
+## Fish under a sonar beam from `origin` along `dir` (x/z), out to `range` m
+## and `half_width` m to each side. Sorted near to far.
+## {dist, depth, species_id, species_name, weight_kg, color}
+func sonar_contacts(origin: Vector3, dir: Vector3, range_m: float, half_width: float = 3.0) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	if flat.length_squared() < 0.0001:
+		return out
+	flat = flat.normalized()
+	var side := Vector3(flat.z, 0.0, -flat.x)
+	for a in agents:
+		if a.state == FishAgent.State.GONE:
+			continue
+		var rel := Vector3(a.pos.x - origin.x, 0.0, a.pos.z - origin.z)
+		var along := rel.dot(flat)
+		if along < 0.0 or along > range_m or absf(rel.dot(side)) > half_width:
+			continue
+		out.append({
+			"dist": along,
+			"depth": -a.pos.y,
+			"species_id": a.id(),
+			"species_name": str(a.species.get("name", "")),
+			"weight_kg": a.weight_kg,
+			"color": str(a.species.get("color", "#9bc0d1")),
+		})
+	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["dist"]) < float(y["dist"]))
+	return out
+
+
+## What a sonar of this tier shows for a contact: tier 1 = arc only,
+## tier 2 = + species icon, tier 3 = + size. {icon, size}
+static func sonar_label(contact: Dictionary, tier: int) -> Dictionary:
+	var sp_name := str(contact.get("species_name", ""))
+	return {
+		"icon": sp_name.substr(0, 1).to_upper() if tier >= 2 and sp_name != "" else "",
+		"size": ("%.1f kg" % float(contact.get("weight_kg", 0.0))) if tier >= 3 else "",
+	}
+
+
+func _move_schools(delta: float) -> void:
+	for s in schools:
+		var c: Vector3 = s["center"]
+		var t: Vector3 = s["target"]
+		if c.distance_to(t) < 0.5:
+			s["target"] = Vector3(
+				clampf(c.x + _rng.randf_range(-4.0, 4.0), region.position.x + 1.0, region.end.x - 1.0), 0.0,
+				clampf(c.z + _rng.randf_range(-4.0, 4.0), region.position.y + 1.0, region.end.y - 1.0))
+		else:
+			s["center"] = c.move_toward(t, 0.45 * delta)
+
+
+func _keep_in_region(a: FishAgent) -> void:
+	if a.state == FishAgent.State.FLEE:
+		var out := a.pos.x < region.position.x - 3.0 or a.pos.x > region.end.x + 3.0 or a.pos.z > region.end.y + 3.0 or a.pos.z < region.position.y - 1.0
+		if out:
+			a.pos.x = clampf(a.pos.x, region.position.x - 3.0, region.end.x + 3.0)
+			a.pos.z = clampf(a.pos.z, region.position.y - 1.0, region.end.y + 3.0)
+		return
+	a.pos.x = clampf(a.pos.x, region.position.x, region.end.x)
+	a.pos.z = clampf(a.pos.z, region.position.y, region.end.y)
+
+
+func _cull_and_respawn() -> void:
+	var live := 0
+	for s in schools.duplicate():
+		if int(s.get("members", 0)) <= 0:
+			schools.erase(s)
+	for a in agents:
+		if a.state != FishAgent.State.GONE:
+			live += 1
+	if live < target_count - 2 and not _pool.is_empty():
+		_spawn_school()

@@ -7,6 +7,8 @@ extends SimModule
 const HULL_MIN_DECKHANDS := {"skiff": 0, "cutter": 1, "longliner": 2, "trawler": 3}
 const DEFAULT_BOAT_ID := "boat_1"
 const OWNER := "owner"
+## Each deckhand on an owner trip nets this share of the ground's base yield per sea day.
+const NET_SHARE_PER_DAY := 0.3
 
 var boats: Array[Dictionary] = [{"id": DEFAULT_BOAT_ID, "name": "Skiff", "hull": "skiff"}]
 var grounds: Array[Dictionary] = []
@@ -162,6 +164,14 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 		"bait_budget": bait_mult,
 		"total_cost": total_cost,
 	}
+	if is_owner:
+		# Owner trips are fished by hand, one session per sea day (#28).
+		active_trip["deckhands"] = deckhand_ids.size()
+		active_trip["day_fished"] = false
+		active_trip["sea_catches"] = []
+		active_trip["sea_lost"] = 0
+		active_trip["sea_snaps"] = 0
+		active_trip["sea_bait"] = 0
 	s.crew.set_assignment(sailing, boat_id)
 	trips_launched += 1
 	s.trip_updated.emit(active_trip)
@@ -176,6 +186,11 @@ func tick_day() -> void:
 	if active_trip.is_empty():
 		return
 	var s := sim()
+	if is_owner_at_sea():
+		# The day ends: if the owner did not fish it, they fished it off-screen.
+		if not bool(active_trip.get("day_fished", false)):
+			_record_sea_day(_auto_sea_day(active_trip))
+		active_trip["day_fished"] = false
 	active_trip["days_remaining"] = int(active_trip["days_remaining"]) - 1
 	if int(active_trip["days_remaining"]) > 0:
 		s.trip_updated.emit(active_trip)
@@ -189,9 +204,136 @@ func tick_day() -> void:
 		var finished := active_trip.duplicate(true)
 		active_trip.clear()
 		s.crew.set_assignment(finished.get("crew_ids", []), "")
-		var res := resolve_crew_trip(finished)
+		var res := resolve_owner_trip(finished) if str(finished.get("skipper", "")) == OWNER else resolve_crew_trip(finished)
 		s.inventory.ingest_catch_result(res, float(finished.get("total_cost", 0.0)))
 		s.trip_updated.emit({})
+
+
+# --- Owner-skippered trips: one hand-fishing session per sea day (#28) ---
+
+func is_owner_at_sea() -> bool:
+	return not active_trip.is_empty() and str(active_trip.get("skipper", "")) == OWNER \
+		and str(active_trip.get("phase", "")) == "at_sea"
+
+
+## True when the owner is at sea and today's session has not been fished yet.
+func needs_owner_sea_day() -> bool:
+	return is_owner_at_sea() and not bool(active_trip.get("day_fished", false))
+
+
+## {ground_id, ground_name, bands, day, total_days, deckhands} for today's sea day.
+func owner_sea_day_info() -> Dictionary:
+	if not is_owner_at_sea():
+		return {}
+	var ground: Dictionary = grounds_by_id.get(str(active_trip["ground_id"]), {})
+	var total := int(active_trip.get("total_sea_days", 1))
+	return {
+		"ground_id": str(active_trip["ground_id"]),
+		"ground_name": str(active_trip.get("ground_name", "")),
+		"bands": ground.get("bands", ["shallow"]).duplicate(),
+		"day": clampi(total - int(active_trip.get("days_remaining", total)) + 1, 1, total),
+		"total_days": total,
+		"deckhands": int(active_trip.get("deckhands", 0)),
+	}
+
+
+## Store a hand-fished sea-day session on the trip. The fish stay aboard
+## (iced in the hold) and land with the boat. Returns false if no session is due.
+func record_owner_sea_day(result: CatchResult) -> bool:
+	if not needs_owner_sea_day() or result == null:
+		return false
+	_record_sea_day(result)
+	active_trip["day_fished"] = true
+	sim().trip_updated.emit(active_trip)
+	return true
+
+
+## The owner hands today to the crew: the off-screen auto haul is recorded now.
+func auto_owner_sea_day() -> bool:
+	if not needs_owner_sea_day():
+		return false
+	_record_sea_day(_auto_sea_day(active_trip))
+	active_trip["day_fished"] = true
+	sim().trip_updated.emit(active_trip)
+	return true
+
+
+func _record_sea_day(result: CatchResult) -> void:
+	var stored: Array = active_trip.get("sea_catches", [])
+	for c in result.catches:
+		stored.append(c.duplicate(true))
+	active_trip["sea_catches"] = stored
+	active_trip["sea_lost"] = int(active_trip.get("sea_lost", 0)) + result.lost_fish
+	active_trip["sea_snaps"] = int(active_trip.get("sea_snaps", 0)) + result.line_snaps
+	active_trip["sea_bait"] = int(active_trip.get("sea_bait", 0)) + result.bait_used
+
+
+## One sea day fished off-screen by the owner (v1 owner-trip rate, split per day).
+func _auto_sea_day(trip: Dictionary) -> CatchResult:
+	var s := sim()
+	var rng := s.rng
+	var ground: Dictionary = grounds_by_id.get(str(trip["ground_id"]), grounds[0])
+	var res := CatchResult.new()
+	res.location = str(trip["ground_id"])
+	res.season = s.calendar.get_season()
+	res.auto_fished = true
+	var pool := _ground_pool(ground, res.season, false)
+	var days := maxi(1, int(trip.get("total_sea_days", 1)))
+	var per_day := float(ground.get("base_yield", 5)) * float(trip.get("bait_budget", 1.0)) * 1.15 / float(days)
+	var count := maxi(1, int(round(per_day * rng.randf_range(0.85, 1.15))))
+	var acc := 0.80 + (float(trip.get("ice_budget", 1.0)) - 1.0) * 0.25
+	for _i in range(count):
+		var sp := _pick_species(pool, str(trip.get("target_species_id", "")), rng)
+		res.bait_used += 1
+		res.add_catch(sp, clampf(acc + rng.randf_range(-0.10, 0.08), 0.35, 0.96), false, rng)
+	return res
+
+
+## Everything the owner trip brings home: the per-day sessions plus the
+## deckhands' net haul (each deckhand works a small net every sea day).
+func resolve_owner_trip(trip: Dictionary) -> CatchResult:
+	var s := sim()
+	var rng := s.rng
+	var ground: Dictionary = grounds_by_id.get(str(trip["ground_id"]), grounds[0])
+	var res := CatchResult.new()
+	res.location = str(trip["ground_id"])
+	res.season = s.calendar.get_season()
+	res.auto_fished = false
+	for c in trip.get("sea_catches", []):
+		res.catches.append((c as Dictionary).duplicate(true))
+	res.lost_fish = int(trip.get("sea_lost", 0))
+	res.line_snaps = int(trip.get("sea_snaps", 0))
+	res.bait_used = int(trip.get("sea_bait", 0))
+
+	var deckhands := int(trip.get("deckhands", 0))
+	if deckhands > 0:
+		var pool := _ground_pool(ground, res.season, false)
+		var days := maxi(1, int(trip.get("total_sea_days", 1)))
+		var per_hand := float(ground.get("base_yield", 5)) * NET_SHARE_PER_DAY
+		var count := int(round(per_hand * days * deckhands * rng.randf_range(0.85, 1.15)))
+		var acc := 0.62 + (float(trip.get("ice_budget", 1.0)) - 1.0) * 0.25
+		for _i in range(count):
+			var sp := _pick_species(pool, "", rng)
+			res.add_catch(sp, clampf(acc + rng.randf_range(-0.10, 0.08), 0.35, 0.96), false, rng)
+	return res
+
+
+func _ground_pool(ground: Dictionary, season: String, include_hand_only: bool) -> Array[Dictionary]:
+	var s := sim()
+	var pool: Array[Dictionary] = []
+	for band in ground.get("bands", ["shallow"]):
+		for sp in s.species_db.filter(str(band), season, include_hand_only):
+			pool.append(sp)
+	if pool.is_empty():
+		pool = s.species_db.filter("shallow", "", include_hand_only)
+	return pool
+
+
+func _pick_species(pool: Array[Dictionary], target_id: String, rng: RandomNumberGenerator) -> Dictionary:
+	var s := sim()
+	if target_id != "" and rng.randf() < 0.55 and not s.species_db.get_by_id(target_id).is_empty():
+		return s.species_db.get_by_id(target_id)
+	return pool[rng.randi() % pool.size()]
 
 
 func resolve_crew_trip(trip: Dictionary) -> CatchResult:

@@ -1,0 +1,621 @@
+class_name FishingView
+extends Node3D
+## Draws the fishing controller's state in the 3D harbor: over-the-shoulder
+## camera, angler with a rod bent by tension, the line, lure, reticle, fish
+## silhouettes under the water with "?"/"!" interest icons, splashes and
+## surface ripples over schools (water-reading clues).
+
+const SHADOW_SHADER := preload("res://shaders/fish_shadow.gdshader")
+const ROD_SHADER := preload("res://shaders/rod_bend.gdshader")
+const ROD_LENGTH: float = 2.2
+const HAND_OFFSET := Vector3(0.2, 0.62, 0.18)
+const CHARACTER_SCALE: float = 1.75
+const BOAT_DECK_Y: float = 0.25
+
+var controller: FishingController
+var camera: Camera3D
+var angler: Node3D
+var rod_pivot: Node3D
+var rod_mat: ShaderMaterial
+var colorblind: bool = false
+
+var _owner_model: Node3D
+var _boat: Node3D
+var _line_mesh: ImmediateMesh
+var _line_inst: MeshInstance3D
+var _lure_dot: MeshInstance3D
+var _lure_dot_mat: ShaderMaterial
+var _lure_air: MeshInstance3D
+var _reticle: MeshInstance3D
+var _power_ring: MeshInstance3D
+var _fish_model: Node3D
+var _shadows: Dictionary = {} # FishAgent -> {mesh, mat, icon}
+var _ripples: Array[Dictionary] = []
+var _splashes: Array[MeshInstance3D] = []
+var _splash_i: int = 0
+var _flocks: Dictionary = {} # school id -> Array of gull dictionaries
+var _gull_mats: Array[Material] = []
+var _cam_base: Transform3D
+var _cam_focus: Vector3
+var _look: Vector3
+var _time: float = 0.0
+var _rod_pitch: float = -38.0
+var _rod_roll: float = 0.0
+var _rod_bend: float = 0.0
+var _cast_kick: float = 0.0
+
+
+func _ready() -> void:
+	camera = Camera3D.new()
+	camera.name = "FishingCamera"
+	camera.fov = 48.0
+	camera.near = 0.3
+	camera.far = 220.0
+	add_child(camera)
+
+	angler = Node3D.new()
+	angler.name = "Angler"
+	add_child(angler)
+	angler.add_child(HarborArt.blob_shadow(0.45, 0.42))
+	rod_pivot = Node3D.new()
+	rod_pivot.name = "RodPivot"
+	rod_pivot.position = HAND_OFFSET
+	angler.add_child(rod_pivot)
+	var rod := MeshInstance3D.new()
+	rod.name = "Rod"
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.008
+	cm.bottom_radius = 0.026
+	cm.height = ROD_LENGTH
+	cm.radial_segments = 6
+	cm.rings = 12
+	rod.mesh = cm
+	rod.position = Vector3(0.0, ROD_LENGTH * 0.5, 0.0)
+	rod_mat = ShaderMaterial.new()
+	rod_mat.shader = ROD_SHADER
+	rod_mat.set_shader_parameter("rod_length", ROD_LENGTH)
+	rod.material_override = rod_mat
+	rod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rod_pivot.add_child(rod)
+
+	_line_mesh = ImmediateMesh.new()
+	_line_inst = MeshInstance3D.new()
+	_line_inst.name = "Line"
+	_line_inst.mesh = _line_mesh
+	_line_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var lm := StandardMaterial3D.new()
+	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	lm.vertex_color_use_as_albedo = true
+	_line_inst.material_override = lm
+	add_child(_line_inst)
+
+	_lure_dot = _flat_quad("LureGlint", 0.5, true)
+	_lure_dot_mat = _lure_dot.material_override as ShaderMaterial
+	_lure_dot_mat.set_shader_parameter("highlight", 1.0)
+	add_child(_lure_dot)
+	_lure_air = MeshInstance3D.new()
+	_lure_air.name = "LureAir"
+	var sm := SphereMesh.new()
+	sm.radius = 0.06
+	sm.height = 0.12
+	sm.radial_segments = 8
+	sm.rings = 4
+	_lure_air.mesh = sm
+	_lure_air.material_override = HarborArt.mat(Color(0.85, 0.88, 0.9), 0.3)
+	add_child(_lure_air)
+
+	_reticle = _ring("Reticle", 0.55, Color(1.0, 0.95, 0.75, 0.9))
+	add_child(_reticle)
+	_power_ring = _ring("PowerRing", 0.3, Color(1.0, 0.55, 0.2, 0.95))
+	add_child(_power_ring)
+	for i in 6:
+		var s := _ring("Splash%d" % i, 0.5, Color(0.95, 0.99, 1.0, 0.0))
+		s.visible = false
+		add_child(s)
+		_splashes.append(s)
+
+	_fish_model = HarborArt.model("food-kit", "fish", 1.6)
+	_fish_model.name = "FishModel"
+	_fish_model.visible = false
+	add_child(_fish_model)
+
+
+## spot: {angler_pos: Vector3, facing: float (yaw), platform: "pier"|"boat", look: model name}
+func setup(p_controller: FishingController, spot: Dictionary) -> void:
+	controller = p_controller
+	angler.position = spot.get("angler_pos", Vector3(4.2, 0.8, 6.6))
+	angler.rotation.y = float(spot.get("facing", 0.0))
+	if _owner_model != null:
+		_owner_model.queue_free()
+	_owner_model = HarborArt.model("mini-characters", str(spot.get("look", "character-worker")), CHARACTER_SCALE)
+	angler.add_child(_owner_model)
+	HarborArt.play_anim(_owner_model, "holding-right", 0.6)
+	if _boat != null:
+		_boat.queue_free()
+		_boat = null
+	if str(spot.get("platform", "pier")) == "boat":
+		_boat = HarborArt.model("watercraft-kit", "boat-row-small", 1.5)
+		_boat.name = "FishingBoat"
+		_boat.rotation.y = angler.rotation.y
+		add_child(_boat)
+	var base := angler.global_transform
+	var eye := base * Vector3(-1.9, 3.6, -2.4)
+	_cam_focus = base * Vector3(0.4, -0.6, 9.5)
+	_cam_base = Transform3D(Basis.IDENTITY, eye).looking_at(_cam_focus, Vector3.UP)
+	_look = _cam_focus
+	for k in _shadows.keys():
+		_free_shadow(k)
+	_shadows.clear()
+	for id in _flocks.keys():
+		for g in _flocks[id]:
+			(g["node"] as Node).queue_free()
+	_flocks.clear()
+	for r in _ripples:
+		(r["mesh"] as Node).queue_free()
+	_ripples.clear()
+	_connect_controller()
+
+
+## The shot opens a little higher and further back, then eases in.
+func make_current() -> void:
+	camera.current = true
+	camera.global_transform = _cam_base.translated(Vector3(0.0, 1.6, -2.4))
+	var tw := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(camera, "global_transform", _cam_base, 0.9)
+
+
+func _connect_controller() -> void:
+	if controller.cast_landed.is_connected(_on_cast_landed):
+		return
+	controller.cast_landed.connect(_on_cast_landed)
+	controller.cast_released.connect(func(_f: Vector3, _t: Vector3, _p: float) -> void: _cast_kick = 1.0)
+	controller.fish_landed.connect(func(_e: Dictionary) -> void:
+		_splash(_tip() * Vector3(1, 0, 1) + Vector3(0, 0, 0.6), 0.8))
+
+
+func _on_cast_landed(at: Vector3, _spooked: int) -> void:
+	_splash(at, 1.0)
+
+
+func rod_tip() -> Vector3:
+	return _tip()
+
+
+func _tip() -> Vector3:
+	var k := _rod_bend
+	var dir: Vector2 = rod_mat.get_shader_parameter("bend_dir")
+	var local := Vector3(dir.x * k * ROD_LENGTH * 0.45, ROD_LENGTH - k * k * ROD_LENGTH * 0.12, dir.y * k * ROD_LENGTH * 0.45)
+	return rod_pivot.global_transform * local
+
+
+func _process(delta: float) -> void:
+	if controller == null or not visible:
+		return
+	_time += delta
+	var c := controller
+	var S := FishingController.State
+	if _boat != null:
+		var bob := sin(_time * 1.6) * 0.06
+		_boat.position = Vector3(angler.position.x, bob, angler.position.z + 0.5)
+		_boat.rotation.z = sin(_time * 1.2) * 0.03
+		angler.position.y = BOAT_DECK_Y + bob
+
+	_update_rod(delta)
+	var tip := _tip()
+
+	# Reticle + power preview while reading the water.
+	var reading := c.state == S.READ
+	_reticle.visible = reading
+	_power_ring.visible = reading and c.charging
+	if reading:
+		var pred := c.predicted_landing()
+		_reticle.position = Vector3(pred.x, 0.08, pred.z)
+		_reticle.scale = Vector3.ONE * (1.0 + 0.06 * sin(_time * 4.0))
+		if c.charging:
+			var now := c.predicted_landing(c.power)
+			_power_ring.position = Vector3(now.x, 0.1, now.z)
+
+	# Lure in the air or in the water.
+	var lure_end := tip + Vector3(0.0, -0.45, 0.05)
+	_lure_air.visible = false
+	_lure_dot.visible = false
+	match c.state:
+		S.READ, S.ARRIVE:
+			_lure_air.visible = true
+			_lure_air.position = lure_end
+		S.CAST:
+			var p := FishingCast.arc_point(tip, c.cast_to, clampf(c.cast_t, 0.0, 1.0), 2.2 + c.aim_distance() * 0.12)
+			_lure_air.visible = true
+			_lure_air.position = p
+			lure_end = p
+		S.RETRIEVE, S.STRIKE:
+			lure_end = Vector3(c.lure.pos.x, 0.02, c.lure.pos.z)
+			_lure_dot.visible = true
+			_lure_dot.position = Vector3(c.lure.pos.x, 0.0, c.lure.pos.z)
+			var d := c.lure.depth()
+			_lure_dot_mat.set_shader_parameter("opacity", lerpf(0.95, 0.25, clampf(d / 4.0, 0.0, 1.0)))
+			_lure_dot.scale = Vector3.ONE * lerpf(0.5, 0.9, clampf(d / 4.0, 0.0, 1.0))
+		S.FIGHT, S.LAND:
+			if c.biter != null:
+				lure_end = Vector3(c.biter.pos.x, 0.02, c.biter.pos.z)
+		S.RESULT:
+			lure_end = tip + Vector3(0.0, -0.7, 0.0)
+	_update_line(tip, lure_end)
+	_update_fish(delta)
+	_update_ripples(delta)
+	_update_camera(delta)
+
+
+func _update_rod(delta: float) -> void:
+	var c := controller
+	var S := FishingController.State
+	var pitch := -38.0
+	var roll := 0.0
+	var bend := 0.06
+	match c.state:
+		S.READ:
+			if c.charging:
+				pitch = lerpf(-38.0, 28.0, c.power)
+		S.CAST:
+			pitch = -55.0
+		S.RETRIEVE:
+			bend = 0.16 if c.lure.held else 0.08
+			if c.biter != null and c.biter.state == FishAgent.State.NIBBLE:
+				bend = 0.18 + 0.12 * absf(sin(_time * 28.0))
+		S.STRIKE:
+			bend = 0.5 + 0.06 * sin(_time * 40.0)
+			pitch = -45.0
+		S.FIGHT, S.LAND:
+			if c.fight != null:
+				bend = clampf(c.fight.tension, 0.0, 1.2) * 0.85
+			pitch = -18.0
+			roll = -c.rod_input * 32.0
+		S.RESULT:
+			pitch = -10.0
+			bend = 0.3
+	_cast_kick = maxf(0.0, _cast_kick - delta * 3.0)
+	pitch -= _cast_kick * 25.0
+	var k := clampf(10.0 * delta, 0.0, 1.0)
+	_rod_pitch = lerpf(_rod_pitch, pitch, k)
+	_rod_roll = lerpf(_rod_roll, roll, k)
+	_rod_bend = lerpf(_rod_bend, bend, clampf(14.0 * delta, 0.0, 1.0))
+	rod_pivot.rotation_degrees = Vector3(_rod_pitch, 0.0, _rod_roll)
+	rod_mat.set_shader_parameter("bend", _rod_bend)
+	# Bend towards the water (rod-local), leaning with the pull.
+	var pull_world := Vector3(0.0, -1.0, 0.6)
+	if c.state in [S.RETRIEVE, S.STRIKE] and c.lure != null:
+		pull_world = Vector3(c.lure.pos.x, 0.0, c.lure.pos.z) - rod_pivot.global_position
+	elif c.biter != null and c.state in [S.FIGHT, S.LAND]:
+		pull_world = Vector3(c.biter.pos.x, 0.0, c.biter.pos.z) - rod_pivot.global_position
+	var local := rod_pivot.global_transform.basis.inverse() * pull_world
+	var flat := Vector2(local.x, local.z)
+	rod_mat.set_shader_parameter("bend_dir", flat.normalized() if flat.length() > 0.01 else Vector2(0.0, 1.0))
+
+
+func _update_line(tip: Vector3, end: Vector3) -> void:
+	var c := controller
+	var S := FishingController.State
+	var tension := 0.15
+	if c.state in [S.FIGHT, S.LAND] and c.fight != null:
+		tension = clampf(c.fight.tension, 0.0, 1.0)
+	elif c.state in [S.RETRIEVE, S.STRIKE]:
+		tension = 0.55 if c.lure.held or c.state == S.STRIKE else 0.12
+	elif c.state == S.CAST:
+		tension = 0.9
+	var length := tip.distance_to(end)
+	var sag := (1.0 - tension) * length * 0.12
+	var col := Color(0.97, 0.97, 0.92, 0.9)
+	if c.state in [S.FIGHT, S.LAND] and c.fight != null and c.fight.tension > 0.92:
+		col = Color(1.0, 0.75, 0.2, 0.95) if colorblind else Color(1.0, 0.45, 0.35, 0.95)
+	var cam_pos := camera.global_position
+	var segs := 18
+	_line_mesh.clear_surfaces()
+	_line_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in segs + 1:
+		var t := float(i) / float(segs)
+		var p := tip.lerp(end, t)
+		p.y -= sag * 4.0 * t * (1.0 - t)
+		var nxt := tip.lerp(end, minf(t + 0.05, 1.0))
+		var along := (nxt - tip.lerp(end, maxf(t - 0.05, 0.0))).normalized()
+		var to_cam := (cam_pos - p).normalized()
+		var side := along.cross(to_cam).normalized()
+		var w := 0.006 + 0.0011 * cam_pos.distance_to(p)
+		_line_mesh.surface_set_color(col)
+		_line_mesh.surface_add_vertex(p - side * w)
+		_line_mesh.surface_set_color(col)
+		_line_mesh.surface_add_vertex(p + side * w)
+	_line_mesh.surface_end()
+
+
+func _update_fish(delta: float) -> void:
+	var c := controller
+	var live := {}
+	for a in c.pond.agents:
+		live[a] = true
+		if not _shadows.has(a):
+			_shadows[a] = _make_shadow(a)
+		var s: Dictionary = _shadows[a]
+		var mi: MeshInstance3D = s["mesh"]
+		var mat: ShaderMaterial = s["mat"]
+		var depth := maxf(-a.pos.y, 0.0)
+		mi.position = Vector3(a.pos.x, 0.0, a.pos.z)
+		if a.heading.length_squared() > 0.001:
+			mi.rotation.y = atan2(-a.heading.x, -a.heading.z)
+		var fade := float(s["fade"])
+		fade = minf(1.0, fade + delta * 1.5)
+		s["fade"] = fade
+		var op := lerpf(0.75, 0.2, clampf(depth / 6.0, 0.0, 1.0)) * fade
+		if a.state == FishAgent.State.FLEE:
+			op *= 0.7
+		mat.set_shader_parameter("opacity", op)
+		mat.set_shader_parameter("wiggle_speed", 12.0 if a.state in [FishAgent.State.FLEE, FishAgent.State.HOOKED] else 6.0)
+		var hl := 0.0
+		if a.state == FishAgent.State.HOOKED:
+			hl = 0.25
+		mat.set_shader_parameter("highlight", hl)
+		var icon: Label3D = s["icon"]
+		var which := a.interest_icon()
+		icon.visible = which > 0
+		if which > 0:
+			match which:
+				3:
+					icon.text = "!"
+					icon.modulate = Color(1.0, 0.85, 0.25)
+					icon.position = mi.position + Vector3(0.0, 0.85 + 0.08 * sin(_time * 12.0), 0.0)
+				2:
+					icon.text = "..."
+					icon.modulate = Color(0.99, 0.96, 0.90)
+					icon.position = mi.position + Vector3(0.0, 0.75 + 0.05 * sin(_time * 8.0), 0.0)
+				_:
+					icon.text = "?"
+					icon.modulate = Color(0.88, 0.95, 1.0)
+					icon.position = mi.position + Vector3(0.0, 0.72 + 0.04 * sin(_time * 5.0), 0.0)
+	for k in _shadows.keys():
+		if not live.has(k):
+			_free_shadow(k)
+			_shadows.erase(k)
+
+	# Jumping hooked fish and the landed fish on the line.
+	var S := FishingController.State
+	_fish_model.visible = false
+	if c.state == S.FIGHT and c.fight != null and c.fight.jumping and c.biter != null:
+		var ph := 1.0 - c.fight._jump_t / FishFight.JUMP_TIME
+		_fish_model.visible = true
+		_fish_model.scale = Vector3.ONE * 1.2
+		_fish_model.position = Vector3(c.biter.pos.x, sin(ph * PI) * 0.9 - 0.1, c.biter.pos.z)
+		_fish_model.rotation = Vector3(cos(ph * PI) * 0.9, _time * 0.5, 0.0)
+		if ph < 0.05 or ph > 0.95:
+			_splash(Vector3(c.biter.pos.x, 0.0, c.biter.pos.z), 0.6)
+	elif c.state == S.RESULT:
+		_fish_model.visible = true
+		_fish_model.scale = Vector3.ONE * 0.6
+		_fish_model.position = _tip() + Vector3(0.0, -0.7, 0.0)
+		_fish_model.rotation = Vector3(PI * 0.5, _time * 1.5, 0.0)
+
+
+func _make_shadow(a: FishAgent) -> Dictionary:
+	var length := clampf(0.45 + 0.28 * pow(a.weight_kg, 0.45), 0.35, 1.6)
+	var mi := _flat_quad("Fish", 1.0, false)
+	mi.scale = Vector3(length * 0.75, 1.0, length)
+	add_child(mi)
+	var icon := Label3D.new()
+	icon.name = "Interest"
+	icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	icon.no_depth_test = true
+	icon.font_size = 72
+	icon.pixel_size = 0.006
+	icon.outline_size = 14
+	icon.outline_modulate = Color(0.06, 0.1, 0.14)
+	icon.visible = false
+	add_child(icon)
+	return {"mesh": mi, "mat": mi.material_override, "icon": icon, "fade": 0.0}
+
+
+func _free_shadow(a: Variant) -> void:
+	var s: Dictionary = _shadows[a]
+	(s["mesh"] as Node).queue_free()
+	(s["icon"] as Node).queue_free()
+
+
+func _update_ripples(delta: float) -> void:
+	var clues := controller.pond.clue_points()
+	_update_birds(delta, clues)
+	# Shallow schools ring the surface now and then.
+	while _ripples.size() < clues.size():
+		var mi := _flat_quad("Ripple", 1.0, true)
+		(mi.material_override as ShaderMaterial).set_shader_parameter("tint", Color(0.9, 0.97, 1.0))
+		add_child(mi)
+		_ripples.append({"mesh": mi, "t": randf() * 3.0})
+	for i in _ripples.size():
+		var r: Dictionary = _ripples[i]
+		var mi: MeshInstance3D = r["mesh"]
+		if i >= clues.size():
+			mi.visible = false
+			continue
+		var clue: Dictionary = clues[i]
+		var shallow := bool(clue.get("ripples", false))
+		r["t"] = float(r["t"]) + delta
+		var period := 3.2
+		var ph := fmod(float(r["t"]), period) / 1.4
+		mi.visible = shallow and ph < 1.0
+		if mi.visible:
+			var p: Vector3 = clue["pos"]
+			mi.position = Vector3(p.x, 0.0, p.z)
+			mi.scale = Vector3.ONE * lerpf(0.4, 1.8, ph) * (0.7 + 0.15 * float(clue["size"]))
+			(mi.material_override as ShaderMaterial).set_shader_parameter("opacity", (1.0 - ph) * 0.28)
+
+
+# --- Diving birds (water-reading clue) ---------------------------------------
+
+const GULLS_PER_FLOCK: int = 3
+const GULL_HEIGHT: float = 2.2 # below the camera (eye ~4.4 m), so flocks read against the water
+const DIVE_DOWN: float = 0.55
+const DIVE_UP: float = 1.1
+
+
+## Gulls circle over the schools the pond flags with birds and dive into
+## them now and then, so a splash under a gull means fish right there.
+func _update_birds(delta: float, clues: Array[Dictionary]) -> void:
+	var live := {}
+	for clue in clues:
+		if not bool(clue.get("birds", false)):
+			continue
+		var id := int(clue["id"])
+		live[id] = true
+		if not _flocks.has(id):
+			_flocks[id] = _make_flock()
+		var center: Vector3 = clue["pos"]
+		for g in _flocks[id]:
+			_step_gull(g, center, delta)
+	for id in _flocks.keys():
+		if not live.has(id):
+			# The school is gone: the birds fly off.
+			for g in _flocks[id]:
+				var n: Node3D = g["node"]
+				var tw := create_tween()
+				tw.tween_property(n, "position", n.position + Vector3(randf_range(-6, 6), 6.0, 8.0), 1.6)
+				tw.tween_callback(n.queue_free)
+			_flocks.erase(id)
+
+
+func _step_gull(g: Dictionary, center: Vector3, delta: float) -> void:
+	var n: Node3D = g["node"]
+	g["angle"] = float(g["angle"]) + float(g["speed"]) * delta
+	var a := float(g["angle"])
+	var circle := Vector3(center.x + cos(a) * float(g["radius"]), GULL_HEIGHT + sin(a * 2.0) * 0.3, center.z + sin(a) * float(g["radius"]))
+	var dive_t := float(g["dive_t"])
+	var flap := 9.0
+	if dive_t < 0.0:
+		g["wait"] = float(g["wait"]) - delta
+		n.position = circle
+		if float(g["wait"]) <= 0.0:
+			g["dive_t"] = 0.0
+			g["dive_from"] = circle
+	else:
+		dive_t += delta
+		g["dive_t"] = dive_t
+		var from: Vector3 = g["dive_from"]
+		var hit := Vector3(center.x, 0.05, center.z)
+		if dive_t < DIVE_DOWN:
+			var t := dive_t / DIVE_DOWN
+			n.position = from.lerp(hit, t * t)
+			flap = 0.0
+		else:
+			if not bool(g["splashed"]):
+				g["splashed"] = true
+				_splash(hit, 0.45)
+			var t := clampf((dive_t - DIVE_DOWN) / DIVE_UP, 0.0, 1.0)
+			n.position = hit.lerp(circle, 1.0 - pow(1.0 - t, 2.0))
+			flap = 14.0
+			if t >= 1.0:
+				g["dive_t"] = -1.0
+				g["splashed"] = false
+				g["wait"] = randf_range(3.0, 7.0)
+	# Face the direction of travel.
+	var prev: Vector3 = g["prev"]
+	var vel := n.position - prev
+	g["prev"] = n.position
+	if vel.length_squared() > 0.000001:
+		n.look_at(n.position + vel, Vector3.UP)
+	var w := sin(_time * flap + float(g["radius"]) * 3.0) * 0.5 if flap > 0.0 else -0.9
+	for wing in g["wings"]:
+		var side := 1.0 if (wing as Node3D).position.x > 0.0 else -1.0
+		(wing as Node3D).rotation.z = w * side
+
+
+func _make_flock() -> Array:
+	if _gull_mats.is_empty():
+		_gull_mats = [HarborArt.mat(Color(0.96, 0.96, 0.94), 0.8), HarborArt.mat(Color(0.62, 0.66, 0.70), 0.8), HarborArt.mat(Color(0.98, 0.72, 0.2), 0.7)]
+	var flock: Array = []
+	for i in GULLS_PER_FLOCK:
+		var n := Node3D.new()
+		n.name = "Gull"
+		add_child(n)
+		n.add_child(HarborArt.box("Body", Vector3(0.14, 0.12, 0.4), Vector3.ZERO, _gull_mats[0]))
+		n.add_child(HarborArt.box("Beak", Vector3(0.045, 0.045, 0.09), Vector3(0, 0.02, -0.24), _gull_mats[2]))
+		var wings: Array = []
+		for side in [-1.0, 1.0]:
+			var pivot := Node3D.new()
+			pivot.position = Vector3(0.06 * side, 0.03, 0.0)
+			n.add_child(pivot)
+			pivot.add_child(HarborArt.box("Wing", Vector3(0.54, 0.03, 0.2), Vector3(0.27 * side, 0, 0.02), _gull_mats[0]))
+			pivot.add_child(HarborArt.box("WingTip", Vector3(0.16, 0.03, 0.14), Vector3(0.49 * side, 0, 0.04), _gull_mats[1]))
+			wings.append(pivot)
+		for c in n.find_children("*", "MeshInstance3D", true, false):
+			(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		flock.append({
+			"node": n, "wings": wings,
+			"angle": TAU * float(i) / GULLS_PER_FLOCK, "radius": randf_range(1.0, 1.8),
+			"speed": randf_range(0.9, 1.3) * (1.0 if i % 2 == 0 else -1.0),
+			"dive_t": -1.0, "wait": randf_range(1.0, 5.0) + float(i) * 1.5,
+			"dive_from": Vector3.ZERO, "splashed": false, "prev": Vector3.ZERO,
+		})
+	return flock
+
+
+func _update_camera(delta: float) -> void:
+	if camera == null or not camera.current:
+		return
+	var c := controller
+	var S := FishingController.State
+	var target := _cam_focus
+	if c.state in [S.RETRIEVE, S.STRIKE]:
+		target = _cam_focus.lerp(Vector3(c.lure.pos.x, 0.0, c.lure.pos.z), 0.15)
+	elif c.state in [S.FIGHT, S.LAND] and c.biter != null:
+		target = _cam_focus.lerp(Vector3(c.biter.pos.x, 0.0, c.biter.pos.z), 0.25)
+	elif c.state == S.READ:
+		target = _cam_focus.lerp(c.aim_target, 0.15)
+	_look = _look.lerp(target, clampf(2.5 * delta, 0.0, 1.0))
+	if camera.global_position.distance_to(_cam_base.origin) < 0.05:
+		var shake := Vector3.ZERO
+		if c.state == S.FIGHT and c.fight != null and c.fight.tension > 0.9:
+			shake = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0.0) * 0.015
+		camera.global_transform = Transform3D(Basis.IDENTITY, _cam_base.origin + shake).looking_at(_look, Vector3.UP)
+
+
+func _splash(at: Vector3, strength: float) -> void:
+	var s := _splashes[_splash_i]
+	_splash_i = (_splash_i + 1) % _splashes.size()
+	s.visible = true
+	s.position = Vector3(at.x, 0.08, at.z)
+	s.scale = Vector3.ONE * 0.3
+	var m := s.material_override as StandardMaterial3D
+	m.albedo_color.a = 0.85
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(s, "scale", Vector3(2.0, 1.0, 2.0) * strength, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.7)
+
+
+func _flat_quad(node_name: String, size: float, dot: bool) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(size, size)
+	mi.mesh = pm
+	var m := ShaderMaterial.new()
+	m.shader = SHADOW_SHADER
+	m.set_shader_parameter("dot", dot)
+	m.render_priority = 1
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+func _ring(node_name: String, radius: float, color: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	var tm := TorusMesh.new()
+	tm.inner_radius = radius * 0.86
+	tm.outer_radius = radius
+	tm.rings = 24
+	tm.ring_segments = 4
+	mi.mesh = tm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = color
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi

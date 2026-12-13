@@ -5,6 +5,7 @@ extends PanelContainer
 
 signal opened
 signal festival_entry_chosen
+signal fishing_spot_chosen(mode: String)
 
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
 
@@ -61,12 +62,57 @@ func show_event(ev: Dictionary) -> void:
 		)
 
 
+## Pier or boat for a day of hand fishing.
+func show_fishing_choice() -> void:
+	if sim.needs_owner_sea_day():
+		show_sea_day(sim.owner_sea_day_info())
+		return
+	if sim.fleet.is_owner_at_sea():
+		_begin("Go fishing", "You are at sea and today's fishing is done. Advance the day (+1d) to sail on.")
+		_add_button("OK", func() -> void: visible = false)
+		return
+	var boat_free := not sim.fleet.is_boat_at_sea(SimFleet.DEFAULT_BOAT_ID)
+	var deep := sim.is_ground_unlocked("deep_trench")
+	_begin("Go fishing", "Fish a day by hand. The harbor clock waits while you fish, and the day ends when you come back.")
+	_add_button("Pier — free, shallow water (sardine, mackerel, bream)", func() -> void:
+		visible = false
+		fishing_spot_chosen.emit("pier")
+	)
+	var boat_btn := _add_button("Boat — open water, shallow%s" % (" to deep" if deep else " and mid"), func() -> void:
+		visible = false
+		fishing_spot_chosen.emit("boat")
+	)
+	if not boat_free:
+		boat_btn.disabled = true
+		boat_btn.text = "Boat — at sea with the crew"
+	_add_button("Not now", func() -> void: visible = false)
+
+
+## The owner skippers the boat: each sea day is a hand-fishing session (#28).
+## Either choice ends the day.
+func show_sea_day(info: Dictionary) -> void:
+	var helpers := int(info.get("deckhands", 0))
+	var crew_line := "Your %d deckhand%s work%s a net alongside and help land big fish." % [
+		helpers, "" if helpers == 1 else "s", "s" if helpers == 1 else ""] if helpers > 0 else "You sail alone."
+	_begin("Sea day %d/%d: %s" % [int(info.get("day", 1)), int(info.get("total_days", 1)), str(info.get("ground_name", ""))],
+		"You skipper this trip. Fish today by hand, or let the boat drift-fish while you mend gear. Catches stay iced in the hold until you land. %s" % crew_line)
+	_add_button("Fish it", func() -> void:
+		visible = false
+		fishing_spot_chosen.emit("trip")
+	)
+	_add_button("Let the lines work (auto)", func() -> void:
+		visible = false
+		sim.auto_owner_sea_day()
+		sim.tick_day()
+	)
+
+
 func show_festival_invite(rivals: Array[Dictionary]) -> void:
-	var lines: Array[String] = ["Autumn Day 15 Fishing Contest (45 s). Beat the rivals to win $120 + Harbor Cup:"]
+	var lines: Array[String] = ["Autumn Day 15 Fishing Contest (60 s, heaviest total wins). Beat the rivals to win $120 + Harbor Cup:"]
 	for rv in rivals:
 		lines.append("  • %s: %.1f kg" % [rv["name"], float(rv["weight_kg"])])
 	_begin("Yearly Harbor Festival!", "\n".join(lines))
-	_add_button("Enter 45s Fishing Contest", func() -> void:
+	_add_button("Enter the 60 s Fishing Contest", func() -> void:
 		visible = false
 		festival_entry_chosen.emit()
 	)
@@ -108,10 +154,24 @@ func _begin(title: String, body: String) -> void:
 	_body.text = body
 	visible = true
 	opened.emit()
+	_focus_first.call_deferred()
 
 
-func _add_button(text: String, on_pressed: Callable) -> void:
+## Keyboard play (#29): the first usable button takes focus, so arrows pick
+## and Enter/Space press it.
+func _focus_first() -> void:
+	if not visible:
+		return
+	for c in _buttons.get_children():
+		var b := c as Button
+		if b != null and b.visible and not b.disabled and not b.is_queued_for_deletion():
+			b.grab_focus()
+			return
+
+
+func _add_button(text: String, on_pressed: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.pressed.connect(on_pressed)
 	_buttons.add_child(b)
+	return b

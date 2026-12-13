@@ -12,7 +12,8 @@ extends Control
 ## The HUD owns the bars, cards, toasts and panel routing; each management
 ## panel is its own HudPanel script.
 
-signal go_fishing_requested
+## mode: "pier", "boat" or "trip" (today's sea day on an owner-skippered trip)
+signal go_fishing_requested(mode: String)
 signal festival_fishing_requested
 signal day_night_toggled
 signal rotate_requested(dir: int)
@@ -96,7 +97,16 @@ func _process(delta: float) -> void:
 	_day_accum += delta
 	if _day_accum >= interval:
 		_day_accum = 0.0
-		sim.tick_day()
+		advance_day()
+
+
+## Ends the day, unless the owner is skippering a trip and today's sea day
+## has not been fished: then the clock pauses and asks first (#28).
+func advance_day() -> void:
+	if sim.needs_owner_sea_day():
+		_modal.show_sea_day(sim.owner_sea_day_info())
+		return
+	sim.tick_day()
 
 
 func set_speed(level: int) -> void:
@@ -115,7 +125,7 @@ func set_night_label(is_night: bool) -> void:
 func open_panel(panel_id: String) -> void:
 	if panel_id == "fish":
 		close_panel()
-		go_fishing_requested.emit()
+		_modal.show_fishing_choice()
 		return
 	if not _panels.has(panel_id):
 		push_warning("HarborHUD: unknown panel '%s'" % panel_id)
@@ -168,6 +178,11 @@ func refresh() -> void:
 			str(sim.active_trip["phase"]).capitalize(),
 			int(sim.active_trip["days_remaining"]),
 		]
+		if str(sim.active_trip.get("skipper", "")) == SimFleet.OWNER:
+			var held: Array = sim.active_trip.get("sea_catches", [])
+			_trip_card_lbl.text += "\nOwner skipper (%d fish in hold)" % held.size()
+			if sim.needs_owner_sea_day():
+				_trip_card_lbl.text += "\nToday: press F to fish"
 
 	var gc := {"A": 0, "B": 0, "C": 0, "D": 0}
 	for c in sim.cold_store:
@@ -287,7 +302,7 @@ func _build_layout() -> void:
 	var step_btn := Button.new()
 	step_btn.text = "+1d"
 	step_btn.tooltip_text = "Advance one day"
-	step_btn.pressed.connect(func() -> void: sim.tick_day())
+	step_btn.pressed.connect(advance_day)
 	tr_box.add_child(step_btn)
 
 	tr_box.add_child(VSeparator.new())
@@ -407,6 +422,7 @@ func _build_layout() -> void:
 	_modal.setup(self, sim)
 	_modal.opened.connect(func() -> void: set_speed(0))
 	_modal.festival_entry_chosen.connect(func() -> void: festival_fishing_requested.emit())
+	_modal.fishing_spot_chosen.connect(choose_fishing)
 
 	# Toast centered near top
 	var toast_wrap := HBoxContainer.new()
@@ -558,6 +574,11 @@ func _style_primary_button(btn: Button) -> void:
 	btn.add_theme_color_override("font_color", Color.WHITE)
 	btn.add_theme_color_override("font_hover_color", Color.WHITE)
 	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
+
+
+## Starts hand fishing at a spot ("pier" or "boat"); the spot modal calls this.
+func choose_fishing(mode: String) -> void:
+	go_fishing_requested.emit(mode)
 
 
 func show_festival_outcome(outcome: Dictionary) -> void:

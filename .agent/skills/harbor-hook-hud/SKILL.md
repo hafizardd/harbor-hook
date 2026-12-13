@@ -183,8 +183,7 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 - Show the shortcut in the button: "Go Fishing (F)", "End day (Esc)",
   "Auto-fish the rest (Q)". Every icon-only button needs a `tooltip_text` that
   includes its key: "Rotate left (Q)".
-- Separate inline facts with `  ·  ` (two spaces, middle dot, two spaces). Money is
-  `"$%.0f"` in the HUD and `"$%.2f"` in sale details. Weight is `"%.2f kg"`.
+- Never pack stats or tags into `{word} · {word} · {word}` middle-dot strings. Use real UI structure instead: stat columns with `VSeparator` dividers, compact pill badges, keycap chips, or stacked label/value pairs. Money is `"$%.0f"` in the HUD and `"$%.2f"` in sale details. Weight is `"%.2f kg"`.
 - Empty states say what to do: "Empty. Land a catch to fill it." Disabled buttons
   get a tooltip that says why.
 - Failure messages come from the sim's `reason` string and show as a toast.

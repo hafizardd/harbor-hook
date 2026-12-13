@@ -108,8 +108,9 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			c = _over(c, Color(1.0, 0.86, 0.45), _cov(_circle(p, Vector2(0, -0.02), 0.56)))
 			c = _over(c, Color(0.80, 0.56, 0.14), _cov(_box(p, Vector2(0, -0.02), Vector2(0.12, 0.34), 0.06)))
 		"star":
-			c = _over(c, Color(0.76, 0.52, 0.10), _cov(_poly(p, _star_pts(0.92, 0.42, Vector2(0, 0.08)))))
-			c = _over(c, GOLD, _cov(_poly(p, _star_pts(0.88, 0.40, Vector2(0, 0.0)))))
+			var col: Color = tint if tint.a > 0.0 else GOLD
+			c = _over(c, col.darkened(0.28), _cov(_poly(p, _star_pts(0.92, 0.42, Vector2(0, 0.08)))))
+			c = _over(c, col, _cov(_poly(p, _star_pts(0.88, 0.40, Vector2(0, 0.0)))))
 		"book":
 			c = _over(c, TEAL.darkened(0.3), _cov(_box(p, Vector2(0, 0.06), Vector2(0.72, 0.74), 0.1)))
 			c = _over(c, TEAL, _cov(_box(p, Vector2(0, 0.0), Vector2(0.70, 0.72), 0.1)))

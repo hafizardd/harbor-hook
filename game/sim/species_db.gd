@@ -3,9 +3,38 @@ extends RefCounted
 ## Plain-data species catalogue loader (no Node dependencies).
 
 const DATA_PATH := "res://data/species.json"
+const RARITY_ORDER: Array[String] = ["common", "uncommon", "rare", "epic", "legendary"]
+const RARITY_LABEL := {
+	"common": "Common",
+	"uncommon": "Uncommon",
+	"rare": "Rare",
+	"epic": "Epic",
+	"legendary": "Legendary",
+}
+const RARITY_STARS := {
+	"common": 1,
+	"uncommon": 2,
+	"rare": 3,
+	"epic": 4,
+	"legendary": 5,
+}
+const RARITY_COLOR := {
+	"common": Color(0.56, 0.66, 0.72),
+	"uncommon": Color(0.22, 0.72, 0.52),
+	"rare": Color(0.29, 0.60, 0.96),
+	"epic": Color(0.77, 0.48, 0.96),
+	"legendary": Color(0.96, 0.72, 0.19),
+}
 
 var _species: Array[Dictionary] = []
 var _by_id: Dictionary = {}
+
+
+static func rarity_of(species: Dictionary) -> String:
+	if bool(species.get("legendary", false)):
+		return "legendary"
+	var r: String = str(species.get("rarity", "common")).to_lower()
+	return r if RARITY_STARS.has(r) else "common"
 
 
 func _init(path: String = DATA_PATH) -> void:

@@ -422,7 +422,7 @@ session.
   vertex shader bend driven by tension (cheaper, works on web).
 - Fish under water: draw the fish mesh with a depth-fade tint and the shadow as
   a projected blob, so no refraction is needed (Compatibility renderer).
-- Keep `fishing_session.tscn` until the new scene reaches parity, then delete it
+- Keep `fishing_session.tscn` until the new scene reaches parity, then delete it (done: removed in M8, #30)
   and port `verify_m1_fishing.gd` to the new contract.
 - Gate (M8): a stranger lands 5 fish in 5 minutes without help and says the
   fight was the fun part; 60 fps in the web build on the RTX 3050 laptop and a
@@ -831,6 +831,18 @@ scale with a "Effects: Low/High" setting.
 | Web demo | ≤ 35 MB first load (Brotli), music lazy-loaded; 60 fps on a mid-range laptop browser |
 | Draw calls (diorama, Tier 4) | ≤ 400; use MultiMesh for houses, crates and rocks |
 | Characters on screen | ≤ 20 animated; distant ones drop to `idle` with reduced update rate |
+
+**Fishing perf gate (#18, measured 2026-12-13, decision: go with 18 fish, no reductions).**
+`FishingBench` plays a boat day by itself (cast, bite, fight, land, again) for 20 s after a 3 s warm-up:
+open `index.html?bench=fishing` (result in the console and `window.harborBench`), or run desktop with `-- --bench=fishing`.
+
+| Machine | Renderer | Resolution | fps avg | fps 1% low | Draw calls |
+| --- | --- | --- | --- | --- | --- |
+| RTX 3050 laptop, desktop build, vsync off | Compatibility (OpenGL 3) | 1280×720 | 493 | 360 | 122 |
+| Same laptop, Chromium (Electron 44), Intel iGPU | WebGL 2 (ANGLE D3D11) | 1843×1037 | 59.7 | 55.4 | 129 |
+| Same laptop, Chromium, Intel iGPU, portrait pane | WebGL 2 | 1280×2384 | 60.0 | 60.0 | 88 |
+
+The browser numbers are capped by the display's 60 Hz. Web download: `index.wasm` 32 MB + `index.pck` 2.5 MB uncompressed, under the 35 MB budget once Brotli is applied.
 
 ### 15.4 Save
 

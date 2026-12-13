@@ -19,12 +19,12 @@ const STAFF_MODELS := ["character-male-a", "character-female-a", "character-male
 	"character-male-d", "character-female-d", "character-male-e"]
 const STAFF_SCALE := 1.6
 const HOVER_TEXT := {
-	"OfficeHitbox": "Harbor Office  ·  Plan a trip",
-	"ColdStoreHitbox": "Cold Store  ·  Crates & smoker",
-	"SmokerHitbox": "Smokehouse  ·  Build & smoke",
-	"NetLoftHitbox": "Net Loft  ·  Upgrades",
-	"OwnerHitbox": "You  ·  Go fishing",
-	"BoatHitbox": "Fishing boat  ·  Plan a trip",
+	"OfficeHitbox": "Harbor Office\nPlan a trip",
+	"ColdStoreHitbox": "Cold Store\nCrates & smoker",
+	"SmokerHitbox": "Smokehouse\nBuild & smoke",
+	"NetLoftHitbox": "Net Loft\nUpgrades",
+	"OwnerHitbox": "You\nGo fishing",
+	"BoatHitbox": "Fishing boat\nPlan a trip",
 }
 
 var sim: HarborSim

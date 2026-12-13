@@ -30,7 +30,14 @@ jobs:
 
       - name: Import project and run all headless tests (incl. exit-leak check)
         run: |
-          godot --headless --import --path game || true
+          set +e
+          timeout 180 godot --headless --import --path game
+          code=$?
+          set -e
+          if [ "$code" -eq 124 ]; then
+            echo "ERROR: godot --headless --import timed out after 180s" >&2
+            exit 1
+          fi
           tools/run_godot_tests.sh
 
       - name: Export single-threaded Web and Windows Desktop builds

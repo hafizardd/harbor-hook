@@ -9,7 +9,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
 | Path | Description |
 | --- | --- |
 | `PLAN.md` | Working game design, vertical slice scope, Godot 4 architecture, and decisions log |
-| `game/` | Godot 4.8 (`gl_compatibility`) project — M0 camera spike, M1 gray-box fishing (`scenes/fishing_session.tscn`), M2 management sim (`sim/harbor_sim.gd`, `scenes/sim_debug.tscn`), M3 live diorama & HUD (`scripts/harbor_diorama.gd`, `scripts/harbor_hud.gd`, `data/staff.json`), and headless tests (`tests/verify_m0..m3_*.gd`) |
+| `game/` | Godot 4.8 (`gl_compatibility`) project — M0 camera spike, M8 3D hand fishing (`scenes/fishing_3d.tscn`, `scripts/fishing/`), M2 management sim (`sim/harbor_sim.gd`, `scenes/sim_debug.tscn`), M3 live diorama & HUD (`scripts/harbor_diorama.gd`, `scripts/harbor_hud.gd`, `data/staff.json`), and headless tests (`tests/verify_*.gd`) |
 | `game/sim/harbor_sim.gd` + `game/sim/modules/` | Management sim: a thin `HarborSim` facade over plain-data modules (calendar, company, harbor layout, crew, market, inventory, fleet, events, quests; stubs for story, town, ecology, weather, branches). `game/sim/save_game.gd` holds save schema v2, the v1 migration and the save slots |
 | `game/autoload/` | `App` (lifecycle, safe quit), `Settings` (`user://settings.cfg`), `SceneRouter` (menu / diorama / fishing / later sea chart and cutscenes) |
 | `game/ui/panels/` | HUD management panels, one script each on a shared `HudPanel` base (plan trip, market, cold store, crew, build, save & load) |
@@ -26,7 +26,23 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
 ## Quick commands
 
 - **Godot 4.8 M0 Camera Spike:** open `game/project.godot` in Godot 4.8-stable and run `scenes/harbor_spike.tscn` (`WASD`/right-drag pan, `Q`/`E` 90° rotate with cut-away walls, mouse wheel 3-step zoom on a narrow-FOV perspective camera, `F` fishing view, `N` skip to night/morning; hover buildings for labels).
-- **Run all headless tests (M0–M7 + exit-leak check):**
+- **Fishing controls** (`F` or the toolbar's Go Fishing in the harbor; every step works with mouse or keyboard alone):
+
+  | Step | Mouse | Keyboard |
+  | --- | --- | --- |
+  | Aim | Move the mouse over the water | `A`/`D` turn, `W`/`S` near/far |
+  | Cast | Hold left click, let go at the power marker | Hold `Space`/`Enter`, let go |
+  | Retrieve | Hold = steady, tap = twitch, let go = pause/sink | Same with `Space` |
+  | Change lure (between casts) | Lure panel | `Tab` or `1`–`5` |
+  | Strike | Click on BITE | `Space` |
+  | Fight | Hold to reel, mouse left/right for the rod, wheel for drag | `Space` reel, `A`/`D` rod, `W`/`S` drag |
+  | Net / gaff | Click when the marker is in the window | `Space` |
+  | Result card | Click | `Space` |
+  | Auto-fish the rest / end the day | Buttons, top right | `Q` / `Esc` |
+  | Summary | Buttons | `Space` fish again or next sea day, `Esc` back to the harbor |
+
+  Menus and harbor prompts take arrows + `Enter`/`Space`. Assists (auto-strike, wider band, no snap, slower fish, toggle reel, colorblind-safe cues) are under Settings → Fishing assists and apply live.
+- **Run all headless tests (M0–M8 + exit-leak check):**
 
 ```bash
 GODOT=/path/to/godot_console tools/run_godot_tests.sh            # every game/tests/verify_*.gd
@@ -49,6 +65,8 @@ GODOT=/path/to/godot_console tools/run_godot_tests.sh verify_m2_sim  # one scrip
 3. Bug sweep (see [Bug-sweep checklist](#bug-sweep-checklist)).
 4. Tag `vX.Y.Z` and push; download the Web and Windows artifacts from the release workflow.
 
+- **Fishing benchmark (#18):** open the web build as `index.html?bench=fishing`, or run desktop with `godot --path game -- --bench=fishing`. The game skips the menu, plays a boat day by itself for 23 s and reports `HARBOR_BENCH {fps_avg, fps_1pct_low, draw_calls_max, ...}` in the console (and `window.harborBench` on web). It never saves. Results so far are in PLAN.md §15.3.
+- **Fishing playtest (#31):** every finished fishing day appends one line to a local play log (`user://playtest/fishing_log.jsonl`; on web also `window.harborPlayLog`). Nothing is sent anywhere. `godot --headless --path game -s res://tools/playtest_report.gd -- [log]` prints the gate numbers. The full protocol is in [docs/playtest-m8.md](docs/playtest-m8.md).
 - **Web export setup:** copy `game/export_presets.example.cfg` to `game/export_presets.cfg`, install Godot 4.8.stable export templates, then export the single-threaded `Web` preset to `exports/web/index.html`.
 - **Playable mock:** open `mock/index.html` directly in a desktop browser (works over `file://` or any static HTTP server).
 - **Asset Foundry:** open `tools/asset-studio/index.html` in a browser to tweak characters, crates, fish, seamless tileable textures (`2×2` wrap check), or isometric props.

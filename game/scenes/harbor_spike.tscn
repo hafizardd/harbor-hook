@@ -24,9 +24,6 @@ far = 140.0
 
 [node name="HarborWorld" type="Node3D" parent="."]
 
-[node name="WaterCrossSection" type="Node3D" parent="."]
-visible = false
-
 [node name="HUD" type="CanvasLayer" parent="."]
 
 [node name="TopLeftPanel" type="PanelContainer" parent="HUD"]
@@ -52,49 +49,6 @@ text = "View: Harbor Diorama"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.337, 0.408, 0.424, 1)
 text = "FPS: --"
-
-[node name="FishingBandsOverlay" type="Control" parent="HUD"]
-visible = false
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="BandsVBox" type="VBoxContainer" parent="HUD/FishingBandsOverlay"]
-layout_mode = 1
-anchors_preset = 4
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = 16.0
-offset_top = -105.0
-offset_right = 180.0
-offset_bottom = 135.0
-grow_vertical = 2
-theme_override_constants/separation = 42
-
-[node name="ShallowTag" type="PanelContainer" parent="HUD/FishingBandsOverlay/BandsVBox"]
-layout_mode = 2
-
-[node name="Label" type="Label" parent="HUD/FishingBandsOverlay/BandsVBox/ShallowTag"]
-layout_mode = 2
-text = "Shallow (0–2 m)"
-
-[node name="MidTag" type="PanelContainer" parent="HUD/FishingBandsOverlay/BandsVBox"]
-layout_mode = 2
-
-[node name="Label" type="Label" parent="HUD/FishingBandsOverlay/BandsVBox/MidTag"]
-layout_mode = 2
-text = "Mid (2–4 m)"
-
-[node name="DeepTag" type="PanelContainer" parent="HUD/FishingBandsOverlay/BandsVBox"]
-layout_mode = 2
-
-[node name="Label" type="Label" parent="HUD/FishingBandsOverlay/BandsVBox/DeepTag"]
-layout_mode = 2
-text = "Deep (4–6 m)"
 
 [node name="BottomBar" type="PanelContainer" parent="HUD"]
 anchors_preset = 7

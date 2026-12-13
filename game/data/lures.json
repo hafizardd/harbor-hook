@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "lures": [
+    {
+      "id": "spoon",
+      "name": "Silver spoon",
+      "best_retrieve": "steady",
+      "depth": "shallow",
+      "sink_rate": 0.9,
+      "rise_rate": 0.35,
+      "color": "#d9dee2",
+      "starter": true,
+      "description": "Flashes on a steady retrieve. Mackerel and sardines love it."
+    },
+    {
+      "id": "shad",
+      "name": "Soft shad",
+      "best_retrieve": "twitch",
+      "depth": "shallow",
+      "sink_rate": 0.7,
+      "rise_rate": 0.25,
+      "color": "#7fb07a",
+      "starter": true,
+      "description": "Twitch it with short taps for bream."
+    },
+    {
+      "id": "jig",
+      "name": "Lead jig",
+      "best_retrieve": "pause",
+      "depth": "mid",
+      "sink_rate": 1.6,
+      "rise_rate": 0.5,
+      "color": "#e0a33a",
+      "starter": true,
+      "description": "Let it sink, then pause. For cod and the deep."
+    },
+    {
+      "id": "squid_jig",
+      "name": "Squid jig",
+      "best_retrieve": "pause",
+      "depth": "mid",
+      "sink_rate": 0.8,
+      "rise_rate": 0.3,
+      "color": "#e98aa8",
+      "starter": false,
+      "description": "Slow pauses for squid."
+    },
+    {
+      "id": "bait",
+      "name": "Cut bait",
+      "best_retrieve": "pause",
+      "depth": "shallow",
+      "sink_rate": 0.6,
+      "rise_rate": 0.2,
+      "color": "#b9776a",
+      "starter": true,
+      "description": "Everything bites, but it is not picky about size."
+    }
+  ]
+}

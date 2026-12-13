@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/fishing/fishing_3d.gd" id="1_fish3d"]
+
+[node name="Fishing3D" type="Node3D"]
+script = ExtResource("1_fish3d")
