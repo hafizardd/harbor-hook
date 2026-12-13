@@ -33,6 +33,7 @@ var _fishing_line: MeshInstance3D
 var _bobber: MeshInstance3D
 var _fishing_is_festival: bool = false
 var _fishing_mode: String = "pier"
+var _bench: String = ""
 var _last_catch_summary: String = ""
 var _sea_mat: ShaderMaterial
 var _boat_pivot: Node3D
@@ -67,6 +68,21 @@ func _ready() -> void:
 	_connect_signals()
 	_apply_day_night(false)
 	_update_hud()
+	if _bench == "fishing":
+		_start_bench.call_deferred()
+
+
+## Benchmark (#18): open a boat day and let FishingBench play it.
+func _start_bench() -> void:
+	for i in 120:
+		if SceneRouter.go_to("fishing", {"mode": "boat"}):
+			break
+		await get_tree().process_frame
+	await SceneRouter.transition_finished
+	var bench := FishingBench.new()
+	bench.name = "FishingBench"
+	add_child(bench)
+	bench.setup(_fishing)
 
 
 ## Launch parameters from the main menu (via SceneRouter.go_to("diorama", ...)).
@@ -83,7 +99,9 @@ func _apply_launch_params(cfg: Dictionary) -> void:
 		sim.player_name = str(cfg.get("player_name", "Skipper"))
 		sim.player_look = str(cfg.get("player_look", "oilskin"))
 		sim.current_slot = str(cfg.get("slot", sim.current_slot))
-	sim.autosave_enabled = true
+	_bench = str(cfg.get("bench", ""))
+	# A benchmark run never writes saves.
+	sim.autosave_enabled = _bench == ""
 
 
 func _apply_owner_look() -> void:

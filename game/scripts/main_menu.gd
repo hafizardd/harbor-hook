@@ -48,6 +48,11 @@ func _ready() -> void:
 	select_look("oilskin")
 	_refresh_mute_label()
 
+	var bench := FishingBench.requested()
+	if bench != "":
+		# Performance benchmark (#18): skip the menu, no saves.
+		SceneRouter.go_to("diorama", {"load_save": false, "bench": bench})
+
 
 func select_look(look_id: String) -> void:
 	if not LOOK_COAT_COLORS.has(look_id):
