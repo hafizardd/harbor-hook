@@ -35,6 +35,11 @@ var _splashes: Array[MeshInstance3D] = []
 var _splash_i: int = 0
 var _flocks: Dictionary = {} # school id -> Array of gull dictionaries
 var _gull_mats: Array[Material] = []
+var _jump_fish: Node3D
+var _jump_t: float = -1.0
+var _jump_from: Vector3
+var _jump_to: Vector3
+var _next_jump: float = 3.0
 var _cam_base: Transform3D
 var _cam_focus: Vector3
 var _look: Vector3
@@ -121,6 +126,11 @@ func _ready() -> void:
 	_fish_model.visible = false
 	add_child(_fish_model)
 
+	_jump_fish = HarborArt.model("food-kit", "fish", 1.2)
+	_jump_fish.name = "JumpFish"
+	_jump_fish.visible = false
+	add_child(_jump_fish)
+
 
 ## spot: {angler_pos: Vector3, facing: float (yaw), platform: "pier"|"boat", look: model name}
 func setup(p_controller: FishingController, spot: Dictionary) -> void:
@@ -155,6 +165,9 @@ func setup(p_controller: FishingController, spot: Dictionary) -> void:
 	for r in _ripples:
 		(r["mesh"] as Node).queue_free()
 	_ripples.clear()
+	_jump_t = -1.0
+	_next_jump = 3.0
+	_jump_fish.visible = false
 	_connect_controller()
 
 
@@ -422,6 +435,7 @@ func _free_shadow(a: Variant) -> void:
 func _update_ripples(delta: float) -> void:
 	var clues := controller.pond.clue_points()
 	_update_birds(delta, clues)
+	_update_jumps(delta, clues)
 	# Shallow schools ring the surface now and then.
 	while _ripples.size() < clues.size():
 		var mi := _flat_quad("Ripple", 1.0, true)
@@ -445,6 +459,50 @@ func _update_ripples(delta: float) -> void:
 			mi.position = Vector3(p.x, 0.0, p.z)
 			mi.scale = Vector3.ONE * lerpf(0.4, 1.8, ph) * (0.7 + 0.15 * float(clue["size"]))
 			(mi.material_override as ShaderMaterial).set_shader_parameter("opacity", (1.0 - ph) * 0.28)
+
+
+# --- Jumping fish (water-reading clue) ---------------------------------------
+
+const JUMP_TIME: float = 0.9
+const JUMP_HEIGHT: float = 1.1
+
+
+## A fish leaps clear of a shallow school now and then, so a splash in open
+## water means fish right there.
+func _update_jumps(delta: float, clues: Array[Dictionary]) -> void:
+	if _jump_fish == null:
+		return
+	if _jump_t < 0.0:
+		_next_jump -= delta
+		if _next_jump > 0.0:
+			return
+		var shallow: Array[Dictionary] = []
+		for cl in clues:
+			if bool(cl.get("ripples", false)):
+				shallow.append(cl)
+		if shallow.is_empty():
+			_next_jump = 0.5
+			return
+		var clue: Dictionary = shallow[randi() % shallow.size()]
+		var c: Vector3 = clue["pos"]
+		var angle := randf() * TAU
+		_jump_from = c + Vector3(cos(angle), 0.0, sin(angle)) * 0.6
+		_jump_to = _jump_from + Vector3(cos(angle + PI * 0.5), 0.0, sin(angle + PI * 0.5)) * 1.8
+		_jump_t = 0.0
+		_jump_fish.visible = true
+		_splash(_jump_from, 0.45)
+	_jump_t += delta / JUMP_TIME
+	if _jump_t >= 1.0:
+		_jump_t = -1.0
+		_jump_fish.visible = false
+		_next_jump = randf_range(4.0, 9.0)
+		_splash(_jump_to, 0.45)
+		return
+	var p := _jump_from.lerp(_jump_to, _jump_t)
+	p.y = sin(_jump_t * PI) * JUMP_HEIGHT - 0.1
+	_jump_fish.position = p
+	var flat := (_jump_to - _jump_from).normalized()
+	_jump_fish.look_at(p + flat + Vector3(0.0, cos(_jump_t * PI) * JUMP_HEIGHT, 0.0), Vector3.UP)
 
 
 # --- Diving birds (water-reading clue) ---------------------------------------
