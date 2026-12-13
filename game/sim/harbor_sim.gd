@@ -18,6 +18,9 @@ signal event_triggered(event_data: Dictionary)
 signal festival_ready(rivals: Array[Dictionary])
 signal year_completed(summary: Dictionary)
 signal game_saved(slot: String, reason: String)
+## One per ground whose fish journal just filled up: {ground_id, ground_name,
+## title, lure, know_how, reputation}.
+signal journal_reward_claimed(reward: Dictionary)
 
 const SCHEMA_VERSION: int = SaveGame.VERSION
 ## Manual slot 1 in the default save folder (see SaveGame for slots).
@@ -268,7 +271,20 @@ func auto_owner_sea_day() -> bool:
 
 
 func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[Dictionary]:
-	return inventory.ingest_catch_result(result, cost_basis)
+	var crates := inventory.ingest_catch_result(result, cost_basis)
+	for reward in inventory.check_ground_rewards():
+		journal_reward_claimed.emit(reward)
+	return crates
+
+
+## One species' journal page (defaults for an undiscovered one).
+func journal_entry(species_id: String) -> Dictionary:
+	return inventory.journal_entry(species_id)
+
+
+## {discovered, total, complete, claimed} for one ground.
+func journal_progress(ground_id: String) -> Dictionary:
+	return inventory.journal_progress(ground_id)
 
 
 func start_smoking(crate_id: int) -> Dictionary:

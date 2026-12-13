@@ -983,7 +983,9 @@ func show_result(e: Dictionary) -> void:
 	_badge_first.visible = is_first
 	_badge_record.visible = is_record
 	_card_badges_row.visible = is_first or is_record
-	_card_title.text = str(e.get("species_name", "Fish"))
+	var morph := str(e.get("morph", "normal"))
+	var fish_name := str(e.get("species_name", "Fish"))
+	_card_title.text = ("%s %s" % [morph.capitalize(), fish_name]) if morph != "normal" and morph != "" else fish_name
 	var rarity: String = str(e.get("rarity", "common"))
 	var stars: int = clampi(int(SpeciesDB.RARITY_STARS.get(rarity, 1)), 1, 5)
 	var r_label: String = str(SpeciesDB.RARITY_LABEL.get(rarity, "Common"))
@@ -997,10 +999,14 @@ func show_result(e: Dictionary) -> void:
 			st.modulate = r_col
 	_card_rarity_lbl.text = r_label
 	_card_rarity_lbl.add_theme_color_override("font_color", r_col.darkened(0.26))
-	var morph := str(e.get("morph", "normal"))
-	_card_morph_pill.visible = morph != "normal" and morph != ""
-	if _card_morph_pill.visible:
+	if bool(e.get("released", false)):
+		_card_morph_pill.visible = true
+		_card_morph_lbl.text = "Released"
+	elif morph != "normal" and morph != "":
+		_card_morph_pill.visible = true
 		_card_morph_lbl.text = morph.capitalize()
+	else:
+		_card_morph_pill.visible = false
 
 	_card_weight_lbl.text = "%.2f kg" % float(e.get("weight_kg", 0.0))
 	_card_length_lbl.text = "%.1f cm" % float(e.get("length_cm", 0.0))

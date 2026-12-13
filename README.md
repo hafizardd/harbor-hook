@@ -39,6 +39,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Net / gaff | Click when the marker is in the window | `Space` |
   | Result card | Click | `Space` |
   | Auto-fish the rest / end the day | Buttons, top right | `Q` / `Esc` |
+  | Journal (harbor) | Toolbar's Journal button | `J` |
   | Summary | Buttons | `Space` fish again or next sea day, `Esc` back to the harbor |
 
   Menus and harbor prompts take arrows + `Enter`/`Space`. Assists (auto-strike, wider band, no snap, slower fish, toggle reel, colorblind-safe cues) are under Settings → Fishing assists and apply live.

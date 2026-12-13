@@ -75,10 +75,10 @@ func _test_m1_catch_ingest() -> void:
 	var sim := HarborSim.new(303)
 	var kh_before := sim.know_how
 	var res := CatchResult.new()
-	res.add_catch(sim.species_db.get_by_id("snapper"), 0.90, true)
+	res.add_catch(sim.species_db.get_by_id("wolffish"), 0.90, true)
 	sim.ingest_catch_result(res)
 	_assert(sim.know_how >= kh_before + 4, "First hand-catch of new species should award know-how")
-	_assert(sim.discovered_species.has("snapper"), "Snapper should be marked discovered")
+	_assert(sim.discovered_species.has("wolffish"), "Wolffish should be marked discovered")
 
 
 func _test_one_year_strategies() -> void:
@@ -105,7 +105,7 @@ func _run_year_sim(strategy: String, seed_val: int) -> Dictionary:
 
 		# Plan a trip if idle
 		if sim.active_trip.is_empty():
-			var ground_id := "deep_trench" if sim.is_ground_unlocked("deep_trench") else "outer_shelf"
+			var ground_id := "kelp_trench" if sim.is_ground_unlocked("kelp_trench") else "outer_shelf"
 			var plan := sim.plan_trip(ground_id, "", "crew")
 			if not bool(plan.get("ok", false)):
 				sim.plan_trip("harbor_shallows", "", "crew")

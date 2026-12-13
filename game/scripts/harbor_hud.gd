@@ -375,6 +375,7 @@ func _build_layout() -> void:
 		["Go Fishing (F)", "fish", true, "fish"],
 		["Market & Sell", "market", false, "market"],
 		["Cold Store", "stock", false, "crate"],
+		["Journal", "journal", false, "book"],
 		["Staff", "staff", false, "staff"],
 		["Build", "build", false, "build"],
 	]:
@@ -386,6 +387,8 @@ func _build_layout() -> void:
 			_style_primary_button(btn)
 		var pid: String = spec[1]
 		btn.pressed.connect(func() -> void: open_panel(pid))
+		if pid == "journal":
+			btn.tooltip_text = "Fish Journal (J)"
 		dock_hbox.add_child(btn)
 
 	var sep := VSeparator.new()
@@ -412,7 +415,7 @@ func _build_layout() -> void:
 	center_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center_layer)
 
-	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new()]:
+	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), FishJournalPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new()]:
 		center_layer.add_child(panel)
 		panel.setup(self, sim)
 		_panels[panel.panel_id] = panel

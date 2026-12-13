@@ -33,18 +33,38 @@ func setup(db: SpeciesDB, config: Dictionary, rng: RandomNumberGenerator) -> voi
 	max_depth = float(config.get("max_depth", max_depth))
 	var bands: Array = config.get("bands", ["shallow"])
 	var season := str(config.get("season", ""))
+	var ground_id := str(config.get("ground", ""))
 	_pool.clear()
-	for b in bands:
-		var list := db.filter(str(b), season, true)
-		if list.is_empty():
-			list = db.filter(str(b), "", true)
-		_pool.append_array(list)
+	if ground_id != "":
+		_pool = _ground_pool(ground_id, bands, season)
+	else:
+		for b in bands:
+			var list := db.filter(str(b), season, true)
+			if list.is_empty():
+				list = db.filter(str(b), "", true)
+			_pool.append_array(list)
 	agents.clear()
 	schools.clear()
 	var guard := 0
 	while agents.size() < target_count and not _pool.is_empty() and guard < 100:
 		guard += 1
 		_spawn_school()
+
+
+## The ground's catchable species in the session's bands and season. Legends
+## and the locked lobster stay out; porbeagle is in (catch and release).
+func _ground_pool(ground_id: String, bands: Array, season: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for sp in _db.catchable_species(ground_id):
+		if not bands.is_empty() and not bands.has(str(sp.get("depth_band", ""))):
+			continue
+		var seasons: Array = sp.get("seasons", [])
+		if season != "" and not seasons.is_empty() and not seasons.has(season):
+			continue
+		out.append(sp)
+	if out.is_empty():
+		out = _db.catchable_species(ground_id)
+	return out
 
 
 ## Weighted by rarity: common fish appear most often, epic and legendary rarely.
@@ -71,8 +91,10 @@ func _spawn_school() -> void:
 	schools.append(school)
 	var dr: Vector2 = FishAgent.DEPTH_RANGE.get(str(sp.get("depth_band", "shallow")), Vector2(0.4, 1.8))
 	for i in range(size):
-		var w := float(sp.get("base_weight_kg", 1.0)) * _rng.randf_range(0.75, 1.35)
-		var a := FishAgent.new(sp, snappedf(w, 0.01))
+		var length := CatchResult.roll_length(sp, _rng)
+		var a := FishAgent.new(sp, CatchResult.weight_for_length(sp, length))
+		a.length_cm = length
+		a.morph = CatchResult.roll_morph(_rng)
 		a.school = school
 		a.offset = Vector3(_rng.randf_range(-0.9, 0.9), 0.0, _rng.randf_range(-0.9, 0.9)) * (1.0 if size > 1 else 0.0)
 		a.home_depth = minf(_rng.randf_range(dr.x, dr.y), maxf(max_depth - 0.2, 0.3))
@@ -203,6 +225,8 @@ func sonar_contacts(origin: Vector3, dir: Vector3, range_m: float, half_width: f
 			"species_id": a.id(),
 			"species_name": str(a.species.get("name", "")),
 			"weight_kg": a.weight_kg,
+			"length_cm": a.length_cm,
+			"morph": a.morph,
 			"color": str(a.species.get("color", "#9bc0d1")),
 		})
 	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["dist"]) < float(y["dist"]))

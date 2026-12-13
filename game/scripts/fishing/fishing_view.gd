@@ -1,11 +1,12 @@
 class_name FishingView
 extends Node3D
 ## Draws the fishing controller's state in the 3D harbor: over-the-shoulder
-## camera, angler with a rod bent by tension, the line, lure, reticle, fish
-## silhouettes under the water with "?"/"!" interest icons, splashes and
-## surface ripples over schools (water-reading clues).
+## camera, angler with a rod bent by tension, the line, lure, reticle, the
+## code-built 3D fish swimming at their real depth with "?"/"!" interest icons,
+## splashes and surface ripples over schools (water-reading clues).
 
 const SHADOW_SHADER := preload("res://shaders/fish_shadow.gdshader")
+const SWIM_SHADER := preload("res://shaders/fish_swim.gdshader")
 const ROD_SHADER := preload("res://shaders/rod_bend.gdshader")
 const ROD_LENGTH: float = 2.2
 const HAND_OFFSET := Vector3(0.2, 0.62, 0.18)
@@ -28,14 +29,14 @@ var _lure_dot_mat: ShaderMaterial
 var _lure_air: MeshInstance3D
 var _reticle: MeshInstance3D
 var _power_ring: MeshInstance3D
-var _fish_model: Node3D
+var _fish_model: MeshInstance3D
 var _shadows: Dictionary = {} # FishAgent -> {mesh, mat, icon}
 var _ripples: Array[Dictionary] = []
 var _splashes: Array[MeshInstance3D] = []
 var _splash_i: int = 0
 var _flocks: Dictionary = {} # school id -> Array of gull dictionaries
 var _gull_mats: Array[Material] = []
-var _jump_fish: Node3D
+var _jump_fish: MeshInstance3D
 var _jump_t: float = -1.0
 var _jump_from: Vector3
 var _jump_to: Vector3
@@ -121,13 +122,17 @@ func _ready() -> void:
 		add_child(s)
 		_splashes.append(s)
 
-	_fish_model = HarborArt.model("food-kit", "fish", 1.6)
+	_fish_model = MeshInstance3D.new()
 	_fish_model.name = "FishModel"
+	_fish_model.material_override = _fish_surface_mat()
+	_fish_model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fish_model.visible = false
 	add_child(_fish_model)
 
-	_jump_fish = HarborArt.model("food-kit", "fish", 1.2)
+	_jump_fish = MeshInstance3D.new()
 	_jump_fish.name = "JumpFish"
+	_jump_fish.material_override = _fish_surface_mat()
+	_jump_fish.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_jump_fish.visible = false
 	add_child(_jump_fish)
 
@@ -353,17 +358,23 @@ func _update_fish(delta: float) -> void:
 		var mi: MeshInstance3D = s["mesh"]
 		var mat: ShaderMaterial = s["mat"]
 		var depth := maxf(-a.pos.y, 0.0)
-		mi.position = Vector3(a.pos.x, 0.0, a.pos.z)
+		var depth_t := clampf(depth / 6.0, 0.0, 1.0)
+		mi.position = a.pos
+		# The true length is hard to read at 10-18 m, so every fish gets a
+		# 1.65x visual lift with a readable floor and a cap for the legends.
+		mi.scale = Vector3.ONE * clampf(a.length_cm / 100.0 * 1.65, 0.38, 2.4)
 		if a.heading.length_squared() > 0.001:
-			mi.rotation.y = atan2(-a.heading.x, -a.heading.z)
+			mi.rotation.y = atan2(-a.heading.z, a.heading.x)
 		var fade := float(s["fade"])
 		fade = minf(1.0, fade + delta * 1.5)
 		s["fade"] = fade
-		var op := lerpf(0.75, 0.2, clampf(depth / 6.0, 0.0, 1.0)) * fade
+		var op := lerpf(0.95, 0.80, depth_t) * fade
 		if a.state == FishAgent.State.FLEE:
 			op *= 0.7
 		mat.set_shader_parameter("opacity", op)
-		mat.set_shader_parameter("wiggle_speed", 12.0 if a.state in [FishAgent.State.FLEE, FishAgent.State.HOOKED] else 6.0)
+		mat.set_shader_parameter("depth_fade", depth_t * 0.38)
+		var rush := 2.0 if a.state in [FishAgent.State.FLEE, FishAgent.State.HOOKED] else 1.0
+		mat.set_shader_parameter("swim_speed", float(a.species.get("swim_speed", 0.8)) * 4.5 * rush)
 		var hl := 0.0
 		if a.state == FishAgent.State.HOOKED:
 			hl = 0.25
@@ -376,15 +387,15 @@ func _update_fish(delta: float) -> void:
 				3:
 					icon.text = "!"
 					icon.modulate = Color(1.0, 0.85, 0.25)
-					icon.position = mi.position + Vector3(0.0, 0.85 + 0.08 * sin(_time * 12.0), 0.0)
+					icon.position = Vector3(a.pos.x, 0.85 + 0.08 * sin(_time * 12.0), a.pos.z)
 				2:
 					icon.text = "..."
 					icon.modulate = Color(0.99, 0.96, 0.90)
-					icon.position = mi.position + Vector3(0.0, 0.75 + 0.05 * sin(_time * 8.0), 0.0)
+					icon.position = Vector3(a.pos.x, 0.75 + 0.05 * sin(_time * 8.0), a.pos.z)
 				_:
 					icon.text = "?"
 					icon.modulate = Color(0.88, 0.95, 1.0)
-					icon.position = mi.position + Vector3(0.0, 0.72 + 0.04 * sin(_time * 5.0), 0.0)
+					icon.position = Vector3(a.pos.x, 0.72 + 0.04 * sin(_time * 5.0), a.pos.z)
 	for k in _shadows.keys():
 		if not live.has(k):
 			_free_shadow(k)
@@ -395,23 +406,53 @@ func _update_fish(delta: float) -> void:
 	_fish_model.visible = false
 	if c.state == S.FIGHT and c.fight != null and c.fight.jumping and c.biter != null:
 		var ph := 1.0 - c.fight._jump_t / FishFight.JUMP_TIME
+		_set_model_fish(_fish_model, c.biter.species, c.biter.morph, c.biter.length_cm, 1.0)
 		_fish_model.visible = true
-		_fish_model.scale = Vector3.ONE * 1.2
 		_fish_model.position = Vector3(c.biter.pos.x, sin(ph * PI) * 0.9 - 0.1, c.biter.pos.z)
 		_fish_model.rotation = Vector3(cos(ph * PI) * 0.9, _time * 0.5, 0.0)
 		if ph < 0.05 or ph > 0.95:
 			_splash(Vector3(c.biter.pos.x, 0.0, c.biter.pos.z), 0.6)
-	elif c.state == S.RESULT:
-		_fish_model.visible = true
-		_fish_model.scale = Vector3.ONE * 0.6
-		_fish_model.position = _tip() + Vector3(0.0, -0.7, 0.0)
-		_fish_model.rotation = Vector3(PI * 0.5, _time * 1.5, 0.0)
+	elif c.state == S.RESULT and not c.last_entry.is_empty():
+		var sp := c.db.get_by_id(str(c.last_entry.get("species_id", "")))
+		if not sp.is_empty():
+			_set_model_fish(_fish_model, sp, str(c.last_entry.get("morph", "normal")), float(c.last_entry.get("length_cm", 0.0)), 0.85)
+			_fish_model.visible = true
+			_fish_model.position = _tip() + Vector3(0.0, -0.7, 0.0)
+			_fish_model.rotation = Vector3(PI * 0.5, _time * 1.5, 0.0)
+
+
+## Places the generated fish mesh on a model node, scaled to the catch length.
+func _set_model_fish(mi: MeshInstance3D, sp: Dictionary, morph: String, length_cm: float, size: float) -> void:
+	mi.mesh = FishMeshBuilder.mesh_for(sp, morph)
+	var metres := clampf(length_cm / 100.0, 0.25, 1.6)
+	mi.scale = Vector3.ONE * metres * size
+
+
+## Landed / leaping fish sit above the water, so they use a lit matte material
+## with the same vertex colours instead of the underwater swim shader.
+func _fish_surface_mat() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.9
+	m.metallic = 0.0
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
 
 
 func _make_shadow(a: FishAgent) -> Dictionary:
-	var length := clampf(0.45 + 0.28 * pow(a.weight_kg, 0.45), 0.35, 1.6)
-	var mi := _flat_quad("Fish", 1.0, false)
-	mi.scale = Vector3(length * 0.75, 1.0, length)
+	var mi := MeshInstance3D.new()
+	mi.name = "Fish"
+	mi.mesh = FishMeshBuilder.mesh_for(a.species, a.morph)
+	var mat := ShaderMaterial.new()
+	mat.shader = SWIM_SHADER
+	mat.render_priority = 1
+	var body := str(a.species.get("body", "slim"))
+	mat.set_shader_parameter("swim_mode", 1 if body == "flat" else (2 if body == "squid" else 0))
+	mat.set_shader_parameter("swim_amp", _swim_amp(body))
+	mat.set_shader_parameter("swim_phase", fposmod(a.pos.x * 3.7 + a.pos.z * 2.3, TAU))
+	mat.set_shader_parameter("opacity", 0.9)
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	var icon := Label3D.new()
 	icon.name = "Interest"
@@ -423,7 +464,27 @@ func _make_shadow(a: FishAgent) -> Dictionary:
 	icon.outline_modulate = Color(0.06, 0.1, 0.14)
 	icon.visible = false
 	add_child(icon)
-	return {"mesh": mi, "mat": mi.material_override, "icon": icon, "fade": 0.0}
+	return {"mesh": mi, "mat": mat, "icon": icon, "fade": 0.0}
+
+
+func _swim_amp(body: String) -> float:
+	match body:
+		"eel":
+			return 0.14
+		"squid":
+			return 0.10
+		"flat":
+			return 0.09
+		"blob", "lobster":
+			return 0.09
+		"angler":
+			return 0.075
+		"tuna", "shark":
+			return 0.06
+		"round":
+			return 0.08
+		_:
+			return 0.10
 
 
 func _free_shadow(a: Variant) -> void:
@@ -484,6 +545,10 @@ func _update_jumps(delta: float, clues: Array[Dictionary]) -> void:
 			_next_jump = 0.5
 			return
 		var clue: Dictionary = shallow[randi() % shallow.size()]
+		var sp := controller.db.get_by_id(str(clue.get("species_id", "")))
+		if not sp.is_empty():
+			_jump_fish.mesh = FishMeshBuilder.mesh_for(sp, "normal")
+			_jump_fish.scale = Vector3.ONE * clampf(float(sp.get("base_length_cm", 30.0)) / 100.0, 0.3, 0.9)
 		var c: Vector3 = clue["pos"]
 		var angle := randf() * TAU
 		_jump_from = c + Vector3(cos(angle), 0.0, sin(angle)) * 0.6
@@ -501,8 +566,9 @@ func _update_jumps(delta: float, clues: Array[Dictionary]) -> void:
 	var p := _jump_from.lerp(_jump_to, _jump_t)
 	p.y = sin(_jump_t * PI) * JUMP_HEIGHT - 0.1
 	_jump_fish.position = p
+	# Nose +X follows the arc: yaw along the leap, pitch up on the way out.
 	var flat := (_jump_to - _jump_from).normalized()
-	_jump_fish.look_at(p + flat + Vector3(0.0, cos(_jump_t * PI) * JUMP_HEIGHT, 0.0), Vector3.UP)
+	_jump_fish.rotation = Vector3(0.0, atan2(-flat.z, flat.x), cos(_jump_t * PI) * 0.7)
 
 
 # --- Diving birds (water-reading clue) ---------------------------------------

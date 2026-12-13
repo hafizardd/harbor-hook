@@ -72,13 +72,12 @@ func show_fishing_choice() -> void:
 		_add_button("OK", func() -> void: visible = false)
 		return
 	var boat_free := not sim.fleet.is_boat_at_sea(SimFleet.DEFAULT_BOAT_ID)
-	var deep := sim.is_ground_unlocked("deep_trench")
 	_begin("Go fishing", "Fish a day by hand. The harbor clock waits while you fish, and the day ends when you come back.")
-	_add_button("Pier — free, shallow water (sardine, mackerel, bream)", func() -> void:
+	_add_button("Pier — free, shallow water (sardine, herring, flounder)", func() -> void:
 		visible = false
 		fishing_spot_chosen.emit("pier")
 	)
-	var boat_btn := _add_button("Boat — open water, shallow%s" % (" to deep" if deep else " and mid"), func() -> void:
+	var boat_btn := _add_button("Boat — open water, shallow and mid", func() -> void:
 		visible = false
 		fishing_spot_chosen.emit("boat")
 	)

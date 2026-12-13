@@ -16,9 +16,15 @@ func _initialize() -> void:
 func _run_checks() -> void:
 	# 1. SpeciesDB checks
 	var db := SpeciesDB.new()
-	_assert(db.all_species().size() == 6, "Expected 6 species in species.json, got %d" % db.all_species().size())
-	_assert(db.filter("deep", "", true).size() == 1, "Expected 1 deep species (hand-only snapper)")
-	_assert(db.filter("deep", "", false).is_empty(), "Deep rare species should be hand_only")
+	_assert(db.all_species().size() == 40, "Expected 40 species in species.json, got %d" % db.all_species().size())
+	var legendary := 0
+	for sp in db.all_species():
+		if SpeciesDB.is_legendary(sp):
+			legendary += 1
+	_assert(legendary == 6 and db.all_species().size() - legendary == 34, "34 catchable roster fish + 6 legendaries")
+	_assert(db.filter("deep", "", true).size() == 6, "Expected 6 deep roster fish, got %d" % db.filter("deep", "", true).size())
+	var deep_hand_only := db.filter("deep", "", false)
+	_assert(deep_hand_only.size() == 3, "Deep hand-only fish: wolffish, halibut, anglerfish (%d)" % deep_hand_only.size())
 
 	# 2. CatchResult grade checks (v1 accuracy grades, still used by auto-fish and crew trips)
 	_assert(CatchResult.grade_from_accuracy(0.90) == "A", "0.90 accuracy should be Grade A")
@@ -33,9 +39,11 @@ func _run_checks() -> void:
 		_assert(str(a.species.get("depth_band", "")) == "shallow", "Pier fish are shallow (%s)" % str(a.species.get("id")))
 	pier.queue_free()
 
-	# 4. Boat with all 3 bands: the deep hand-only snapper can be met.
+	# 4. Boat with all 3 bands: the deep hand-only wolffish can be met.
 	var boat := _new_controller({"mode": "boat", "bands": ["shallow", "mid", "deep"], "seed": 77, "fish_count": 30})
 	_assert(boat.bands.has("deep"), "Deep should be fishable from the boat")
+	_ensure_species(boat, "wolffish")
+	_ensure_species(boat, "mackerel")
 	var obs := {"landed": 0, "completed": null}
 	boat.fish_landed.connect(func(_e: Dictionary) -> void: obs["landed"] = int(obs["landed"]) + 1)
 	boat.session_completed.connect(func(r: CatchResult) -> void: obs["completed"] = r)
@@ -63,7 +71,7 @@ func _run_checks() -> void:
 	# Line snap (replaces the M1 jellyfish hazard): holding the reel through a big
 	# fish's runs breaks the line.
 	_cast(boat)
-	_force_bite(boat, "snapper")
+	_force_bite(boat, "wolffish")
 	boat.tick(0.1)
 	boat.primary_pressed()
 	var snaps_before := boat.result.line_snaps
@@ -73,7 +81,7 @@ func _run_checks() -> void:
 		boat.change_drag(1)
 		boat.tick(1.0 / 30.0)
 		steps += 1
-	_assert(boat.result.line_snaps == snaps_before + 1, "Reeling flat out against a snapper should snap the line")
+	_assert(boat.result.line_snaps == snaps_before + 1, "Reeling flat out against a wolffish should snap the line")
 	_assert(boat.state == S.READ, "A snap should send the angler back to reading the water (state %d)" % boat.state)
 
 	# Auto-fish the rest: net-caught fish only, never hand-only species.
@@ -86,7 +94,8 @@ func _run_checks() -> void:
 		for i in range(1, done.catches.size()):
 			var c: Dictionary = done.catches[i]
 			_assert(not bool(c["hand_caught"]), "Auto-fished catches must have hand_caught == false")
-			_assert(str(c["species_id"]) != "snapper", "Auto-fish must never catch hand-only species")
+			var auto_sp := db.get_by_id(str(c["species_id"]))
+			_assert(not bool(auto_sp.get("hand_only", false)), "Auto-fish must never catch hand-only species (%s)" % str(c["species_id"]))
 	_assert(boat.state == S.SUMMARY, "Auto-fish ends the day on the summary")
 
 	boat.queue_free()
@@ -102,6 +111,21 @@ func _new_controller(config: Dictionary) -> FishingController:
 	for i in 40:
 		c.tick(1.0 / 30.0)
 	return c
+
+
+## Guarantees one live agent of species_id in the pond (deterministic bite tests).
+func _ensure_species(c: FishingController, species_id: String) -> void:
+	for a in c.pond.agents:
+		if a.id() == species_id:
+			return
+	var sp := SpeciesDB.new().get_by_id(species_id)
+	if sp.is_empty():
+		return
+	var fish := FishAgent.new(sp, float(sp.get("base_weight_kg", 1.0)))
+	fish.home_depth = 4.5
+	fish.pos = Vector3(0.0, -4.5, 12.0)
+	fish.school = {"center": fish.pos, "target": fish.pos, "members": 1}
+	c.pond.agents.append(fish)
 
 
 func _cast(c: FishingController) -> void:
@@ -143,8 +167,13 @@ func _clean_fight(c: FishingController) -> void:
 	var steps := 0
 	while c.state == S.FIGHT and steps < 6000:
 		var f := c.fight
-		c.reel_held = f.tension < f.safe_band.y - 0.04 and not f.jumping
+		var mid := (f.safe_band.x + f.safe_band.y) * 0.5
+		c.reel_held = f.tension < mid and not f.jumping
 		c.set_rod_input(1.0 if f.direction == FishFight.Dir.LEFT else (-1.0 if f.direction == FishFight.Dir.RIGHT else 0.0))
+		if f.tension > 0.9 and f.drag_step > 1:
+			c.change_drag(-1)
+		elif f.tension < 0.3 and f.drag_step < 4:
+			c.change_drag(1)
 		c.tick(1.0 / 60.0)
 		steps += 1
 	if c.state == S.LAND:

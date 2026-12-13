@@ -55,6 +55,28 @@
       "color": "#b9776a",
       "starter": true,
       "description": "Everything bites, but it is not picky about size."
+    },
+    {
+      "id": "deep_jig",
+      "name": "Copper deep jig",
+      "best_retrieve": "pause",
+      "depth": "deep",
+      "sink_rate": 2.2,
+      "rise_rate": 0.45,
+      "color": "#b06a3c",
+      "starter": false,
+      "description": "A heavy copper jig for the deep. Let it hit bottom, then pause."
+    },
+    {
+      "id": "bait_rig",
+      "name": "Two-hook bait rig",
+      "best_retrieve": "pause",
+      "depth": "mid",
+      "sink_rate": 1.4,
+      "rise_rate": 0.3,
+      "color": "#c9b48a",
+      "starter": false,
+      "description": "A baited rig for the mid-water rocks. Let it sit."
     }
   ]
 }

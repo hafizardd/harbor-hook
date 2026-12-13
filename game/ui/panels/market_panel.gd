@@ -27,9 +27,9 @@ func _make_sell_row(item: Dictionary, is_smoked: bool) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	var lbl := Label.new()
 	if is_smoked:
-		lbl.text = "[SMOKED] %dx %s (%.1f kg)" % [int(item["qty"]), item["species_name"], float(item["weight_kg"])]
+		lbl.text = "[SMOKED] %dx %s (%.1f kg)" % [int(item["qty"]), _item_name(item), float(item["weight_kg"])]
 	else:
-		lbl.text = "[Grade %s | %dd left] %dx %s" % [item["grade"], int(item["days_until_spoil"]), int(item["qty"]), item["species_name"]]
+		lbl.text = "[Grade %s | %dd left] %dx %s" % [item["grade"], int(item["days_until_spoil"]), int(item["qty"]), _item_name(item)]
 	box.add_child(lbl)
 
 	var btns := HBoxContainer.new()
@@ -49,3 +49,10 @@ func _make_sell_row(item: Dictionary, is_smoked: bool) -> VBoxContainer:
 		btns.add_child(btn)
 	box.add_child(btns)
 	return box
+
+
+## "Golden Mackerel" for a rare morph, plain species name otherwise.
+static func _item_name(item: Dictionary) -> String:
+	var morph := str(item.get("morph", "normal"))
+	var species_name := str(item.get("species_name", "Fish"))
+	return "%s %s" % [morph.capitalize(), species_name] if morph != "normal" and morph != "" else species_name

@@ -51,4 +51,5 @@ func quit(exit_code: int = 0) -> void:
 func clear_caches() -> void:
 	HarborArt.clear_caches()
 	HudIcons.clear_cache()
+	FishMeshBuilder.clear_caches()
 	SceneRouter.clear()
