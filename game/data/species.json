@@ -5,79 +5,165 @@
       "id": "sardine",
       "name": "Sardine",
       "depth_band": "shallow",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "steady",
       "difficulty": 0.25,
       "base_weight_kg": 0.45,
       "base_price": 8,
       "hand_only": false,
       "color": "#9bc0d1",
-      "sprite": "res://assets/fish/sardine.png"
+      "sprite": "res://assets/fish/sardine.png",
+      "base_length_cm": 18,
+      "notice_radius": 3.2,
+      "preferred_retrieve": "steady",
+      "lure_likes": [
+        "spoon",
+        "bait"
+      ],
+      "spook": 0.6,
+      "school_size": 5,
+      "swim_speed": 0.9
     },
     {
       "id": "mackerel",
       "name": "Mackerel",
       "depth_band": "shallow",
-      "seasons": ["spring", "summer", "autumn"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
       "fight_pattern": "steady",
       "difficulty": 0.35,
       "base_weight_kg": 0.95,
       "base_price": 14,
       "hand_only": false,
       "color": "#639ab8",
-      "sprite": "res://assets/fish/mackerel.png"
+      "sprite": "res://assets/fish/mackerel.png",
+      "base_length_cm": 32,
+      "notice_radius": 3.6,
+      "preferred_retrieve": "steady",
+      "lure_likes": [
+        "spoon"
+      ],
+      "spook": 0.45,
+      "school_size": 4,
+      "swim_speed": 1.1
     },
     {
       "id": "bream",
       "name": "Sea bream",
       "depth_band": "shallow",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "darting",
       "difficulty": 0.48,
       "base_weight_kg": 1.35,
       "base_price": 22,
       "hand_only": false,
       "color": "#d3a598",
-      "sprite": "res://assets/fish/bream.png"
+      "sprite": "res://assets/fish/bream.png",
+      "base_length_cm": 36,
+      "notice_radius": 2.8,
+      "preferred_retrieve": "twitch",
+      "lure_likes": [
+        "shad",
+        "bait"
+      ],
+      "spook": 0.5,
+      "school_size": 2,
+      "swim_speed": 0.8
     },
     {
       "id": "squid",
       "name": "Squid",
       "depth_band": "mid",
-      "seasons": ["summer", "autumn", "winter"],
-      "fight_pattern": "darting",
+      "seasons": [
+        "summer",
+        "autumn",
+        "winter"
+      ],
+      "fight_pattern": "inker",
       "difficulty": 0.62,
-      "base_weight_kg": 1.80,
+      "base_weight_kg": 1.8,
       "base_price": 34,
       "hand_only": false,
       "color": "#e9b2c0",
-      "sprite": "res://assets/fish/squid.png"
+      "sprite": "res://assets/fish/squid.png",
+      "base_length_cm": 40,
+      "notice_radius": 2.6,
+      "preferred_retrieve": "pause",
+      "lure_likes": [
+        "squid_jig",
+        "jig"
+      ],
+      "spook": 0.4,
+      "school_size": 2,
+      "swim_speed": 0.7
     },
     {
       "id": "cod",
       "name": "Cod",
       "depth_band": "mid",
-      "seasons": ["autumn", "winter", "spring"],
+      "seasons": [
+        "autumn",
+        "winter",
+        "spring"
+      ],
       "fight_pattern": "heavy",
-      "difficulty": 0.70,
-      "base_weight_kg": 3.40,
+      "difficulty": 0.7,
+      "base_weight_kg": 3.4,
       "base_price": 46,
       "hand_only": false,
       "color": "#b7a46e",
-      "sprite": "res://assets/fish/cod.png"
+      "sprite": "res://assets/fish/cod.png",
+      "base_length_cm": 62,
+      "notice_radius": 3.0,
+      "preferred_retrieve": "pause",
+      "lure_likes": [
+        "jig",
+        "bait"
+      ],
+      "spook": 0.3,
+      "school_size": 1,
+      "swim_speed": 0.6
     },
     {
       "id": "snapper",
       "name": "Golden snapper",
       "depth_band": "deep",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "heavy",
       "difficulty": 0.86,
-      "base_weight_kg": 4.80,
+      "base_weight_kg": 4.8,
       "base_price": 88,
       "hand_only": true,
       "color": "#f0b232",
-      "sprite": "res://assets/fish/snapper.png"
+      "sprite": "res://assets/fish/snapper.png",
+      "base_length_cm": 58,
+      "notice_radius": 2.6,
+      "preferred_retrieve": "pause",
+      "lure_likes": [
+        "jig",
+        "bait"
+      ],
+      "spook": 0.55,
+      "school_size": 1,
+      "swim_speed": 0.7
     }
   ]
 }

@@ -1,0 +1,426 @@
+extends SceneTree
+## Headless M8 3D-fishing checks: CatchResult v4 fields and hand grade (#27),
+## cast prediction (#19), lure styles (#21), fish agents (#22), strike (#24),
+## the tension fight (#25), landing (#26) and the controller loop (#28).
+## Run with: godot --headless --path game -s res://tests/verify_m8_fishing.gd
+
+var _failures: PackedStringArray = PackedStringArray()
+var _db: SpeciesDB
+
+
+func _initialize() -> void:
+	call_deferred("_run_checks")
+
+
+func _run_checks() -> void:
+	_db = SpeciesDB.new()
+	_check_catch_result()
+	_check_inventory_records()
+	_check_cast()
+	_check_lure_styles()
+	_check_agents()
+	_check_fight()
+	await _check_controller_loop()
+	_finish()
+
+
+func _check_catch_result() -> void:
+	# Grade formula: base C at tier 0, +1 at handling 0.45, +2 at 0.80, cap A.
+	_assert(CatchResult.hand_grade(0.2) == "C", "poor handling, tier 0 -> C")
+	_assert(CatchResult.hand_grade(0.5) == "B", "fair handling -> B")
+	_assert(CatchResult.hand_grade(0.9) == "A", "clean fight -> A")
+	_assert(CatchResult.hand_grade(0.9, 2) == "A", "grade is capped at A")
+	_assert(CatchResult.hand_grade(0.2, 0, "storm") == "D", "storm lowers the base a step")
+	_assert(CatchResult.hand_grade(0.5, 1) == "A", "ice box tier 1 + 1 step -> A")
+
+	var res := CatchResult.new()
+	var old := res.add_catch(_db.get_by_id("mackerel"), 0.9, true)
+	for key in ["length_cm", "morph", "lure_id", "handling", "is_record", "is_legendary", "xp"]:
+		_assert(old.has(key), "v1 add_catch entry has default %s" % key)
+	_assert(float(old["handling"]) < 0.0, "v1 entries have handling -1")
+	_assert(float(old["length_cm"]) > 20.0, "length computed from weight")
+	var hand := res.add_hand_catch(_db.get_by_id("cod"), {"weight_kg": 4.2, "handling": 0.85, "lure_id": "jig", "is_first": true})
+	_assert(hand["grade"] == "A", "hand catch with 0.85 handling is A")
+	_assert(hand["lure_id"] == "jig" and bool(hand["hand_caught"]), "hand catch keeps lure and tag")
+	_assert(int(hand["xp"]) > 10, "first catch gives bonus xp (%d)" % int(hand["xp"]))
+	var heavier := CatchResult.length_for_weight(_db.get_by_id("cod"), 6.0)
+	_assert(heavier > float(hand["length_cm"]), "heavier fish is longer")
+
+
+func _check_inventory_records() -> void:
+	var sim := HarborSim.new(7)
+	var res := CatchResult.new()
+	res.add_hand_catch(_db.get_by_id("bream"), {"weight_kg": 1.5, "handling": 0.5})
+	res.add_catch(_db.get_by_id("bream"), 0.7, false) # grade B, net-caught
+	var crates := sim.ingest_catch_result(res)
+	_assert(crates.size() == 2, "hand and net fish of the same grade go in separate crates (%d)" % crates.size())
+	_assert(is_equal_approx(sim.inventory.get_record_weight("bream"), 1.5), "hand catch sets the species record")
+	_assert(sim.company.owner_xp > 0, "owner xp stored")
+	var data := sim.to_dict() if sim.has_method("to_dict") else {}
+	if not data.is_empty():
+		var sim2 := HarborSim.new(8)
+		sim2.from_dict(data)
+		_assert(is_equal_approx(sim2.inventory.get_record_weight("bream"), 1.5), "records survive save/load")
+		_assert(sim2.company.owner_xp == sim.company.owner_xp, "owner xp survives save/load")
+
+
+func _check_cast() -> void:
+	var origin := Vector3(4.4, 1.6, 7.4)
+	var wind := Vector2(1.2, -0.4)
+	var target := Vector3(7.0, 0.0, 17.0)
+	var predicted := FishingCast.predicted_landing(origin, target, 14.0, wind)
+	var p := FishingCast.power_for_distance(Vector2(target.x - origin.x, target.z - origin.z).length(), 14.0)
+	var actual := FishingCast.landing_point(origin, target - origin, p, 14.0, wind)
+	_assert(predicted.distance_to(actual) < 0.05, "cast lands where the reticle predicted")
+	_assert(actual.distance_to(target) > 0.1, "wind drifts the cast off the aim point")
+	var far := FishingCast.landing_point(origin, Vector3(0, 0, 1), 1.0, 14.0, Vector2.ZERO)
+	_assert(absf(Vector2(far.x - origin.x, far.z - origin.z).length() - 14.0) < 0.01, "full power reaches the rod's range")
+
+
+func _check_lure_styles() -> void:
+	var lures := FishingLure.load_all()
+	_assert(lures.size() >= 4, "lures.json loads")
+	var rod := Vector3(0, 1, 0)
+	# Pause sinks
+	var l := FishingLure.new(lures[0])
+	l.max_depth = 4.0
+	l.drop_at(Vector3(0, 0, 10))
+	for i in 60:
+		l.update(1.0 / 30.0, rod)
+	_assert(l.style == "pause" and l.depth() > 1.0, "pause lets the lure sink (%.2f m)" % l.depth())
+	_assert(l.band() != "", "band from depth")
+	# Steady moves towards the rod and rises
+	var z0 := l.pos.z
+	var d0 := l.depth()
+	l.press()
+	for i in 45:
+		l.update(1.0 / 30.0, rod)
+	_assert(l.style == "steady", "holding is a steady retrieve")
+	_assert(l.pos.z < z0 - 1.5 and l.depth() < d0, "steady retrieve moves in and up")
+	l.release()
+	# Twitch: taps dart the lure
+	for k in 3:
+		l.press()
+		l.update(0.1, rod)
+		l.release()
+		l.update(0.2, rod)
+	_assert(l.style == "twitch", "short taps are a twitch (%s)" % l.style)
+
+
+func _check_agents() -> void:
+	var mackerel := _db.get_by_id("mackerel")
+	var a := FishAgent.new(mackerel, 1.0)
+	var right := a.interest_rate("spoon", "steady", "shallow")
+	var wrong := a.interest_rate("jig", "pause", "shallow")
+	var deep := a.interest_rate("spoon", "steady", "mid")
+	_assert(right > 0.5, "right lure + style fills interest fast (%.2f)" % right)
+	_assert(wrong <= FishAgent.INTEREST_DECAY + 0.05, "wrong lure + style barely beats decay (%.2f)" % wrong)
+	_assert(deep < right * 0.3, "wrong depth cuts interest")
+
+	# Right lure/style: a mackerel next to a steady spoon bites in < 20 s.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	a.pos = Vector3(0, -1.0, 12)
+	a.home_depth = 1.0
+	a.school = {"center": Vector3(0, 0, 12), "target": Vector3(0, 0, 12), "members": 1}
+	var lure := {"active": true, "pos": Vector3(0.5, -1.0, 12.5), "id": "spoon", "style": "steady", "band": "shallow"}
+	var t := 0.0
+	var bit := false
+	while t < 20.0 and not bit:
+		var ev := a.update(0.1, lure, true, rng)
+		if ev == "bite":
+			bit = true
+		lure["pos"] = (lure["pos"] as Vector3) + Vector3(0, 0, -0.02)
+		t += 0.1
+	_assert(bit, "right lure gets a bite within 20 s (t=%.1f)" % t)
+
+	# Wrong lure: no bite in 20 s.
+	var b := FishAgent.new(mackerel, 1.0)
+	b.pos = Vector3(0, -1.0, 12)
+	b.home_depth = 1.0
+	b.school = {"center": Vector3(0, 0, 12), "target": Vector3(0, 0, 12), "members": 1}
+	var wrong_lure := {"active": true, "pos": Vector3(0.5, -1.0, 12.5), "id": "jig", "style": "pause", "band": "shallow"}
+	var bites := 0
+	for i in 200:
+		if b.update(0.1, wrong_lure, true, rng) == "bite":
+			bites += 1
+	_assert(bites == 0, "wrong lure and style get no bite in 20 s")
+
+	# Pond: spawns, splash spooks a school, 30 agents update cheaply.
+	var pond := FishPond.new()
+	pond.setup(_db, {"bands": ["shallow", "mid"], "fish_count": 30, "max_depth": 4.0, "season": "summer"}, rng)
+	_assert(pond.agents.size() >= 28, "pond spawns ~30 fish (%d)" % pond.agents.size())
+	var target := pond.agents[0]
+	var fled := pond.splash(target.pos, 1.0)
+	_assert(fled >= 1 and target.state == FishAgent.State.FLEE, "a splash on top of a fish spooks it and its school")
+	var t0 := Time.get_ticks_usec()
+	for i in 300:
+		pond.update(1.0 / 60.0, lure)
+	var per_frame_us := float(Time.get_ticks_usec() - t0) / 300.0
+	_assert(per_frame_us < 2000.0, "30 agents update in < 2 ms per frame (%.0f us)" % per_frame_us)
+
+
+## A decent player: reel when tension is low, ease off when high, rod against the run.
+func _fight_policy(f: FishFight) -> void:
+	f.reeling = f.tension < 0.62 and not f.jumping
+	if f.direction == FishFight.Dir.LEFT:
+		f.rod = 1.0
+	elif f.direction == FishFight.Dir.RIGHT:
+		f.rod = -1.0
+	else:
+		f.rod = 0.0
+	if f.tension > 0.9 and f.drag_step > 1:
+		f.drag_step -= 1
+	elif f.tension < 0.3 and f.drag_step < 4:
+		f.drag_step += 1
+
+
+func _check_fight() -> void:
+	var rng := RandomNumberGenerator.new()
+	for sp_id in ["sardine", "mackerel", "bream", "squid", "cod", "snapper"]:
+		var sp := _db.get_by_id(sp_id)
+		var landed := 0
+		var total_time := 0.0
+		for trial in 5:
+			rng.seed = 100 + trial
+			var f := FishFight.new()
+			f.setup(sp, float(sp["base_weight_kg"]), 12.0)
+			var steps := 0
+			while f.outcome == "" and steps < 3600:
+				_fight_policy(f)
+				f.step(1.0 / 30.0, rng)
+				steps += 1
+			if f.outcome == "ready":
+				landed += 1
+				total_time += f.time
+		_assert(landed >= 4, "%s: a decent player lands it (%d/5)" % [sp_id, landed])
+		if landed > 0:
+			var avg := total_time / landed
+			_assert(avg > 4.0 and avg < 60.0, "%s: fight lasts a sensible time (%.1f s)" % [sp_id, avg])
+
+	# Reeling flat out with max drag snaps a heavy fish.
+	var snaps := 0
+	for trial in 5:
+		rng.seed = 200 + trial
+		var f := FishFight.new()
+		f.setup(_db.get_by_id("snapper"), 4.8, 12.0)
+		f.drag_step = 5
+		var steps := 0
+		while f.outcome == "" and steps < 3600:
+			f.reeling = true
+			f.step(1.0 / 30.0, rng)
+			steps += 1
+		if f.outcome == "snap":
+			snaps += 1
+	_assert(snaps >= 4, "brute force on a snapper snaps the line (%d/5)" % snaps)
+
+	# Doing nothing lets the line go slack and the fish throws the hook.
+	var idle := FishFight.new()
+	idle.setup(_db.get_by_id("sardine"), 0.45, 6.0)
+	idle.drag_step = 1
+	rng.seed = 9
+	var n := 0
+	while idle.outcome == "" and n < 3600:
+		idle.reeling = false
+		idle.step(1.0 / 30.0, rng)
+		n += 1
+	_assert(idle.outcome in ["thrown", "ready", "snap"], "an idle fight ends (%s)" % idle.outcome)
+
+	# Rod against the run drains faster than the wrong side.
+	var good := FishFight.new()
+	var bad := FishFight.new()
+	for f in [good, bad]:
+		f.setup(_db.get_by_id("bream"), 1.3, 12.0)
+		f.direction = FishFight.Dir.LEFT
+	for i in 60:
+		good.direction = FishFight.Dir.LEFT
+		bad.direction = FishFight.Dir.LEFT
+		good._dir_t = 9.0
+		bad._dir_t = 9.0
+		good.rod = 1.0
+		bad.rod = -1.0
+		good.step(1.0 / 30.0, rng)
+		bad.step(1.0 / 30.0, rng)
+	_assert(good.stamina < bad.stamina, "rod against the run drains stamina faster")
+	_assert(good.tension < bad.tension, "rod against the run lowers tension")
+
+	# Patterns: jumper throws the hook if you reel through a jump; inker inks.
+	var jumper := FishFight.new()
+	jumper.setup({"id": "gar", "fight_pattern": "jumper", "difficulty": 0.5}, 1.0, 10.0)
+	jumper.jumping = true
+	jumper._jump_t = 1.0
+	jumper.reeling = true
+	for i in 12:
+		jumper.reeling = true
+		jumper.step(1.0 / 30.0, rng)
+	_assert(jumper.outcome == "thrown", "reeling through a jump throws the hook")
+	var inker := FishFight.new()
+	inker.setup(_db.get_by_id("squid"), 1.8, 10.0)
+	var inked := false
+	for i in 900:
+		_fight_policy(inker)
+		inker.step(1.0 / 30.0, rng)
+		if inker.inked > 0.0:
+			inked = true
+			break
+	_assert(inked, "squid inks during the fight")
+
+	var hand := FishFight.new()
+	hand.setup(_db.get_by_id("mackerel"), 1.0, 10.0)
+	hand.time = 10.0
+	hand.band_time = 9.5
+	_assert(hand.handling() > 0.8, "a clean fight scores high handling")
+	hand.spikes = 8
+	_assert(hand.handling() < 0.6, "spikes lower handling")
+	_assert(FishFight.landing_kind(0.5) == "auto" and FishFight.landing_kind(2.0) == "net" and FishFight.landing_kind(5.0) == "gaff", "landing gear by weight")
+
+
+func _check_controller_loop() -> void:
+	var c := FishingController.new()
+	root.add_child(c)
+	c.set_process(false)
+	var obs := {"landed": [], "completed": null, "states": []}
+	c.fish_landed.connect(func(e: Dictionary) -> void: (obs["landed"] as Array).append(e))
+	c.session_completed.connect(func(r: CatchResult) -> void: obs["completed"] = r)
+	c.start({"mode": "pier", "seed": 11, "season": "summer", "wind": Vector2(0.5, 0.0)})
+	_assert(c.state == FishingController.State.ARRIVE, "session starts in Arrive")
+	_assert(c.bands == ["shallow"], "pier fishes the shallow band only")
+	for i in 30:
+		c.tick(1.0 / 30.0)
+	_assert(c.state == FishingController.State.READ, "Arrive -> Read")
+
+	# Aim at a fish, charge to the sweet spot, release.
+	var fish := c.pond.agents[0]
+	c.set_aim_target(fish.pos + Vector3(1.5, 0, 0))
+	c.primary_pressed()
+	_assert(c.charging, "press starts charging")
+	var guard := 0
+	while c.power < c.sweet_power() - 0.02 and guard < 200:
+		c.tick(1.0 / 60.0)
+		guard += 1
+	c.primary_released()
+	_assert(c.state == FishingController.State.CAST, "release casts")
+	_assert(c.result.bait_used == 1, "a cast uses bait")
+	for i in 90:
+		c.tick(1.0 / 30.0)
+		if c.state != FishingController.State.CAST:
+			break
+	_assert(c.state == FishingController.State.RETRIEVE, "lure lands and Retrieve starts")
+	_assert(c.lure.pos.distance_to(c.predicted_landing()) < 1.2, "lure landed near the reticle")
+
+	# Force a fish onto the lure to test the strike window.
+	var biter: FishAgent = null
+	for a in c.pond.agents:
+		if a.state != FishAgent.State.FLEE:
+			biter = a
+			break
+	biter.pos = c.lure.pos + Vector3(0.2, 0, 0)
+	biter.interest = 1.0
+	biter.set_state(FishAgent.State.FOLLOW)
+	c.lure.pos.y = -biter.home_depth
+	var saw_nibble := false
+	for i in 120:
+		c.tick(1.0 / 30.0)
+		if c.biter != null and c.biter.state == FishAgent.State.NIBBLE:
+			saw_nibble = true
+		if c.state == FishingController.State.STRIKE:
+			break
+	_assert(saw_nibble, "a nibble comes before the bite")
+	_assert(c.state == FishingController.State.STRIKE, "bite opens the strike window")
+	c.tick(0.1)
+	c.primary_pressed()
+	c.primary_released()
+	_assert(c.state == FishingController.State.FIGHT, "strike in the window hooks the fish")
+	_assert(c.result.strike_log.size() == 1 and c.result.strike_log[0] > 0.0, "strike timing is logged")
+
+	# Fight it out with the decent policy, then land.
+	var steps := 0
+	while c.state == FishingController.State.FIGHT and steps < 4000:
+		var f := c.fight
+		c.reel_held = f.tension < 0.62 and not f.jumping
+		c.set_rod_input(1.0 if f.direction == FishFight.Dir.LEFT else (-1.0 if f.direction == FishFight.Dir.RIGHT else 0.0))
+		c.tick(1.0 / 30.0)
+		steps += 1
+	if c.state == FishingController.State.LAND:
+		# Wait for the marker to cross the window, then tap.
+		var g := 0
+		while absf(c.land_marker() - 0.5) > c.land_window() * 0.5 and g < 300:
+			c.tick(1.0 / 60.0)
+			g += 1
+		c.primary_pressed()
+	_assert(c.state == FishingController.State.RESULT, "fish landed and the result card shows (state %d)" % c.state)
+	_assert((obs["landed"] as Array).size() == 1, "fish_landed fired once")
+	if (obs["landed"] as Array).size() == 1:
+		var e: Dictionary = obs["landed"][0]
+		_assert(bool(e["hand_caught"]) and float(e["handling"]) >= 0.0, "landed entry is hand-caught with handling")
+		_assert(bool(e["is_first"]), "first of a species is flagged")
+		_assert(str(e["lure_id"]) == c.lure.id(), "landed entry records the lure")
+	c.primary_pressed()
+	_assert(c.state == FishingController.State.READ, "result card is skippable")
+
+	# Lure switching only between casts.
+	_assert(c.cycle_lure(1), "lure can change in Read")
+
+	# Strike too early: pressing during a nibble loses the fish.
+	c.primary_pressed()
+	c.power = 0.5
+	c.primary_released()
+	for i in 90:
+		c.tick(1.0 / 30.0)
+		if c.state != FishingController.State.CAST:
+			break
+	var nib: FishAgent = null
+	for a in c.pond.agents:
+		if a.state == FishAgent.State.WANDER:
+			nib = a
+			break
+	if nib != null and c.state == FishingController.State.RETRIEVE:
+		nib.set_state(FishAgent.State.NIBBLE)
+		nib.nibble_time = 5.0
+		c.biter = nib
+		var logged := c.result.strike_log.size()
+		c.primary_pressed()
+		_assert(c.biter == null and c.result.strike_log.size() == logged + 1, "strike during a nibble is too early")
+		c.primary_released()
+
+	# Auto-fish the rest ends the day with net-caught fish only.
+	c.auto_fish_rest()
+	var done: CatchResult = obs["completed"]
+	_assert(done != null and done.auto_fished, "auto-fish completes the session")
+	if done != null:
+		for e in done.catches:
+			if not bool(e["hand_caught"]):
+				_assert(str(e["species_id"]) != "snapper", "auto-fish never catches hand-only fish")
+	_assert(c.state == FishingController.State.SUMMARY, "summary after auto-fish")
+
+	# Day clock: a festival day ends by itself.
+	var fest := FishingController.new()
+	root.add_child(fest)
+	fest.set_process(false)
+	fest.start({"mode": "festival", "seed": 3})
+	_assert(is_equal_approx(fest.duration, 60.0), "festival day is 60 s")
+	for i in 70 * 10:
+		fest.tick(0.1)
+		if fest.state == FishingController.State.SUMMARY:
+			break
+	_assert(fest.state == FishingController.State.SUMMARY, "clock runs out -> summary")
+	c.queue_free()
+	fest.queue_free()
+	await process_frame
+
+
+func _assert(cond: bool, msg: String) -> void:
+	if not cond:
+		_failures.append(msg)
+		push_error("M8 ASSERT FAILED: " + msg)
+
+
+func _finish() -> void:
+	if _failures.is_empty():
+		print("M8_FISHING_OK: all checks passed")
+		quit(0)
+	else:
+		printerr("M8_FISHING_FAILED: %d failure(s)" % _failures.size())
+		for f in _failures:
+			printerr(" - " + f)
+		quit(1)
