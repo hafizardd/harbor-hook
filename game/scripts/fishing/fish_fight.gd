@@ -21,7 +21,7 @@ const RUN_SPEED: float = 6.0 # metres of line per second per unit of slipping pu
 const JUMP_TIME: float = 1.1
 const INK_TIME: float = 1.6
 ## Half-width of the safe band (normal / wide-band assist).
-const BAND_HALF: float = 0.125
+const BAND_HALF: float = 0.105
 const BAND_HALF_WIDE: float = 0.22
 ## Band centre for each kind of run; the band glides between them.
 const BAND_CENTER := {
@@ -34,6 +34,7 @@ const BAND_CENTER := {
 const BAND_CENTER_JUMP: float = 0.3
 const BAND_GLIDE: float = 0.55 # band centre speed when the run changes (tension units per second)
 const SURGE_TIME: float = 0.7
+const BAND_REACH_FLOOR: float = 0.22 # the band centre never drops below this
 
 # Setup
 var species: Dictionary
@@ -86,6 +87,7 @@ var _band_center: float = 0.58
 var _surge_t: float = 0.0
 var _surge_wait: float = 2.5
 var surging: bool = false
+var _reach: float = 1.0 # tension full reeling can hold right now
 
 
 func setup(p_species: Dictionary, p_weight: float, line_out_m: float, gear: Dictionary = {}, assists: Dictionary = {}) -> void:
@@ -125,6 +127,10 @@ func rod_against() -> float:
 
 func _update_band(delta: float) -> void:
 	var target := BAND_CENTER_JUMP if jumping else float(BAND_CENTER.get(direction, 0.58))
+	if not jumping:
+		# Never ask for more than full reeling can give: a tired fish, or one
+		# swimming at you, pulls too little to reach the designed centre.
+		target = minf(target, maxf(_reach - BAND_HALF * 0.6, BAND_REACH_FLOOR))
 	if delta <= 0.0:
 		_band_center = target
 	else:
@@ -178,6 +184,7 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 	var base := (0.30 + 0.55 * difficulty) * (0.3 + 0.7 * stamina) * dir_power
 	if slow_fish:
 		base *= 0.8
+	var steady_pull := base
 	base *= 1.0 + 0.18 * sin(time * 7.0 + difficulty * 3.0)
 	if surging:
 		base += 0.2 + 0.25 * difficulty
@@ -194,6 +201,11 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 	if fish_force > hold:
 		slipping = fish_force - hold
 		held = hold + slipping * 0.3
+	# Steady tension full reeling reaches now (no wobble, no surge): caps the band.
+	var steady := steady_pull * angle_factor
+	if steady > hold:
+		steady = hold + (steady - hold) * 0.3
+	_reach = (steady + REEL_TENSION) / maxf(line_strength, 0.1)
 	if direction == Dir.TOWARD and not reeling:
 		held *= 0.45
 	var target := (held + (REEL_TENSION if reeling else 0.0)) / maxf(line_strength, 0.1)

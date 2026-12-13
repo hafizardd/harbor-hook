@@ -21,6 +21,7 @@ func _run_checks() -> void:
 	_check_lure_styles()
 	_check_agents()
 	_check_fight()
+	_check_band_reachable()
 	_check_clues_and_sonar()
 	await _check_controller_loop()
 	_check_owner_trip()
@@ -334,6 +335,35 @@ func _check_fight() -> void:
 	_assert(mash_snaps >= 3, "holding reel through surges snaps a snapper often (%d/10)" % mash_snaps)
 
 	_assert(FishFight.landing_kind(0.5) == "auto" and FishFight.landing_kind(2.0) == "net" and FishFight.landing_kind(5.0) == "gaff", "landing gear by weight")
+
+
+## The safe band never sits above what full reeling can reach: a tired fish
+## swimming at the boat can still be kept in the band.
+func _check_band_reachable() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	var f := FishFight.new()
+	f.setup(_db.get_by_id("mackerel"), 0.8, 10.0)
+	f.stamina = 0.12
+	f.direction = FishFight.Dir.TOWARD
+	f.line_out = 0.5
+	var inside := 0.0
+	for i in 180:
+		f._dir_t = 5.0 # hold the run
+		f.reeling = true
+		f.step(1.0 / 60.0, rng)
+		if i >= 60 and f.in_band():
+			inside += 1.0
+	_assert(inside / 120.0 > 0.9, "full reeling keeps a tired, incoming fish in the band (%.0f%%)" % (inside / 1.2))
+	var g := FishFight.new()
+	g.setup(_db.get_by_id("mackerel"), 0.8, 10.0)
+	g.stamina = 0.12
+	g.direction = FishFight.Dir.TOWARD
+	for i in 180:
+		g._dir_t = 5.0
+		g.reeling = false
+		g.step(1.0 / 60.0, rng)
+	_assert(not g.in_band(), "not reeling still drops out of the band")
 
 
 func _check_clues_and_sonar() -> void:
