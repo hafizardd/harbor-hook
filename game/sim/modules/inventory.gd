@@ -10,6 +10,8 @@ var processing_batches: Array[Dictionary] = []
 var smoked_stock: Array[Dictionary] = []
 var discovered_species: Dictionary = {}
 var crates_smoked: int = 0
+## Heaviest hand-caught fish per species: { species_id: {weight_kg, length_cm} }.
+var species_records: Dictionary = {}
 
 
 func module_id() -> String:
@@ -34,7 +36,9 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 	for c in result.catches:
 		var sp_id := str(c["species_id"])
 		var grade := str(c["grade"])
-		var key := sp_id + "|" + grade
+		var hand := bool(c.get("hand_caught", false))
+		# Hand-caught fish keep their own crates: some buyers pay a premium for the tag.
+		var key := "%s|%s|%s" % [sp_id, grade, "hand" if hand else "net"]
 		if not grouped.has(key):
 			grouped[key] = {
 				"species_id": sp_id,
@@ -43,14 +47,17 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 				"qty": 0,
 				"weight_kg": 0.0,
 				"base_price": int(c["base_price"]),
-				"hand_caught": bool(c.get("hand_caught", false)),
+				"hand_caught": hand,
 			}
 		grouped[key]["qty"] = int(grouped[key]["qty"]) + 1
 		grouped[key]["weight_kg"] = snappedf(float(grouped[key]["weight_kg"]) + float(c["weight_kg"]), 0.01)
 
 		if not discovered_species.has(sp_id):
 			discovered_species[sp_id] = true
-			s.company.know_how += 3 if bool(c.get("hand_caught", false)) else 1
+			s.company.know_how += 3 if hand else 1
+		if hand:
+			update_record(c)
+		s.company.owner_xp += int(c.get("xp", 0))
 
 	s.company.know_how += 1
 	var total_fish := maxf(1.0, float(result.catches.size()))
@@ -75,6 +82,22 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 
 	s.catch_landed.emit(new_crates)
 	return new_crates
+
+
+## Stores the catch as the species record if it is the heaviest hand-caught one.
+## Returns true when it set a new record.
+func update_record(entry: Dictionary) -> bool:
+	var sp_id := str(entry.get("species_id", ""))
+	var w := float(entry.get("weight_kg", 0.0))
+	if sp_id == "" or w <= get_record_weight(sp_id):
+		return false
+	species_records[sp_id] = {"weight_kg": w, "length_cm": float(entry.get("length_cm", 0.0))}
+	return true
+
+
+## 0.0 when the species has no record yet.
+func get_record_weight(species_id: String) -> float:
+	return float((species_records.get(species_id, {}) as Dictionary).get("weight_kg", 0.0))
 
 
 func start_smoking(crate_id: int) -> Dictionary:
@@ -164,6 +187,7 @@ func to_dict() -> Dictionary:
 		"smoked_stock": smoked_stock.duplicate(true),
 		"discovered_species": discovered_species.duplicate(true),
 		"crates_smoked": crates_smoked,
+		"species_records": species_records.duplicate(true),
 	}
 
 
@@ -173,3 +197,4 @@ func from_dict(data: Dictionary) -> void:
 	smoked_stock = SimModule.copy_dict_array(data.get("smoked_stock", []))
 	discovered_species = SimModule.copy_dict(data.get("discovered_species", {}))
 	crates_smoked = int(data.get("crates_smoked", 0))
+	species_records = SimModule.copy_dict(data.get("species_records", {}))
