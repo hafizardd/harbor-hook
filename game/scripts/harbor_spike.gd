@@ -391,7 +391,7 @@ func fishing_config() -> Dictionary:
 		"look": LOOK_MODELS.get(sim.player_look if sim != null else "oilskin", "character-worker"),
 	}
 	if not trip_info.is_empty():
-		cfg["title"] = "%s  ·  sea day %d/%d" % [trip_info["ground_name"], int(trip_info["day"]), int(trip_info["total_days"])]
+		cfg["title"] = "%s (sea day %d/%d)" % [trip_info["ground_name"], int(trip_info["day"]), int(trip_info["total_days"])]
 		cfg["location"] = trip_info["ground_id"]
 		cfg["net_helpers"] = int(trip_info["deckhands"])
 	return cfg

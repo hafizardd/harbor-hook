@@ -94,7 +94,7 @@ func show_sea_day(info: Dictionary) -> void:
 	var helpers := int(info.get("deckhands", 0))
 	var crew_line := "Your %d deckhand%s work%s a net alongside and help land big fish." % [
 		helpers, "" if helpers == 1 else "s", "s" if helpers == 1 else ""] if helpers > 0 else "You sail alone."
-	_begin("Sea day %d/%d · %s" % [int(info.get("day", 1)), int(info.get("total_days", 1)), str(info.get("ground_name", ""))],
+	_begin("Sea day %d/%d: %s" % [int(info.get("day", 1)), int(info.get("total_days", 1)), str(info.get("ground_name", ""))],
 		"You skipper this trip. Fish today by hand, or let the boat drift-fish while you mend gear. Catches stay iced in the hold until you land. %s" % crew_line)
 	_add_button("Fish it", func() -> void:
 		visible = false

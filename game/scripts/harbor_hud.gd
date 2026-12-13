@@ -180,7 +180,7 @@ func refresh() -> void:
 		]
 		if str(sim.active_trip.get("skipper", "")) == SimFleet.OWNER:
 			var held: Array = sim.active_trip.get("sea_catches", [])
-			_trip_card_lbl.text += "\nYou skipper · %d fish in the hold" % held.size()
+			_trip_card_lbl.text += "\nOwner skipper (%d fish in hold)" % held.size()
 			if sim.needs_owner_sea_day():
 				_trip_card_lbl.text += "\nToday: press F to fish"
 

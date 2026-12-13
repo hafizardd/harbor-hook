@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 	_frames.append(delta)
 	_max_draw_calls = maxi(_max_draw_calls, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	_max_fish = maxi(_max_fish, fishing.controller.pond.agents.size())
-	_label.text = "Benchmark: %.0f s left  ·  %d fps" % [WARMUP + DURATION - _t, Engine.get_frames_per_second()]
+	_label.text = "Benchmark: %.0f s left (%d fps)" % [WARMUP + DURATION - _t, Engine.get_frames_per_second()]
 	if _t >= WARMUP + DURATION:
 		_report()
 
