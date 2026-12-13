@@ -48,7 +48,7 @@ Args are the output folder (default `res://assets/fish`) and the card size
 `SubViewport` (soft key light, ambient environment, front three-quarter camera)
 and saved as `<id>.png` for normal and `<id>_<morph>.png` for the four morphs:
 40 x 5 = 200 PNGs. Commit the PNGs with their generated `.import` files. The
-card set is ~1.8 MB at 320 px.
+card set is ~2.35 MB at 320 px.
 
 Regenerate every card when the mesh, palette or lights change; do not hand-edit
 a PNG. The journal, HUD and summary modal read the cards through

@@ -16,6 +16,7 @@ Reference code (read before you change UI):
 - `game/scripts/harbor_hud.gd`: harbor HUD layout, stat pills, cards, toolbar, toast
 - `game/ui/panels/hud_panel.gd` + `*_panel.gd`: management panels
 - `game/ui/hud_modal.gd`: centered event, festival and review modal
+- `game/ui/panels/fish_journal_panel.gd`: collection log with card grids and a species page
 - `game/ui/hud_icons.gd`: procedural icons
 - `game/scripts/fishing/fishing_hud.gd`: fishing HUD and drawn gauges
 - `game/scripts/harbor_art.gd`: `world_label()` and `popup()` for in-world UI

@@ -545,6 +545,16 @@ Pages per species: card render, found where/when, best lure, record size,
 morphs seen, times caught, flavor note in Solveig's voice. Completion rewards:
 know-how, lures, a title, and rep.
 
+**Shipped (M9).** The catalogue ships all 34 §9.2 names plus the six §9.3
+legendaries. 32 fish are rod-catchable; the porbeagle is catch-and-release and
+the lobster is data-only until pots. Eight grounds are in data, the first three
+playable. Each catch rolls a 0.72–1.28× length, derives weight from it, and has
+a 1/150 chance of a 2–3× morph. Meshes are original code-built geometry (the
+Quaternius pack is a shape reference only, CC0, not shipped), animated by
+`fish_swim.gdshader`; `render_fish_cards.gd` produces the 200 cards. The journal
+is the HUD panel `fish_journal_panel.gd`: ground sets, silhouettes and hints,
+species pages, morph gallery, first-catch pop, and one-time set rewards.
+
 ---
 
 ## 10. Crew 2.0 (feature #8)
@@ -950,7 +960,7 @@ Log (Windows, Godot 4.8-stable, OpenGL 3.3, RTX 3050):
 
 ---
 
-## 17. Shipped so far (v3, M0–M6)
+## 17. Shipped so far (M0–M9)
 
 | Milestone | Result |
 | --- | --- |
@@ -963,6 +973,8 @@ Log (Windows, Godot 4.8-stable, OpenGL 3.3, RTX 3050):
 | M6 | GitHub Actions release CI (web + Windows) |
 | Visual overhaul (PR #8) | Kenney models, perspective camera, day cycle, water shader, HUD restyle, fishing view redraw, 3D menu backdrop |
 | M7 (v4) | B1–B3 fixed (crew rules, exit leaks, line endings); `HarborSim` split into modules; `App` / `Settings` / `SceneRouter` autoloads; save v2 + v1 migration + 3 slots and autosave; HUD panels; CI runs every test with an exit-leak check; issue templates |
+| M8 (v4) | 3D hand fishing: aim/cast, lure retrieve, fish agents and schools, tension fight, net/gaff landing, result card, assists, pier/boat/trip modes, water-reading clues; player gate deferred to M18 |
+| M9 (v4) | Fish redesign + journal: 34-name roster + 6 legendaries, 8 ground sets (3 playable), 32 rod-catchable fish, release-only porbeagle, locked lobster, size variants and 1/150 morphs, code-built meshes + swim shader, 200 generated cards, journal with set rewards/titles/lures |
 
 ---
 
@@ -982,7 +994,7 @@ short playtest.
 | --- | --- | --- | --- | --- |
 | **M7** ([#117](https://github.com/hafizardd/harbor-hook/issues/117)) | Fixes + foundations | 2 | B1, B2, B3; split `HarborSim` into modules; `App`, `Settings`, `SceneRouter` autoloads; save v2 + migration; split HUD panels | All v3 tests pass on the new modules; exit-leak check clean; no crew trip without crew |
 | **M8** ([#118](https://github.com/hafizardd/harbor-hook/issues/118)) | 3D fishing spike → full | 4 | §7: cast, lure, fish agents, fight, land, result card, assists, pier + boat modes; keep `CatchResult` | Stranger lands 5 fish in 5 min; 60 fps web; fight rated the fun part |
-| **M9** ([#119](https://github.com/hafizardd/harbor-hook/issues/119)) | Fish redesign + journal | 2 | §9: 24 species + morphs + swim shader, card renderer, journal panel | All species readable at a glance in the water and on cards |
+| **M9** ([#119](https://github.com/hafizardd/harbor-hook/issues/119)) | Fish redesign + journal | 2 | §9: 34-name roster + 6 legendaries, 8 ground sets, morphs + swim shader, card renderer, journal panel | All species readable at a glance in the water and on cards |
 | **M10** ([#120](https://github.com/hafizardd/harbor-hook/issues/120)) | Upgrades + perks | 2 | §8: rod/reel/line, lures, bait station, boat parts, owner XP and perks | Hand fishing earns ≥ 20% more per in-game day than auto in a mid-game save (but is optional) |
 | **M11** ([#121](https://github.com/hafizardd/harbor-hook/issues/121)) | Island map + tiers | 3 | §5.1–5.3: island mesh, cove plots, 4 tiers, construction, navmesh, shoreline foam | Tier 4 diorama ≤ 400 draw calls, 60 fps |
 | **M12** ([#122](https://github.com/hafizardd/harbor-hook/issues/122)) | Crew 2.0 + fleet + sea chart | 3 | §10, §5.4, §12.4: levels, perks, traits, roles, fatigue; boats, hulls, crew slots; chart view | 3 boats can sail at once; no rule bypass |
@@ -999,6 +1011,18 @@ runs in M18's two external rounds ([#105](https://github.com/hafizardd/harbor-ho
 The automated checks and the fishing perf gate (#18, §15.3) passed. The
 protocol and results sheet stay in `docs/playtest-m8.md`, so the M18 rounds can
 pick them up unchanged.
+
+M9 shipped on 2026-12-14. The catalogue carries every PLAN §9.2 name: 32
+rod-catchable fish, the porbeagle as catch-and-release only, and the lobster as
+journal data until pots arrive, plus the six §9.3 legendaries as data-only
+entries with spawn conditions. All eight grounds are in data; the first three
+are playable until the island map (M11) and branch harbors (M16). Art is
+original code-built geometry (the Quaternius pack is a shape reference only;
+CC0, not shipped), one Compatibility swim shader, and 200 generated cards. The
+fish journal pages every species and pays each ground set once with know-how,
+reputation, a title and, for three sets, a lure. The "readable at a glance"
+gate was checked in 1280×720 and 2560×1440 captures; the external player gate
+stays in M18's two rounds.
 
 M19 is the last milestone before release: new bugs and improvement ideas go
 there, and the release tasks in M18 wait for it.
