@@ -20,6 +20,7 @@ func _run_checks() -> void:
 	_check_lure_styles()
 	_check_agents()
 	_check_fight()
+	_check_clues_and_sonar()
 	await _check_controller_loop()
 	_finish()
 
@@ -332,6 +333,62 @@ func _check_fight() -> void:
 	_assert(FishFight.landing_kind(0.5) == "auto" and FishFight.landing_kind(2.0) == "net" and FishFight.landing_kind(5.0) == "gaff", "landing gear by weight")
 
 
+func _check_clues_and_sonar() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var pond := FishPond.new()
+	pond.setup(_db, {"bands": ["shallow", "mid"], "fish_count": 24, "max_depth": 4.0, "season": "summer"}, rng)
+	var clues := pond.clue_points()
+	_assert(clues.size() == pond.schools.size(), "one clue per live school")
+	var any_birds := false
+	for clue in clues:
+		var sp := _db.get_by_id(str(clue["species_id"]))
+		var school: Dictionary = {}
+		for s in pond.schools:
+			if int(s["id"]) == int(clue["id"]):
+				school = s
+		_assert((clue["pos"] as Vector3).is_equal_approx(school["center"]), "clue sits on its school")
+		if bool(clue["birds"]):
+			any_birds = true
+			_assert(bool(sp.get("bird_bait", false)) and str(sp["depth_band"]) == "shallow", "birds only over shallow bait fish (%s)" % sp["id"])
+		if str(sp["depth_band"]) != "shallow":
+			_assert(not bool(clue["ripples"]) and not bool(clue["birds"]), "deep schools give no surface clue")
+	# Force a bait-fish school so the birds rule is exercised.
+	if not any_birds:
+		var forced := FishPond.new()
+		forced.setup(_db, {"bands": ["shallow"], "fish_count": 40, "max_depth": 2.0, "season": "summer"}, rng)
+		for clue in forced.clue_points():
+			any_birds = any_birds or bool(clue["birds"])
+	_assert(any_birds, "sardine / mackerel schools draw birds")
+	var flocks := 0
+	for clue in clues:
+		flocks += 1 if bool(clue["birds"]) else 0
+	_assert(flocks <= FishPond.MAX_BIRD_FLOCKS, "at most %d bird flocks at once (%d)" % [FishPond.MAX_BIRD_FLOCKS, flocks])
+
+	# Sonar sees fish on the beam, not beside or behind it.
+	var origin := Vector3(0, 2, 0)
+	var on := pond.agents[0]
+	on.pos = Vector3(0.5, -3.0, 9.0)
+	var off := pond.agents[1]
+	off.pos = Vector3(8.0, -1.0, 9.0)
+	var behind := pond.agents[2]
+	behind.pos = Vector3(0.0, -1.0, -4.0)
+	var contacts := pond.sonar_contacts(origin, Vector3(0, 0, 1), 18.0, 3.0)
+	var found_on := false
+	for ct in contacts:
+		if is_equal_approx(float(ct["dist"]), 9.0) and is_equal_approx(float(ct["depth"]), 3.0):
+			found_on = true
+		_assert(absf(float(ct["dist"])) <= 18.0, "sonar contact inside range")
+	_assert(found_on, "sonar shows the fish on the beam at its distance and depth")
+	for ct in contacts:
+		_assert(not (is_equal_approx(float(ct["dist"]), 9.0) and is_equal_approx(float(ct["depth"]), 1.0)), "sonar ignores fish off the beam")
+	_assert(contacts.size() < 2 or float(contacts[0]["dist"]) <= float(contacts[1]["dist"]), "contacts sorted near to far")
+	var ct0 := {"species_name": "Cod", "weight_kg": 3.4}
+	_assert(FishPond.sonar_label(ct0, 1)["icon"] == "" and FishPond.sonar_label(ct0, 1)["size"] == "", "tier 1 sonar: arcs only")
+	_assert(FishPond.sonar_label(ct0, 2)["icon"] == "C" and FishPond.sonar_label(ct0, 2)["size"] == "", "tier 2 sonar: species icon")
+	_assert(FishPond.sonar_label(ct0, 3)["size"] == "3.4 kg", "tier 3 sonar: sizes")
+
+
 func _check_controller_loop() -> void:
 	var c := FishingController.new()
 	root.add_child(c)
@@ -342,6 +399,7 @@ func _check_controller_loop() -> void:
 	c.start({"mode": "pier", "seed": 11, "season": "summer", "wind": Vector2(0.5, 0.0)})
 	_assert(c.state == FishingController.State.ARRIVE, "session starts in Arrive")
 	_assert(c.bands == ["shallow"], "pier fishes the shallow band only")
+	_assert(c.sonar_tier == 0 and c.sonar_contacts().is_empty(), "no sonar on the pier")
 	for i in 30:
 		c.tick(1.0 / 30.0)
 	_assert(c.state == FishingController.State.READ, "Arrive -> Read")
@@ -456,6 +514,18 @@ func _check_controller_loop() -> void:
 	fest.set_process(false)
 	fest.start({"mode": "festival", "seed": 3})
 	_assert(is_equal_approx(fest.duration, 60.0), "festival day is 60 s")
+	var boat := FishingController.new()
+	root.add_child(boat)
+	boat.set_process(false)
+	boat.start({"mode": "boat", "seed": 4})
+	_assert(boat.sonar_tier == 1, "the boat has a tier-1 sonar")
+	var sf := boat.pond.agents[0]
+	boat.set_aim_target(Vector3(sf.pos.x, 0.0, sf.pos.z))
+	var seen := false
+	for ct in boat.sonar_contacts():
+		seen = seen or absf(float(ct["depth"]) - (-sf.pos.y)) < 0.01
+	_assert(seen, "aiming at a fish puts it on the sonar")
+	boat.queue_free()
 	for i in 70 * 10:
 		fest.tick(0.1)
 		if fest.state == FishingController.State.SUMMARY:

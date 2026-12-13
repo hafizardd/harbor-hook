@@ -13,6 +13,9 @@ var _db: SpeciesDB
 var _rng: RandomNumberGenerator
 var _pool: Array[Dictionary] = []
 var _respawn_t: float = 0.0
+var _next_school_id: int = 1
+
+const MAX_BIRD_FLOCKS: int = 2
 
 
 func setup(db: SpeciesDB, config: Dictionary, rng: RandomNumberGenerator) -> void:
@@ -56,7 +59,8 @@ func _spawn_school() -> void:
 	var center := Vector3(
 		_rng.randf_range(region.position.x + 1.0, region.end.x - 1.0), 0.0,
 		_rng.randf_range(region.position.y + 1.0, region.end.y - 1.0))
-	var school := {"center": center, "target": center, "members": size, "species_id": str(sp["id"])}
+	var school := {"id": _next_school_id, "center": center, "target": center, "members": size, "species_id": str(sp["id"])}
+	_next_school_id += 1
 	schools.append(school)
 	var dr: Vector2 = FishAgent.DEPTH_RANGE.get(str(sp.get("depth_band", "shallow")), Vector2(0.4, 1.8))
 	for i in range(size):
@@ -139,16 +143,73 @@ func remove(a: FishAgent) -> void:
 	a.school["members"] = int(a.school.get("members", 1)) - 1
 
 
-## Strongest clue spots for the water-reading layer: school centres with
-## species and depth (deep schools give weaker clues).
+## Water-reading clues (PLAN §7.2 step 2), one per live school, always at
+## the school's real position:
+##   ripples - shallow schools ring the surface
+##   birds   - gulls work shallow schools of bait fish (sardine, mackerel)
+## {id, pos, species_id, band, size, ripples, birds}
 func clue_points() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for s in schools:
-		if int(s.get("members", 0)) <= 0:
+		var members := int(s.get("members", 0))
+		if members <= 0:
 			continue
-		var c: Vector3 = s["center"]
-		out.append({"pos": c, "species_id": s.get("species_id", ""), "size": int(s["members"])})
+		var sp := _db.get_by_id(str(s.get("species_id", ""))) if _db != null else {}
+		var band := str(sp.get("depth_band", "shallow"))
+		out.append({
+			"id": int(s.get("id", 0)),
+			"pos": s["center"],
+			"species_id": str(s.get("species_id", "")),
+			"band": band,
+			"size": members,
+			"ripples": band == "shallow",
+			"birds": band == "shallow" and bool(sp.get("bird_bait", false)) and members >= 2,
+		})
+	# Only the biggest few bait schools draw birds, so a flock stays a strong clue.
+	var flagged: Array[Dictionary] = out.filter(func(cl: Dictionary) -> bool: return bool(cl["birds"]))
+	flagged.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x["size"]) > int(y["size"]))
+	for i in range(MAX_BIRD_FLOCKS, flagged.size()):
+		flagged[i]["birds"] = false
 	return out
+
+
+## Fish under a sonar beam from `origin` along `dir` (x/z), out to `range` m
+## and `half_width` m to each side. Sorted near to far.
+## {dist, depth, species_id, species_name, weight_kg, color}
+func sonar_contacts(origin: Vector3, dir: Vector3, range_m: float, half_width: float = 3.0) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	if flat.length_squared() < 0.0001:
+		return out
+	flat = flat.normalized()
+	var side := Vector3(flat.z, 0.0, -flat.x)
+	for a in agents:
+		if a.state == FishAgent.State.GONE:
+			continue
+		var rel := Vector3(a.pos.x - origin.x, 0.0, a.pos.z - origin.z)
+		var along := rel.dot(flat)
+		if along < 0.0 or along > range_m or absf(rel.dot(side)) > half_width:
+			continue
+		out.append({
+			"dist": along,
+			"depth": -a.pos.y,
+			"species_id": a.id(),
+			"species_name": str(a.species.get("name", "")),
+			"weight_kg": a.weight_kg,
+			"color": str(a.species.get("color", "#9bc0d1")),
+		})
+	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["dist"]) < float(y["dist"]))
+	return out
+
+
+## What a sonar of this tier shows for a contact: tier 1 = arc only,
+## tier 2 = + species icon, tier 3 = + size. {icon, size}
+static func sonar_label(contact: Dictionary, tier: int) -> Dictionary:
+	var sp_name := str(contact.get("species_name", ""))
+	return {
+		"icon": sp_name.substr(0, 1).to_upper() if tier >= 2 and sp_name != "" else "",
+		"size": ("%.1f kg" % float(contact.get("weight_kg", 0.0))) if tier >= 3 else "",
+	}
 
 
 func _move_schools(delta: float) -> void:

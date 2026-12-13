@@ -48,6 +48,8 @@ var assists: Dictionary = {}
 var crew_skill: float = 0.65
 var records: Dictionary = {} # species_id -> weight_kg
 var discovered: Dictionary = {}
+## Boat sonar: 0 = none (pier), 1 = fish arcs, 2 = + species icons, 3 = + sizes.
+var sonar_tier: int = 0
 
 var pond := FishPond.new()
 var db: SpeciesDB
@@ -107,6 +109,7 @@ func start(config: Dictionary = {}) -> void:
 	crew_skill = float(config.get("crew_skill", 0.65))
 	records = config.get("records", {})
 	discovered = config.get("discovered", {})
+	sonar_tier = int(config.get("sonar_tier", 1 if mode == "boat" else 0))
 	_last_fish_only = false
 
 	result = CatchResult.new()
@@ -202,6 +205,27 @@ func predicted_landing(p: float = -1.0) -> Vector3:
 	if p < 0.0:
 		return FishingCast.predicted_landing(origin, aim_target, max_range(), wind)
 	return FishingCast.landing_point(origin, aim_target - origin, p, max_range(), wind)
+
+
+## Where the sonar beam points: the aim line while reading, else the lure or
+## the hooked fish.
+func sonar_direction() -> Vector3:
+	var target := aim_target
+	if state in [State.RETRIEVE, State.STRIKE] and lure != null:
+		target = lure.pos
+	elif state in [State.FIGHT, State.LAND] and biter != null:
+		target = biter.pos
+	return Vector3(target.x - origin.x, 0.0, target.z - origin.z)
+
+
+func sonar_range() -> float:
+	return max_range() + 4.0
+
+
+func sonar_contacts() -> Array[Dictionary]:
+	if sonar_tier <= 0:
+		return []
+	return pond.sonar_contacts(origin, sonar_direction(), sonar_range())
 
 
 # --- Input ------------------------------------------------------------------

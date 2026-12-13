@@ -27,7 +27,8 @@
       ],
       "spook": 0.6,
       "school_size": 5,
-      "swim_speed": 0.9
+      "swim_speed": 0.9,
+      "bird_bait": true
     },
     {
       "id": "mackerel",
@@ -53,7 +54,8 @@
       ],
       "spook": 0.45,
       "school_size": 4,
-      "swim_speed": 1.1
+      "swim_speed": 1.1,
+      "bird_bait": true
     },
     {
       "id": "bream",
@@ -81,7 +83,8 @@
       ],
       "spook": 0.5,
       "school_size": 2,
-      "swim_speed": 0.8
+      "swim_speed": 0.8,
+      "bird_bait": false
     },
     {
       "id": "squid",
@@ -108,7 +111,8 @@
       ],
       "spook": 0.4,
       "school_size": 2,
-      "swim_speed": 0.7
+      "swim_speed": 0.7,
+      "bird_bait": false
     },
     {
       "id": "cod",
@@ -135,7 +139,8 @@
       ],
       "spook": 0.3,
       "school_size": 1,
-      "swim_speed": 0.6
+      "swim_speed": 0.6,
+      "bird_bait": false
     },
     {
       "id": "snapper",
@@ -163,7 +168,8 @@
       ],
       "spook": 0.55,
       "school_size": 1,
-      "swim_speed": 0.7
+      "swim_speed": 0.7,
+      "bird_bait": false
     }
   ]
 }

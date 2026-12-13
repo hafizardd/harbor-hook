@@ -33,6 +33,8 @@ var _shadows: Dictionary = {} # FishAgent -> {mesh, mat, icon}
 var _ripples: Array[Dictionary] = []
 var _splashes: Array[MeshInstance3D] = []
 var _splash_i: int = 0
+var _flocks: Dictionary = {} # school id -> Array of gull dictionaries
+var _gull_mats: Array[Material] = []
 var _cam_base: Transform3D
 var _cam_focus: Vector3
 var _look: Vector3
@@ -108,7 +110,7 @@ func _ready() -> void:
 	add_child(_reticle)
 	_power_ring = _ring("PowerRing", 0.3, Color(1.0, 0.55, 0.2, 0.95))
 	add_child(_power_ring)
-	for i in 3:
+	for i in 6:
 		var s := _ring("Splash%d" % i, 0.5, Color(0.95, 0.99, 1.0, 0.0))
 		s.visible = false
 		add_child(s)
@@ -146,6 +148,10 @@ func setup(p_controller: FishingController, spot: Dictionary) -> void:
 	for k in _shadows.keys():
 		_free_shadow(k)
 	_shadows.clear()
+	for id in _flocks.keys():
+		for g in _flocks[id]:
+			(g["node"] as Node).queue_free()
+	_flocks.clear()
 	for r in _ripples:
 		(r["mesh"] as Node).queue_free()
 	_ripples.clear()
@@ -405,6 +411,7 @@ func _free_shadow(a: Variant) -> void:
 
 func _update_ripples(delta: float) -> void:
 	var clues := controller.pond.clue_points()
+	_update_birds(delta, clues)
 	# Shallow schools ring the surface now and then.
 	while _ripples.size() < clues.size():
 		var mi := _flat_quad("Ripple", 1.0, true)
@@ -418,8 +425,7 @@ func _update_ripples(delta: float) -> void:
 			mi.visible = false
 			continue
 		var clue: Dictionary = clues[i]
-		var sp := controller.db.get_by_id(str(clue["species_id"]))
-		var shallow := str(sp.get("depth_band", "shallow")) == "shallow"
+		var shallow := bool(clue.get("ripples", false))
 		r["t"] = float(r["t"]) + delta
 		var period := 3.2
 		var ph := fmod(float(r["t"]), period) / 1.4
@@ -429,6 +435,114 @@ func _update_ripples(delta: float) -> void:
 			mi.position = Vector3(p.x, 0.0, p.z)
 			mi.scale = Vector3.ONE * lerpf(0.4, 1.8, ph) * (0.7 + 0.15 * float(clue["size"]))
 			(mi.material_override as ShaderMaterial).set_shader_parameter("opacity", (1.0 - ph) * 0.28)
+
+
+# --- Diving birds (water-reading clue) ---------------------------------------
+
+const GULLS_PER_FLOCK: int = 3
+const GULL_HEIGHT: float = 2.2 # below the camera (eye ~4.4 m), so flocks read against the water
+const DIVE_DOWN: float = 0.55
+const DIVE_UP: float = 1.1
+
+
+## Gulls circle over the schools the pond flags with birds and dive into
+## them now and then, so a splash under a gull means fish right there.
+func _update_birds(delta: float, clues: Array[Dictionary]) -> void:
+	var live := {}
+	for clue in clues:
+		if not bool(clue.get("birds", false)):
+			continue
+		var id := int(clue["id"])
+		live[id] = true
+		if not _flocks.has(id):
+			_flocks[id] = _make_flock()
+		var center: Vector3 = clue["pos"]
+		for g in _flocks[id]:
+			_step_gull(g, center, delta)
+	for id in _flocks.keys():
+		if not live.has(id):
+			# The school is gone: the birds fly off.
+			for g in _flocks[id]:
+				var n: Node3D = g["node"]
+				var tw := create_tween()
+				tw.tween_property(n, "position", n.position + Vector3(randf_range(-6, 6), 6.0, 8.0), 1.6)
+				tw.tween_callback(n.queue_free)
+			_flocks.erase(id)
+
+
+func _step_gull(g: Dictionary, center: Vector3, delta: float) -> void:
+	var n: Node3D = g["node"]
+	g["angle"] = float(g["angle"]) + float(g["speed"]) * delta
+	var a := float(g["angle"])
+	var circle := Vector3(center.x + cos(a) * float(g["radius"]), GULL_HEIGHT + sin(a * 2.0) * 0.3, center.z + sin(a) * float(g["radius"]))
+	var dive_t := float(g["dive_t"])
+	var flap := 9.0
+	if dive_t < 0.0:
+		g["wait"] = float(g["wait"]) - delta
+		n.position = circle
+		if float(g["wait"]) <= 0.0:
+			g["dive_t"] = 0.0
+			g["dive_from"] = circle
+	else:
+		dive_t += delta
+		g["dive_t"] = dive_t
+		var from: Vector3 = g["dive_from"]
+		var hit := Vector3(center.x, 0.05, center.z)
+		if dive_t < DIVE_DOWN:
+			var t := dive_t / DIVE_DOWN
+			n.position = from.lerp(hit, t * t)
+			flap = 0.0
+		else:
+			if not bool(g["splashed"]):
+				g["splashed"] = true
+				_splash(hit, 0.45)
+			var t := clampf((dive_t - DIVE_DOWN) / DIVE_UP, 0.0, 1.0)
+			n.position = hit.lerp(circle, 1.0 - pow(1.0 - t, 2.0))
+			flap = 14.0
+			if t >= 1.0:
+				g["dive_t"] = -1.0
+				g["splashed"] = false
+				g["wait"] = randf_range(3.0, 7.0)
+	# Face the direction of travel.
+	var prev: Vector3 = g["prev"]
+	var vel := n.position - prev
+	g["prev"] = n.position
+	if vel.length_squared() > 0.000001:
+		n.look_at(n.position + vel, Vector3.UP)
+	var w := sin(_time * flap + float(g["radius"]) * 3.0) * 0.5 if flap > 0.0 else -0.9
+	for wing in g["wings"]:
+		var side := 1.0 if (wing as Node3D).position.x > 0.0 else -1.0
+		(wing as Node3D).rotation.z = w * side
+
+
+func _make_flock() -> Array:
+	if _gull_mats.is_empty():
+		_gull_mats = [HarborArt.mat(Color(0.96, 0.96, 0.94), 0.8), HarborArt.mat(Color(0.62, 0.66, 0.70), 0.8), HarborArt.mat(Color(0.98, 0.72, 0.2), 0.7)]
+	var flock: Array = []
+	for i in GULLS_PER_FLOCK:
+		var n := Node3D.new()
+		n.name = "Gull"
+		add_child(n)
+		n.add_child(HarborArt.box("Body", Vector3(0.14, 0.12, 0.4), Vector3.ZERO, _gull_mats[0]))
+		n.add_child(HarborArt.box("Beak", Vector3(0.045, 0.045, 0.09), Vector3(0, 0.02, -0.24), _gull_mats[2]))
+		var wings: Array = []
+		for side in [-1.0, 1.0]:
+			var pivot := Node3D.new()
+			pivot.position = Vector3(0.06 * side, 0.03, 0.0)
+			n.add_child(pivot)
+			pivot.add_child(HarborArt.box("Wing", Vector3(0.54, 0.03, 0.2), Vector3(0.27 * side, 0, 0.02), _gull_mats[0]))
+			pivot.add_child(HarborArt.box("WingTip", Vector3(0.16, 0.03, 0.14), Vector3(0.49 * side, 0, 0.04), _gull_mats[1]))
+			wings.append(pivot)
+		for c in n.find_children("*", "MeshInstance3D", true, false):
+			(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		flock.append({
+			"node": n, "wings": wings,
+			"angle": TAU * float(i) / GULLS_PER_FLOCK, "radius": randf_range(1.0, 1.8),
+			"speed": randf_range(0.9, 1.3) * (1.0 if i % 2 == 0 else -1.0),
+			"dive_t": -1.0, "wait": randf_range(1.0, 5.0) + float(i) * 1.5,
+			"dive_from": Vector3.ZERO, "splashed": false, "prev": Vector3.ZERO,
+		})
+	return flock
 
 
 func _update_camera(delta: float) -> void:

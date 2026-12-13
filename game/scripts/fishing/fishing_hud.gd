@@ -230,6 +230,8 @@ func _draw() -> void:
 		_draw_wind(Vector2(sz.x - 90, 120))
 		if c.charging:
 			_draw_power(Rect2(sz.x * 0.5 - 160, sz.y - 120, 320, 20))
+	if c.sonar_tier > 0 and c.state not in [S.ARRIVE, S.RESULT, S.SUMMARY]:
+		_draw_sonar(Rect2(22, sz.y - 290, 300, 170))
 	if c.state in [S.RETRIEVE, S.STRIKE]:
 		_draw_depth(Rect2(sz.x - 62, sz.y * 0.3, 22, sz.y * 0.4))
 	if c.state in [S.FIGHT, S.LAND] and c.fight != null:
@@ -345,6 +347,54 @@ func _draw_fight(r: Rect2) -> void:
 	if f.jumping:
 		dir_txt = "JUMP! stop reeling"
 	draw_string(BODY_FONT, Vector2(r.position.x - 2, py + 54), dir_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.85, 0.45))
+
+
+## Boat sonar: the water column along the aim line (or lure / hooked fish).
+## Distance runs left to right, depth top to bottom.
+func _draw_sonar(r: Rect2) -> void:
+	var c := controller
+	_draw_panel(r)
+	var title := "Sonar" + ("  ·  species" if c.sonar_tier >= 2 else "") + ("  ·  sizes" if c.sonar_tier >= 3 else "")
+	draw_string(BODY_FONT, r.position + Vector2(2, 12), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
+	var plot := Rect2(r.position + Vector2(0, 20), r.size - Vector2(0, 20))
+	var max_d := 6.0
+	var range_m := c.sonar_range()
+	draw_rect(plot, Color(0.03, 0.1, 0.13))
+	# Band lines at 2 m and 4 m
+	for d: float in [2.0, 4.0]:
+		var y := plot.position.y + plot.size.y * d / max_d
+		draw_dashed_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), Color(0.35, 0.6, 0.65, 0.5), 1.0, 5.0)
+		draw_string(BODY_FONT, Vector2(plot.position.x + 3, y - 3), "%d m" % int(d), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.6, 0.8, 0.85, 0.8))
+	# Seabed
+	var bed := PackedVector2Array()
+	var floor_d := c.lure.max_depth if c.lure != null else max_d
+	for i in 31:
+		var t := float(i) / 30.0
+		var d := minf(max_d, floor_d + 0.25 * sin(t * 9.0 + 1.3) + 0.15 * sin(t * 23.0))
+		bed.append(Vector2(plot.position.x + plot.size.x * t, plot.position.y + plot.size.y * d / max_d))
+	bed.append(plot.end)
+	bed.append(Vector2(plot.position.x, plot.end.y))
+	draw_colored_polygon(bed, Color(0.42, 0.3, 0.16))
+	# Fish arcs
+	for contact in c.sonar_contacts():
+		var x := plot.position.x + plot.size.x * clampf(float(contact["dist"]) / range_m, 0.0, 1.0)
+		var y := plot.position.y + plot.size.y * clampf(float(contact["depth"]) / max_d, 0.0, 1.0)
+		var rad := clampf(4.0 + float(contact["weight_kg"]) * 2.0, 4.0, 14.0)
+		var label := FishPond.sonar_label(contact, c.sonar_tier)
+		var col := Color(1.0, 0.85, 0.3)
+		if str(label["icon"]) != "":
+			col = Color.html(str(contact["color"])).lightened(0.2)
+		draw_arc(Vector2(x, y + rad * 0.5), rad, PI * 1.1, PI * 1.9, 10, col, 2.5)
+		if str(label["icon"]) != "":
+			draw_string(HEADING_FONT, Vector2(x - 5, y - rad * 0.4), str(label["icon"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
+		if str(label["size"]) != "":
+			draw_string(BODY_FONT, Vector2(x + rad * 0.6, y + 4), str(label["size"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, PAPER)
+	# Lure
+	if c.state in [FishingController.State.RETRIEVE, FishingController.State.STRIKE]:
+		var ld := c.lure.distance_to(c.origin)
+		var lp := Vector2(plot.position.x + plot.size.x * clampf(ld / range_m, 0.0, 1.0), plot.position.y + plot.size.y * clampf(c.lure.depth() / max_d, 0.0, 1.0))
+		draw_circle(lp, 3.5, PAPER)
+	draw_string(BODY_FONT, Vector2(plot.end.x - 60, plot.end.y - 4), "%d m" % int(range_m), HORIZONTAL_ALIGNMENT_RIGHT, 56, 11, Color(0.8, 0.9, 0.9, 0.8))
 
 
 func _draw_land(r: Rect2) -> void:
