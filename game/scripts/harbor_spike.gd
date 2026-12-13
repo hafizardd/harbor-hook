@@ -495,7 +495,7 @@ func _on_journal_reward(reward: Dictionary) -> void:
 		bits.append("+%d know-how" % know_how)
 	var reputation := float(reward.get("reputation", 0.0))
 	if reputation > 0.0:
-		bits.append("+%.2f★" % reputation)
+		bits.append("+%.2f rep" % reputation)
 	var suffix := ": " + ", ".join(bits) if not bits.is_empty() else ""
 	_harbor_hud.show_toast("%s journal complete%s" % [str(reward.get("ground_name", "Ground")), suffix])
 

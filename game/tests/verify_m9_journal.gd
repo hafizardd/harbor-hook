@@ -76,6 +76,7 @@ func _run_checks() -> void:
 	_assert(unknown.contains("???"), "Undiscovered page keeps the name hidden")
 	_assert(unknown.contains(str(halibut.get("hint", ""))), "Undiscovered page shows the hint")
 	_assert(not unknown.contains(str(halibut.get("flavor", ""))), "Undiscovered page hides the flavor note")
+	_assert(unknown.contains("Best lure\n???"), "Undiscovered page hides the best lure")
 
 	panel.select_species("lobster")
 	await process_frame

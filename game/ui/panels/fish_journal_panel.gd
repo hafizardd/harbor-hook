@@ -433,6 +433,9 @@ func _time_label(tod: String) -> String:
 
 
 func _best_lure(sp: Dictionary, page: Dictionary) -> String:
+	# A lure is part of the page's reward: hide it until the species is caught.
+	if int(page.get("caught", 0)) <= 0:
+		return "???"
 	var lure_id := str(page.get("best_lure", ""))
 	if lure_id == "":
 		var likes: Array = sp.get("lure_likes", [])
