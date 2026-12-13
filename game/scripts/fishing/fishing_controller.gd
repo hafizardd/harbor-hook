@@ -56,6 +56,10 @@ var net_helpers: int = 0
 var title: String = ""
 ## CatchResult.location override (a ground id on trips). Empty: the mode.
 var location: String = ""
+## Fishing ground id: picks the pond's species pool (M9).
+var ground: String = ""
+## Non-starter lures the company has earned from the fish journal.
+var unlocked_lures: Array[String] = []
 
 var pond := FishPond.new()
 var db: SpeciesDB
@@ -122,6 +126,14 @@ func start(config: Dictionary = {}) -> void:
 	net_helpers = maxi(0, int(config.get("net_helpers", 0)))
 	title = str(config.get("title", ""))
 	location = str(config.get("location", ""))
+	ground = str(config.get("ground", ""))
+	unlocked_lures.clear()
+	var raw_lures: Variant = config.get("unlocked_lures", [])
+	if typeof(raw_lures) == TYPE_ARRAY:
+		for raw in raw_lures:
+			var lure_id := str(raw)
+			if lure_id != "" and not unlocked_lures.has(lure_id):
+				unlocked_lures.append(lure_id)
 	_last_fish_only = false
 
 	result = CatchResult.new()
@@ -137,8 +149,10 @@ func start(config: Dictionary = {}) -> void:
 		"max_depth": max_depth,
 		"bands": bands,
 		"season": season,
+		"ground": ground,
 	}, _rng)
-	lure = FishingLure.new(_starter_lures()[0] if not _starter_lures().is_empty() else {})
+	var lure_list := available_lures()
+	lure = FishingLure.new(lure_list[0] if not lure_list.is_empty() else {})
 	lure.max_depth = max_depth
 	lure.reel_speed = float(gear["reel_speed"])
 	lure_index = 0
@@ -158,8 +172,14 @@ func _starter_lures() -> Array[Dictionary]:
 	return out
 
 
+## Starter lures plus the non-starter lures the company has unlocked, in data order.
 func available_lures() -> Array[Dictionary]:
-	return _starter_lures()
+	var out: Array[Dictionary] = []
+	for l in lures:
+		var lure_id := str(l.get("id", ""))
+		if bool(l.get("starter", false)) or unlocked_lures.has(lure_id):
+			out.append(l)
+	return out
 
 
 ## Lure change is allowed between casts.
@@ -519,13 +539,18 @@ func _land_success() -> void:
 	var sp := biter.species
 	var sp_id := str(sp.get("id", ""))
 	var best := float(records.get(sp_id, 0.0))
-	var entry := result.add_hand_catch(sp, {
+	var info := {
 		"weight_kg": biter.weight_kg,
 		"handling": fight.handling(),
 		"lure_id": lure.id(),
+		"morph": biter.morph,
 		"is_first": not discovered.has(sp_id),
 		"is_record": discovered.has(sp_id) and biter.weight_kg > best,
-	})
+		"is_legendary": bool(sp.get("legendary", false)),
+	}
+	if biter.length_cm > 0.0:
+		info["length_cm"] = biter.length_cm
+	var entry := result.add_hand_catch(sp, info)
 	discovered[sp_id] = true
 	records[sp_id] = maxf(best, biter.weight_kg)
 	last_entry = entry
@@ -557,7 +582,9 @@ func auto_fish_rest() -> void:
 	var expected_count := maxi(1, int(floor((remaining / 16.0) * (0.65 + crew_skill * 0.65))))
 	var pool: Array[Dictionary] = []
 	for b in bands:
-		pool.append_array(db.filter(str(b), season, false))
+		pool.append_array(db.filter(str(b), season, false, ground))
+	if pool.is_empty():
+		pool = db.filter("", "", false, ground)
 	if pool.is_empty():
 		pool = db.filter("", "", false)
 	for _i in range(expected_count):

@@ -18,6 +18,7 @@ var sim: HarborSim
 @onready var log_label: Label = $Margin/RootVBox/Columns/RightCol/ReportPanel/ReportVBox/LogLabel
 
 var _log_lines: Array[String] = []
+var _ground_list: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -58,16 +59,17 @@ func _ready() -> void:
 
 func _populate_grounds() -> void:
 	ground_option.clear()
-	for i in range(sim.grounds.size()):
-		var g: Dictionary = sim.grounds[i]
+	_ground_list = sim.fleet.available_grounds()
+	for i in range(_ground_list.size()):
+		var g: Dictionary = _ground_list[i]
 		ground_option.add_item("%s (%dd sea, $%d fuel)" % [g["name"], int(g["sea_days"]), int(g["fuel_cost"])], i)
 
 
 func _on_plan_trip() -> void:
 	var idx := ground_option.selected
-	if idx < 0 or idx >= sim.grounds.size():
+	if idx < 0 or idx >= _ground_list.size():
 		return
-	var g: Dictionary = sim.grounds[idx]
+	var g: Dictionary = _ground_list[idx]
 	if not sim.crew.has_role("skipper"):
 		# Debug convenience: crew trips need a hired skipper (bug #9).
 		for cand in sim.get_available_staff():

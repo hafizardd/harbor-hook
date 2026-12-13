@@ -184,7 +184,7 @@ func _fight_policy(f: FishFight) -> void:
 
 func _check_fight() -> void:
 	var rng := RandomNumberGenerator.new()
-	for sp_id in ["sardine", "mackerel", "bream", "squid", "cod", "snapper"]:
+	for sp_id in ["sardine", "mackerel", "bream", "squid", "cod", "wolffish"]:
 		var sp := _db.get_by_id(sp_id)
 		var landed := 0
 		var total_time := 0.0
@@ -210,7 +210,7 @@ func _check_fight() -> void:
 	for trial in 5:
 		rng.seed = 200 + trial
 		var f := FishFight.new()
-		f.setup(_db.get_by_id("snapper"), 4.8, 12.0)
+		f.setup(_db.get_by_id("wolffish"), 5.5, 12.0)
 		f.drag_step = 5
 		var steps := 0
 		while f.outcome == "" and steps < 3600:
@@ -219,7 +219,7 @@ func _check_fight() -> void:
 			steps += 1
 		if f.outcome == "snap":
 			snaps += 1
-	_assert(snaps >= 4, "brute force on a snapper snaps the line (%d/5)" % snaps)
+	_assert(snaps >= 4, "brute force on a wolffish snaps the line (%d/5)" % snaps)
 
 	# Doing nothing lets the line go slack and the fish throws the hook.
 	var idle := FishFight.new()
@@ -321,12 +321,12 @@ func _check_fight() -> void:
 	worked.rod_time = 5.0
 	_assert(worked.handling() > lazy.handling() + 0.15, "holding the rod against runs raises handling")
 
-	# Mashing reel through a whole snapper fight at normal drag often snaps it.
+	# Mashing reel through a whole wolffish fight at normal drag often snaps it.
 	var mash_snaps := 0
 	for trial in 10:
 		rng.seed = 300 + trial
 		var m := FishFight.new()
-		m.setup(_db.get_by_id("snapper"), 4.8, 12.0)
+		m.setup(_db.get_by_id("wolffish"), 5.5, 12.0)
 		var k := 0
 		while m.outcome == "" and k < 6000:
 			m.reeling = true
@@ -334,7 +334,7 @@ func _check_fight() -> void:
 			k += 1
 		if m.outcome == "snap":
 			mash_snaps += 1
-	_assert(mash_snaps >= 3, "holding reel through surges snaps a snapper often (%d/10)" % mash_snaps)
+	_assert(mash_snaps >= 3, "holding reel through surges snaps a wolffish often (%d/10)" % mash_snaps)
 
 	_assert(FishFight.landing_kind(0.5) == "auto" and FishFight.landing_kind(2.0) == "net" and FishFight.landing_kind(5.0) == "gaff", "landing gear by weight")
 
@@ -376,7 +376,7 @@ func _check_rarity_and_band() -> void:
 	var res := CatchResult.new()
 	var old_entry := res.add_catch(_db.get_by_id("bream"), 0.8, true)
 	_assert(str(old_entry.get("rarity", "")) == "uncommon", "add_catch records species rarity")
-	var epic_entry := res.add_hand_catch(_db.get_by_id("snapper"), {"weight_kg": 5.0, "handling": 0.9})
+	var epic_entry := res.add_hand_catch(_db.get_by_id("wolffish"), {"weight_kg": 5.0, "handling": 0.9})
 	_assert(str(epic_entry.get("rarity", "")) == "epic", "add_hand_catch records epic rarity")
 	var leg_entry := res.add_hand_catch(_db.get_by_id("cod"), {"weight_kg": 8.0, "handling": 0.9, "is_legendary": true})
 	_assert(str(leg_entry.get("rarity", "")) == "legendary", "is_legendary forces legendary rarity")
@@ -615,7 +615,8 @@ func _check_controller_loop() -> void:
 	if done != null:
 		for e in done.catches:
 			if not bool(e["hand_caught"]):
-				_assert(str(e["species_id"]) != "snapper", "auto-fish never catches hand-only fish")
+				var auto_sp := _db.get_by_id(str(e["species_id"]))
+				_assert(not bool(auto_sp.get("hand_only", false)), "auto-fish never catches hand-only fish (%s)" % str(e["species_id"]))
 	_assert(c.state == FishingController.State.SUMMARY, "summary after auto-fish")
 
 	# Day clock: a festival day ends by itself.

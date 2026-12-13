@@ -27,9 +27,18 @@ func load_data() -> void:
 
 func is_ground_unlocked(ground_id: String) -> bool:
 	var g: Dictionary = grounds_by_id.get(ground_id, {})
-	if g.is_empty():
+	if g.is_empty() or not bool(g.get("available", true)):
 		return false
 	return sim().company.know_how >= int(g.get("unlock_know_how", 0))
+
+
+## Grounds this milestone has opened for trips (the others are still data-only).
+func available_grounds() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for g in grounds:
+		if bool(g.get("available", true)):
+			out.append(g)
+	return out
 
 
 func get_boat(boat_id: String) -> Dictionary:
@@ -205,7 +214,7 @@ func tick_day() -> void:
 		active_trip.clear()
 		s.crew.set_assignment(finished.get("crew_ids", []), "")
 		var res := resolve_owner_trip(finished) if str(finished.get("skipper", "")) == OWNER else resolve_crew_trip(finished)
-		s.inventory.ingest_catch_result(res, float(finished.get("total_cost", 0.0)))
+		s.ingest_catch_result(res, float(finished.get("total_cost", 0.0)))
 		s.trip_updated.emit({})
 
 
@@ -320,10 +329,13 @@ func resolve_owner_trip(trip: Dictionary) -> CatchResult:
 
 func _ground_pool(ground: Dictionary, season: String, include_hand_only: bool) -> Array[Dictionary]:
 	var s := sim()
+	var ground_id := str(ground.get("id", ""))
 	var pool: Array[Dictionary] = []
 	for band in ground.get("bands", ["shallow"]):
-		for sp in s.species_db.filter(str(band), season, include_hand_only):
+		for sp in s.species_db.filter(str(band), season, include_hand_only, ground_id):
 			pool.append(sp)
+	if pool.is_empty():
+		pool = s.species_db.filter("", season, include_hand_only, ground_id)
 	if pool.is_empty():
 		pool = s.species_db.filter("shallow", "", include_hand_only)
 	return pool
@@ -347,12 +359,7 @@ func resolve_crew_trip(trip: Dictionary) -> CatchResult:
 	res.season = season
 	res.auto_fished = (str(trip["skipper"]) != "owner")
 
-	var pool: Array[Dictionary] = []
-	for band in ground.get("bands", ["shallow"]):
-		for sp in s.species_db.filter(str(band), season, not res.auto_fished):
-			pool.append(sp)
-	if pool.is_empty():
-		pool = s.species_db.filter("shallow", "", not res.auto_fished)
+	var pool := _ground_pool(ground, season, not res.auto_fished)
 
 	var base_yield := float(ground.get("base_yield", 5))
 	var bait_mult := float(trip.get("bait_budget", 1.0))

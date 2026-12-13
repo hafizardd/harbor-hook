@@ -99,7 +99,7 @@ func _build(_box: VBoxContainer) -> void:
 	if not reasons.is_empty():
 		add_label("Cannot sail: " + ", ".join(reasons), HarborHUD.ACCENT_ORANGE_HOVER, true)
 
-	for g in sim.grounds:
+	for g in sim.fleet.available_grounds():
 		var gid := str(g["id"])
 		var unlocked := sim.is_ground_unlocked(gid)
 		var tooltip := ""

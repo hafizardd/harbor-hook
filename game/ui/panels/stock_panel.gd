@@ -22,7 +22,7 @@ func _build(_box: VBoxContainer) -> void:
 	for crate in sim.cold_store:
 		var cid := int(crate["id"])
 		var text := "Grade %s | %dd to next grade | %dx %s (%.1f kg)%s" % [
-			crate["grade"], int(crate["days_until_spoil"]), int(crate["qty"]), crate["species_name"],
+			crate["grade"], int(crate["days_until_spoil"]), int(crate["qty"]), _item_name(crate),
 			float(crate["weight_kg"]), " | hand-caught" if bool(crate.get("hand_caught", false)) else "",
 		]
 		if sim.smoker_unlocked:
@@ -39,8 +39,15 @@ func _build(_box: VBoxContainer) -> void:
 	if not sim.smoker_unlocked:
 		add_label("Build the Smoker Shed to turn crates into stock that never spoils.", HarborHUD.INK_MUTED, true)
 	for batch in sim.processing_batches:
-		add_label("%dx %s — ready in %d day(s)" % [int(batch["qty"]), batch["species_name"], int(batch["days_remaining"])])
+		add_label("%dx %s — ready in %d day(s)" % [int(batch["qty"]), _item_name(batch), int(batch["days_remaining"])])
 
 	add_section("Smoked stock (%d)" % sim.smoked_stock.size())
 	for smoked in sim.smoked_stock:
-		add_label("%dx %s (%.1f kg) — sell in the Market" % [int(smoked["qty"]), smoked["species_name"], float(smoked["weight_kg"])])
+		add_label("%dx %s (%.1f kg) — sell in the Market" % [int(smoked["qty"]), _item_name(smoked), float(smoked["weight_kg"])])
+
+
+## "Golden Mackerel" for a rare morph, plain species name otherwise.
+static func _item_name(item: Dictionary) -> String:
+	var morph := str(item.get("morph", "normal"))
+	var species_name := str(item.get("species_name", "Fish"))
+	return "%s %s" % [morph.capitalize(), species_name] if morph != "normal" and morph != "" else species_name

@@ -37,6 +37,16 @@ static func rarity_of(species: Dictionary) -> String:
 	return r if RARITY_STARS.has(r) else "common"
 
 
+## A species the player can actually catch (all legendaries are catchable;
+## lobster is not until the pots arrive).
+static func is_catchable(species: Dictionary) -> bool:
+	return not species.is_empty() and bool(species.get("catchable", true))
+
+
+static func is_legendary(species: Dictionary) -> bool:
+	return bool(species.get("legendary", false))
+
+
 func _init(path: String = DATA_PATH) -> void:
 	load_from_file(path)
 
@@ -67,16 +77,42 @@ func get_by_id(species_id: String) -> Dictionary:
 	return _by_id.get(species_id, {})
 
 
-func filter(depth_band: String = "", season: String = "", allow_hand_only: bool = true) -> Array[Dictionary]:
+## Ground ids a species is tagged to, in data order.
+func grounds_for(species: Dictionary) -> Array:
+	var raw: Variant = species.get("grounds", [])
+	var out: Array = []
+	if typeof(raw) == TYPE_ARRAY:
+		out = raw
+	return out
+
+
+## The old three-argument call still works: filter(band, season, allow_hand_only).
+## Non-catchable species and legendaries stay out unless asked for.
+func filter(depth_band: String = "", season: String = "", allow_hand_only: bool = true, ground_id: String = "", include_legendary: bool = false, time_of_day: String = "") -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for sp in _species:
+		if not is_catchable(sp):
+			continue
+		if is_legendary(sp) and not include_legendary:
+			continue
 		if depth_band != "" and str(sp.get("depth_band", "")) != depth_band:
 			continue
 		if not allow_hand_only and bool(sp.get("hand_only", false)):
 			continue
+		if ground_id != "" and not grounds_for(sp).has(ground_id):
+			continue
+		if time_of_day != "":
+			var tod := str(sp.get("time_of_day", "any"))
+			if tod != "any" and tod != time_of_day:
+				continue
 		if season != "":
 			var seasons: Array = sp.get("seasons", [])
 			if not seasons.is_empty() and not seasons.has(season):
 				continue
 		out.append(sp)
 	return out
+
+
+## Catchable, non-legendary species (hand-only ones included) for a ground.
+func catchable_species(ground_id: String = "") -> Array[Dictionary]:
+	return filter("", "", true, ground_id, false)

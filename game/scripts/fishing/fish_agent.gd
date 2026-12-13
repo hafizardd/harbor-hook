@@ -21,6 +21,9 @@ var heading: Vector3 = Vector3.FORWARD
 var state: State = State.WANDER
 var interest: float = 0.0
 var weight_kg: float = 1.0
+## Size and colour variant of this individual (M9).
+var length_cm: float = 0.0
+var morph: String = "normal"
 var school: Dictionary = {} # shared {center: Vector3, target: Vector3, members: int}
 var offset: Vector3 = Vector3.ZERO
 var home_depth: float = 1.0
@@ -34,6 +37,7 @@ var _flee_dir: Vector3 = Vector3.FORWARD
 func _init(p_species: Dictionary = {}, p_weight: float = 1.0) -> void:
 	species = p_species
 	weight_kg = p_weight
+	length_cm = float(species.get("base_length_cm", 0.0))
 
 
 func id() -> String:

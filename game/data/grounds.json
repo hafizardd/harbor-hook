@@ -1,35 +1,101 @@
 {
-  "version": 1,
+  "version": 2,
   "grounds": [
     {
       "id": "harbor_shallows",
       "name": "Harbor Shallows",
       "bands": ["shallow"],
+      "available": true,
       "sea_days": 2,
       "fuel_cost": 18,
       "base_yield": 5,
       "unlock_know_how": 0,
-      "storm_odds": 0.04
+      "storm_odds": 0.04,
+      "journal": {"title": "Shallows Regular", "know_how": 6, "reputation": 0.10, "lure": ""}
     },
     {
       "id": "outer_shelf",
       "name": "Outer Shelf",
       "bands": ["shallow", "mid"],
+      "available": true,
       "sea_days": 3,
       "fuel_cost": 36,
       "base_yield": 7,
       "unlock_know_how": 0,
-      "storm_odds": 0.10
+      "storm_odds": 0.10,
+      "journal": {"title": "Shelf Hand", "know_how": 7, "reputation": 0.12, "lure": ""}
     },
     {
-      "id": "deep_trench",
+      "id": "kelp_trench",
       "name": "Kelp Trench",
       "bands": ["mid", "deep"],
+      "available": true,
       "sea_days": 4,
       "fuel_cost": 58,
       "base_yield": 8,
       "unlock_know_how": 12,
-      "storm_odds": 0.18
+      "storm_odds": 0.18,
+      "journal": {"title": "Trench Diver", "know_how": 8, "reputation": 0.14, "lure": "squid_jig"}
+    },
+    {
+      "id": "seal_rocks",
+      "name": "Seal Rocks",
+      "bands": ["mid", "deep"],
+      "available": false,
+      "sea_days": 4,
+      "fuel_cost": 64,
+      "base_yield": 8,
+      "unlock_know_how": 20,
+      "storm_odds": 0.20,
+      "journal": {"title": "Rock Fisher", "know_how": 8, "reputation": 0.15, "lure": "bait_rig"}
+    },
+    {
+      "id": "northern_banks",
+      "name": "Northern Banks",
+      "bands": ["mid", "deep"],
+      "available": false,
+      "sea_days": 5,
+      "fuel_cost": 78,
+      "base_yield": 9,
+      "unlock_know_how": 30,
+      "storm_odds": 0.22,
+      "journal": {"title": "Banks Navigator", "know_how": 9, "reputation": 0.16, "lure": "deep_jig"}
+    },
+    {
+      "id": "the_deep",
+      "name": "The Deep",
+      "bands": ["deep"],
+      "available": false,
+      "sea_days": 5,
+      "fuel_cost": 88,
+      "base_yield": 8,
+      "unlock_know_how": 42,
+      "storm_odds": 0.24,
+      "journal": {"title": "Deep Watcher", "know_how": 10, "reputation": 0.18, "lure": ""}
+    },
+    {
+      "id": "saltbridge_waters",
+      "name": "Saltbridge waters",
+      "bands": ["shallow", "mid"],
+      "available": false,
+      "sea_days": 3,
+      "fuel_cost": 40,
+      "base_yield": 6,
+      "unlock_know_how": 16,
+      "storm_odds": 0.12,
+      "journal": {"title": "Saltbridge Hand", "know_how": 7, "reputation": 0.12, "lure": ""}
+    },
+    {
+      "id": "kestrel_rock_waters",
+      "name": "Kestrel Rock waters",
+      "bands": ["mid", "deep"],
+      "available": false,
+      "sea_days": 5,
+      "fuel_cost": 70,
+      "base_yield": 9,
+      "unlock_know_how": 26,
+      "storm_odds": 0.20,
+      "journal": {"title": "Kestrel Hand", "know_how": 9, "reputation": 0.16, "lure": ""}
     }
   ]
 }

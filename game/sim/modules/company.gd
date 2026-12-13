@@ -12,6 +12,11 @@ var player_name: String = "Skipper"
 var player_look: String = "oilskin" # oilskin | knit | captain
 ## Owner XP from hand fishing; angler perks spend it from M10.
 var owner_xp: int = 0
+## Non-starter lures earned from the fish journal.
+var unlocked_lures: Array[String] = []
+## Journal titles earned, and the one shown on the owner's card.
+var titles: Array[String] = []
+var active_title: String = ""
 
 
 func module_id() -> String:
@@ -26,6 +31,24 @@ func add_reputation(delta: float) -> void:
 	reputation = clampf(snappedf(reputation + delta, 0.01), 0.0, MAX_REPUTATION)
 
 
+## Adds a lure unlock. False when it was already owned (rewards pay once).
+func grant_lure(lure_id: String) -> bool:
+	if lure_id == "" or unlocked_lures.has(lure_id):
+		return false
+	unlocked_lures.append(lure_id)
+	return true
+
+
+## Adds a journal title. False when it was already earned.
+func grant_title(title: String) -> bool:
+	if title == "" or titles.has(title):
+		return false
+	titles.append(title)
+	if active_title == "":
+		active_title = title
+	return true
+
+
 func to_dict() -> Dictionary:
 	return {
 		"money": money,
@@ -35,6 +58,9 @@ func to_dict() -> Dictionary:
 		"player_name": player_name,
 		"player_look": player_look,
 		"owner_xp": owner_xp,
+		"unlocked_lures": unlocked_lures.duplicate(),
+		"titles": titles.duplicate(),
+		"active_title": active_title,
 	}
 
 
@@ -46,3 +72,22 @@ func from_dict(data: Dictionary) -> void:
 	player_name = str(data.get("player_name", "Skipper"))
 	player_look = str(data.get("player_look", "oilskin"))
 	owner_xp = int(data.get("owner_xp", 0))
+	unlocked_lures.clear()
+	var raw_lures: Variant = data.get("unlocked_lures", [])
+	if typeof(raw_lures) == TYPE_ARRAY:
+		for raw: Variant in raw_lures:
+			var lure_id := str(raw)
+			if lure_id != "" and not unlocked_lures.has(lure_id):
+				unlocked_lures.append(lure_id)
+	titles.clear()
+	var raw_titles: Variant = data.get("titles", [])
+	if typeof(raw_titles) == TYPE_ARRAY:
+		for raw: Variant in raw_titles:
+			var title := str(raw)
+			if title != "" and not titles.has(title):
+				titles.append(title)
+	active_title = str(data.get("active_title", ""))
+	if active_title != "" and not titles.has(active_title):
+		active_title = ""
+	if active_title == "" and not titles.is_empty():
+		active_title = titles[0]

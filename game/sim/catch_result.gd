@@ -6,13 +6,29 @@ extends RefCounted
 ##   species_id, species_name, weight_kg, grade, base_price, hand_caught,
 ##   depth_band                      (v1 fields, always present)
 ##   length_cm, morph, lure_id, handling, is_record, is_first, is_legendary,
-##   rarity, xp                      (v4 / M8 fields; defaults for old producers)
+##   rarity, released, xp            (M8/M9 fields; defaults for old producers)
 ## `handling` is -1.0 when the fish was not fought by hand.
+## `released` is true for catch-and-release species: no crate, but it still
+## counts towards the journal and the record list.
 
 const GRADE_ORDER: Array[String] = ["A", "B", "C", "D"]
 ## Handling score needed for +1 and +2 grade steps (PLAN §7.6).
 const HANDLING_STEP_1: float = 0.45
 const HANDLING_STEP_2: float = 0.80
+## Rare colorings: ~1/150 of catches, worth 2-3x at the market (PLAN §9.1).
+const MORPH_ONE_IN: float = 150.0
+const MORPH_MULT := {
+	"golden": 3.0,
+	"albino": 2.6,
+	"spotted": 2.2,
+	"dusk": 2.0,
+}
+const MORPH_WEIGHTS := {
+	"golden": 1.0,
+	"albino": 1.5,
+	"spotted": 2.5,
+	"dusk": 3.0,
+}
 
 var location: String = "pier"
 var season: String = "spring"
@@ -55,40 +71,85 @@ static func handling_bonus(handling: float) -> int:
 	return 0
 
 
+static func _base_length(species: Dictionary) -> float:
+	var base_w := maxf(float(species.get("base_weight_kg", 1.0)), 0.01)
+	return maxf(float(species.get("base_length_cm", 20.0 + 18.0 * pow(base_w, 1.0 / 3.0))), 0.1)
+
+
 ## Body length from weight with a cube-root rule around the species' base size.
 static func length_for_weight(species: Dictionary, weight_kg: float) -> float:
 	var base_w := maxf(float(species.get("base_weight_kg", 1.0)), 0.01)
-	var base_len := float(species.get("base_length_cm", 20.0 + 18.0 * pow(base_w, 1.0 / 3.0)))
-	return snappedf(base_len * pow(maxf(weight_kg, 0.01) / base_w, 1.0 / 3.0), 0.1)
+	return snappedf(_base_length(species) * pow(maxf(weight_kg, 0.01) / base_w, 1.0 / 3.0), 0.1)
+
+
+## Weight from body length: the inverse cube of length_for_weight.
+static func weight_for_length(species: Dictionary, length_cm: float) -> float:
+	var base_w := maxf(float(species.get("base_weight_kg", 1.0)), 0.01)
+	return snappedf(base_w * pow(maxf(length_cm, 0.1) / _base_length(species), 3.0), 0.01)
+
+
+## A catch's size variant: 0.72-1.28 of the species' base length.
+static func roll_length(species: Dictionary, rng: RandomNumberGenerator) -> float:
+	if rng == null:
+		return snappedf(_base_length(species), 0.1)
+	return snappedf(_base_length(species) * rng.randf_range(0.72, 1.28), 0.1)
+
+
+## "normal" almost always; otherwise a weighted rare coloring.
+static func roll_morph(rng: RandomNumberGenerator) -> String:
+	if rng == null or rng.randf() >= 1.0 / MORPH_ONE_IN:
+		return "normal"
+	var total := 0.0
+	for w in MORPH_WEIGHTS.values():
+		total += float(w)
+	var roll := rng.randf() * total
+	for morph: String in MORPH_WEIGHTS:
+		roll -= float(MORPH_WEIGHTS[morph])
+		if roll <= 0.0:
+			return morph
+	return "dusk"
+
+
+## Price of one fish after its morph multiplier.
+static func price_for(species: Dictionary, morph: String) -> int:
+	return int(round(float(species.get("base_price", 12)) * float(MORPH_MULT.get(morph, 1.0))))
 
 
 ## v1 producer API (auto-fish, crew trips, old tests). Fills v4 fields with defaults.
+## With an rng it rolls a size variant (length -> weight) and a rare morph.
 func add_catch(species: Dictionary, accuracy: float, hand_caught: bool = true, rng: RandomNumberGenerator = null) -> Dictionary:
-	var base_w: float = float(species.get("base_weight_kg", 1.0))
-	var jitter := 1.0
+	var length := _base_length(species)
+	var weight := float(species.get("base_weight_kg", 1.0))
+	var morph := "normal"
 	if rng != null:
-		jitter = rng.randf_range(0.84, 1.24)
-	var weight := snappedf(base_w * jitter, 0.01)
+		length = roll_length(species, rng)
+		weight = weight_for_length(species, length)
+		morph = roll_morph(rng)
 	var grade := grade_from_accuracy(accuracy) if hand_caught else ("B" if accuracy >= 0.65 else "C")
-	var entry := _make_entry(species, weight, grade, hand_caught)
+	var entry := _make_entry(species, weight, grade, hand_caught, length, morph)
 	catches.append(entry)
 	return entry
 
 
 ## v4 hand-fishing API: the fish was fought and landed by the owner.
-## info: weight_kg, handling (0..1), lure_id, morph, is_record, is_first,
-## is_legendary, ice_box_tier, weather.
+## info: weight_kg, length_cm, handling (0..1), lure_id, morph, is_record,
+## is_first, is_legendary, ice_box_tier, weather.
 func add_hand_catch(species: Dictionary, info: Dictionary) -> Dictionary:
-	var weight := snappedf(float(info.get("weight_kg", species.get("base_weight_kg", 1.0))), 0.01)
+	var length := float(info.get("length_cm", 0.0))
+	var weight := float(info.get("weight_kg", 0.0))
+	if length <= 0.0 and weight > 0.0:
+		length = length_for_weight(species, weight)
+	if weight <= 0.0:
+		weight = weight_for_length(species, length) if length > 0.0 else float(species.get("base_weight_kg", 1.0))
+	weight = snappedf(weight, 0.01)
 	var handling := clampf(float(info.get("handling", 0.0)), 0.0, 1.0)
 	var grade := hand_grade(handling, int(info.get("ice_box_tier", 0)), str(info.get("weather", "fair")))
-	var entry := _make_entry(species, weight, grade, true)
+	var entry := _make_entry(species, weight, grade, true, length, str(info.get("morph", "normal")))
 	entry["handling"] = snappedf(handling, 0.01)
 	entry["lure_id"] = str(info.get("lure_id", ""))
-	entry["morph"] = str(info.get("morph", "normal"))
 	entry["is_record"] = bool(info.get("is_record", false))
 	entry["is_first"] = bool(info.get("is_first", false))
-	entry["is_legendary"] = bool(info.get("is_legendary", false))
+	entry["is_legendary"] = bool(info.get("is_legendary", bool(species.get("legendary", false))))
 	if bool(entry["is_legendary"]):
 		entry["rarity"] = "legendary"
 	entry["xp"] = xp_for(entry)
@@ -111,23 +172,26 @@ static func xp_for(entry: Dictionary) -> int:
 	return xp
 
 
-func _make_entry(species: Dictionary, weight: float, grade: String, hand_caught: bool) -> Dictionary:
+func _make_entry(species: Dictionary, weight: float, grade: String, hand_caught: bool, length_cm: float = -1.0, morph: String = "normal") -> Dictionary:
+	var use_morph := morph if MORPH_MULT.has(morph) else "normal"
+	var length := length_cm if length_cm > 0.0 else length_for_weight(species, weight)
 	return {
 		"species_id": str(species.get("id", "mackerel")),
 		"species_name": str(species.get("name", "Mackerel")),
 		"weight_kg": weight,
 		"grade": grade,
-		"base_price": int(species.get("base_price", 12)),
+		"base_price": price_for(species, use_morph),
 		"hand_caught": hand_caught,
 		"depth_band": str(species.get("depth_band", "shallow")),
-		"length_cm": length_for_weight(species, weight),
-		"morph": "normal",
+		"length_cm": length,
+		"morph": use_morph,
 		"lure_id": "",
 		"handling": -1.0,
 		"is_record": false,
 		"is_first": false,
 		"is_legendary": bool(species.get("legendary", false)),
 		"rarity": SpeciesDB.rarity_of(species),
+		"released": bool(species.get("release_only", false)),
 		"xp": 0,
 	}
 
@@ -146,6 +210,14 @@ func total_xp() -> int:
 	return total
 
 
+func released_count() -> int:
+	var n := 0
+	for c in catches:
+		if bool(c.get("released", false)):
+			n += 1
+	return n
+
+
 func grade_counts() -> Dictionary:
 	var counts := {"A": 0, "B": 0, "C": 0, "D": 0}
 	for c in catches:
@@ -159,7 +231,7 @@ func summary_text() -> String:
 		return "No fish landed (bait used: %d, snaps: %d)." % [bait_used, line_snaps]
 	var gc := grade_counts()
 	var mode_tag := " [Auto-fished]" if auto_fished else ""
-	return "Landed %d fish (%.2f kg) — A:%d B:%d C:%d D:%d%s" % [
+	var text := "Landed %d fish (%.2f kg) — A:%d B:%d C:%d D:%d%s" % [
 		catches.size(),
 		total_weight_kg(),
 		gc["A"],
@@ -168,3 +240,7 @@ func summary_text() -> String:
 		gc["D"],
 		mode_tag,
 	]
+	var released := released_count()
+	if released > 0:
+		text += " — %d released" % released
+	return text

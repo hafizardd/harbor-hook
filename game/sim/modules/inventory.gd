@@ -1,7 +1,7 @@
 class_name SimInventory
 extends SimModule
-## Cold-store crates (with the spoil clock), smoking batches, smoked stock and
-## the species the company has discovered.
+## Cold-store crates (with the spoil clock), smoking batches, smoked stock,
+## the species the company has discovered, and the fish-journal collection state.
 
 const SMOKING_FEE: float = 4.0
 
@@ -12,6 +12,10 @@ var discovered_species: Dictionary = {}
 var crates_smoked: int = 0
 ## Heaviest hand-caught fish per species: { species_id: {weight_kg, length_cm} }.
 var species_records: Dictionary = {}
+## Fish journal: species_id -> {caught, morphs, first, best_lure, best_lure_count, lures}.
+var journal: Dictionary = {}
+## Grounds whose completion reward has been paid: ground_id -> true.
+var journal_claimed: Dictionary = {}
 
 
 func module_id() -> String:
@@ -31,14 +35,31 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 		return []
 	var s := sim()
 
-	# Group catches by (species_id, grade) into clean cold-store crates
+	# Group sellable catches by (species_id, grade, hand, morph) into clean crates.
 	var grouped: Dictionary = {}
+	var sellable := 0
 	for c in result.catches:
 		var sp_id := str(c["species_id"])
 		var grade := str(c["grade"])
 		var hand := bool(c.get("hand_caught", false))
+		var morph := str(c.get("morph", "normal"))
+		if morph == "":
+			morph = "normal"
+
+		record_journal(c)
+		if not discovered_species.has(sp_id):
+			discovered_species[sp_id] = true
+			s.company.know_how += 3 if hand else 1
+		if hand:
+			update_record(c)
+		s.company.owner_xp += int(c.get("xp", 0))
+
+		# Catch-and-release fish and legends never reach the cold store.
+		if bool(c.get("released", false)) or bool(c.get("is_legendary", false)):
+			continue
+
 		# Hand-caught fish keep their own crates: some buyers pay a premium for the tag.
-		var key := "%s|%s|%s" % [sp_id, grade, "hand" if hand else "net"]
+		var key := "%s|%s|%s|%s" % [sp_id, grade, "hand" if hand else "net", morph]
 		if not grouped.has(key):
 			grouped[key] = {
 				"species_id": sp_id,
@@ -48,22 +69,17 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 				"weight_kg": 0.0,
 				"base_price": int(c["base_price"]),
 				"hand_caught": hand,
+				"morph": morph,
 			}
 		grouped[key]["qty"] = int(grouped[key]["qty"]) + 1
 		grouped[key]["weight_kg"] = snappedf(float(grouped[key]["weight_kg"]) + float(c["weight_kg"]), 0.01)
-
-		if not discovered_species.has(sp_id):
-			discovered_species[sp_id] = true
-			s.company.know_how += 3 if hand else 1
-		if hand:
-			update_record(c)
-		s.company.owner_xp += int(c.get("xp", 0))
+		sellable += 1
 
 	s.company.know_how += 1
-	var total_fish := maxf(1.0, float(result.catches.size()))
+	var total_fish := maxi(1, sellable)
 	var new_crates: Array[Dictionary] = []
 	for g in grouped.values():
-		var share_cost := snappedf(cost_basis * (float(g["qty"]) / total_fish), 0.01)
+		var share_cost := snappedf(cost_basis * (float(g["qty"]) / float(total_fish)), 0.01)
 		var crate := {
 			"id": s.next_id(),
 			"species_id": g["species_id"],
@@ -71,6 +87,7 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 			"qty": g["qty"],
 			"weight_kg": g["weight_kg"],
 			"grade": g["grade"],
+			"morph": g["morph"],
 			"days_in_store": 0,
 			"days_until_spoil": get_spoil_interval_days(),
 			"base_price": g["base_price"],
@@ -82,6 +99,115 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 
 	s.catch_landed.emit(new_crates)
 	return new_crates
+
+
+## Default journal entry for a species nobody has caught yet.
+func _journal_default() -> Dictionary:
+	return {
+		"caught": 0,
+		"morphs": {},
+		"first": false,
+		"best_lure": "",
+		"best_lure_count": 0,
+		"lures": {},
+	}
+
+
+## The journal page data for a species; defaults keep the UI simple.
+func journal_entry(species_id: String) -> Dictionary:
+	var raw: Variant = journal.get(species_id, {})
+	if typeof(raw) != TYPE_DICTIONARY or (raw as Dictionary).is_empty():
+		return _journal_default()
+	var entry: Dictionary = (raw as Dictionary).duplicate(true)
+	var defaults := _journal_default()
+	for key in defaults.keys():
+		if not entry.has(key):
+			entry[key] = defaults[key]
+	return entry
+
+
+## Records one catch in the journal: count, morph tally and best lure by count.
+func record_journal(catch_entry: Dictionary) -> void:
+	var sp_id := str(catch_entry.get("species_id", ""))
+	if sp_id == "":
+		return
+	var page := journal_entry(sp_id)
+	var caught := int(page["caught"]) + 1
+	page["caught"] = caught
+	if caught == 1:
+		page["first"] = true
+
+	var morph := str(catch_entry.get("morph", "normal"))
+	if morph == "":
+		morph = "normal"
+	var morphs: Dictionary = page["morphs"]
+	morphs[morph] = int(morphs.get(morph, 0)) + 1
+
+	var lure_id := str(catch_entry.get("lure_id", ""))
+	if lure_id != "":
+		var lures: Dictionary = page["lures"]
+		var lure_count := int(lures.get(lure_id, 0)) + 1
+		lures[lure_id] = lure_count
+		if lure_count > int(page["best_lure_count"]):
+			page["best_lure"] = lure_id
+			page["best_lure_count"] = lure_count
+	journal[sp_id] = page
+
+
+## {discovered, total, complete, claimed} for one ground's catchable species.
+func journal_progress(ground_id: String) -> Dictionary:
+	var s := sim()
+	var species: Array[Dictionary] = []
+	if s != null:
+		species = s.species_db.catchable_species(ground_id)
+	var discovered := 0
+	for sp in species:
+		if int(journal_entry(str(sp.get("id", "")))["caught"]) > 0:
+			discovered += 1
+	var total := species.size()
+	return {
+		"discovered": discovered,
+		"total": total,
+		"complete": total > 0 and discovered >= total,
+		"claimed": journal_claimed.has(ground_id),
+	}
+
+
+## Grants each newly completed ground's journal reward once and returns them.
+func check_ground_rewards() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var s := sim()
+	if s == null:
+		return out
+	for ground in s.fleet.grounds:
+		var gid := str(ground.get("id", ""))
+		if gid == "" or journal_claimed.has(gid):
+			continue
+		if not bool(journal_progress(gid)["complete"]):
+			continue
+		journal_claimed[gid] = true
+		var raw: Variant = ground.get("journal", {})
+		var reward: Dictionary = raw if typeof(raw) == TYPE_DICTIONARY else {}
+		var title := str(reward.get("title", ""))
+		var lure := str(reward.get("lure", ""))
+		var know_how := int(reward.get("know_how", 0))
+		var reputation := float(reward.get("reputation", 0.0))
+		if title != "":
+			s.company.grant_title(title)
+		if lure != "":
+			s.company.grant_lure(lure)
+		s.company.know_how += know_how
+		if reputation != 0.0:
+			s.company.add_reputation(reputation)
+		out.append({
+			"ground_id": gid,
+			"ground_name": str(ground.get("name", gid)),
+			"title": title,
+			"lure": lure,
+			"know_how": know_how,
+			"reputation": reputation,
+		})
+	return out
 
 
 ## Stores the catch as the species record if it is the heaviest hand-caught one.
@@ -165,6 +291,7 @@ func tick_processing() -> void:
 				"qty": batch["qty"],
 				"weight_kg": batch["weight_kg"],
 				"grade": batch["grade"],
+				"morph": str(batch.get("morph", "normal")),
 				"base_price": batch["base_price"],
 				"cost_basis": batch["cost_basis"],
 			})
@@ -188,6 +315,8 @@ func to_dict() -> Dictionary:
 		"discovered_species": discovered_species.duplicate(true),
 		"crates_smoked": crates_smoked,
 		"species_records": species_records.duplicate(true),
+		"journal": journal.duplicate(true),
+		"journal_claimed": journal_claimed.duplicate(true),
 	}
 
 
@@ -198,3 +327,6 @@ func from_dict(data: Dictionary) -> void:
 	discovered_species = SimModule.copy_dict(data.get("discovered_species", {}))
 	crates_smoked = int(data.get("crates_smoked", 0))
 	species_records = SimModule.copy_dict(data.get("species_records", {}))
+	# Old saves have no journal: start empty, pages default on read.
+	journal = SimModule.copy_dict(data.get("journal", {}))
+	journal_claimed = SimModule.copy_dict(data.get("journal_claimed", {}))

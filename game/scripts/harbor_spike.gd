@@ -362,6 +362,7 @@ func _build_fishing() -> void:
 ## Session config for the hand-fishing scene from the sim (spot, season, records).
 func fishing_config() -> Dictionary:
 	var mode := _fishing_mode
+	var ground := "harbor_shallows"
 	var bands: Array = ["shallow"]
 	var trip_info: Dictionary = {}
 	if mode == "trip":
@@ -369,21 +370,26 @@ func fishing_config() -> Dictionary:
 		if trip_info.is_empty():
 			mode = "boat" # no sea day due (e.g. the trip already landed): plain boat day
 		else:
+			ground = str(trip_info["ground_id"])
 			bands = trip_info["bands"]
 	if mode == "boat":
+		ground = "outer_shelf"
 		bands = ["shallow", "mid"]
-		if sim != null and sim.is_ground_unlocked("deep_trench"):
-			bands.append("deep")
 	var records := {}
 	var discovered := {}
 	if sim != null:
 		for sp_id in sim.inventory.species_records.keys():
 			records[sp_id] = sim.inventory.get_record_weight(str(sp_id))
 		discovered = sim.inventory.discovered_species.duplicate()
+	var unlocked: Array[String] = []
+	if sim != null:
+		unlocked = sim.company.unlocked_lures.duplicate()
 	var cfg := {
 		"mode": "boat" if mode == "trip" else mode,
 		"spot": "boat" if mode in ["boat", "trip"] else "pier",
 		"bands": bands,
+		"ground": ground,
+		"unlocked_lures": unlocked,
 		"season": sim.get_season() if sim != null else "spring",
 		"duration": 60.0 if mode == "festival" else 120.0,
 		"records": records,
@@ -431,6 +437,8 @@ func _connect_signals() -> void:
 	camera_rig.view_mode_changed.connect(_on_view_mode_changed)
 	camera_rig.yaw_step_changed.connect(func(_s: int, _y: float) -> void: _update_hud())
 	camera_rig.zoom_step_changed.connect(func(_s: int, _o: float) -> void: _update_hud())
+	if sim != null:
+		sim.journal_reward_claimed.connect(_on_journal_reward)
 
 	$HUD/BottomBar/HBox/RotateLeftButton.pressed.connect(func() -> void: camera_rig.rotate_step(-1))
 	$HUD/BottomBar/HBox/RotateRightButton.pressed.connect(func() -> void: camera_rig.rotate_step(1))
@@ -463,6 +471,27 @@ func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 
 func _on_hidden_walls_changed(_hidden: PackedStringArray) -> void:
 	_update_hud()
+
+
+## The fish journal filled for a ground: tell the player what they earned.
+func _on_journal_reward(reward: Dictionary) -> void:
+	if _harbor_hud == null:
+		return
+	var bits: Array[String] = []
+	var title := str(reward.get("title", ""))
+	if title != "":
+		bits.append("title \"%s\"" % title)
+	var lure := str(reward.get("lure", ""))
+	if lure != "":
+		bits.append("the %s lure" % lure.replace("_", " "))
+	var know_how := int(reward.get("know_how", 0))
+	if know_how > 0:
+		bits.append("+%d know-how" % know_how)
+	var reputation := float(reward.get("reputation", 0.0))
+	if reputation > 0.0:
+		bits.append("+%.2f★" % reputation)
+	var suffix := ": " + ", ".join(bits) if not bits.is_empty() else ""
+	_harbor_hud.show_toast("%s journal complete%s" % [str(reward.get("ground_name", "Ground")), suffix])
 
 
 func _apply_day_night(night: bool) -> void:

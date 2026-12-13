@@ -25,11 +25,11 @@ func _run_checks() -> void:
 
 	# 2. Festival contest scoring
 	var big_haul := CatchResult.new()
-	var snapper := sim.species_db.get_by_id("snapper")
-	big_haul.add_catch(snapper, 0.90, true)
-	big_haul.add_catch(snapper, 0.90, true)
+	var wolffish := sim.species_db.get_by_id("wolffish")
+	big_haul.add_catch(wolffish, 0.90, true)
+	big_haul.add_catch(wolffish, 0.90, true)
 	var fest := sim.submit_festival_result(big_haul)
-	_assert(bool(fest.get("won", false)) and int(fest.get("rank", 9)) == 1, "9.6 kg haul should beat Mara Quinn (5.2 kg) for 1st place")
+	_assert(bool(fest.get("won", false)) and int(fest.get("rank", 9)) == 1, "11.0 kg haul should beat Mara Quinn (5.2 kg) for 1st place")
 	_assert(sim.festival_wins == 1 and sim.festival_entries == 1, "Festival win & entry counts should increment")
 
 	# 3. Goals checklist progression
