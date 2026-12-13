@@ -20,10 +20,13 @@ GODOT=/path/to/Godot_v4.8-stable_console tools/run_godot_tests.sh verify_m9_art
 | `game/tests/verify_m9_art.gd` | Checks meshes, cards, shader and cache clearing |
 
 The meshes are original geometry, not imported assets. Model space is nose at
-`+X`, tail at `-X`, exactly 1.0 long on X at scale 1.0, so runtime and card scale
-is `base_length_cm / 100.0`. Bodies are lofted and flat-shaded with vertex
-colours from the species palette; the pattern (`stripes`, `spots`, `bands`,
-`mottled`, `speckles`) is baked per vertex. The ten archetypes in
+`+X`, tail at `-X`, exactly 1.0 long on X at scale 1.0. The cards scale by
+`base_length_cm / 100.0`; the fishing view applies a 1.65x readability lift
+(floored at 0.38, capped at 2.4) so a small species still reads at 10-18 m.
+Bodies are lofted and flat-shaded with vertex colours from the species palette;
+the pattern (`stripes`, `spots`, `bands`, `mottled`, `speckles`) is baked per
+vertex. Vertex colours are sRGB: `StandardMaterial3D` linearises them, and the
+swim shader does it once in the fragment. The ten archetypes in
 `species.json.body` (`round`, `slim`, `flat`, `eel`, `tuna`, `shark`, `angler`,
 `blob`, `squid`, `lobster`) get their own silhouette, and the weight/length
 ratio varies girth within an archetype.

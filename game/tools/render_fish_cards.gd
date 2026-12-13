@@ -58,7 +58,7 @@ func _run() -> void:
 	env.background_color = Color(0.0, 0.0, 0.0, 0.0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.86, 0.85, 0.82)
-	env.ambient_light_energy = 0.9
+	env.ambient_light_energy = 0.75
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.1
 	var world := WorldEnvironment.new()
@@ -67,14 +67,14 @@ func _run() -> void:
 
 	var key := DirectionalLight3D.new()
 	key.light_color = Color(1.0, 0.96, 0.90)
-	key.light_energy = 2.6
+	key.light_energy = 1.5
 	key.shadow_enabled = false
 	key.rotation_degrees = Vector3(-48.0, 26.0, 0.0)
 	_vp.add_child(key)
 
 	var fill := DirectionalLight3D.new()
 	fill.light_color = Color(0.78, 0.84, 0.95)
-	fill.light_energy = 0.7
+	fill.light_energy = 0.6
 	fill.shadow_enabled = false
 	fill.rotation_degrees = Vector3(-18.0, -142.0, 0.0)
 	_vp.add_child(fill)
@@ -90,7 +90,8 @@ func _run() -> void:
 	_mat.vertex_color_use_as_albedo = true
 	_mat.roughness = 0.9
 	_mat.metallic = 0.0
-	_mat.metallic_specular = 0.15
+	_mat.metallic_specular = 0.0
+	_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_model = MeshInstance3D.new()
 	_model.material_override = _mat

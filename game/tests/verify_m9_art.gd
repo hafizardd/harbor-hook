@@ -2,7 +2,8 @@ extends SceneTree
 ## Headless M9 art checks (#32 #33 #36): every species and morph has a
 ## code-built mesh in the 150-600 triangle budget with a unit-length body and
 ## vertex colours, the swim shader loads, the mesh cache clears and rebuilds,
-## and every journal card PNG exists at the card size with visible pixels.
+## every journal card PNG exists at the card size with visible pixels, and the
+## dark-backed species cards stay readable.
 ##
 ## Run with:
 ##   godot --headless --path game -s res://tests/verify_m9_art.gd
@@ -13,6 +14,10 @@ const CARD_SIZE: int = 320
 const MIN_TRIS: int = 150
 const MAX_TRIS: int = 600
 const BODIES: Array[String] = ["round", "slim", "flat", "eel", "tuna", "shark", "angler", "blob", "squid", "lobster"]
+## Cards that shipped nearly black in the first pass: the journal must read at
+## a glance, so their opaque pixels have to stay above a luminance floor.
+const BRIGHT_CARDS: Array[String] = ["halibut", "porbeagle", "anglerfish", "lobster", "cod_golden", "bream_albino", "sardine_dusk"]
+const MIN_CARD_LUM: float = 0.10
 
 var _failures: PackedStringArray = PackedStringArray()
 
@@ -87,6 +92,24 @@ func _run_checks() -> void:
 
 	for body in BODIES:
 		_assert(bodies.has(body), "archetype %s is covered" % body)
+
+	# Dark-backed species must not fall back to near-black cards.
+	for card_name in BRIGHT_CARDS:
+		var path := "res://assets/fish/%s.png" % card_name
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		_assert(img != null and not img.is_empty(), "%s bright card loads" % card_name)
+		if img == null or img.is_empty():
+			continue
+		var sum := 0.0
+		var n := 0
+		for y in range(0, CARD_SIZE, 8):
+			for x in range(0, CARD_SIZE, 8):
+				var c := img.get_pixel(x, y)
+				if c.a > 0.9:
+					sum += c.get_luminance()
+					n += 1
+		var avg := sum / maxf(float(n), 1.0)
+		_assert(avg >= MIN_CARD_LUM, "%s card is readable (avg lum %.3f >= %.2f)" % [card_name, avg, MIN_CARD_LUM])
 
 	# Cache: clear drops the meshes, a second call rebuilds them.
 	var cod := db.get_by_id("cod")

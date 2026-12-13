@@ -360,17 +360,19 @@ func _update_fish(delta: float) -> void:
 		var depth := maxf(-a.pos.y, 0.0)
 		var depth_t := clampf(depth / 6.0, 0.0, 1.0)
 		mi.position = a.pos
-		mi.scale = Vector3.ONE * maxf(a.length_cm / 100.0, 0.22)
+		# The true length is hard to read at 10-18 m, so every fish gets a
+		# 1.65x visual lift with a readable floor and a cap for the legends.
+		mi.scale = Vector3.ONE * clampf(a.length_cm / 100.0 * 1.65, 0.38, 2.4)
 		if a.heading.length_squared() > 0.001:
 			mi.rotation.y = atan2(-a.heading.z, a.heading.x)
 		var fade := float(s["fade"])
 		fade = minf(1.0, fade + delta * 1.5)
 		s["fade"] = fade
-		var op := lerpf(0.95, 0.65, depth_t) * fade
+		var op := lerpf(0.95, 0.80, depth_t) * fade
 		if a.state == FishAgent.State.FLEE:
 			op *= 0.7
 		mat.set_shader_parameter("opacity", op)
-		mat.set_shader_parameter("depth_fade", depth_t * 0.55)
+		mat.set_shader_parameter("depth_fade", depth_t * 0.38)
 		var rush := 2.0 if a.state in [FishAgent.State.FLEE, FishAgent.State.HOOKED] else 1.0
 		mat.set_shader_parameter("swim_speed", float(a.species.get("swim_speed", 0.8)) * 4.5 * rush)
 		var hl := 0.0

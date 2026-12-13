@@ -114,13 +114,15 @@ static func _palette(species: Dictionary, morph: String) -> Dictionary:
 			belly = Color(0.72, 0.76, 0.86)
 			fin = Color(0.24, 0.26, 0.52)
 			pattern = Color(0.42, 0.38, 0.66)
-	# Vertex colours are linear in the shader, so convert the sRGB palette once.
+	# Vertex colours are sRGB (what the palette says). StandardMaterial3D
+	# linearises them itself in Compatibility; the swim shader does it once in
+	# the fragment, so the in-water and card/landed paths agree.
 	return {
-		"back": back.srgb_to_linear(),
-		"belly": belly.srgb_to_linear(),
-		"fin": fin.srgb_to_linear(),
-		"pattern": pattern.srgb_to_linear(),
-		"eye": Color(0.045, 0.04, 0.035),
+		"back": back,
+		"belly": belly,
+		"fin": fin,
+		"pattern": pattern,
+		"eye": Color(0.09, 0.08, 0.07),
 	}
 
 
