@@ -14,6 +14,9 @@ desktop.ini
 .env
 .env.*
 
+# Per-user agent settings (project skills in .claude/skills stay tracked)
+.claude/settings.local.json
+
 # Node
 node_modules/
 npm-debug.log*
