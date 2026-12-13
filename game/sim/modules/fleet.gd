@@ -23,6 +23,10 @@ func module_id() -> String:
 
 func load_data() -> void:
 	SimModule.load_json_list("res://data/grounds.json", "grounds", grounds, grounds_by_id)
+	# M9 renamed deep_trench -> kelp_trench; keep old saves' active trips pointed
+	# at the same water instead of falling back to the first ground.
+	if not grounds_by_id.has("deep_trench") and grounds_by_id.has("kelp_trench"):
+		grounds_by_id["deep_trench"] = grounds_by_id["kelp_trench"]
 
 
 func is_ground_unlocked(ground_id: String) -> bool:
