@@ -1,14 +1,13 @@
 class_name MainMenu
 extends Control
-## M5 Main Menu: player name, 3 looks (oilskin/knit/captain), New Harbor / Continue, and Audio toggle.
+## Main Menu: player name, 3 looks (oilskin/knit/captain), New Harbor / Continue,
+## settings (sound, effects, window) and Quit. Scene changes go through SceneRouter.
 
 const LOOK_COAT_COLORS := {
 	"oilskin": Color(0.95, 0.72, 0.18),
 	"knit": Color(0.86, 0.82, 0.74),
 	"captain": Color(0.16, 0.34, 0.46),
 }
-
-static var pending_launch: Dictionary = {}
 
 var selected_look: String = "oilskin"
 var _audio: HarborAudio
@@ -26,6 +25,9 @@ var _backdrop_pivot: Node3D
 var _backdrop_t: float = 0.0
 var _preview_root: Node3D
 var _preview_model: Node3D
+var _settings_box: VBoxContainer
+var quit_btn: Button
+var settings_btn: Button
 
 
 func _ready() -> void:
@@ -40,6 +42,7 @@ func _ready() -> void:
 	new_btn.pressed.connect(_on_new_harbor)
 	continue_btn.pressed.connect(_on_continue_harbor)
 	mute_btn.pressed.connect(_on_toggle_mute)
+	_build_settings_and_quit()
 
 	continue_btn.disabled = not FileAccess.file_exists(HarborSim.DEFAULT_SAVE_PATH)
 	select_look("oilskin")
@@ -62,22 +65,90 @@ func _on_new_harbor() -> void:
 	var pname := name_input.text.strip_edges()
 	if pname == "":
 		pname = "Skipper"
-	pending_launch = {"load_save": false, "player_name": pname, "player_look": selected_look}
-	get_tree().change_scene_to_file("res://scenes/harbor_spike.tscn")
+	SceneRouter.go_to("diorama", {"load_save": false, "player_name": pname, "player_look": selected_look})
 
 
 func _on_continue_harbor() -> void:
-	pending_launch = {"load_save": true}
-	get_tree().change_scene_to_file("res://scenes/harbor_spike.tscn")
+	SceneRouter.go_to("diorama", {"load_save": true})
 
 
 func _on_toggle_mute() -> void:
-	_audio.set_muted(not _audio.muted)
+	Settings.set_muted(not Settings.is_muted())
 	_refresh_mute_label()
 
 
 func _refresh_mute_label() -> void:
-	mute_btn.text = "Sound: MUTED" if _audio.muted else "Sound: ON"
+	mute_btn.text = "Sound: MUTED" if Settings.is_muted() else "Sound: ON"
+
+
+## Settings toggle (volumes, effects, window mode) and Quit, below the Sound button.
+func _build_settings_and_quit() -> void:
+	var vbox := mute_btn.get_parent() as VBoxContainer
+	var row := HBoxContainer.new()
+	row.name = "SystemRow"
+	row.add_theme_constant_override("separation", 8)
+	vbox.add_child(row)
+	vbox.move_child(row, mute_btn.get_index())
+	mute_btn.reparent(row)
+	mute_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	settings_btn = Button.new()
+	settings_btn.name = "SettingsBtn"
+	settings_btn.text = "Settings"
+	settings_btn.toggle_mode = true
+	settings_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(settings_btn)
+
+	quit_btn = Button.new()
+	quit_btn.name = "QuitBtn"
+	quit_btn.text = "Quit"
+	quit_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quit_btn.visible = not OS.has_feature("web") # browsers close the tab instead
+	quit_btn.pressed.connect(func() -> void: App.quit())
+	row.add_child(quit_btn)
+
+	_settings_box = VBoxContainer.new()
+	_settings_box.name = "SettingsBox"
+	_settings_box.visible = false
+	_settings_box.add_theme_constant_override("separation", 6)
+	vbox.add_child(_settings_box)
+	settings_btn.toggled.connect(func(on: bool) -> void: _settings_box.visible = on)
+
+	_add_volume_slider("Music", "audio/music_volume")
+	_add_volume_slider("Sound effects", "audio/sfx_volume")
+
+	var fx := CheckButton.new()
+	fx.text = "High effects (shadows, glow)"
+	fx.button_pressed = not Settings.is_low_effects()
+	fx.toggled.connect(func(on: bool) -> void: Settings.set_value("video/effects_quality", "high" if on else "low"))
+	_settings_box.add_child(fx)
+
+	if not OS.has_feature("web"):
+		var fs := CheckButton.new()
+		fs.text = "Fullscreen"
+		fs.button_pressed = str(Settings.get_value("video/window_mode")) == "fullscreen"
+		fs.toggled.connect(func(on: bool) -> void: Settings.set_value("video/window_mode", "fullscreen" if on else "windowed"))
+		_settings_box.add_child(fs)
+
+
+func _add_volume_slider(label: String, key: String) -> void:
+	var row := HBoxContainer.new()
+	var lbl := Label.new()
+	lbl.text = label
+	lbl.custom_minimum_size = Vector2(120, 0)
+	row.add_child(lbl)
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = 0.05
+	slider.value = float(Settings.get_value(key))
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# Save once the drag ends; apply live while dragging.
+	slider.value_changed.connect(func(v: float) -> void: Settings.set_value(key, v, false))
+	slider.drag_ended.connect(func(_changed: bool) -> void: Settings.save_settings())
+	row.add_child(slider)
+	_settings_box.add_child(row)
 
 
 func _process(delta: float) -> void:
