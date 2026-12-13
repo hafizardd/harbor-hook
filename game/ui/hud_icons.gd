@@ -6,6 +6,11 @@ extends RefCounted
 const SIZE := 64
 static var _cache: Dictionary = {}
 
+
+## Drops the cached icon textures (App.quit() calls this, see #10).
+static func clear_cache() -> void:
+	_cache = {}
+
 const INK := Color(0.16, 0.20, 0.22)
 const ORANGE := Color(0.93, 0.42, 0.18)
 const GOLD := Color(0.96, 0.74, 0.22)
