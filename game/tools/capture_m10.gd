@@ -81,6 +81,11 @@ func _run() -> void:
 	hud.open_panel("market")
 	await _frames(10)
 	_save("market")
+	var market_panel := hud.get_panel("market")
+	if market_panel != null:
+		market_panel.scroll_box.scroll_vertical = 10000
+		await _frames(4)
+		_save("market_alive")
 
 	hud.open_panel("stock")
 	await _frames(10)
@@ -99,6 +104,8 @@ func _run() -> void:
 		],
 		"fish": 4,
 		"weight_kg": 8.6,
+		"alive": 2,
+		"storm_hit": true,
 	})
 	await _frames(8)
 	_save("trip_report")
@@ -111,6 +118,9 @@ func _run() -> void:
 	scene._harbor_hud.visible = false
 	await _frames(8)
 	_save("fishing_lures")
+	scene._fishing.controller.primary_pressed()
+	await _frames(2)
+	_save("fishing_charging")
 
 	var app := root.get_node_or_null("App")
 	if app != null and app.has_method("quit"):
@@ -165,6 +175,14 @@ func _seed(sim: HarborSim) -> void:
 	var d := CatchResult.new()
 	d.add_catch(sim.species_db.get_by_id("mackerel"), 0.1, true)
 	sim.ingest_catch_result(d)
+	var alive := CatchResult.new()
+	alive.add_hand_catch(sim.species_db.get_by_id("cod"), {"weight_kg": 2.0, "handling": 0.9, "alive": true})
+	sim.ingest_catch_result(alive)
+	var eight_titles: Array[String] = [
+		"Shallows Regular", "Shelf Hand", "Reef Runner", "Kelp Guide",
+		"Deep Diver", "Night Owl", "Net Whisperer", "Harbor Legend",
+	]
+	sim.company.titles = eight_titles
 
 
 func _frames(count: int) -> void:

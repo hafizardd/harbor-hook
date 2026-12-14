@@ -132,6 +132,30 @@ func _check_logbook(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(completed.contains("Complete"), "the Logbook marks a completed set")
 	_assert(completed.contains("Shallows Regular"), "the Logbook shows earned titles")
 
+	# Eight titles must not clip: the line wraps under the tabs.
+	var eight: Array[String] = []
+	for i in 8:
+		eight.append("Test Title %d" % i)
+	sim.company.titles = eight
+	panel.refresh()
+	await process_frame
+	var titles_line := panel.find_child("TitlesLine", true, false) as Label
+	_assert(titles_line != null, "the Logbook has a full-width titles line")
+	if titles_line != null:
+		_assert(titles_line.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART, "the titles line wraps")
+		_assert(titles_line.text.contains("Test Title 7"), "the titles line keeps all eight titles")
+
+	# Old journal pages that name the retired bait_rig still read clearly.
+	var bream_page := _page(1)
+	bream_page["best_lure"] = "bait_rig"
+	bream_page["best_lure_count"] = 1
+	sim.inventory.journal["bream"] = bream_page
+	panel.select_species("bream")
+	await process_frame
+	_assert(_text_of(panel).contains("Live/cut bait"), "bait_rig aliases to the live/cut bait name")
+	panel.back_to_journal()
+	await process_frame
+
 	# Angler tab: buy a perk, then confirm the reforge.
 	panel.show_angler()
 	await process_frame
@@ -241,6 +265,22 @@ func _check_net_loft(sim: HarborSim, hud: HarborHUD) -> void:
 		await process_frame
 	_assert(sim.tackle.bait_live == live_before + 1, "live bait is crafted")
 
+	# A live refresh keeps the reader's place; a fresh open starts at the top.
+	var scroll := panel.scroll_box
+	scroll.scroll_vertical = 80
+	await process_frame
+	var kept := scroll.scroll_vertical
+	_assert(kept > 0, "the Net Loft content scrolls")
+	panel.refresh()
+	await process_frame
+	await process_frame
+	_assert(scroll.scroll_vertical == kept, "refresh preserves the Net Loft scroll position")
+	hud.close_panel()
+	hud.open_panel("netloft")
+	await process_frame
+	await process_frame
+	_assert(scroll.scroll_vertical == 0, "opening the Net Loft resets its scroll")
+
 
 func _check_boat_shed(sim: HarborSim, hud: HarborHUD) -> void:
 	hud.open_panel("boatshed")
@@ -252,6 +292,7 @@ func _check_boat_shed(sim: HarborSim, hud: HarborHUD) -> void:
 	var text := _text_of(panel)
 	for part: String in ["Engine", "Hull", "Sonar", "Ice box", "Winch", "Lights", "Next trip to"]:
 		_assert(text.contains(part), "the Boat Shed shows %s" % part)
+	_assert(text.contains("about ") and text.contains("–"), "the Boat Shed shows a haul range")
 	var engine_before := sim.fleet.part_tier("engine")
 	var install := _find_button_named(panel, "InstallPart_engine")
 	_assert(install != null and not install.disabled, "a boat part can be installed")
@@ -274,6 +315,7 @@ func _check_plan_trip(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(text.contains("Open Boat Shed"), "Plan Trip links to the Boat Shed")
 	_assert(text.contains("storm"), "each ground shows storm odds")
 	_assert(text.contains("Grade"), "each ground shows the expected grade")
+	_assert(text.contains("about ") and text.contains("–"), "each ground shows the expected haul range")
 	var shed := _find_button(panel, "Open Boat Shed")
 	_assert(shed != null, "the Boat Shed button exists")
 	if shed != null:
@@ -286,6 +328,9 @@ func _check_market(sim: HarborSim, hud: HarborHUD) -> void:
 	var hand := CatchResult.new()
 	hand.add_hand_catch(sim.species_db.get_by_id("cod"), {"weight_kg": 8.0, "handling": 0.95})
 	var hand_id := int(sim.ingest_catch_result(hand)[0]["id"])
+	var alive := CatchResult.new()
+	alive.add_hand_catch(sim.species_db.get_by_id("bream"), {"weight_kg": 1.0, "handling": 0.9, "alive": true})
+	var alive_id := int(sim.ingest_catch_result(alive)[0]["id"])
 	hud.open_panel("market")
 	await process_frame
 	var panel := hud.get_panel("market")
@@ -296,12 +341,37 @@ func _check_market(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(text.contains("Pella's Café"), "the market shows buyer display names")
 	_assert(not text.contains("cafe "), "the market does not use buyer ids")
 	_assert(text.contains("Hand-caught"), "a hand crate carries the hand-caught badge")
+	_assert(text.contains("Alive"), "an alive crate carries the Alive badge")
 	_assert(text.contains("hand +"), "premium quotes carry a hand premium tag")
 	var cafe := _find_button_named(panel, "Sell_%d_cafe" % hand_id)
 	_assert(cafe != null, "the hand crate has a Pella's quote")
 	if cafe != null:
 		_assert(cafe.tooltip_text.contains("Hand-caught premium: Pella's Café +15%"), "the quote explains the premium")
 		_assert(cafe.tooltip_text.contains("Hand-caught haul") or cafe.tooltip_text.contains("premium"), "the quote explains why")
+	var aquarium := _find_button_named(panel, "Sell_%d_aquarium" % alive_id)
+	_assert(aquarium != null, "the alive crate has an aquarium quote")
+	if aquarium != null:
+		_assert(aquarium.text.contains("alive +10%"), "the alive quote carries its premium tag")
+		_assert(aquarium.tooltip_text.contains("Alive delivery"), "the alive quote explains the delivery")
+
+	# Smoked stock keeps the buyer's own rejection reason in its tooltip.
+	var smoked_id := sim.next_id()
+	sim.smoked_stock.append({
+		"id": smoked_id, "species_id": "cod", "species_name": "Cod", "qty": 1,
+		"weight_kg": 2.0, "grade": "A", "morph": "normal", "base_price": 50,
+		"cost_basis": 0.0, "hand_caught": false, "alive": false,
+	})
+	hud.refresh()
+	await process_frame
+	var smoked_aq := _find_button_named(panel, "Sell_%d_aquarium" % smoked_id)
+	_assert(smoked_aq != null and smoked_aq.disabled, "the aquarium rejects smoked stock")
+	if smoked_aq != null:
+		_assert(smoked_aq.tooltip_text.contains("does not take smoked stock"), "the rejected quote keeps the buyer reason")
+
+	hud.open_panel("stock")
+	await process_frame
+	var stock := hud.get_panel("stock")
+	_assert(stock != null and _text_of(stock).contains("Alive"), "the cold store shows the Alive badge")
 
 
 func _check_trip_report(sim: HarborSim, hud: HarborHUD) -> void:
@@ -312,6 +382,8 @@ func _check_trip_report(sim: HarborSim, hud: HarborHUD) -> void:
 		"lines": ["Landed 3 fish (4.20 kg) from Harbor Shallows.", "Hand-caught premium: Pella's Café +15%"],
 		"fish": 3,
 		"weight_kg": 4.2,
+		"alive": 2,
+		"storm_hit": true,
 	})
 	await process_frame
 	var modal := hud.find_child("EventModal", true, false) as Control
@@ -321,6 +393,8 @@ func _check_trip_report(sim: HarborSim, hud: HarborHUD) -> void:
 		_assert(text.contains("Trip report — Harbor Shallows"), "the modal title names the ground")
 		_assert(text.contains("Landed 3 fish"), "the modal shows the report lines")
 		_assert(text.contains("Fish landed: 3") and text.contains("Weight: 4.20 kg"), "the modal shows fish and weight")
+		_assert(text.contains("Alive: 2"), "the modal shows alive fish")
+		_assert(text.contains("Storm hit"), "the modal adds a missing storm line")
 	_assert(hud._speed_level == 0, "opening the trip report pauses the clock")
 	var cont := _find_button(modal, "Continue") if modal != null else null
 	_assert(cont != null, "the trip report has one Continue button")
@@ -376,9 +450,17 @@ func _check_lure_strip(sim: HarborSim, scene: Node) -> void:
 	_assert(strip != null and strip.visible, "the lure strip shows while reading the water")
 	if strip == null:
 		return
+	_assert(strip.offset_bottom <= -132.0, "the lure strip sits above the cast power gauge")
 	var box := strip.find_child("LureStripBox", true, false)
 	_assert(box != null and box.get_child_count() == 7, "the strip has one chip per lure (7)")
 	var spoon := strip.find_child("LureChip_spoon", true, false) as PanelContainer
+	_assert(spoon != null and spoon.custom_minimum_size.y >= 42.0, "lure chips meet the 42 px hit target")
+	if spoon != null:
+		var has_11 := false
+		for node in spoon.find_children("*", "Label", true, false):
+			if int((node as Label).get_theme_font_size("font_size")) == 11:
+				has_11 = true
+		_assert(has_11, "lure chip labels use 11 px text")
 	_assert(spoon != null and bool(spoon.get_meta("available", false)), "the stocked spoon chip is enabled")
 	_assert(spoon != null and bool(spoon.get_meta("selected", false)), "the current lure chip is selected")
 	_assert(spoon != null and str(spoon.get_meta("count_text", "")) == "x2", "the spoon chip shows its stock")
@@ -406,6 +488,15 @@ func _check_lure_strip(sim: HarborSim, scene: Node) -> void:
 		bait_chip.gui_input.emit(click)
 		await process_frame
 		_assert(fishing.controller.lure.id() == "bait", "a mouse click on a chip selects it")
+	var updates := hud._lure_strip_updates
+	await process_frame
+	await process_frame
+	_assert(hud._lure_strip_updates == updates, "the lure strip skips unchanged frames")
+	fishing.controller.fish_lost.emit("early")
+	_assert(is_zero_approx(hud._lure_flash), "early and late strikes do not flash the lure strip")
+	fishing.controller.fish_lost.emit("snap")
+	_assert(hud._lure_flash > 0.0, "a snapped lure flashes the strip")
+	hud._lure_flash = 0.0
 	fishing.controller.set_process(false)
 	fishing.controller.state = FishingController.State.FIGHT
 	await process_frame
@@ -414,6 +505,11 @@ func _check_lure_strip(sim: HarborSim, scene: Node) -> void:
 	fishing.controller.set_process(true)
 	await process_frame
 	_assert(strip.visible, "the lure strip returns when reading again")
+	fishing.controller._lure_counts = {}
+	fishing.controller.bait_cut = 0
+	fishing.controller.bait_live = 0
+	await process_frame
+	_assert(hud._lure_status.text == "Out of lures", "an empty box reads Out of lures instead of 1-0")
 
 
 func _page(caught: int) -> Dictionary:
