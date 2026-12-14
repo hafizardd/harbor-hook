@@ -34,7 +34,6 @@ func _run_checks() -> void:
 		hand.tackle.apply_session(session)
 		if int(hand.tackle.stock.get("spoon", 0)) < 2:
 			hand.tackle.buy_lure("spoon")
-		_reset_demand(hand)
 		hand_revenue += _sell_all(hand)
 		hand.tick_day()
 
@@ -44,12 +43,9 @@ func _run_checks() -> void:
 			if not bool(plan.get("ok", false)):
 				auto.plan_trip("harbor_shallows", "", "crew")
 		auto.tick_day()
-		_reset_demand(auto)
 		auto_revenue += _sell_all(auto)
 
-	_reset_demand(hand)
 	hand_revenue += _sell_all(hand)
-	_reset_demand(auto)
 	auto_revenue += _sell_all(auto)
 	var hand_gain := hand.money - hand_start
 	var auto_gain := auto.money - auto_start
@@ -66,6 +62,7 @@ func _run_checks() -> void:
 	_assert(auto_gain > 0.0, "auto crew trips stay profitable ($%.2f)" % auto_gain)
 	_assert(hand_gain > 0.0, "hand sessions earn money ($%.2f)" % hand_gain)
 	_assert(hand_gain >= auto_gain * 1.2, "hand earns at least 1.2x auto (%.2fx)" % ratio)
+	_assert(ratio < 12.0, "the hand-vs-auto gap stays a sane sanity bound (%.2fx)" % ratio)
 	_assert(hand_fish > DAYS * 4, "the modeled hand sessions land a real haul (%d fish)" % hand_fish)
 	_finish()
 
@@ -92,8 +89,8 @@ func _midgame(seed_val: int) -> HarborSim:
 	return sim
 
 
-## A modeled "good hand" session: six pier fish, clean-ish handling, one lure
-## lost every fourth day. Deterministic per day.
+## A modeled "good hand" session: six pier fish, rarity-weighted like the live
+## pond, a mixed handling score and one lure lost every fourth day.
 func _hand_session(sim: HarborSim, day: int) -> CatchResult:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sim.rng.seed + day * 97
@@ -105,11 +102,11 @@ func _hand_session(sim: HarborSim, day: int) -> CatchResult:
 	res.season = sim.get_season()
 	res.bait_used = HAND_FISH_PER_DAY
 	for i in HAND_FISH_PER_DAY:
-		var sp: Dictionary = pool[rng.randi() % pool.size()]
+		var sp: Dictionary = _weighted_pick(pool, rng)
 		var weight := float(sp.get("base_weight_kg", 1.0)) * rng.randf_range(0.85, 1.25)
 		res.add_hand_catch(sp, {
 			"weight_kg": weight,
-			"handling": clampf(0.75 + rng.randf_range(-0.08, 0.15), 0.0, 1.0),
+			"handling": rng.randf_range(0.15, 0.95),
 			"lure_id": "spoon",
 			"ice_box_tier": int(sim.fleet.part_stats()["ice_box_tier"]),
 		})
@@ -120,10 +117,23 @@ func _hand_session(sim: HarborSim, day: int) -> CatchResult:
 	return res
 
 
-## Sells every cold-store crate to the highest legal quote, with demand held
-## at 1.0 so the two runs compare on the same market.
+## The same rarity weighting FishPond uses, so the hand model does not fish a
+## uniform catalogue.
+func _weighted_pick(pool: Array[Dictionary], rng: RandomNumberGenerator) -> Dictionary:
+	var total := 0.0
+	for sp in pool:
+		total += float(FishPond.RARITY_SPAWN_WEIGHT.get(SpeciesDB.rarity_of(sp), 1.0))
+	var roll := rng.randf() * total
+	for sp in pool:
+		roll -= float(FishPond.RARITY_SPAWN_WEIGHT.get(SpeciesDB.rarity_of(sp), 1.0))
+		if roll <= 0.0:
+			return sp
+	return pool.back()
+
+
+## Sells every cold-store crate to the highest legal quote. Demand and buyer
+## pressure are the live market's, so flooding a buyer has its real cost.
 func _sell_all(sim: HarborSim) -> float:
-	_reset_demand(sim)
 	var revenue := 0.0
 	var ids: Array[int] = []
 	for crate in sim.cold_store:
@@ -142,11 +152,6 @@ func _sell_all(sim: HarborSim) -> float:
 			if bool(sale.get("ok", false)):
 				revenue += float(sale["net"])
 	return revenue
-
-
-func _reset_demand(sim: HarborSim) -> void:
-	for sp_id: Variant in sim.market.demand.keys():
-		sim.market.demand[sp_id] = 1.0
 
 
 func _assert(cond: bool, msg: String) -> void:

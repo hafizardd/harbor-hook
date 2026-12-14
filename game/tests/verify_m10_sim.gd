@@ -122,8 +122,10 @@ func _check_tackle() -> void:
 	_assert(sim.tackle.bait_quality() == "cut" and sim.tackle.bait_total() >= 2, "a starter cut-bait pack exists")
 
 	var spoon_before := int(sim.tackle.stock["spoon"])
+	sim.tackle.wear["spoon"] = 0.6
 	var buy := sim.tackle.buy_lure("spoon")
 	_assert(bool(buy.get("ok", false)) and int(sim.tackle.stock["spoon"]) == spoon_before + 1, "buying a lure adds stock")
+	_assert(is_equal_approx(float(sim.tackle.wear["spoon"]), 0.0), "buying a lure retires the stack's wear")
 	_assert(is_equal_approx(sim.company.money, 992.0), "a spoon costs $8")
 	_assert(not bool(sim.tackle.buy_lure("bait").get("ok", false)), "bait is crafted, not bought")
 
@@ -155,9 +157,11 @@ func _check_tackle() -> void:
 	res.bait_kind = "live"
 	res.lures_lost = 1
 	res.lost_lure_ids = ["jig"]
+	sim.tackle.wear["jig"] = 0.4
 	sim.tackle.apply_session(res)
 	_assert(float(sim.tackle.wear["spoon"]) > spoon_wear + 0.05, "wear rises per cast")
 	_assert(int(sim.tackle.stock["jig"]) == jig_before - 1, "a lost lure leaves the box")
+	_assert(is_equal_approx(float(sim.tackle.wear["jig"]), 0.4), "losing one lure does not repair the remaining stack")
 	_assert(sim.tackle.bait_live == live_before - 1, "a live-bait cast eats one live bait")
 
 	sim.tackle.stock["spoon"] = 0
@@ -177,6 +181,15 @@ func _check_tackle() -> void:
 	_assert(loaded.from_dict(sim.to_dict()), "tackle save loads")
 	_assert(int(loaded.tackle.stock.get("jig", -1)) == int(sim.tackle.stock.get("jig", -2)), "stock survives save/load")
 	_assert(is_equal_approx(float(loaded.tackle.wear.get("spoon", 0.0)), float(sim.tackle.wear.get("spoon", 0.0))), "wear survives save/load")
+
+	# A saved empty box is a real state, not a reason to re-seed starters.
+	var empty_box := HarborSim.new(1023)
+	empty_box.tackle.unlocked_applied["popper"] = true
+	var empty_data := empty_box.to_dict()
+	empty_data["modules"]["tackle"]["stock"] = {}
+	_assert(empty_box.from_dict(empty_data), "an empty tackle box loads")
+	_assert(empty_box.tackle.stock.is_empty(), "an empty tackle box stays empty")
+	_assert(bool(empty_box.tackle.unlocked_applied.get("popper", false)), "unlocked_applied survives an empty box")
 
 
 func _check_angler() -> void:
@@ -238,6 +251,8 @@ func _check_angler() -> void:
 		branches[str(perk.get("branch", ""))] = int(branches.get(str(perk.get("branch", "")), 0)) + 1
 	for branch: String in SimAngler.BRANCHES:
 		_assert(int(branches.get(branch, 0)) == 5, "%s has five perks" % branch)
+	var contract: Dictionary = sim.angler.perks_by_id.get("contract_book", {})
+	_assert(str(contract.get("description", "")).contains("M13"), "Contract Book is labelled as an M13 hook")
 
 	# Respec costs money and scales.
 	var respec := sim.angler.respec()
@@ -300,14 +315,132 @@ func _check_parts() -> void:
 	_assert(float(forecast["night_bonus"]) > 0.0, "deck lights raise the night haul")
 	_assert(text.contains("night haul +5%"), "forecast shows the night haul bonus")
 
+	# Night trips: the flag is on the trip and the bonus only applies at night.
+	var light_sim := HarborSim.new(1047)
+	light_sim.company.money = 1500.0
+	light_sim.know_how = 20
+	light_sim.hire_staff("mira_solis")
+	light_sim.hire_staff("tomas_reed")
+	light_sim.fleet.parts["lights"] = 1
+	var day_forecast: Dictionary = light_sim.trip_forecast("kelp_trench", "crew", ["tomas_reed"], SimFleet.DEFAULT_BOAT_ID, {})
+	_assert(not bool(day_forecast["night_trips"]) and is_equal_approx(float(day_forecast["night_bonus"]), 0.0), "no lights means no night bonus")
+	light_sim.fleet.parts["lights"] = 2
+	var night_forecast: Dictionary = light_sim.trip_forecast("kelp_trench", "crew", ["tomas_reed"], SimFleet.DEFAULT_BOAT_ID, {})
+	_assert(bool(night_forecast["night_trips"]) and float(night_forecast["night_bonus"]) > 0.0, "deck lights add the night trip bonus")
+	_assert(float(night_forecast["expected_yield"]) >= float(day_forecast["expected_yield"]), "the night bonus reaches the expected haul")
+	var light_plan := light_sim.plan_trip("kelp_trench", "", "crew")
+	_assert(bool(light_plan.get("ok", false)) and bool(light_plan["trip"]["night"]), "the active trip carries the night flag")
+
+	# Sonar narrows the yield forecast band: ±15% at tier 1, ±5% at tier 3.
+	var expected := float(forecast["expected_yield"])
+	var range2 := float(forecast["expected_yield_max"]) - float(forecast["expected_yield_min"])
+	_assert(float(forecast["expected_yield_min"]) <= expected and expected <= float(forecast["expected_yield_max"]), "the forecast range brackets the expected haul")
+	sim.fleet.parts["sonar"] = 1
+	var forecast1 := sim.fleet.trip_forecast("kelp_trench", "crew", ["tomas_reed"], SimFleet.DEFAULT_BOAT_ID, {})
+	var range1 := float(forecast1["expected_yield_max"]) - float(forecast1["expected_yield_min"])
+	_assert(range1 > range2 * 1.3, "better sonar narrows the yield range (%.1f -> %.1f)" % [range1, range2])
+	sim.fleet.parts["sonar"] = 3
+	var forecast3 := sim.fleet.trip_forecast("kelp_trench", "crew", ["tomas_reed"], SimFleet.DEFAULT_BOAT_ID, {})
+	var range3 := float(forecast3["expected_yield_max"]) - float(forecast3["expected_yield_min"])
+	_assert(range3 <= range2 and range3 < range1, "tier-3 sonar is the tightest forecast (%.1f <= %.1f, < %.1f)" % [range3, range2, range1])
+
+	# The winch gates deep water: The Deep is blocked without it, mixed
+	# grounds fish only their non-deep bands.
+	var gate_sim := HarborSim.new(1043)
+	gate_sim.company.money = 2000.0
+	gate_sim.know_how = 100
+	gate_sim.hire_staff("mira_solis")
+	gate_sim.hire_staff("tomas_reed")
+	gate_sim.fleet.grounds_by_id["the_deep"]["available"] = true
+	var deep_block := gate_sim.plan_trip("the_deep", "", "crew")
+	_assert(not bool(deep_block.get("ok", true)), "The Deep is blocked without the winch")
+	_assert(str(deep_block.get("reason", "")).contains("winch"), "the deep block names the winch")
+	var deep_forecast: Dictionary = gate_sim.trip_forecast("the_deep", "crew", ["tomas_reed"], SimFleet.DEFAULT_BOAT_ID, {})
+	_assert(not bool(deep_forecast.get("ok", true)), "the deep forecast is blocked without the winch")
+	gate_sim.fleet.parts["winch"] = 2
+	var deep_plan := gate_sim.plan_trip("the_deep", "", "crew")
+	_assert(bool(deep_plan.get("ok", false)), "the winch opens The Deep")
+	_assert((deep_plan["trip"]["bands"] as Array).has("deep"), "the deep trip carries the deep band")
+
+	var mix_sim := HarborSim.new(1044)
+	mix_sim.company.money = 1000.0
+	mix_sim.know_how = 20
+	mix_sim.hire_staff("mira_solis")
+	mix_sim.hire_staff("tomas_reed")
+	var mix_plan := mix_sim.plan_trip("kelp_trench", "", "crew")
+	_assert(bool(mix_plan.get("ok", false)), "a mixed ground sails without a winch")
+	_assert((mix_plan["trip"]["bands"] as Array) == ["mid"], "a mixed ground fishes its non-deep band without a winch")
+
+	# Storms: hull tiers change the odds and soften a forced hit.
+	var hull1 := HarborSim.new(1045)
+	hull1.company.money = 3000.0
+	hull1.know_how = 20
+	hull1.hire_staff("mira_solis")
+	hull1.hire_staff("tomas_reed")
+	hull1.fleet.parts["hull"] = 1
+	var storm_reports: Array[Dictionary] = []
+	hull1.trip_report.connect(func(r: Dictionary) -> void: storm_reports.append(r))
+	var storm_plan := hull1.plan_trip("kelp_trench", "", "crew")
+	_assert(bool(storm_plan.get("ok", false)), "the storm test trip plans")
+	_assert(is_equal_approx(float(storm_plan["trip"]["storm_odds"]), 0.18), "the trip stores the hull-adjusted storm odds")
+	var state_before := hull1.rng.state
+	hull1.fleet._storm_roll({"id": 1, "storm_odds": 0.5})
+	_assert(hull1.rng.state == state_before, "the storm roll leaves the shared RNG untouched")
+	hull1.active_trip["storm_odds"] = 1.0
+	var guard := 0
+	while not hull1.active_trip.is_empty() and guard < 20:
+		hull1.tick_day()
+		guard += 1
+	_assert(storm_reports.size() == 1 and bool(storm_reports[0]["storm_hit"]), "a forced storm hits")
+	_assert("\n".join(storm_reports[0]["lines"]).contains("Storm hit"), "the trip report names the storm")
+
+	var hull3 := HarborSim.new(1046)
+	hull3.company.money = 3000.0
+	hull3.know_how = 20
+	hull3.hire_staff("mira_solis")
+	hull3.hire_staff("tomas_reed")
+	hull3.fleet.parts["hull"] = 3
+	var hull3_reports: Array[Dictionary] = []
+	hull3.trip_report.connect(func(r: Dictionary) -> void: hull3_reports.append(r))
+	hull3.plan_trip("kelp_trench", "", "crew")
+	hull3.active_trip["storm_odds"] = 1.0
+	guard = 0
+	while not hull3.active_trip.is_empty() and guard < 20:
+		hull3.tick_day()
+		guard += 1
+	_assert(hull3_reports.size() == 1 and int(hull3_reports[0]["fish"]) >= int(storm_reports[0]["fish"]), "a stronger hull softens the storm")
+	_assert(float(hull1.fleet.trip_forecast("kelp_trench", "crew", ["tomas_reed"], SimFleet.DEFAULT_BOAT_ID, {})["storm_odds"]) > float(hull3.fleet.trip_forecast("kelp_trench", "crew", ["tomas_reed"], SimFleet.DEFAULT_BOAT_ID, {})["storm_odds"]), "a stronger hull lowers the storm odds")
+
 	# Owner morale +10% and the landing report's lines.
 	var morale_sim := HarborSim.new(1041)
 	morale_sim.company.money = 1000.0
+	morale_sim.company.reputation = 0.9
 	morale_sim.hire_staff("tomas_reed")
 	var morale_before := float(morale_sim.crew.get_member("tomas_reed")["morale"])
 	var plan := morale_sim.plan_trip("harbor_shallows", "", SimFleet.OWNER, {}, ["tomas_reed"])
 	_assert(bool(plan.get("ok", false)), "owner trip plans with a deckhand")
 	_assert(is_equal_approx(float(morale_sim.crew.get_member("tomas_reed")["morale"]), morale_before + 0.10), "the owner's presence lifts crew morale 10%")
+	_assert(is_equal_approx(float(morale_sim.active_trip.get("morale_bonus", 0.0)), 0.10), "the trip records the owner's morale bonus")
+
+	# The same deckhand haul is 10% bigger with the morale bonus.
+	var net_trip := {
+		"ground_id": "kelp_trench",
+		"total_sea_days": 2,
+		"deckhands": 4,
+		"sea_catches": [],
+		"ice_budget": 1.0,
+		"bait_budget": 1.0,
+		"parts": morale_sim.fleet.part_stats(),
+		"morale_bonus": 0.0,
+		"storm_hit": false,
+		"bands": ["mid"],
+	}
+	morale_sim.rng.seed = 91
+	var net_plain: CatchResult = morale_sim.fleet.resolve_owner_trip(net_trip.duplicate(true))
+	net_trip["morale_bonus"] = 0.10
+	morale_sim.rng.seed = 91
+	var net_lifted: CatchResult = morale_sim.fleet.resolve_owner_trip(net_trip.duplicate(true))
+	_assert(net_lifted.catches.size() > net_plain.catches.size(), "owner morale raises the deckhands' real haul (%d > %d)" % [net_lifted.catches.size(), net_plain.catches.size()])
 
 	var reports: Array[Dictionary] = []
 	morale_sim.trip_report.connect(func(r: Dictionary) -> void: reports.append(r))
@@ -325,6 +458,7 @@ func _check_parts() -> void:
 		var report_text := "\n".join(report["lines"])
 		_assert(report_text.contains("Skipper's presence: crew morale +10%"), "report names the skipper's presence")
 		_assert(report_text.contains("Hand-caught premium: Pella's Café +15%"), "report names Pella's hand-caught premium")
+		_assert(not report_text.contains("Restaurant Contracts") and not report_text.contains("Harbor Aquarium"), "the report only advertises a buyer this reputation can use")
 		_assert(int(report["hand_caught"]) == 1, "report counts hand-caught fish")
 
 	# Save round-trip.
@@ -368,6 +502,55 @@ func _check_market_premium() -> void:
 	_assert(why2.contains("Angler hand-catch boost: +10%"), "quote shows the angler hand premium")
 	var sale := sim.sell_item(hand_crate, "cafe", false)
 	_assert(bool(sale.get("ok", false)) and (sale["why"] as Array).size() > 0, "the sale report keeps its why lines")
+
+	# Smoking keeps the hand-caught tag and still quotes Pella's premium.
+	var smoke_sim := HarborSim.new(1051)
+	smoke_sim.company.money = 2000.0
+	smoke_sim.company.reputation = 2.0
+	var smoke_res := CatchResult.new()
+	smoke_res.add_hand_catch(_db.get_by_id("cod"), {"weight_kg": 8.0, "handling": 0.95})
+	var smoke_crate := int(smoke_sim.ingest_catch_result(smoke_res)[0]["id"])
+	_assert(smoke_sim.unlock_smoker(), "the smoker unlocks for the hand-tag check")
+	_assert(bool(smoke_sim.start_smoking(smoke_crate).get("ok", false)), "the hand-caught crate smokes")
+	smoke_sim.tick_day()
+	_assert(smoke_sim.smoked_stock.size() == 1 and bool(smoke_sim.smoked_stock[0]["hand_caught"]), "smoking carries the hand-caught tag")
+	var smoked_quote := smoke_sim.quote_sale(int(smoke_sim.smoked_stock[0]["id"]), "cafe", true)
+	_assert(bool(smoked_quote.get("ok", false)), "smoked hand-caught stock still quotes at Pella's")
+	_assert("\n".join(smoked_quote["why"]).contains("Hand-caught premium: Pella's Café +15%"), "smoked hand-caught stock keeps the premium line")
+	var smoked_aquarium := smoke_sim.quote_sale(int(smoke_sim.smoked_stock[0]["id"]), "aquarium", true)
+	_assert(not bool(smoked_aquarium.get("ok", true)), "the aquarium rejects smoked stock")
+	_assert(str(smoked_aquarium.get("reason", "")).contains("smoked"), "the aquarium rejection says why")
+
+	# The live well's alive tag earns the aquarium premium.
+	var alive_sim := HarborSim.new(1052)
+	alive_sim.company.money = 2000.0
+	alive_sim.company.reputation = 2.0
+	var alive_res := CatchResult.new()
+	var alive_entry := alive_res.add_hand_catch(_db.get_by_id("cod"), {"weight_kg": 8.0, "handling": 0.95, "alive": true})
+	_assert(bool(alive_entry["alive"]), "a live-well catch is marked alive")
+	var alive_crate: Dictionary = alive_sim.ingest_catch_result(alive_res)[0]
+	_assert(bool(alive_crate["alive"]), "the alive tag reaches the crate")
+	var alive_quote := alive_sim.quote_sale(int(alive_crate["id"]), "aquarium", false)
+	_assert(bool(alive_quote.get("ok", false)) and is_equal_approx(float(alive_quote["alive_premium"]), 0.10), "the aquarium pays the alive premium")
+	_assert("\n".join(alive_quote["why"]).contains("Alive delivery: Harbor Aquarium +10%"), "the quote shows the alive premium")
+	var iced_res := CatchResult.new()
+	iced_res.add_hand_catch(_db.get_by_id("cod"), {"weight_kg": 8.0, "handling": 0.95, "alive": false})
+	var iced_crate: Dictionary = alive_sim.ingest_catch_result(iced_res)[0]
+	var iced_quote := alive_sim.quote_sale(int(iced_crate["id"]), "aquarium", false)
+	_assert(is_equal_approx(float(iced_quote["alive_premium"]), 0.0), "an iced crate gets no alive premium")
+
+	# Smoking ends the live-well chain, and old species data no longer names bait_rig.
+	var alive_smoke := HarborSim.new(1053)
+	alive_smoke.company.money = 2000.0
+	var live_res := CatchResult.new()
+	live_res.add_hand_catch(_db.get_by_id("cod"), {"weight_kg": 8.0, "handling": 0.95, "alive": true})
+	var live_crate := int(alive_smoke.ingest_catch_result(live_res)[0]["id"])
+	alive_smoke.unlock_smoker()
+	alive_smoke.start_smoking(live_crate)
+	alive_smoke.tick_day()
+	_assert(not bool(alive_smoke.smoked_stock[0]["alive"]), "smoking ends the alive tag")
+	for sp in _db.all_species():
+		_assert(not (sp.get("lure_likes", []) as Array).has("bait_rig"), "%s no longer lists bait_rig" % str(sp.get("id", "")))
 
 
 func _check_layout() -> void:

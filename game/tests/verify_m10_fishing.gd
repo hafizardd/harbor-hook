@@ -135,6 +135,11 @@ func _check_lure_roster() -> void:
 	var cut := a.interest_rate("bait", "pause", "shallow", 0.0, "cut")
 	var live := a.interest_rate("bait", "pause", "shallow", 0.0, "live")
 	_assert(live > cut and cut > plain, "live bait out-fishes cut bait and bare bait (%.2f > %.2f > %.2f)" % [live, cut, plain])
+	# Species that already like bait must still get the quality bonus.
+	var cod := FishAgent.new(_db.get_by_id("cod"), 1.0)
+	var cod_cut := cod.interest_rate("bait", "pause", "mid", 0.0, "cut")
+	var cod_live := cod.interest_rate("bait", "pause", "mid", 0.0, "live")
+	_assert(cod_live > cod_cut, "cod that likes bait still prefers live bait (%.2f > %.2f)" % [cod_live, cod_cut])
 	var bait_deep := a.interest_rate("bait", "pause", "deep", 0.0, "live")
 	var spoon_deep := a.interest_rate("spoon", "pause", "deep", 0.0, "")
 	_assert(bait_deep > spoon_deep, "bait draws fish outside its depth band better than a lure (%.2f > %.2f)" % [bait_deep, spoon_deep])
@@ -173,12 +178,13 @@ func _check_tackle_session() -> void:
 
 	# Applying the session moves wear and loss into the sim box.
 	var before := int(sim.tackle.stock.get("jig", 0))
+	sim.tackle.wear["jig"] = 0.4
 	c.result.lure_uses = {"jig": 2}
 	c.result.lost_lure_ids = ["jig"]
 	c.result.lures_lost = 1
 	sim.tackle.apply_session(c.result)
 	_assert(int(sim.tackle.stock.get("jig", 0)) == before - 1, "session loss reaches SimTackle")
-	_assert(float(sim.tackle.wear.get("jig", 0.0)) == 0.0, "a lost lure's wear resets")
+	_assert(float(sim.tackle.wear.get("jig", 0.0)) > 0.4, "a lost lure does not repair the remaining stack")
 	c.queue_free()
 
 
@@ -249,6 +255,18 @@ func _check_perk_behaviour() -> void:
 	_assert(hook.state == FishingController.State.FIGHT, "the perfect-hook strike connects")
 	_assert(is_equal_approx(hook.fight.stamina, 0.7), "Perfect Hook starts the fish at 70% stamina")
 	hook.queue_free()
+
+	# Finesse band perks widen the real fight's safe band.
+	var band_plain := _bite_controller({})
+	var band_perk := _bite_controller({"band_bonus": 0.24})
+	band_plain.primary_pressed()
+	band_perk.primary_pressed()
+	_assert(band_plain.state == FishingController.State.FIGHT and band_perk.state == FishingController.State.FIGHT, "both band test strikes connect")
+	var plain_width := band_plain.fight.safe_band.y - band_plain.fight.safe_band.x
+	var perk_width := band_perk.fight.safe_band.y - band_perk.fight.safe_band.x
+	_assert(perk_width > plain_width * 1.15, "Finesse band perks widen the fight band (%.3f -> %.3f)" % [plain_width, perk_width])
+	band_plain.queue_free()
+	band_perk.queue_free()
 
 	# Reel speed multiplies the reel.
 	var reel := _controller({"mode": "pier", "seed": 5, "gear": {"reel_speed": 2.0}, "perks": {"reel_speed": 1.16}})
@@ -349,14 +367,51 @@ func _check_harbor_config() -> void:
 	_assert(is_equal_approx(float(cfg["rocking"]), 0.45), "the hull reaches the fight as less rocking")
 	_assert(bool(cfg["winch"]) and (cfg["bands"] as Array).has("deep"), "the winch opens the deep band")
 	_assert(bool(cfg["lights"]) and bool(cfg["night"]), "lights allow night fishing")
+	_assert(bool(cfg["live_well"]), "the ice box's live well reaches a boat session")
 	var c := FishingController.new()
 	root.add_child(c)
 	c.set_process(false)
 	c.start(cfg)
 	_assert(is_equal_approx(c.boat_rock, 0.45), "the controller keeps the hull rocking")
 	_assert(c.sonar_tier == 3, "the controller keeps the sonar detail")
+	_assert(c.live_well, "the controller keeps the live well")
 	_assert(c.tackle_stock.has("popper"), "the tackle box reaches the controller")
 	c.queue_free()
+
+	# Pier sessions get none of the boat-only part bonuses.
+	scene._fishing_mode = "pier"
+	scene._is_night = false
+	var pier: Dictionary = scene.fishing_config()
+	_assert(int(pier["ice_box_tier"]) == 0, "the ice box does not grade a pier catch")
+	_assert(not bool(pier["winch"]), "the winch does not open the deep band from the pier")
+	_assert(is_equal_approx(float(pier["landing_bonus"]), 0.0), "the winch does not help a pier landing")
+	_assert(not bool(pier["live_well"]), "the live well is a boat-only part")
+	_assert(not bool(pier["lights"]), "boat lights are not on the pier")
+	_assert(is_equal_approx(float(pier["rocking"]), 1.0), "the hull does not steady the pier")
+	_assert(int(pier["sonar_tier"]) == 0, "the pier has no sonar")
+	_assert(is_equal_approx(float(pier["duration"]), 120.0), "the engine adds no pier time")
+
+	# The live well marks a boat catch alive; a pier catch stays iced.
+	var alive_controller := _controller({"mode": "boat", "live_well": true, "seed": 5})
+	alive_controller.biter = FishAgent.new(_db.get_by_id("mackerel"), 1.0)
+	alive_controller.biter.length_cm = 34.0
+	alive_controller.biter.morph = "normal"
+	alive_controller.biter.school = {"members": 1}
+	alive_controller.fight = FishFight.new()
+	alive_controller.fight.setup(_db.get_by_id("mackerel"), 1.0, 5.0)
+	alive_controller._land_success()
+	_assert(bool(alive_controller.last_entry.get("alive", false)), "the live well marks a boat catch alive")
+	alive_controller.queue_free()
+	var iced_controller := _controller({"mode": "pier", "live_well": true, "seed": 5})
+	iced_controller.biter = FishAgent.new(_db.get_by_id("mackerel"), 1.0)
+	iced_controller.biter.length_cm = 34.0
+	iced_controller.biter.morph = "normal"
+	iced_controller.biter.school = {"members": 1}
+	iced_controller.fight = FishFight.new()
+	iced_controller.fight.setup(_db.get_by_id("mackerel"), 1.0, 5.0)
+	iced_controller._land_success()
+	_assert(not bool(iced_controller.last_entry.get("alive", true)), "a pier catch is never alive")
+	iced_controller.queue_free()
 
 	# HarborSpike applies the session to the box when the day ends.
 	scene._fishing_mode = "pier"
