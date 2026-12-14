@@ -5,9 +5,10 @@ extends Control
 ## - Top-left: Brand + Money + Reputation + Know-how
 ## - Top-right: Date + Pause/1x/2x/3x/+1d + Save/Load + Day/Night
 ## - Left: Harbor Goals checklist
-## - Right: Stacked live cards (Active Trip, Cold Store & Stock, Market & Buyers)
+## - Right: Stacked live cards (Active Trip, Harbor, Cold Store & Stock, Market & Buyers, Angler)
 ## - Bottom-center: Main Harbor Toolbar + compact camera controls
 ## - Center overlays: management panels (ui/panels/*), event modal (ui/hud_modal.gd), toast
+## - Left drawer: management panels, including the Harbor Board ("build")
 ##
 ## The HUD owns the bars, cards, toasts and panel routing; each management
 ## panel is its own HudPanel script.
@@ -18,12 +19,25 @@ signal festival_fishing_requested
 signal day_night_toggled
 signal rotate_requested(dir: int)
 signal zoom_requested(dir: int)
+## A harbor tier finished construction (emitted by the sim signal, never on load).
+signal tier_reveal_requested(tier_info: Dictionary)
 
 const ACCENT_ORANGE := Color(0.949, 0.400, 0.169, 1.0)
 const ACCENT_ORANGE_HOVER := Color(0.847, 0.322, 0.114, 1.0)
 const INK_MUTED := Color(0.337, 0.408, 0.424, 1.0)
 const GOOD_GREEN := Color(0.184, 0.561, 0.384, 1.0)
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
+## Set-piece ids from data/plots.json -> player-facing names.
+const TIER_PIECE_NAMES: Dictionary = {
+	"quay_wall": "Quay wall",
+	"berth_2": "Berth 2",
+	"crane": "Crane",
+	"breakwater": "Breakwater",
+	"berth_3": "Berth 3",
+	"ferry_pier": "Ferry pier",
+	"berth_4": "Berth 4",
+	"big_crane": "Big crane",
+}
 const DRAWER_LEFT := 14.0
 const DRAWER_TOP := 72.0
 ## Keep the drawer above the bottom dock so the main navigation stays usable.
@@ -49,6 +63,7 @@ var _date_lbl: Label
 var _day_night_btn: Button
 var _speed_btns: Array[Button] = []
 var _trip_card_lbl: Label
+var _harbor_card_lbl: Label
 var _stock_card_lbl: Label
 var _market_card_lbl: Label
 var _goals_lbl: Label
@@ -91,6 +106,8 @@ func setup(p_sim: HarborSim) -> void:
 	)
 	sim.staff_changed.connect(func(_h: Array[Dictionary]) -> void: refresh())
 	sim.upgrades_changed.connect(func() -> void: refresh())
+	sim.harbor_tier_completed.connect(_on_harbor_tier_completed)
+	sim.town_changed.connect(func(_project_id: String, _open: bool) -> void: refresh())
 	sim.trip_report.connect(func(report: Dictionary) -> void:
 		_modal.show_trip_report(report)
 		refresh()
@@ -273,9 +290,11 @@ func refresh() -> void:
 		]
 		if str(sim.active_trip.get("skipper", "")) == SimFleet.OWNER:
 			var held: Array = sim.active_trip.get("sea_catches", [])
-			_trip_card_lbl.text += "\nOwner skipper (%d fish in hold)" % held.size()
+			# One extra line at most, so the five right-column cards fit at 720p.
 			if sim.needs_owner_sea_day():
-				_trip_card_lbl.text += "\nToday: press F to fish"
+				_trip_card_lbl.text += "\nOwner: %d fish — press F to fish" % held.size()
+			else:
+				_trip_card_lbl.text += "\nOwner skipper (%d fish in hold)" % held.size()
 
 	var gc := {"A": 0, "B": 0, "C": 0, "D": 0}
 	for c in sim.cold_store:
@@ -293,6 +312,9 @@ func refresh() -> void:
 		var bid := str(b["id"])
 		m_lines.append("%s: %d%%" % [b["name"], int(round(sim.get_buyer_saturation_mult(bid) * 100.0))])
 	_market_card_lbl.text = "\n".join(m_lines)
+
+	if _harbor_card_lbl != null:
+		_harbor_card_lbl.text = _harbor_card_text()
 
 	if _goals_lbl != null:
 		var g_lines: Array[String] = []
@@ -443,10 +465,12 @@ func _build_layout() -> void:
 	right_col.name = "RightCol"
 	right_col.custom_minimum_size = Vector2(264, 0)
 	right_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right_col.add_theme_constant_override("separation", 8)
+	# Compact gap so the five live cards fit above the dock at 1280x720.
+	right_col.add_theme_constant_override("separation", 6)
 	mid_row.add_child(right_col)
 
 	_trip_card_lbl = _add_titled_card(right_col, "TripCard", "Active Trip")
+	_harbor_card_lbl = _add_titled_card(right_col, "HarborCard", "Harbor")
 	_stock_card_lbl = _add_titled_card(right_col, "StockCard", "Cold Store & Smoker")
 	_market_card_lbl = _add_titled_card(right_col, "MarketCard", "Market & Buyers")
 	_angler_card_lbl = _add_titled_card(right_col, "AnglerCard", "Angler")
@@ -473,7 +497,7 @@ func _build_layout() -> void:
 		["Logbook (J)", "journal", false, "book"],
 		["Staff", "staff", false, "staff"],
 		["Net Loft (L)", "netloft", false, "net"],
-		["Build", "build", false, "build"],
+		["Harbor (H)", "build", false, "harbor"],
 	]:
 		var btn := Button.new()
 		btn.text = spec[0]
@@ -489,6 +513,8 @@ func _build_layout() -> void:
 			btn.tooltip_text = "Logbook (J): fish journal and angler perks"
 		elif pid == "netloft":
 			btn.tooltip_text = "Net Loft (L): gear, lures and bait"
+		elif pid == "build":
+			btn.tooltip_text = "Harbor (H): harbor tiers, plots and buildings"
 		dock_hbox.add_child(btn)
 		if pid == "journal":
 			_perk_badge = PanelContainer.new()
@@ -691,6 +717,7 @@ func _add_titled_card(parent: VBoxContainer, card_name: String, title: String) -
 	var body := Label.new()
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("font_size", 13)
+	body.add_theme_constant_override("line_spacing", 0)
 	vb.add_child(body)
 	var state := {"collapsed": false}
 	tl.pressed.connect(func() -> void:
@@ -766,3 +793,72 @@ func _open_logbook(angler: bool) -> void:
 
 func show_festival_outcome(outcome: Dictionary) -> void:
 	_modal.show_festival_outcome(outcome)
+
+
+## Tier construction finished: reveal modal, one toast and a refresh. Only the
+## sim signal triggers this, so loading a save never pops the modal.
+func _on_harbor_tier_completed(tier_info: Dictionary) -> void:
+	tier_reveal_requested.emit(tier_info)
+	var opened_plots: Array[String] = []
+	var raw_plots: Variant = tier_info.get("unlocks_plots", [])
+	if typeof(raw_plots) == TYPE_ARRAY:
+		for raw_id in (raw_plots as Array):
+			var plot := sim.get_plot(str(raw_id))
+			if not plot.is_empty():
+				opened_plots.append("Plot %s (%s)" % [str(plot.get("label", "")), str(plot.get("name", ""))])
+	_modal.show_tier_reveal(tier_info, opened_plots)
+	show_toast("Harbor upgraded to %s!" % str(tier_info.get("name", "the next tier")))
+	refresh()
+
+
+## Two short lines for the live Harbor card: tier and what is happening next.
+func _harbor_card_text() -> String:
+	var tier_num := sim.get_harbor_tier()
+	var tier_count := maxi(sim.get_tiers().size(), tier_num)
+	var info := sim.get_tier_info(tier_num)
+	var tier_name := str(info.get("name", "Tier %d" % tier_num))
+	var lines: Array[String] = ["Tier %d of %d: %s" % [tier_num, tier_count, tier_name]]
+	if sim.is_constructing():
+		var cons := sim.get_construction()
+		var cons_info: Dictionary = {}
+		var raw_info: Variant = cons.get("info", {})
+		if typeof(raw_info) == TYPE_DICTIONARY:
+			cons_info = raw_info as Dictionary
+		lines.append("Building %s — %d of %d days left" % [
+			str(cons_info.get("name", "tier")), int(cons.get("days_left", 0)), int(cons.get("days_total", 0)),
+		])
+		return "\n".join(lines)
+	var next_info := sim.get_next_tier_info()
+	if next_info.is_empty():
+		lines.append("Top tier — %s" % tier_name)
+	elif bool(sim.can_upgrade_tier().get("ok", false)):
+		lines.append("Ready: build the %s" % str(next_info.get("name", "next tier")))
+	else:
+		lines.append("Next: %s — %s" % [str(next_info.get("name", "next tier")), _tier_shortfall()])
+	return "\n".join(lines)
+
+
+## The first unmet tier requirement in a few words, for the Harbor card.
+func _tier_shortfall() -> String:
+	for req: Dictionary in sim.get_tier_requirements():
+		if bool(req.get("met", false)):
+			continue
+		var kind := str(req.get("kind", ""))
+		if kind == "money":
+			var short := maxf(0.0, float(req.get("required", 0.0)) - float(req.get("current", 0.0)))
+			return "$%s short" % _with_commas(int(ceil(short)))
+		if kind == "reputation":
+			return "Rep %s needed" % str(req.get("label", "")).replace("Reputation ", "")
+		return "%s needed" % str(req.get("label", "requirement"))
+	return "Upgrade available"
+
+
+func _with_commas(amount: int) -> String:
+	var negative := amount < 0
+	var digits := str(absi(amount))
+	var out := ""
+	for i in range(digits.length()):
+		if i > 0 and (digits.length() - i) % 3 == 0:
+			out += ","
+		out += digits.substr(i, 1)
+	return ("-" if negative else "") + out
