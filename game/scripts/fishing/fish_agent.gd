@@ -92,7 +92,8 @@ func interest_rate(lure_id: String, lure_style: String, lure_band: String, wear:
 		elif bait_quality == "cut":
 			rate += 0.08
 	if lure_band != band():
-		rate *= 0.2
+		# Bait is the least selective choice: it still draws fish off its band.
+		rate *= 0.55 if lure_id == "bait" else 0.2
 	rate *= 1.0 - 0.30 * clampf(wear, 0.0, 1.0)
 	return rate
 
