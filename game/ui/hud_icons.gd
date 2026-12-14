@@ -267,6 +267,22 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			c = _over(c, ink, _cov(_circle(p, Vector2(0, -0.34), 0.3)))
 			c = _over(c, Color(1, 1, 1, 0.9), _cov(_circle(p, Vector2(0, -0.34), 0.12)))
 			c = _over(c, ink, _cov(_box(p, Vector2(0, -0.02), Vector2(0.42, 0.1), 0.04)))
+		"bag":
+			var handle := absf(_circle(p, Vector2(0, -0.28), 0.32)) - 0.07
+			if p.y > -0.28:
+				handle = 1.0
+			c = _over(c, ink, _cov(handle))
+			c = _over(c, ink, _cov(_box(p, Vector2(0, 0.18), Vector2(0.68, 0.5), 0.12)))
+			c = _over(c, Color(1, 1, 1, 0.85), _cov(_seg(p, Vector2(-0.56, 0.02), Vector2(0.56, 0.02), 0.05)))
+			c = _over(c, Color(1, 1, 1, 0.85), _cov(_box(p, Vector2(0, 0.12), Vector2(0.13, 0.1), 0.03)))
+		"storm":
+			c = _over(c, ink, _cov(minf(_circle(p, Vector2(-0.34, -0.22), 0.3), _circle(p, Vector2(0.14, -0.3), 0.38))))
+			c = _over(c, ink, _cov(_box(p, Vector2(-0.06, -0.06), Vector2(0.52, 0.2), 0.1)))
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([
+				Vector2(0.08, 0.08), Vector2(-0.16, 0.08), Vector2(-0.02, 0.34),
+				Vector2(-0.2, 0.34), Vector2(0.2, 0.88), Vector2(0.08, 0.48),
+				Vector2(0.28, 0.48),
+			]))))
 		_:
 			c = _over(c, ink, _cov(_circle(p, Vector2.ZERO, 0.5)))
 	return c

@@ -134,7 +134,14 @@ func enter_view(view: String, params: Dictionary = {}) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_fishing_view"):
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo \
+		and (event as InputEventKey).physical_keycode == KEY_ESCAPE \
+		and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null \
+		and _harbor_hud.get_active_panel() != "":
+		# Esc closes the left drawer; the fishing view keeps its own Esc.
+		_harbor_hud.close_panel()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("toggle_fishing_view"):
 		# F: pick a fishing spot from the harbor; in the fishing view, end the day or go back.
 		if camera_rig.mode == DioramaCamera.ViewMode.DIORAMA:
 			if _harbor_hud != null:

@@ -13,15 +13,10 @@ func get_title() -> String:
 
 
 func _build(_box: VBoxContainer) -> void:
-	add_label("Cold Store Lv.%d: fresh crates drop one grade every %d days." % [
-		sim.cold_store_level, sim.get_spoil_interval_days(),
-	], HarborHUD.INK_MUTED, true)
-	var bait_lbl := "Bait: %d cut, %d live." % [sim.tackle.bait_cut, sim.tackle.bait_live]
-	if sim.layout.bait_station_unlocked:
-		bait_lbl += " Craft more from eligible crates below."
-	else:
-		bait_lbl += " Build the Bait Station to craft more."
-	add_label(bait_lbl, HarborHUD.INK_MUTED, true)
+	var top := "Cold Store Lv.%d (grade drops every %dd). Bait: %d cut, %d live." % [
+		sim.cold_store_level, sim.get_spoil_interval_days(), sim.tackle.bait_cut, sim.tackle.bait_live,
+	]
+	add_label(top, HarborHUD.INK_MUTED, true)
 
 	add_section("Fresh crates (%d)" % sim.cold_store.size())
 	if sim.cold_store.is_empty():
@@ -29,11 +24,13 @@ func _build(_box: VBoxContainer) -> void:
 	for crate in sim.cold_store:
 		content.add_child(_crate_row(crate))
 	if not sim.layout.bait_station_unlocked and _has_bait_crate():
-		add_label("Build the Bait Station in Build to turn grade-D or small hand-caught fish into bait.", HarborHUD.INK_MUTED, true)
+		var locked := add_label("Bait Station locked (Build).", HarborHUD.INK_MUTED)
+		locked.tooltip_text = "Build the Bait Station to turn grade-D or small hand-caught fish into bait."
+		locked.mouse_filter = Control.MOUSE_FILTER_PASS
 
 	add_section("Smoking (%d)" % sim.processing_batches.size())
 	if not sim.smoker_unlocked:
-		add_label("Build the Smoker Shed to turn crates into stock that never spoils.", HarborHUD.INK_MUTED, true)
+		add_label("No smoker.", HarborHUD.INK_MUTED)
 	for batch in sim.processing_batches:
 		add_label("%dx %s — ready in %d day(s)" % [int(batch["qty"]), _item_name(batch), int(batch["days_remaining"])])
 
@@ -50,7 +47,7 @@ func _crate_row(crate: Dictionary) -> HBoxContainer:
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_constant_override("separation", 2)
 	row.add_child(info)
-	var text := "Grade %s | %dd to next grade | %dx %s (%.1f kg)" % [
+	var text := "Grade %s, %dd left, %dx %s (%.1f kg)" % [
 		crate["grade"], int(crate["days_until_spoil"]), int(crate["qty"]), _item_name(crate),
 		float(crate["weight_kg"]),
 	]

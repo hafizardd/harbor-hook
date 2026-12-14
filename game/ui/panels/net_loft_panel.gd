@@ -24,7 +24,7 @@ const RETRIEVE_NAMES := {"steady": "Steady", "twitch": "Twitch", "pause": "Pause
 
 func _init() -> void:
 	panel_id = "netloft"
-	custom_minimum_size = Vector2(900, 560)
+	custom_minimum_size = Vector2(560, 0)
 
 
 func get_title() -> String:
@@ -32,8 +32,6 @@ func get_title() -> String:
 
 
 func _build(_box: VBoxContainer) -> void:
-	add_label("Rig the hand line, restock the box and cut bait for the next trip.", HarborHUD.INK_MUTED, true)
-
 	add_section("Gear bench")
 	var gear_row := HBoxContainer.new()
 	gear_row.add_theme_constant_override("separation", 8)
@@ -85,8 +83,12 @@ func _gear_card(slot: String) -> PanelContainer:
 		return card
 
 	_label(col, "Next: %s (T%d)" % [sim.gear.tier_name(slot, next), next])
-	var delta := _label(col, _gear_delta(slot, next), HarborHUD.INK_MUTED, true)
-	delta.add_theme_font_size_override("font_size", 12)
+	var delta_parts := _gear_delta_parts(slot, next)
+	var delta_text := ", ".join(delta_parts.slice(0, mini(2, delta_parts.size()))) if not delta_parts.is_empty() else "A little better all round."
+	var delta := _label(col, delta_text, HarborHUD.INK_MUTED, true)
+	delta.add_theme_font_size_override("font_size", 11)
+	delta.tooltip_text = "Then: %s" % ", ".join(delta_parts)
+	delta.mouse_filter = Control.MOUSE_FILTER_PASS
 
 	if slot == "rod" and next == 4:
 		_gear_master_rod(col)
@@ -97,7 +99,7 @@ func _gear_card(slot: String) -> PanelContainer:
 	buy.name = "GearBuy_%s" % slot
 	buy.text = "Buy ($%d)" % cost
 	buy.disabled = sim.money < float(cost)
-	buy.tooltip_text = "Need $%d." % cost if buy.disabled else "Buy the %s." % sim.gear.tier_name(slot, next)
+	buy.tooltip_text = ("Need $%d." % cost if buy.disabled else "Buy the %s." % sim.gear.tier_name(slot, next)) + "\nThen: " + ", ".join(delta_parts)
 	buy.pressed.connect(func() -> void:
 		var res := sim.gear.buy(slot)
 		hud.show_toast(("Bought the %s." % str(res.get("name", slot))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot buy")))
@@ -124,7 +126,7 @@ func _gear_master_rod(col: VBoxContainer) -> void:
 	col.add_child(claim)
 
 
-func _gear_delta(slot: String, next: int) -> String:
+func _gear_delta_parts(slot: String, next: int) -> Array[String]:
 	var cur: Dictionary = sim.gear.tier_entry(slot)
 	var nxt: Dictionary = sim.gear.tier_entry(slot, next)
 	var parts: Array[String] = []
@@ -139,13 +141,11 @@ func _gear_delta(slot: String, next: int) -> String:
 			parts.append("+%.1f %s" % [b - a, label])
 		elif key in ["band_bonus", "aim_steady", "line_strength", "stealth"]:
 			parts.append("+%d%s" % [int(round((b - a) * 100.0)), label])
-		elif key in ["reel_speed", "drag"] and a > 0.0:
-			parts.append("+%d%s" % [int(round((b / a - 1.0) * 100.0)), label])
-		elif key == "capacity" and a > 0.0:
+		elif key in ["reel_speed", "drag", "capacity"] and a > 0.0:
 			parts.append("+%d%s" % [int(round((b / a - 1.0) * 100.0)), label])
 		else:
 			parts.append("+%.2f %s" % [b - a, label])
-	return "Then: %s" % ", ".join(parts) if not parts.is_empty() else "A little better all round."
+	return parts
 
 
 # --- Lure cabinet ---
@@ -155,6 +155,8 @@ func _lure_card(lure: Dictionary) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.add_theme_stylebox_override("panel", _plate_style(Color(0.80, 0.70, 0.55)))
+	card.tooltip_text = str(lure.get("description", ""))
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	card.add_child(row)
@@ -255,7 +257,7 @@ func _build_bait_station() -> void:
 			live_btn.name = "CraftLive_%d" % cid
 			live_btn.icon = HudIcons.get_icon("fish")
 	if listed == 0:
-		add_label("No eligible crates. Grade-D or bycatch fish make cut bait; small hand-caught fish make live bait.", HarborHUD.INK_MUTED, true)
+		add_label("No eligible crates.", HarborHUD.INK_MUTED)
 
 
 func _on_build_station() -> void:

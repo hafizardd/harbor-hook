@@ -1,14 +1,33 @@
 class_name MarketPanel
 extends HudPanel
-## Sell fresh crates and smoked stock to the harbor's buyers. Hand-caught
-## crates carry a badge and show the premium each buyer pays.
+## Market & Sell as a two-pane counter: a selectable crate list on the left,
+## the selected crate's five buyer offers on the right. Hand-caught and alive
+## premiums stay visible as tags; locked buyers keep their reason in a tooltip.
 
-const GRID_COLUMNS := 2
+const LEFT_W := 200.0
+const RIGHT_W := 314.0
+const GRADE_COLORS := {
+	"A": Color(0.184, 0.561, 0.384),
+	"B": Color(0.18, 0.50, 0.54),
+	"C": Color(0.78, 0.54, 0.18),
+	"D": Color(0.45, 0.48, 0.50),
+}
+const BUYER_ICONS := {
+	"auction": "market",
+	"wholesaler": "crate",
+	"cafe": "coin",
+	"restaurant": "staff",
+	"aquarium": "fish",
+}
+const PLATE_BG := Color(0.97, 0.95, 0.91, 1.0)
+const PLATE_SELECTED := Color(1.0, 0.97, 0.90, 1.0)
+
+var _selected_id: int = 0
 
 
 func _init() -> void:
 	panel_id = "market"
-	custom_minimum_size = Vector2(620, 440)
+	custom_minimum_size = Vector2(560, 0)
 
 
 func get_title() -> String:
@@ -16,86 +35,403 @@ func get_title() -> String:
 
 
 func _build(_box: VBoxContainer) -> void:
-	if sim.cold_store.is_empty() and sim.smoked_stock.is_empty():
-		add_label("No stock on hand. Press F to fish or launch a crew trip!", Color(0, 0, 0, 0), true)
+	var items := _items()
+	if items.is_empty():
+		_build_empty()
 		return
+	_ensure_selection(items)
+	_build_summary(items)
+	var panes := HBoxContainer.new()
+	panes.add_theme_constant_override("separation", 8)
+	panes.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_child(panes)
+	_build_crate_list(panes, items)
+	_build_offers(panes, _selected_item(items))
+
+
+func _items() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	for crate in sim.cold_store:
-		content.add_child(_make_sell_row(crate, false))
+		var item: Dictionary = (crate as Dictionary).duplicate(true)
+		item["_smoked"] = false
+		out.append(item)
 	for smoked in sim.smoked_stock:
-		content.add_child(_make_sell_row(smoked, true))
-	if sim.smoker_unlocked and not sim.cold_store.is_empty():
-		add_label("Smoke crates in the Cold Store panel to stop the spoil clock.", HarborHUD.INK_MUTED, true)
+		var item: Dictionary = (smoked as Dictionary).duplicate(true)
+		item["_smoked"] = true
+		out.append(item)
+	return out
 
 
-func _make_sell_row(item: Dictionary, is_smoked: bool) -> VBoxContainer:
+func _ensure_selection(items: Array[Dictionary]) -> void:
+	for item in items:
+		if int(item.get("id", 0)) == _selected_id:
+			return
+	_selected_id = int(items[0].get("id", 0))
+
+
+func _selected_item(items: Array[Dictionary]) -> Dictionary:
+	for item in items:
+		if int(item.get("id", 0)) == _selected_id:
+			return item
+	return items[0] if not items.is_empty() else {}
+
+
+func _build_empty() -> void:
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 6)
-	box.add_child(head)
-	var lbl := Label.new()
-	if is_smoked:
-		lbl.text = "[SMOKED] %dx %s (%.1f kg)" % [int(item["qty"]), _item_name(item), float(item["weight_kg"])]
-	else:
-		lbl.text = "[Grade %s | %dd left] %dx %s" % [item["grade"], int(item["days_until_spoil"]), int(item["qty"]), _item_name(item)]
-	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(lbl)
-	if bool(item.get("hand_caught", false)):
-		_add_badge(head, "Hand-caught", HarborHUD.ACCENT_ORANGE)
-	if bool(item.get("alive", false)):
-		_add_badge(head, "Alive", HarborHUD.GOOD_GREEN)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 8)
+	content.add_child(box)
+	var ic := TextureRect.new()
+	ic.texture = HudIcons.get_icon("fish")
+	ic.custom_minimum_size = Vector2(48, 48)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(ic)
+	var title := _label(box, 16, true, true)
+	title.text = "No stock. Press F to fish or plan a trip."
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var sub := _label(box, 12, false, true)
+	sub.text = "Land hand-caught fish or send the boat from Plan Trip."
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 
-	var grid := GridContainer.new()
-	grid.name = "BuyerGrid%d" % int(item["id"])
-	grid.columns = GRID_COLUMNS
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	box.add_child(grid)
-	var iid := int(item["id"])
-	for b in sim.buyers:
-		var bid := str(b["id"])
-		var buyer_name := str(b.get("name", bid.capitalize()))
-		var q := sim.quote_sale(iid, bid, is_smoked)
-		var btn := Button.new()
-		btn.name = "Sell_%d_%s" % [iid, bid]
-		btn.custom_minimum_size = Vector2(0, 42)
-		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if bool(q.get("ok", false)):
-			var tags: Array[String] = []
-			var hand_premium := float(q.get("hand_caught_premium", 0.0)) + float(q.get("angler_hand_premium", 0.0))
-			if hand_premium > 0.0:
-				tags.append("hand +%d%%" % int(round(hand_premium * 100.0)))
-			var alive_premium := float(q.get("alive_premium", 0.0))
-			if alive_premium > 0.0:
-				tags.append("alive +%d%%" % int(round(alive_premium * 100.0)))
-			btn.text = "%s  $%.0f%s" % [buyer_name, float(q["net"]),
-				"  (%s)" % ", ".join(tags) if not tags.is_empty() else ""]
-			var why: Array = q.get("why", [])
-			btn.tooltip_text = "\n".join(why) + "\n" + str(b.get("description", ""))
-			btn.pressed.connect(func() -> void:
-				sim.sell_item(iid, bid, is_smoked)
-			)
-		else:
-			btn.text = "%s (locked)" % buyer_name
-			btn.tooltip_text = str(q.get("reason", "")) + "\n" + str(b.get("description", ""))
-			btn.disabled = true
-		grid.add_child(btn)
+
+func _build_summary(items: Array[Dictionary]) -> void:
+	var fish := 0
+	for item in items:
+		fish += int(item.get("qty", 0))
+	var best := 0.0
+	var selected := _selected_item(items)
+	if not selected.is_empty():
+		for buyer in sim.buyers:
+			var q := sim.quote_sale(int(selected["id"]), str(buyer["id"]), bool(selected.get("_smoked", false)))
+			if bool(q.get("ok", false)):
+				best = maxf(best, float(q.get("net", 0.0)))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	content.add_child(row)
+	row.add_child(_summary_chip("crate", "%d crate%s" % [items.size(), "" if items.size() == 1 else "s"]))
+	row.add_child(_summary_chip("fish", "%d fish" % fish))
+	row.add_child(_summary_chip("coin", "Best $%d" % int(round(best)) if best > 0.0 else "No offers"))
+
+
+func _summary_chip(icon: String, text: String) -> PanelContainer:
+	var pill := PanelContainer.new()
+	pill.add_theme_stylebox_override("panel", _pill_style(Color(0.92, 0.88, 0.80)))
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(h)
+	var ic := TextureRect.new()
+	ic.texture = HudIcons.get_icon(icon)
+	ic.custom_minimum_size = Vector2(14, 14)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(ic)
+	var lbl := _label(h, 11, true)
+	lbl.text = text
+	lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
+	return pill
+
+
+func _build_crate_list(parent: HBoxContainer, items: Array[Dictionary]) -> void:
+	var pane := VBoxContainer.new()
+	pane.custom_minimum_size = Vector2(LEFT_W, 0)
+	pane.add_theme_constant_override("separation", 5)
+	parent.add_child(pane)
+	var crates_title := _label(pane, 15, true)
+	crates_title.text = "Crates"
+	crates_title.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
+	for item in items:
+		pane.add_child(_crate_card(item))
+
+
+func _crate_card(item: Dictionary) -> PanelContainer:
+	var selected := int(item.get("id", 0)) == _selected_id
+	var grade := str(item.get("grade", "C"))
+	var grade_color: Color = GRADE_COLORS.get(grade, GRADE_COLORS["C"])
+	var card := PanelContainer.new()
+	card.name = "CrateCard_%d" % int(item.get("id", 0))
+	card.set_meta("item_id", int(item.get("id", 0)))
+	card.set_meta("selected", selected)
+	card.custom_minimum_size = Vector2(LEFT_W, 0)
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_theme_stylebox_override("panel", _crate_style(grade_color, selected))
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(col)
+	var ribbon := ColorRect.new()
+	ribbon.color = grade_color
+	ribbon.custom_minimum_size = Vector2(0, 3)
+	ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(ribbon)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(row)
+	row.add_child(_fish_texture(str(item.get("species_id", "")), 54))
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 1)
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(body)
+	var name_lbl := _label(body, 12, true)
+	name_lbl.text = _item_name(item)
+	name_lbl.add_theme_color_override("font_color", Color(0.11, 0.17, 0.19))
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var smoked := bool(item.get("_smoked", false))
+	var meta := _label(body, 10, false)
+	meta.text = "Smoked, %d fish, %.1f kg" % [int(item.get("qty", 0)), float(item.get("weight_kg", 0.0))] if smoked \
+		else "Grade %s, %d fish, %.1f kg" % [grade, int(item.get("qty", 0)), float(item.get("weight_kg", 0.0))]
+	meta.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
+	var badges := HBoxContainer.new()
+	badges.add_theme_constant_override("separation", 3)
+	badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(badges)
+	if bool(item.get("hand_caught", false)):
+		_add_badge(badges, "Hand-caught", HarborHUD.ACCENT_ORANGE, 9)
+	if bool(item.get("alive", false)):
+		_add_badge(badges, "Alive", HarborHUD.GOOD_GREEN, 9)
+	var foot := _label(body, 9, false)
+	foot.text = "Smoked, keeps" if smoked else "Spoils in %dd" % int(item.get("days_until_spoil", 0))
+	foot.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
+
+	var hit := Button.new()
+	hit.name = "CrateHit_%d" % int(item.get("id", 0))
+	hit.flat = true
+	hit.text = ""
+	hit.tooltip_text = "Select this crate"
+	hit.pressed.connect(func() -> void: _select_crate(int(item.get("id", 0))))
+	card.add_child(hit)
+	return card
+
+
+func _select_crate(item_id: int) -> void:
+	_selected_id = item_id
+	refresh()
+
+
+func _build_offers(parent: HBoxContainer, item: Dictionary) -> void:
+	var pane := VBoxContainer.new()
+	pane.custom_minimum_size = Vector2(RIGHT_W, 0)
+	pane.add_theme_constant_override("separation", 5)
+	parent.add_child(pane)
+	if item.is_empty():
+		return
+	var smoked := bool(item.get("_smoked", false))
+	pane.add_child(_selected_header(item, smoked))
+	var best := 0.0
+	var best_buyer := ""
+	for buyer in sim.buyers:
+		var bid := str(buyer["id"])
+		var q := sim.quote_sale(int(item["id"]), bid, smoked)
+		if bool(q.get("ok", false)) and float(q.get("net", 0.0)) > best:
+			best = float(q["net"])
+			best_buyer = bid
+	for buyer in sim.buyers:
+		pane.add_child(_offer_card(item, buyer, best, best_buyer))
+
+
+func _selected_header(item: Dictionary, smoked: bool) -> PanelContainer:
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", _plate_style(GRADE_COLORS.get(str(item.get("grade", "C")), GRADE_COLORS["C"])))
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 7)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(row)
+	row.add_child(_fish_texture(str(item.get("species_id", "")), 56))
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 1)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(col)
+	var title := _label(col, 15, true)
+	title.text = _item_name(item)
+	title.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
+	var meta := _label(col, 11, false)
+	meta.text = "Smoked, %d fish, %.1f kg" % [int(item.get("qty", 0)), float(item.get("weight_kg", 0.0))] if smoked \
+		else "Grade %s, %d fish, %.1f kg" % [str(item.get("grade", "C")), int(item.get("qty", 0)), float(item.get("weight_kg", 0.0))]
+	meta.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
+	var badges := HBoxContainer.new()
+	badges.add_theme_constant_override("separation", 3)
+	badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(badges)
+	if bool(item.get("hand_caught", false)):
+		_add_badge(badges, "Hand-caught", HarborHUD.ACCENT_ORANGE, 9)
+	if bool(item.get("alive", false)):
+		_add_badge(badges, "Alive", HarborHUD.GOOD_GREEN, 9)
 	return box
 
 
-func _add_badge(parent: Node, text: String, bg: Color) -> void:
+func _offer_card(item: Dictionary, buyer: Dictionary, best: float, best_buyer: String) -> PanelContainer:
+	var bid := str(buyer["id"])
+	var smoked := bool(item.get("_smoked", false))
+	var iid := int(item["id"])
+	var q := sim.quote_sale(iid, bid, smoked)
+	var ok := bool(q.get("ok", false))
+	var net := float(q.get("net", 0.0))
+	var card := PanelContainer.new()
+	card.name = "OfferCard_%d_%s" % [iid, bid]
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	card.add_theme_stylebox_override("panel", _plate_style(HarborHUD.GOOD_GREEN if ok and bid == best_buyer else Color(0.80, 0.70, 0.55)))
+	if not ok:
+		card.modulate = Color(1.0, 1.0, 1.0, 0.62)
+		card.tooltip_text = str(q.get("reason", "Locked"))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(row)
+	var icon := TextureRect.new()
+	icon.texture = HudIcons.get_icon(str(BUYER_ICONS.get(bid, "market")))
+	icon.custom_minimum_size = Vector2(20, 20)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(icon)
+
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 0)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(col)
+	var name_lbl := _label(col, 12, true)
+	name_lbl.text = str(buyer.get("name", bid.capitalize()))
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var why: Array = q.get("why", [])
+	var tags := HBoxContainer.new()
+	tags.add_theme_constant_override("separation", 4)
+	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(tags)
+	if ok:
+		var hand := float(q.get("hand_caught_premium", 0.0)) + float(q.get("angler_hand_premium", 0.0))
+		if hand > 0.0:
+			_tag(tags, "hand +%d%%" % int(round(hand * 100.0)), HarborHUD.ACCENT_ORANGE)
+		var alive := float(q.get("alive_premium", 0.0))
+		if alive > 0.0:
+			_tag(tags, "alive +%d%%" % int(round(alive * 100.0)), HarborHUD.GOOD_GREEN)
+
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 1)
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(right)
+	if ok and bid == best_buyer:
+		var best_pill := PanelContainer.new()
+		best_pill.add_theme_stylebox_override("panel", _pill_style(HarborHUD.GOOD_GREEN))
+		best_pill.size_flags_horizontal = Control.SIZE_SHRINK_END
+		right.add_child(best_pill)
+		var best_lbl := _label(best_pill, 8, true)
+		best_lbl.text = "Best"
+		best_lbl.add_theme_color_override("font_color", Color.WHITE)
+	var price := _label(right, 14, true)
+	price.text = "$%d" % int(round(net)) if ok else "Locked"
+	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	price.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE if ok else HarborHUD.INK_MUTED)
+	var sell := Button.new()
+	sell.name = "Sell_%d_%s" % [iid, bid]
+	sell.text = "Sell"
+	sell.disabled = not ok
+	sell.custom_minimum_size = Vector2(58, 30)
+	sell.tooltip_text = "\n".join(why) + "\n" + str(buyer.get("description", "")) if ok else str(q.get("reason", "Locked"))
+	sell.pressed.connect(func() -> void:
+		sim.sell_item(iid, bid, smoked)
+	)
+	right.add_child(sell)
+	return card
+
+
+func _tag(parent: Node, text: String, bg: Color) -> void:
+	var pill := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg
+	style.border_color = bg.darkened(0.25)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(5)
+	style.content_margin_left = 4.0
+	style.content_margin_right = 4.0
+	style.content_margin_top = 0.0
+	style.content_margin_bottom = 1.0
+	pill.add_theme_stylebox_override("panel", style)
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(pill)
+	var lbl := _label(pill, 8, true)
+	lbl.text = text
+	lbl.add_theme_color_override("font_color", Color.WHITE)
+
+
+func _add_badge(parent: Node, text: String, bg: Color, size: int = 10) -> void:
 	var badge := PanelContainer.new()
 	badge.add_theme_stylebox_override("panel", _pill_style(bg))
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(badge)
-	var lbl := Label.new()
+	var lbl := _label(badge, size, true)
 	lbl.text = text
-	lbl.add_theme_font_override("font", HEADING_FONT)
-	lbl.add_theme_font_size_override("font_size", 11)
 	lbl.add_theme_color_override("font_color", Color.WHITE)
-	badge.add_child(lbl)
+
+
+func _fish_texture(sp_id: String, px: float) -> TextureRect:
+	var rect := TextureRect.new()
+	var path := "res://assets/fish/%s.png" % sp_id
+	if ResourceLoader.exists(path):
+		rect.texture = load(path) as Texture2D
+	else:
+		rect.texture = HudIcons.get_icon("fish")
+	rect.custom_minimum_size = Vector2(px, px)
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
+
+
+func _label(parent: Node, size: int, heading: bool, wrap: bool = false) -> Label:
+	var lbl := Label.new()
+	if heading:
+		lbl.add_theme_font_override("font", HEADING_FONT)
+	lbl.add_theme_font_size_override("font_size", size)
+	if wrap:
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(lbl)
+	return lbl
+
+
+func _crate_style(border: Color, selected: bool) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = PLATE_SELECTED if selected else PLATE_BG
+	sb.border_color = HarborHUD.ACCENT_ORANGE if selected else Color(border.r, border.g, border.b, 0.55)
+	sb.border_width_left = 2 if selected else 1
+	sb.border_width_top = 2 if selected else 1
+	sb.border_width_right = 2 if selected else 1
+	sb.border_width_bottom = 3 if selected else 2
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 5.0
+	sb.content_margin_right = 5.0
+	sb.content_margin_top = 3.0
+	sb.content_margin_bottom = 4.0
+	sb.anti_aliasing_size = 1.2
+	return sb
+
+
+func _plate_style(border: Color) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = PLATE_BG
+	sb.border_color = Color(border.r, border.g, border.b, 0.55)
+	sb.set_border_width_all(1)
+	sb.border_width_bottom = 3
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 6.0
+	sb.content_margin_right = 6.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 5.0
+	sb.anti_aliasing_size = 1.2
+	return sb
 
 
 func _pill_style(bg: Color) -> StyleBoxFlat:
@@ -104,10 +440,10 @@ func _pill_style(bg: Color) -> StyleBoxFlat:
 	sb.border_color = bg.darkened(0.25)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 7.0
-	sb.content_margin_right = 7.0
-	sb.content_margin_top = 2.0
-	sb.content_margin_bottom = 3.0
+	sb.content_margin_left = 6.0
+	sb.content_margin_right = 6.0
+	sb.content_margin_top = 1.0
+	sb.content_margin_bottom = 2.0
 	sb.anti_aliasing_size = 1.2
 	return sb
 
