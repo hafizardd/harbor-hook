@@ -46,15 +46,25 @@ func _crate_row(crate: Dictionary) -> HBoxContainer:
 	var cid := int(crate["id"])
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	var text := "Grade %s | %dd to next grade | %dx %s (%.1f kg)%s" % [
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 2)
+	row.add_child(info)
+	var text := "Grade %s | %dd to next grade | %dx %s (%.1f kg)" % [
 		crate["grade"], int(crate["days_until_spoil"]), int(crate["qty"]), _item_name(crate),
-		float(crate["weight_kg"]), " | hand-caught" if bool(crate.get("hand_caught", false)) else "",
+		float(crate["weight_kg"]),
 	]
 	var lbl := Label.new()
 	lbl.text = text
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(lbl)
+	info.add_child(lbl)
+	var badges := HBoxContainer.new()
+	badges.add_theme_constant_override("separation", 4)
+	info.add_child(badges)
+	if bool(crate.get("hand_caught", false)):
+		_badge(badges, "Hand-caught", HarborHUD.ACCENT_ORANGE)
+	if bool(crate.get("alive", false)):
+		_badge(badges, "Alive", HarborHUD.GOOD_GREEN)
 	if sim.smoker_unlocked:
 		var smoke := Button.new()
 		smoke.text = "Smoke ($%d)" % int(SimInventory.SMOKING_FEE)
@@ -93,6 +103,29 @@ func _crate_row(crate: Dictionary) -> HBoxContainer:
 			)
 			row.add_child(live)
 	return row
+
+
+func _badge(parent: Node, text: String, bg: Color) -> void:
+	var badge := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg
+	style.border_color = bg.darkened(0.25)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(6)
+	style.content_margin_left = 7.0
+	style.content_margin_right = 7.0
+	style.content_margin_top = 1.0
+	style.content_margin_bottom = 2.0
+	style.anti_aliasing_size = 1.2
+	badge.add_theme_stylebox_override("panel", style)
+	badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	parent.add_child(badge)
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.add_theme_font_override("font", HEADING_FONT)
+	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_color_override("font_color", Color.WHITE)
+	badge.add_child(lbl)
 
 
 func _has_bait_crate() -> bool:

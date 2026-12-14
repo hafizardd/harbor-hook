@@ -56,4 +56,3 @@ func _on_build_bait_station() -> void:
 		hud.show_toast("Built the Bait Station: craft bait from grade-D fish.")
 	else:
 		hud.show_toast("Need $%d for the Bait Station." % int(SimHarborLayout.BAIT_STATION_COST))
-	hud.refresh()

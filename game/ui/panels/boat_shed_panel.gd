@@ -55,9 +55,12 @@ func _add_trip_forecast() -> void:
 	var forecast: Dictionary = sim.fleet.trip_forecast(gid, "crew", [], SimFleet.DEFAULT_BOAT_ID, {})
 	if forecast.is_empty():
 		return
-	var line := "Next trip to %s: %d day(s), $%.0f, about %d fish at Grade %s, %d%% storm odds." % [
+	var expected := int(forecast.get("expected_yield", 0))
+	var ymin := int(forecast.get("expected_yield_min", expected))
+	var ymax := int(forecast.get("expected_yield_max", expected))
+	var line := "Next trip to %s: %d day(s), $%.0f, about %d–%d fish at Grade %s, %d%% storm odds." % [
 		str(forecast.get("ground_name", gid)), int(forecast.get("days", 0)),
-		float(forecast.get("total_cost", 0.0)), int(forecast.get("expected_yield", 0)),
+		float(forecast.get("total_cost", 0.0)), ymin, ymax,
 		str(forecast.get("expected_grade", "C")), int(round(float(forecast.get("storm_odds", 0.0)) * 100.0)),
 	]
 	var lbl := _label(content, line, HarborHUD.INK_MUTED, true)
@@ -113,7 +116,6 @@ func _part_card(slot: String) -> PanelContainer:
 	install.pressed.connect(func() -> void:
 		var res := sim.fleet.install_part(slot)
 		hud.show_toast(("Installed %s." % str(res.get("name", slot))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot install")))
-		hud.refresh()
 	)
 	row.add_child(install)
 	return card

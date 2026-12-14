@@ -149,9 +149,21 @@ func show_year_review(summary: Dictionary) -> void:
 func show_trip_report(report: Dictionary) -> void:
 	var lines: Array = report.get("lines", [])
 	var body := "\n".join(lines) if not lines.is_empty() else "The boat is home."
+	var alive := int(report.get("alive", 0))
 	body += "\nFish landed: %d    Weight: %.2f kg" % [int(report.get("fish", 0)), float(report.get("weight_kg", 0.0))]
+	if alive > 0:
+		body += "    Alive: %d" % alive
+	if bool(report.get("storm_hit", false)) and not _has_storm_line(lines):
+		body += "\nStorm hit: the haul is cut and the crew is soaked."
 	_begin("Trip report — %s" % str(report.get("ground_name", "the harbor")), body)
 	_add_button("Continue", func() -> void: visible = false)
+
+
+func _has_storm_line(lines: Array) -> bool:
+	for line in lines:
+		if str(line).begins_with("Storm hit"):
+			return true
+	return false
 
 
 func _begin(title: String, body: String) -> void:

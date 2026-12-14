@@ -71,7 +71,11 @@ func is_open() -> bool:
 func open() -> void:
 	_closing = false
 	visible = true
+	if scroll_box != null:
+		scroll_box.scroll_vertical = 0
 	refresh()
+	if scroll_box != null:
+		_restore_scroll.call_deferred(0)
 	_kill_tween()
 	modulate.a = 0.0
 	scale = Vector2(0.97, 0.97)
@@ -94,14 +98,25 @@ func close(instant: bool = false) -> void:
 
 
 ## Rebuilds the content from the current sim state (only while open).
+## Keeps the current scroll offset so a live refresh does not jump to the top.
 func refresh() -> void:
 	if not visible or _closing or sim == null:
 		return
+	var keep := 0
+	if scroll_box != null:
+		keep = scroll_box.scroll_vertical
 	_title_lbl.text = get_title()
 	for c in content.get_children():
 		content.remove_child(c)
 		c.queue_free()
 	_build(content)
+	if keep > 0:
+		_restore_scroll.call_deferred(keep)
+
+
+func _restore_scroll(value: int) -> void:
+	if visible and scroll_box != null:
+		scroll_box.scroll_vertical = value
 
 
 ## Subclasses add their rows to `box`.

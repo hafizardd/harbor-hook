@@ -101,7 +101,6 @@ func _gear_card(slot: String) -> PanelContainer:
 	buy.pressed.connect(func() -> void:
 		var res := sim.gear.buy(slot)
 		hud.show_toast(("Bought the %s." % str(res.get("name", slot))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot buy")))
-		hud.refresh()
 	)
 	col.add_child(buy)
 	return card
@@ -121,7 +120,6 @@ func _gear_master_rod(col: VBoxContainer) -> void:
 	claim.pressed.connect(func() -> void:
 		var res := sim.gear.buy("rod")
 		hud.show_toast("Gunnar's master rod claimed!" if bool(res.get("ok", false)) else str(res.get("reason", "Cannot claim")))
-		hud.refresh()
 	)
 	col.add_child(claim)
 
@@ -265,7 +263,6 @@ func _on_build_station() -> void:
 		hud.show_toast("Bait Station built: grade-D fish can become bait.")
 	else:
 		hud.show_toast("Need $%d for the Bait Station." % int(SimHarborLayout.BAIT_STATION_COST))
-	hud.refresh()
 
 
 func _can_cut(crate: Dictionary) -> bool:

@@ -124,7 +124,9 @@ func _add_tabs() -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(spacer)
 	if not sim.company.titles.is_empty():
-		_make_label(row, "Titles: %s" % ", ".join(sim.company.titles), HarborHUD.INK_MUTED)
+		var titles := _make_label(content, "Titles: %s" % ", ".join(sim.company.titles), HarborHUD.INK_MUTED, true)
+		titles.name = "TitlesLine"
+		titles.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 # --- Journal overview ---
@@ -201,7 +203,7 @@ func _build_ground_rail(parent: HBoxContainer) -> void:
 func _add_rail_entry(parent: VBoxContainer, label_text: String, filter_id: String, missing: int, found: int, complete: bool) -> void:
 	var selected := _ground_filter == filter_id
 	var plate := PanelContainer.new()
-	plate.custom_minimum_size = Vector2(RAIL_W - 8, 46)
+	plate.custom_minimum_size = Vector2(RAIL_W - 20, 46)
 	var style := _plate_style(HarborHUD.ACCENT_ORANGE if selected else Color(0.80, 0.70, 0.55), selected)
 	plate.add_theme_stylebox_override("panel", style)
 	parent.add_child(plate)
@@ -895,7 +897,8 @@ func _build_perk_row(perk: Dictionary) -> PanelContainer:
 	buy.pressed.connect(func() -> void:
 		var res := sim.angler.buy_perk(perk_id)
 		hud.show_toast(("Learned %s." % str(perk.get("name", perk_id))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot learn")))
-		refresh()
+		if not bool(res.get("ok", false)):
+			refresh()
 	)
 	box.add_child(buy)
 	return row
@@ -918,10 +921,11 @@ func _on_respec() -> void:
 		_confirm_respec = true
 		refresh()
 		return
-	var res := sim.angler.respec()
 	_confirm_respec = false
+	var res := sim.angler.respec()
 	hud.show_toast(("Reforged: every point returned." if bool(res.get("ok", false)) else str(res.get("reason", "Cannot reforge"))))
-	refresh()
+	if not bool(res.get("ok", false)):
+		refresh()
 
 
 # --- Small helpers ---
@@ -998,6 +1002,8 @@ func _load_lure_names() -> Dictionary:
 func _lure_name(lure_id: String) -> String:
 	if lure_id == "":
 		return ""
+	if lure_id == "bait_rig":
+		lure_id = "bait"
 	return str(_lure_names.get(lure_id, lure_id.replace("_", " ").capitalize()))
 
 
