@@ -144,14 +144,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			SceneRouter.go_to("diorama")
 		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo \
+		and (event as InputEventKey).physical_keycode == KEY_N \
+		and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null:
+		# N: the Net Loft (the day/night toggle keeps its top-bar button).
+		_harbor_hud.open_panel("netloft")
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_day_night"):
 		_apply_day_night(not _is_night)
 	elif event is InputEventKey:
-		# J: the fish journal, from the harbor only (fishing keeps its own keys).
+		# J / P: the Logbook's journal and angler tabs, from the harbor only.
 		var key := event as InputEventKey
-		if key.pressed and not key.echo and key.physical_keycode == KEY_J and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null:
-			_harbor_hud.open_panel("journal")
-			get_viewport().set_input_as_handled()
+		if key.pressed and not key.echo and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null:
+			if key.physical_keycode == KEY_J:
+				_harbor_hud.show_journal()
+				get_viewport().set_input_as_handled()
+			elif key.physical_keycode == KEY_P:
+				_harbor_hud.show_angler()
+				get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _diorama != null:

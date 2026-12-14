@@ -1,6 +1,7 @@
 class_name StockPanel
 extends HudPanel
 ## Cold store crates with their spoil clock, smoking batches and smoked stock.
+## Eligible crates can also be cut into bait once the Bait Station is built.
 
 
 func _init() -> void:
@@ -15,25 +16,20 @@ func _build(_box: VBoxContainer) -> void:
 	add_label("Cold Store Lv.%d: fresh crates drop one grade every %d days." % [
 		sim.cold_store_level, sim.get_spoil_interval_days(),
 	], HarborHUD.INK_MUTED, true)
+	var bait_lbl := "Bait: %d cut, %d live." % [sim.tackle.bait_cut, sim.tackle.bait_live]
+	if sim.layout.bait_station_unlocked:
+		bait_lbl += " Craft more from eligible crates below."
+	else:
+		bait_lbl += " Build the Bait Station to craft more."
+	add_label(bait_lbl, HarborHUD.INK_MUTED, true)
 
 	add_section("Fresh crates (%d)" % sim.cold_store.size())
 	if sim.cold_store.is_empty():
 		add_label("Empty. Land a catch to fill it.", HarborHUD.INK_MUTED)
 	for crate in sim.cold_store:
-		var cid := int(crate["id"])
-		var text := "Grade %s | %dd to next grade | %dx %s (%.1f kg)%s" % [
-			crate["grade"], int(crate["days_until_spoil"]), int(crate["qty"]), _item_name(crate),
-			float(crate["weight_kg"]), " | hand-caught" if bool(crate.get("hand_caught", false)) else "",
-		]
-		if sim.smoker_unlocked:
-			add_row(text, "Smoke ($%d)" % int(SimInventory.SMOKING_FEE), func() -> void:
-				var r := sim.start_smoking(cid)
-				if not bool(r.get("ok", false)):
-					hud.show_toast(str(r.get("reason", "Cannot smoke")))
-				hud.refresh()
-			, sim.money < SimInventory.SMOKING_FEE)
-		else:
-			add_label(text)
+		content.add_child(_crate_row(crate))
+	if not sim.layout.bait_station_unlocked and _has_bait_crate():
+		add_label("Build the Bait Station in Build to turn grade-D or small hand-caught fish into bait.", HarborHUD.INK_MUTED, true)
 
 	add_section("Smoking (%d)" % sim.processing_batches.size())
 	if not sim.smoker_unlocked:
@@ -44,6 +40,78 @@ func _build(_box: VBoxContainer) -> void:
 	add_section("Smoked stock (%d)" % sim.smoked_stock.size())
 	for smoked in sim.smoked_stock:
 		add_label("%dx %s (%.1f kg) — sell in the Market" % [int(smoked["qty"]), _item_name(smoked), float(smoked["weight_kg"])])
+
+
+func _crate_row(crate: Dictionary) -> HBoxContainer:
+	var cid := int(crate["id"])
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var text := "Grade %s | %dd to next grade | %dx %s (%.1f kg)%s" % [
+		crate["grade"], int(crate["days_until_spoil"]), int(crate["qty"]), _item_name(crate),
+		float(crate["weight_kg"]), " | hand-caught" if bool(crate.get("hand_caught", false)) else "",
+	]
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(lbl)
+	if sim.smoker_unlocked:
+		var smoke := Button.new()
+		smoke.text = "Smoke ($%d)" % int(SimInventory.SMOKING_FEE)
+		smoke.disabled = sim.money < SimInventory.SMOKING_FEE
+		smoke.tooltip_text = "Need $%d." % int(SimInventory.SMOKING_FEE) if smoke.disabled else "Smoke this crate so it never spoils."
+		smoke.pressed.connect(func() -> void:
+			var r := sim.start_smoking(cid)
+			if not bool(r.get("ok", false)):
+				hud.show_toast(str(r.get("reason", "Cannot smoke")))
+			hud.refresh()
+		)
+		row.add_child(smoke)
+	if sim.layout.bait_station_unlocked:
+		if _can_cut(crate):
+			var cut := Button.new()
+			cut.name = "CraftCut_%d" % cid
+			cut.text = "Bait"
+			cut.icon = HudIcons.get_icon("bait")
+			cut.tooltip_text = "Cut this grade-D or bycatch crate into %d bait." % int(crate["qty"])
+			cut.pressed.connect(func() -> void:
+				var res := sim.tackle.craft_cut_bait(cid)
+				hud.show_toast(("Cut %d bait." % int(res.get("count", 0))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot craft bait")))
+				hud.refresh()
+			)
+			row.add_child(cut)
+		elif _can_live(crate):
+			var live := Button.new()
+			live.name = "CraftLive_%d" % cid
+			live.text = "Live bait"
+			live.icon = HudIcons.get_icon("fish")
+			live.tooltip_text = "Turn this small hand-caught fish into %d live bait." % int(crate["qty"])
+			live.pressed.connect(func() -> void:
+				var res := sim.tackle.craft_live_bait(cid)
+				hud.show_toast(("Live bait: +%d." % int(res.get("count", 0))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot craft bait")))
+				hud.refresh()
+			)
+			row.add_child(live)
+	return row
+
+
+func _has_bait_crate() -> bool:
+	for crate in sim.cold_store:
+		if _can_cut(crate) or _can_live(crate):
+			return true
+	return false
+
+
+func _can_cut(crate: Dictionary) -> bool:
+	if str(crate.get("grade", "")) == "D":
+		return true
+	var sp: Dictionary = sim.species_db.get_by_id(str(crate.get("species_id", "")))
+	return bool(sp.get("bycatch", false))
+
+
+func _can_live(crate: Dictionary) -> bool:
+	var qty := maxi(1, int(crate.get("qty", 1)))
+	return bool(crate.get("hand_caught", false)) and float(crate.get("weight_kg", 0.0)) / float(qty) <= 0.6
 
 
 ## "Golden Mackerel" for a rare morph, plain species name otherwise.

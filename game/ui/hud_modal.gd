@@ -145,6 +145,15 @@ func show_year_review(summary: Dictionary) -> void:
 	_add_button("Start Year %d" % (int(summary.get("year", 1)) + 1), func() -> void: visible = false)
 
 
+## The boat is home: the trip's own report lines plus the fish and weight.
+func show_trip_report(report: Dictionary) -> void:
+	var lines: Array = report.get("lines", [])
+	var body := "\n".join(lines) if not lines.is_empty() else "The boat is home."
+	body += "\nFish landed: %d    Weight: %.2f kg" % [int(report.get("fish", 0)), float(report.get("weight_kg", 0.0))]
+	_begin("Trip report — %s" % str(report.get("ground_name", "the harbor")), body)
+	_add_button("Continue", func() -> void: visible = false)
+
+
 func _begin(title: String, body: String) -> void:
 	for c in _buttons.get_children():
 		_buttons.remove_child(c)

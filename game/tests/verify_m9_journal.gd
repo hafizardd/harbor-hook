@@ -33,7 +33,7 @@ func _run_checks() -> void:
 		await process_frame
 		_finish()
 		return
-	_assert(panel.custom_minimum_size == Vector2(760, 520), "HudPanel.setup keeps the journal's own minimum size")
+	_assert(panel.custom_minimum_size == Vector2(960, 600), "HudPanel.setup keeps the logbook's own minimum size")
 
 	hud.open_panel("journal")
 	await process_frame
@@ -100,10 +100,10 @@ func _run_checks() -> void:
 	_assert(completed.contains("Shallows Regular"), "Overview shows the earned title")
 
 	# Dock button and the J key.
-	var dock_btns := _find_buttons(hud, "Journal")
-	_assert(dock_btns.size() == 1, "Dock has one Journal button")
+	var dock_btns := _find_buttons(hud, "Logbook (J)")
+	_assert(dock_btns.size() == 1, "Dock has one Logbook button")
 	if not dock_btns.is_empty():
-		_assert(dock_btns[0].tooltip_text == "Fish Journal (J)", "Journal dock button shows its shortcut")
+		_assert(dock_btns[0].tooltip_text.begins_with("Logbook (J)"), "Logbook dock button shows its shortcut")
 	hud.close_panel()
 	await process_frame
 	var key := InputEventKey.new()

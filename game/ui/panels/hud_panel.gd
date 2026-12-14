@@ -14,6 +14,7 @@ var hud: HarborHUD
 var sim: HarborSim
 var panel_id: String = ""
 var content: VBoxContainer
+var scroll_box: ScrollContainer
 
 var _title_lbl: Label
 var _tween: Tween
@@ -49,7 +50,9 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	vbox.add_child(scroll)
+	scroll_box = scroll
 
 	content = VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
