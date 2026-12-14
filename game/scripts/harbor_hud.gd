@@ -197,7 +197,7 @@ func refresh() -> void:
 	if points > 0:
 		_perk_badge.tooltip_text = "%d unspent perk point%s. Open the Logbook (J)." % [points, "" if points == 1 else "s"]
 	else:
-		_perk_badge.tooltip_text = "Gunnar's master rod is ready to claim in the Net Loft (N)."
+		_perk_badge.tooltip_text = "Gunnar's master rod is ready to claim in the Net Loft (L)."
 
 	if sim.active_trip.is_empty():
 		_trip_card_lbl.text = "Idle at berth\nClick Boat or Plan Trip to sail."
@@ -346,7 +346,7 @@ func _build_layout() -> void:
 	_day_night_btn = Button.new()
 	_day_night_btn.text = "Night"
 	_day_night_btn.icon = HudIcons.get_icon("moon")
-	_day_night_btn.tooltip_text = "Skip ahead to night / morning"
+	_day_night_btn.tooltip_text = "Skip ahead to night / morning (N)"
 	_day_night_btn.pressed.connect(func() -> void: day_night_toggled.emit())
 	tr_box.add_child(_day_night_btn)
 
@@ -408,7 +408,7 @@ func _build_layout() -> void:
 		["Cold Store", "stock", false, "crate"],
 		["Logbook (J)", "journal", false, "book"],
 		["Staff", "staff", false, "staff"],
-		["Net Loft (N)", "netloft", false, "net"],
+		["Net Loft (L)", "netloft", false, "net"],
 		["Build", "build", false, "build"],
 	]:
 		var btn := Button.new()
@@ -424,7 +424,7 @@ func _build_layout() -> void:
 		if pid == "journal":
 			btn.tooltip_text = "Logbook (J): fish journal and angler perks"
 		elif pid == "netloft":
-			btn.tooltip_text = "Net Loft (N): gear, lures and bait"
+			btn.tooltip_text = "Net Loft (L): gear, lures and bait"
 		dock_hbox.add_child(btn)
 		if pid == "journal":
 			_perk_badge = PanelContainer.new()

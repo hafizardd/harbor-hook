@@ -33,7 +33,7 @@ func _run_checks() -> void:
 		await process_frame
 		_finish()
 		return
-	_assert(panel.custom_minimum_size == Vector2(960, 600), "HudPanel.setup keeps the logbook's own minimum size")
+	_assert(panel.custom_minimum_size == Vector2(960, 584), "HudPanel.setup keeps the logbook's own minimum size")
 
 	hud.open_panel("journal")
 	await process_frame

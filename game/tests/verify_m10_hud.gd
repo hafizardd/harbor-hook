@@ -34,7 +34,7 @@ func _run_checks() -> void:
 	_assert(hud._level_lbl.text == "Lv.3", "the top bar shows the angler level")
 	_assert((hud._level_lbl.get_parent() as Control).tooltip_text.contains("Logbook (J)"), "the level pill points at the Logbook")
 	_assert(hud.find_child("AnglerCard", true, false) != null, "the right column has an Angler card")
-	_assert(_find_button(hud, "Net Loft (N)") != null, "the dock has a Net Loft button")
+	_assert(_find_button(hud, "Net Loft (L)") != null, "the dock has a Net Loft button")
 	_assert(hud._perk_badge.visible, "unspent perk points show a badge on the Logbook")
 
 	await _check_logbook(sim, hud)
@@ -338,11 +338,15 @@ func _check_shortcuts(scene: Node, hud: HarborHUD) -> void:
 	_assert(hud.get_active_panel() == "journal", "P opens the Logbook")
 	_assert(panel != null and _text_of(panel).contains("Angler level"), "P lands on the Angler tab")
 	hud.close_panel()
-	scene._unhandled_input(_key_event(KEY_N))
+	scene._unhandled_input(_key_event(KEY_L))
 	await process_frame
-	_assert(hud.get_active_panel() == "netloft", "N opens the Net Loft")
+	_assert(hud.get_active_panel() == "netloft", "L opens the Net Loft")
 	hud.close_panel()
 	await process_frame
+	var was_night: bool = scene._is_night
+	scene._unhandled_input(_key_event(KEY_N))
+	await process_frame
+	_assert(scene._is_night != was_night, "N still toggles day/night")
 
 
 func _key_event(code: Key) -> InputEventKey:

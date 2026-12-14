@@ -145,9 +145,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			SceneRouter.go_to("diorama")
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo \
-		and (event as InputEventKey).physical_keycode == KEY_N \
+		and (event as InputEventKey).physical_keycode == KEY_L \
 		and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null:
-		# N: the Net Loft (the day/night toggle keeps its top-bar button).
+		# L: the Net Loft; N stays the day/night toggle.
 		_harbor_hud.open_panel("netloft")
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_day_night"):

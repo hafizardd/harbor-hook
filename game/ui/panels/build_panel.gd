@@ -32,7 +32,7 @@ func _build(_box: VBoxContainer) -> void:
 		"Grade-D and small hand-caught fish become bait." if not lay.bait_station_unlocked else "")
 
 	add_section("Gear & boat")
-	add_button("Open Net Loft (N)", func() -> void: hud.open_panel("netloft"))
+	add_button("Open Net Loft (L)", func() -> void: hud.open_panel("netloft"))
 	add_button("Open Boat Shed", func() -> void: hud.open_panel("boatshed"))
 
 

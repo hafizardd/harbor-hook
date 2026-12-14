@@ -34,7 +34,7 @@ var _confirm_respec: bool = false
 
 func _init() -> void:
 	panel_id = "journal"
-	custom_minimum_size = Vector2(960, 600)
+	custom_minimum_size = Vector2(960, 584)
 
 
 func get_title() -> String:
@@ -856,7 +856,7 @@ func _build_perk_row(perk: Dictionary) -> PanelContainer:
 	box.add_theme_constant_override("separation", 6)
 	row.add_child(box)
 	var state := TextureRect.new()
-	state.texture = HudIcons.get_icon("check" if owned else ("ring" if available else "close"),
+	state.texture = HudIcons.get_icon("check" if owned else ("ring" if available else "lock"),
 		HarborHUD.GOOD_GREEN if owned else (HarborHUD.ACCENT_ORANGE if available else HarborHUD.INK_MUTED))
 	state.custom_minimum_size = Vector2(15, 15)
 	state.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
