@@ -87,6 +87,8 @@ func interest_rate(lure_id: String, lure_style: String, lure_band: String, wear:
 		rate += 0.30
 	elif lure_id == "bait":
 		rate += 0.18
+	# Live/cut quality helps even when the species already likes bait.
+	if lure_id == "bait":
 		if bait_quality == "live":
 			rate += 0.16
 		elif bait_quality == "cut":

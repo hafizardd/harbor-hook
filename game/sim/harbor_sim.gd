@@ -264,6 +264,11 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 	return fleet.plan_trip(ground_id, target_species_id, skipper, budgets, crew_ids, boat_id)
 
 
+## Pre-sail numbers for the Plan Trip panel (see SimFleet.trip_forecast).
+func trip_forecast(ground_id: String, skipper: String = "crew", crew_ids: Array = [], boat_id: String = SimFleet.DEFAULT_BOAT_ID, budgets: Dictionary = {}) -> Dictionary:
+	return fleet.trip_forecast(ground_id, skipper, crew_ids, boat_id, budgets)
+
+
 ## {ok, reasons[]} for sailing boat_id with this skipper and deckhands.
 func can_launch_trip(boat_id: String, skipper_id: String, crew_ids: Array = []) -> Dictionary:
 	return fleet.can_launch_trip(boat_id, skipper_id, crew_ids)

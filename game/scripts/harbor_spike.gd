@@ -413,7 +413,7 @@ func fishing_config() -> Dictionary:
 	if mode == "boat":
 		ground = "outer_shelf"
 		bands = ["shallow", "mid"]
-	if bool(parts.get("winch", false)) and not bands.has("deep") and mode in ["boat", "trip"]:
+	if bool(parts.get("winch", false)) and not bands.has("deep") and mode == "boat":
 		bands.append("deep")
 	# The winch opens the deep band; without it, a deep ground fishes its mid water.
 	if not bool(parts.get("winch", false)) and bands.has("deep"):
@@ -421,8 +421,9 @@ func fishing_config() -> Dictionary:
 		if bands.is_empty():
 			bands = ["mid"]
 	var spot := "boat" if mode in ["boat", "trip"] else "pier"
+	var boat_parts := spot == "boat"
 	var duration := 60.0 if mode == "festival" else 120.0
-	if spot == "boat" and sim != null:
+	if boat_parts and sim != null:
 		duration += float(parts.get("time_bonus", 0.0))
 	var legend := {}
 	if sim != null and bool(perks.get("legend_clues", false)):
@@ -442,12 +443,13 @@ func fishing_config() -> Dictionary:
 		"duration": duration,
 		"records": records,
 		"discovered": discovered,
-		"sonar_tier": 0 if spot == "pier" else int(parts.get("sonar_tier", 1)),
-		"ice_box_tier": int(parts.get("ice_box_tier", 0)),
-		"rocking": float(parts.get("rocking", 1.0)),
-		"winch": bool(parts.get("winch", false)),
-		"landing_bonus": float(parts.get("landing_bonus", 0.0)),
-		"lights": bool(parts.get("lights", false)),
+		"sonar_tier": int(parts.get("sonar_tier", 1)) if boat_parts else 0,
+		"ice_box_tier": int(parts.get("ice_box_tier", 0)) if boat_parts else 0,
+		"rocking": float(parts.get("rocking", 1.0)) if boat_parts else 1.0,
+		"winch": bool(parts.get("winch", false)) and boat_parts,
+		"landing_bonus": float(parts.get("landing_bonus", 0.0)) if boat_parts else 0.0,
+		"live_well": bool(parts.get("live_well", false)) and boat_parts,
+		"lights": bool(parts.get("lights", false)) and boat_parts,
 		"night": _is_night,
 		"legend_clue": legend,
 		"look": LOOK_MODELS.get(sim.player_look if sim != null else "oilskin", "character-worker"),

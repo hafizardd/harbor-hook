@@ -59,7 +59,9 @@
       "min_grade": "B",
       "smoked_bonus": 1.0,
       "hand_caught_premium": 0.30,
-      "description": "The aquarium pays 30% more for healthy hand-caught fish; it never takes smoked stock."
+      "alive_premium": 0.10,
+      "no_smoked": true,
+      "description": "The aquarium pays 30% more for healthy hand-caught fish and 10% more for live delivery; it never takes smoked stock."
     }
   ]
 }

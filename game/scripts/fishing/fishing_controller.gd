@@ -78,6 +78,7 @@ var ice_box_tier: int = 0
 var boat_rock: float = 1.0
 var winch: bool = false
 var landing_bonus: float = 0.0
+var live_well: bool = false
 var lights: bool = false
 var night: bool = false
 var weather: String = "fair"
@@ -160,6 +161,7 @@ func start(config: Dictionary = {}) -> void:
 	boat_rock = float(config.get("boat_rock", config.get("rocking", 1.0)))
 	winch = bool(config.get("winch", false))
 	landing_bonus = float(config.get("landing_bonus", 0.0))
+	live_well = bool(config.get("live_well", false))
 	lights = bool(config.get("lights", false))
 	night = bool(config.get("night", false))
 	weather = str(config.get("weather", "fair"))
@@ -191,6 +193,7 @@ func start(config: Dictionary = {}) -> void:
 		bait_live = int(box.get("bait_live", 0))
 		_lure_counts = tackle_stock.duplicate(true)
 
+	gear["band_bonus"] = float(gear.get("band_bonus", 0.0)) + float(perks.get("band_bonus", 0.0))
 	gear["reel_speed"] = float(gear.get("reel_speed", 1.6)) * float(perks.get("reel_speed", 1.0))
 	gear["heavy_drain"] = float(perks.get("heavy_drain", 1.0))
 
@@ -761,6 +764,7 @@ func _land_success() -> void:
 		"is_legendary": bool(sp.get("legendary", false)),
 		"ice_box_tier": ice_box_tier,
 		"weather": weather,
+		"alive": live_well and mode == "boat",
 	}
 	if biter.length_cm > 0.0:
 		info["length_cm"] = biter.length_cm

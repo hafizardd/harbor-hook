@@ -42,6 +42,7 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 		var sp_id := str(c["species_id"])
 		var grade := str(c["grade"])
 		var hand := bool(c.get("hand_caught", false))
+		var alive := bool(c.get("alive", false))
 		var morph := str(c.get("morph", "normal"))
 		if morph == "":
 			morph = "normal"
@@ -59,7 +60,8 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 			continue
 
 		# Hand-caught fish keep their own crates: some buyers pay a premium for the tag.
-		var key := "%s|%s|%s|%s" % [sp_id, grade, "hand" if hand else "net", morph]
+		# Live-well fish also keep their own crates for the aquarium's alive chain.
+		var key := "%s|%s|%s|%s|%s" % [sp_id, grade, "hand" if hand else "net", "alive" if alive else "iced", morph]
 		if not grouped.has(key):
 			grouped[key] = {
 				"species_id": sp_id,
@@ -69,6 +71,7 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 				"weight_kg": 0.0,
 				"base_price": int(c["base_price"]),
 				"hand_caught": hand,
+				"alive": alive,
 				"morph": morph,
 			}
 		grouped[key]["qty"] = int(grouped[key]["qty"]) + 1
@@ -92,6 +95,7 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 			"days_until_spoil": get_spoil_interval_days(),
 			"base_price": g["base_price"],
 			"hand_caught": g["hand_caught"],
+			"alive": g["alive"],
 			"cost_basis": share_cost,
 		}
 		cold_store.append(crate)
@@ -294,6 +298,9 @@ func tick_processing() -> void:
 				"grade": batch["grade"],
 				"morph": str(batch.get("morph", "normal")),
 				"base_price": batch["base_price"],
+				"hand_caught": bool(batch.get("hand_caught", false)),
+				# Smoking ends the live-well chain.
+				"alive": false,
 				"cost_basis": batch["cost_basis"],
 			})
 		else:

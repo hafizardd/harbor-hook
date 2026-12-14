@@ -63,14 +63,14 @@
         "name": "Fish finder",
         "cost": 240,
         "detail": 2,
-        "haul_range": 0.85
+        "haul_range": 0.67
       },
       {
         "tier": 3,
         "name": "Down-scan sonar",
         "cost": 680,
         "detail": 3,
-        "haul_range": 0.70
+        "haul_range": 0.33
       }
     ],
     "icebox": [

@@ -114,8 +114,8 @@ func buy_lure(lure_id: String) -> Dictionary:
 		return {"ok": false, "reason": "Need $%d for the %s." % [price, str(lure_data(id).get("name", id))]}
 	s.company.add_money(-float(price))
 	stock[id] = int(stock.get(id, 0)) + 1
-	if not wear.has(id):
-		wear[id] = 0.0
+	# A fresh lure is a fresh lure: buying also retires the stack's wear.
+	wear[id] = 0.0
 	return {"ok": true, "reason": "", "count": int(stock[id])}
 
 
@@ -189,7 +189,6 @@ func apply_session(result: CatchResult) -> void:
 		if lost == "" or lost == BAIT_LURE_ID or not lures_by_id.has(lost):
 			continue
 		stock[lost] = maxi(0, int(stock.get(lost, 0)) - 1)
-		wear[lost] = 0.0
 	var bait_casts := int(uses.get(BAIT_LURE_ID, 0))
 	if result.bait_used_live + result.bait_used_cut > 0:
 		bait_live = maxi(0, bait_live - result.bait_used_live)
@@ -238,10 +237,13 @@ func from_dict(data: Dictionary) -> void:
 	wear = SimModule.copy_dict(data.get("wear", {}))
 	bait_cut = int(data.get("bait_cut", 0))
 	bait_live = int(data.get("bait_live", 0))
-	unlocked_applied = SimModule.copy_dict(data.get("unlocked_applied", {}))
-	# A save with no tackle module keeps the starter box. Rename any stale ids.
-	if stock.is_empty():
+	var saved_applied := SimModule.copy_dict(data.get("unlocked_applied", {}))
+	unlocked_applied = saved_applied
+	# Only a save with no tackle module gets the starter box: an empty box is
+	# a real state (every lure lost) and must stay empty.
+	if not data.has("stock"):
 		seed_starters()
+		unlocked_applied = saved_applied
 	var merged_stock: Dictionary = {}
 	for raw_id: Variant in stock.keys():
 		var id := _alias(str(raw_id))

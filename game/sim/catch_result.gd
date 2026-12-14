@@ -163,6 +163,7 @@ func add_hand_catch(species: Dictionary, info: Dictionary) -> Dictionary:
 	entry["is_legendary"] = bool(info.get("is_legendary", bool(species.get("legendary", false))))
 	if bool(entry["is_legendary"]):
 		entry["rarity"] = "legendary"
+	entry["alive"] = bool(info.get("alive", false))
 	entry["xp"] = xp_for(entry)
 	catches.append(entry)
 	return entry
@@ -203,6 +204,7 @@ func _make_entry(species: Dictionary, weight: float, grade: String, hand_caught:
 		"is_legendary": bool(species.get("legendary", false)),
 		"rarity": SpeciesDB.rarity_of(species),
 		"released": bool(species.get("release_only", false)),
+		"alive": false,
 		"xp": 0,
 	}
 
