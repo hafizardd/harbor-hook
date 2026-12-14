@@ -8,6 +8,12 @@ var schools: Array[Dictionary] = []
 var region: Rect2 = Rect2(-5.0, 9.5, 19.0, 14.0) # x, z, w, d of open water
 var target_count: int = 18
 var max_depth: float = 2.0
+## Instinct perks (M10): rare spawn/morph luck, notice range, line stealth.
+var rare_luck: float = 1.0
+var notice_radius_mult: float = 1.0
+var stealth: float = 0.0
+## Legend Seeker perk: one revealed legendary feeding clue, if any.
+var legend_clue: Dictionary = {}
 
 var _db: SpeciesDB
 var _rng: RandomNumberGenerator
@@ -31,6 +37,12 @@ func setup(db: SpeciesDB, config: Dictionary, rng: RandomNumberGenerator) -> voi
 	region = config.get("region", region)
 	target_count = int(config.get("fish_count", target_count))
 	max_depth = float(config.get("max_depth", max_depth))
+	rare_luck = maxf(1.0, float(config.get("rare_luck", 1.0)))
+	notice_radius_mult = maxf(1.0, float(config.get("notice_radius_mult", 1.0)))
+	stealth = clampf(float(config.get("stealth", 0.0)), 0.0, 0.8)
+	legend_clue = config.get("legend_clue", {}).duplicate(true) if typeof(config.get("legend_clue", {})) == TYPE_DICTIONARY else {}
+	if not legend_clue.is_empty() and not legend_clue.has("pos"):
+		legend_clue["pos"] = Vector3(region.position.x + 2.0, 0.0, region.end.y - 2.0)
 	var bands: Array = config.get("bands", ["shallow"])
 	var season := str(config.get("season", ""))
 	var ground_id := str(config.get("ground", ""))
@@ -71,13 +83,21 @@ func _ground_pool(ground_id: String, bands: Array, season: String) -> Array[Dict
 func _pick_species() -> Dictionary:
 	var total := 0.0
 	for sp in _pool:
-		total += float(RARITY_SPAWN_WEIGHT.get(SpeciesDB.rarity_of(sp), 1.0))
+		total += _spawn_weight(sp)
 	var roll := _rng.randf() * total
 	for sp in _pool:
-		roll -= float(RARITY_SPAWN_WEIGHT.get(SpeciesDB.rarity_of(sp), 1.0))
+		roll -= _spawn_weight(sp)
 		if roll <= 0.0:
 			return sp
 	return _pool.back()
+
+
+func _spawn_weight(sp: Dictionary) -> float:
+	var weight := float(RARITY_SPAWN_WEIGHT.get(SpeciesDB.rarity_of(sp), 1.0))
+	var rarity := SpeciesDB.rarity_of(sp)
+	if rarity in ["rare", "epic"]:
+		weight *= rare_luck
+	return weight
 
 
 func _spawn_school() -> void:
@@ -94,7 +114,8 @@ func _spawn_school() -> void:
 		var length := CatchResult.roll_length(sp, _rng)
 		var a := FishAgent.new(sp, CatchResult.weight_for_length(sp, length))
 		a.length_cm = length
-		a.morph = CatchResult.roll_morph(_rng)
+		a.morph = CatchResult.roll_morph(_rng, rare_luck)
+		a.notice_radius_mult = notice_radius_mult
 		a.school = school
 		a.offset = Vector3(_rng.randf_range(-0.9, 0.9), 0.0, _rng.randf_range(-0.9, 0.9)) * (1.0 if size > 1 else 0.0)
 		a.home_depth = minf(_rng.randf_range(dr.x, dr.y), maxf(max_depth - 0.2, 0.3))
@@ -144,8 +165,8 @@ func splash(at: Vector3, strength: float = 1.0) -> int:
 			continue
 		var d := Vector2(a.pos.x - at.x, a.pos.z - at.z).length()
 		var radius := (0.9 + float(a.species.get("spook", 0.5)) * 1.4) * strength
-		# Deep fish notice a splash less.
-		radius *= clampf(1.2 - (-a.pos.y) * 0.15, 0.4, 1.2)
+		# Deep fish notice a splash less; a stealthy fluoro leader less still.
+		radius *= clampf(1.2 - (-a.pos.y) * 0.15, 0.4, 1.2) * (1.0 - stealth)
 		if d < radius:
 			fled += _spook_school(a, at)
 	return fled
@@ -199,6 +220,19 @@ func clue_points() -> Array[Dictionary]:
 	flagged.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x["size"]) > int(y["size"]))
 	for i in range(MAX_BIRD_FLOCKS, flagged.size()):
 		flagged[i]["birds"] = false
+	if not legend_clue.is_empty():
+		out.append({
+			"id": -1,
+			"pos": legend_clue.get("pos", Vector3(region.get_center().x, 0.0, region.get_center().y)),
+			"species_id": str(legend_clue.get("species_id", "")),
+			"band": str(legend_clue.get("band", "deep")),
+			"size": 1,
+			"ripples": false,
+			"birds": false,
+			"legend": true,
+			"name": str(legend_clue.get("name", "Legend")),
+			"hint": str(legend_clue.get("hint", "")),
+		})
 	return out
 
 

@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "slots": {
+    "engine": [
+      {
+        "tier": 1,
+        "name": "Second-hand outboard",
+        "cost": 0,
+        "travel_days": 1,
+        "time_bonus": 0.0
+      },
+      {
+        "tier": 2,
+        "name": "Tuned outboard",
+        "cost": 260,
+        "travel_days": 1,
+        "time_bonus": 20.0
+      },
+      {
+        "tier": 3,
+        "name": "Diesel inboard",
+        "cost": 720,
+        "travel_days": 0,
+        "time_bonus": 40.0
+      }
+    ],
+    "hull": [
+      {
+        "tier": 1,
+        "name": "Patching skiff",
+        "cost": 0,
+        "rocking": 1.0,
+        "hold_bonus": 0.0,
+        "storm_safety": 0.0
+      },
+      {
+        "tier": 2,
+        "name": "Copper-sheathed hull",
+        "cost": 300,
+        "rocking": 0.7,
+        "hold_bonus": 0.25,
+        "storm_safety": 0.15
+      },
+      {
+        "tier": 3,
+        "name": "Double-ended sea hull",
+        "cost": 900,
+        "rocking": 0.45,
+        "hold_bonus": 0.5,
+        "storm_safety": 0.30
+      }
+    ],
+    "sonar": [
+      {
+        "tier": 1,
+        "name": "Depth sounder",
+        "cost": 0,
+        "detail": 1,
+        "haul_range": 1.0
+      },
+      {
+        "tier": 2,
+        "name": "Fish finder",
+        "cost": 240,
+        "detail": 2,
+        "haul_range": 0.85
+      },
+      {
+        "tier": 3,
+        "name": "Down-scan sonar",
+        "cost": 680,
+        "detail": 3,
+        "haul_range": 0.70
+      }
+    ],
+    "icebox": [
+      {
+        "tier": 1,
+        "name": "Deck ice",
+        "cost": 0,
+        "grade_tier": 0,
+        "live_well": false
+      },
+      {
+        "tier": 2,
+        "name": "Insulated ice box",
+        "cost": 200,
+        "grade_tier": 1,
+        "live_well": false
+      },
+      {
+        "tier": 3,
+        "name": "Ice box & live well",
+        "cost": 550,
+        "grade_tier": 2,
+        "live_well": true
+      }
+    ],
+    "winch": [
+      {
+        "tier": 1,
+        "name": "Hand line",
+        "cost": 0,
+        "deep_band": false,
+        "landing_bonus": 0.0
+      },
+      {
+        "tier": 2,
+        "name": "Deck winch",
+        "cost": 280,
+        "deep_band": true,
+        "landing_bonus": 0.15
+      },
+      {
+        "tier": 3,
+        "name": "Power winch",
+        "cost": 760,
+        "deep_band": true,
+        "landing_bonus": 0.30
+      }
+    ],
+    "lights": [
+      {
+        "tier": 1,
+        "name": "Oil lantern",
+        "cost": 0,
+        "night_trips": false,
+        "night_bonus": 0.0
+      },
+      {
+        "tier": 2,
+        "name": "Deck lights",
+        "cost": 180,
+        "night_trips": true,
+        "night_bonus": 0.05
+      },
+      {
+        "tier": 3,
+        "name": "Floodlight rig",
+        "cost": 420,
+        "night_trips": true,
+        "night_bonus": 0.10
+      }
+    ]
+  }
+}

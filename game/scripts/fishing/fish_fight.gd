@@ -56,6 +56,11 @@ var band_half: float = BAND_HALF
 var line_strength: float = 1.0
 var reel_speed: float = 1.6
 var capacity: float = 40.0
+## Reel tier: a better drag holds more pull before it slips.
+var drag_mult: float = 1.0
+## Rod tier: wider safe band. Strength perks: heavy fish drain faster.
+var band_bonus: float = 0.0
+var heavy_drain: float = 1.0
 ## The good tension band. It is narrow and moves with what the fish does:
 ## ease off on dives and jumps, keep it higher when the fish comes in.
 var safe_band: Vector2 = Vector2(0.455, 0.705)
@@ -112,10 +117,13 @@ func setup(p_species: Dictionary, p_weight: float, line_out_m: float, gear: Dict
 	line_strength = float(gear.get("line_strength", 1.0))
 	reel_speed = float(gear.get("reel_speed", 1.6))
 	capacity = float(gear.get("capacity", 40.0))
+	drag_mult = maxf(1.0, float(gear.get("drag", 1.0)))
+	band_bonus = float(gear.get("band_bonus", 0.0))
+	heavy_drain = float(gear.get("heavy_drain", 1.0))
 	no_snap = bool(assists.get("no_snap", false))
 	slow_fish = bool(assists.get("slow_fish", false))
 	wide_band = bool(assists.get("wide_band", false))
-	band_half = band_half_for(rarity, weight_kg, wide_band)
+	band_half = band_half_for(rarity, weight_kg, wide_band, band_bonus)
 	_band_center = BAND_CENTER[Dir.AWAY]
 	_update_band(0.0)
 	_surge_wait = 2.5
@@ -139,17 +147,18 @@ func rod_against() -> float:
 	return 0.0
 
 
-static func band_half_for(p_rarity: String, p_weight_kg: float, p_wide_band: bool = false) -> float:
+static func band_half_for(p_rarity: String, p_weight_kg: float, p_wide_band: bool = false, p_bonus: float = 0.0) -> float:
 	var r_scale: float = float(RARITY_BAND_SCALE.get(p_rarity.to_lower(), 1.0))
 	var w_scale: float = clampf(1.0 - 0.10 * sqrt(maxf(p_weight_kg, 0.1)), 0.52, 1.0)
 	var half: float = maxf(MIN_BAND_HALF, BASE_BAND_HALF * r_scale * w_scale)
+	half *= 1.0 + maxf(p_bonus, 0.0)
 	if p_wide_band:
 		half = minf(MAX_WIDE_BAND_HALF, half * WIDE_BAND_MULT)
 	return half
 
 
 func _update_band(delta: float) -> void:
-	band_half = band_half_for(rarity, weight_kg, wide_band)
+	band_half = band_half_for(rarity, weight_kg, wide_band, band_bonus)
 	var target := BAND_CENTER_JUMP if jumping else float(BAND_CENTER.get(direction, 0.58))
 	if not jumping:
 		# Never ask for more than full reeling can give: a tired fish, or one
@@ -183,7 +192,7 @@ func in_band() -> bool:
 
 
 func drag_hold() -> float:
-	return DRAG_HOLD[clampi(drag_step, 1, 5) - 1]
+	return minf(1.0, DRAG_HOLD[clampi(drag_step, 1, 5) - 1] * drag_mult)
 
 
 func step(delta: float, rng: RandomNumberGenerator) -> void:
@@ -251,6 +260,8 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 	drain *= 1.3 if in_band() else 0.75
 	if direction == Dir.DOWN:
 		drain *= 1.15
+	var heavy := clampf(weight_kg / 5.0, 0.0, 1.0)
+	drain *= lerpf(1.0, heavy_drain, heavy)
 	drain /= 0.5 + difficulty
 	stamina = maxf(0.0, stamina - drain * delta)
 

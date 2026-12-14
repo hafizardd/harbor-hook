@@ -1,10 +1,12 @@
 class_name SimFleet
 extends SimModule
-## Fishing grounds, the boat and its trip pipeline (provision -> at sea -> landing).
-## v4 (M12) adds several boats, hulls and parts here.
+## Fishing grounds, the boat, boat parts and the trip pipeline
+## (provision/travel -> at sea -> landing). M10 adds the six part slots.
 
 ## Minimum deckhands per hull (PLAN.md v4 section 10.1).
 const HULL_MIN_DECKHANDS := {"skiff": 0, "cutter": 1, "longliner": 2, "trawler": 3}
+const PARTS_PATH := "res://data/parts.json"
+const PART_SLOTS: Array[String] = ["engine", "hull", "sonar", "icebox", "winch", "lights"]
 const DEFAULT_BOAT_ID := "boat_1"
 const OWNER := "owner"
 ## Each deckhand on an owner trip nets this share of the ground's base yield per sea day.
@@ -15,6 +17,10 @@ var grounds: Array[Dictionary] = []
 var grounds_by_id: Dictionary = {}
 var active_trip: Dictionary = {}
 var trips_launched: int = 0
+## Part slot -> tier (1..3).
+var parts: Dictionary = {}
+## Part slot -> Array[Dictionary] of tier entries.
+var part_data: Dictionary = {}
 
 
 func module_id() -> String:
@@ -27,6 +33,195 @@ func load_data() -> void:
 	# at the same water instead of falling back to the first ground.
 	if not grounds_by_id.has("deep_trench") and grounds_by_id.has("kelp_trench"):
 		grounds_by_id["deep_trench"] = grounds_by_id["kelp_trench"]
+	load_parts()
+
+
+func load_parts() -> void:
+	part_data.clear()
+	for slot in PART_SLOTS:
+		part_data[slot] = []
+		parts[slot] = 1
+	if not FileAccess.file_exists(PARTS_PATH):
+		push_error("SimFleet: missing %s" % PARTS_PATH)
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PARTS_PATH))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("SimFleet: invalid JSON in %s" % PARTS_PATH)
+		return
+	var raw_slots: Variant = (parsed as Dictionary).get("slots", {})
+	if typeof(raw_slots) != TYPE_DICTIONARY:
+		return
+	for slot in PART_SLOTS:
+		var raw: Variant = (raw_slots as Dictionary).get(slot, [])
+		if typeof(raw) != TYPE_ARRAY:
+			continue
+		var entries: Array[Dictionary] = []
+		for item: Variant in raw:
+			if typeof(item) == TYPE_DICTIONARY:
+				entries.append((item as Dictionary).duplicate(true))
+		entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("tier", 0)) < int(b.get("tier", 0)))
+		part_data[slot] = entries
+
+
+# --- Boat parts (PLAN §8.3) ---
+
+func part_tier(slot: String) -> int:
+	return int(parts.get(slot, 1))
+
+
+func max_part_tier(slot: String) -> int:
+	var entries: Array = part_data.get(slot, [])
+	return entries.size()
+
+
+func part_entry(slot: String, p_tier: int = -1) -> Dictionary:
+	var entries: Array = part_data.get(slot, [])
+	var want := p_tier if p_tier > 0 else part_tier(slot)
+	for entry: Dictionary in entries:
+		if int(entry.get("tier", 0)) == want:
+			return entry
+	return {}
+
+
+func part_name(slot: String, p_tier: int = -1) -> String:
+	return str(part_entry(slot, p_tier).get("name", slot.capitalize()))
+
+
+func install_part(slot: String) -> Dictionary:
+	if not part_data.has(slot):
+		return {"ok": false, "reason": "Unknown boat part."}
+	var next := part_tier(slot) + 1
+	if next > max_part_tier(slot):
+		return {"ok": false, "reason": "Already the best %s." % slot}
+	var entry := part_entry(slot, next)
+	var price := int(entry.get("cost", 0))
+	var s := sim()
+	if s == null or s.company.money < float(price):
+		return {"ok": false, "reason": "Need $%d for the %s." % [price, str(entry.get("name", slot))]}
+	s.company.add_money(-float(price))
+	parts[slot] = next
+	s.upgrades_changed.emit()
+	return {"ok": true, "reason": "", "tier": next, "name": str(entry.get("name", slot))}
+
+
+## Everything the crew trips and the hand-fishing scene read from the parts.
+func part_stats() -> Dictionary:
+	var engine := part_entry("engine")
+	var hull := part_entry("hull")
+	var sonar := part_entry("sonar")
+	var icebox := part_entry("icebox")
+	var winch := part_entry("winch")
+	var lights := part_entry("lights")
+	return {
+		"engine_travel_days": int(engine.get("travel_days", 1)),
+		"time_bonus": float(engine.get("time_bonus", 0.0)),
+		"rocking": float(hull.get("rocking", 1.0)),
+		"hold_bonus": float(hull.get("hold_bonus", 0.0)),
+		"storm_safety": float(hull.get("storm_safety", 0.0)),
+		"sonar_tier": int(sonar.get("detail", 1)),
+		"haul_range": float(sonar.get("haul_range", 1.0)),
+		"ice_box_tier": int(icebox.get("grade_tier", 0)),
+		"live_well": bool(icebox.get("live_well", false)),
+		"winch": bool(winch.get("deep_band", false)),
+		"landing_bonus": float(winch.get("landing_bonus", 0.0)),
+		"lights": bool(lights.get("night_trips", false)),
+		"night_bonus": float(lights.get("night_bonus", 0.0)),
+	}
+
+
+## One readable line per part for the Plan Trip forecast.
+func part_lines() -> Array[String]:
+	var lines: Array[String] = []
+	var engine := part_entry("engine")
+	var travel := int(engine.get("travel_days", 1))
+	lines.append("Engine %s: %s travel, +%d s per hand-fishing day" % [
+		str(engine.get("name", "Outboard")),
+		"same-day" if travel <= 0 else "%d day" % travel,
+		int(engine.get("time_bonus", 0.0)),
+	])
+	var hull := part_entry("hull")
+	lines.append("Hull %s: rocking %d%%, hold +%d%%, storm safety +%d%%" % [
+		str(hull.get("name", "Hull")),
+		int(round((1.0 - float(hull.get("rocking", 1.0))) * 100.0)),
+		int(round(float(hull.get("hold_bonus", 0.0)) * 100.0)),
+		int(round(float(hull.get("storm_safety", 0.0)) * 100.0)),
+	])
+	var sonar := part_entry("sonar")
+	lines.append("Sonar %s: detail tier %d, haul forecast %d%% tighter" % [
+		str(sonar.get("name", "Sonar")),
+		int(sonar.get("detail", 1)),
+		int(round((1.0 - float(sonar.get("haul_range", 1.0))) * 100.0)),
+	])
+	var icebox := part_entry("icebox")
+	lines.append("Ice box %s: hand grade +%d step%s" % [
+		str(icebox.get("name", "Ice")),
+		int(icebox.get("grade_tier", 0)),
+		"" if int(icebox.get("grade_tier", 0)) == 1 else "s",
+	])
+	var winch := part_entry("winch")
+	lines.append("Winch %s: %s, heavy landing +%d%%" % [
+		str(winch.get("name", "Winch")),
+		"deep band" if bool(winch.get("deep_band", false)) else "no deep band",
+		int(round(float(winch.get("landing_bonus", 0.0)) * 100.0)),
+	])
+	var lights := part_entry("lights")
+	var night_bonus := float(lights.get("night_bonus", 0.0))
+	lines.append("Lights %s: %s%s" % [
+		str(lights.get("name", "Lights")),
+		"night trips" if bool(lights.get("night_trips", false)) else "day trips only",
+		", night haul +%d%%" % int(round(night_bonus * 100.0)) if night_bonus > 0.0 else "",
+	])
+	return lines
+
+
+## Pre-sail numbers for the Plan Trip panel. `ok` can be false while the parts
+## lines still show what the boat would do.
+func trip_forecast(ground_id: String, skipper: String = "crew", crew_ids: Array = [], boat_id: String = DEFAULT_BOAT_ID, budgets: Dictionary = {}) -> Dictionary:
+	var s := sim()
+	var ground: Dictionary = grounds_by_id.get(ground_id, {})
+	var lines := part_lines()
+	if ground.is_empty():
+		return {"ok": false, "reason": "Unknown fishing ground.", "lines": lines}
+	var skipper_id := skipper
+	var deckhand_ids: Array = crew_ids.duplicate()
+	if skipper == "crew" and s != null:
+		var picked := auto_crew()
+		skipper_id = str(picked["skipper_id"])
+		deckhand_ids = picked["crew_ids"]
+	var check := can_launch_trip(boat_id, skipper_id, deckhand_ids)
+	var p := part_stats()
+	var fuel_mult := clampf(float(budgets.get("fuel", 1.0)), 0.7, 1.4)
+	var ice_mult := clampf(float(budgets.get("ice", 1.0)), 0.7, 1.4)
+	var bait_mult := clampf(float(budgets.get("bait", 1.0)), 0.7, 1.4)
+	var total_cost := snappedf(float(ground.get("fuel_cost", 20)) * fuel_mult + 10.0 * ice_mult + 12.0 * bait_mult, 0.01)
+	var is_owner := skipper_id == OWNER
+	var skill := 1.0 if is_owner else (s.crew.trip_skill(skipper_id, deckhand_ids) if s != null and skipper_id != "" else 0.0)
+	var skill_mult := 1.15 if is_owner else 0.75 + skill * 0.45
+	var expected := maxi(2, int(round(float(ground.get("base_yield", 5)) * bait_mult * skill_mult * (1.0 + float(p["hold_bonus"]) * 0.5) * (1.0 + float(p["night_bonus"])))))
+	var accuracy := (0.86 if is_owner else 0.58 + skill * 0.22) + float(p["ice_box_tier"]) * 0.04
+	var storm := clampf(float(ground.get("storm_odds", 0.1)) * (1.0 - float(p["storm_safety"])), 0.0, 1.0)
+	var reasons: Array = check.get("reasons", [])
+	return {
+		"ok": bool(check.get("ok", false)),
+		"reason": str(reasons[0]) if not reasons.is_empty() else "",
+		"reasons": reasons,
+		"ground_id": ground_id,
+		"ground_name": str(ground.get("name", ground_id)),
+		"skipper": skipper_id,
+		"travel_days": int(p["engine_travel_days"]),
+		"sea_days": int(ground.get("sea_days", 2)),
+		"days": int(p["engine_travel_days"]) + int(ground.get("sea_days", 2)),
+		"fuel_cost": snappedf(float(ground.get("fuel_cost", 20)) * fuel_mult, 0.01),
+		"total_cost": total_cost,
+		"expected_yield": expected,
+		"expected_grade": "B" if accuracy >= 0.65 else "C",
+		"storm_odds": snappedf(storm, 0.01),
+		"hand_grade_tier": int(p["ice_box_tier"]),
+		"deep_band": bool(p["winch"]),
+		"night_trips": bool(p["lights"]),
+		"night_bonus": float(p["night_bonus"]),
+		"lines": lines,
+	}
 
 
 func is_ground_unlocked(ground_id: String) -> bool:
@@ -158,6 +353,9 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 		if not sailing.has(str(id)):
 			sailing.append(str(id))
 
+	var p := part_stats()
+	var travel_days := int(p["engine_travel_days"])
+	var sea_days := int(ground.get("sea_days", 2))
 	s.company.add_money(-total_cost)
 	active_trip = {
 		"id": s.next_id(),
@@ -169,12 +367,14 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 		"skipper_id": skipper_id,
 		"crew_ids": sailing,
 		"crew_skill": 0.0 if is_owner else s.crew.trip_skill(skipper_id, deckhand_ids),
-		"phase": "provision",
-		"days_remaining": 1,
-		"total_sea_days": int(ground.get("sea_days", 2)),
+		"phase": "provision" if travel_days > 0 else "at_sea",
+		"days_remaining": travel_days if travel_days > 0 else sea_days,
+		"travel_days": travel_days,
+		"total_sea_days": sea_days,
 		"fuel_budget": fuel_mult,
 		"ice_budget": ice_mult,
 		"bait_budget": bait_mult,
+		"parts": p,
 		"total_cost": total_cost,
 	}
 	if is_owner:
@@ -185,6 +385,8 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 		active_trip["sea_lost"] = 0
 		active_trip["sea_snaps"] = 0
 		active_trip["sea_bait"] = 0
+		# Skipper's presence: the crew sails happier (PLAN §7.7).
+		s.crew.adjust_morale(sailing, 0.10)
 	s.crew.set_assignment(sailing, boat_id)
 	trips_launched += 1
 	s.trip_updated.emit(active_trip)
@@ -218,7 +420,9 @@ func tick_day() -> void:
 		active_trip.clear()
 		s.crew.set_assignment(finished.get("crew_ids", []), "")
 		var res := resolve_owner_trip(finished) if str(finished.get("skipper", "")) == OWNER else resolve_crew_trip(finished)
+		var report := _build_trip_report(finished, res)
 		s.ingest_catch_result(res, float(finished.get("total_cost", 0.0)))
+		s.trip_report.emit(report)
 		s.trip_updated.emit({})
 
 
@@ -290,11 +494,12 @@ func _auto_sea_day(trip: Dictionary) -> CatchResult:
 	res.location = str(trip["ground_id"])
 	res.season = s.calendar.get_season()
 	res.auto_fished = true
+	var p := _trip_parts(trip)
 	var pool := _ground_pool(ground, res.season, false)
 	var days := maxi(1, int(trip.get("total_sea_days", 1)))
 	var per_day := float(ground.get("base_yield", 5)) * float(trip.get("bait_budget", 1.0)) * 1.15 / float(days)
-	var count := maxi(1, int(round(per_day * rng.randf_range(0.85, 1.15))))
-	var acc := 0.80 + (float(trip.get("ice_budget", 1.0)) - 1.0) * 0.25
+	var count := maxi(1, int(round(per_day * (1.0 + float(p["hold_bonus"]) * 0.5) * rng.randf_range(0.85, 1.15))))
+	var acc := 0.80 + (float(trip.get("ice_budget", 1.0)) - 1.0) * 0.25 + float(p["ice_box_tier"]) * 0.04
 	for _i in range(count):
 		var sp := _pick_species(pool, str(trip.get("target_species_id", "")), rng)
 		res.bait_used += 1
@@ -318,13 +523,14 @@ func resolve_owner_trip(trip: Dictionary) -> CatchResult:
 	res.line_snaps = int(trip.get("sea_snaps", 0))
 	res.bait_used = int(trip.get("sea_bait", 0))
 
+	var p := _trip_parts(trip)
 	var deckhands := int(trip.get("deckhands", 0))
 	if deckhands > 0:
 		var pool := _ground_pool(ground, res.season, false)
 		var days := maxi(1, int(trip.get("total_sea_days", 1)))
 		var per_hand := float(ground.get("base_yield", 5)) * NET_SHARE_PER_DAY
-		var count := int(round(per_hand * days * deckhands * rng.randf_range(0.85, 1.15)))
-		var acc := 0.62 + (float(trip.get("ice_budget", 1.0)) - 1.0) * 0.25
+		var count := int(round(per_hand * days * deckhands * (1.0 + float(p["hold_bonus"]) * 0.5) * rng.randf_range(0.85, 1.15)))
+		var acc := 0.62 + (float(trip.get("ice_budget", 1.0)) - 1.0) * 0.25 + float(p["ice_box_tier"]) * 0.04
 		for _i in range(count):
 			var sp := _pick_species(pool, "", rng)
 			res.add_catch(sp, clampf(acc + rng.randf_range(-0.10, 0.08), 0.35, 0.96), false, rng)
@@ -365,12 +571,15 @@ func resolve_crew_trip(trip: Dictionary) -> CatchResult:
 
 	var pool := _ground_pool(ground, season, not res.auto_fished)
 
+	var p := _trip_parts(trip)
 	var base_yield := float(ground.get("base_yield", 5))
 	var bait_mult := float(trip.get("bait_budget", 1.0))
 	var skill_mult := 1.15 if str(trip["skipper"]) == "owner" else (0.75 + crew_skill * 0.45)
-	var haul_count := maxi(2, int(round(base_yield * bait_mult * skill_mult * rng.randf_range(0.85, 1.15))))
+	var hold_mult := 1.0 + float(p["hold_bonus"]) * 0.5
+	var night_mult := 1.0 + float(p["night_bonus"])
+	var haul_count := maxi(2, int(round(base_yield * bait_mult * skill_mult * hold_mult * night_mult * rng.randf_range(0.85, 1.15))))
 
-	var ice_bonus := (float(trip.get("ice_budget", 1.0)) - 1.0) * 0.25
+	var ice_bonus := (float(trip.get("ice_budget", 1.0)) - 1.0) * 0.25 + float(p["ice_box_tier"]) * 0.04
 	var base_acc := (0.86 if str(trip["skipper"]) == "owner" else (0.58 + crew_skill * 0.22)) + ice_bonus
 
 	var target_id := str(trip.get("target_species_id", ""))
@@ -386,11 +595,53 @@ func resolve_crew_trip(trip: Dictionary) -> CatchResult:
 	return res
 
 
+func _trip_parts(trip: Dictionary) -> Dictionary:
+	var raw: Variant = trip.get("parts", {})
+	if typeof(raw) == TYPE_DICTIONARY and not (raw as Dictionary).is_empty():
+		return raw as Dictionary
+	return part_stats()
+
+
+## The landing summary for the HUD: what came home, who sailed, and why the
+## hand-caught tag matters (PLAN §7.6–7.7).
+func _build_trip_report(trip: Dictionary, result: CatchResult) -> Dictionary:
+	var hand := 0
+	var weight := 0.0
+	for c in result.catches:
+		weight += float(c.get("weight_kg", 0.0))
+		if bool(c.get("hand_caught", false)):
+			hand += 1
+	var lines: Array[String] = []
+	lines.append("Landed %d fish (%.1f kg) from %s." % [result.catches.size(), weight, str(trip.get("ground_name", trip.get("ground_id", "the sea")))])
+	if str(trip.get("skipper", "")) == OWNER and not (trip.get("crew_ids", []) as Array).is_empty():
+		lines.append("Skipper's presence: crew morale +10%")
+	if hand > 0:
+		var s := sim()
+		for buyer in s.market.buyers:
+			var premium := float(buyer.get("hand_caught_premium", 0.0))
+			if premium > 0.0:
+				lines.append("Hand-caught premium: %s +%d%%" % [str(buyer.get("name", buyer.get("id", ""))), int(round(premium * 100.0))])
+	return {
+		"trip_id": int(trip.get("id", 0)),
+		"ground_id": str(trip.get("ground_id", "")),
+		"ground_name": str(trip.get("ground_name", "")),
+		"skipper": str(trip.get("skipper", "")),
+		"days": int(trip.get("travel_days", 0)) + int(trip.get("total_sea_days", 0)),
+		"fish": result.catches.size(),
+		"weight_kg": snappedf(weight, 0.01),
+		"hand_caught": hand,
+		"lost": result.lost_fish,
+		"snaps": result.line_snaps,
+		"lines": lines,
+	}
+
+
 func to_dict() -> Dictionary:
 	return {
 		"boats": boats.duplicate(true),
 		"active_trip": active_trip.duplicate(true),
 		"trips_launched": trips_launched,
+		"parts": parts.duplicate(true),
 	}
 
 
@@ -402,3 +653,10 @@ func from_dict(data: Dictionary) -> void:
 	if not active_trip.is_empty() and not active_trip.has("boat_id"):
 		active_trip["boat_id"] = DEFAULT_BOAT_ID
 	trips_launched = int(data.get("trips_launched", 0))
+	var saved_parts: Variant = data.get("parts", {})
+	parts.clear()
+	for slot in PART_SLOTS:
+		var t := 1
+		if typeof(saved_parts) == TYPE_DICTIONARY:
+			t = int((saved_parts as Dictionary).get(slot, 1))
+		parts[slot] = clampi(t, 1, maxi(1, max_part_tier(slot)))

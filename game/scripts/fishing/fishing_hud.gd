@@ -366,6 +366,11 @@ func _process(delta: float) -> void:
 		_lure_depth.visible = true
 	else:
 		_lure_status.text = "Tab or 1-%d to switch" % c.available_lures().size()
+		var left := c.current_lure_count()
+		if left >= 0:
+			_lure_status.text += " · x%d" % left
+		if c.lure.is_bait() and c.lure.bait_quality != "":
+			_lure_status.text += " · %s bait" % c.lure.bait_quality
 		_lure_depth.visible = false
 	var in_fight_ui := c.state in [S.FIGHT, S.LAND]
 	_lure_panel.visible = c.state in [S.READ, S.CAST, S.RETRIEVE, S.STRIKE]
