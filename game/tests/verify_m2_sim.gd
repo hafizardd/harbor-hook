@@ -93,15 +93,24 @@ func _test_one_year_strategies() -> void:
 	_assert(smart_end["rep"] > auction_end["rep"], "Smart selling + smoking should build higher reputation")
 
 
+const CASH_RESERVE: float = 100.0
+
+
 func _run_year_sim(strategy: String, seed_val: int) -> Dictionary:
 	var sim := HarborSim.new(seed_val)
 	sim.hire_staff("mira_solis") # crew trips need a hired skipper (bug #9)
 	for _day in range(120):
 		if strategy == "smart_smoke":
-			if not sim.smoker_unlocked and sim.money >= 220.0:
+			# A sensible M10 player keeps a trip's worth of cash back and
+			# invests smoker -> winch -> cold store -> hull.
+			if not sim.smoker_unlocked and sim.money >= SimHarborLayout.SMOKER_COST + CASH_RESERVE:
 				sim.unlock_smoker()
-			if sim.cold_store_level < 2 and sim.money >= 360.0:
+			if sim.smoker_unlocked and sim.fleet.part_tier("winch") < 2 and sim.money >= float(sim.fleet.part_entry("winch", 2).get("cost", 999999)) + CASH_RESERVE:
+				sim.fleet.install_part("winch")
+			if sim.smoker_unlocked and sim.fleet.part_tier("winch") >= 2 and sim.cold_store_level < 2 and sim.money >= SimHarborLayout.COLD_STORE_COST + CASH_RESERVE:
 				sim.upgrade_cold_store()
+			if sim.smoker_unlocked and sim.fleet.part_tier("winch") >= 2 and sim.cold_store_level >= 2 and sim.fleet.part_tier("hull") < 2 and sim.money >= float(sim.fleet.part_entry("hull", 2).get("cost", 999999)) + CASH_RESERVE:
+				sim.fleet.install_part("hull")
 
 		# Plan a trip if idle
 		if sim.active_trip.is_empty():

@@ -11,6 +11,8 @@ const DEFAULT_BOAT_ID := "boat_1"
 const OWNER := "owner"
 ## Each deckhand on an owner trip nets this share of the ground's base yield per sea day.
 const NET_SHARE_PER_DAY := 0.3
+## A crew trip's fixed haul needs to cover days of wages, fuel and ice.
+const CREW_HAUL_MULT: float = 1.5
 
 var boats: Array[Dictionary] = [{"id": DEFAULT_BOAT_ID, "name": "Skiff", "hull": "skiff"}]
 var grounds: Array[Dictionary] = []
@@ -129,8 +131,9 @@ func part_stats() -> Dictionary:
 	}
 
 
-## One readable line per part for the Plan Trip forecast.
-func part_lines() -> Array[String]:
+## One readable line per part for the Plan Trip forecast. Pass the ground's
+## effective bands to keep the winch line honest about deep water.
+func part_lines(bands: Array = []) -> Array[String]:
 	var lines: Array[String] = []
 	var engine := part_entry("engine")
 	var travel := int(engine.get("travel_days", 1))
@@ -159,9 +162,12 @@ func part_lines() -> Array[String]:
 		"" if int(icebox.get("grade_tier", 0)) == 1 else "s",
 	])
 	var winch := part_entry("winch")
+	var winch_ready := bool(winch.get("deep_band", false))
+	var has_deep := winch_ready and (bands.is_empty() or bands.has("deep"))
+	var winch_text := "deep band" if has_deep else ("deep-ready, no deep water here" if winch_ready else "no deep band")
 	lines.append("Winch %s: %s, heavy landing +%d%%" % [
 		str(winch.get("name", "Winch")),
-		"deep band" if bool(winch.get("deep_band", false)) else "no deep band",
+		winch_text,
 		int(round(float(winch.get("landing_bonus", 0.0)) * 100.0)),
 	])
 	var lights := part_entry("lights")
@@ -187,7 +193,9 @@ func _bands_for_ground(ground: Dictionary, p: Dictionary) -> Array:
 func trip_forecast(ground_id: String, skipper: String = "crew", crew_ids: Array = [], boat_id: String = DEFAULT_BOAT_ID, budgets: Dictionary = {}) -> Dictionary:
 	var s := sim()
 	var ground: Dictionary = grounds_by_id.get(ground_id, {})
-	var lines := part_lines()
+	var p := part_stats()
+	var ground_bands := _bands_for_ground(ground, p) if not ground.is_empty() else []
+	var lines := part_lines(ground_bands)
 	if ground.is_empty():
 		return {"ok": false, "reason": "Unknown fishing ground.", "lines": lines}
 	var skipper_id := skipper
@@ -197,8 +205,7 @@ func trip_forecast(ground_id: String, skipper: String = "crew", crew_ids: Array 
 		skipper_id = str(picked["skipper_id"])
 		deckhand_ids = picked["crew_ids"]
 	var check := can_launch_trip(boat_id, skipper_id, deckhand_ids)
-	var p := part_stats()
-	var bands := _bands_for_ground(ground, p)
+	var bands := ground_bands
 	var fuel_mult := clampf(float(budgets.get("fuel", 1.0)), 0.7, 1.4)
 	var ice_mult := clampf(float(budgets.get("ice", 1.0)), 0.7, 1.4)
 	var bait_mult := clampf(float(budgets.get("bait", 1.0)), 0.7, 1.4)
@@ -234,7 +241,7 @@ func trip_forecast(ground_id: String, skipper: String = "crew", crew_ids: Array 
 		"expected_grade": "B" if accuracy >= 0.65 else "C",
 		"storm_odds": snappedf(storm, 0.01),
 		"hand_grade_tier": int(p["ice_box_tier"]),
-		"deep_band": bool(p["winch"]),
+		"deep_band": bands.has("deep"),
 		"night_trips": night,
 		"night_bonus": night_bonus,
 		"lines": lines,
@@ -629,7 +636,7 @@ func resolve_crew_trip(trip: Dictionary) -> CatchResult:
 	var storm_safety := float(p["storm_safety"])
 	var storm_haul := 1.0 - (0.30 * (1.0 - storm_safety) if storm_hit else 0.0)
 	var storm_acc := (-0.12 * (1.0 - storm_safety)) if storm_hit else 0.0
-	var haul_count := maxi(2, int(round(base_yield * bait_mult * skill_mult * hold_mult * night_mult * storm_haul * rng.randf_range(0.85, 1.15))))
+	var haul_count := maxi(2, int(round(base_yield * bait_mult * skill_mult * hold_mult * night_mult * storm_haul * CREW_HAUL_MULT * rng.randf_range(0.85, 1.15))))
 
 	var ice_bonus := (float(trip.get("ice_budget", 1.0)) - 1.0) * 0.25 + float(p["ice_box_tier"]) * 0.04
 	var base_acc := (0.86 if str(trip["skipper"]) == "owner" else (0.58 + crew_skill * 0.22)) + ice_bonus + storm_acc

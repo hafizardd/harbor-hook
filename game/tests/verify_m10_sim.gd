@@ -370,6 +370,11 @@ func _check_parts() -> void:
 	var mix_plan := mix_sim.plan_trip("kelp_trench", "", "crew")
 	_assert(bool(mix_plan.get("ok", false)), "a mixed ground sails without a winch")
 	_assert((mix_plan["trip"]["bands"] as Array) == ["mid"], "a mixed ground fishes its non-deep band without a winch")
+	var mix_forecast: Dictionary = mix_sim.fleet.trip_forecast("harbor_shallows", "crew", ["tomas_reed"], SimFleet.DEFAULT_BOAT_ID, {})
+	_assert(not bool(mix_forecast["deep_band"]), "a shallow ground never advertises a deep band")
+	var winch_shallow: Dictionary = sim.fleet.trip_forecast("harbor_shallows", "crew", ["tomas_reed"], SimFleet.DEFAULT_BOAT_ID, {})
+	_assert(not bool(winch_shallow["deep_band"]), "a winch does not invent a deep band on a shallow ground")
+	_assert("\n".join(winch_shallow["lines"]).contains("no deep water here"), "the forecast winch wording stays honest on a shallow ground")
 
 	# Storms: hull tiers change the odds and soften a forced hit.
 	var hull1 := HarborSim.new(1045)
