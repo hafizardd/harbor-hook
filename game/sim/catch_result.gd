@@ -40,6 +40,16 @@ var auto_fished: bool = false
 var duration_sec: float = 0.0
 ## Strike timing per bite, for tuning (seconds from bite to click; -1 = missed).
 var strike_log: Array[float] = []
+## Lures lost to snags and snaps this session (M10).
+var lures_lost: int = 0
+var lost_lure_ids: Array[String] = []
+## Lure id -> casts, for wear. Bait uses are keyed under "bait".
+var lure_uses: Dictionary = {}
+## "live", "cut" or "" for the bait lure; the box consumes this at session end.
+## The per-kind counters make a mixed live/cut session exact.
+var bait_kind: String = ""
+var bait_used_live: int = 0
+var bait_used_cut: int = 0
 
 
 static func grade_from_accuracy(ratio: float) -> String:
@@ -95,9 +105,10 @@ static func roll_length(species: Dictionary, rng: RandomNumberGenerator) -> floa
 	return snappedf(_base_length(species) * rng.randf_range(0.72, 1.28), 0.1)
 
 
-## "normal" almost always; otherwise a weighted rare coloring.
-static func roll_morph(rng: RandomNumberGenerator) -> String:
-	if rng == null or rng.randf() >= 1.0 / MORPH_ONE_IN:
+## "normal" almost always; otherwise a weighted rare coloring. `luck` > 1 is
+## the Instinct branch's rare-colour perk.
+static func roll_morph(rng: RandomNumberGenerator, luck: float = 1.0) -> String:
+	if rng == null or rng.randf() >= luck / MORPH_ONE_IN:
 		return "normal"
 	var total := 0.0
 	for w in MORPH_WEIGHTS.values():
@@ -218,6 +229,14 @@ func released_count() -> int:
 	return n
 
 
+func hand_caught_count() -> int:
+	var n := 0
+	for c in catches:
+		if bool(c.get("hand_caught", false)):
+			n += 1
+	return n
+
+
 func grade_counts() -> Dictionary:
 	var counts := {"A": 0, "B": 0, "C": 0, "D": 0}
 	for c in catches:
@@ -227,8 +246,11 @@ func grade_counts() -> Dictionary:
 
 
 func summary_text() -> String:
+	var lost_lures := ""
+	if lures_lost > 0:
+		lost_lures = " — %d lure%s lost" % [lures_lost, "" if lures_lost == 1 else "s"]
 	if catches.is_empty():
-		return "No fish landed (bait used: %d, snaps: %d)." % [bait_used, line_snaps]
+		return "No fish landed (bait used: %d, snaps: %d)%s." % [bait_used, line_snaps, lost_lures]
 	var gc := grade_counts()
 	var mode_tag := " [Auto-fished]" if auto_fished else ""
 	var text := "Landed %d fish (%.2f kg) — A:%d B:%d C:%d D:%d%s" % [
@@ -243,4 +265,6 @@ func summary_text() -> String:
 	var released := released_count()
 	if released > 0:
 		text += " — %d released" % released
+	if lures_lost > 0:
+		text += " — %d lure%s lost" % [lures_lost, "" if lures_lost == 1 else "s"]
 	return text

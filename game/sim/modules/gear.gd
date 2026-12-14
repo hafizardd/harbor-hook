@@ -1,0 +1,132 @@
+class_name SimGear
+extends SimModule
+## The owner's rod, reel and line tiers (PLAN §8.1), loaded from gear.json.
+## Stats feed the hand-fishing fight; the shop lives in the Net Loft.
+
+const DATA_PATH := "res://data/gear.json"
+const SLOTS: Array[String] = ["rod", "reel", "line"]
+
+## slot -> tier (1..4).
+var tiers: Dictionary = {}
+## slot -> Array[Dictionary] of tier entries, in data order.
+var _data: Dictionary = {}
+
+
+func module_id() -> String:
+	return "gear"
+
+
+func load_data() -> void:
+	_data.clear()
+	for slot in SLOTS:
+		_data[slot] = []
+		tiers[slot] = 1
+	if not FileAccess.file_exists(DATA_PATH):
+		push_error("SimGear: missing %s" % DATA_PATH)
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("SimGear: invalid JSON in %s" % DATA_PATH)
+		return
+	var raw_slots: Variant = (parsed as Dictionary).get("slots", {})
+	if typeof(raw_slots) != TYPE_DICTIONARY:
+		return
+	for slot in SLOTS:
+		var raw: Variant = (raw_slots as Dictionary).get(slot, [])
+		if typeof(raw) != TYPE_ARRAY:
+			continue
+		var entries: Array[Dictionary] = []
+		for item: Variant in raw:
+			if typeof(item) == TYPE_DICTIONARY:
+				entries.append((item as Dictionary).duplicate(true))
+		entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("tier", 0)) < int(b.get("tier", 0)))
+		_data[slot] = entries
+
+
+func max_tier(slot: String) -> int:
+	var entries: Array = _data.get(slot, [])
+	return entries.size()
+
+
+func tier(slot: String) -> int:
+	return int(tiers.get(slot, 1))
+
+
+## The next tier number, or 0 at the top tier.
+func next_tier(slot: String) -> int:
+	var t := tier(slot)
+	return t + 1 if t < max_tier(slot) else 0
+
+
+## Cost of the next tier; -1 at the top tier.
+func cost(slot: String) -> int:
+	var next := next_tier(slot)
+	if next <= 0:
+		return -1
+	return int(tier_entry(slot, next).get("cost", 0))
+
+
+## The data entry for a slot tier (default: the owned tier).
+func tier_entry(slot: String, p_tier: int = -1) -> Dictionary:
+	var entries: Array = _data.get(slot, [])
+	var want := p_tier if p_tier > 0 else tier(slot)
+	for entry: Dictionary in entries:
+		if int(entry.get("tier", 0)) == want:
+			return entry
+	return {}
+
+
+func tier_name(slot: String, p_tier: int = -1) -> String:
+	return str(tier_entry(slot, p_tier).get("name", slot.capitalize()))
+
+
+## Buy the next tier of a slot. The master rod (rod tier 4) is Gunnar's quest
+## reward: free once ten species are in the journal.
+func buy(slot: String) -> Dictionary:
+	if not _data.has(slot):
+		return {"ok": false, "reason": "Unknown gear slot."}
+	var next := next_tier(slot)
+	if next <= 0:
+		return {"ok": false, "reason": "Already the best %s." % slot}
+	var s := sim()
+	if slot == "rod" and next == 4 and (s == null or not s.quests.master_rod_ready()):
+		var found := s.inventory.discovered_species.size() if s != null else 0
+		return {"ok": false, "reason": "Gunnar's master rod: catch 10 species (%d/10)." % mini(found, 10)}
+	var price := cost(slot)
+	if s == null or s.company.money < float(price):
+		return {"ok": false, "reason": "Need $%d for the %s." % [price, tier_name(slot, next)]}
+	s.company.add_money(-float(price))
+	tiers[slot] = next
+	s.upgrades_changed.emit()
+	return {"ok": true, "reason": "", "tier": next, "name": tier_name(slot, next)}
+
+
+## Everything the fight and the fishing scene need from the three slots.
+func stats() -> Dictionary:
+	var rod := tier_entry("rod")
+	var reel := tier_entry("reel")
+	var line := tier_entry("line")
+	return {
+		"cast_range": float(rod.get("cast_range", 14.0)),
+		"band_bonus": float(rod.get("band_bonus", 0.0)),
+		"aim_steady": float(rod.get("aim_steady", 0.0)),
+		"reel_speed": float(reel.get("reel_speed", 1.6)),
+		"capacity": float(reel.get("capacity", 40.0)),
+		"drag": float(reel.get("drag", 1.0)),
+		"line_strength": float(line.get("line_strength", 1.0)),
+		"stealth": float(line.get("stealth", 0.0)),
+	}
+
+
+func to_dict() -> Dictionary:
+	return {"tiers": tiers.duplicate(true)}
+
+
+func from_dict(data: Dictionary) -> void:
+	var saved: Variant = data.get("tiers", {})
+	tiers.clear()
+	for slot in SLOTS:
+		var t := 1
+		if typeof(saved) == TYPE_DICTIONARY:
+			t = int((saved as Dictionary).get(slot, 1))
+		tiers[slot] = clampi(t, 1, maxi(1, max_tier(slot)))

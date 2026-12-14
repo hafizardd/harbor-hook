@@ -32,10 +32,12 @@ func add_reputation(delta: float) -> void:
 
 
 ## Adds a lure unlock. False when it was already owned (rewards pay once).
+## M10 retired bait_rig; old saves keep the unlock as the popper.
 func grant_lure(lure_id: String) -> bool:
-	if lure_id == "" or unlocked_lures.has(lure_id):
+	var id := "popper" if lure_id == "bait_rig" else lure_id
+	if id == "" or unlocked_lures.has(id):
 		return false
-	unlocked_lures.append(lure_id)
+	unlocked_lures.append(id)
 	return true
 
 
@@ -76,7 +78,7 @@ func from_dict(data: Dictionary) -> void:
 	var raw_lures: Variant = data.get("unlocked_lures", [])
 	if typeof(raw_lures) == TYPE_ARRAY:
 		for raw: Variant in raw_lures:
-			var lure_id := str(raw)
+			var lure_id := "popper" if str(raw) == "bait_rig" else str(raw)
 			if lure_id != "" and not unlocked_lures.has(lure_id):
 				unlocked_lures.append(lure_id)
 	titles.clear()

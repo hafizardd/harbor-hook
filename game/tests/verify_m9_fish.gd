@@ -74,10 +74,12 @@ func _check_catalogue() -> void:
 		var likes: Array = sp.get("lure_likes", [])
 		_assert(not likes.is_empty(), "%s likes at least one lure" % sp_id)
 		for lure_id in likes:
+			# M10 retired bait_rig; the seven-lure roster aliases it to bait.
+			var want := "bait" if str(lure_id) == "bait_rig" else str(lure_id)
 			var known := false
 			for lure in _lures:
-				known = known or str(lure.get("id", "")) == str(lure_id)
-			_assert(known, "%s lure_like %s exists" % [sp_id, str(lure_id)])
+				known = known or str(lure.get("id", "")) == want
+			_assert(known, "%s lure_like %s exists as %s" % [sp_id, str(lure_id), want])
 		_assert(float(sp.get("base_weight_kg", 0.0)) > 0.0, "%s has weight" % sp_id)
 		_assert(float(sp.get("base_length_cm", 0.0)) > 0.0, "%s has length" % sp_id)
 		_assert(int(sp.get("base_price", -1)) >= 0, "%s has a price" % sp_id)
@@ -287,7 +289,7 @@ func _check_journal() -> void:
 	var res2 := CatchResult.new()
 	res2.add_hand_catch(mackerel, {"weight_kg": 1.0, "handling": 0.9, "lure_id": "spoon", "morph": "normal"})
 	res2.add_hand_catch(mackerel, {"weight_kg": 1.1, "handling": 0.9, "lure_id": "spoon", "morph": "golden"})
-	res2.add_hand_catch(mackerel, {"weight_kg": 0.9, "handling": 0.9, "lure_id": "bait_rig", "morph": "normal"})
+	res2.add_hand_catch(mackerel, {"weight_kg": 0.9, "handling": 0.9, "lure_id": "bait", "morph": "normal"})
 	var mixed := sim.ingest_catch_result(res2)
 	_assert(mixed.size() == 2, "morphs split crates (%d)" % mixed.size())
 	var morph_crate: Dictionary = {}
@@ -413,7 +415,7 @@ func _check_all_catchable() -> void:
 			_assert(not crates.is_empty(), "%s lands in a crate" % sp_id)
 	_assert(sim.inventory.journal_claimed.size() == 8, "every ground's journal reward was paid (%d)" % sim.inventory.journal_claimed.size())
 	_assert(sim.company.titles.size() == 8, "every ground grants a title")
-	_assert(sim.company.unlocked_lures.has("squid_jig") and sim.company.unlocked_lures.has("bait_rig") and sim.company.unlocked_lures.has("deep_jig"), "all three reward lures are unlocked")
+	_assert(sim.company.unlocked_lures.has("squid_jig") and sim.company.unlocked_lures.has("popper") and sim.company.unlocked_lures.has("deep_jig"), "all three reward lures are unlocked")
 
 
 func _check_ponds() -> void:

@@ -196,6 +196,7 @@ func check_ground_rewards() -> Array[Dictionary]:
 			s.company.grant_title(title)
 		if lure != "":
 			s.company.grant_lure(lure)
+			s.tackle.add_lure(lure, 1)
 		s.company.know_how += know_how
 		if reputation != 0.0:
 			s.company.add_reputation(reputation)

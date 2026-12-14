@@ -14,6 +14,9 @@ signal spoil_occurred(events: Array[Dictionary])
 signal sale_completed(report: Dictionary)
 signal staff_changed(hired: Array[Dictionary])
 signal upgrades_changed
+## A boat trip came home: {trip_id, ground_id, ground_name, skipper, days,
+## fish, weight_kg, hand_caught, lost, snaps, lines: Array[String]}.
+signal trip_report(report: Dictionary)
 signal event_triggered(event_data: Dictionary)
 signal festival_ready(rivals: Array[Dictionary])
 signal year_completed(summary: Dictionary)
@@ -41,6 +44,9 @@ var _next_id: int = 1
 var calendar: SimCalendar
 var company: SimCompany
 var layout: SimHarborLayout
+var gear: SimGear
+var tackle: SimTackle
+var angler: SimAngler
 var crew: SimCrew
 var market: SimMarket
 var inventory: SimInventory
@@ -60,6 +66,9 @@ func _init(seed_val: int = 2026) -> void:
 	calendar = SimCalendar.new(self)
 	company = SimCompany.new(self)
 	layout = SimHarborLayout.new(self)
+	gear = SimGear.new(self)
+	tackle = SimTackle.new(self)
+	angler = SimAngler.new(self)
 	crew = SimCrew.new(self)
 	market = SimMarket.new(self)
 	inventory = SimInventory.new(self)
@@ -72,6 +81,9 @@ func _init(seed_val: int = 2026) -> void:
 	weather = SimWeather.new(self)
 	branches = SimBranches.new(self)
 
+	gear.load_data()
+	tackle.load_data()
+	angler.load_data()
 	fleet.load_data()
 	market.load_data()
 	crew.load_data()
@@ -81,7 +93,7 @@ func _init(seed_val: int = 2026) -> void:
 
 ## Every module in save / tick order.
 func get_modules() -> Array[SimModule]:
-	return [calendar, company, layout, crew, market, inventory, fleet, events, quests, story, town, ecology, weather, branches]
+	return [calendar, company, layout, gear, tackle, angler, crew, market, inventory, fleet, events, quests, story, town, ecology, weather, branches]
 
 
 ## Shared id counter for crates, batches, stock and trips.
@@ -221,6 +233,10 @@ func is_ground_unlocked(ground_id: String) -> bool:
 
 func unlock_smoker() -> bool:
 	return layout.unlock_smoker()
+
+
+func unlock_bait_station() -> bool:
+	return layout.unlock_bait_station()
 
 
 func upgrade_cold_store() -> bool:

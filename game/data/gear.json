@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "slots": {
+    "rod": [
+      {
+        "tier": 1,
+        "name": "Aunt's bamboo",
+        "cost": 0,
+        "cast_range": 14.0,
+        "band_bonus": 0.0,
+        "aim_steady": 0.0
+      },
+      {
+        "tier": 2,
+        "name": "Fiberglass rod",
+        "cost": 150,
+        "cast_range": 16.5,
+        "band_bonus": 0.06,
+        "aim_steady": 0.20
+      },
+      {
+        "tier": 3,
+        "name": "Carbon rod",
+        "cost": 600,
+        "cast_range": 19.5,
+        "band_bonus": 0.12,
+        "aim_steady": 0.35
+      },
+      {
+        "tier": 4,
+        "name": "Master-built rod",
+        "cost": 0,
+        "cast_range": 23.0,
+        "band_bonus": 0.20,
+        "aim_steady": 0.50
+      }
+    ],
+    "reel": [
+      {
+        "tier": 1,
+        "name": "Old spinning reel",
+        "cost": 0,
+        "reel_speed": 1.6,
+        "capacity": 40.0,
+        "drag": 1.0
+      },
+      {
+        "tier": 2,
+        "name": "Smooth reel",
+        "cost": 120,
+        "reel_speed": 1.85,
+        "capacity": 55.0,
+        "drag": 1.08
+      },
+      {
+        "tier": 3,
+        "name": "Heavy-drag reel",
+        "cost": 500,
+        "reel_speed": 2.15,
+        "capacity": 75.0,
+        "drag": 1.18
+      },
+      {
+        "tier": 4,
+        "name": "Big-game reel",
+        "cost": 1500,
+        "reel_speed": 2.5,
+        "capacity": 100.0,
+        "drag": 1.30
+      }
+    ],
+    "line": [
+      {
+        "tier": 1,
+        "name": "Mono 6 kg",
+        "cost": 0,
+        "line_strength": 1.0,
+        "stealth": 0.0
+      },
+      {
+        "tier": 2,
+        "name": "Mono 12 kg",
+        "cost": 60,
+        "line_strength": 1.18,
+        "stealth": 0.0
+      },
+      {
+        "tier": 3,
+        "name": "Braid 25 kg",
+        "cost": 250,
+        "line_strength": 1.38,
+        "stealth": 0.0
+      },
+      {
+        "tier": 4,
+        "name": "Fluoro leader",
+        "cost": 400,
+        "line_strength": 1.58,
+        "stealth": 0.22
+      }
+    ]
+  }
+}

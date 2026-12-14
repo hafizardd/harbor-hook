@@ -45,8 +45,11 @@ func _run_checks() -> void:
 	sim.start_smoking(int(crates[0]["id"]))
 
 	var goals := sim.get_goals()
-	_assert(goals.size() == 6, "Expected 6 tutorial goals")
+	_assert(goals.size() == 7, "Expected 7 goals (six tutorial + Gunnar's master rod)")
 	for g in goals:
+		if str(g["id"]) == "master_rod":
+			_assert(not bool(g["done"]), "The master rod still waits for 10 species")
+			continue
 		_assert(bool(g["done"]), "Goal '%s' should be marked done" % str(g["id"]))
 
 	# 4. Versioned JSON Save / Load round-trip
