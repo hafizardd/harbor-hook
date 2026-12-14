@@ -26,6 +26,8 @@ const GOOD_GREEN := Color(0.184, 0.561, 0.384, 1.0)
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
 const DRAWER_LEFT := 14.0
 const DRAWER_TOP := 72.0
+## Keep the drawer above the bottom dock so the main navigation stays usable.
+const DRAWER_BOTTOM := 84.0
 const DRAWER_WIDTH := 560.0
 const DRAWER_SLIDE := 18.0
 const DRAWER_IN_TIME := 0.16
@@ -541,7 +543,7 @@ func _build_layout() -> void:
 	_drawer_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	_drawer_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_drawer_backdrop.offset_top = DRAWER_TOP
-	_drawer_backdrop.offset_bottom = 0.0
+	_drawer_backdrop.offset_bottom = -DRAWER_BOTTOM
 	_drawer_backdrop.visible = false
 	_drawer_backdrop.gui_input.connect(_on_drawer_backdrop_input)
 	_drawer_layer.add_child(_drawer_backdrop)
@@ -552,7 +554,7 @@ func _build_layout() -> void:
 	_drawer_box.offset_left = DRAWER_LEFT
 	_drawer_box.offset_right = DRAWER_LEFT + DRAWER_WIDTH
 	_drawer_box.offset_top = DRAWER_TOP
-	_drawer_box.offset_bottom = -12.0
+	_drawer_box.offset_bottom = -DRAWER_BOTTOM
 	_drawer_box.add_theme_constant_override("separation", 0)
 	_drawer_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_drawer_layer.add_child(_drawer_box)

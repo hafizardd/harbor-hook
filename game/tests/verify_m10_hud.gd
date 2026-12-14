@@ -68,7 +68,9 @@ func _check_drawer(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(rect.size.x <= 620.0, "drawer panel width <= 620")
 	_assert(rect.position.x + rect.size.x < 640.0, "drawer right edge < 640 at 1280")
 	_assert(rect.position.y >= 70.0, "drawer panel starts below the top bar")
-	_assert(rect.position.y + rect.size.y <= 710.0, "drawer panel ends above the bottom edge")
+	_assert(rect.position.y + rect.size.y <= 640.0, "drawer panel ends above the dock")
+	var dock := hud.find_child("BottomDock", true, false) as Control
+	_assert(dock != null and not rect.intersects(dock.get_global_rect()), "drawer does not cover the dock")
 	var grid_scroll := panel.find_child("JournalGridScroll", true, false) as ScrollContainer
 	_assert(grid_scroll != null, "the journal grid has its own scroll container")
 	if grid_scroll != null and grid_scroll.get_child_count() > 0:
@@ -200,7 +202,7 @@ func _check_logbook(sim: HarborSim, hud: HarborHUD) -> void:
 	var angler_text := _text_of(panel)
 	for branch: String in ["Finesse", "Strength", "Instinct", "Trader"]:
 		_assert(angler_text.contains(branch), "the Angler tab shows the %s branch" % branch)
-	_assert(angler_text.contains("Unspent perk points:"), "the Angler tab shows unspent points")
+	_assert(angler_text.contains("Unspent"), "the Angler tab shows unspent points")
 	var points_before := sim.angler.perk_points()
 	var buy := _find_button_named(panel, "PerkBuy_quick_set")
 	_assert(buy != null and not buy.disabled, "Quick Set is available to buy")

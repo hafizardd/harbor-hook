@@ -33,7 +33,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Aim | Move the mouse over the water | `A`/`D` turn, `W`/`S` near/far |
   | Cast | Hold left click, let go at the power marker | Hold `Space`/`Enter`, let go |
   | Retrieve | Hold = steady, tap = twitch, let go = pause/sink | Same with `Space` |
-  | Change lure (between casts) | Lure strip | `Tab` or `1`–`7` |
+  | Change lure (between casts) | Lure button opens the Tackle bag | `Tab` opens the bag, `1`–`7` select |
   | Strike | Click on BITE | `Space` |
   | Fight | Hold to reel, mouse left/right for the rod, wheel for drag | `Space` reel, `A`/`D` rod, `W`/`S` drag |
   | Net / gaff | Click when the marker is in the window | `Space` |

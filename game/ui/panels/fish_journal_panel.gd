@@ -4,9 +4,9 @@ extends HudPanel
 ## hero, filterable card grid and species pages, plus the angler perk tree.
 ## Undiscovered pages stay as silhouettes with a hint.
 
-const CARD_SIZE := Vector2(92, 92)
+const CARD_SIZE := Vector2(76, 76)
 const CARD_W := 100.0
-const CARD_H := 148.0
+const CARD_H := 120.0
 const BIG_CARD_SIZE := Vector2(200, 200)
 const MORPH_CARD_SIZE := Vector2(48, 48)
 const CARD_DIR := "res://assets/fish/"
@@ -30,6 +30,7 @@ var _card_filter: String = "all" # all | caught | missing
 var _celebrated: Dictionary = {}
 var _lure_names: Dictionary = {}
 var _confirm_respec: bool = false
+var _angler_branch: String = "finesse"
 
 
 func _init() -> void:
@@ -45,10 +46,20 @@ func get_title() -> String:
 func open() -> void:
 	_selected = ""
 	_tab = "journal"
-	_ground_filter = ""
+	# Start on the first playable ground: one clean set instead of every set
+	# stacked into a long scroll. "All grounds" stays one click away.
+	_ground_filter = _default_ground_filter()
 	_card_filter = "all"
 	_confirm_respec = false
+	_angler_branch = "finesse"
 	super.open()
+
+
+func _default_ground_filter() -> String:
+	for ground in sim.grounds:
+		if bool(ground.get("available", false)):
+			return str(ground.get("id", ""))
+	return ""
 
 
 func show_angler() -> void:
@@ -216,7 +227,7 @@ func _build_ground_rail(parent: HBoxContainer) -> void:
 func _add_rail_entry(parent: VBoxContainer, label_text: String, filter_id: String, missing: int, found: int, complete: bool) -> void:
 	var selected := _ground_filter == filter_id
 	var plate := PanelContainer.new()
-	plate.custom_minimum_size = Vector2(RAIL_W - 20, 46)
+	plate.custom_minimum_size = Vector2(RAIL_W - 20, 38)
 	var style := _plate_style(HarborHUD.ACCENT_ORANGE if selected else Color(0.80, 0.70, 0.55), selected)
 	plate.add_theme_stylebox_override("panel", style)
 	parent.add_child(plate)
@@ -755,9 +766,14 @@ func _build_angler() -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 4)
 	hero_row.add_child(col)
-	var title := _make_label(col, "Angler level %d" % level, HarborHUD.ACCENT_ORANGE)
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 8)
+	col.add_child(title_row)
+	var title := _make_label(title_row, "Angler level %d" % level, HarborHUD.ACCENT_ORANGE)
 	title.add_theme_font_override("font", HEADING_FONT)
 	title.add_theme_font_size_override("font_size", 20)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_make_label(title_row, "Unspent %d" % angler.perk_points(), HarborHUD.ACCENT_ORANGE)
 	var xp_text := "Maximum level." if level >= SimAngler.MAX_LEVEL else "XP: %d / %d to level %d" % [in_level, span, level + 1]
 	_make_label(col, xp_text, HarborHUD.INK_MUTED)
 	var xp_bar := ProgressBar.new()
@@ -768,7 +784,6 @@ func _build_angler() -> void:
 	xp_bar.add_theme_stylebox_override("background", _bar_style(Color(0.80, 0.70, 0.55, 0.35)))
 	xp_bar.add_theme_stylebox_override("fill", _bar_style(HarborHUD.ACCENT_ORANGE))
 	col.add_child(xp_bar)
-	_make_label(col, "Unspent perk points: %d" % angler.perk_points(), HarborHUD.INK_MUTED)
 	var respec_row := HBoxContainer.new()
 	respec_row.add_theme_constant_override("separation", 6)
 	col.add_child(respec_row)
@@ -788,13 +803,25 @@ func _build_angler() -> void:
 		)
 		respec_row.add_child(cancel)
 
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	content.add_child(grid)
+	# One branch at a time keeps the compact drawer readable; the four tabs
+	# replace a 2x2 grid that ran past the bottom of the drawer.
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 6)
+	content.add_child(tabs)
 	for branch in SimAngler.BRANCHES:
-		grid.add_child(_build_branch_card(branch))
+		var tab := Button.new()
+		tab.text = branch.capitalize()
+		tab.toggle_mode = true
+		tab.button_pressed = _angler_branch == branch
+		tab.name = "BranchTab_%s" % branch
+		tab.tooltip_text = "%d point%s spent." % [
+			sim.angler.branch_spent(branch), "" if sim.angler.branch_spent(branch) == 1 else "s"]
+		tab.pressed.connect(func() -> void:
+			_angler_branch = branch
+			refresh()
+		)
+		tabs.add_child(tab)
+	content.add_child(_build_branch_card(_angler_branch))
 
 
 func _build_branch_card(branch: String) -> PanelContainer:
@@ -802,7 +829,7 @@ func _build_branch_card(branch: String) -> PanelContainer:
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.add_theme_stylebox_override("panel", _plate_style(Color(0.93, 0.90, 0.82), false))
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	col.add_theme_constant_override("separation", 4)
 	card.add_child(col)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
