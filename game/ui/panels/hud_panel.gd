@@ -27,7 +27,7 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	name = "%sPanel" % panel_id.capitalize().replace(" ", "")
 	visible = false
 	if custom_minimum_size == Vector2.ZERO:
-		custom_minimum_size = Vector2(500, 420)
+		custom_minimum_size = Vector2(560, 0)
 	resized.connect(func() -> void: pivot_offset = size * 0.5)
 
 	var vbox := VBoxContainer.new()

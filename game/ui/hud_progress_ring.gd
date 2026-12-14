@@ -15,7 +15,7 @@ var complete: bool = false
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(104, 104)
+	custom_minimum_size = Vector2(88, 88)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	queue_redraw()
 

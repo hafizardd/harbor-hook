@@ -23,7 +23,7 @@ const PART_NAMES := {
 
 func _init() -> void:
 	panel_id = "boatshed"
-	custom_minimum_size = Vector2(900, 560)
+	custom_minimum_size = Vector2(560, 0)
 
 
 func get_title() -> String:
@@ -31,10 +31,6 @@ func get_title() -> String:
 
 
 func _build(_box: VBoxContainer) -> void:
-	add_label("What this does to the trip", HarborHUD.ACCENT_ORANGE)
-	for line in sim.fleet.part_lines():
-		var lbl := _label(content, str(line), HarborHUD.INK_MUTED, true)
-		lbl.add_theme_font_size_override("font_size", 12)
 	_add_trip_forecast()
 
 	add_section("Boat parts")
@@ -58,7 +54,7 @@ func _add_trip_forecast() -> void:
 	var expected := int(forecast.get("expected_yield", 0))
 	var ymin := int(forecast.get("expected_yield_min", expected))
 	var ymax := int(forecast.get("expected_yield_max", expected))
-	var line := "Next trip to %s: %d day(s), $%.0f, about %d–%d fish at Grade %s, %d%% storm odds." % [
+	var line := "Next trip: %s, %d days, $%.0f, %d-%d fish, Grade %s, %d%% storm." % [
 		str(forecast.get("ground_name", gid)), int(forecast.get("days", 0)),
 		float(forecast.get("total_cost", 0.0)), ymin, ymax,
 		str(forecast.get("expected_grade", "C")), int(round(float(forecast.get("storm_odds", 0.0)) * 100.0)),
@@ -71,6 +67,11 @@ func _part_card(slot: String) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.add_theme_stylebox_override("panel", _plate_style(Color(0.80, 0.70, 0.55)))
+	var part_idx := SimFleet.PART_SLOTS.find(slot)
+	var part_lines: Array[String] = sim.fleet.part_lines()
+	if part_idx >= 0 and part_idx < part_lines.size():
+		card.tooltip_text = part_lines[part_idx]
+		card.mouse_filter = Control.MOUSE_FILTER_PASS
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 3)
 	card.add_child(col)

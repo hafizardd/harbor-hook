@@ -38,54 +38,54 @@ func _run() -> void:
 
 	hud.open_panel("journal")
 	await _frames(12)
-	_save("journal_overview")
+	_save("hud_drawer_journal")
 
 	var panel := hud.get_panel("journal") as FishJournalPanel
 	panel.show_angler()
 	await _frames(10)
-	_save("journal_angler")
+	_save("drawer_angler")
 	var angler_scroll := panel.scroll_box
 	angler_scroll.scroll_vertical = 10000
 	await _frames(4)
-	_save("journal_angler_lower")
+	_save("drawer_angler_lower")
 	angler_scroll.scroll_vertical = 0
 	panel.show_journal()
 	await _frames(2)
 	panel.scroll_box.scroll_vertical = 0
 	panel.select_species("cod")
 	await _frames(10)
-	_save("journal_species")
+	_save("drawer_journal_species")
 
 	hud.open_panel("netloft")
 	await _frames(10)
-	_save("netloft")
+	_save("drawer_netloft")
 	var net_panel := hud.get_panel("netloft")
 	if net_panel != null:
 		net_panel.scroll_box.scroll_vertical = 10000
 		await _frames(4)
-		_save("netloft_bait")
+		_save("drawer_netloft_bait")
 
 	hud.open_panel("boatshed")
 	await _frames(10)
-	_save("boatshed")
+	_save("drawer_boatshed")
 
 	hud.open_panel("trip")
 	await _frames(10)
-	_save("plan_trip")
+	_save("drawer_plan_trip")
 	var trip_panel := hud.get_panel("trip")
 	if trip_panel != null:
 		trip_panel.scroll_box.scroll_vertical = 10000
 		await _frames(4)
-		_save("plan_trip_grounds")
+		_save("drawer_plan_trip_grounds")
 
 	hud.open_panel("market")
 	await _frames(10)
-	_save("market")
+	_save("drawer_market")
 	var market_panel := hud.get_panel("market")
 	if market_panel != null:
 		market_panel.scroll_box.scroll_vertical = 10000
 		await _frames(4)
-		_save("market_alive")
+		_save("drawer_market_lower")
 
 	hud.open_panel("stock")
 	await _frames(10)
@@ -117,7 +117,11 @@ func _run() -> void:
 	scene._fishing.controller.tick(1.0)
 	scene._harbor_hud.visible = false
 	await _frames(8)
-	_save("fishing_lures")
+	_save("fishing_lure_bag_closed")
+	scene._fishing.hud.toggle_lure_bag()
+	await _frames(6)
+	_save("fishing_lure_bag_open")
+	scene._fishing.hud.close_lure_bag()
 	scene._fishing.controller.primary_pressed()
 	await _frames(2)
 	_save("fishing_charging")

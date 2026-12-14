@@ -24,6 +24,14 @@ const ACCENT_ORANGE_HOVER := Color(0.847, 0.322, 0.114, 1.0)
 const INK_MUTED := Color(0.337, 0.408, 0.424, 1.0)
 const GOOD_GREEN := Color(0.184, 0.561, 0.384, 1.0)
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
+const DRAWER_LEFT := 14.0
+const DRAWER_TOP := 72.0
+## Keep the drawer above the bottom dock so the main navigation stays usable.
+const DRAWER_BOTTOM := 84.0
+const DRAWER_WIDTH := 560.0
+const DRAWER_SLIDE := 18.0
+const DRAWER_IN_TIME := 0.16
+const DRAWER_OUT_TIME := 0.12
 
 var sim: HarborSim
 var _speed_level: int = 0 # 0=paused, 1=1x, 2=2x, 3=3x
@@ -53,6 +61,11 @@ var _modal: HudModal
 var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_timer: float = 0.0
+var _drawer_layer: Control
+var _drawer_backdrop: ColorRect
+var _drawer_box: VBoxContainer
+var _drawer_tween: Tween
+var _drawer_open: bool = false
 
 
 func setup(p_sim: HarborSim) -> void:
@@ -146,12 +159,63 @@ func open_panel(panel_id: String) -> void:
 		(_panels[_active_panel] as HudPanel).close(true)
 	_active_panel = panel_id
 	panel.open()
+	if not _drawer_open:
+		_open_drawer()
 
 
 func close_panel() -> void:
-	if _active_panel != "" and _panels.has(_active_panel):
+	var had_panel := _active_panel != ""
+	if had_panel and _panels.has(_active_panel):
 		(_panels[_active_panel] as HudPanel).close()
 	_active_panel = ""
+	if had_panel and _drawer_open:
+		_close_drawer()
+
+
+func _open_drawer() -> void:
+	_drawer_open = true
+	_drawer_layer.visible = true
+	_drawer_backdrop.visible = true
+	_kill_drawer_tween()
+	_drawer_box.position.x = DRAWER_LEFT - DRAWER_SLIDE
+	_drawer_box.modulate.a = 0.0
+	_drawer_backdrop.modulate.a = 0.0
+	_drawer_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_drawer_tween.tween_property(_drawer_box, "position:x", DRAWER_LEFT, DRAWER_IN_TIME)
+	_drawer_tween.tween_property(_drawer_box, "modulate:a", 1.0, DRAWER_IN_TIME)
+	_drawer_tween.tween_property(_drawer_backdrop, "modulate:a", 1.0, DRAWER_IN_TIME)
+
+
+func _close_drawer() -> void:
+	_drawer_open = false
+	_kill_drawer_tween()
+	_drawer_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_drawer_tween.tween_property(_drawer_box, "position:x", DRAWER_LEFT - DRAWER_SLIDE, DRAWER_OUT_TIME)
+	_drawer_tween.tween_property(_drawer_box, "modulate:a", 0.0, DRAWER_OUT_TIME)
+	_drawer_tween.tween_property(_drawer_backdrop, "modulate:a", 0.0, DRAWER_OUT_TIME)
+	_drawer_tween.chain().tween_callback(_finish_drawer_close)
+
+
+func _finish_drawer_close() -> void:
+	if _drawer_open:
+		return
+	_drawer_layer.visible = false
+	_drawer_backdrop.visible = false
+	_drawer_box.position.x = DRAWER_LEFT
+	_drawer_box.modulate.a = 1.0
+	_drawer_backdrop.modulate.a = 1.0
+
+
+func _kill_drawer_tween() -> void:
+	if _drawer_tween != null and _drawer_tween.is_valid():
+		_drawer_tween.kill()
+	_drawer_tween = null
+
+
+func _on_drawer_backdrop_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		close_panel()
 
 
 func get_panel(panel_id: String) -> HudPanel:
@@ -465,17 +529,49 @@ func _build_layout() -> void:
 		cb.pressed.connect(cam_spec[2])
 		dock_hbox.add_child(cb)
 
-	# --- CENTERED OVERLAYS (Management Sheet, Event/Festival Modal, Toast) ---
+	# --- LEFT DRAWER (management panels; the top bar stays clear) ---
+	_drawer_layer = Control.new()
+	_drawer_layer.name = "DrawerLayer"
+	_drawer_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_drawer_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_drawer_layer.visible = false
+	add_child(_drawer_layer)
+
+	_drawer_backdrop = ColorRect.new()
+	_drawer_backdrop.name = "DrawerBackdrop"
+	_drawer_backdrop.color = Color(0.11, 0.17, 0.19, 0.08)
+	_drawer_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_drawer_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_drawer_backdrop.offset_top = DRAWER_TOP
+	_drawer_backdrop.offset_bottom = -DRAWER_BOTTOM
+	_drawer_backdrop.visible = false
+	_drawer_backdrop.gui_input.connect(_on_drawer_backdrop_input)
+	_drawer_layer.add_child(_drawer_backdrop)
+
+	_drawer_box = VBoxContainer.new()
+	_drawer_box.name = "DrawerBox"
+	_drawer_box.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	_drawer_box.offset_left = DRAWER_LEFT
+	_drawer_box.offset_right = DRAWER_LEFT + DRAWER_WIDTH
+	_drawer_box.offset_top = DRAWER_TOP
+	_drawer_box.offset_bottom = -DRAWER_BOTTOM
+	_drawer_box.add_theme_constant_override("separation", 0)
+	_drawer_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_drawer_layer.add_child(_drawer_box)
+
+	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), FishJournalPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new(), NetLoftPanel.new(), BoatShedPanel.new()]:
+		_drawer_box.add_child(panel)
+		panel.setup(self, sim)
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_panels[panel.panel_id] = panel
+
+	# --- CENTERED MODAL (above the drawer) ---
 	var center_layer := CenterContainer.new()
 	center_layer.name = "CenterOverlays"
 	center_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center_layer)
-
-	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), FishJournalPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new(), NetLoftPanel.new(), BoatShedPanel.new()]:
-		center_layer.add_child(panel)
-		panel.setup(self, sim)
-		_panels[panel.panel_id] = panel
 
 	_modal = HudModal.new()
 	center_layer.add_child(_modal)

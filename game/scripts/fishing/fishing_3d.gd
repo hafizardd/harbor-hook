@@ -5,8 +5,8 @@ extends Node3D
 ## The harbor scene instances it and calls begin()/end().
 ##
 ## Controls: mouse aims / leans the rod, left click or Space casts, reels and
-## strikes, wheel or W/S sets drag, A/D aims or leans the rod, Tab or 1-7
-## change lure, Esc ends the day.
+## strikes, wheel or W/S sets drag, A/D aims or leans the rod, Tab opens the
+## lure bag and 1-7 select a lure, Esc ends the day.
 
 signal session_completed(result: CatchResult)
 signal fish_landed(entry: Dictionary)
@@ -216,12 +216,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				if k.pressed and c.state in [S.FIGHT, S.LAND]:
 					c.change_drag(-1)
 			KEY_TAB:
-				if k.pressed:
-					c.cycle_lure(1)
+				if k.pressed and c.state in [S.READ, S.CAST, S.RETRIEVE, S.STRIKE]:
+					hud.toggle_lure_bag()
 					get_viewport().set_input_as_handled()
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7:
-				if k.pressed:
-					c.select_lure(int(k.physical_keycode - KEY_1))
+				if k.pressed and c.select_lure(int(k.physical_keycode - KEY_1)):
+					hud.close_lure_bag()
 			KEY_ESCAPE:
 				if k.pressed and c.is_running():
 					c.finish()

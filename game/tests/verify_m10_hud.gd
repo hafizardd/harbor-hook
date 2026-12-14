@@ -14,6 +14,7 @@ func _initialize() -> void:
 
 
 func _run_checks() -> void:
+	root.size = Vector2i(1280, 720)
 	var packed := load("res://scenes/harbor_spike.tscn") as PackedScene
 	_assert(packed != null, "harbor_spike.tscn loads")
 	if packed == null:
@@ -37,6 +38,7 @@ func _run_checks() -> void:
 	_assert(_find_button(hud, "Net Loft (L)") != null, "the dock has a Net Loft button")
 	_assert(hud._perk_badge.visible, "unspent perk points show a badge on the Logbook")
 
+	await _check_drawer(sim, hud)
 	await _check_logbook(sim, hud)
 	await _check_net_loft(sim, hud)
 	await _check_boat_shed(sim, hud)
@@ -44,11 +46,61 @@ func _run_checks() -> void:
 	await _check_market(sim, hud)
 	await _check_trip_report(sim, hud)
 	await _check_shortcuts(scene, hud)
-	await _check_lure_strip(sim, scene)
+	await _check_lure_bag(sim, scene)
 
 	scene.queue_free()
 	await process_frame
 	_finish()
+
+
+func _check_drawer(sim: HarborSim, hud: HarborHUD) -> void:
+	hud.open_panel("journal")
+	await create_timer(0.22).timeout
+	var panel := hud.get_panel("journal")
+	var layer := hud.find_child("DrawerLayer", true, false) as Control
+	var backdrop := hud.find_child("DrawerBackdrop", true, false) as ColorRect
+	_assert(layer != null and layer.visible, "the drawer layer opens")
+	_assert(panel != null and panel.is_open(), "the Logbook opens in the drawer")
+	if panel == null:
+		return
+	var rect := panel.get_global_rect()
+	_assert(rect.position.x < 100.0, "drawer panel left edge < 100")
+	_assert(rect.size.x <= 620.0, "drawer panel width <= 620")
+	_assert(rect.position.x + rect.size.x < 640.0, "drawer right edge < 640 at 1280")
+	_assert(rect.position.y >= 70.0, "drawer panel starts below the top bar")
+	_assert(rect.position.y + rect.size.y <= 640.0, "drawer panel ends above the dock")
+	var dock := hud.find_child("BottomDock", true, false) as Control
+	_assert(dock != null and not rect.intersects(dock.get_global_rect()), "drawer does not cover the dock")
+	var grid_scroll := panel.find_child("JournalGridScroll", true, false) as ScrollContainer
+	_assert(grid_scroll != null, "the journal grid has its own scroll container")
+	if grid_scroll != null and grid_scroll.get_child_count() > 0:
+		await process_frame
+		var grid_content := grid_scroll.get_child(0) as Control
+		_assert(grid_content != null and grid_content.size.y > grid_scroll.size.y, "the journal grid content is taller than its viewport")
+		grid_scroll.scroll_vertical = 60
+		await process_frame
+		_assert(grid_scroll.scroll_vertical > 0, "the journal grid scrolls inside the drawer")
+	var top_row := hud.find_child("TopRow", true, false) as Control
+	var trip_card := hud.find_child("TripCard", true, false) as Control
+	_assert(top_row != null and not rect.intersects(top_row.get_global_rect()), "the drawer does not cover the top bar")
+	_assert(trip_card != null and rect.position.x + rect.size.x < trip_card.get_global_rect().position.x, "the drawer leaves the right cards visible")
+	_assert(backdrop != null and backdrop.visible, "the drawer backdrop shows")
+	if backdrop != null:
+		_assert(backdrop.mouse_filter == Control.MOUSE_FILTER_STOP, "the backdrop catches clicks")
+		_assert(backdrop.color.a <= 0.12, "the backdrop is subtle")
+		_assert(backdrop.position.y >= 70.0, "the backdrop starts below the top bar")
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.button_mask = MOUSE_BUTTON_MASK_LEFT
+		click.pressed = true
+		backdrop.gui_input.emit(click)
+		await create_timer(0.2).timeout
+		_assert(hud.get_active_panel() == "", "clicking the backdrop closes the drawer")
+		_assert(layer == null or not layer.visible, "the backdrop click hides the drawer layer")
+	else:
+		hud.close_panel()
+		await create_timer(0.2).timeout
+		_assert(layer == null or not layer.visible, "closing the drawer hides its layer")
 
 
 func _check_logbook(sim: HarborSim, hud: HarborHUD) -> void:
@@ -61,9 +113,9 @@ func _check_logbook(sim: HarborSim, hud: HarborHUD) -> void:
 	await process_frame
 	var text := _text_of(panel)
 	_assert(text.contains("Fish Journal") and text.contains("Angler"), "Logbook shows the Journal and Angler tabs")
-	_assert(text.contains("Pages filled:"), "the hero shows pages filled")
-	_assert(text.contains("Ground sets complete:"), "the hero shows ground sets complete")
+	_assert(text.contains("of 40 pages") and text.contains("of 8 sets complete"), "the hero shows one compact completion line")
 	_assert(text.contains("All grounds") and text.contains("Legends"), "the ground rail has All grounds and Legends")
+	_assert(panel.find_child("TitlesLine", true, false) == null, "the long all-titles line is gone")
 	for ground in sim.grounds:
 		_assert(text.contains(str(ground.get("name", ""))), "the rail lists %s" % ground.get("name", ""))
 
@@ -130,20 +182,8 @@ func _check_logbook(sim: HarborSim, hud: HarborHUD) -> void:
 	await process_frame
 	var completed := _text_of(panel)
 	_assert(completed.contains("Complete"), "the Logbook marks a completed set")
-	_assert(completed.contains("Shallows Regular"), "the Logbook shows earned titles")
-
-	# Eight titles must not clip: the line wraps under the tabs.
-	var eight: Array[String] = []
-	for i in 8:
-		eight.append("Test Title %d" % i)
-	sim.company.titles = eight
-	panel.refresh()
-	await process_frame
-	var titles_line := panel.find_child("TitlesLine", true, false) as Label
-	_assert(titles_line != null, "the Logbook has a full-width titles line")
-	if titles_line != null:
-		_assert(titles_line.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART, "the titles line wraps")
-		_assert(titles_line.text.contains("Test Title 7"), "the titles line keeps all eight titles")
+	_assert(completed.contains("Shallows Regular"), "the Logbook shows the active title")
+	_assert(panel.find_child("TitlesLine", true, false) == null, "the long all-titles line stays gone")
 
 	# Old journal pages that name the retired bait_rig still read clearly.
 	var bream_page := _page(1)
@@ -162,7 +202,7 @@ func _check_logbook(sim: HarborSim, hud: HarborHUD) -> void:
 	var angler_text := _text_of(panel)
 	for branch: String in ["Finesse", "Strength", "Instinct", "Trader"]:
 		_assert(angler_text.contains(branch), "the Angler tab shows the %s branch" % branch)
-	_assert(angler_text.contains("Unspent perk points:"), "the Angler tab shows unspent points")
+	_assert(angler_text.contains("Unspent"), "the Angler tab shows unspent points")
 	var points_before := sim.angler.perk_points()
 	var buy := _find_button_named(panel, "PerkBuy_quick_set")
 	_assert(buy != null and not buy.disabled, "Quick Set is available to buy")
@@ -267,6 +307,7 @@ func _check_net_loft(sim: HarborSim, hud: HarborHUD) -> void:
 
 	# A live refresh keeps the reader's place; a fresh open starts at the top.
 	var scroll := panel.scroll_box
+	_assert(scroll.get_child_count() > 0 and scroll.get_child(0).size.y > scroll.size.y, "Net Loft content is taller than its scroll viewport")
 	scroll.scroll_vertical = 80
 	await process_frame
 	var kept := scroll.scroll_vertical
@@ -290,9 +331,9 @@ func _check_boat_shed(sim: HarborSim, hud: HarborHUD) -> void:
 	if panel == null:
 		return
 	var text := _text_of(panel)
-	for part: String in ["Engine", "Hull", "Sonar", "Ice box", "Winch", "Lights", "Next trip to"]:
+	for part: String in ["Engine", "Hull", "Sonar", "Ice box", "Winch", "Lights", "Next trip:"]:
 		_assert(text.contains(part), "the Boat Shed shows %s" % part)
-	_assert(text.contains("about ") and text.contains("–"), "the Boat Shed shows a haul range")
+	_assert(text.contains("Next trip:") and text.contains(" fish"), "the Boat Shed shows the compact trip forecast")
 	var engine_before := sim.fleet.part_tier("engine")
 	var install := _find_button_named(panel, "InstallPart_engine")
 	_assert(install != null and not install.disabled, "a boat part can be installed")
@@ -310,12 +351,21 @@ func _check_plan_trip(sim: HarborSim, hud: HarborHUD) -> void:
 	if panel == null:
 		return
 	var text := _text_of(panel)
-	_assert(text.contains("Boat forecast"), "Plan Trip shows the boat forecast")
-	_assert(text.contains("Engine") and text.contains("Lights"), "the forecast lists the parts")
+	_assert(text.contains("Skiff"), "Plan Trip shows the boat card")
 	_assert(text.contains("Open Boat Shed"), "Plan Trip links to the Boat Shed")
-	_assert(text.contains("storm"), "each ground shows storm odds")
-	_assert(text.contains("Grade"), "each ground shows the expected grade")
-	_assert(text.contains("about ") and text.contains("–"), "each ground shows the expected haul range")
+	_assert(text.contains("Crew"), "Plan Trip shows the crew card")
+	_assert(text.contains("You (hand-fish)"), "Plan Trip offers the owner skipper chip")
+	_assert(text.contains("Harbor Shallows") and text.contains("Set Sail"), "Plan Trip lists ground cards with Set Sail")
+	_assert(text.contains("Grade") and text.contains("storm"), "ground cards show grade and storm tags")
+	_assert(not text.contains(str(sim.fleet.part_lines()[0])), "Plan Trip keeps the part_lines paragraph in tooltips")
+	for slot in ["engine", "hull", "sonar", "icebox", "winch", "lights"]:
+		var chip := panel.find_child("PartChip_%s" % slot, true, false) as Control
+		_assert(chip != null and chip.tooltip_text != "", "the %s part chip has its full tooltip" % slot)
+	var sail := _find_button(panel, "Set Sail")
+	_assert(sail != null and sail.disabled, "Set Sail is disabled with no crew")
+	if sail != null:
+		_assert(sail.tooltip_text.contains("Needs a skipper"), "the disabled Set Sail explains why")
+	_assert(_find_button(panel, "Hire crew") != null, "Plan Trip offers the Hire crew shortcut")
 	var shed := _find_button(panel, "Open Boat Shed")
 	_assert(shed != null, "the Boat Shed button exists")
 	if shed != null:
@@ -342,17 +392,44 @@ func _check_market(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(not text.contains("cafe "), "the market does not use buyer ids")
 	_assert(text.contains("Hand-caught"), "a hand crate carries the hand-caught badge")
 	_assert(text.contains("Alive"), "an alive crate carries the Alive badge")
-	_assert(text.contains("hand +"), "premium quotes carry a hand premium tag")
+	_assert(text.contains("hand +"), "premium offers carry a hand tag")
+	_assert(panel.find_child("CrateCard_%d" % hand_id, true, false) != null, "the hand crate has a crate card")
+	_assert(panel.find_child("CrateCard_%d" % alive_id, true, false) != null, "the alive crate has a crate card")
+	_assert(panel.find_child("OfferCard_%d_cafe" % hand_id, true, false) != null, "the selected crate has buyer offer cards")
 	var cafe := _find_button_named(panel, "Sell_%d_cafe" % hand_id)
-	_assert(cafe != null, "the hand crate has a Pella's quote")
+	_assert(cafe != null, "the hand crate has a Pella's Sell button")
 	if cafe != null:
-		_assert(cafe.tooltip_text.contains("Hand-caught premium: Pella's Café +15%"), "the quote explains the premium")
-		_assert(cafe.tooltip_text.contains("Hand-caught haul") or cafe.tooltip_text.contains("premium"), "the quote explains why")
+		_assert(cafe.tooltip_text.contains("Hand-caught premium: Pella's Café +15%"), "the offer explains the premium")
+		_assert(cafe.tooltip_text.contains("Hand-caught haul") or cafe.tooltip_text.contains("premium"), "the offer explains why")
+
+	# Selecting a crate changes the five offers.
+	var alive_hit := _find_button_named(panel, "CrateHit_%d" % alive_id)
+	_assert(alive_hit != null, "the alive crate card is selectable")
+	if alive_hit != null:
+		alive_hit.pressed.emit()
+		await process_frame
+	_assert(bool((panel.find_child("CrateCard_%d" % alive_id, true, false) as Control).get_meta("selected", false)), "selecting the alive crate marks it")
 	var aquarium := _find_button_named(panel, "Sell_%d_aquarium" % alive_id)
-	_assert(aquarium != null, "the alive crate has an aquarium quote")
+	_assert(aquarium != null, "the alive crate has an aquarium offer")
 	if aquarium != null:
-		_assert(aquarium.text.contains("alive +10%"), "the alive quote carries its premium tag")
-		_assert(aquarium.tooltip_text.contains("Alive delivery"), "the alive quote explains the delivery")
+		_assert(_text_of(panel).contains("alive +10%"), "the alive offer carries its premium tag")
+		_assert(aquarium.tooltip_text.contains("Alive delivery"), "the alive offer explains the delivery")
+
+	# Selling updates cash and moves the selection to a remaining crate.
+	var hand_hit := _find_button_named(panel, "CrateHit_%d" % hand_id)
+	if hand_hit != null:
+		hand_hit.pressed.emit()
+		await process_frame
+	var cash_before := sim.money
+	var sell_hand := _find_button_named(panel, "Sell_%d_cafe" % hand_id)
+	_assert(sell_hand != null and not sell_hand.disabled, "the hand crate can be sold")
+	if sell_hand != null:
+		sell_hand.pressed.emit()
+		await process_frame
+	_assert(sim.money > cash_before, "selling a crate pays the player")
+	_assert(panel.find_child("CrateCard_%d" % hand_id, true, false) == null, "the sold crate leaves the list")
+	var next_card := panel.find_child("CrateCard_%d" % alive_id, true, false) as Control
+	_assert(next_card != null and bool(next_card.get_meta("selected", false)), "selling selects the next crate")
 
 	# Smoked stock keeps the buyer's own rejection reason in its tooltip.
 	var smoked_id := sim.next_id()
@@ -363,10 +440,15 @@ func _check_market(sim: HarborSim, hud: HarborHUD) -> void:
 	})
 	hud.refresh()
 	await process_frame
+	var smoked_hit := _find_button_named(panel, "CrateHit_%d" % smoked_id)
+	_assert(smoked_hit != null, "the smoked crate is selectable")
+	if smoked_hit != null:
+		smoked_hit.pressed.emit()
+		await process_frame
 	var smoked_aq := _find_button_named(panel, "Sell_%d_aquarium" % smoked_id)
 	_assert(smoked_aq != null and smoked_aq.disabled, "the aquarium rejects smoked stock")
 	if smoked_aq != null:
-		_assert(smoked_aq.tooltip_text.contains("does not take smoked stock"), "the rejected quote keeps the buyer reason")
+		_assert(smoked_aq.tooltip_text.contains("does not take smoked stock"), "the rejected offer keeps the buyer reason")
 
 	hud.open_panel("stock")
 	await process_frame
@@ -415,8 +497,10 @@ func _check_shortcuts(scene: Node, hud: HarborHUD) -> void:
 	scene._unhandled_input(_key_event(KEY_L))
 	await process_frame
 	_assert(hud.get_active_panel() == "netloft", "L opens the Net Loft")
-	hud.close_panel()
+	scene._unhandled_input(_key_event(KEY_ESCAPE))
 	await process_frame
+	_assert(hud.get_active_panel() == "", "Esc closes the drawer")
+	await create_timer(0.2).timeout
 	var was_night: bool = scene._is_night
 	scene._unhandled_input(_key_event(KEY_N))
 	await process_frame
@@ -431,7 +515,7 @@ func _key_event(code: Key) -> InputEventKey:
 	return key
 
 
-func _check_lure_strip(sim: HarborSim, scene: Node) -> void:
+func _check_lure_bag(sim: HarborSim, scene: Node) -> void:
 	sim.tackle.stock["spoon"] = 2
 	sim.tackle.stock["jig"] = 1
 	sim.tackle.stock["shad"] = 0
@@ -446,70 +530,91 @@ func _check_lure_strip(sim: HarborSim, scene: Node) -> void:
 	fishing.controller.tick(1.0)
 	await process_frame
 	var hud := fishing.hud
-	var strip := hud.find_child("LureStrip", true, false) as Control
-	_assert(strip != null and strip.visible, "the lure strip shows while reading the water")
-	if strip == null:
+	_assert(hud.find_child("LureStrip", true, false) == null, "the old lure strip is gone")
+	_assert(hud.find_child("LurePanel", true, false) == null, "the old bottom-left lure card is gone")
+	var button := hud.find_child("LureButton", true, false) as Button
+	var card := hud.find_child("LureButtonCard", true, false) as Control
+	var bag := hud.find_child("LureBag", true, false) as Control
+	_assert(button != null and card != null and card.visible, "the compact current-lure button shows")
+	_assert(button != null and button.focus_mode == Control.FOCUS_NONE, "the lure button keeps Space as a game key")
+	_assert(card != null and card.size.x >= 200.0 and card.size.y >= 42.0, "the lure button is about 220x48")
+	_assert(hud._lure_name_lbl.text == "Silver spoon", "the button names the current lure")
+	_assert(hud._lure_count_lbl.text == "x2", "the button shows the current stock")
+	_assert(bag != null and not bag.visible, "the bag starts closed")
+	if button == null or bag == null:
 		return
-	_assert(strip.offset_bottom <= -132.0, "the lure strip sits above the cast power gauge")
-	var box := strip.find_child("LureStripBox", true, false)
-	_assert(box != null and box.get_child_count() == 7, "the strip has one chip per lure (7)")
-	var spoon := strip.find_child("LureChip_spoon", true, false) as PanelContainer
-	_assert(spoon != null and spoon.custom_minimum_size.y >= 42.0, "lure chips meet the 42 px hit target")
-	if spoon != null:
-		var has_11 := false
-		for node in spoon.find_children("*", "Label", true, false):
-			if int((node as Label).get_theme_font_size("font_size")) == 11:
-				has_11 = true
-		_assert(has_11, "lure chip labels use 11 px text")
-	_assert(spoon != null and bool(spoon.get_meta("available", false)), "the stocked spoon chip is enabled")
-	_assert(spoon != null and bool(spoon.get_meta("selected", false)), "the current lure chip is selected")
-	_assert(spoon != null and str(spoon.get_meta("count_text", "")) == "x2", "the spoon chip shows its stock")
-	_assert(spoon != null and str(spoon.get_meta("key", "")) == "1", "the first available lure is key 1")
-	_assert(spoon != null and is_equal_approx(float(spoon.get_meta("wear", 0.0)), 0.4), "the spoon chip shows its wear")
-	_assert(spoon != null and int(spoon.get_meta("pip_count", 0)) == 5, "each hard lure has five wear pips")
-	var shad := strip.find_child("LureChip_shad", true, false) as PanelContainer
-	_assert(shad != null and not bool(shad.get_meta("available", true)), "an empty lure chip is disabled")
-	_assert(shad != null and str(shad.get_meta("key", "")) == "-", "a disabled chip takes no number key")
-	var bait := strip.find_child("LureChip_bait", true, false) as PanelContainer
-	_assert(bait != null and bool(bait.get_meta("available", false)), "the bait chip is enabled with bait in the bucket")
-	_assert(bait != null and str(bait.get_meta("count_text", "")) == "LIVE 3", "the bait chip shows LIVE and the count")
-	_assert(not hud.choose_lure("shad"), "mouse clicking an empty lure does nothing")
-	_assert(hud.choose_lure("jig"), "mouse clicking an available chip selects it")
+	button.pressed.emit()
 	await process_frame
-	var jig := strip.find_child("LureChip_jig", true, false) as PanelContainer
-	_assert(jig != null and bool(jig.get_meta("selected", false)), "the clicked chip becomes selected")
-	var bait_chip := strip.find_child("LureChip_bait", true, false) as PanelContainer
-	_assert(bait_chip != null, "the bait chip exists")
-	if bait_chip != null:
-		var click := InputEventMouseButton.new()
-		click.button_index = MOUSE_BUTTON_LEFT
-		click.button_mask = MOUSE_BUTTON_MASK_LEFT
-		click.pressed = true
-		bait_chip.gui_input.emit(click)
+	_assert(bag.visible, "clicking the lure button opens the tackle bag")
+	var rows := bag.find_child("LureBagRows", true, false)
+	_assert(rows != null and rows.get_child_count() == 7, "the bag has seven lure rows")
+	var spoon_row := hud.find_child("LureBagRowCard_spoon", true, false) as Control
+	var spoon_hit := hud.find_child("LureBagRow_spoon", true, false) as Button
+	_assert(spoon_row != null and bool(spoon_row.get_meta("selected", false)), "the current lure is selected in the bag")
+	_assert(spoon_hit != null and spoon_hit.focus_mode == Control.FOCUS_NONE, "bag rows keep Space as a game key")
+	_assert(hud.find_child("LureBagRowCard_shad", true, false) != null and
+		not bool((hud.find_child("LureBagRowCard_shad", true, false) as Control).get_meta("available", true)),
+		"an empty bag row is disabled")
+	var shad_hit := hud.find_child("LureBagRow_shad", true, false) as Button
+	_assert(shad_hit != null and shad_hit.disabled, "an empty bag row cannot be clicked")
+	_assert(hud.find_child("LureBagRowCard_shad", true, false) != null and
+		str((hud.find_child("LureBagRowCard_shad", true, false) as Control).get_meta("key", "")) == "-",
+		"an empty bag row has no number key")
+	var bait_row := hud.find_child("LureBagRowCard_bait", true, false) as Control
+	_assert(bait_row != null and str(bait_row.get_meta("count_text", "")) == "LIVE 3", "the bag summarizes LIVE bait")
+	_assert(spoon_row != null and str(spoon_row.get_meta("count_text", "")) == "x2", "the bag shows lure stock")
+	_assert(spoon_row != null and is_equal_approx(float(spoon_row.get_meta("wear", 0.0)), 0.4), "the bag shows lure wear")
+	_assert(spoon_row != null and int(spoon_row.get_meta("pip_count", 0)) == 5, "the bag rows have five wear pips")
+	_assert(bag.get_global_rect().end.x < hud.size.x * 0.5 - 160.0, "the bag clears the cast power bar")
+	var updates := hud._lure_ui_updates
+	await process_frame
+	await process_frame
+	_assert(hud._lure_ui_updates == updates, "the lure button skips unchanged frames")
+	var jig_hit := _find_button_named(hud, "LureBagRow_jig")
+	_assert(jig_hit != null, "the jig bag row is present")
+	if jig_hit != null:
+		jig_hit.pressed.emit()
 		await process_frame
-		_assert(fishing.controller.lure.id() == "bait", "a mouse click on a chip selects it")
-	var updates := hud._lure_strip_updates
+	_assert(fishing.controller.lure.id() == "jig", "clicking a bag row selects that lure")
+	_assert(not bag.visible, "clicking a bag row closes the bag")
+
+	fishing._unhandled_input(_key_event(KEY_TAB))
 	await process_frame
+	_assert(bag.visible, "Tab opens the tackle bag")
+	fishing._unhandled_input(_key_event(KEY_3))
 	await process_frame
-	_assert(hud._lure_strip_updates == updates, "the lure strip skips unchanged frames")
+	_assert(fishing.controller.lure.id() == "bait", "keys 1-7 select a lure")
+	_assert(not bag.visible, "a number key closes the bag")
+
+	button.pressed.emit()
+	await process_frame
+	_assert(bag.visible, "the bag reopens for the cast test")
+	fishing.controller.primary_pressed()
+	fishing.controller.power = 0.5
+	fishing.controller.primary_released()
+	await process_frame
+	_assert(not bag.visible, "starting a cast closes the bag")
+
 	fishing.controller.fish_lost.emit("early")
-	_assert(is_zero_approx(hud._lure_flash), "early and late strikes do not flash the lure strip")
+	_assert(is_zero_approx(hud._lure_flash), "early and late strikes do not flash the lure button")
 	fishing.controller.fish_lost.emit("snap")
-	_assert(hud._lure_flash > 0.0, "a snapped lure flashes the strip")
+	_assert(hud._lure_flash > 0.0, "a snapped lure flashes the lure button")
 	hud._lure_flash = 0.0
 	fishing.controller.set_process(false)
 	fishing.controller.state = FishingController.State.FIGHT
 	await process_frame
-	_assert(not strip.visible, "the lure strip hides during a fight")
+	_assert(not card.visible, "the lure button hides during a fight")
 	fishing.controller.state = FishingController.State.READ
 	fishing.controller.set_process(true)
 	await process_frame
-	_assert(strip.visible, "the lure strip returns when reading again")
+	_assert(card.visible, "the lure button returns when reading again")
+
 	fishing.controller._lure_counts = {}
 	fishing.controller.bait_cut = 0
 	fishing.controller.bait_live = 0
 	await process_frame
-	_assert(hud._lure_status.text == "Out of lures", "an empty box reads Out of lures instead of 1-0")
+	_assert(hud._lure_name_lbl.text == "Out of lures", "an empty box reads Out of lures")
+	_assert(hud._lure_count_lbl.text == "Bare spoon", "an empty box names the bare spoon")
 
 
 func _page(caught: int) -> Dictionary:
