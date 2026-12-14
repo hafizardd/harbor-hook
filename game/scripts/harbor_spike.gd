@@ -169,6 +169,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif key.physical_keycode == KEY_P:
 				_harbor_hud.show_angler()
 				get_viewport().set_input_as_handled()
+			elif key.physical_keycode == KEY_H:
+				_harbor_hud.open_panel("build")
+				get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _diorama != null:
@@ -322,9 +325,25 @@ func _build_pier_and_props() -> void:
 
 
 func _build_office_room() -> void:
+	var pos := Vector3(-1.4, 0.9, -0.7)
+	var rot := 0.0
+	var kind := "office"
+	if sim != null:
+		var plot: Dictionary = sim.get_plot("a")
+		if not plot.is_empty():
+			var raw_pos: Variant = plot.get("position", [])
+			if typeof(raw_pos) == TYPE_ARRAY and (raw_pos as Array).size() >= 3:
+				var arr := raw_pos as Array
+				pos = Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
+			rot = float(plot.get("rotation", 0.0))
+			var info: Dictionary = sim.get_building_info(str(plot.get("building_id", "office")))
+			if not info.is_empty() and str(info.get("room_kind", "")) != "":
+				kind = str(info.get("room_kind", "office"))
 	_office_room = CutawayRoom.new()
 	_office_room.name = "OfficeRoom"
-	_office_room.position = Vector3(-1.4, 0.9, -0.7)
+	_office_room.room_kind = kind
+	_office_room.position = pos
+	_office_room.rotation.y = rot
 	_office_room.floor_texture = _load_tex("office_oak.png")
 	_office_room.wall_texture = _load_tex("wall_clapboard.png")
 	harbor_world.add_child(_office_room)
@@ -352,6 +371,11 @@ func _build_diorama_and_hud() -> void:
 	_harbor_hud.day_night_toggled.connect(func() -> void: _apply_day_night(not _is_night))
 	_harbor_hud.rotate_requested.connect(func(dir: int) -> void: camera_rig.rotate_step(dir))
 	_harbor_hud.zoom_requested.connect(func(dir: int) -> void: camera_rig.step_zoom(dir))
+	# M11: camera tier bounds + reveal focus, and the HUD reveal signal.
+	camera_rig.set_tier(sim.get_harbor_tier(), true)
+	sim.upgrades_changed.connect(_sync_camera_tier)
+	sim.harbor_tier_completed.connect(_on_harbor_tier_completed)
+	_harbor_hud.tier_reveal_requested.connect(_on_tier_reveal_requested)
 
 
 func _build_fishing() -> void:
@@ -565,6 +589,26 @@ func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 
 func _on_hidden_walls_changed(_hidden: PackedStringArray) -> void:
 	_update_hud()
+
+
+func _sync_camera_tier() -> void:
+	if sim == null or camera_rig == null:
+		return
+	var tier := sim.get_harbor_tier()
+	if camera_rig.get_tier() != tier:
+		camera_rig.set_tier(tier, false)
+
+
+func _on_harbor_tier_completed(tier_info: Dictionary) -> void:
+	if camera_rig == null:
+		return
+	var default_tier := sim.get_harbor_tier() if sim != null else 1
+	camera_rig.play_tier_reveal(int(tier_info.get("tier", default_tier)))
+
+
+func _on_tier_reveal_requested(_tier_info: Dictionary) -> void:
+	if camera_rig != null and sim != null:
+		camera_rig.play_tier_reveal(sim.get_harbor_tier())
 
 
 ## The fish journal filled for a ground: tell the player what they earned.

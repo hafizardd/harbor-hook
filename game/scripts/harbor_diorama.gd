@@ -3,8 +3,10 @@ extends Node3D
 ## M3 Live Diorama controller (visual overhaul):
 ## Cold Store cut-away building with live grade-tagged crates, brick Smokehouse with chimney smoke
 ## and ember glow, Net Loft shelter, fishing boat departure/return + berth chip, animated staff
-## (CC0 Kenney Mini Characters) walking/carrying between stations, floating world popups,
-## hover labels, and 3D click-to-open hitboxes synced with HarborSim.
+## (CC0 Kenney Mini Characters) walking/carrying between stations on a navigation mesh, floating
+## world popups, hover labels, and 3D click-to-open hitboxes synced with HarborSim.
+## M11 adds plot-driven starter rooms, tier construction sites, HarborSet tier/town sync and
+## cut-away rooms for the new harbor buildings on plots E-H.
 
 signal object_clicked(action: String)
 
@@ -26,6 +28,38 @@ const HOVER_TEXT := {
 	"OwnerHitbox": "You\nGo fishing",
 	"BoatHitbox": "Fishing boat\nPlan a trip",
 }
+const STARTER_PLOTS: Array[String] = ["a", "b", "c", "d"]
+const ROOM_HOVER_TEXT := {
+	"bait_station": "Bait Station\nNet Loft",
+	"crew_mess": "Crew Mess\nHarbor board",
+	"training_shed": "Training Shed\nHarbor board",
+	"sales_counter": "Sales Counter\nMarket & Sell",
+	"boat_shed": "Boat Shed\nBoat parts",
+	"aquarium": "Aquarium\nHarbor board",
+	"cannery": "Cannery\nHarbor board",
+}
+const ROOM_ACTION := {
+	"sales_counter": "market",
+	"boat_shed": "boatshed",
+	"bait_station": "netloft",
+}
+## Clear quay spots for the tier works, chosen off the plot footprints, gangway,
+## town lane, cranes and the town restoration project spots.
+const CONSTRUCTION_SPOTS := {
+	2: Vector3(1.4, 1.15, -5.9),
+	3: Vector3(3.4, 1.15, -5.9),
+	4: Vector3(-3.6, 1.15, -5.9),
+}
+const WORK_ANIM := {
+	0: "idle", 1: "pick-up", 2: "interact-right", 3: "pick-up", 4: "idle",
+	5: "idle", 6: "idle", 7: "idle", 8: "idle", 9: "interact-right",
+}
+const NAV_CELL := 0.25
+const NAV_OBSTACLE_MARGIN := 0.12
+const NAV_PIER_Y := 0.92
+const NAV_FINGER_Y := 0.82
+const NAV_QUAY_Y := 1.16
+const STAFF_SPEED := 1.15
 
 var sim: HarborSim
 var time_of_day: TimeOfDay
@@ -41,23 +75,41 @@ var _net_loft_upgrade_node: Node3D
 var _berth_chip: Label3D
 var _staff_actors: Array[Dictionary] = []
 var _cold_room: CutawayRoom
+var _plot_rooms: Dictionary = {} # plot id -> CutawayRoom
 var _hover_label: Label3D
 var _hovered: String = ""
 var _hitboxes: Dictionary = {} # name -> StaticBody3D
 var _last_crate_count: int = 0
 var _hanging_fish: Array[Node3D] = []
+var _harbor_set: HarborSet
+var _last_tier: int = 0
+var _town_signature: String = ""
+var _construction_site: Node3D
+var _construction_label: Label3D
+var _construction_workers: Array[Dictionary] = []
+var _construction_particles: CPUParticles3D
+var _construction_visible: bool = false
+var _nav_region: NavigationRegion3D
+var _nav_signature: String = ""
+var _low_fx: bool = false
 
 var _berth_pos: Vector3 = Vector3(-3.0, 0.15, 6.2)
 var _sea_pos: Vector3 = Vector3(-9.5, 0.15, 13.5)
 var _boat_target_pos: Vector3 = Vector3(-3.0, 0.15, 6.2)
 var _time: float = 0.0
 
+## Safe stations on the tier-1 pier + quay; each sits on a navmesh cell outside footprints.
 var _waypoints: Array[Vector3] = [
-	Vector3(-1.2, 0.92, 1.8),  # Front of Office
-	Vector3(3.1, 0.92, 2.4),   # Cold Store door
-	Vector3(3.2, 0.92, -1.35), # Smoker pad
-	Vector3(-3.0, 0.92, 3.6),  # Boat berth edge
-	Vector3(0.8, 0.92, 2.6),   # Mid pier
+	Vector3(0.0, 0.92, 2.3),     # Front of Office
+	Vector3(3.75, 0.92, 2.7),    # Cold Store door
+	Vector3(5.12, 0.92, -2.4),   # Smoker approach (east deck lane)
+	Vector3(-2.4, 0.92, 4.1),    # Boat berth edge
+	Vector3(0.8, 0.92, 3.2),     # Mid pier
+	Vector3(4.1, 0.82, 5.6),     # Finger pier
+	Vector3(-1.2, 1.16, -7.3),   # Quay west
+	Vector3(3.4, 1.16, -7.2),    # Quay east
+	Vector3(-0.4, 1.16, -8.6),   # Town lane
+	Vector3(-2.5, 0.92, 2.6),    # Net Loft front
 ]
 
 
@@ -65,7 +117,13 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 	sim = p_sim
 	_boat_pivot = boat_pivot
 	time_of_day = p_time_of_day
+	_low_fx = _low_effects()
+	var parent := get_parent()
+	if parent != null:
+		_harbor_set = parent.get_node_or_null("HarborSet") as HarborSet
 	_build_rooms()
+	_build_construction_site()
+	_build_nav_region()
 	_build_berth_chip()
 	_build_click_hitboxes()
 	_build_hover_label()
@@ -82,16 +140,22 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 	sim.spoil_occurred.connect(func(ev: Array[Dictionary]) -> void:
 		sync_crates()
 		if not ev.is_empty():
-			HarborArt.popup(self, Vector3(3.25, 3.4, 0.45), "Spoiling!", Color(1.0, 0.62, 0.32))
+			HarborArt.popup(self, _cold_popup_pos(), "Spoiling!", Color(1.0, 0.62, 0.32))
 	)
 	sim.sale_completed.connect(func(r: Dictionary) -> void:
 		sync_crates()
-		HarborArt.popup(self, Vector3(3.25, 3.4, 0.45), "+$%d" % int(round(float(r.get("net", 0.0)))), Color(1.0, 0.86, 0.36))
+		HarborArt.popup(self, _cold_popup_pos(), "+$%d" % int(round(float(r.get("net", 0.0)))), Color(1.0, 0.86, 0.36))
 		if _cold_room != null:
 			HarborArt.bounce(_cold_room, 0.05)
 	)
 	sim.staff_changed.connect(func(_h: Array[Dictionary]) -> void: sync_staff())
 	sim.upgrades_changed.connect(func() -> void: sync_upgrades())
+	if sim.town != null:
+		sim.town_changed.connect(func(project_id: String, open: bool) -> void:
+			if _harbor_set != null:
+				_harbor_set.set_project_open(project_id, open)
+			_town_signature = _compute_town_signature()
+		)
 
 	sync_all()
 
@@ -129,35 +193,61 @@ func _process(delta: float) -> void:
 	for i in range(_hanging_fish.size()):
 		_hanging_fish[i].rotation.z = sin(_time * 1.6 + float(i)) * 0.12
 
-	# Staff walk between stations; idle/work when they arrive; carry a crate after the berth.
+	# Tier works: builders bob and the dust puff only runs with effects quality high.
+	if _construction_particles != null:
+		_construction_particles.emitting = _construction_visible and not _low_fx
+	if _construction_visible:
+		for w in _construction_workers:
+			var wm: Node3D = w["model"]
+			if is_instance_valid(wm):
+				wm.position.y = absf(sin(_time * 5.0 + float(w["phase"]))) * 0.045
+
+	# Staff walk the navmesh between stations; idle/work when they arrive; carry a crate after the berth.
 	for actor in _staff_actors:
 		var node: Node3D = actor["node"]
 		var model: Node3D = actor["model"]
+		if not is_instance_valid(node) or not is_instance_valid(model):
+			continue
+		var agent: NavigationAgent3D = actor["agent"]
 		var wp_idx: int = int(actor["wp_idx"])
-		var target_wp: Vector3 = _waypoints[wp_idx] + (actor["offset"] as Vector3)
-		var to_wp := target_wp - node.position
-		to_wp.y = 0.0
-		if to_wp.length() < 0.18:
-			if not bool(actor["arrived"]):
+		var target_wp: Vector3 = _waypoints[wp_idx]
+		var flat_to := target_wp - node.position
+		flat_to.y = 0.0
+		if not bool(actor["arrived"]):
+			var key := str(wp_idx)
+			if str(actor.get("nav_target_key", "")) != key:
+				agent.target_position = target_wp
+				actor["nav_target_key"] = key
+			var dist := flat_to.length()
+			if dist < 0.22:
 				actor["arrived"] = true
-				var work_anim := "pick-up" if wp_idx in [1, 3] else ("interact-right" if wp_idx == 2 else "idle")
-				HarborArt.play_anim(model, work_anim, 1.0)
+				model.position.y = 0.0
+				HarborArt.play_anim(model, str(WORK_ANIM.get(wp_idx, "idle")), 1.0)
 				actor["carrying"] = wp_idx in [3, 1]
 				(actor["crate"] as Node3D).visible = false
+			elif dist > 0.001:
+				var next_pt := agent.get_next_path_position()
+				var dir := next_pt - node.position
+				dir.y = 0.0
+				if dir.length() < 0.02 or agent.is_navigation_finished() or next_pt.distance_to(node.position) > 4.0:
+					dir = flat_to
+				if dir.length() > 0.001:
+					dir = dir.normalized()
+					node.position.x += dir.x * STAFF_SPEED * delta
+					node.position.z += dir.z * STAFF_SPEED * delta
+					node.rotation.y = lerp_angle(node.rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-10.0 * delta))
+					model.position.y = absf(sin(_time * 9.0 + float(actor["phase"]))) * 0.04
+		else:
 			actor["wait"] = float(actor["wait"]) - delta
 			if float(actor["wait"]) <= 0.0:
 				actor["wp_idx"] = (wp_idx + 1) % _waypoints.size()
 				actor["wait"] = randf_range(1.2, 2.6)
 				actor["arrived"] = false
+				actor["nav_target_key"] = ""
 				var carrying := bool(actor["carrying"])
 				(actor["crate"] as Node3D).visible = carrying
 				HarborArt.play_anim(model, "holding-both" if carrying else "walk", 1.0)
-		else:
-			var dir := to_wp.normalized()
-			node.position += dir * 1.15 * delta
-			node.rotation.y = lerp_angle(node.rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-10.0 * delta))
-			# little walking bounce for extra life
-			model.position.y = absf(sin(_time * 9.0 + float(actor["phase"]))) * 0.04
+		node.position.y = _floor_y_at(node.position.x, node.position.z)
 
 
 func sync_all() -> void:
@@ -174,7 +264,7 @@ func sync_crates() -> void:
 		_crates_root.remove_child(c)
 		c.queue_free()
 
-	# Up to 12 live crates: 3 columns x 2 rows x 2 high inside the Cold Store.
+	# Up to 12 live crates: 3 columns x 2 rows x 2 high inside the Cold Store (local to plot C).
 	var max_crates := mini(sim.cold_store.size(), 12)
 	for i in range(max_crates):
 		var crate_data: Dictionary = sim.cold_store[i]
@@ -183,7 +273,7 @@ func sync_crates() -> void:
 		var slot := i % 6
 		var row := slot / 3
 		var col_i := slot % 3
-		var pos := Vector3(2.3 + float(col_i) * 0.62, 1.06 + float(layer) * 0.40, 0.25 + float(row) * 0.78)
+		var pos := Vector3(-0.95 + float(col_i) * 0.62, 0.16 + float(layer) * 0.40, -0.20 + float(row) * 0.78)
 		var crate := _make_fish_crate("LiveCrate_%d" % i, grade)
 		crate.position = pos
 		crate.rotation.y = randf_range(-0.08, 0.08)
@@ -224,6 +314,11 @@ func sync_upgrades() -> void:
 		_net_loft_upgrade_node.visible = sim.net_loft_level >= 2
 		if _net_loft_upgrade_node.visible and not was_up:
 			HarborArt.pop_in(_net_loft_upgrade_node)
+	sync_plot_rooms()
+	_sync_tier()
+	_sync_town_state()
+	sync_construction()
+	_sync_nav()
 
 
 func sync_boat_and_chip() -> void:
@@ -256,10 +351,23 @@ func sync_staff() -> void:
 		var member: Dictionary = sim.hired_staff[i]
 		var built := _build_staff_figure(member, i)
 		var actor_node: Node3D = built["root"]
-		var start_wp := i % _waypoints.size()
-		var offset := Vector3(randf_range(-0.35, 0.35), 0.0, randf_range(-0.3, 0.3))
-		actor_node.position = _waypoints[start_wp] + offset
 		_staff_root.add_child(actor_node)
+		var start_wp := i % _waypoints.size()
+		var next_wp := (start_wp + 1) % _waypoints.size()
+		var start_pos := _waypoints[start_wp]
+		start_pos.y = _floor_y_at(start_pos.x, start_pos.z)
+		actor_node.position = start_pos
+		var agent := NavigationAgent3D.new()
+		agent.name = "NavAgent"
+		agent.radius = 0.26
+		agent.height = 1.5
+		agent.max_speed = STAFF_SPEED
+		agent.avoidance_enabled = true
+		agent.target_desired_distance = 0.25
+		agent.path_desired_distance = 0.25
+		agent.path_max_distance = 2.0
+		actor_node.add_child(agent)
+		agent.target_position = _waypoints[next_wp]
 		HarborArt.play_anim(built["model"], "walk", 1.0)
 		HarborArt.pop_in(actor_node, 0.1 * float(i))
 		_staff_actors.append({
@@ -267,11 +375,12 @@ func sync_staff() -> void:
 			"node": actor_node,
 			"model": built["model"],
 			"crate": built["crate"],
-			"wp_idx": (start_wp + 1) % _waypoints.size(),
+			"agent": agent,
+			"nav_target_key": str(next_wp),
+			"wp_idx": next_wp,
 			"wait": 0.8 + float(i) * 0.5,
 			"arrived": false,
 			"carrying": false,
-			"offset": offset,
 			"phase": float(i) * 1.7,
 		})
 	sync_staff_visibility()
@@ -295,9 +404,26 @@ func get_staff_actor_count() -> int:
 	return _staff_actors.size()
 
 
+func get_staff_agent_count() -> int:
+	var count := 0
+	for actor in _staff_actors:
+		var raw: Variant = actor.get("agent", null)
+		if raw != null and is_instance_valid(raw) and raw is NavigationAgent3D:
+			count += 1
+	return count
+
+
+func get_plot_room(plot_id: String) -> Node3D:
+	return _plot_rooms.get(plot_id, null) as Node3D
+
+
 func update_cutaways(camera: Camera3D, force_show_all: bool) -> void:
 	if _cold_room != null:
 		_cold_room.update_for_camera(camera, force_show_all)
+	for pid in _plot_rooms:
+		var room: CutawayRoom = _plot_rooms[pid] as CutawayRoom
+		if room != null and is_instance_valid(room):
+			room.update_for_camera(camera, force_show_all)
 
 
 func try_pick_at_screen_pos(camera: Camera3D, screen_pos: Vector2) -> String:
@@ -324,7 +450,7 @@ func update_hover(camera: Camera3D, screen_pos: Vector2) -> void:
 		return
 	var sb: StaticBody3D = _hitboxes[hit_name]
 	var shape := (sb.get_child(0) as CollisionShape3D).shape as BoxShape3D
-	_hover_label.text = str(HOVER_TEXT.get(hit_name, hit_name))
+	_hover_label.text = str(sb.get_meta("hover_text", HOVER_TEXT.get(hit_name, hit_name)))
 	_hover_label.position = sb.position + Vector3(0.0, shape.size.y * 0.5 + 0.9, 0.0)
 	_hover_label.visible = true
 	_hover_label.scale = Vector3.ONE * 0.7
@@ -356,10 +482,506 @@ func _pick_hitbox(camera: Camera3D, screen_pos: Vector2) -> String:
 	return ""
 
 
-# ------------------------------------------------------------------ build ----
+# ---------------------------------------------------------- plot rooms ----
+
+func sync_plot_rooms() -> void:
+	if sim == null:
+		return
+	var want: Dictionary = {}
+	for plot in sim.get_plots():
+		var pid := str(plot.get("id", ""))
+		if pid == "" or pid in STARTER_PLOTS:
+			continue
+		if not _is_plot_room_built(plot):
+			continue
+		var building_id := str(plot.get("building_id", ""))
+		var info := sim.get_building_info(building_id)
+		want[pid] = {"plot": plot, "kind": str(info.get("room_kind", "")), "building": building_id}
+	for raw_pid in _plot_rooms.keys():
+		var old_pid := str(raw_pid)
+		if not want.has(old_pid):
+			_remove_plot_room(old_pid)
+	for raw_pid in want:
+		var pid := str(raw_pid)
+		var entry: Dictionary = want[raw_pid]
+		var kind := str(entry["kind"])
+		if not CutawayRoom.KIND_SIZES.has(kind):
+			continue
+		if _plot_rooms.has(pid):
+			var existing: CutawayRoom = _plot_rooms[pid] as CutawayRoom
+			if existing != null and existing.room_kind == kind:
+				continue
+			_remove_plot_room(pid)
+		_spawn_plot_room(pid, entry)
+
+
+func _is_plot_room_built(plot: Dictionary) -> bool:
+	if not bool(plot.get("built", false)) or not bool(plot.get("unlocked", false)):
+		return false
+	var building_id := str(plot.get("building_id", ""))
+	if building_id == "":
+		return false
+	var info := sim.get_building_info(building_id)
+	return str(info.get("room_kind", "")) != ""
+
+
+func _spawn_plot_room(plot_id: String, entry: Dictionary) -> void:
+	var plot: Dictionary = entry["plot"]
+	var kind := str(entry["kind"])
+	var pos := _plot_pos(plot)
+	var room := CutawayRoom.new()
+	room.name = "PlotRoom_" + plot_id
+	room.room_kind = kind
+	room.room_size = CutawayRoom.default_room_size(kind)
+	room.position = pos
+	room.rotation.y = _plot_rotation(plot)
+	add_child(room)
+	_plot_rooms[plot_id] = room
+	var fp := _plot_size(plot)
+	var hitbox_name := "PlotHitbox_" + plot_id
+	var sb := StaticBody3D.new()
+	sb.name = hitbox_name
+	sb.position = pos + Vector3(0.0, room.room_size.y * 0.5, 0.0)
+	sb.set_meta("diorama_action", str(ROOM_ACTION.get(kind, "build")))
+	sb.set_meta("hover_text", str(ROOM_HOVER_TEXT.get(kind, str(entry["building"]).capitalize())))
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(fp.x, maxf(room.room_size.y, 1.8), fp.y)
+	cs.shape = shape
+	sb.add_child(cs)
+	add_child(sb)
+	_hitboxes[hitbox_name] = sb
+	HarborArt.pop_in(room)
+
+
+func _remove_plot_room(plot_id: String) -> void:
+	var raw_room: Variant = _plot_rooms.get(plot_id, null)
+	_plot_rooms.erase(plot_id)
+	var room := raw_room as Node
+	if room != null and is_instance_valid(room):
+		if _hovered == str(room.name):
+			clear_hover()
+		remove_child(room)
+		room.queue_free()
+	var hitbox_name := "PlotHitbox_" + plot_id
+	var raw_sb: Variant = _hitboxes.get(hitbox_name, null)
+	_hitboxes.erase(hitbox_name)
+	var sb := raw_sb as Node
+	if sb != null and is_instance_valid(sb):
+		if _hovered == hitbox_name:
+			clear_hover()
+		remove_child(sb)
+		sb.queue_free()
+
+
+# ------------------------------------------------- tier / town / works ----
+
+func _sync_tier() -> void:
+	if sim == null or _harbor_set == null:
+		return
+	var tier := sim.get_harbor_tier()
+	if tier == _last_tier:
+		return
+	var first := _last_tier == 0
+	_last_tier = tier
+	_harbor_set.apply_tier(tier, not first)
+
+
+func _compute_town_signature() -> String:
+	if sim == null or sim.town == null:
+		return ""
+	var ids: Array[String] = []
+	for project in sim.town.get_projects():
+		if bool(project.get("open", false)):
+			ids.append(str(project.get("id", "")))
+	ids.sort()
+	return ",".join(ids)
+
+
+func _sync_town_state() -> void:
+	if _harbor_set == null or sim == null or sim.town == null:
+		return
+	var sig := _compute_town_signature()
+	if sig == _town_signature:
+		return
+	_town_signature = sig
+	var open_ids: Array = []
+	if sig != "":
+		for raw_id in sig.split(",", false):
+			open_ids.append(str(raw_id))
+	_harbor_set.apply_town_state(open_ids)
+
+
+func sync_construction() -> void:
+	if _construction_site == null or sim == null:
+		return
+	if not sim.is_constructing():
+		if _construction_visible:
+			_construction_visible = false
+			_construction_site.visible = false
+			if _construction_particles != null:
+				_construction_particles.emitting = false
+		return
+	var cons := sim.get_construction()
+	var target_tier := clampi(int(cons.get("to_tier", sim.get_harbor_tier() + 1)), 1, 4)
+	var spot: Vector3 = CONSTRUCTION_SPOTS.get(target_tier, CONSTRUCTION_SPOTS[2])
+	_construction_site.position = spot
+	var was := _construction_visible
+	_construction_visible = true
+	_construction_site.visible = true
+	if not was:
+		HarborArt.pop_in(_construction_site)
+	if _construction_particles != null:
+		_construction_particles.emitting = not _low_fx
+	if _construction_label != null:
+		var info := sim.get_tier_info(target_tier)
+		_construction_label.text = "%s works\n%d day%s left" % [
+			str(info.get("name", "Harbor")),
+			int(cons.get("days_left", 0)),
+			"" if int(cons.get("days_left", 0)) == 1 else "s",
+		]
+
+
+func _build_construction_site() -> void:
+	_construction_site = Node3D.new()
+	_construction_site.name = "ConstructionSite"
+	_construction_site.position = CONSTRUCTION_SPOTS[2]
+	_construction_site.visible = false
+	add_child(_construction_site)
+	var timber := HarborArt.mat(HarborArt.TIMBER, 0.9)
+	var timber_l := HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.88)
+	var dark := HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)
+	# Scaffold posts, beams and a plank deck
+	for px in [-0.75, 0.75]:
+		for pz in [-0.55, 0.55]:
+			_construction_site.add_child(HarborArt.box("ScaffoldPost", Vector3(0.1, 1.5, 0.1), Vector3(px, 0.75, pz), dark))
+	for pz in [-0.55, 0.55]:
+		_construction_site.add_child(HarborArt.box("ScaffoldBeam", Vector3(1.7, 0.09, 0.09), Vector3(0.0, 0.72, pz), timber))
+		_construction_site.add_child(HarborArt.box("ScaffoldBeam", Vector3(1.7, 0.09, 0.09), Vector3(0.0, 1.42, pz), timber))
+	for px in [-0.75, 0.75]:
+		_construction_site.add_child(HarborArt.box("ScaffoldBeam", Vector3(0.09, 0.09, 1.2), Vector3(px, 1.42, 0.0), timber))
+	for k in range(3):
+		_construction_site.add_child(HarborArt.box("ScaffoldPlank", Vector3(1.78, 0.05, 0.24), Vector3(0.0, 1.5, -0.32 + float(k) * 0.32), timber_l))
+	var brace := HarborArt.box("ScaffoldBrace", Vector3(0.07, 1.9, 0.07), Vector3(-0.2, 0.8, 0.57), timber)
+	brace.rotation_degrees = Vector3(0.0, 0.0, 38.0)
+	_construction_site.add_child(brace)
+	# Ladder leaning on the front
+	for lx in [0.42, 0.76]:
+		var rail := HarborArt.box("LadderRail", Vector3(0.05, 1.45, 0.05), Vector3(lx, 0.72, 0.78), timber_l)
+		rail.rotation_degrees = Vector3(-13.0, 0.0, 0.0)
+		_construction_site.add_child(rail)
+	for k in range(4):
+		var rung := HarborArt.box("LadderRung", Vector3(0.38, 0.05, 0.05), Vector3(0.59, 0.3 + float(k) * 0.33, 0.83 - float(k) * 0.075), timber_l)
+		rung.rotation_degrees = Vector3(-13.0, 0.0, 0.0)
+		_construction_site.add_child(rung)
+	# Materials pile
+	var planks := HarborArt.model("survival-kit", "resource-planks", 1.5)
+	planks.name = "MaterialPlanks"
+	planks.position = Vector3(1.05, 0.02, 0.55)
+	planks.rotation.y = 0.5
+	_construction_site.add_child(planks)
+	var crate := HarborArt.model("pirate-kit", "crate", 0.36)
+	crate.name = "MaterialCrate"
+	crate.position = Vector3(-1.05, 0.02, 0.6)
+	crate.rotation.y = 0.3
+	_construction_site.add_child(crate)
+	var barrel := HarborArt.model("pirate-kit", "barrel", 0.32)
+	barrel.name = "MaterialBarrel"
+	barrel.position = Vector3(1.0, 0.02, -0.62)
+	_construction_site.add_child(barrel)
+	# Builders working the scaffold (Kenney mini characters, looping work clips + bob in _process)
+	var worker_specs := [
+		["character-worker", Vector3(-0.55, 0.0, 0.72), 0.0, "interact-right"],
+		["character-male-b", Vector3(0.35, 0.0, 0.95), 1.1, "pick-up"],
+		["character-female-c", Vector3(-0.05, 0.0, -0.78), 2.3, "interact-right"],
+	]
+	for i in range(worker_specs.size()):
+		var spec: Array = worker_specs[i]
+		var wroot := Node3D.new()
+		wroot.name = "Worker%d" % i
+		wroot.position = spec[1]
+		wroot.rotation.y = float([0.4, -0.5, 3.1][i])
+		_construction_site.add_child(wroot)
+		wroot.add_child(HarborArt.blob_shadow(0.34, 0.38))
+		var wmodel := HarborArt.model("mini-characters", str(spec[0]), 1.5)
+		wmodel.name = "Model"
+		wroot.add_child(wmodel)
+		HarborArt.play_anim(wmodel, str(spec[3]), 0.9)
+		_construction_workers.append({"root": wroot, "model": wmodel, "phase": float(spec[2])})
+	# Wood-chip / dust puff, off when effects quality is low
+	_construction_particles = CPUParticles3D.new()
+	_construction_particles.name = "DustPuff"
+	_construction_particles.position = Vector3(0.1, 0.28, 0.6)
+	_construction_particles.amount = 10
+	_construction_particles.lifetime = 1.2
+	_construction_particles.preprocess = 0.6
+	_construction_particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_construction_particles.emission_box_extents = Vector3(0.55, 0.08, 0.35)
+	_construction_particles.direction = Vector3(0.2, 1.0, 0.1)
+	_construction_particles.spread = 32.0
+	_construction_particles.initial_velocity_min = 0.25
+	_construction_particles.initial_velocity_max = 0.5
+	_construction_particles.gravity = Vector3(0.05, 0.12, 0.0)
+	_construction_particles.scale_amount_min = 0.5
+	_construction_particles.scale_amount_max = 0.9
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.86, 0.78, 0.62, 0.0))
+	grad.add_point(0.15, Color(0.82, 0.72, 0.54, 0.75))
+	grad.set_color(grad.get_point_count() - 1, Color(0.86, 0.80, 0.68, 0.0))
+	_construction_particles.color_ramp = grad
+	var puff := SphereMesh.new()
+	puff.radius = 0.06
+	puff.height = 0.12
+	puff.radial_segments = 6
+	puff.rings = 3
+	var pm := StandardMaterial3D.new()
+	pm.vertex_color_use_as_albedo = true
+	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pm.roughness = 1.0
+	pm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	puff.material = pm
+	_construction_particles.mesh = puff
+	_construction_particles.emitting = false
+	_construction_site.add_child(_construction_particles)
+	_construction_label = HarborArt.world_label("", 34, Color(1.0, 0.97, 0.90))
+	_construction_label.name = "WorksSign"
+	_construction_label.position = Vector3(0.0, 2.25, 0.0)
+	_construction_label.pixel_size = 0.007
+	_construction_site.add_child(_construction_label)
+	_disable_shadows(_construction_site)
+
+
+func _low_effects() -> bool:
+	var s := get_node_or_null("/root/Settings")
+	if s != null and s.has_method("is_low_effects"):
+		return bool(s.call("is_low_effects"))
+	return false
+
+
+# ------------------------------------------------------------- navmesh ----
+
+func _build_nav_region() -> void:
+	_nav_region = NavigationRegion3D.new()
+	_nav_region.name = "NavRegion"
+	_nav_region.enabled = true
+	add_child(_nav_region)
+
+
+func _sync_nav() -> void:
+	if sim == null or _nav_region == null:
+		return
+	var rooms := _built_plot_room_ids()
+	var sig := "%d|%s" % [sim.get_harbor_tier(), ",".join(rooms)]
+	if sig == _nav_signature:
+		return
+	_nav_signature = sig
+	rebuild_navmesh()
+
+
+func _built_plot_room_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for key in _plot_rooms.keys():
+		ids.append(str(key))
+	ids.sort()
+	return ids
+
+
+func rebuild_navmesh() -> void:
+	if _nav_region == null:
+		return
+	var nav_mesh := NavigationMesh.new()
+	nav_mesh.cell_size = NAV_CELL
+	nav_mesh.cell_height = NAV_CELL
+	nav_mesh.agent_radius = 0.26
+	nav_mesh.agent_height = 1.5
+	nav_mesh.agent_max_climb = 0.3
+	var obstacles := _nav_obstacles()
+	var verts := PackedVector3Array()
+	var vert_index: Dictionary = {}
+	var polys: Array[PackedInt32Array] = []
+	for zone in _nav_zones():
+		var rect: Rect2 = zone["rect"]
+		var kind := str(zone["kind"])
+		var ix0 := int(round(rect.position.x / NAV_CELL))
+		var ix1 := int(round(rect.end.x / NAV_CELL))
+		var iz0 := int(round(rect.position.y / NAV_CELL))
+		var iz1 := int(round(rect.end.y / NAV_CELL))
+		var w := ix1 - ix0
+		var h := iz1 - iz0
+		if w <= 0 or h <= 0:
+			continue
+		var walk := PackedByteArray()
+		walk.resize(w * h)
+		for j in range(h):
+			for i in range(w):
+				var cx := (float(ix0 + i) + 0.5) * NAV_CELL
+				var cz := (float(iz0 + j) + 0.5) * NAV_CELL
+				var ok := true
+				for o in obstacles:
+					if o.has_point(Vector2(cx, cz)):
+						ok = false
+						break
+				walk[j * w + i] = 1 if ok else 0
+		# One quad per walkable cell, sharing grid vertices with its neighbours so the
+		# navigation region stitches cells and zones into one connected graph.
+		for j in range(h):
+			for i in range(w):
+				if walk[j * w + i] == 0:
+					continue
+				var x0 := float(ix0 + i) * NAV_CELL
+				var x1 := x0 + NAV_CELL
+				var z0 := float(iz0 + j) * NAV_CELL
+				var z1 := z0 + NAV_CELL
+				var p0 := Vector3(x0, _nav_zone_y(kind, z0), z0)
+				var p1 := Vector3(x1, _nav_zone_y(kind, z0), z0)
+				var p2 := Vector3(x1, _nav_zone_y(kind, z1), z1)
+				var p3 := Vector3(x0, _nav_zone_y(kind, z1), z1)
+				var poly := PackedInt32Array()
+				for p in [p0, p1, p2, p3]:
+					var key := "%.3f|%.3f|%.3f" % [p.x, p.y, p.z]
+					if not vert_index.has(key):
+						vert_index[key] = verts.size()
+						verts.append(p)
+					poly.append(int(vert_index[key]))
+				polys.append(poly)
+	nav_mesh.vertices = verts
+	for poly in polys:
+		nav_mesh.add_polygon(poly)
+	_nav_region.navigation_mesh = nav_mesh
+	for actor in _staff_actors:
+		actor["nav_target_key"] = ""
+
+
+func _nav_zones() -> Array[Dictionary]:
+	# All rect edges sit on the NAV_CELL (0.25 m) grid so shared zone edges use the
+	# same vertices and the navigation map stitches piers, gangway, quay and boardwalk.
+	return [
+		{"name": "pier", "rect": Rect2(-5.5, -4.25, 11.0, 8.5), "kind": "pier"},
+		{"name": "finger", "rect": Rect2(2.75, 4.25, 3.0, 3.25), "kind": "finger"},
+		{"name": "quay", "rect": Rect2(-12.5, -9.75, 25.0, 4.5), "kind": "quay"},
+		{"name": "gangway", "rect": Rect2(-1.75, -5.25, 1.5, 1.0), "kind": "ramp"},
+		{"name": "boardwalk_link", "rect": Rect2(5.5, -5.25, 1.0, 1.0), "kind": "quay"},
+		{"name": "boardwalk_ramp", "rect": Rect2(5.5, -4.25, 1.0, 0.75), "kind": "boardwalk_ramp"},
+		{"name": "boardwalk", "rect": Rect2(5.5, -3.5, 1.0, 7.75), "kind": "pier"},
+	]
+
+
+func _nav_zone_y(kind: String, z: float) -> float:
+	match kind:
+		"quay":
+			return NAV_QUAY_Y
+		"ramp":
+			return lerpf(NAV_PIER_Y, NAV_QUAY_Y, clampf((-4.25 - z) / 1.0, 0.0, 1.0))
+		"boardwalk_ramp":
+			return lerpf(NAV_QUAY_Y, NAV_PIER_Y, clampf((z + 4.25) / 0.75, 0.0, 1.0))
+		"finger":
+			return lerpf(NAV_PIER_Y, NAV_FINGER_Y, clampf((z - 4.25) / 0.5, 0.0, 1.0))
+	return NAV_PIER_Y
+
+
+func _nav_obstacles() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if sim == null:
+		return out
+	for plot in sim.get_plots():
+		var pid := str(plot.get("id", ""))
+		var include := pid in STARTER_PLOTS
+		if not include and sim != null:
+			include = _is_plot_room_built(plot)
+		if not include:
+			continue
+		var center := _plot_pos(plot)
+		var size := _plot_size(plot)
+		out.append(Rect2(
+			center.x - size.x * 0.5 - NAV_OBSTACLE_MARGIN,
+			center.z - size.y * 0.5 - NAV_OBSTACLE_MARGIN,
+			size.x + NAV_OBSTACLE_MARGIN * 2.0,
+			size.y + NAV_OBSTACLE_MARGIN * 2.0))
+	return out
+
+
+func _floor_y_at(x: float, z: float) -> float:
+	if x >= -1.75 and x <= -0.25 and z > -5.25 and z < -4.25:
+		return _nav_zone_y("ramp", z)
+	if x >= 5.5 and x <= 6.5:
+		if z > -5.25 and z <= -4.25:
+			return NAV_QUAY_Y
+		if z > -4.25 and z < -3.5:
+			return _nav_zone_y("boardwalk_ramp", z)
+		if z >= -3.5 and z <= 4.25:
+			return NAV_PIER_Y
+	if x >= 2.75 and x <= 5.75 and z > 4.25:
+		return _nav_zone_y("finger", z)
+	if absf(x) <= 12.5 and z >= -9.75 and z <= -5.25:
+		return NAV_QUAY_Y
+	return NAV_PIER_Y
+
+
+func get_nav_path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	if not is_inside_tree():
+		return PackedVector3Array()
+	var map := get_world_3d().navigation_map
+	if map.get_id() == 0:
+		return PackedVector3Array()
+	return NavigationServer3D.map_get_path(map, from, to, true)
+
+
+func is_nav_point_walkable(pos: Vector3) -> bool:
+	if sim == null:
+		return false
+	var xz := Vector2(pos.x, pos.z)
+	var zone_kind := ""
+	for zone in _nav_zones():
+		var rect: Rect2 = zone["rect"]
+		if xz.x >= rect.position.x - 0.001 and xz.x <= rect.end.x + 0.001 and xz.y >= rect.position.y - 0.001 and xz.y <= rect.end.y + 0.001:
+			zone_kind = str(zone["kind"])
+			break
+	if zone_kind == "":
+		return false
+	if absf(pos.y - _nav_zone_y(zone_kind, pos.z)) > 0.35:
+		return false
+	for o in _nav_obstacles():
+		if o.has_point(xz):
+			return false
+	return true
+
+
+# -------------------------------------------------------------- build ----
+
+func _plot_pos(plot: Dictionary) -> Vector3:
+	var raw: Variant = plot.get("position", [])
+	if typeof(raw) == TYPE_ARRAY and (raw as Array).size() >= 3:
+		var arr := raw as Array
+		return Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
+	return Vector3.ZERO
+
+
+func _plot_size(plot: Dictionary) -> Vector2:
+	var raw: Variant = plot.get("footprint", [])
+	if typeof(raw) == TYPE_ARRAY and (raw as Array).size() >= 2:
+		var arr := raw as Array
+		return Vector2(float(arr[0]), float(arr[1]))
+	return Vector2(3.0, 3.0)
+
+
+func _plot_rotation(plot: Dictionary) -> float:
+	return float(plot.get("rotation", 0.0))
+
+
+func _plot_xform(plot: Dictionary) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, _plot_rotation(plot)), _plot_pos(plot))
+
+
+func _cold_popup_pos() -> Vector3:
+	var plot: Dictionary = sim.get_plot("c") if sim != null else {}
+	var pos := _plot_pos(plot) if not plot.is_empty() else Vector3(3.25, 0.9, 0.45)
+	return pos + Vector3(0.0, 2.5, 0.0)
+
 
 func _build_rooms() -> void:
-	# 1. Cold Store: slate-blue metal-clad cut-away building with frosty interior light
+	# 1. Cold Store (plot C): slate-blue metal-clad cut-away building with frosty interior light
+	var plot_c: Dictionary = sim.get_plot("c")
+	var cold_xf := _plot_xform(plot_c) if not plot_c.is_empty() else Transform3D(Basis.IDENTITY, Vector3(3.25, 0.9, 0.45))
 	_cold_room = CutawayRoom.new()
 	_cold_room.name = "ColdStore"
 	_cold_room.room_kind = "cold"
@@ -371,75 +993,86 @@ func _build_rooms() -> void:
 	_cold_room.interior_light_color = HarborArt.FROST
 	_cold_room.interior_light_energy = 0.8
 	_cold_room.door_wall = "South"
-	_cold_room.position = Vector3(3.25, 0.9, 0.45)
+	_cold_room.position = cold_xf.origin
+	_cold_room.rotation.y = cold_xf.basis.get_euler().y
 	add_child(_cold_room) # builds itself in _ready()
 
 	_crates_root = Node3D.new()
 	_crates_root.name = "LiveCrates"
+	_crates_root.position = cold_xf.origin
+	_crates_root.rotation.y = cold_xf.basis.get_euler().y
 	add_child(_crates_root)
 
-	# 2. Smokehouse pad + building
-	add_child(HarborArt.box("SmokerPad", Vector3(3.0, 0.12, 2.4), Vector3(3.3, 0.96, -2.75),
+	# 2. Smokehouse pad + building (plot D)
+	var plot_d: Dictionary = sim.get_plot("d")
+	var d_xf := _plot_xform(plot_d) if not plot_d.is_empty() else Transform3D(Basis.IDENTITY, Vector3(3.3, 0.96, -2.75))
+	var d_fp := _plot_size(plot_d) if not plot_d.is_empty() else Vector2(3.0, 2.4)
+	var d_rot := d_xf.basis.get_euler().y
+	add_child(HarborArt.box("SmokerPad", Vector3(d_fp.x, 0.12, d_fp.y), d_xf.origin,
 		HarborArt.tex_mat(_load_tex("proc_stone.png"), Color(0.80, 0.78, 0.74), Vector3(2.0, 2.0, 1.0), 0.92)))
 
 	_smoker_unbuilt_group = Node3D.new()
 	_smoker_unbuilt_group.name = "SmokerUnbuilt"
+	_smoker_unbuilt_group.position = d_xf.origin
+	_smoker_unbuilt_group.rotation.y = d_rot
 	add_child(_smoker_unbuilt_group)
 	var planks := HarborArt.model("survival-kit", "resource-planks", 2.6)
-	planks.position = Vector3(3.0, 1.02, -2.8)
+	planks.position = Vector3(-0.3, 0.06, -0.05)
 	planks.rotation.y = 0.4
 	_smoker_unbuilt_group.add_child(planks)
 	var planks2 := HarborArt.model("survival-kit", "resource-planks", 2.6)
-	planks2.position = Vector3(3.0, 1.25, -2.75)
+	planks2.position = Vector3(-0.3, 0.29, 0.0)
 	planks2.rotation.y = 0.2
 	_smoker_unbuilt_group.add_child(planks2)
 	var sign := HarborArt.model("survival-kit", "signpost", 2.8)
-	sign.position = Vector3(4.3, 1.02, -1.9)
+	sign.position = Vector3(1.0, 0.06, 0.85)
 	sign.rotation.y = -0.4
 	_smoker_unbuilt_group.add_child(sign)
 	var stake_mat := HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.9)
-	for sp in [Vector3(2.0, 0, -3.8), Vector3(4.6, 0, -3.8), Vector3(2.0, 0, -1.7), Vector3(4.6, 0, -1.7)]:
-		_smoker_unbuilt_group.add_child(HarborArt.box("Stake", Vector3(0.07, 0.6, 0.07), Vector3(sp.x, 1.3, sp.z), stake_mat))
+	for sp in [Vector3(-1.3, 0.34, -1.05), Vector3(1.3, 0.34, -1.05), Vector3(-1.3, 0.34, 1.05), Vector3(1.3, 0.34, 1.05)]:
+		_smoker_unbuilt_group.add_child(HarborArt.box("Stake", Vector3(0.07, 0.6, 0.07), sp, stake_mat))
 	var tape := HarborArt.mat(Color(0.95, 0.62, 0.2), 0.8)
-	_smoker_unbuilt_group.add_child(HarborArt.box("Tape", Vector3(2.6, 0.03, 0.03), Vector3(3.3, 1.5, -3.8), tape))
-	_smoker_unbuilt_group.add_child(HarborArt.box("Tape", Vector3(2.6, 0.03, 0.03), Vector3(3.3, 1.5, -1.7), tape))
+	_smoker_unbuilt_group.add_child(HarborArt.box("Tape", Vector3(2.6, 0.03, 0.03), Vector3(0.0, 0.54, -1.05), tape))
+	_smoker_unbuilt_group.add_child(HarborArt.box("Tape", Vector3(2.6, 0.03, 0.03), Vector3(0.0, 0.54, 1.05), tape))
 	var shovel := HarborArt.model("survival-kit", "tool-shovel", 3.0)
-	shovel.position = Vector3(4.0, 1.02, -3.3)
+	shovel.position = Vector3(0.7, 0.06, -0.55)
 	shovel.rotation = Vector3(0.0, 0.6, 0.35)
 	_smoker_unbuilt_group.add_child(shovel)
 
 	_smoker_built_group = Node3D.new()
 	_smoker_built_group.name = "SmokerBuilt"
+	_smoker_built_group.position = d_xf.origin
+	_smoker_built_group.rotation.y = d_rot
 	_smoker_built_group.visible = false
 	add_child(_smoker_built_group)
 	var brick := HarborArt.tex_mat(_load_tex("brick_smoker.png"), Color(0.92, 0.70, 0.60), Vector3(1.5, 1.5, 1.0), 0.9)
-	_smoker_built_group.add_child(HarborArt.box("SmokerBody", Vector3(1.8, 1.6, 1.5), Vector3(3.3, 1.82, -2.9), brick))
-	_smoker_built_group.add_child(HarborArt.box("RoofEaves", Vector3(2.1, 0.08, 1.8), Vector3(3.3, 2.66, -2.9), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
-	_smoker_built_group.add_child(HarborArt.gable_roof("SmokerRoof", 2.1, 1.8, 0.7, Vector3(3.3, 3.04, -2.9), HarborArt.mat(HarborArt.ROOF_DARK, 0.85)))
-	_smoker_built_group.add_child(HarborArt.box("SmokerChimney", Vector3(0.42, 1.5, 0.42), Vector3(3.75, 3.2, -3.2), brick))
-	_smoker_built_group.add_child(HarborArt.box("ChimneyCap", Vector3(0.52, 0.08, 0.52), Vector3(3.75, 3.98, -3.2), HarborArt.mat(HarborArt.IRON, 0.6)))
+	_smoker_built_group.add_child(HarborArt.box("SmokerBody", Vector3(1.8, 1.6, 1.5), Vector3(0.0, 0.86, -0.15), brick))
+	_smoker_built_group.add_child(HarborArt.box("RoofEaves", Vector3(2.1, 0.08, 1.8), Vector3(0.0, 1.70, -0.15), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
+	_smoker_built_group.add_child(HarborArt.gable_roof("SmokerRoof", 2.1, 1.8, 0.7, Vector3(0.0, 2.08, -0.15), HarborArt.mat(HarborArt.ROOF_DARK, 0.85)))
+	_smoker_built_group.add_child(HarborArt.box("SmokerChimney", Vector3(0.42, 1.5, 0.42), Vector3(0.45, 2.24, -0.45), brick))
+	_smoker_built_group.add_child(HarborArt.box("ChimneyCap", Vector3(0.52, 0.08, 0.52), Vector3(0.45, 3.02, -0.45), HarborArt.mat(HarborArt.IRON, 0.6)))
 	# Firebox door with ember glow
 	_ember_mat = StandardMaterial3D.new()
 	_ember_mat.albedo_color = Color(0.25, 0.1, 0.05)
 	_ember_mat.emission_enabled = true
 	_ember_mat.emission = HarborArt.EMBER
 	_ember_mat.emission_energy_multiplier = 0.6
-	_smoker_built_group.add_child(HarborArt.box("FireDoorFrame", Vector3(0.8, 0.7, 0.06), Vector3(3.3, 1.5, -2.13), HarborArt.mat(HarborArt.IRON, 0.5)))
-	_smoker_built_group.add_child(HarborArt.box("FireGlow", Vector3(0.6, 0.5, 0.08), Vector3(3.3, 1.5, -2.12), _ember_mat))
+	_smoker_built_group.add_child(HarborArt.box("FireDoorFrame", Vector3(0.8, 0.7, 0.06), Vector3(0.0, 0.54, 0.62), HarborArt.mat(HarborArt.IRON, 0.5)))
+	_smoker_built_group.add_child(HarborArt.box("FireGlow", Vector3(0.6, 0.5, 0.08), Vector3(0.0, 0.54, 0.63), _ember_mat))
 	_ember_light = OmniLight3D.new()
-	_ember_light.position = Vector3(3.3, 1.5, -1.7)
+	_ember_light.position = Vector3(0.0, 0.54, 1.05)
 	_ember_light.light_color = HarborArt.EMBER
 	_ember_light.omni_range = 3.5
 	_ember_light.light_cull_mask = 1
 	_smoker_built_group.add_child(_ember_light)
 	# Drying rack with smoked fish swinging gently
 	var rack_mat := HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)
-	_smoker_built_group.add_child(HarborArt.box("RackPostA", Vector3(0.08, 1.4, 0.08), Vector3(4.55, 1.7, -3.6), rack_mat))
-	_smoker_built_group.add_child(HarborArt.box("RackPostB", Vector3(0.08, 1.4, 0.08), Vector3(4.55, 1.7, -2.0), rack_mat))
-	_smoker_built_group.add_child(HarborArt.box("RackBar", Vector3(0.06, 0.06, 1.7), Vector3(4.55, 2.35, -2.8), rack_mat))
+	_smoker_built_group.add_child(HarborArt.box("RackPostA", Vector3(0.08, 1.4, 0.08), Vector3(1.25, 0.74, -0.85), rack_mat))
+	_smoker_built_group.add_child(HarborArt.box("RackPostB", Vector3(0.08, 1.4, 0.08), Vector3(1.25, 0.74, 0.75), rack_mat))
+	_smoker_built_group.add_child(HarborArt.box("RackBar", Vector3(0.06, 0.06, 1.7), Vector3(1.25, 1.39, -0.05), rack_mat))
 	for k in range(4):
 		var hang := Node3D.new()
-		hang.position = Vector3(4.55, 2.33, -3.4 + float(k) * 0.4)
+		hang.position = Vector3(1.25, 1.37, -0.65 + float(k) * 0.4)
 		_smoker_built_group.add_child(hang)
 		var f := HarborArt.model("food-kit", "fish", 0.7)
 		f.rotation_degrees = Vector3(90.0, 0.0, 0.0)
@@ -449,7 +1082,7 @@ func _build_rooms() -> void:
 	# Chimney smoke (CPU particles are WebGL2-safe)
 	_smoke = CPUParticles3D.new()
 	_smoke.name = "ChimneySmoke"
-	_smoke.position = Vector3(3.75, 4.05, -3.2)
+	_smoke.position = Vector3(0.45, 3.09, -0.45)
 	_smoke.amount = 18
 	_smoke.lifetime = 3.6
 	_smoke.preprocess = 2.0
@@ -486,24 +1119,33 @@ func _build_rooms() -> void:
 	_smoke.emitting = false
 	_smoker_built_group.add_child(_smoke)
 
-	# 3. Net Loft: open timber shelter with ochre roof, draped nets and floats
-	add_child(HarborArt.box("NetLoftPad", Vector3(2.4, 0.1, 2.8), Vector3(-4.2, 0.95, 2.4),
+	# 3. Net Loft (plot B): open timber shelter with ochre roof, draped nets and floats
+	var plot_b: Dictionary = sim.get_plot("b")
+	var b_xf := _plot_xform(plot_b) if not plot_b.is_empty() else Transform3D(Basis.IDENTITY, Vector3(-4.2, 0.95, 2.4))
+	var b_fp := _plot_size(plot_b) if not plot_b.is_empty() else Vector2(2.4, 2.8)
+	var b_rot := b_xf.basis.get_euler().y
+	add_child(HarborArt.box("NetLoftPad", Vector3(b_fp.x, 0.1, b_fp.y), b_xf.origin,
 		HarborArt.tex_mat(_load_tex("loft_timber.png"), Color(0.9, 0.8, 0.68), Vector3(2.0, 2.0, 1.0), 0.88)))
 	var post_mat := HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)
-	for px in [-5.3, -3.1]:
-		for pz in [1.1, 3.7]:
-			add_child(HarborArt.box("LoftPost", Vector3(0.14, 2.1, 0.14), Vector3(px, 2.0, pz), post_mat))
-	add_child(HarborArt.box("LoftBeam", Vector3(2.5, 0.12, 0.14), Vector3(-4.2, 3.05, 1.1), post_mat))
-	add_child(HarborArt.box("LoftBeam", Vector3(2.5, 0.12, 0.14), Vector3(-4.2, 3.05, 3.7), post_mat))
-	var roof := HarborArt.gable_roof("LoftRoof", 2.8, 3.1, 0.8, Vector3(-4.2, 3.5, 2.4), HarborArt.mat(HarborArt.SHED_OCHRE, 0.85))
+	for px in [-1.1, 1.1]:
+		for pz in [-1.3, 1.3]:
+			add_child(HarborArt.box("LoftPost", Vector3(0.14, 2.1, 0.14), b_xf * Vector3(px, 1.05, pz), post_mat))
+	for pz in [-1.3, 1.3]:
+		var beam := HarborArt.box("LoftBeam", Vector3(2.5, 0.12, 0.14), b_xf * Vector3(0.0, 2.10, pz), post_mat)
+		beam.rotation.y = b_rot
+		add_child(beam)
+	var roof := HarborArt.gable_roof("LoftRoof", 2.8, 3.1, 0.8, b_xf * Vector3(0.0, 2.55, 0.0), HarborArt.mat(HarborArt.SHED_OCHRE, 0.85))
 	roof.rotation_degrees = Vector3(0.0, 0.0, 0.0)
+	roof.rotation.y = b_rot
 	add_child(roof)
 	var net_mat := StandardMaterial3D.new()
 	net_mat.albedo_color = Color(0.22, 0.40, 0.36, 0.85)
 	net_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	net_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	net_mat.roughness = 1.0
-	add_child(HarborArt.box("NetRack", Vector3(0.06, 1.5, 2.4), Vector3(-5.25, 2.15, 2.4), net_mat))
+	var net_rack := HarborArt.box("NetRack", Vector3(0.06, 1.5, 2.4), b_xf * Vector3(-1.05, 1.20, 0.0), net_mat)
+	net_rack.rotation.y = b_rot
+	add_child(net_rack)
 	var float_mat := HarborArt.mat(Color(0.95, 0.50, 0.18), 0.6)
 	for k in range(6):
 		var fl := MeshInstance3D.new()
@@ -513,16 +1155,18 @@ func _build_rooms() -> void:
 		sm.radial_segments = 8
 		sm.rings = 4
 		fl.mesh = sm
-		fl.position = Vector3(-5.2, 2.88, 1.4 + float(k) * 0.4)
+		fl.position = b_xf * Vector3(-1.0, 1.93, -1.0 + float(k) * 0.4)
 		fl.material_override = float_mat
 		add_child(fl)
 	var lobster := HarborArt.model("pirate-kit", "crate", 0.32)
-	lobster.position = Vector3(-3.6, 1.0, 1.6)
+	lobster.position = b_xf * Vector3(0.6, 0.05, -0.8)
+	lobster.rotation.y = b_rot
 	add_child(lobster)
 
 	_net_loft_upgrade_node = Node3D.new()
 	_net_loft_upgrade_node.name = "NetLoftGearBox"
-	_net_loft_upgrade_node.position = Vector3(-3.9, 1.0, 2.6)
+	_net_loft_upgrade_node.position = b_xf * Vector3(0.3, 0.05, 0.2)
+	_net_loft_upgrade_node.rotation.y = b_rot
 	_net_loft_upgrade_node.visible = false
 	add_child(_net_loft_upgrade_node)
 	var gear_a := HarborArt.model("pirate-kit", "barrel", 0.36)
@@ -535,9 +1179,49 @@ func _build_rooms() -> void:
 	reel.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 	_net_loft_upgrade_node.add_child(reel)
 
+	_build_edge_boardwalk()
+
 	_staff_root = Node3D.new()
 	_staff_root.name = "HiredStaff"
 	add_child(_staff_root)
+
+
+## East edge boardwalk: a real staff lane from the quay to the finger pier around the
+## starter buildings (the pier deck itself is too tight for a nav route).
+func _build_edge_boardwalk() -> void:
+	var holder := Node3D.new()
+	holder.name = "EdgeBoardwalk"
+	add_child(holder)
+	var timber := HarborArt.mat(HarborArt.TIMBER, 0.9)
+	var timber_l := HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.9)
+	var dark := HarborArt.mat(HarborArt.TIMBER_DARK, 0.92)
+	var piling := HarborArt.mat(HarborArt.PILING, 0.95)
+	# Flat deck along the pier east edge
+	holder.add_child(HarborArt.box("BoardwalkDeck", Vector3(1.0, 0.12, 7.75), Vector3(6.0, 0.86, 0.375), timber_l))
+	holder.add_child(HarborArt.box("BoardwalkFasciaE", Vector3(0.1, 0.2, 7.75), Vector3(6.45, 0.82, 0.375), dark))
+	holder.add_child(HarborArt.box("BoardwalkFasciaW", Vector3(0.08, 0.18, 7.75), Vector3(5.54, 0.82, 0.375), dark))
+	# Ramp from the quay top (z = -4.25, y = 1.16) down to the deck (z = -3.5, y = 0.92)
+	var ramp := HarborArt.box("BoardwalkRamp", Vector3(1.0, 0.1, 0.82), Vector3(6.0, 0.99, -3.875), timber)
+	ramp.rotation_degrees = Vector3(17.7, 0.0, 0.0)
+	holder.add_child(ramp)
+	for rx in [5.56, 6.44]:
+		var rail := HarborArt.box("BoardwalkRampRail", Vector3(0.06, 0.07, 0.84), Vector3(rx, 1.06, -3.875), dark)
+		rail.rotation_degrees = Vector3(17.7, 0.0, 0.0)
+		holder.add_child(rail)
+	# Support posts in the water
+	for pz in [-3.2, -0.6, 2.0, 3.8]:
+		holder.add_child(HarborArt.box("BoardwalkPost", Vector3(0.14, 1.5, 0.14), Vector3(6.36, 0.18, pz), piling))
+	# Fence rope posts along the outer edge
+	for pz in [-2.6, -0.2, 2.2, 4.0]:
+		holder.add_child(HarborArt.box("BoardwalkRailPost", Vector3(0.08, 0.55, 0.08), Vector3(6.4, 1.18, pz), dark))
+	holder.add_child(HarborArt.box("BoardwalkRailRope", Vector3(0.04, 0.04, 6.7), Vector3(6.4, 1.38, 0.7), HarborArt.mat(HarborArt.ROPE, 0.95)))
+
+
+func _disable_shadows(node: Node) -> void:
+	if node is GeometryInstance3D:
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child in node.get_children():
+		_disable_shadows(child)
 
 
 func _build_berth_chip() -> void:
@@ -558,13 +1242,25 @@ func _build_hover_label() -> void:
 
 
 func _build_click_hitboxes() -> void:
+	var pa: Dictionary = sim.get_plot("a") if sim != null else {}
+	var pb: Dictionary = sim.get_plot("b") if sim != null else {}
+	var pc: Dictionary = sim.get_plot("c") if sim != null else {}
+	var pd: Dictionary = sim.get_plot("d") if sim != null else {}
+	var pos_a := (_plot_pos(pa) if not pa.is_empty() else Vector3(-1.4, 0.9, -0.7)) + Vector3(0.0, 1.4, 0.0)
+	var pos_b := (_plot_pos(pb) if not pb.is_empty() else Vector3(-4.2, 0.95, 2.4)) + Vector3(0.0, 0.85, 0.0)
+	var pos_c := (_plot_pos(pc) if not pc.is_empty() else Vector3(3.25, 0.9, 0.45)) + Vector3(0.0, 1.0, 0.0)
+	var pos_d := (_plot_pos(pd) if not pd.is_empty() else Vector3(3.3, 0.96, -2.75)) + Vector3(0.0, 1.04, 0.0)
+	var fp_a := _plot_size(pa) if not pa.is_empty() else Vector2(5.2, 4.4)
+	var fp_b := _plot_size(pb) if not pb.is_empty() else Vector2(2.4, 2.8)
+	var fp_c := _plot_size(pc) if not pc.is_empty() else Vector2(3.2, 3.1)
+	var fp_d := _plot_size(pd) if not pd.is_empty() else Vector2(3.0, 2.4)
 	var boxes := [
-		["OfficeHitbox", Vector3(5.2, 2.8, 4.4), Vector3(-1.4, 2.3, -0.7), "trip"],
-		["ColdStoreHitbox", Vector3(3.2, 2.0, 3.1), Vector3(3.25, 1.9, 0.45), "stock"],
-		["SmokerHitbox", Vector3(3.0, 2.2, 2.4), Vector3(3.3, 2.0, -2.75), "build"],
-		["NetLoftHitbox", Vector3(2.4, 1.8, 2.8), Vector3(-4.2, 1.8, 2.4), "build"],
+		["OfficeHitbox", Vector3(fp_a.x, 2.8, fp_a.y), pos_a, "trip"],
+		["ColdStoreHitbox", Vector3(fp_c.x, 2.0, fp_c.y), pos_c, "stock"],
+		["SmokerHitbox", Vector3(fp_d.x, 2.2, fp_d.y), pos_d, "build"],
+		["NetLoftHitbox", Vector3(fp_b.x, 1.8, fp_b.y), pos_b, "build"],
 		["OwnerHitbox", Vector3(1.2, 2.0, 1.2), Vector3(4.2, 1.8, 6.6), "fish"],
-		["BoatHitbox", Vector3(4.5, 2.0, 2.2), Vector3(-3.0, 1.1, 6.2), "trip"],
+		["BoatHitbox", Vector3(4.5, 2.2, 2.2), Vector3(-3.0, 1.1, 6.2), "trip"],
 	]
 	for b in boxes:
 		var sb := StaticBody3D.new()
@@ -580,7 +1276,7 @@ func _build_click_hitboxes() -> void:
 		_hitboxes[b[0]] = sb
 
 
-func _build_staff_figure(member: Dictionary, index: int) -> Dictionary:
+func _build_staff_figure(member: Dictionary, _index: int) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "Staff_" + str(member["id"])
 	var model_name: String = STAFF_MODELS[absi(hash(str(member["id"]))) % STAFF_MODELS.size()]
