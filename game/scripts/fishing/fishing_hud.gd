@@ -58,6 +58,9 @@ var _pip_on: StyleBoxFlat
 var _pip_off: StyleBoxFlat
 var _lure_flash: float = 0.0
 var _strip_controller: FishingController
+var _built_lure_count: int = -1
+var _lure_strip_sig: String = ""
+var _lure_strip_updates: int = 0
 const LURE_SHORT_NAMES := {
 	"spoon": "Spoon",
 	"jig": "Jig",
@@ -320,7 +323,10 @@ func setup(p_controller: FishingController) -> void:
 		return
 	controller.message.connect(show_message)
 	controller.bite.connect(func(_a: FishAgent) -> void: _flash = 1.0)
-	controller.fish_lost.connect(func(_reason: String) -> void: _lure_flash = 1.0)
+	controller.fish_lost.connect(func(reason: String) -> void:
+		if reason == "snap" or reason == "fouled":
+			_lure_flash = 1.0
+	)
 	controller.fish_landed.connect(show_result)
 	controller.session_completed.connect(show_summary)
 	controller.state_changed.connect(func(s: int) -> void:
@@ -393,12 +399,8 @@ func _process(delta: float) -> void:
 		_lure_depth.text = "%.1f m (%s)" % [c.lure.depth(), c.lure.band()]
 		_lure_depth.visible = true
 	else:
-		_lure_status.text = "Tab or 1-%d to switch" % c.available_lures().size()
-		var left := c.current_lure_count()
-		if left >= 0:
-			_lure_status.text += " · x%d" % left
-		if c.lure.is_bait() and c.lure.bait_quality != "":
-			_lure_status.text += " · %s bait" % c.lure.bait_quality
+		var lure_count := c.available_lures().size()
+		_lure_status.text = "Out of lures" if lure_count == 0 else "Tab or 1-%d to switch" % lure_count
 		_lure_depth.visible = false
 	var in_fight_ui := c.state in [S.FIGHT, S.LAND]
 	_lure_panel.visible = c.state in [S.READ, S.CAST, S.RETRIEVE, S.STRIKE]
@@ -479,10 +481,10 @@ func _build_lure_strip() -> void:
 	_lure_strip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_lure_strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_lure_strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_lure_strip.offset_left = -300
-	_lure_strip.offset_right = 300
-	_lure_strip.offset_top = -106
-	_lure_strip.offset_bottom = -58
+	_lure_strip.offset_left = -310
+	_lure_strip.offset_right = 310
+	_lure_strip.offset_top = -180
+	_lure_strip.offset_bottom = -132
 	_lure_strip.mouse_filter = Control.MOUSE_FILTER_STOP
 	_lure_strip.add_theme_stylebox_override("panel", _make_box(INK, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.35), 10, 6, 3, 1, 2))
 	_lure_strip.visible = false
@@ -490,7 +492,7 @@ func _build_lure_strip() -> void:
 	_lure_strip_box = HBoxContainer.new()
 	_lure_strip_box.name = "LureStripBox"
 	_lure_strip_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_lure_strip_box.add_theme_constant_override("separation", 4)
+	_lure_strip_box.add_theme_constant_override("separation", 3)
 	_lure_strip_box.mouse_filter = Control.MOUSE_FILTER_STOP
 	_lure_strip.add_child(_lure_strip_box)
 
@@ -498,9 +500,11 @@ func _build_lure_strip() -> void:
 func _ensure_lure_strip() -> void:
 	if controller == null:
 		return
-	if controller == _strip_controller and controller.lures.size() == _lure_chips.size():
+	var total := controller.lures.size()
+	if controller == _strip_controller and total == _built_lure_count:
 		return
 	_strip_controller = controller
+	_built_lure_count = total
 	_rebuild_lure_strip()
 
 
@@ -509,6 +513,7 @@ func _rebuild_lure_strip() -> void:
 		_lure_strip_box.remove_child(child)
 		child.queue_free()
 	_lure_chips.clear()
+	_lure_strip_sig = ""
 	var lures: Array[Dictionary] = controller.lures
 	if lures.is_empty():
 		lures = controller.available_lures()
@@ -520,7 +525,7 @@ func _rebuild_lure_strip() -> void:
 		var short_name := str(LURE_SHORT_NAMES.get(lure_id, lure_id))
 		var chip := PanelContainer.new()
 		chip.name = "LureChip_%s" % lure_id
-		chip.custom_minimum_size = Vector2(78, 36)
+		chip.custom_minimum_size = Vector2(84, 42)
 		chip.mouse_filter = Control.MOUSE_FILTER_STOP
 		chip.focus_mode = Control.FOCUS_NONE
 		chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -537,7 +542,7 @@ func _rebuild_lure_strip() -> void:
 		col.add_child(top)
 		var key_pill := _make_pill(Color(0.965, 0.925, 0.845, 0.96), Color(0.75, 0.65, 0.49), 5, 4, 1, 1, 1)
 		top.add_child(key_pill)
-		var key_lbl := _label(key_pill, 10, true)
+		var key_lbl := _label(key_pill, 11, true)
 		key_lbl.add_theme_color_override("font_color", Color(0.11, 0.17, 0.19))
 
 		var swatch := PanelContainer.new()
@@ -552,7 +557,7 @@ func _rebuild_lure_strip() -> void:
 		swatch.add_theme_stylebox_override("panel", swatch_style)
 		top.add_child(swatch)
 
-		var name_lbl := _label(top, 10, true)
+		var name_lbl := _label(top, 11, true)
 		name_lbl.text = short_name
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -561,7 +566,7 @@ func _rebuild_lure_strip() -> void:
 		bottom.add_theme_constant_override("separation", 3)
 		bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(bottom)
-		var count_lbl := _label(bottom, 9, true)
+		var count_lbl := _label(bottom, 11, true)
 		count_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var pips := HBoxContainer.new()
 		pips.add_theme_constant_override("separation", 2)
@@ -603,7 +608,13 @@ func _refresh_lure_strip() -> void:
 	var show := controller.state in [S.READ, S.CAST, S.RETRIEVE, S.STRIKE]
 	_lure_strip.visible = show and not _lure_chips.is_empty()
 	if not show:
+		_lure_strip_sig = ""
 		return
+	var sig := _lure_strip_signature()
+	if sig == _lure_strip_sig:
+		return
+	_lure_strip_sig = sig
+	_lure_strip_updates += 1
 	var available: Array[Dictionary] = controller.available_lures()
 	var available_ids: Array[String] = []
 	for lure in available:
@@ -652,6 +663,24 @@ func _refresh_lure_strip() -> void:
 		panel.set_meta("key", key_text)
 		panel.set_meta("wear", wear)
 		panel.set_meta("pip_count", int(chip.get("pip_count", 0)))
+
+
+## Cheap per-frame fingerprint: state, current lure, stock, wear and bait.
+## The strip only rewrites labels and theme overrides when this changes.
+func _lure_strip_signature() -> String:
+	var parts: Array[String] = [
+		str(controller.state),
+		str(_built_lure_count),
+		str(controller.bait_cut),
+		str(controller.bait_live),
+		controller.bait_quality(),
+		controller.lure.id() if controller.lure != null else "",
+		"%.3f" % controller.lure.wear if controller.lure != null else "",
+	]
+	for lure in controller.lures:
+		var id := str(lure.get("id", ""))
+		parts.append("%s:%d:%.3f" % [id, controller.lure_count(id), float(controller.tackle_wear.get(id, 0.0))])
+	return "|".join(parts)
 
 
 ## Mouse selection for the strip; the 1-7 keys still go through the controller.
@@ -777,8 +806,9 @@ func _draw_power(r: Rect2) -> void:
 	draw_rect(r, Color(0.15, 0.22, 0.26))
 	draw_rect(Rect2(r.position, Vector2(r.size.x * c.power, r.size.y)), Color(0.98, 0.55, 0.2))
 	var sx := r.position.x + r.size.x * c.sweet_power()
-	draw_rect(Rect2(sx - 3, r.position.y - 8, 6, r.size.y + 16), PAPER)
-	draw_string(BODY_FONT, r.position + Vector2(0, -12), "Power — let go at the white marker", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, PAPER)
+	draw_rect(Rect2(sx - 3, r.position.y - 8, 6, r.size.y), PAPER)
+	# The lure strip sits above the bar, so keep the charge hint below it.
+	draw_string(BODY_FONT, r.position + Vector2(0, r.size.y + 16), "Power — let go at the white marker", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, PAPER)
 
 
 func _draw_wind(at: Vector2) -> void:
