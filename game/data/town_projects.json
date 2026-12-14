@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "projects": [
+    {
+      "id": "pella_cafe",
+      "name": "Pella's Cafe",
+      "description": "Reopen Pella's shuttered cafe on the town square so she can cook for the harbor again.",
+      "bonus": "Restaurant buyer, daily small orders."
+    },
+    {
+      "id": "lighthouse",
+      "name": "Lighthouse",
+      "description": "Light the old lamp on the headland so boats can find the cove after dark.",
+      "bonus": "Night fishing, storm warnings 2 days ahead."
+    },
+    {
+      "id": "slipway",
+      "name": "Slipway",
+      "description": "Clear the old slipway so the town can haul out and repair boats.",
+      "bonus": "Boat repairs at half cost, bigger hulls."
+    },
+    {
+      "id": "fish_market_hall",
+      "name": "Fish Market Hall",
+      "description": "Restore the covered fish market hall on the quay.",
+      "bonus": "New buyer with high saturation limit."
+    },
+    {
+      "id": "ice_house",
+      "name": "Ice House",
+      "description": "Repair the stone ice house so the harbor can store ice through the summer.",
+      "bonus": "Ice budget -30%."
+    },
+    {
+      "id": "net_makers_cottage",
+      "name": "Net-maker's Cottage",
+      "description": "Reopen the net-maker's cottage on the lane behind the quay.",
+      "bonus": "Cheaper gear, net repair."
+    },
+    {
+      "id": "ferry_pier",
+      "name": "Ferry Pier",
+      "description": "Rebuild the ferry pier so the island ferry calls at Lyngvik again.",
+      "bonus": "Branch harbor route, tourists."
+    },
+    {
+      "id": "aquarium",
+      "name": "Aquarium",
+      "description": "Turn the old boathouse into a small harbor aquarium for visitors.",
+      "bonus": "Tourist income, trophy display."
+    },
+    {
+      "id": "festival_stage",
+      "name": "Festival Stage",
+      "description": "Raise a proper stage for the autumn festival on the green.",
+      "bonus": "Bigger festival prizes, extra contest."
+    },
+    {
+      "id": "boat_club",
+      "name": "Boat Club",
+      "description": "Set up a boat club to train young deckhands on the island.",
+      "bonus": "Trainee deckhands (cheap, low level)."
+    }
+  ]
+}
