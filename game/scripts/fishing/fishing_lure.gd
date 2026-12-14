@@ -19,6 +19,9 @@ var reel_speed: float = 1.6
 var style: String = "pause" # steady | twitch | pause
 var held: bool = false
 var speed: float = 0.0 # current horizontal speed (m/s)
+## M10: 0..1 wear draws fewer bites; the bait lure also carries live/cut quality.
+var wear: float = 0.0
+var bait_quality: String = ""
 
 var _press_t: float = 0.0
 var _since_twitch: float = 99.0
@@ -53,6 +56,10 @@ func _init(p_data: Dictionary = {}) -> void:
 
 func id() -> String:
 	return str(data.get("id", "spoon"))
+
+
+func is_bait() -> bool:
+	return bool(data.get("bait", false)) or id() == "bait"
 
 
 func depth() -> float:

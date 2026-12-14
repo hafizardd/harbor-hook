@@ -73,6 +73,8 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 	if s.company.reputation < min_rep:
 		return {"ok": false, "reason": "Requires %.1f★ reputation." % min_rep}
 
+	if is_smoked and bool(buyer.get("no_smoked", false)):
+		return {"ok": false, "reason": "%s does not take smoked stock." % buyer["name"]}
 	var min_grade := str(buyer.get("min_grade", "D"))
 	if not is_smoked and GRADE_ORDER.find(str(item["grade"])) > GRADE_ORDER.find(min_grade):
 		return {"ok": false, "reason": "%s requires Grade %s or better." % [buyer["name"], min_grade]}
@@ -85,8 +87,26 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 	var b_mult := float(buyer.get("price_mult", 1.0)) * (float(buyer.get("smoked_bonus", 1.0)) if is_smoked else 1.0)
 	var comm_rate := float(buyer.get("commission", 0.0))
 
+	var hand := bool(item.get("hand_caught", false))
+	var alive := bool(item.get("alive", false))
+	var buyer_premium := float(buyer.get("hand_caught_premium", 0.0)) if hand else 0.0
+	var alive_premium := float(buyer.get("alive_premium", 0.0)) if alive else 0.0
+	var angler_hand := 0.0
+	var haggle := 0.0
+	if s.angler != null:
+		var effects := s.angler.effects()
+		angler_hand = float(effects.get("hand_premium", 0.0)) if hand else 0.0
+		haggle = float(effects.get("haggle", 0.0))
 	var qty := int(item["qty"])
 	var unit_gross := base_p * d_mult * s_mult * g_mult * b_mult
+	if buyer_premium > 0.0:
+		unit_gross *= 1.0 + buyer_premium
+	if alive_premium > 0.0:
+		unit_gross *= 1.0 + alive_premium
+	if angler_hand > 0.0:
+		unit_gross *= 1.0 + angler_hand
+	if haggle > 0.0:
+		unit_gross *= 1.0 + haggle
 	var gross := snappedf(unit_gross * float(qty), 0.01)
 	var commission := snappedf(gross * comm_rate, 0.01)
 	var net := snappedf(gross - commission, 0.01)
@@ -106,8 +126,17 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 		why.append("%s saturated (%d%% price)" % [buyer["name"], int(round(s_mult * 100))])
 	if comm_rate > 0.0:
 		why.append("Broker cut: -%d%% ($%.2f)" % [int(round(comm_rate * 100)), commission])
-	if bool(item.get("hand_caught", false)):
-		why.append("Hand-caught haul")
+	if alive and alive_premium > 0.0:
+		why.append("Alive delivery: %s +%d%%" % [str(buyer["name"]), int(round(alive_premium * 100.0))])
+	if hand:
+		if buyer_premium > 0.0:
+			why.append("Hand-caught premium: %s +%d%%" % [str(buyer["name"]), int(round(buyer_premium * 100.0))])
+		if angler_hand > 0.0:
+			why.append("Angler hand-catch boost: +%d%%" % int(round(angler_hand * 100.0)))
+		if buyer_premium <= 0.0 and angler_hand <= 0.0:
+			why.append("Hand-caught haul")
+	if haggle > 0.0:
+		why.append("Angler haggle: +%d%%" % int(round(haggle * 100.0)))
 
 	return {
 		"ok": true,
@@ -127,6 +156,12 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 		"demand_mult": d_mult,
 		"saturation_mult": s_mult,
 		"grade_mult": g_mult,
+		"hand_caught": hand,
+		"hand_caught_premium": buyer_premium,
+		"alive": alive,
+		"alive_premium": alive_premium,
+		"angler_hand_premium": angler_hand,
+		"haggle": haggle,
 		"why": why,
 	}
 

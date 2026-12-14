@@ -144,14 +144,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			SceneRouter.go_to("diorama")
 		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo \
+		and (event as InputEventKey).physical_keycode == KEY_L \
+		and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null:
+		# L: the Net Loft; N stays the day/night toggle.
+		_harbor_hud.open_panel("netloft")
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_day_night"):
 		_apply_day_night(not _is_night)
 	elif event is InputEventKey:
-		# J: the fish journal, from the harbor only (fishing keeps its own keys).
+		# J / P: the Logbook's journal and angler tabs, from the harbor only.
 		var key := event as InputEventKey
-		if key.pressed and not key.echo and key.physical_keycode == KEY_J and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null:
-			_harbor_hud.open_panel("journal")
-			get_viewport().set_input_as_handled()
+		if key.pressed and not key.echo and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null:
+			if key.physical_keycode == KEY_J:
+				_harbor_hud.show_journal()
+				get_viewport().set_input_as_handled()
+			elif key.physical_keycode == KEY_P:
+				_harbor_hud.show_angler()
+				get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _diorama != null:
@@ -365,7 +375,8 @@ func _build_fishing() -> void:
 	_fishing.exit_requested.connect(func() -> void: SceneRouter.go_to("diorama"))
 
 
-## Session config for the hand-fishing scene from the sim (spot, season, records).
+## Session config for the hand-fishing scene: gear, tackle, perks and the
+## boat parts all reach the fight (M10).
 func fishing_config() -> Dictionary:
 	var mode := _fishing_mode
 	var ground := "harbor_shallows"
@@ -377,29 +388,70 @@ func fishing_config() -> Dictionary:
 			mode = "boat" # no sea day due (e.g. the trip already landed): plain boat day
 		else:
 			ground = str(trip_info["ground_id"])
-			bands = trip_info["bands"]
-	if mode == "boat":
-		ground = "outer_shelf"
-		bands = ["shallow", "mid"]
+			bands = (trip_info["bands"] as Array).duplicate()
+	var parts := {}
+	var gear_stats := {}
+	var perks := {}
+	var tackle_box := {}
 	var records := {}
 	var discovered := {}
+	var unlocked: Array[String] = []
 	if sim != null:
+		parts = sim.fleet.part_stats()
+		gear_stats = sim.gear.stats()
+		perks = sim.angler.effects()
+		tackle_box = {
+			"stock": sim.tackle.stock.duplicate(true),
+			"wear": sim.tackle.wear.duplicate(true),
+			"bait_cut": sim.tackle.bait_cut,
+			"bait_live": sim.tackle.bait_live,
+		}
 		for sp_id in sim.inventory.species_records.keys():
 			records[sp_id] = sim.inventory.get_record_weight(str(sp_id))
 		discovered = sim.inventory.discovered_species.duplicate()
-	var unlocked: Array[String] = []
-	if sim != null:
 		unlocked = sim.company.unlocked_lures.duplicate()
+	if mode == "boat":
+		ground = "outer_shelf"
+		bands = ["shallow", "mid"]
+	if bool(parts.get("winch", false)) and not bands.has("deep") and mode == "boat":
+		bands.append("deep")
+	# The winch opens the deep band; without it, a deep ground fishes its mid water.
+	if not bool(parts.get("winch", false)) and bands.has("deep"):
+		bands = bands.filter(func(b: Variant) -> bool: return str(b) != "deep")
+		if bands.is_empty():
+			bands = ["mid"]
+	var spot := "boat" if mode in ["boat", "trip"] else "pier"
+	var boat_parts := spot == "boat"
+	var duration := 60.0 if mode == "festival" else 120.0
+	if boat_parts and sim != null:
+		duration += float(parts.get("time_bonus", 0.0))
+	var legend := {}
+	if sim != null and bool(perks.get("legend_clues", false)):
+		legend = _legend_clue_for(ground, bands)
 	var cfg := {
 		"mode": "boat" if mode == "trip" else mode,
-		"spot": "boat" if mode in ["boat", "trip"] else "pier",
+		"spot": spot,
 		"bands": bands,
 		"ground": ground,
+		"max_depth": float(FishingLure.BAND_BOTTOM.get(str(bands.back()), 2.0)),
 		"unlocked_lures": unlocked,
+		"lures": sim.tackle.available_lures() if sim != null else [],
+		"gear": gear_stats,
+		"perks": perks,
+		"tackle": tackle_box,
 		"season": sim.get_season() if sim != null else "spring",
-		"duration": 60.0 if mode == "festival" else 120.0,
+		"duration": duration,
 		"records": records,
 		"discovered": discovered,
+		"sonar_tier": int(parts.get("sonar_tier", 1)) if boat_parts else 0,
+		"ice_box_tier": int(parts.get("ice_box_tier", 0)) if boat_parts else 0,
+		"rocking": float(parts.get("rocking", 1.0)) if boat_parts else 1.0,
+		"winch": bool(parts.get("winch", false)) and boat_parts,
+		"landing_bonus": float(parts.get("landing_bonus", 0.0)) if boat_parts else 0.0,
+		"live_well": bool(parts.get("live_well", false)) and boat_parts,
+		"lights": bool(parts.get("lights", false)) and boat_parts,
+		"night": _is_night,
+		"legend_clue": legend,
 		"look": LOOK_MODELS.get(sim.player_look if sim != null else "oilskin", "character-worker"),
 	}
 	if not trip_info.is_empty():
@@ -407,6 +459,33 @@ func fishing_config() -> Dictionary:
 		cfg["location"] = trip_info["ground_id"]
 		cfg["net_helpers"] = int(trip_info["deckhands"])
 	return cfg
+
+
+## The Instinct branch's Legend Seeker clue: a legendary that lives in this
+## ground, season and band, with Solveig's hint.
+func _legend_clue_for(ground_id: String, bands: Array) -> Dictionary:
+	if sim == null:
+		return {}
+	var season := sim.get_season()
+	for sp in sim.species_db.all_species():
+		if not SpeciesDB.is_legendary(sp):
+			continue
+		var grounds: Array = sp.get("grounds", [])
+		if not grounds.is_empty() and not grounds.has(ground_id):
+			continue
+		var seasons: Array = sp.get("seasons", [])
+		if not seasons.is_empty() and not seasons.has(season):
+			continue
+		var band := str(sp.get("depth_band", "deep"))
+		if not bands.is_empty() and not bands.has(band):
+			continue
+		return {
+			"species_id": str(sp.get("id", "")),
+			"name": str(sp.get("name", "")),
+			"hint": str(sp.get("hint", "")),
+			"band": band,
+		}
+	return {}
 
 
 func _start_fishing() -> void:
@@ -418,6 +497,8 @@ func _start_fishing() -> void:
 
 func _on_fishing_completed(result: CatchResult) -> void:
 	if sim != null:
+		# Wear, lost lures and bait leave the box whatever happens to the haul.
+		sim.tackle.apply_session(result)
 		# A sea day on an owner trip: the fish stay in the hold until the boat lands.
 		var at_sea := _fishing_mode == "trip" and sim.record_owner_sea_day(result)
 		if not at_sea:

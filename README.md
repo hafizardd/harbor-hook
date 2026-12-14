@@ -12,7 +12,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
 | `game/` | Godot 4.8 (`gl_compatibility`) project — M0 camera spike, M8 3D hand fishing (`scenes/fishing_3d.tscn`, `scripts/fishing/`), M2 management sim (`sim/harbor_sim.gd`, `scenes/sim_debug.tscn`), M3 live diorama & HUD (`scripts/harbor_diorama.gd`, `scripts/harbor_hud.gd`, `data/staff.json`), and headless tests (`tests/verify_*.gd`) |
 | `game/sim/harbor_sim.gd` + `game/sim/modules/` | Management sim: a thin `HarborSim` facade over plain-data modules (calendar, company, harbor layout, crew, market, inventory, fleet, events, quests; stubs for story, town, ecology, weather, branches). `game/sim/save_game.gd` holds save schema v2, the v1 migration and the save slots |
 | `game/autoload/` | `App` (lifecycle, safe quit), `Settings` (`user://settings.cfg`), `SceneRouter` (menu / diorama / fishing / later sea chart and cutscenes) |
-| `game/ui/panels/` | HUD management panels, one script each on a shared `HudPanel` base (plan trip, market, cold store, crew, build, save & load) |
+| `game/ui/panels/` | HUD management panels, one script each on a shared `HudPanel` base (plan trip, market, cold store, crew, build, save & load, Logbook journal + angler, Net Loft, Boat Shed) |
 | `game/scripts/harbor_set.gd`, `harbor_art.gd`, `time_of_day.gd`, `game/shaders/harbor_water.gdshader`, `game/ui/hud_icons.gd` | Visual overhaul: plank-by-plank pier, shoreline + lighthouse, ambient life (gulls, buoys, jumping fish), stylized water, day→dusk→night cycle, procedural HUD icons. CC0 Kenney models + Nunito font are credited in `game/assets/CREDITS.md` |
 | `mock/index.html` | Self-contained clickable HTML/JS/Canvas mock implementing the core loop and textured harbor visuals |
 | `assets/harbor-assets.js` | Deterministic Canvas 2D procedural engine for sprites, portraits, fish, props, and seamless textures |
@@ -33,17 +33,20 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Aim | Move the mouse over the water | `A`/`D` turn, `W`/`S` near/far |
   | Cast | Hold left click, let go at the power marker | Hold `Space`/`Enter`, let go |
   | Retrieve | Hold = steady, tap = twitch, let go = pause/sink | Same with `Space` |
-  | Change lure (between casts) | Lure panel | `Tab` or `1`–`5` |
+  | Change lure (between casts) | Lure strip | `Tab` or `1`–`7` |
   | Strike | Click on BITE | `Space` |
   | Fight | Hold to reel, mouse left/right for the rod, wheel for drag | `Space` reel, `A`/`D` rod, `W`/`S` drag |
   | Net / gaff | Click when the marker is in the window | `Space` |
   | Result card | Click | `Space` |
   | Auto-fish the rest / end the day | Buttons, top right | `Q` / `Esc` |
-  | Journal (harbor) | Toolbar's Journal button | `J` |
+  | Logbook: fish journal | Dock's Logbook button | `J` |
+  | Logbook: angler perks | Logbook → Angler tab | `P` |
+  | Net Loft: gear, lures, bait | Dock's Net Loft button | `L` |
+  | Boat Shed: boat parts | Plan Trip → Open Boat Shed | — |
   | Summary | Buttons | `Space` fish again or next sea day, `Esc` back to the harbor |
 
   Menus and harbor prompts take arrows + `Enter`/`Space`. Assists (auto-strike, wider band, no snap, slower fish, toggle reel, colorblind-safe cues) are under Settings → Fishing assists and apply live.
-- **Run all headless tests (M0–M8 + exit-leak check):**
+- **Run all headless tests (M0–M10 + exit-leak check):**
 
 ```bash
 GODOT=/path/to/godot_console tools/run_godot_tests.sh            # every game/tests/verify_*.gd

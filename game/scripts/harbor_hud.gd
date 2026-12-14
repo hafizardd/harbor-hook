@@ -33,6 +33,10 @@ var _active_panel: String = ""
 var _money_lbl: Label
 var _rep_lbl: Label
 var _kh_lbl: Label
+var _level_lbl: Label
+var _angler_card_lbl: Label
+var _perk_badge: PanelContainer
+var _perk_badge_lbl: Label
 var _date_lbl: Label
 var _day_night_btn: Button
 var _speed_btns: Array[Button] = []
@@ -74,6 +78,10 @@ func setup(p_sim: HarborSim) -> void:
 	)
 	sim.staff_changed.connect(func(_h: Array[Dictionary]) -> void: refresh())
 	sim.upgrades_changed.connect(func() -> void: refresh())
+	sim.trip_report.connect(func(report: Dictionary) -> void:
+		_modal.show_trip_report(report)
+		refresh()
+	)
 	sim.game_saved.connect(func(_slot: String, reason: String) -> void:
 		if reason == "weekly":
 			show_toast("Autosaved.")
@@ -170,6 +178,27 @@ func refresh() -> void:
 	_kh_lbl.text = "%d KH" % sim.know_how
 	_date_lbl.text = sim.get_date_string()
 
+	var level := sim.angler.level()
+	var xp_now := sim.angler.xp_in_level()
+	var xp_span := SimAngler.xp_for_level(level + 1) - SimAngler.xp_for_level(level) if level < SimAngler.MAX_LEVEL else 0
+	_level_lbl.text = "Lv.%d" % level
+	(_level_lbl.get_parent() as Control).tooltip_text = "Angler level %d. %s Logbook (J)." % [
+		level, "Maximum level." if level >= SimAngler.MAX_LEVEL else "%d/%d XP to level %d." % [xp_now, xp_span, level + 1],
+	]
+	var xp_line := "Level %d: maximum" % level if level >= SimAngler.MAX_LEVEL else "Level %d: %d/%d XP" % [level, xp_now, xp_span]
+	var points := sim.angler.perk_points()
+	_angler_card_lbl.text = "%s\n%d unspent perk point%s\nRod T%d, Reel T%d, Line T%d" % [
+		xp_line, points, "" if points == 1 else "s",
+		sim.gear.tier("rod"), sim.gear.tier("reel"), sim.gear.tier("line"),
+	]
+	var rod_ready := sim.quests.master_rod_ready() and sim.gear.next_tier("rod") == 4
+	_perk_badge.visible = points > 0 or rod_ready
+	_perk_badge_lbl.text = str(points) if points > 0 else "!"
+	if points > 0:
+		_perk_badge.tooltip_text = "%d unspent perk point%s. Open the Logbook (J)." % [points, "" if points == 1 else "s"]
+	else:
+		_perk_badge.tooltip_text = "Gunnar's master rod is ready to claim in the Net Loft (L)."
+
 	if sim.active_trip.is_empty():
 		_trip_card_lbl.text = "Idle at berth\nClick Boat or Plan Trip to sail."
 	else:
@@ -253,6 +282,7 @@ func _build_layout() -> void:
 	_money_lbl = _make_stat_pill(stats_hbox, "$220", "coin", "Cash")
 	_rep_lbl = _make_stat_pill(stats_hbox, "0.6", "star", "Reputation")
 	_kh_lbl = _make_stat_pill(stats_hbox, "0 KH", "book", "Know-how")
+	_level_lbl = _make_stat_pill(stats_hbox, "Lv.1", "perk", "Angler level 1. Logbook (J).")
 
 	var top_spacer := Control.new()
 	top_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -355,6 +385,7 @@ func _build_layout() -> void:
 	_trip_card_lbl = _add_titled_card(right_col, "TripCard", "Active Trip")
 	_stock_card_lbl = _add_titled_card(right_col, "StockCard", "Cold Store & Smoker")
 	_market_card_lbl = _add_titled_card(right_col, "MarketCard", "Market & Buyers")
+	_angler_card_lbl = _add_titled_card(right_col, "AnglerCard", "Angler")
 
 	# --- BOTTOM TOOLBAR (centered, single crisp dock) ---
 	var bottom_row := HBoxContainer.new()
@@ -367,7 +398,7 @@ func _build_layout() -> void:
 	dock_panel.name = "BottomDock"
 	bottom_row.add_child(dock_panel)
 	var dock_hbox := HBoxContainer.new()
-	dock_hbox.add_theme_constant_override("separation", 8)
+	dock_hbox.add_theme_constant_override("separation", 6)
 	dock_panel.add_child(dock_hbox)
 
 	for spec in [
@@ -375,21 +406,47 @@ func _build_layout() -> void:
 		["Go Fishing (F)", "fish", true, "fish"],
 		["Market & Sell", "market", false, "market"],
 		["Cold Store", "stock", false, "crate"],
-		["Journal", "journal", false, "book"],
+		["Logbook (J)", "journal", false, "book"],
 		["Staff", "staff", false, "staff"],
+		["Net Loft (L)", "netloft", false, "net"],
 		["Build", "build", false, "build"],
 	]:
 		var btn := Button.new()
 		btn.text = spec[0]
 		btn.icon = HudIcons.get_icon(spec[3], Color.WHITE if bool(spec[2]) else Color(0, 0, 0, 0))
 		btn.custom_minimum_size = Vector2(0, 42)
+		btn.add_theme_font_size_override("font_size", 14)
+		btn.add_theme_constant_override("icon_max_width", 18)
 		if bool(spec[2]):
 			_style_primary_button(btn)
 		var pid: String = spec[1]
 		btn.pressed.connect(func() -> void: open_panel(pid))
 		if pid == "journal":
-			btn.tooltip_text = "Fish Journal (J)"
+			btn.tooltip_text = "Logbook (J): fish journal and angler perks"
+		elif pid == "netloft":
+			btn.tooltip_text = "Net Loft (L): gear, lures and bait"
 		dock_hbox.add_child(btn)
+		if pid == "journal":
+			_perk_badge = PanelContainer.new()
+			_perk_badge.name = "PerkBadge"
+			_perk_badge.visible = false
+			_perk_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var badge_style := StyleBoxFlat.new()
+			badge_style.bg_color = ACCENT_ORANGE
+			badge_style.border_color = ACCENT_ORANGE_HOVER
+			badge_style.set_border_width_all(1)
+			badge_style.set_corner_radius_all(8)
+			badge_style.content_margin_left = 6.0
+			badge_style.content_margin_right = 6.0
+			badge_style.content_margin_top = 1.0
+			badge_style.content_margin_bottom = 2.0
+			_perk_badge.add_theme_stylebox_override("panel", badge_style)
+			_perk_badge_lbl = Label.new()
+			_perk_badge_lbl.add_theme_font_override("font", HEADING_FONT)
+			_perk_badge_lbl.add_theme_font_size_override("font_size", 11)
+			_perk_badge_lbl.add_theme_color_override("font_color", Color.WHITE)
+			_perk_badge.add_child(_perk_badge_lbl)
+			dock_hbox.add_child(_perk_badge)
 
 	var sep := VSeparator.new()
 	dock_hbox.add_child(sep)
@@ -415,7 +472,7 @@ func _build_layout() -> void:
 	center_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center_layer)
 
-	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), FishJournalPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new()]:
+	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), FishJournalPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new(), NetLoftPanel.new(), BoatShedPanel.new()]:
 		center_layer.add_child(panel)
 		panel.setup(self, sim)
 		_panels[panel.panel_id] = panel
@@ -582,6 +639,33 @@ func _style_primary_button(btn: Button) -> void:
 ## Starts hand fishing at a spot ("pier" or "boat"); the spot modal calls this.
 func choose_fishing(mode: String) -> void:
 	go_fishing_requested.emit(mode)
+
+
+## J and the dock: the Fish Journal tab.
+func show_journal() -> void:
+	_open_logbook(false)
+
+
+## P: the Angler perk tab.
+func show_angler() -> void:
+	_open_logbook(true)
+
+
+func _open_logbook(angler: bool) -> void:
+	var panel := get_panel("journal") as FishJournalPanel
+	if panel == null:
+		return
+	if _active_panel == "journal" and panel.is_open():
+		if angler:
+			panel.show_angler()
+		else:
+			panel.show_journal()
+		return
+	open_panel("journal")
+	if angler:
+		panel.show_angler()
+	else:
+		panel.show_journal()
 
 
 func show_festival_outcome(outcome: Dictionary) -> void:

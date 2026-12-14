@@ -33,7 +33,13 @@ const DEFAULT_GEAR := {
 	"reel_speed": 1.6,
 	"capacity": 40.0,
 	"line_strength": 1.0,
+	"band_bonus": 0.0,
+	"aim_steady": 0.0,
+	"stealth": 0.0,
+	"heavy_drain": 1.0,
 }
+const FALLBACK_LURE_ID := "spoon"
+const WEAR_PER_CAST: float = 0.04
 
 var state: State = State.ARRIVE
 var mode: String = "pier" # pier | boat | festival
@@ -60,6 +66,25 @@ var location: String = ""
 var ground: String = ""
 ## Non-starter lures the company has earned from the fish journal.
 var unlocked_lures: Array[String] = []
+## M10 tackle, perks and parts (see harbor_spike.fishing_config()).
+var perks: Dictionary = {}
+var tackle_stock: Dictionary = {}
+var tackle_wear: Dictionary = {}
+var bait_cut: int = 0
+var bait_live: int = 0
+## Legacy sessions without a tackle box (tests, benchmarks) never run dry.
+var unlimited_lures: bool = true
+var ice_box_tier: int = 0
+var boat_rock: float = 1.0
+var winch: bool = false
+var landing_bonus: float = 0.0
+var live_well: bool = false
+var lights: bool = false
+var night: bool = false
+var weather: String = "fair"
+var legend_clue: Dictionary = {}
+var _lure_pool: Array[Dictionary] = []
+var _lure_counts: Dictionary = {}
 
 var pond := FishPond.new()
 var db: SpeciesDB
@@ -93,6 +118,7 @@ var reel_held: bool = false
 var _reel_toggle: bool = false
 var _last_fish_only: bool = false
 var _pending_drag: int = 3
+var _max_depth: float = 2.0
 
 var _rng := RandomNumberGenerator.new()
 
@@ -117,7 +143,11 @@ func start(config: Dictionary = {}) -> void:
 	origin = config.get("origin", origin)
 	wind = config.get("wind", Vector2(_rng.randf_range(-1.5, 1.5), _rng.randf_range(-0.5, 0.5)))
 	gear = DEFAULT_GEAR.duplicate()
-	gear.merge(config.get("gear", {}), true)
+	var raw_gear: Variant = config.get("gear", {})
+	if typeof(raw_gear) == TYPE_DICTIONARY:
+		gear.merge(raw_gear, true)
+	var raw_perks: Variant = config.get("perks", {})
+	perks = (raw_perks as Dictionary).duplicate(true) if typeof(raw_perks) == TYPE_DICTIONARY else {}
 	assists = config.get("assists", {})
 	crew_skill = float(config.get("crew_skill", 0.65))
 	records = config.get("records", {})
@@ -127,6 +157,16 @@ func start(config: Dictionary = {}) -> void:
 	title = str(config.get("title", ""))
 	location = str(config.get("location", ""))
 	ground = str(config.get("ground", ""))
+	ice_box_tier = int(config.get("ice_box_tier", 0))
+	boat_rock = float(config.get("boat_rock", config.get("rocking", 1.0)))
+	winch = bool(config.get("winch", false))
+	landing_bonus = float(config.get("landing_bonus", 0.0))
+	live_well = bool(config.get("live_well", false))
+	lights = bool(config.get("lights", false))
+	night = bool(config.get("night", false))
+	weather = str(config.get("weather", "fair"))
+	var raw_clue: Variant = config.get("legend_clue", {})
+	legend_clue = (raw_clue as Dictionary).duplicate(true) if typeof(raw_clue) == TYPE_DICTIONARY else {}
 	unlocked_lures.clear()
 	var raw_lures: Variant = config.get("unlocked_lures", [])
 	if typeof(raw_lures) == TYPE_ARRAY:
@@ -134,14 +174,51 @@ func start(config: Dictionary = {}) -> void:
 			var lure_id := str(raw)
 			if lure_id != "" and not unlocked_lures.has(lure_id):
 				unlocked_lures.append(lure_id)
-	_last_fish_only = false
 
+	# M10 box: stock, wear and bait come from SimTackle. Without it, the old
+	# starter/unlock set stays unlimited so tests and benchmarks still run.
+	unlimited_lures = true
+	tackle_stock.clear()
+	tackle_wear.clear()
+	_lure_counts.clear()
+	bait_cut = 0
+	bait_live = 0
+	var raw_tackle: Variant = config.get("tackle", {})
+	if typeof(raw_tackle) == TYPE_DICTIONARY and not (raw_tackle as Dictionary).is_empty():
+		var box := raw_tackle as Dictionary
+		unlimited_lures = false
+		tackle_stock = SimModule.copy_dict(box.get("stock", {}))
+		tackle_wear = SimModule.copy_dict(box.get("wear", {}))
+		bait_cut = int(box.get("bait_cut", 0))
+		bait_live = int(box.get("bait_live", 0))
+		_lure_counts = tackle_stock.duplicate(true)
+
+	gear["band_bonus"] = float(gear.get("band_bonus", 0.0)) + float(perks.get("band_bonus", 0.0))
+	gear["reel_speed"] = float(gear.get("reel_speed", 1.6)) * float(perks.get("reel_speed", 1.0))
+	gear["heavy_drain"] = float(perks.get("heavy_drain", 1.0))
+
+	_lure_pool.clear()
+	var raw_pool: Variant = config.get("lures", [])
+	if typeof(raw_pool) == TYPE_ARRAY and not (raw_pool as Array).is_empty():
+		for item: Variant in raw_pool:
+			if typeof(item) == TYPE_DICTIONARY:
+				_lure_pool.append((item as Dictionary).duplicate(true))
+	else:
+		for l in lures:
+			var id := str(l.get("id", ""))
+			if bool(l.get("starter", false)) or unlocked_lures.has(id):
+				_lure_pool.append((l as Dictionary).duplicate(true))
+	if _lure_pool.is_empty():
+		_lure_pool.append(_fallback_lure())
+
+	_last_fish_only = false
 	result = CatchResult.new()
 	play_log.begin(mode, duration)
 	result.location = location if location != "" else mode
 	result.season = season
 
 	var max_depth := float(config.get("max_depth", FishingLure.BAND_BOTTOM.get(str(bands.back()), 2.0)))
+	_max_depth = max_depth
 	pond = FishPond.new()
 	pond.setup(db, {
 		"region": config.get("region", Rect2(-5.0, 9.5, 19.0, 14.0)),
@@ -150,18 +227,39 @@ func start(config: Dictionary = {}) -> void:
 		"bands": bands,
 		"season": season,
 		"ground": ground,
+		"rare_luck": float(perks.get("rare_luck", 1.0)),
+		"notice_radius_mult": float(perks.get("notice_radius", 1.0)),
+		"stealth": float(gear.get("stealth", 0.0)),
+		"legend_clue": legend_clue,
 	}, _rng)
 	var lure_list := available_lures()
-	lure = FishingLure.new(lure_list[0] if not lure_list.is_empty() else {})
-	lure.max_depth = max_depth
-	lure.reel_speed = float(gear["reel_speed"])
+	var chosen := lure_list[0] if not lure_list.is_empty() else _fallback_lure()
+	lure = _make_lure(chosen)
 	lure_index = 0
+	if lure_list.is_empty():
+		message.emit("Out of lures: fishing a bare %s." % str(lure.data.get("name", "spoon")), "warn")
 	biter = null
 	fight = null
 	charging = false
 	power = 0.0
 	reel_held = false
 	_set_state(State.ARRIVE)
+
+
+func _make_lure(p_data: Dictionary) -> FishingLure:
+	var made := FishingLure.new(p_data)
+	made.max_depth = _max_depth
+	made.reel_speed = float(gear["reel_speed"])
+	made.wear = float(tackle_wear.get(made.id(), 0.0))
+	made.bait_quality = bait_quality() if made.is_bait() else ""
+	return made
+
+
+func _fallback_lure() -> Dictionary:
+	for l in lures:
+		if str(l.get("id", "")) == FALLBACK_LURE_ID:
+			return (l as Dictionary).duplicate(true)
+	return (lures[0] as Dictionary).duplicate(true) if not lures.is_empty() else {"id": FALLBACK_LURE_ID, "name": "Silver spoon"}
 
 
 func _starter_lures() -> Array[Dictionary]:
@@ -172,14 +270,79 @@ func _starter_lures() -> Array[Dictionary]:
 	return out
 
 
-## Starter lures plus the non-starter lures the company has unlocked, in data order.
+## Lures with stock left, in data order, with count and wear merged for the HUD.
 func available_lures() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for l in lures:
-		var lure_id := str(l.get("id", ""))
-		if bool(l.get("starter", false)) or unlocked_lures.has(lure_id):
-			out.append(l)
+	for l in _lure_pool:
+		var id := str(l.get("id", ""))
+		if not _lure_selectable(id):
+			continue
+		var entry := l.duplicate(true)
+		entry["count"] = lure_count(id)
+		entry["wear"] = float(tackle_wear.get(id, 0.0))
+		out.append(entry)
 	return out
+
+
+func _lure_selectable(lure_id: String) -> bool:
+	if lure_id == "bait":
+		return bait_cut + bait_live > 0
+	if unlimited_lures:
+		return true
+	return int(_lure_counts.get(lure_id, 0)) > 0
+
+
+## How many of this lure the box has; -1 when the session is unlimited.
+func lure_count(lure_id: String) -> int:
+	if lure_id == "bait":
+		return bait_cut + bait_live
+	if unlimited_lures:
+		return -1
+	return int(_lure_counts.get(lure_id, 0))
+
+
+func current_lure_count() -> int:
+	return lure_count(lure.id()) if lure != null else 0
+
+
+func bait_quality() -> String:
+	if bait_live > 0:
+		return "live"
+	if bait_cut > 0:
+		return "cut"
+	return ""
+
+
+func _take_bait() -> String:
+	if bait_live > 0:
+		bait_live -= 1
+		return "live"
+	if bait_cut > 0:
+		bait_cut -= 1
+		return "cut"
+	return ""
+
+
+## Records `count` casts of the current lure: bait is eaten, hard lures wear.
+func _record_lure_use(count: int) -> void:
+	if lure == null or count <= 0:
+		return
+	var id := lure.id()
+	result.lure_uses[id] = int(result.lure_uses.get(id, 0)) + count
+	if lure.is_bait():
+		for _i in range(count):
+			var quality := _take_bait()
+			if quality == "live":
+				result.bait_used_live += 1
+				result.bait_kind = "live"
+			elif quality == "cut":
+				result.bait_used_cut += 1
+				if result.bait_kind == "":
+					result.bait_kind = "cut"
+		lure.bait_quality = bait_quality()
+	else:
+		lure.wear = minf(1.0, lure.wear + float(count) * WEAR_PER_CAST)
+		tackle_wear[id] = lure.wear
 
 
 ## Lure change is allowed between casts.
@@ -188,10 +351,7 @@ func select_lure(index: int) -> bool:
 	if index < 0 or index >= list.size() or state not in [State.READ, State.ARRIVE]:
 		return false
 	lure_index = index
-	var keep_depth := lure.max_depth
-	lure = FishingLure.new(list[index])
-	lure.max_depth = keep_depth
-	lure.reel_speed = float(gear["reel_speed"])
+	lure = _make_lure(list[index])
 	message.emit("Lure: %s" % str(list[index].get("name", "")), "info")
 	return true
 
@@ -234,10 +394,15 @@ func sweet_power() -> float:
 	return FishingCast.power_for_distance(aim_distance(), max_range())
 
 
+## Rod aim steadiness strips wind drift from the cast.
+func _aim_wind() -> Vector2:
+	return wind * (1.0 - clampf(float(gear.get("aim_steady", 0.0)), 0.0, 0.9))
+
+
 func predicted_landing(p: float = -1.0) -> Vector3:
 	if p < 0.0:
-		return FishingCast.predicted_landing(origin, aim_target, max_range(), wind)
-	return FishingCast.landing_point(origin, aim_target - origin, p, max_range(), wind)
+		return FishingCast.predicted_landing(origin, aim_target, max_range(), _aim_wind())
+	return FishingCast.landing_point(origin, aim_target - origin, p, max_range(), _aim_wind())
 
 
 ## Where the sonar beam points: the aim line while reading, else the lure or
@@ -326,10 +491,11 @@ func release_cast(p: float) -> void:
 	if state != State.READ:
 		return
 	cast_from = origin
-	cast_to = FishingCast.landing_point(origin, aim_target - origin, p, max_range(), wind)
+	cast_to = FishingCast.landing_point(origin, aim_target - origin, p, max_range(), _aim_wind())
 	cast_time = FishingCast.flight_time(p)
 	cast_t = 0.0
 	result.bait_used += 1
+	_record_lure_use(1)
 	cast_released.emit(cast_from, cast_to, p)
 	_set_state(State.CAST)
 
@@ -354,6 +520,8 @@ func tick(delta: float) -> void:
 		"id": lure.id(),
 		"style": lure.style,
 		"band": lure.band(),
+		"wear": lure.wear,
+		"bait_quality": lure.bait_quality,
 	}
 	var events := pond.update(delta, lure_info)
 	if state == State.RETRIEVE or state == State.STRIKE:
@@ -416,6 +584,8 @@ func _handle_pond_events(events: Array[Dictionary]) -> void:
 			"bite":
 				if a == biter and state == State.RETRIEVE:
 					bite_t = 0.0
+					# Finesse perks widen the strike window.
+					a.bite_window *= float(perks.get("strike_window", 1.0))
 					lure.release()
 					_reel_toggle = false
 					_set_state(State.STRIKE)
@@ -455,11 +625,15 @@ func _strike() -> void:
 	fight = FishFight.new()
 	fight.setup(biter.species, biter.weight_kg, lure.distance_to(origin) + lure.depth(), gear, assists)
 	fight.drag_step = _pending_drag
+	if _rng.randf() < float(perks.get("perfect_hook", 0.0)):
+		fight.stamina = 0.7
+		message.emit("Perfect hook! It starts tired.", "good")
 	_reel_toggle = false
 	reel_held = false
 	_set_state(State.FIGHT)
 	fish_hooked.emit(biter, fight)
-	message.emit("Fish on! Keep tension in the green band.", "good")
+	if fight.stamina >= 0.99:
+		message.emit("Fish on! Keep tension in the green band.", "good")
 
 
 func _step_fight(delta: float) -> void:
@@ -501,6 +675,8 @@ func _step_fight(delta: float) -> void:
 			result.lost_fish += 1
 			fish_lost.emit(fight.outcome)
 			message.emit(fight.outcome_reason, "bad")
+			if fight.outcome in ["snap", "fouled"]:
+				_lose_lure(fight.outcome)
 			if biter != null:
 				pond.remove(biter)
 			biter = null
@@ -517,6 +693,10 @@ func land_window() -> float:
 	var w := float(LAND_WINDOW.get(land_kind, 0.15))
 	if bool(assists.get("wide_band", false)):
 		w *= 1.4
+	# Strength perks and the winch help hold big fish at the rail.
+	w *= float(perks.get("land_window", 1.0))
+	if winch and biter != null and biter.weight_kg >= 4.0:
+		w *= 1.0 + landing_bonus
 	# Each deckhand at the rail adds 15% to the net/gaff window, up to +50%.
 	w *= minf(1.0 + 0.15 * float(net_helpers), 1.5)
 	return w
@@ -535,6 +715,41 @@ func _land_miss() -> void:
 	_set_state(State.FIGHT)
 
 
+## Snaps and snags take the lure with them (PLAN §8.2). Bait was already used.
+func _lose_lure(reason: String) -> void:
+	if lure == null:
+		return
+	if lure.is_bait():
+		message.emit("The bait and hook are gone.", "bad")
+		return
+	var id := lure.id()
+	result.lures_lost += 1
+	result.lost_lure_ids.append(id)
+	if not unlimited_lures:
+		_lure_counts[id] = maxi(0, int(_lure_counts.get(id, 0)) - 1)
+	var lure_name := str(lure.data.get("name", id))
+	if reason == "snap":
+		message.emit("The line snapped! You lost the %s." % lure_name, "bad")
+	else:
+		message.emit("Snagged! You lost the %s." % lure_name, "bad")
+
+
+## After a loss, switch to something the box still has; if the box is empty,
+## keep fishing the free fallback spoon rather than blocking the session.
+func _ensure_lure_available() -> void:
+	if lure != null and _lure_selectable(lure.id()):
+		return
+	var list := available_lures()
+	if not list.is_empty():
+		lure = _make_lure(list[0])
+		lure_index = 0
+		message.emit("Switched to %s." % str(list[0].get("name", "")), "info")
+	else:
+		lure = _make_lure(_fallback_lure())
+		lure_index = 0
+		message.emit("Out of lures: fishing a bare %s." % str(lure.data.get("name", "spoon")), "warn")
+
+
 func _land_success() -> void:
 	var sp := biter.species
 	var sp_id := str(sp.get("id", ""))
@@ -547,6 +762,9 @@ func _land_success() -> void:
 		"is_first": not discovered.has(sp_id),
 		"is_record": discovered.has(sp_id) and biter.weight_kg > best,
 		"is_legendary": bool(sp.get("legendary", false)),
+		"ice_box_tier": ice_box_tier,
+		"weather": weather,
+		"alive": live_well and mode == "boat",
 	}
 	if biter.length_cm > 0.0:
 		info["length_cm"] = biter.length_cm
@@ -572,6 +790,7 @@ func _back_to_read() -> void:
 	if remaining <= 0.0:
 		finish()
 	else:
+		_ensure_lure_available()
 		_set_state(State.READ)
 
 
@@ -580,6 +799,7 @@ func auto_fish_rest() -> void:
 	if state == State.SUMMARY:
 		return
 	var expected_count := maxi(1, int(floor((remaining / 16.0) * (0.65 + crew_skill * 0.65))))
+	_record_lure_use(expected_count)
 	var pool: Array[Dictionary] = []
 	for b in bands:
 		pool.append_array(db.filter(str(b), season, false, ground))

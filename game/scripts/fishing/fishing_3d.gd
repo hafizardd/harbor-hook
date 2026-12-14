@@ -5,7 +5,7 @@ extends Node3D
 ## The harbor scene instances it and calls begin()/end().
 ##
 ## Controls: mouse aims / leans the rod, left click or Space casts, reels and
-## strikes, wheel or W/S sets drag, A/D aims or leans the rod, Tab or 1-4
+## strikes, wheel or W/S sets drag, A/D aims or leans the rod, Tab or 1-7
 ## change lure, Esc ends the day.
 
 signal session_completed(result: CatchResult)
@@ -219,7 +219,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if k.pressed:
 					c.cycle_lure(1)
 					get_viewport().set_input_as_handled()
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7:
 				if k.pressed:
 					c.select_lure(int(k.physical_keycode - KEY_1))
 			KEY_ESCAPE:

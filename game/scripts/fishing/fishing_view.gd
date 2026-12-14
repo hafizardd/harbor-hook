@@ -215,9 +215,11 @@ func _process(delta: float) -> void:
 	var c := controller
 	var S := FishingController.State
 	if _boat != null:
-		var bob := sin(_time * 1.6) * 0.06
+		# Hull parts cut the rocking (PLAN §8.3).
+		var rock := clampf(c.boat_rock, 0.2, 1.0)
+		var bob := sin(_time * 1.6) * 0.06 * rock
 		_boat.position = Vector3(angler.position.x, bob, angler.position.z + 0.5)
-		_boat.rotation.z = sin(_time * 1.2) * 0.03
+		_boat.rotation.z = sin(_time * 1.2) * 0.03 * rock
 		angler.position.y = BOAT_DECK_Y + bob
 
 	_update_rod(delta)

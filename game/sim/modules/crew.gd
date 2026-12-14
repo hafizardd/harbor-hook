@@ -110,6 +110,14 @@ func set_assignment(staff_ids: Array, assignment: String) -> void:
 			m["assignment"] = assignment
 
 
+## Skipper's presence (PLAN §7.7): the owner sailing with the crew lifts morale.
+func adjust_morale(staff_ids: Array, delta: float) -> void:
+	for raw_id in staff_ids:
+		var m := get_member(str(raw_id))
+		if not m.is_empty():
+			m["morale"] = clampf(float(m.get("morale", 0.85)) + delta, 0.0, 1.0)
+
+
 func has_role(role: String) -> bool:
 	for m in hired_staff:
 		if str(m.get("role", "")) == role:

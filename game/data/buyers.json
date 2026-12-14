@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "buyers": [
     {
       "id": "auction",
@@ -10,6 +10,7 @@
       "saturation_k": 0.22,
       "min_grade": "D",
       "smoked_bonus": 1.0,
+      "hand_caught_premium": 0.0,
       "description": "Instant sale at low dockside rates; absorbs volume easily."
     },
     {
@@ -21,18 +22,46 @@
       "saturation_k": 0.34,
       "min_grade": "C",
       "smoked_bonus": 1.12,
+      "hand_caught_premium": 0.0,
       "description": "Better price with a 14% broker cut; cools down if flooded."
     },
     {
       "id": "cafe",
-      "name": "Harbor Café Direct",
+      "name": "Pella's Café",
       "min_reputation": 0.8,
       "price_mult": 1.42,
       "commission": 0.0,
       "saturation_k": 0.55,
       "min_grade": "B",
       "smoked_bonus": 1.25,
-      "description": "Top direct price for Grade B+ or smoked stock; saturates quickly."
+      "hand_caught_premium": 0.15,
+      "description": "Pella pays top direct price for Grade B+ or smoked stock, and 15% more for hand-caught fish. Saturates quickly."
+    },
+    {
+      "id": "restaurant",
+      "name": "Restaurant Contracts",
+      "min_reputation": 1.2,
+      "price_mult": 1.35,
+      "commission": 0.05,
+      "saturation_k": 0.40,
+      "min_grade": "B",
+      "smoked_bonus": 1.15,
+      "hand_caught_premium": 0.20,
+      "description": "Standing restaurant orders pay 20% more for the hand-caught tag; a 5% broker cut."
+    },
+    {
+      "id": "aquarium",
+      "name": "Harbor Aquarium",
+      "min_reputation": 1.6,
+      "price_mult": 1.28,
+      "commission": 0.0,
+      "saturation_k": 0.30,
+      "min_grade": "B",
+      "smoked_bonus": 1.0,
+      "hand_caught_premium": 0.30,
+      "alive_premium": 0.10,
+      "no_smoked": true,
+      "description": "The aquarium pays 30% more for healthy hand-caught fish and 10% more for live delivery; it never takes smoked stock."
     }
   ]
 }

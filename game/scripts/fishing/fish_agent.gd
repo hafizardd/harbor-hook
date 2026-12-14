@@ -31,6 +31,8 @@ var cooldown: float = 0.0
 var state_time: float = 0.0
 var nibble_time: float = 0.6
 var bite_window: float = 0.7
+## Instinct perks: fish notice the lure from farther away.
+var notice_radius_mult: float = 1.0
 var _flee_dir: Vector3 = Vector3.FORWARD
 
 
@@ -73,17 +75,28 @@ func set_state(s: State) -> void:
 
 
 ## How fast this lure, worked this way at this depth, fills the fish's interest (per second).
-func interest_rate(lure_id: String, lure_style: String, lure_band: String) -> float:
+## `wear` is 0..1 (M10); `bait_quality` is "live" or "cut" for the bait lure.
+func interest_rate(lure_id: String, lure_style: String, lure_band: String, wear: float = 0.0, bait_quality: String = "") -> float:
 	var rate := 0.10
 	if lure_style == str(species.get("preferred_retrieve", "steady")):
 		rate += 0.30
 	var likes: Array = species.get("lure_likes", [])
-	if likes.has(lure_id):
+	# M9 data used bait_rig; the live/cut bait lure replaces it.
+	var likes_bait := likes.has("bait_rig") and lure_id == "bait"
+	if likes.has(lure_id) or likes_bait:
 		rate += 0.30
 	elif lure_id == "bait":
 		rate += 0.18
+	# Live/cut quality helps even when the species already likes bait.
+	if lure_id == "bait":
+		if bait_quality == "live":
+			rate += 0.16
+		elif bait_quality == "cut":
+			rate += 0.08
 	if lure_band != band():
-		rate *= 0.2
+		# Bait is the least selective choice: it still draws fish off its band.
+		rate *= 0.55 if lure_id == "bait" else 0.2
+	rate *= 1.0 - 0.30 * clampf(wear, 0.0, 1.0)
 	return rate
 
 
@@ -97,7 +110,7 @@ func update(delta: float, lure: Dictionary, can_bite: bool, rng: RandomNumberGen
 	var lure_active := bool(lure.get("active", false))
 	var lure_pos: Vector3 = lure.get("pos", Vector3.ZERO)
 	var d := _lure_distance(lure_pos) if lure_active else 999.0
-	var radius := float(species.get("notice_radius", 3.0))
+	var radius := float(species.get("notice_radius", 3.0)) * notice_radius_mult
 	var swim := float(species.get("swim_speed", 0.8))
 
 	match state:
@@ -114,7 +127,12 @@ func update(delta: float, lure: Dictionary, can_bite: bool, rng: RandomNumberGen
 					set_state(State.FOLLOW)
 				var behind := lure_pos - heading * 0.35
 				_swim_toward(behind, swim * (1.0 + interest), delta)
-				var rate := interest_rate(str(lure.get("id", "")), str(lure.get("style", "")), str(lure.get("band", "")))
+				var rate := interest_rate(
+					str(lure.get("id", "")),
+					str(lure.get("style", "")),
+					str(lure.get("band", "")),
+					float(lure.get("wear", 0.0)),
+					str(lure.get("bait_quality", "")))
 				rate *= clampf(1.15 - d / maxf(radius * 1.6, 0.1), 0.15, 1.0)
 				interest = clampf(interest + (rate - INTEREST_DECAY) * delta, 0.0, 1.0)
 				if d > radius * 1.7 or (interest <= 0.0 and state_time > 3.0):

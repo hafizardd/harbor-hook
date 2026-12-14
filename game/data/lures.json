@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "lures": [
     {
       "id": "spoon",
@@ -10,18 +10,8 @@
       "rise_rate": 0.35,
       "color": "#d9dee2",
       "starter": true,
-      "description": "Flashes on a steady retrieve. Mackerel and sardines love it."
-    },
-    {
-      "id": "shad",
-      "name": "Soft shad",
-      "best_retrieve": "twitch",
-      "depth": "shallow",
-      "sink_rate": 0.7,
-      "rise_rate": 0.25,
-      "color": "#7fb07a",
-      "starter": true,
-      "description": "Twitch it with short taps for bream."
+      "cost": 8,
+      "description": "Flashes on a steady retrieve. Mackerel and herring love it."
     },
     {
       "id": "jig",
@@ -32,7 +22,32 @@
       "rise_rate": 0.5,
       "color": "#e0a33a",
       "starter": true,
-      "description": "Let it sink, then pause. For cod and the deep."
+      "cost": 10,
+      "description": "Let it sink, then pause. For cod, pollock and ling."
+    },
+    {
+      "id": "shad",
+      "name": "Soft shad",
+      "best_retrieve": "twitch",
+      "depth": "shallow",
+      "sink_rate": 0.7,
+      "rise_rate": 0.25,
+      "color": "#7fb07a",
+      "starter": true,
+      "cost": 9,
+      "description": "Twitch it with short taps for sea bass and bream."
+    },
+    {
+      "id": "popper",
+      "name": "Surface popper",
+      "best_retrieve": "twitch",
+      "depth": "shallow",
+      "sink_rate": 0.5,
+      "rise_rate": 0.6,
+      "color": "#e86f45",
+      "starter": false,
+      "cost": 14,
+      "description": "Twitch it across the surface for garfish and summer tuna."
     },
     {
       "id": "squid_jig",
@@ -43,40 +58,33 @@
       "rise_rate": 0.3,
       "color": "#e98aa8",
       "starter": false,
-      "description": "Slow pauses for squid."
-    },
-    {
-      "id": "bait",
-      "name": "Cut bait",
-      "best_retrieve": "pause",
-      "depth": "shallow",
-      "sink_rate": 0.6,
-      "rise_rate": 0.2,
-      "color": "#b9776a",
-      "starter": true,
-      "description": "Everything bites, but it is not picky about size."
+      "cost": 16,
+      "description": "Slow pauses for squid and cuttlefish, best at night."
     },
     {
       "id": "deep_jig",
-      "name": "Copper deep jig",
+      "name": "Deep rig",
       "best_retrieve": "pause",
       "depth": "deep",
       "sink_rate": 2.2,
       "rise_rate": 0.45,
       "color": "#b06a3c",
       "starter": false,
-      "description": "A heavy copper jig for the deep. Let it hit bottom, then pause."
+      "cost": 22,
+      "description": "A heavy copper rig for the deep. Let it hit bottom, then pause."
     },
     {
-      "id": "bait_rig",
-      "name": "Two-hook bait rig",
+      "id": "bait",
+      "name": "Live/cut bait",
       "best_retrieve": "pause",
-      "depth": "mid",
-      "sink_rate": 1.4,
-      "rise_rate": 0.3,
-      "color": "#c9b48a",
+      "depth": "shallow",
+      "sink_rate": 0.6,
+      "rise_rate": 0.2,
+      "color": "#b9776a",
       "starter": false,
-      "description": "A baited rig for the mid-water rocks. Let it sit."
+      "bait": true,
+      "cost": 0,
+      "description": "Everything bites it, and live bait bites harder. Crafted at the Bait Station."
     }
   ]
 }

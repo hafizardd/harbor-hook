@@ -39,6 +39,12 @@ func _build(_box: VBoxContainer) -> void:
 		str(sim.fleet.get_boat(boat_id).get("name", "Boat")), min_dh, "" if min_dh == 1 else "s",
 	], HarborHUD.INK_MUTED)
 
+	add_section("Boat forecast")
+	for line in sim.fleet.part_lines():
+		var part_lbl := add_label(str(line), HarborHUD.INK_MUTED, true)
+		part_lbl.add_theme_font_size_override("font_size", 12)
+	add_button("Open Boat Shed", func() -> void: hud.open_panel("boatshed"))
+
 	add_section("Skipper")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -109,8 +115,15 @@ func _build(_box: VBoxContainer) -> void:
 			tooltip = "\n".join(reasons)
 		var skipper_id := _skipper_id
 		var ground_name := str(g["name"])
-		add_row("%s (%dd sea, $%d fuel)%s" % [
-			ground_name, int(g["sea_days"]), int(g["fuel_cost"]),
+		var forecast: Dictionary = sim.fleet.trip_forecast(gid, skipper_id, picked, boat_id, {})
+		var storm := int(round(float(forecast.get("storm_odds", 0.0)) * 100.0))
+		var expected := int(forecast.get("expected_yield", 0))
+		var ymin := int(forecast.get("expected_yield_min", expected))
+		var ymax := int(forecast.get("expected_yield_max", expected))
+		add_row("%s — %d day(s) (%d travel), $%.0f, about %d–%d fish, Grade %s, %d%% storm%s" % [
+			ground_name, int(forecast.get("days", int(g["sea_days"]))), int(forecast.get("travel_days", 0)),
+			float(forecast.get("total_cost", float(g["fuel_cost"]) + 22.0)), ymin, ymax,
+			str(forecast.get("expected_grade", "C")), storm,
 			"" if unlocked else " [Need %d KH]" % int(g["unlock_know_how"]),
 		], "Send", func() -> void:
 			var res := sim.plan_trip(gid, "", skipper_id, {}, picked, boat_id)

@@ -1028,6 +1028,17 @@ reputation, a title and, for three sets, a lure. The "readable at a glance"
 gate was checked in 1280×720 and 2560×1440 captures; the external player gate
 stays in M18's two rounds.
 
+M10 shipped on 2026-12-14. The Net Loft sells four rod/reel/line tiers (the
+master rod is Gunnar's 10-species quest reward), the seven §8.2 lures with
+wear, snag/snap loss and live/cut bait from the Bait Station, and the six boat
+parts with travel, storm, sonar, ice-box/live-well, winch and lights effects.
+The Logbook adds the angler tree (level 1–20, four branches, paid respec) and
+the full journal rework; Market buyers pay the hand-caught premium, owner
+skipper trips lift crew morale, and a trip report explains the landing. The
+30-day gate is `verify_m10_balance`: hand $2,940 vs auto $901 (3.26×), with
+auto still profitable; the one-year M2 smart run ends at $4,569 vs −$1,321 for
+blind auction dumping. The contract-slot perk is an M13 hook.
+
 M19 is the last milestone before release: new bugs and improvement ideas go
 there, and the release tasks in M18 wait for it.
 

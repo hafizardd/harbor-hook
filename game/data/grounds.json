@@ -47,7 +47,7 @@
       "base_yield": 8,
       "unlock_know_how": 20,
       "storm_odds": 0.20,
-      "journal": {"title": "Rock Fisher", "know_how": 8, "reputation": 0.15, "lure": "bait_rig"}
+      "journal": {"title": "Rock Fisher", "know_how": 8, "reputation": 0.15, "lure": "popper"}
     },
     {
       "id": "northern_banks",
