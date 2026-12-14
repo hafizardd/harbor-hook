@@ -8,6 +8,10 @@ extends Node
 
 signal phase_changed(is_night: bool)
 
+## Baked shoreline distance mask (tools/bake_shore_mask.gd). World XZ bounds: min (-48,-48), size 96x96.
+const SHORE_MASK_PATH := "res://assets/textures/shore_mask.png"
+const SHORE_BOUNDS := Vector4(-48.0, -48.0, 96.0, 96.0)
+
 @export var cycle_seconds: float = 300.0
 @export var running: bool = true
 
@@ -16,6 +20,7 @@ var sun: DirectionalLight3D
 var environment: Environment
 var water_material: ShaderMaterial
 var _lanterns: Array[Dictionary] = [] # { light: OmniLight3D, energy: float, glow: StandardMaterial3D }
+var _glow_materials: Array[Dictionary] = [] # { mat: StandardMaterial3D, day: float, night: float }
 var _was_night: bool = false
 
 # Keyframes: t, sun colour, sun energy, sun pitch, ambient colour, ambient energy, bg/fog colour,
@@ -36,11 +41,49 @@ func setup(p_sun: DirectionalLight3D, p_env: Environment, p_water: ShaderMateria
 	sun = p_sun
 	environment = p_env
 	water_material = p_water
+	if water_material != null:
+		if ResourceLoader.exists(SHORE_MASK_PATH):
+			var mask := load(SHORE_MASK_PATH) as Texture2D
+			if mask != null:
+				water_material.set_shader_parameter("shore_mask", mask)
+				water_material.set_shader_parameter("shore_bounds", SHORE_BOUNDS)
+				water_material.set_shader_parameter("use_shore_mask", 1.0)
+			else:
+				water_material.set_shader_parameter("use_shore_mask", 0.0)
+		else:
+			water_material.set_shader_parameter("use_shore_mask", 0.0)
 	apply()
 
 
 func register_lantern(light: OmniLight3D, energy: float, glow_mat: StandardMaterial3D = null) -> void:
 	_lanterns.append({"light": light, "energy": energy, "glow": glow_mat})
+	apply()
+
+
+## Registers a shared emissive StandardMaterial3D (windows, lamps) whose emission energy
+## blends from day_energy (lantern factor 0) to night_energy (lantern factor 1).
+func register_glow_material(mat: StandardMaterial3D, day_energy: float, night_energy: float) -> void:
+	if mat == null:
+		return
+	mat.emission_enabled = true
+	_glow_materials.append({"mat": mat, "day": day_energy, "night": night_energy})
+	apply()
+
+
+func set_glow_energies(mat: StandardMaterial3D, day_energy: float, night_energy: float) -> void:
+	for g in _glow_materials:
+		if g["mat"] == mat:
+			g["day"] = day_energy
+			g["night"] = night_energy
+			break
+	apply()
+
+
+func set_lantern_energy(light: OmniLight3D, energy: float) -> void:
+	for l in _lanterns:
+		if l["light"] == light:
+			l["energy"] = energy
+			break
 	apply()
 
 
@@ -126,6 +169,10 @@ func apply() -> void:
 		var glow: StandardMaterial3D = l["glow"]
 		if glow != null:
 			glow.emission_energy_multiplier = 0.25 + lantern * 2.2
+	for g in _glow_materials:
+		var gm: StandardMaterial3D = g["mat"]
+		if gm != null:
+			gm.emission_energy_multiplier = lerpf(float(g["day"]), float(g["night"]), lantern)
 
 	var night := is_night()
 	if night != _was_night:

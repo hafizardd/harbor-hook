@@ -1,0 +1,660 @@
+extends Node3D
+## Skarra Isle terrain, shoreline shape, pines/bushes/rocks and distant islets (M11 #45).
+## No class_name: HarborSet preloads this script and adds it as "IslandSet".
+## Static island_sdf()/height_at() are shared by the terrain mesh, TownSet and tools/bake_shore_mask.gd,
+## so the baked shore mask matches the geometry.
+
+const SHORE_MIN := Vector2(-48.0, -48.0)
+const SHORE_SIZE := Vector2(96.0, 96.0)
+const SHORE_FADE := 12.0
+const QUAY_Y := 1.15
+const LIGHTHOUSE_XZ := Vector2(10.4, -1.6)
+const CELL := 0.8
+const MIN_X := -20.0
+const MAX_X := 20.0
+const MIN_Z := -30.25
+const MAX_Z := 6.55
+## Distant sea stacks / islets (center xz, radius). Kept inside +-34 so mask borders stay open water.
+const ISLETS: Array = [
+	[Vector2(-27.0, -14.0), 3.0],
+	[Vector2(-26.0, 6.0), 2.2],
+	[Vector2(27.0, -16.0), 3.2],
+	[Vector2(28.0, 3.0), 2.4],
+	[Vector2(7.0, -31.5), 2.4],
+	[Vector2(-9.0, -31.0), 2.2],
+	[Vector2(22.0, -28.0), 2.4],
+	[Vector2(-22.0, -27.0), 2.4],
+	[Vector2(31.0, -8.0), 2.0],
+]
+
+var _rng := RandomNumberGenerator.new()
+var _islet_pines: Array[Transform3D] = []
+
+
+# ------------------------------------------------------------ shared shape ----
+
+static func _sd_circle(p: Vector2, c: Vector2, r: float) -> float:
+	return r - p.distance_to(c)
+
+
+static func _sd_capsule(p: Vector2, a: Vector2, b: Vector2, r: float) -> float:
+	var pa := p - a
+	var ba := b - a
+	var h := clampf(pa.dot(ba) / ba.length_squared(), 0.0, 1.0)
+	return r - pa.distance_to(ba * h)
+
+
+static func _sd_box(p: Vector2, c: Vector2, half: Vector2, r: float) -> float:
+	var d := (p - c).abs() - half + Vector2(r, r)
+	var outside := Vector2(maxf(d.x, 0.0), maxf(d.y, 0.0)).length()
+	var inside := minf(maxf(d.x, d.y), 0.0)
+	return r - (outside + inside)
+
+
+## Positive inside land (metres), 0 at the waterline, negative in the water.
+static func island_sdf(x: float, z: float) -> float:
+	var p := Vector2(x, z)
+	# Harbor quay + town plateau, front edge at z = -4.7
+	var d := _sd_box(p, Vector2(0.0, -12.15), Vector2(12.6, 7.45), 0.8)
+	# North body behind the town
+	d = maxf(d, _sd_box(p, Vector2(0.0, -18.2), Vector2(15.2, 8.2), 3.2))
+	d = maxf(d, _sd_circle(p, Vector2(-11.5, -21.5), 4.2))
+	d = maxf(d, _sd_circle(p, Vector2(10.5, -22.5), 4.5))
+	d = maxf(d, _sd_circle(p, Vector2(1.0, -24.8), 4.4))
+	d = maxf(d, _sd_circle(p, Vector2(-17.0, -12.8), 2.8))
+	d = maxf(d, _sd_circle(p, Vector2(17.0, -12.2), 2.6))
+	# West sandy beach curving into the cove
+	d = maxf(d, _sd_capsule(p, Vector2(-15.4, -5.5), Vector2(-16.6, 1.4), 3.25))
+	d = maxf(d, _sd_circle(p, Vector2(-17.2, 3.8), 1.8))
+	# East rock headland (lighthouse) + rock shelf curling into the cove corner
+	d = maxf(d, _sd_capsule(p, Vector2(14.4, -7.0), Vector2(14.9, -2.0), 3.0))
+	d = maxf(d, _sd_circle(p, Vector2(11.8, -2.4), 3.0))
+	for islet in ISLETS:
+		var c: Vector2 = islet[0]
+		var r: float = islet[1]
+		d = maxf(d, _sd_circle(p, c, r))
+	return d
+
+
+static func _town_height(x: float, z: float) -> float:
+	var h := 0.0
+	if z >= -10.2:
+		h = QUAY_Y
+	elif z >= -11.0:
+		h = lerpf(1.85, QUAY_Y, smoothstep(-11.0, -10.2, z))
+	elif z >= -13.7:
+		h = 1.85
+	elif z >= -14.6:
+		h = lerpf(3.05, 1.85, smoothstep(-14.6, -13.7, z))
+	elif z >= -17.2:
+		h = 3.05
+	elif z >= -18.1:
+		h = lerpf(4.25, 3.05, smoothstep(-18.1, -17.2, z))
+	elif z >= -20.6:
+		h = 4.25
+	elif z >= -22.8:
+		h = lerpf(5.4, 4.25, smoothstep(-22.8, -20.6, z))
+	else:
+		h = 5.4
+	var flat := 0.0
+	if z >= -13.7 and z <= -11.0:
+		flat = 1.0
+	elif z >= -17.2 and z <= -14.6:
+		flat = 1.0
+	elif z >= -20.6 and z <= -18.1:
+		flat = 1.0
+	h += 0.16 * (1.0 - flat) * sin(x * 0.5 + 1.1) * sin(z * 0.45 + 0.4)
+	return h
+
+
+## World-space ground height at (x, z). <= 0.05 sdf returns the submerged skirt height.
+static func height_at(x: float, z: float) -> float:
+	# Flat quay / coast plot pads (plots e-h at y 1.15) — checked before the sdf edge so
+	# the full plot footprints out to z = -4.7 stay level on the quay stone edge.
+	if absf(x) <= 12.45 and z >= -9.7 and z <= -4.62:
+		return QUAY_Y
+	var sd := island_sdf(x, z)
+	if sd <= 0.05:
+		return -0.35
+	# East rock headland shelf (ramps up from the waterline so the shore reads as a sloping shelf)
+	if (x >= 12.2 and z >= -10.8) or (x >= 8.8 and z >= -5.9 and z <= 0.7):
+		var rh := 0.95 * smoothstep(0.0, 0.75, sd) + minf(sd, 3.0) * 0.32
+		rh = minf(rh, 1.72)
+		rh += 0.04 * sin(x * 1.9 + 0.5) * sin(z * 1.7) * smoothstep(0.4, 1.6, sd)
+		return maxf(rh, 0.02)
+	# West sandy beach
+	if x <= -11.6 and z >= -8.0:
+		var bh := 0.14 + minf(sd, 3.0) * 0.30
+		bh = minf(bh, 0.95)
+		bh += 0.055 * sin(x * 0.9 + z * 0.5) * smoothstep(0.8, 2.2, sd)
+		bh += (1.0 - smoothstep(-7.6, -4.0, z)) * 0.22
+		return clampf(bh, 0.08, 1.1)
+	# Town terraces + north ridge/cliffs: full height on the town core, coastal falloff on the flanks
+	if z < -9.7:
+		var town_h := _town_height(x, z)
+		var inside := 1.0 - smoothstep(12.35, 13.1, absf(x))
+		var w := maxf(inside, smoothstep(0.0, 2.4, sd))
+		return lerpf(0.3, town_h, w)
+	return QUAY_Y
+
+
+func get_ground_height(x: float, z: float) -> float:
+	return height_at(x, z)
+
+
+# ---------------------------------------------------------------- faceted ----
+
+static func _hash(x: float, y: float) -> float:
+	return fposmod(sin(x * 12.9898 + y * 78.233) * 43758.5453, 1.0)
+
+
+## Low-poly faceted rock / icosahedron mesh (unit radius, flat normals).
+static func faceted_rock_mesh(seed_val: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	var phi := (1.0 + sqrt(5.0)) * 0.5
+	var base: Array[Vector3] = [
+		Vector3(-1, phi, 0), Vector3(1, phi, 0), Vector3(-1, -phi, 0), Vector3(1, -phi, 0),
+		Vector3(0, -1, phi), Vector3(0, 1, phi), Vector3(0, -1, -phi), Vector3(0, 1, -phi),
+		Vector3(phi, 0, -1), Vector3(phi, 0, 1), Vector3(-phi, 0, -1), Vector3(-phi, 0, 1),
+	]
+	var verts3: Array[Vector3] = []
+	for v in base:
+		var n := v.normalized() * rng.randf_range(0.82, 1.12)
+		verts3.append(Vector3(n.x, n.y * 0.8, n.z))
+	var faces := [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2],
+		[10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	for f in faces:
+		var p0: Vector3 = verts3[int(f[0])]
+		var p1: Vector3 = verts3[int(f[1])]
+		var p2: Vector3 = verts3[int(f[2])]
+		# Outward shading normal; Godot front faces wind clockwise (right-hand cross points inward).
+		var n := (p1 - p0).cross(p2 - p0)
+		if n.dot(p0 + p1 + p2) < 0.0:
+			var tmp := p1
+			p1 = p2
+			p2 = tmp
+			n = -n
+		var nn := n.normalized()
+		verts.append(p0)
+		verts.append(p2)
+		verts.append(p1)
+		normals.append(nn)
+		normals.append(nn)
+		normals.append(nn)
+		colors.append(Color.WHITE)
+		colors.append(Color.WHITE)
+		colors.append(Color.WHITE)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
+
+
+static func _push_tri(verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray,
+		p0: Vector3, p1: Vector3, p2: Vector3, color: Color) -> void:
+	# p0, p1, p2 wind counter-clockwise seen from outside; swap to Godot's clockwise front faces.
+	var n := (p1 - p0).cross(p2 - p0)
+	if n.length_squared() < 0.0000001:
+		return
+	var nn := n.normalized()
+	verts.append(p0)
+	verts.append(p2)
+	verts.append(p1)
+	normals.append(nn)
+	normals.append(nn)
+	normals.append(nn)
+	colors.append(color)
+	colors.append(color)
+	colors.append(color)
+
+
+func _make_pine_canopy_mesh() -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var sides := 6
+	for layer in range(2):
+		var base_y := 0.95 if layer == 0 else 1.85
+		var radius := 0.95 if layer == 0 else 0.66
+		var height := 1.65 if layer == 0 else 1.35
+		var col := Color(0.82, 0.88, 0.82).srgb_to_linear() if layer == 0 else Color(1.0, 1.0, 1.0)
+		var base_center := Vector3(0.0, base_y, 0.0)
+		var apex := base_center + Vector3(0.0, height, 0.0)
+		for i in range(sides):
+			var a0 := TAU * float(i) / float(sides)
+			var a1 := TAU * float(i + 1) / float(sides)
+			var p0 := base_center + Vector3(cos(a0) * radius, 0.0, sin(a0) * radius)
+			var p1 := base_center + Vector3(cos(a1) * radius, 0.0, sin(a1) * radius)
+			_push_tri(verts, normals, colors, p0, apex, p1, col)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
+
+
+func _vc_mat(roughness: float = 0.94) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = roughness
+	m.metallic_specular = 0.15
+	return m
+
+
+func _make_mmi(node_name: String, mesh: Mesh, transforms: Array[Transform3D], colors: Array[Color], mat: Material) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = not colors.is_empty()
+	mm.mesh = mesh
+	mm.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		mm.set_instance_transform(i, transforms[i])
+		if mm.use_colors:
+			# Mesh vertex/instance colors are linear in the Compatibility renderer.
+			mm.set_instance_color(i, colors[i].srgb_to_linear())
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	return mmi
+
+
+# ------------------------------------------------------------------ build ----
+
+func build(p_time_of_day: TimeOfDay) -> void:
+	_rng.seed = 90210
+	_islet_pines.clear()
+	_build_terrain()
+	_build_islets()
+	_build_pines()
+	_build_bushes()
+	_build_rocks()
+	_build_focal_props()
+	# p_time_of_day kept for symmetry with other set builders (no lanterns live here).
+	if p_time_of_day != null:
+		pass
+
+
+# ---------------------------------------------------------------- terrain ----
+
+func _build_terrain() -> void:
+	var xs: Array[float] = []
+	var x := MIN_X
+	while x <= MAX_X + 0.001:
+		xs.append(x)
+		x += CELL
+	var zs: Array[float] = []
+	var z := MIN_Z
+	while z <= MAX_Z + 0.001:
+		zs.append(z)
+		z += CELL
+	var cols := xs.size()
+	var rows := zs.size()
+	var sdd := PackedFloat32Array()
+	var hh := PackedFloat32Array()
+	sdd.resize(cols * rows)
+	hh.resize(cols * rows)
+	for j in range(rows):
+		for i in range(cols):
+			var px := xs[i]
+			var pz := zs[j]
+			var sd := island_sdf(px, pz)
+			var idx := j * cols + i
+			sdd[idx] = sd
+			hh[idx] = height_at(px, pz) if sd > 0.05 else -0.25
+
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	for j in range(rows - 1):
+		for i in range(cols - 1):
+			var ia := j * cols + i
+			var ib := ia + 1
+			var ic := ia + cols
+			var id := ic + 1
+			if maxf(maxf(sdd[ia], sdd[ib]), maxf(sdd[ic], sdd[id])) <= 0.05:
+				continue
+			var pa := Vector3(xs[i], hh[ia], zs[j])
+			var pb := Vector3(xs[i + 1], hh[ib], zs[j])
+			var pc := Vector3(xs[i], hh[ic], zs[j + 1])
+			var pd := Vector3(xs[i + 1], hh[id], zs[j + 1])
+			# Clockwise from above (Godot front faces): (a, b, c) and (b, d, c)
+			_terrain_tri(verts, normals, colors, pa, pb, pc)
+			_terrain_tri(verts, normals, colors, pb, pd, pc)
+
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mi := MeshInstance3D.new()
+	mi.name = "IslandTerrain"
+	mi.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	mat.metallic_specular = 0.12
+	mi.material_override = mat
+	add_child(mi)
+
+
+func _terrain_tri(verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray,
+		p0: Vector3, p1: Vector3, p2: Vector3) -> void:
+	var n := (p2 - p0).cross(p1 - p0)
+	if n.length_squared() < 0.0000001:
+		return
+	var nn := n.normalized()
+	if nn.y < 0.0:
+		nn = -nn
+	var c := (p0 + p1 + p2) / 3.0
+	var col := _terrain_color(c.x, c.z, c.y, nn.y).srgb_to_linear()
+	verts.append(p0)
+	verts.append(p1)
+	verts.append(p2)
+	normals.append(nn)
+	normals.append(nn)
+	normals.append(nn)
+	colors.append(col)
+	colors.append(col)
+	colors.append(col)
+
+
+func _terrain_color(cx: float, cz: float, cy: float, ny: float) -> Color:
+	var jitter := (_hash(cx * 3.1, cz * 2.7) - 0.5) * 0.085
+	var sd := island_sdf(cx, cz)
+	var is_beach := (cx < -12.45 and cz >= -8.0) or (cx <= -11.6 and cz > -4.66)
+	var is_east := (cx > 12.45 and cz >= -10.8) or (cz > -4.66 and cx >= 12.2) or (cx >= 9.4 and cz > -4.66 and cz <= 0.7)
+	var col := Color(0.42, 0.56, 0.32)
+	if is_beach:
+		var dry := Color(0.83, 0.75, 0.55).lerp(Color(0.78, 0.68, 0.48), _hash(cx, cz))
+		var wet := Color(0.55, 0.50, 0.40)
+		var wetness := 1.0 - smoothstep(0.12, 0.55, cy)
+		wetness = maxf(wetness, (1.0 - smoothstep(0.0, 0.55, sd)) * 0.35)
+		col = dry.lerp(wet, clampf(wetness, 0.0, 1.0))
+	elif is_east:
+		col = Color(0.78, 0.76, 0.71).lerp(Color(0.66, 0.66, 0.62), _hash(cx + 9.0, cz))
+		if cy < 0.35:
+			col = col.lerp(Color(0.50, 0.52, 0.51), 1.0 - smoothstep(0.06, 0.35, cy))
+		col = col.lerp(Color(0.58, 0.67, 0.47), smoothstep(1.05, 1.5, cy) * 0.35)
+	elif cy < 0.32 and sd < 0.9:
+		col = Color(0.52, 0.53, 0.46).lerp(Color(0.42, 0.45, 0.42), 1.0 - smoothstep(0.05, 0.32, cy))
+	else:
+		var g1 := Color(0.38, 0.53, 0.29)
+		var g2 := Color(0.50, 0.63, 0.36)
+		col = g1.lerp(g2, _hash(cx * 0.7 + 3.0, cz * 0.7))
+		if cz < -10.5:
+			col = col.lerp(Color(0.46, 0.60, 0.34), 0.35)
+	var rock := Color(0.60, 0.59, 0.55).lerp(Color(0.50, 0.50, 0.48), _hash(cx + 1.7, cz + 4.2))
+	col = col.lerp(rock, 1.0 - smoothstep(0.62, 0.86, ny))
+	if cy < 0.0:
+		col = col.darkened(0.22)
+	if jitter > 0.0:
+		col = col.lightened(jitter)
+	else:
+		col = col.darkened(-jitter)
+	return col
+
+
+# ----------------------------------------------------------------- islets ----
+
+func _build_islets() -> void:
+	var mesh := faceted_rock_mesh(31)
+	var xforms: Array[Transform3D] = []
+	var colors: Array[Color] = []
+	for islet in ISLETS:
+		var c: Vector2 = islet[0]
+		var r: float = islet[1]
+		var yaw := _hash(c.x, c.y) * TAU
+		var basis := Basis(Vector3.UP, yaw).scaled(Vector3(r * 1.36, r * 0.95, r * 1.36))
+		xforms.append(Transform3D(basis, Vector3(c.x, 0.05, c.y)))
+		var shade := _hash(c.x + 5.0, c.y)
+		colors.append(Color(0.50, 0.55, 0.51).lerp(Color(0.60, 0.60, 0.55), shade))
+		# One or two small pines on top of each islet.
+		var count := 2 if r >= 2.6 else 1
+		for k in range(count):
+			var off := Vector3((_hash(c.x + float(k) * 3.0, c.y) - 0.5) * r * 0.7, r * 0.58, (_hash(c.x, c.y + float(k) * 2.0) - 0.5) * r * 0.7)
+			var s := 0.85 + _hash(c.x + float(k), c.y + 7.0) * 0.55
+			var b := Basis(Vector3.UP, _hash(c.x + 1.0, c.y + float(k)) * TAU).scaled(Vector3(s, s, s))
+			_islet_pines.append(Transform3D(b, Vector3(c.x, 0.05, c.y) + off))
+	add_child(_make_mmi("DistantIslets", mesh, xforms, colors, _vc_mat(0.97)))
+
+
+# ------------------------------------------------------------------ pines ----
+
+func _is_town_clear_zone(x: float, z: float) -> bool:
+	if absf(x) <= 13.2 and z >= -10.8 and z <= -4.1:
+		return true
+	if absf(x) <= 12.4 and z >= -20.8 and z <= -10.8:
+		return true
+	# East headland: lighthouse, keeper's hut, ferry pier corridor
+	if Vector2(x, z).distance_to(LIGHTHOUSE_XZ) < 2.3:
+		return true
+	if Vector2(x, z).distance_to(Vector2(16.0, -8.4)) < 1.6:
+		return true
+	if x >= 14.9 and x <= 17.5 and z >= -1.6 and z <= 10.2:
+		return true
+	# West beach slipway + log stack
+	if Vector2(x, z).distance_to(Vector2(-13.7, -1.0)) < 2.2:
+		return true
+	if Vector2(x, z).distance_to(Vector2(-15.8, -3.9)) < 1.5:
+		return true
+	return false
+
+
+func _pine_xform(x: float, y: float, z: float, s: float) -> Transform3D:
+	var r := _hash(x * 1.7, z * 2.3) * TAU
+	return Transform3D(Basis(Vector3.UP, r).scaled(Vector3(s, s, s)), Vector3(x, y, z))
+
+
+func _build_pines() -> void:
+	var canopy_xf: Array[Transform3D] = []
+	var canopy_col: Array[Color] = []
+	var trunk_xf: Array[Transform3D] = []
+	# Islet pines (bases already at islet top height)
+	for t in _islet_pines:
+		canopy_xf.append(t)
+		canopy_col.append(Color(0.22, 0.35, 0.28).lerp(Color(0.28, 0.42, 0.32), _hash(t.origin.x, t.origin.z)))
+		var b := Basis.IDENTITY
+		var tip := t * Vector3(1.0, 0.0, 1.0)
+		trunk_xf.append(Transform3D(b, tip))
+	# Main island: grid + deterministic hash, dense on the north ridge and flanks.
+	var step := 1.55
+	var gx := -20.0
+	while gx <= 20.0:
+		var gz := -30.2
+		while gz <= 5.0:
+			var h1 := _hash(gx * 0.37 + 1.9, gz * 0.41 + 0.7)
+			var h2 := _hash(gx * 0.53 + 4.3, gz * 0.29 + 2.1)
+			var px := gx + (h1 - 0.5) * step * 0.9
+			var pz := gz + (h2 - 0.5) * step * 0.9
+			if not _is_town_clear_zone(px, pz):
+				var sd := island_sdf(px, pz)
+				if sd > 1.25:
+					var wood := false
+					var density := 0.0
+					if pz < -20.9 and absf(px) < 17.5:
+						density = 0.66
+						wood = true
+					elif absf(px) > 12.7 and pz < -10.5:
+						density = 0.34
+						wood = true
+					elif px < -12.5 and pz < -8.2:
+						density = 0.25
+						wood = true
+					if wood and _hash(px * 1.3 + 7.0, pz * 1.9 + 3.0) < density:
+						var y := height_at(px, pz)
+						if y > 0.4:
+							var s := 0.82 + _hash(px + 2.0, pz + 8.0) * 0.62
+							canopy_xf.append(_pine_xform(px, y, pz, s))
+							var shade := _hash(px * 2.1, pz * 1.4)
+							canopy_col.append(Color(0.18, 0.33, 0.25).lerp(Color(0.30, 0.45, 0.31), shade))
+							trunk_xf.append(Transform3D(Basis.IDENTITY, Vector3(px, y + 0.62 * s, pz)))
+			gz += step
+		gx += step
+	if not canopy_xf.is_empty():
+		add_child(_make_mmi("PineCanopies", _make_pine_canopy_mesh(), canopy_xf, canopy_col, _vc_mat(0.95)))
+		var trunk := CylinderMesh.new()
+		trunk.top_radius = 0.06
+		trunk.bottom_radius = 0.11
+		trunk.height = 1.3
+		trunk.radial_segments = 5
+		trunk.rings = 1
+		var tmmi := _make_mmi("PineTrunks", trunk, trunk_xf, [], HarborArt.mat(Color(0.36, 0.27, 0.20), 0.95))
+		tmmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		add_child(tmmi)
+
+
+# ------------------------------------------------------------------ bushes ---
+
+func _build_bushes() -> void:
+	var mesh := faceted_rock_mesh(11)
+	var xf: Array[Transform3D] = []
+	var col: Array[Color] = []
+	# Dune grass / shrubs on the west beach back, hills and shore banks
+	var spots: Array[Vector3] = []
+	var step := 2.2
+	var gx := -19.5
+	while gx <= 19.0:
+		var gz := -29.5
+		while gz <= 5.0:
+			var h1 := _hash(gx * 0.61 + 2.2, gz * 0.47 + 5.1)
+			var h2 := _hash(gx * 0.33 + 8.4, gz * 0.71 + 1.3)
+			var px := gx + (h1 - 0.5) * 1.5
+			var pz := gz + (h2 - 0.5) * 1.5
+			var skip := absf(px) <= 12.5 and pz >= -20.8 and pz <= -4.3
+			if not skip and Vector2(px, pz).distance_to(LIGHTHOUSE_XZ) > 2.1:
+				var sd := island_sdf(px, pz)
+				if sd > 0.6:
+					var density := 0.22
+					if px < -12.0 and pz > -8.0:
+						density = 0.36
+					if _hash(px * 1.7 + 3.3, pz * 2.9 + 0.6) < density:
+						var y := height_at(px, pz)
+						if y > 0.15:
+							spots.append(Vector3(px, y, pz))
+			gz += step
+		gx += step
+	# A few shrubs along the terrace banks beside the lane
+	for b in [[-9.6, -10.6], [-6.4, -10.65], [5.2, -10.6], [9.8, -10.65], [-7.2, -14.15], [-2.6, -14.1], [4.9, -14.15], [8.9, -14.12],
+			[-9.2, -17.65], [-3.3, -17.6], [2.3, -17.65], [7.0, -17.6], [11.2, -17.62]]:
+		var bx: float = b[0]
+		var bz: float = b[1]
+		spots.append(Vector3(bx, height_at(bx, bz), bz))
+	for p in spots:
+		var sx := 0.32 + _hash(p.x + 4.0, p.z) * 0.26
+		var sy := 0.24 + _hash(p.x, p.z + 4.0) * 0.18
+		var basis := Basis(Vector3.UP, _hash(p.x + 1.0, p.z + 9.0) * TAU).scaled(Vector3(sx, sy, sx))
+		xf.append(Transform3D(basis, p + Vector3(0.0, sy * 0.45, 0.0)))
+		var shade := _hash(p.x * 1.9, p.z * 2.3)
+		if p.x < -12.0 and p.z > -8.0:
+			col.append(Color(0.52, 0.56, 0.36).lerp(Color(0.60, 0.58, 0.40), shade))
+		else:
+			col.append(Color(0.34, 0.50, 0.28).lerp(Color(0.46, 0.60, 0.33), shade))
+	if not xf.is_empty():
+		add_child(_make_mmi("Bushes", mesh, xf, col, _vc_mat(0.96)))
+
+
+# ------------------------------------------------------------------- rocks ---
+
+func _build_rocks() -> void:
+	var mesh := faceted_rock_mesh(5)
+	var xf: Array[Transform3D] = []
+	var col: Array[Color] = []
+	var step := 1.45
+	var gx := -19.6
+	while gx <= 19.0:
+		var gz := -29.5
+		while gz <= 5.8:
+			var h1 := _hash(gx * 0.43 + 3.7, gz * 0.59 + 1.1)
+			var h2 := _hash(gx * 0.79 + 0.9, gz * 0.31 + 6.2)
+			var px := gx + (h1 - 0.5) * step * 0.8
+			var pz := gz + (h2 - 0.5) * step * 0.8
+			var sd := island_sdf(px, pz)
+			if sd > 0.02 and sd < 1.15:
+				var blocked := false
+				if absf(px) <= 13.2 and pz >= -6.2 and pz <= -4.0:
+					blocked = true
+				if px >= 14.8 and px <= 17.6 and pz >= -1.6 and pz <= 10.2:
+					blocked = true
+				if Vector2(px, pz).distance_to(Vector2(-13.7, -1.0)) < 2.0:
+					blocked = true
+				if Vector2(px, pz).distance_to(LIGHTHOUSE_XZ) < 2.0:
+					blocked = true
+				if not blocked and _hash(px * 1.9 + 5.0, pz * 1.3 + 2.0) < 0.34:
+					var s := 0.28 + _hash(px + 3.0, pz + 1.0) * 0.34
+					var y := height_at(px, pz)
+					if y > 0.15:
+						y = y + s * 0.16
+					else:
+						y = s * 0.2 - 0.05
+					_append_rock(xf, col, px, y, pz, s, _hash(px, pz + 5.0))
+			gz += step
+		gx += step
+	# Larger tide rocks around the east headland and cove corners
+	for spec in [[17.6, 0.95, -1.2], [18.0, 0.9, -5.0], [15.9, 0.85, 1.7], [16.8, 0.75, 2.6], [8.4, 0.85, 0.4],
+			[-12.2, 0.7, -3.3], [-18.6, 0.75, 1.6], [-18.9, 0.7, -3.4]]:
+		var rx: float = spec[0]
+		var rs: float = spec[1]
+		var rz: float = spec[2]
+		var gy := height_at(rx, rz)
+		var ry := (gy + rs * 0.22) if gy > 0.1 else (rs * 0.24 - 0.05)
+		_append_rock(xf, col, rx, ry, rz, rs, _hash(rx, rz))
+	if not xf.is_empty():
+		var mmi := _make_mmi("ShoreRocks", mesh, xf, col, _vc_mat(0.96))
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		add_child(mmi)
+
+
+func _append_rock(xf: Array[Transform3D], col: Array[Color], x: float, y: float, z: float, s: float, shade: float) -> void:
+	var tilt_x := (shade - 0.5) * 0.45
+	var tilt_z := (_hash(x * 1.3 + 2.0, z * 0.7 + 9.0) - 0.5) * 0.45
+	var basis := Basis.from_euler(Vector3(tilt_x, shade * TAU, tilt_z)).scaled(Vector3(s * 1.06, s * 0.82, s))
+	xf.append(Transform3D(basis, Vector3(x, y, z)))
+	col.append(Color(0.60, 0.60, 0.56).lerp(Color(0.74, 0.72, 0.66), shade))
+
+
+# ----------------------------------------------------------- focal props ----
+
+func _place_model(kit: String, model_name: String, scale_f: float, x: float, z: float, yaw: float, y_off: float = -0.05) -> Node3D:
+	var m := HarborArt.model(kit, model_name, scale_f)
+	var gy := height_at(x, z)
+	if gy < 0.0:
+		gy = 0.0
+	m.position = Vector3(x, gy + y_off, z)
+	m.rotation.y = yaw
+	add_child(m)
+	return m
+
+
+func _build_focal_props() -> void:
+	# Focal Kenney nature-kit models near the cove and skyline (CC0)
+	_place_model("nature-kit", "tree_pineDefaultA", 3.2, -7.8, -21.7, 0.4)
+	_place_model("nature-kit", "tree_pineDefaultA", 3.5, 5.3, -22.0, 2.1)
+	_place_model("nature-kit", "tree_pineRoundA", 3.0, 11.3, -21.3, 1.2)
+	_place_model("nature-kit", "tree_pineDefaultA", 3.1, -11.9, -21.1, 4.0)
+	# East headland rocks
+	_place_model("nature-kit", "rock_largeA", 1.7, 15.9, -7.9, 0.7)
+	_place_model("nature-kit", "rock_largeB", 1.5, 16.5, -4.3, 2.2)
+	_place_model("nature-kit", "stone_tallA", 1.25, 17.0, -6.1, 0.3)
+	_place_model("nature-kit", "rock_smallA", 2.0, 14.2, -1.6, 1.1, -0.15)
+	# West beach
+	_place_model("nature-kit", "rock_largeA", 1.4, -18.1, -0.9, 1.9)
+	var logs := _place_model("nature-kit", "log_stack", 1.9, -15.8, -3.9, 0.6, -0.02)
+	logs.add_child(HarborArt.blob_shadow(0.75, 0.34))
+	_place_model("nature-kit", "plant_bush", 1.9, -14.3, -5.7, 0.5)
+	# Tide rocks framing the quay corners
+	_place_model("nature-kit", "rock_smallC", 2.2, 11.6, -3.4, 0.4, -0.15)
+	_place_model("nature-kit", "rock_smallA", 1.9, -11.8, -3.2, 2.5, -0.12)
