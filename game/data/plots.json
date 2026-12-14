@@ -45,9 +45,9 @@
       "id": "e",
       "label": "E",
       "name": "West Quay Plot",
-      "position": [-7.8, 1.15, -6.2],
+      "position": [-5.8, 1.15, -6.4],
       "rotation": 0,
-      "footprint": [3.4, 3.0],
+      "footprint": [3.4, 3.2],
       "unlock_tier": 2,
       "starter_building": ""
     },
@@ -55,9 +55,9 @@
       "id": "f",
       "label": "F",
       "name": "East Quay Plot",
-      "position": [7.8, 1.15, -6.2],
+      "position": [2.8, 1.15, -6.4],
       "rotation": 0,
-      "footprint": [3.4, 3.0],
+      "footprint": [3.4, 3.2],
       "unlock_tier": 2,
       "starter_building": ""
     },
@@ -65,9 +65,9 @@
       "id": "g",
       "label": "G",
       "name": "Market Plot",
-      "position": [-10.2, 1.15, -7.8],
+      "position": [-9.8, 1.15, -6.4],
       "rotation": 0,
-      "footprint": [3.4, 3.0],
+      "footprint": [3.4, 3.2],
       "unlock_tier": 3,
       "starter_building": ""
     },
@@ -75,9 +75,9 @@
       "id": "h",
       "label": "H",
       "name": "Harbor End Plot",
-      "position": [10.2, 1.15, -7.8],
+      "position": [6.8, 1.15, -7.05],
       "rotation": 0,
-      "footprint": [3.4, 3.0],
+      "footprint": [3.4, 3.2],
       "unlock_tier": 4,
       "starter_building": ""
     }

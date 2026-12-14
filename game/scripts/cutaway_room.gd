@@ -13,12 +13,12 @@ const KIND_SIZES: Dictionary = {
 	"office": Vector3(5.2, 2.8, 4.4),
 	"cold": Vector3(3.2, 2.1, 3.1),
 	"bait_station": Vector3(2.8, 2.0, 2.4),
-	"crew_mess": Vector3(3.4, 2.2, 3.0),
+	"crew_mess": Vector3(3.2, 2.2, 2.8),
 	"training_shed": Vector3(3.0, 2.0, 2.6),
 	"sales_counter": Vector3(3.0, 2.0, 2.6),
-	"boat_shed": Vector3(3.6, 2.4, 3.2),
-	"aquarium": Vector3(4.0, 2.4, 3.4),
-	"cannery": Vector3(3.8, 2.4, 3.2),
+	"boat_shed": Vector3(3.2, 2.4, 3.0),
+	"aquarium": Vector3(3.2, 2.4, 3.0),
+	"cannery": Vector3(3.2, 2.4, 3.0),
 }
 const KIND_LABELS: Dictionary = {
 	"office": "HARBOR OFFICE",
@@ -318,18 +318,18 @@ func _add_new_kind_wall_art(wall: Node3D, kind: String, along_x: bool, inside: V
 				wall.add_child(HarborArt.cylinder("Jar", 0.08, 0.18, inside * 2.0 + Vector3(x_off - 1.05 + k * 0.28, h * 0.62 + 0.12, 0.0), HarborArt.mat([HarborArt.SHED_RED, HarborArt.SHED_OCHRE, HarborArt.SHED_SLATE][k], 0.6), 8))
 		"training_shed":
 			# Knot board with practice pegs
-			wall.add_child(HarborArt.box("KnotBoard", Vector3(0.85, 0.52, 0.05), inside + Vector3(x_off - 0.75, h * 0.55, 0.0), HarborArt.mat(HarborArt.ROPE, 0.95)))
+			wall.add_child(HarborArt.box("KnotBoard", Vector3(0.85, 0.52, 0.05), inside + Vector3(x_off - 0.65, h * 0.55, 0.0), HarborArt.mat(HarborArt.ROPE, 0.95)))
 			for k in range(4):
-				wall.add_child(HarborArt.cylinder("Knot", 0.05, 0.07, inside + Vector3(x_off - 1.02 + k * 0.18, h * 0.55, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK if k % 2 == 0 else HarborArt.CREAM, 0.8), 6))
+				wall.add_child(HarborArt.cylinder("Knot", 0.05, 0.07, inside + Vector3(x_off - 0.92 + k * 0.18, h * 0.55, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK if k % 2 == 0 else HarborArt.CREAM, 0.8), 6))
 		"sales_counter":
 			# Jar shelf behind the counter
 			wall.add_child(HarborArt.box("JarShelf", Vector3(0.95, 0.06, 0.26), inside * 2.0 + Vector3(x_off - 0.55, h * 0.66, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
 			for k in range(3):
 				wall.add_child(HarborArt.cylinder("Jar", 0.09, 0.2, inside * 2.0 + Vector3(x_off - 0.86 + k * 0.3, h * 0.66 + 0.13, 0.0), HarborArt.mat([HarborArt.SHED_OCHRE, HarborArt.SHED_RED, HarborArt.CREAM][k], 0.55), 8))
 		"boat_shed":
-			wall.add_child(HarborArt.box("PegBoard", Vector3(0.85, 0.46, 0.05), inside + Vector3(x_off - 0.8, h * 0.6, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
-			wall.add_child(HarborArt.cylinder("RopeCoil", 0.15, 0.06, inside * 2.0 + Vector3(x_off - 0.94, h * 0.6, 0.0), HarborArt.mat(HarborArt.ROPE, 0.95), 10))
-			wall.add_child(HarborArt.box("Saw", Vector3(0.06, 0.36, 0.04), inside + Vector3(x_off - 0.6, h * 0.6, 0.0), HarborArt.mat(HarborArt.STONE, 0.5)))
+			wall.add_child(HarborArt.box("PegBoard", Vector3(0.85, 0.46, 0.05), inside + Vector3(x_off - 0.65, h * 0.6, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
+			wall.add_child(HarborArt.cylinder("RopeCoil", 0.15, 0.06, inside * 2.0 + Vector3(x_off - 0.72, h * 0.6, 0.0), HarborArt.mat(HarborArt.ROPE, 0.95), 10))
+			wall.add_child(HarborArt.box("Saw", Vector3(0.06, 0.36, 0.04), inside + Vector3(x_off - 0.55, h * 0.6, 0.0), HarborArt.mat(HarborArt.STONE, 0.5)))
 		"aquarium":
 			# Brass valve pipe on the wall above the tank
 			var brass := HarborArt.mat(HarborArt.ROPE, 0.45)
@@ -593,25 +593,25 @@ func _add_crew_mess_props() -> void:
 	_p_cyl("MessMugA", 0.07, 0.12, Vector3(-0.25, 0.97, 0.1), HarborArt.mat(HarborArt.SHED_RED, 0.6), 8)
 	_p_cyl("MessMugB", 0.07, 0.12, Vector3(0.22, 0.97, 0.24), HarborArt.mat(HarborArt.SHED_OCHRE, 0.6), 8)
 	# Stove with pot and flue
-	_p_box("StoveBody", Vector3(0.72, 0.85, 0.55), Vector3(-1.0, 0.585, -0.95), iron)
-	_p_box("StoveTop", Vector3(0.78, 0.06, 0.6), Vector3(-1.0, 1.03, -0.95), HarborArt.mat(HarborArt.STONE, 0.6))
-	_p_box("StoveDoor", Vector3(0.36, 0.3, 0.04), Vector3(-1.0, 0.56, -0.66), HarborArt.mat(HarborArt.EMBER, 0.5, HarborArt.EMBER))
-	_p_cyl("CookingPot", 0.18, 0.22, Vector3(-1.08, 1.17, -0.95), HarborArt.mat(HarborArt.STONE, 0.65), 10)
-	_p_cyl("CookingPotLid", 0.19, 0.04, Vector3(-1.08, 1.3, -0.95), dark, 10)
-	_p_cyl("StoveFlue", 0.07, 1.0, Vector3(-1.28, 1.62, -1.02), iron, 8)
+	_p_box("StoveBody", Vector3(0.72, 0.85, 0.55), Vector3(-1.0, 0.585, -0.90), iron)
+	_p_box("StoveTop", Vector3(0.78, 0.06, 0.6), Vector3(-1.0, 1.03, -0.90), HarborArt.mat(HarborArt.STONE, 0.6))
+	_p_box("StoveDoor", Vector3(0.36, 0.3, 0.04), Vector3(-1.0, 0.56, -0.61), HarborArt.mat(HarborArt.EMBER, 0.5, HarborArt.EMBER))
+	_p_cyl("CookingPot", 0.18, 0.22, Vector3(-1.08, 1.17, -0.90), HarborArt.mat(HarborArt.STONE, 0.65), 10)
+	_p_cyl("CookingPotLid", 0.19, 0.04, Vector3(-1.08, 1.3, -0.90), dark, 10)
+	_p_cyl("StoveFlue", 0.07, 1.0, Vector3(-1.28, 1.62, -0.98), iron, 8)
 	# Two-tier bunk on the east side
-	for bx in [1.1]:
-		for lz in [-1.18, 0.08]:
+	for bx in [1.04]:
+		for lz in [-1.12, 0.14]:
 			_p_box("BunkPost", Vector3(0.07, 1.45, 0.07), Vector3(bx - 0.3, 0.885, lz), dark)
 			_p_box("BunkPost", Vector3(0.07, 1.45, 0.07), Vector3(bx + 0.3, 0.885, lz), dark)
 	for level in [0.5, 1.3]:
-		_p_box("BunkFrame", Vector3(0.66, 0.1, 1.35), Vector3(1.1, level, -0.55), timber)
-		_p_box("BunkMattress", Vector3(0.58, 0.12, 1.25), Vector3(1.1, level + 0.11, -0.55), cream)
-		_p_box("BunkPillow", Vector3(0.38, 0.1, 0.26), Vector3(1.1, level + 0.22, -1.05), cream)
-		_p_box("BunkBlanket", Vector3(0.6, 0.06, 0.6), Vector3(1.1, level + 0.2, -0.25), HarborArt.mat(HarborArt.SHED_SLATE, 0.9))
+		_p_box("BunkFrame", Vector3(0.66, 0.1, 1.35), Vector3(1.04, level, -0.49), timber)
+		_p_box("BunkMattress", Vector3(0.58, 0.12, 1.25), Vector3(1.04, level + 0.11, -0.49), cream)
+		_p_box("BunkPillow", Vector3(0.38, 0.1, 0.26), Vector3(1.04, level + 0.22, -0.99), cream)
+		_p_box("BunkBlanket", Vector3(0.6, 0.06, 0.6), Vector3(1.04, level + 0.2, -0.19), HarborArt.mat(HarborArt.SHED_SLATE, 0.9))
 	_p_model("pirate-kit", "crate", 0.32, Vector3(-1.08, 0.16, 0.78), 0.3)
 	_p_shadow(0.85, Vector3(0.0, 0.17, 0.15), 0.28)
-	_p_shadow(0.6, Vector3(1.1, 0.17, -0.55), 0.24)
+	_p_shadow(0.5, Vector3(1.04, 0.17, -0.49), 0.24)
 
 
 func _add_training_shed_props() -> void:
@@ -692,22 +692,22 @@ func _add_boat_shed_props() -> void:
 			_p_box("BoatStandLeg", Vector3(0.1, 0.34, 0.1), Vector3(sx, 0.25, sz), timber, Vector3(14.0, 0.0, 0.0))
 	_p_shadow(0.95, Vector3(0.0, 0.17, 0.1), 0.32)
 	# Workbench along the back wall
-	_p_box("BoatBenchTop", Vector3(1.5, 0.09, 0.46), Vector3(0.25, 0.88, -1.05), light_wood)
+	_p_box("BoatBenchTop", Vector3(1.5, 0.09, 0.46), Vector3(0.25, 0.88, -1.02), light_wood)
 	for bx in [-0.4, 0.9]:
-		for bz in [-1.24, -0.86]:
+		for bz in [-1.21, -0.83]:
 			_p_box("BoatBenchLeg", Vector3(0.08, 0.72, 0.08), Vector3(bx, 0.52, bz), dark)
-	_p_box("BenchVise", Vector3(0.18, 0.16, 0.18), Vector3(-0.2, 1.0, -1.02), iron)
-	_p_box("BenchMallet", Vector3(0.08, 0.1, 0.3), Vector3(0.42, 0.97, -1.02), timber, Vector3(0.0, 18.0, 0.0))
-	_p_box("BenchSaw", Vector3(0.4, 0.06, 0.14), Vector3(0.75, 0.95, -1.05), HarborArt.mat(HarborArt.STONE, 0.5), Vector3(0.0, -12.0, 0.0))
-	_p_model("pirate-kit", "crate", 0.3, Vector3(0.45, 0.16, -1.08), 0.1)
+	_p_box("BenchVise", Vector3(0.18, 0.16, 0.18), Vector3(-0.2, 1.0, -0.99), iron)
+	_p_box("BenchMallet", Vector3(0.08, 0.1, 0.3), Vector3(0.42, 0.97, -0.99), timber, Vector3(0.0, 18.0, 0.0))
+	_p_box("BenchSaw", Vector3(0.4, 0.06, 0.14), Vector3(0.75, 0.95, -1.02), HarborArt.mat(HarborArt.STONE, 0.5), Vector3(0.0, -12.0, 0.0))
+	_p_model("pirate-kit", "crate", 0.3, Vector3(0.45, 0.16, -1.05), 0.1)
 	# Oars leaning on the east wall
 	for k in range(2):
 		var oz := 0.45 + float(k) * 0.26
-		_p_cyl("OarShaft", 0.03, 1.65, Vector3(1.42, 1.05, oz), light_wood, 6, Vector3(0.0, 0.0, 8.0))
-		_p_box("OarBlade", Vector3(0.05, 0.42, 0.2), Vector3(1.31, 0.35, oz), light_wood, Vector3(0.0, 0.0, 8.0))
+		_p_cyl("OarShaft", 0.03, 1.65, Vector3(1.22, 1.05, oz), light_wood, 6, Vector3(0.0, 0.0, 8.0))
+		_p_box("OarBlade", Vector3(0.05, 0.42, 0.2), Vector3(1.11, 0.35, oz), light_wood, Vector3(0.0, 0.0, 8.0))
 	# Barrels, crate and rope coil near the door side
-	_p_model("pirate-kit", "barrel", 0.36, Vector3(-1.25, 0.16, 0.95), 0.2)
-	_p_model("pirate-kit", "crate-bottles", 0.34, Vector3(-0.82, 0.16, 1.05), 1.2)
+	_p_model("pirate-kit", "barrel", 0.36, Vector3(-1.12, 0.16, 0.95), 0.2)
+	_p_model("pirate-kit", "crate-bottles", 0.34, Vector3(-0.78, 0.16, 0.95), 1.2)
 	_p_cyl("BoatShedRope", 0.16, 0.09, Vector3(1.15, 0.21, 1.0), HarborArt.mat(HarborArt.ROPE, 0.95), 12)
 
 
@@ -730,8 +730,8 @@ func _add_aquarium_props() -> void:
 	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	water.cull_mode = BaseMaterial3D.CULL_DISABLED
 	# Plinth and tank frame
-	_p_box("TankPlinth", Vector3(2.8, 0.36, 1.3), Vector3(0.0, 0.34, -0.34), dark)
-	_p_box("TankRimTop", Vector3(2.76, 0.1, 1.26), Vector3(0.0, 1.96, -0.34), dark)
+	_p_box("TankPlinth", Vector3(2.7, 0.36, 1.3), Vector3(0.0, 0.34, -0.34), dark)
+	_p_box("TankRimTop", Vector3(2.66, 0.1, 1.26), Vector3(0.0, 1.96, -0.34), dark)
 	for cx in [-1.3, 1.3]:
 		for cz in [-0.9, 0.22]:
 			_p_box("TankPost", Vector3(0.09, 1.45, 0.09), Vector3(cx, 1.21, cz), light_wood)
@@ -753,7 +753,7 @@ func _add_aquarium_props() -> void:
 		_p_box("ViewingBenchLeg", Vector3(0.09, 0.4, 0.32), Vector3(bx, 0.36, 0.95), dark)
 	_p_box("AquariumPlaquePost", Vector3(0.06, 0.8, 0.06), Vector3(-1.2, 0.56, 1.05), iron)
 	_p_box("AquariumPlaque", Vector3(0.4, 0.26, 0.05), Vector3(-1.2, 1.02, 1.05), HarborArt.mat(HarborArt.CREAM, 0.8), Vector3(-20.0, 0.0, 0.0))
-	_p_shadow(0.8, Vector3(0.0, 0.17, 0.95), 0.26)
+	_p_shadow(0.55, Vector3(0.0, 0.17, 0.95), 0.26)
 
 
 func _add_cannery_props() -> void:
@@ -778,7 +778,7 @@ func _add_cannery_props() -> void:
 		_p_cyl("TinCan", 0.085, 0.2, Vector3(cx, 0.99, cz), cream if k % 3 != 0 else stone, 10)
 		_p_cyl("TinBand", 0.088, 0.05, Vector3(cx, 0.99, cz), HarborArt.mat(HarborArt.SHED_RED, 0.75), 10)
 	# Cooking pots at the back left
-	for spec in [[-1.18, -1.06, 0.28], [-0.56, -1.08, 0.25]]:
+	for spec in [[-1.06, -0.98, 0.28], [-0.56, -0.98, 0.25]]:
 		var px: float = spec[0]
 		var pz: float = spec[1]
 		var pr: float = spec[2]
@@ -790,12 +790,12 @@ func _add_cannery_props() -> void:
 	_p_box("PipeHanger", Vector3(0.06, 0.28, 0.06), Vector3(-0.8, 1.86, -0.55), dark)
 	_p_box("PipeHanger", Vector3(0.06, 0.28, 0.06), Vector3(0.8, 1.86, -0.55), dark)
 	# Crate stack and shelf on the east wall
-	_p_model("pirate-kit", "crate", 0.38, Vector3(1.15, 0.16, 0.72), 0.2)
-	_p_model("pirate-kit", "crate", 0.34, Vector3(1.15, 0.56, 0.72), -0.25)
-	_p_model("food-kit", "fish", 0.4, Vector3(1.15, 0.96, 0.72), 0.8)
-	_p_box("CanRackShelf", Vector3(0.32, 0.05, 1.3), Vector3(1.45, 1.25, 0.15), timber)
-	_p_box("CanRackShelf", Vector3(0.32, 0.05, 1.3), Vector3(1.45, 1.72, 0.15), timber)
+	_p_model("pirate-kit", "crate", 0.38, Vector3(1.08, 0.16, 0.72), 0.2)
+	_p_model("pirate-kit", "crate", 0.34, Vector3(1.08, 0.56, 0.72), -0.25)
+	_p_model("food-kit", "fish", 0.4, Vector3(1.08, 0.96, 0.72), 0.8)
+	_p_box("CanRackShelf", Vector3(0.32, 0.05, 1.3), Vector3(1.18, 1.25, 0.15), timber)
+	_p_box("CanRackShelf", Vector3(0.32, 0.05, 1.3), Vector3(1.18, 1.72, 0.15), timber)
 	for k in range(4):
-		_p_cyl("RackCan", 0.075, 0.18, Vector3(1.45, 1.365, -0.35 + float(k) * 0.3), cream if k % 2 == 0 else stone, 8)
-		_p_cyl("RackCan", 0.075, 0.18, Vector3(1.45, 1.835, -0.2 + float(k) * 0.3), stone if k % 2 == 0 else cream, 8)
-	_p_shadow(0.55, Vector3(1.15, 0.17, 0.72), 0.24)
+		_p_cyl("RackCan", 0.075, 0.18, Vector3(1.18, 1.365, -0.35 + float(k) * 0.3), cream if k % 2 == 0 else stone, 8)
+		_p_cyl("RackCan", 0.075, 0.18, Vector3(1.18, 1.835, -0.2 + float(k) * 0.3), stone if k % 2 == 0 else cream, 8)
+	_p_shadow(0.42, Vector3(1.05, 0.17, 0.72), 0.24)

@@ -34,9 +34,9 @@ const PROJECT_SPOTS := {
 	"net_makers_cottage": Vector3(-10.3, 3.05, -15.9),
 	"festival_stage": Vector3(-5.6, 3.05, -15.9),
 	"boat_club": Vector3(10.7, 3.05, -15.9),
-	"fish_market_hall": Vector3(-4.0, 1.15, -8.0),
-	"ice_house": Vector3(3.8, 1.15, -8.0),
-	"ferry_pier": Vector3(-11.3, 1.15, -4.7),
+	"fish_market_hall": Vector3(-3.8, 1.15, -9.3),
+	"ice_house": Vector3(3.8, 1.15, -9.3),
+	"ferry_pier": Vector3(-13.2, 1.0, 2.4),
 	"slipway": Vector3(-13.7, 0.38, -1.0),
 	"lighthouse": Vector3(16.0, 0.9, -8.4),
 }

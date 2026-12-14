@@ -769,7 +769,7 @@ func _build_berth_2_piece() -> void:
 
 
 func _build_crane_piece() -> void:
-	var holder := _add_tier_piece("crane", 2, Vector3(5.5, 1.16, -5.6))
+	var holder := _add_tier_piece("crane", 2, Vector3(10.6, 1.16, -5.8))
 	var timber := HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)
 	var timber_l := HarborArt.mat(HarborArt.TIMBER, 0.9)
 	var iron := HarborArt.mat(HarborArt.IRON, 0.55)
@@ -934,7 +934,7 @@ func _build_berth_4_piece() -> void:
 
 
 func _build_big_crane_piece() -> void:
-	var holder := _add_tier_piece("big_crane", 4, Vector3(-5.55, 1.16, -5.6))
+	var holder := _add_tier_piece("big_crane", 4, Vector3(10.2, 1.16, -9.6))
 	var iron := HarborArt.mat(HarborArt.IRON, 0.55)
 	var slate := HarborArt.mat(HarborArt.SHED_SLATE, 0.9)
 	var roof := HarborArt.mat(HarborArt.ROOF_DARK, 0.9)

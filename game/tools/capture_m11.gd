@@ -48,7 +48,7 @@ func _run() -> void:
 	_save("construction_day")
 	hud.visible = false
 	cam.set_tier(1, true)
-	cam._target_pan = Vector3(1.0, 0.0, -5.6)
+	cam._target_pan = Vector3(-1.6, 0.0, -5.8)
 	cam._current_pan = cam._target_pan
 	cam._apply_diorama_transform()
 	await _frames(45)
@@ -104,20 +104,20 @@ func _run() -> void:
 	_save("tier4_overview")
 
 	cam.step_zoom(-1)
-	cam._target_pan = Vector3(-9.0, 0.0, -6.6)
+	cam._target_pan = Vector3(-7.8, 0.0, -6.5)
 	cam._current_pan = cam._target_pan
 	cam._apply_diorama_transform()
 	await _frames(20)
 	_save("plot_rooms_e_g")
 
-	cam._target_pan = Vector3(9.0, 0.0, -6.6)
+	cam._target_pan = Vector3(4.8, 0.0, -6.7)
 	cam._current_pan = cam._target_pan
 	cam._apply_diorama_transform()
 	await _frames(20)
 	_save("plot_rooms_f_h")
 
-	for spec in [["e", Vector3(-7.8, 0.0, -6.2)], ["g", Vector3(-10.2, 0.0, -7.8)],
-			["f", Vector3(7.8, 0.0, -6.2)], ["h", Vector3(10.2, 0.0, -7.8)]]:
+	for spec in [["e", Vector3(-5.8, 0.0, -6.4)], ["g", Vector3(-9.8, 0.0, -6.4)],
+			["f", Vector3(2.8, 0.0, -6.4)], ["h", Vector3(6.8, 0.0, -7.05)]]:
 		cam._target_pan = spec[1]
 		cam._current_pan = spec[1]
 		cam._apply_diorama_transform()

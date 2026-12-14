@@ -76,6 +76,20 @@ func _rect_has(rect: Rect2, p: Vector3) -> bool:
 	return p.x >= rect.position.x and p.x <= rect.end.x and p.z >= rect.position.y and p.z <= rect.end.y
 
 
+func _rects_overlap(a: Rect2, b: Rect2) -> bool:
+	return a.position.x < b.end.x and a.end.x > b.position.x and a.position.y < b.end.y and a.end.y > b.position.y
+
+
+func _room_rect(room: CutawayRoom, shrink: float = 0.0) -> Rect2:
+	var half := Vector2(room.room_size.x, room.room_size.z) * 0.5 - Vector2(shrink, shrink)
+	return Rect2(Vector2(room.position.x, room.position.z) - half, half * 2.0)
+
+
+func _construction_rect(pos: Vector3) -> Rect2:
+	var fp := HarborDiorama.CONSTRUCTION_FOOTPRINT
+	return Rect2(pos.x - fp.x * 0.5, pos.z - fp.y * 0.5, fp.x, fp.y)
+
+
 func _rect_inside_island(rect: Rect2) -> bool:
 	return rect.position.x >= -20.0 and rect.end.x <= 20.0 and rect.position.y >= -30.25 and rect.end.y <= 6.55
 
@@ -257,6 +271,27 @@ func _check_new_rooms(sim: HarborSim, diorama: HarborDiorama, hud: HarborHUD, ca
 		if sb != null:
 			_assert(str(sb.get_meta("diorama_action", "")) == action, "plot %s hitbox action is %s" % [pid.to_upper(), action])
 			_assert(str(sb.get_meta("hover_text", "")).contains(hover), "plot %s hover text names %s" % [pid.to_upper(), hover])
+
+	# Built plot rooms stay inside their pads and never intersect each other.
+	var built_ids: Array[String] = []
+	var room_rects: Array[Rect2] = []
+	for pid: String in ["e", "f", "g", "h"]:
+		var room_rect := diorama.get_plot_room(pid) as CutawayRoom
+		if room_rect == null:
+			continue
+		var fp: Vector2 = _plot_size(sim, pid)
+		_assert(room_rect.room_size.x + 0.12 <= fp.x + 0.001 and room_rect.room_size.z + 0.12 <= fp.y + 0.001,
+			"plot %s room fits its footprint with the floor overhang" % pid.to_upper())
+		var center: Vector3 = _plot_pos(sim, pid)
+		var pad := Rect2(center.x - fp.x * 0.5, center.z - fp.y * 0.5, fp.x, fp.y)
+		var shrunk := _room_rect(room_rect, 0.05)
+		_assert(pad.encloses(shrunk), "plot %s room sits inside its plot footprint" % pid.to_upper())
+		built_ids.append(pid)
+		room_rects.append(shrunk)
+	for i in range(room_rects.size()):
+		for j in range(i + 1, room_rects.size()):
+			_assert(not _rects_overlap(room_rects[i], room_rects[j]),
+				"built plot rooms %s and %s do not intersect" % [built_ids[i].to_upper(), built_ids[j].to_upper()])
 
 	# Hover pick works over a plot hitbox position on screen (camera-visible hitbox meta path).
 	_assert(diorama._hitboxes.has("PlotHitbox_e") and diorama._hitboxes.has("PlotHitbox_h"), "hitboxes dictionary stays in sync")
@@ -446,7 +481,8 @@ func _check_navmesh(sim: HarborSim, diorama: HarborDiorama) -> void:
 	_assert(diorama.is_nav_point_walkable(Vector3(0.0, 0.92, 2.3)), "front of office is walkable")
 	_assert(diorama.is_nav_point_walkable(Vector3(-0.4, 1.16, -8.6)), "town lane on the quay is walkable")
 	_assert(not diorama.is_nav_point_walkable(Vector3(3.25, 0.92, 0.45)), "inside the cold store is not walkable")
-	_assert(not diorama.is_nav_point_walkable(Vector3(-7.8, 1.16, -6.2)), "inside plot E building is not walkable")
+	_assert(not diorama.is_nav_point_walkable(_plot_pos(sim, "e")), "inside plot E building is not walkable")
+	_assert(diorama.is_nav_point_walkable(Vector3(6.0, 1.16, -4.75)), "boardwalk link beside plot H stays walkable")
 	_assert(not diorama.is_nav_point_walkable(Vector3(-20.0, 0.0, 20.0)), "open water is not walkable")
 
 	var footprints := _all_footprint_rects(sim, true)
@@ -533,6 +569,14 @@ func _check_construction_and_town(packed: PackedScene) -> void:
 	await process_frame
 	_assert(site.visible, "ConstructionSite shows during construction")
 	_assert(_near(site.position, HarborDiorama.CONSTRUCTION_SPOTS[2], 0.05), "tier 2 works sit on the clear quay spot")
+	var plot_rects: Array[Rect2] = _all_footprint_rects(sim, true)
+	for raw_tier in HarborDiorama.CONSTRUCTION_SPOTS.keys():
+		var tier_key: int = int(raw_tier)
+		var spot: Vector3 = HarborDiorama.CONSTRUCTION_SPOTS[raw_tier]
+		var site_rect := _construction_rect(spot)
+		_assert(is_equal_approx(spot.y, 1.15), "tier %d construction site is grounded at y 1.15" % tier_key)
+		for plot_rect: Rect2 in plot_rects:
+			_assert(not _rects_overlap(site_rect, plot_rect), "tier %d construction site is clear of plot footprints" % tier_key)
 	var workers := site.find_children("Worker*", "Node3D", true, false)
 	_assert(workers.size() >= 2, "construction site has builders (got %d)" % workers.size())
 	var scaffold := site.find_children("Scaffold*", "MeshInstance3D", true, false)

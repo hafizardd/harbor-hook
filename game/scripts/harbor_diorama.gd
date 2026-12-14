@@ -46,10 +46,12 @@ const ROOM_ACTION := {
 ## Clear quay spots for the tier works, chosen off the plot footprints, gangway,
 ## town lane, cranes and the town restoration project spots.
 const CONSTRUCTION_SPOTS := {
-	2: Vector3(1.4, 1.15, -5.9),
-	3: Vector3(3.4, 1.15, -5.9),
-	4: Vector3(-3.6, 1.15, -5.9),
+	2: Vector3(-2.95, 1.15, -6.4),
+	3: Vector3(9.65, 1.15, -7.55),
+	4: Vector3(9.9, 1.15, -7.55),
 }
+## Compact footprint (x width, z depth) of the tier works, kept clear of the plots.
+const CONSTRUCTION_FOOTPRINT := Vector2(1.8, 1.86)
 const WORK_ANIM := {
 	0: "idle", 1: "pick-up", 2: "interact-right", 3: "pick-up", 4: "idle",
 	5: "idle", 6: "idle", 7: "idle", 8: "idle", 9: "interact-right",
@@ -107,7 +109,7 @@ var _waypoints: Array[Vector3] = [
 	Vector3(0.8, 0.92, 3.2),     # Mid pier
 	Vector3(4.1, 0.82, 5.6),     # Finger pier
 	Vector3(-1.2, 1.16, -7.3),   # Quay west
-	Vector3(3.4, 1.16, -7.2),    # Quay east
+	Vector3(1.6, 1.16, -9.0),    # Quay back lane east
 	Vector3(-0.4, 1.16, -8.6),   # Town lane
 	Vector3(-2.5, 0.92, 2.6),    # Net Loft front
 ]
@@ -651,56 +653,56 @@ func _build_construction_site() -> void:
 	var timber := HarborArt.mat(HarborArt.TIMBER, 0.9)
 	var timber_l := HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.88)
 	var dark := HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)
-	# Scaffold posts, beams and a plank deck
-	for px in [-0.75, 0.75]:
-		for pz in [-0.55, 0.55]:
+	# Scaffold posts, beams and a plank deck (compact 1.34m wide frame for the quay gap)
+	for px in [-0.55, 0.55]:
+		for pz in [-0.42, 0.42]:
 			_construction_site.add_child(HarborArt.box("ScaffoldPost", Vector3(0.1, 1.5, 0.1), Vector3(px, 0.75, pz), dark))
-	for pz in [-0.55, 0.55]:
-		_construction_site.add_child(HarborArt.box("ScaffoldBeam", Vector3(1.7, 0.09, 0.09), Vector3(0.0, 0.72, pz), timber))
-		_construction_site.add_child(HarborArt.box("ScaffoldBeam", Vector3(1.7, 0.09, 0.09), Vector3(0.0, 1.42, pz), timber))
-	for px in [-0.75, 0.75]:
-		_construction_site.add_child(HarborArt.box("ScaffoldBeam", Vector3(0.09, 0.09, 1.2), Vector3(px, 1.42, 0.0), timber))
+	for pz in [-0.42, 0.42]:
+		_construction_site.add_child(HarborArt.box("ScaffoldBeam", Vector3(1.24, 0.09, 0.09), Vector3(0.0, 0.72, pz), timber))
+		_construction_site.add_child(HarborArt.box("ScaffoldBeam", Vector3(1.24, 0.09, 0.09), Vector3(0.0, 1.42, pz), timber))
+	for px in [-0.55, 0.55]:
+		_construction_site.add_child(HarborArt.box("ScaffoldBeam", Vector3(0.09, 0.09, 0.94), Vector3(px, 1.42, 0.0), timber))
 	for k in range(3):
-		_construction_site.add_child(HarborArt.box("ScaffoldPlank", Vector3(1.78, 0.05, 0.24), Vector3(0.0, 1.5, -0.32 + float(k) * 0.32), timber_l))
-	var brace := HarborArt.box("ScaffoldBrace", Vector3(0.07, 1.9, 0.07), Vector3(-0.2, 0.8, 0.57), timber)
+		_construction_site.add_child(HarborArt.box("ScaffoldPlank", Vector3(1.34, 0.05, 0.24), Vector3(0.0, 1.5, -0.28 + float(k) * 0.28), timber_l))
+	var brace := HarborArt.box("ScaffoldBrace", Vector3(0.07, 1.6, 0.07), Vector3(-0.1, 0.69, -0.54), timber)
 	brace.rotation_degrees = Vector3(0.0, 0.0, 38.0)
 	_construction_site.add_child(brace)
 	# Ladder leaning on the front
-	for lx in [0.42, 0.76]:
-		var rail := HarborArt.box("LadderRail", Vector3(0.05, 1.45, 0.05), Vector3(lx, 0.72, 0.78), timber_l)
+	for lx in [0.0, 0.26]:
+		var rail := HarborArt.box("LadderRail", Vector3(0.05, 1.45, 0.05), Vector3(lx, 0.72, 0.56), timber_l)
 		rail.rotation_degrees = Vector3(-13.0, 0.0, 0.0)
 		_construction_site.add_child(rail)
 	for k in range(4):
-		var rung := HarborArt.box("LadderRung", Vector3(0.38, 0.05, 0.05), Vector3(0.59, 0.3 + float(k) * 0.33, 0.83 - float(k) * 0.075), timber_l)
+		var rung := HarborArt.box("LadderRung", Vector3(0.26, 0.05, 0.05), Vector3(0.13, 0.3 + float(k) * 0.33, 0.60 - float(k) * 0.075), timber_l)
 		rung.rotation_degrees = Vector3(-13.0, 0.0, 0.0)
 		_construction_site.add_child(rung)
-	# Materials pile
-	var planks := HarborArt.model("survival-kit", "resource-planks", 1.5)
+	# Materials pile (stored under the scaffold deck)
+	var planks := HarborArt.model("survival-kit", "resource-planks", 1.25)
 	planks.name = "MaterialPlanks"
-	planks.position = Vector3(1.05, 0.02, 0.55)
-	planks.rotation.y = 0.5
+	planks.position = Vector3(0.0, 0.02, 0.0)
+	planks.rotation.y = 0.2
 	_construction_site.add_child(planks)
 	var crate := HarborArt.model("pirate-kit", "crate", 0.36)
 	crate.name = "MaterialCrate"
-	crate.position = Vector3(-1.05, 0.02, 0.6)
-	crate.rotation.y = 0.3
+	crate.position = Vector3(0.64, 0.02, -0.68)
+	crate.rotation.y = PI * 0.5
 	_construction_site.add_child(crate)
 	var barrel := HarborArt.model("pirate-kit", "barrel", 0.32)
 	barrel.name = "MaterialBarrel"
-	barrel.position = Vector3(1.0, 0.02, -0.62)
+	barrel.position = Vector3(-0.68, 0.02, -0.68)
 	_construction_site.add_child(barrel)
 	# Builders working the scaffold (Kenney mini characters, looping work clips + bob in _process)
 	var worker_specs := [
-		["character-worker", Vector3(-0.55, 0.0, 0.72), 0.0, "interact-right"],
-		["character-male-b", Vector3(0.35, 0.0, 0.95), 1.1, "pick-up"],
-		["character-female-c", Vector3(-0.05, 0.0, -0.78), 2.3, "interact-right"],
+		["character-worker", Vector3(-0.52, 0.0, 0.68), 0.0, "interact-right"],
+		["character-male-b", Vector3(0.56, 0.0, 0.68), 1.1, "pick-up"],
+		["character-female-c", Vector3(0.0, 0.0, -0.68), 2.3, "interact-right"],
 	]
 	for i in range(worker_specs.size()):
 		var spec: Array = worker_specs[i]
 		var wroot := Node3D.new()
 		wroot.name = "Worker%d" % i
 		wroot.position = spec[1]
-		wroot.rotation.y = float([0.4, -0.5, 3.1][i])
+		wroot.rotation.y = float([0.2, -0.2, 3.1][i])
 		_construction_site.add_child(wroot)
 		wroot.add_child(HarborArt.blob_shadow(0.34, 0.38))
 		var wmodel := HarborArt.model("mini-characters", str(spec[0]), 1.5)

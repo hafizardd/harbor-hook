@@ -44,20 +44,20 @@ func _check_catalog() -> void:
 		"b": [-4.2, 0.95, 2.4],
 		"c": [3.25, 0.9, 0.45],
 		"d": [3.3, 0.96, -2.75],
-		"e": [-7.8, 1.15, -6.2],
-		"f": [7.8, 1.15, -6.2],
-		"g": [-10.2, 1.15, -7.8],
-		"h": [10.2, 1.15, -7.8],
+		"e": [-5.8, 1.15, -6.4],
+		"f": [2.8, 1.15, -6.4],
+		"g": [-9.8, 1.15, -6.4],
+		"h": [6.8, 1.15, -7.05],
 	}
 	var plot_footprints: Dictionary = {
 		"a": [5.2, 4.4],
 		"b": [2.4, 2.8],
 		"c": [3.2, 3.1],
 		"d": [3.0, 2.4],
-		"e": [3.4, 3.0],
-		"f": [3.4, 3.0],
-		"g": [3.4, 3.0],
-		"h": [3.4, 3.0],
+		"e": [3.4, 3.2],
+		"f": [3.4, 3.2],
+		"g": [3.4, 3.2],
+		"h": [3.4, 3.2],
 	}
 	var plot_tiers: Dictionary = {"a": 1, "b": 1, "c": 1, "d": 1, "e": 2, "f": 2, "g": 3, "h": 4}
 	var plot_starters: Dictionary = {"a": "office", "b": "net_loft", "c": "cold_store", "d": "smoker", "e": "", "f": "", "g": "", "h": ""}
@@ -81,6 +81,26 @@ func _check_catalog() -> void:
 		_assert(int(p.get("rotation", -1)) == 0, "plot %s rotation is 0" % pid)
 		_assert(int(p.get("unlock_tier", 0)) == int(plot_tiers[pid]), "plot %s unlock tier" % pid)
 		_assert(str(p.get("starter_building", "?")) == str(plot_starters[pid]), "plot %s starter building" % pid)
+
+	# The four coast plots sit inside the flat quay zone and never overlap each other.
+	var new_ids: Array[String] = ["e", "f", "g", "h"]
+	var new_rects: Array[Rect2] = []
+	for pid2: String in new_ids:
+		var pos2: Array = plot_positions[pid2]
+		var fp2: Array = plot_footprints[pid2]
+		var center2 := Vector2(float(pos2[0]), float(pos2[2]))
+		var size2 := Vector2(float(fp2[0]), float(fp2[1]))
+		var rect2 := Rect2(center2 - size2 * 0.5, size2)
+		_assert(rect2.position.x >= -12.45 and rect2.end.x <= 12.45 and rect2.position.y >= -9.7 and rect2.end.y <= -4.62,
+			"new plot %s sits inside the flat quay zone" % pid2)
+		new_rects.append(rect2)
+	for i in range(new_rects.size()):
+		for j in range(i + 1, new_rects.size()):
+			var ra := new_rects[i]
+			var rb := new_rects[j]
+			var overlap_x := minf(ra.end.x, rb.end.x) - maxf(ra.position.x, rb.position.x)
+			var overlap_z := minf(ra.end.y, rb.end.y) - maxf(ra.position.y, rb.position.y)
+			_assert(not (overlap_x > 0.0 and overlap_z > 0.0), "new plots %s and %s do not overlap" % [new_ids[i], new_ids[j]])
 
 	var buildings := sim.get_buildings()
 	_assert(buildings.size() == 11, "expected 11 buildings, got %d" % buildings.size())
