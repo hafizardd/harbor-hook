@@ -1,0 +1,440 @@
+extends SceneTree
+## Headless M10 sim checks: gear, tackle/bait, angler perks, boat parts,
+## hand-caught premiums, the Bait Station, Gunnar's master rod and saves.
+## Run: godot --headless --path game -s res://tests/verify_m10_sim.gd
+
+var _failures: PackedStringArray = PackedStringArray()
+var _checks: int = 0
+var _db: SpeciesDB
+
+
+func _initialize() -> void:
+	call_deferred("_run_checks")
+
+
+func _run_checks() -> void:
+	_db = SpeciesDB.new()
+	_check_gear()
+	_check_master_rod()
+	_check_tackle()
+	_check_angler()
+	_check_parts()
+	_check_market_premium()
+	_check_layout()
+	_check_save()
+	_finish()
+
+
+func _check_gear() -> void:
+	var sim := HarborSim.new(1001)
+	sim.company.money = 5000.0
+	_assert(sim.gear.tier("rod") == 1 and sim.gear.tier("reel") == 1 and sim.gear.tier("line") == 1, "gear starts at tier 1")
+	_assert(sim.gear.next_tier("rod") == 2 and sim.gear.cost("rod") == 150, "rod tier 2 costs $150")
+	_assert(sim.gear.cost("reel") == 120 and sim.gear.cost("line") == 60, "reel and line tier 2 costs")
+
+	var base := sim.gear.stats()
+	for key in ["cast_range", "reel_speed", "capacity", "drag", "line_strength", "band_bonus", "aim_steady", "stealth"]:
+		_assert(base.has(key), "gear stats expose %s" % key)
+
+	var rod_before := float(base["cast_range"])
+	var bought := sim.gear.buy("rod")
+	_assert(bool(bought.get("ok", false)) and sim.gear.tier("rod") == 2, "rod tier 2 buys (%s)" % str(bought))
+	_assert(is_equal_approx(sim.company.money, 4850.0), "rod purchase deducts exactly $150")
+	var rod2 := sim.gear.stats()
+	_assert(float(rod2["cast_range"]) > rod_before, "tier 2 casts farther")
+	_assert(float(rod2["band_bonus"]) > float(base["band_bonus"]), "tier 2 widens the band")
+
+	# Every tier of every slot is measurably better on its own stat.
+	for slot in SimGear.SLOTS:
+		var prev: Dictionary = {}
+		for t in range(1, 5):
+			sim.gear.tiers[slot] = t
+			var stats := sim.gear.stats()
+			if not prev.is_empty():
+				match slot:
+					"rod":
+						_assert(float(stats["cast_range"]) > float(prev["cast_range"]), "rod tier %d casts farther" % t)
+						_assert(float(stats["band_bonus"]) > float(prev["band_bonus"]), "rod tier %d widens the band" % t)
+						_assert(float(stats["aim_steady"]) > float(prev["aim_steady"]), "rod tier %d steadies aim" % t)
+					"reel":
+						_assert(float(stats["reel_speed"]) > float(prev["reel_speed"]), "reel tier %d reels faster" % t)
+						_assert(float(stats["capacity"]) > float(prev["capacity"]), "reel tier %d holds more line" % t)
+						_assert(float(stats["drag"]) > float(prev["drag"]), "reel tier %d has a stronger drag" % t)
+					"line":
+						_assert(float(stats["line_strength"]) > float(prev["line_strength"]), "line tier %d is stronger" % t)
+			prev = stats
+		sim.gear.tiers[slot] = 1
+	# Only the fluoro leader is stealthy.
+	sim.gear.tiers["line"] = 4
+	_assert(float(sim.gear.stats()["stealth"]) > 0.1, "the fluoro leader lowers spook")
+	sim.gear.tiers["line"] = 1
+
+	# Gunnar's master rod is free once ten species are known.
+	sim.gear.tiers["rod"] = 3
+	sim.company.money = 5000.0
+	var blocked := sim.gear.buy("rod")
+	_assert(not bool(blocked.get("ok", false)) and str(blocked["reason"]).contains("10 species"), "rod tier 4 waits for Gunnar")
+	_assert(sim.gear.tier("rod") == 3, "the blocked master rod does not buy")
+	for sp_id: String in ["sardine", "mackerel", "bream", "cod", "squid", "herring", "flounder", "garfish", "sea_trout", "pollock"]:
+		sim.inventory.discovered_species[sp_id] = true
+	var claimed := sim.gear.buy("rod")
+	_assert(bool(claimed.get("ok", false)) and sim.gear.tier("rod") == 4, "ten species unlock the master rod")
+	_assert(is_equal_approx(sim.company.money, 5000.0), "the master rod is free")
+	_assert(float(sim.gear.stats()["cast_range"]) > float(rod2["cast_range"]), "the master rod outcasts tier 2")
+
+	# Save round-trip.
+	var loaded := HarborSim.new(1002)
+	_assert(loaded.from_dict(sim.to_dict()), "gear save loads")
+	_assert(loaded.gear.tier("rod") == 4 and loaded.gear.tier("reel") == 1, "gear tiers survive save/load")
+
+
+func _check_master_rod() -> void:
+	var sim := HarborSim.new(1010)
+	_assert(not sim.quests.master_rod_ready(), "a fresh journal has no master rod")
+	var goal := _goal(sim, "master_rod")
+	_assert(not goal.is_empty() and not bool(goal.get("done", true)), "the master rod goal starts open")
+	_assert(str(goal.get("label", "")).contains("(0/10)"), "the goal counts species (%s)" % str(goal.get("label", "")))
+
+	for i in 9:
+		sim.inventory.discovered_species["sp_%d" % i] = true
+	sim.quests.get_goals()
+	_assert(not sim.quests.master_rod_ready(), "nine species are not enough")
+	var nine := _goal(sim, "master_rod")
+	_assert(str(nine.get("label", "")).contains("(9/10)"), "the goal tracks progress (%s)" % str(nine.get("label", "")))
+
+	sim.inventory.discovered_species["tenth"] = true
+	_assert(sim.quests.master_rod_ready(), "ten species make the master rod ready")
+	var done := _goal(sim, "master_rod")
+	_assert(bool(done.get("done", false)), "the master rod goal closes at ten species")
+	_assert(bool(sim.to_dict()["modules"]["quests"].get("master_rod", false)), "the master rod flag is saved")
+
+	var loaded := HarborSim.new(1011)
+	_assert(loaded.from_dict(sim.to_dict()), "master rod save loads")
+	_assert(loaded.quests.master_rod_ready(), "the master rod flag survives save/load")
+
+
+func _check_tackle() -> void:
+	var sim := HarborSim.new(1020)
+	sim.company.money = 1000.0
+	_assert(int(sim.tackle.stock.get("spoon", 0)) >= 3, "starter spoons are seeded")
+	_assert(sim.tackle.lure_available("spoon") and sim.tackle.lure_available("jig") and sim.tackle.lure_available("shad"), "starter lures are available")
+	_assert(not sim.tackle.lure_available("popper"), "the popper is earned, not starter")
+	_assert(sim.tackle.bait_quality() == "cut" and sim.tackle.bait_total() >= 2, "a starter cut-bait pack exists")
+
+	var spoon_before := int(sim.tackle.stock["spoon"])
+	var buy := sim.tackle.buy_lure("spoon")
+	_assert(bool(buy.get("ok", false)) and int(sim.tackle.stock["spoon"]) == spoon_before + 1, "buying a lure adds stock")
+	_assert(is_equal_approx(sim.company.money, 992.0), "a spoon costs $8")
+	_assert(not bool(sim.tackle.buy_lure("bait").get("ok", false)), "bait is crafted, not bought")
+
+	# Bait Station recipes.
+	var d := CatchResult.new()
+	d.add_catch(_db.get_by_id("mackerel"), 0.1, true) # grade D
+	var d_crates := sim.ingest_catch_result(d)
+	_assert(not bool(sim.tackle.craft_cut_bait(int(d_crates[0]["id"])).get("ok", false)), "crafting needs the Bait Station")
+	_assert(sim.unlock_bait_station(), "the Bait Station unlocks for $90")
+	_assert(is_equal_approx(sim.company.money, 902.0), "the Bait Station costs $90")
+	var cut_before := sim.tackle.bait_cut
+	var cut := sim.tackle.craft_cut_bait(int(d_crates[0]["id"]))
+	_assert(bool(cut.get("ok", false)) and sim.tackle.bait_cut == cut_before + 1, "a grade-D crate becomes cut bait")
+	_assert(sim.cold_store.is_empty(), "the bait crate leaves the cold store")
+
+	var live_res := CatchResult.new()
+	live_res.add_hand_catch(_db.get_by_id("sardine"), {"weight_kg": 0.2, "handling": 0.1})
+	var live_crates := sim.ingest_catch_result(live_res)
+	var live := sim.tackle.craft_live_bait(int(live_crates[0]["id"]))
+	_assert(bool(live.get("ok", false)) and sim.tackle.bait_live > 0, "a small hand-caught fish becomes live bait")
+	_assert(sim.tackle.bait_quality() == "live", "live bait is preferred while it lasts")
+
+	# A session wears the used lure, loses the snagged one and eats bait.
+	var spoon_wear := float(sim.tackle.wear.get("spoon", 0.0))
+	var jig_before := int(sim.tackle.stock.get("jig", 0))
+	var live_before := sim.tackle.bait_live
+	var res := CatchResult.new()
+	res.lure_uses = {"spoon": 2, "bait": 1}
+	res.bait_kind = "live"
+	res.lures_lost = 1
+	res.lost_lure_ids = ["jig"]
+	sim.tackle.apply_session(res)
+	_assert(float(sim.tackle.wear["spoon"]) > spoon_wear + 0.05, "wear rises per cast")
+	_assert(int(sim.tackle.stock["jig"]) == jig_before - 1, "a lost lure leaves the box")
+	_assert(sim.tackle.bait_live == live_before - 1, "a live-bait cast eats one live bait")
+
+	sim.tackle.stock["spoon"] = 0
+	_assert(not sim.tackle.lure_available("spoon"), "a lure at zero stock cannot be selected")
+	var ids: Array[String] = []
+	for lure in sim.tackle.available_lures():
+		ids.append(str(lure.get("id", "")))
+	_assert(not ids.has("spoon") and ids.has("jig"), "available_lures filters empty stock")
+
+	# Old saves: bait_rig unlocks and stock become the popper.
+	var old := HarborSim.new(1021)
+	_assert(old.from_dict({"version": 2, "modules": {"company": {"unlocked_lures": ["bait_rig"]}}}), "old bail-rig save loads")
+	_assert(old.company.unlocked_lures.has("popper") and not old.company.unlocked_lures.has("bait_rig"), "bait_rig unlocks alias to popper")
+	_assert(int(old.tackle.stock.get("popper", 0)) >= 1, "the old unlock pays one popper into the box")
+
+	var loaded := HarborSim.new(1022)
+	_assert(loaded.from_dict(sim.to_dict()), "tackle save loads")
+	_assert(int(loaded.tackle.stock.get("jig", -1)) == int(sim.tackle.stock.get("jig", -2)), "stock survives save/load")
+	_assert(is_equal_approx(float(loaded.tackle.wear.get("spoon", 0.0)), float(sim.tackle.wear.get("spoon", 0.0))), "wear survives save/load")
+
+
+func _check_angler() -> void:
+	_assert(SimAngler.xp_for_level(1) == 0, "level 1 needs 0 XP")
+	_assert(SimAngler.xp_for_level(2) == 50, "level 2 needs 50 XP")
+	_assert(SimAngler.xp_for_level(3) == 130, "level 3 needs 50 + 80 XP")
+	_assert(SimAngler.xp_for_level(20) == 6080, "level 20 needs 6,080 XP")
+
+	var sim := HarborSim.new(1030)
+	sim.company.money = 2000.0
+	_assert(sim.angler.level() == 1 and sim.angler.perk_points() == 1, "a fresh owner has one point at level 1")
+	sim.company.owner_xp = 49
+	_assert(sim.angler.level() == 1 and sim.angler.xp_to_next() == 1, "49 XP is still level 1")
+	sim.company.owner_xp = 50
+	_assert(sim.angler.level() == 2 and sim.angler.perk_points() == 2, "50 XP reaches level 2")
+	sim.company.owner_xp = 60
+	_assert(sim.angler.xp_in_level() == 10 and sim.angler.xp_to_next() == 70, "XP progress inside a level")
+	sim.company.owner_xp = 6080
+	_assert(sim.angler.level() == 20 and sim.angler.perk_points() == 20, "level 20 caps the tree at 20 points")
+
+	# Prerequisites and branch spending.
+	_assert(not sim.angler.can_buy("steady_nerves"), "Steady Nerves needs Quick Set")
+	_assert(sim.angler.can_buy("quick_set"), "Quick Set is open")
+	_assert(bool(sim.angler.buy_perk("quick_set").get("ok", false)), "Quick Set buys")
+	_assert(sim.angler.perk_rank("quick_set") == 1 and sim.angler.can_buy("steady_nerves"), "Quick Set opens Steady Nerves")
+	_assert(sim.angler.branch_spent("finesse") == 1, "branch_spent counts the branch")
+
+	for id: String in ["steady_nerves", "feel_the_line", "fine_tip", "perfect_hook"]:
+		_assert(bool(sim.angler.buy_perk(id).get("ok", false)), "finesse perk %s buys" % id)
+	var fx := sim.angler.effects()
+	_assert(is_equal_approx(float(fx["strike_window"]), 1.5), "two Finesse perks widen the strike window to 1.5x")
+	_assert(is_equal_approx(float(fx["band_bonus"]), 0.24), "two Finesse perks add +24% band")
+	_assert(is_equal_approx(float(fx["perfect_hook"]), 0.25), "Perfect Hook is a 25% chance")
+	_assert(sim.angler.branch_spent("finesse") == 5, "Finesse has five perks")
+
+	for id: String in ["strong_arms", "iron_wrist", "heavy_hauler", "big_game_back", "sure_gaff"]:
+		sim.angler.buy_perk(id)
+	fx = sim.angler.effects()
+	_assert(float(fx["reel_speed"]) > 1.15 and float(fx["heavy_drain"]) > 1.29, "Strength raises reel speed and heavy drain")
+	_assert(is_equal_approx(float(fx["land_window"]), 1.3), "Sure Gaff widens the landing window by 30%")
+
+	for id: String in ["far_sight", "eagle_eye", "lucky_lure", "morph_hunter", "legend_seeker"]:
+		sim.angler.buy_perk(id)
+	fx = sim.angler.effects()
+	_assert(float(fx["notice_radius"]) > 1.29 and float(fx["rare_luck"]) > 1.49, "Instinct raises notice range and rare luck")
+	_assert(sim.angler.reveals_legends(), "Legend Seeker reveals legends")
+
+	for id: String in ["haggler", "sharp_dealer", "hand_tag", "premium_contact", "contract_book"]:
+		sim.angler.buy_perk(id)
+	fx = sim.angler.effects()
+	_assert(is_equal_approx(float(fx["haggle"]), 0.10), "two Trader perks add 10% haggle")
+	_assert(is_equal_approx(float(fx["hand_premium"]), 0.10), "two Trader perks add 10% hand premium")
+	_assert(sim.angler.contract_slots == 1 and int(fx["contract_slots"]) == 1, "Contract Book adds one slot")
+	_assert(sim.angler.perk_points() == 0 and not sim.angler.can_buy("quick_set"), "twenty perks spend all twenty points")
+
+	# The tree itself: four branches, five perks each.
+	var branches := {}
+	for perk in sim.angler.perks:
+		branches[str(perk.get("branch", ""))] = int(branches.get(str(perk.get("branch", "")), 0)) + 1
+	for branch: String in SimAngler.BRANCHES:
+		_assert(int(branches.get(branch, 0)) == 5, "%s has five perks" % branch)
+
+	# Respec costs money and scales.
+	var respec := sim.angler.respec()
+	_assert(bool(respec.get("ok", false)) and int(respec["cost"]) == 250, "the first respec costs $250")
+	_assert(sim.angler.spent_points() == 0 and sim.angler.perk_points() == 20, "respec returns every point")
+	_assert(sim.angler.respec_cost() == 375, "the second respec costs $375")
+	sim.company.money = 300.0
+	_assert(not bool(sim.angler.respec().get("ok", true)), "respec needs the fee")
+
+	# Save round-trip.
+	sim.company.money = 2000.0
+	sim.angler.buy_perk("quick_set")
+	var loaded := HarborSim.new(1031)
+	_assert(loaded.from_dict(sim.to_dict()), "angler save loads")
+	_assert(loaded.angler.perk_rank("quick_set") == 1 and loaded.angler.respec_count == 1, "perks and respec count survive save/load")
+
+
+func _check_parts() -> void:
+	var sim := HarborSim.new(1040)
+	sim.company.money = 5000.0
+	var base := sim.fleet.part_stats()
+	_assert(int(base["engine_travel_days"]) == 1 and int(base["sonar_tier"]) == 1, "parts start at tier 1")
+	_assert(not bool(base["winch"]) and not bool(base["lights"]) and int(base["ice_box_tier"]) == 0, "baseline has no winch, lights or ice box")
+	_assert(sim.fleet.part_lines().size() == 6, "one forecast line per part")
+
+	var install := sim.fleet.install_part("engine")
+	_assert(bool(install.get("ok", false)) and sim.fleet.part_tier("engine") == 2, "engine tier 2 installs")
+	_assert(sim.fleet.part_stats()["time_bonus"] == 20.0, "tier 2 engine adds 20 s per hand day")
+	sim.fleet.install_part("engine")
+	var engine3 := sim.fleet.part_stats()
+	_assert(int(engine3["engine_travel_days"]) == 0, "tier 3 engine saves the travel day")
+
+	sim.fleet.install_part("hull")
+	var hull2 := sim.fleet.part_stats()
+	_assert(float(hull2["rocking"]) < 1.0 and float(hull2["hold_bonus"]) > 0.0 and float(hull2["storm_safety"]) > 0.0, "hull tier 2 cuts rocking, adds hold and storm safety")
+	sim.fleet.install_part("sonar")
+	_assert(int(sim.fleet.part_stats()["sonar_tier"]) == 2, "sonar tier 2 raises detail")
+	sim.fleet.install_part("icebox")
+	_assert(int(sim.fleet.part_stats()["ice_box_tier"]) == 1, "ice box tier 2 raises the hand grade")
+	sim.fleet.install_part("winch")
+	var winch := sim.fleet.part_stats()
+	_assert(bool(winch["winch"]) and float(winch["landing_bonus"]) > 0.0, "winch opens the deep band and helps heavy landings")
+	sim.fleet.install_part("lights")
+	_assert(bool(sim.fleet.part_stats()["lights"]), "lights allow night trips")
+
+	# Forecast: parts show their effects, and the engine shortens the trip.
+	sim.know_how = 20
+	sim.hire_staff("mira_solis")
+	sim.hire_staff("tomas_reed")
+	var forecast := sim.fleet.trip_forecast("kelp_trench", "crew", ["tomas_reed"], SimFleet.DEFAULT_BOAT_ID, {})
+	_assert(bool(forecast.get("ok", false)), "a valid crew gets a forecast (%s)" % str(forecast.get("reason", "")))
+	_assert(int(forecast["travel_days"]) == 0 and int(forecast["sea_days"]) == 4, "the diesel engine sails same-day")
+	_assert(int(forecast["days"]) == 4, "trip days = travel + sea days")
+	var lines: Array = forecast["lines"]
+	var text := "\n".join(lines)
+	for part: String in ["Engine", "Hull", "Sonar", "Ice box", "Winch", "Lights"]:
+		_assert(text.contains(part), "forecast shows the %s line" % part)
+	_assert(float(forecast["storm_odds"]) < 0.18, "the hull lowers the storm odds")
+	_assert(bool(forecast["deep_band"]) and bool(forecast["night_trips"]), "forecast exposes the winch and lights")
+	_assert(float(forecast["night_bonus"]) > 0.0, "deck lights raise the night haul")
+	_assert(text.contains("night haul +5%"), "forecast shows the night haul bonus")
+
+	# Owner morale +10% and the landing report's lines.
+	var morale_sim := HarborSim.new(1041)
+	morale_sim.company.money = 1000.0
+	morale_sim.hire_staff("tomas_reed")
+	var morale_before := float(morale_sim.crew.get_member("tomas_reed")["morale"])
+	var plan := morale_sim.plan_trip("harbor_shallows", "", SimFleet.OWNER, {}, ["tomas_reed"])
+	_assert(bool(plan.get("ok", false)), "owner trip plans with a deckhand")
+	_assert(is_equal_approx(float(morale_sim.crew.get_member("tomas_reed")["morale"]), morale_before + 0.10), "the owner's presence lifts crew morale 10%")
+
+	var reports: Array[Dictionary] = []
+	morale_sim.trip_report.connect(func(r: Dictionary) -> void: reports.append(r))
+	morale_sim.tick_day() # provision -> at sea
+	var hand := CatchResult.new()
+	hand.location = "harbor_shallows"
+	hand.add_hand_catch(_db.get_by_id("mackerel"), {"weight_kg": 1.0, "handling": 0.9})
+	_assert(morale_sim.record_owner_sea_day(hand), "a hand sea day is recorded")
+	morale_sim.tick_day()
+	morale_sim.auto_owner_sea_day()
+	morale_sim.tick_day() # lands
+	_assert(reports.size() == 1, "landing emits one trip report")
+	if reports.size() == 1:
+		var report := reports[0]
+		var report_text := "\n".join(report["lines"])
+		_assert(report_text.contains("Skipper's presence: crew morale +10%"), "report names the skipper's presence")
+		_assert(report_text.contains("Hand-caught premium: Pella's Café +15%"), "report names Pella's hand-caught premium")
+		_assert(int(report["hand_caught"]) == 1, "report counts hand-caught fish")
+
+	# Save round-trip.
+	var loaded := HarborSim.new(1042)
+	_assert(loaded.from_dict(sim.to_dict()), "parts save loads")
+	_assert(loaded.fleet.part_tier("engine") == 3 and bool(loaded.fleet.part_stats()["lights"]), "parts survive save/load")
+
+
+func _check_market_premium() -> void:
+	var sim := HarborSim.new(1050)
+	sim.company.reputation = 2.0
+	var hand_res := CatchResult.new()
+	hand_res.add_hand_catch(_db.get_by_id("cod"), {"weight_kg": 8.0, "handling": 0.95})
+	var hand_crate := int(sim.ingest_catch_result(hand_res)[0]["id"])
+	var net_res := CatchResult.new()
+	var net_entry := net_res.add_catch(_db.get_by_id("cod"), 0.95, false)
+	net_entry["grade"] = "A"
+	var net_crate := int(sim.ingest_catch_result(net_res)[0]["id"])
+
+	var cafe: Dictionary = sim.market.buyers_by_id.get("cafe", {})
+	_assert(str(cafe.get("name", "")) == "Pella's Café", "the cafe is Pella's Café")
+	_assert(is_equal_approx(float(cafe.get("hand_caught_premium", 0.0)), 0.15), "Pella pays a 15% hand-caught premium")
+	_assert(sim.market.buyers_by_id.has("restaurant") and sim.market.buyers_by_id.has("aquarium"), "restaurant and aquarium buyers exist")
+
+	var q_hand := sim.quote_sale(hand_crate, "cafe", false)
+	var q_net := sim.quote_sale(net_crate, "cafe", false)
+	_assert(bool(q_hand.get("ok", false)) and bool(q_net.get("ok", false)), "both crates quote at Pella's")
+	_assert(float(q_hand["net"]) > float(q_net["net"]) * 1.14, "hand-caught earns the premium")
+	_assert(bool(q_hand["hand_caught"]) and is_equal_approx(float(q_hand["hand_caught_premium"]), 0.15), "quote exposes the premium")
+	var why := "\n".join(q_hand["why"])
+	_assert(why.contains("Hand-caught premium: Pella's Café +15%"), "quote explains the hand-caught premium")
+
+	# Angler Trader perks stack on top.
+	sim.company.owner_xp = 6080
+	for id: String in ["haggler", "sharp_dealer", "hand_tag", "premium_contact"]:
+		sim.angler.buy_perk(id)
+	var q_perks := sim.quote_sale(hand_crate, "cafe", false)
+	_assert(float(q_perks["net"]) > float(q_hand["net"]), "haggle and hand perks raise the quote")
+	var why2 := "\n".join(q_perks["why"])
+	_assert(why2.contains("Angler haggle: +10%"), "quote shows the angler haggle")
+	_assert(why2.contains("Angler hand-catch boost: +10%"), "quote shows the angler hand premium")
+	var sale := sim.sell_item(hand_crate, "cafe", false)
+	_assert(bool(sale.get("ok", false)) and (sale["why"] as Array).size() > 0, "the sale report keeps its why lines")
+
+
+func _check_layout() -> void:
+	var sim := HarborSim.new(1060)
+	_assert(not sim.layout.bait_station_unlocked, "the Bait Station starts locked")
+	sim.company.money = 100.0
+	_assert(sim.unlock_bait_station(), "the Bait Station unlocks")
+	_assert(sim.layout.bait_station_unlocked and is_equal_approx(sim.company.money, 10.0), "the Bait Station costs $90")
+	_assert(not sim.unlock_bait_station(), "the Bait Station pays once")
+	var loaded := HarborSim.new(1061)
+	_assert(loaded.from_dict(sim.to_dict()) and loaded.layout.bait_station_unlocked, "the Bait Station survives save/load")
+
+
+func _check_save() -> void:
+	var sim := HarborSim.new(1070)
+	sim.company.money = 9000.0
+	sim.company.owner_xp = 900
+	sim.gear.buy("reel")
+	sim.tackle.buy_lure("popper")
+	sim.tackle.bait_cut = 4
+	sim.angler.buy_perk("quick_set")
+	sim.fleet.install_part("hull")
+	sim.layout.bait_station_unlocked = true
+	for i in 10:
+		sim.inventory.discovered_species["s%d" % i] = true
+	sim.quests.get_goals()
+	var data := sim.to_dict()
+	_assert(int(data["version"]) == 2 and not data.has("schema_version"), "the save schema stays v2")
+	var loaded := HarborSim.new(1071)
+	_assert(loaded.from_dict(data), "full M10 save loads")
+	_assert(loaded.gear.tier("reel") == 2, "gear loads")
+	_assert(int(loaded.tackle.stock.get("popper", 0)) >= 1 and loaded.tackle.bait_cut == 4, "tackle loads")
+	_assert(loaded.angler.perk_rank("quick_set") == 1, "angler loads")
+	_assert(loaded.fleet.part_tier("hull") == 2, "parts load")
+	_assert(loaded.layout.bait_station_unlocked, "layout loads")
+	_assert(loaded.quests.master_rod_ready(), "quests load")
+
+	# A pre-M10 v2 save: every new module defaults cleanly.
+	var old := HarborSim.new(1072)
+	_assert(old.from_dict({"version": 2, "modules": {}}), "an empty v2 save loads")
+	_assert(old.gear.tier("rod") == 1 and old.gear.tier("line") == 1, "old saves get tier-1 gear")
+	_assert(int(old.tackle.stock.get("spoon", 0)) > 0 and old.tackle.bait_cut > 0, "old saves get the starter box")
+	_assert(old.angler.level() == 1 and old.angler.respec_count == 0, "old saves get a fresh angler")
+	_assert(old.fleet.part_tier("engine") == 1 and old.fleet.part_tier("lights") == 1, "old saves get tier-1 parts")
+	_assert(not old.layout.bait_station_unlocked and not old.quests.master_rod_ready(), "old saves get no Bait Station or master rod")
+
+
+func _goal(sim: HarborSim, goal_id: String) -> Dictionary:
+	for goal in sim.get_goals():
+		if str(goal.get("id", "")) == goal_id:
+			return goal
+	return {}
+
+
+func _assert(cond: bool, msg: String) -> void:
+	_checks += 1
+	if not cond:
+		_failures.append(msg)
+		push_error("M10 SIM ASSERT FAILED: " + msg)
+
+
+func _finish() -> void:
+	if _failures.is_empty():
+		print("M10_SIM_OK: all %d checks passed" % _checks)
+		quit(0)
+	else:
+		printerr("M10_SIM_FAILED: %d failure(s)" % _failures.size())
+		for f in _failures:
+			printerr(" - " + f)
+		quit(1)
