@@ -37,12 +37,14 @@ func _run_checks() -> void:
 	_assert(sim != null and hud != null, "the scene exposes sim and HUD")
 
 	await _check_open_and_board(sim, hud)
+	_check_view_buttons(hud)
 	await _check_plot_actions(sim, hud)
 	await _check_tier_flow(sim, hud)
 	await _check_build_on_plot(sim, hud)
 	await _check_text_hygiene(hud)
 	await _check_resize_2560(sim, hud)
 	await _check_commands(scene, hud)
+	await _check_reveal_queue(packed)
 	_check_icons_clear()
 
 	scene.queue_free()
@@ -582,6 +584,71 @@ func _check_commands(scene: Node, hud: HarborHUD) -> void:
 	scene._unhandled_input(_key_event(KEY_N))
 	await process_frame
 	_assert(scene._is_night == was_night, "N toggles day/night back")
+
+
+func _check_view_buttons(hud: HarborHUD) -> void:
+	var views: Array[String] = []
+	hud.bookmark_requested.connect(func(name: String) -> void: views.append(name))
+	for spec in [["cove", "1"], ["town", "2"], ["headland", "3"]]:
+		var b := hud.find_child("View_%s" % str(spec[0]), true, false) as Button
+		_assert(b != null and b.is_visible_in_tree(), "Camera Views has a %s button" % str(spec[0]))
+		if b == null:
+			continue
+		_assert(b.custom_minimum_size.y >= 42.0, "%s view button is a 42 px target" % str(spec[0]))
+		_assert(b.tooltip_text.contains(str(spec[1])), "%s view button tooltip shows its key" % str(spec[0]))
+		b.pressed.emit()
+	_assert(views == ["cove", "town", "headland"], "Camera Views buttons request the three bookmarks (%s)" % str(views))
+
+
+## A tier completing on the same day as a harbor event must not replace the event modal.
+func _check_reveal_queue(packed: PackedScene) -> void:
+	var scene := packed.instantiate()
+	root.add_child(scene)
+	await process_frame
+	await process_frame
+	var sim: HarborSim = scene.sim
+	var hud: HarborHUD = scene.get_node("HUD/HarborHUD") as HarborHUD
+	_assert(sim != null and hud != null, "reveal-queue scene exposes sim and HUD")
+	if sim == null or hud == null:
+		scene.queue_free()
+		return
+	sim.company.money = 4000.0
+	sim.company.reputation = 1.5
+	sim.story.chapter = ""
+	sim.start_tier_upgrade()
+	for _i in range(4):
+		sim.tick_day()
+	sim.events.days_since_event = 19
+	sim.tick_day()
+	await process_frame
+	await process_frame
+	var modal := hud.find_child("EventModal", true, false) as HudModal
+	_assert(modal != null and modal.visible, "event modal stays open when a tier completes on the same day")
+	_assert(not sim.pending_event.is_empty(), "the pending harbor event is not overwritten by the tier reveal")
+	_assert(hud._pending_tier_reveals.size() == 1, "the tier reveal waits in the HUD queue")
+	var event_text := _text_of(modal) if modal != null else ""
+	_assert(not event_text.contains("Harbor Upgraded"), "the event modal keeps its own title and choices")
+	var first_choice: Button = null
+	if modal != null:
+		for child in modal._buttons.get_children():
+			if child is Button:
+				first_choice = child as Button
+				break
+	_assert(first_choice != null, "the event modal still has clickable choices")
+	if modal != null and first_choice != null:
+		first_choice.pressed.emit()
+		_assert(sim.pending_event.is_empty(), "resolving the event clears the pending event")
+		await process_frame
+		await process_frame
+		_assert(modal.visible, "the queued tier reveal appears after the event modal closes")
+		_assert(_text_of(modal).contains("Harbor Upgraded"), "the queued modal is the Harbor Upgraded reveal")
+		_assert(hud._pending_tier_reveals.is_empty(), "the reveal queue drains after showing")
+		var cont := _find_button(modal, "Continue")
+		if cont != null:
+			cont.pressed.emit()
+			await process_frame
+	scene.queue_free()
+	await process_frame
 
 
 func _key_event(code: Key) -> InputEventKey:

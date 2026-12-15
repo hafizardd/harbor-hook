@@ -19,6 +19,8 @@ signal festival_fishing_requested
 signal day_night_toggled
 signal rotate_requested(dir: int)
 signal zoom_requested(dir: int)
+## Mouse path for the camera bookmarks (keys 1-3 do the same).
+signal bookmark_requested(bookmark_name: String)
 ## A harbor tier finished construction (emitted by the sim signal, never on load).
 signal tier_reveal_requested(tier_info: Dictionary)
 
@@ -76,6 +78,7 @@ var _modal: HudModal
 var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_timer: float = 0.0
+var _pending_tier_reveals: Array[Dictionary] = []
 var _drawer_layer: Control
 var _drawer_backdrop: ColorRect
 var _drawer_box: VBoxContainer
@@ -127,6 +130,10 @@ func _process(delta: float) -> void:
 		_toast_timer = maxf(0.0, _toast_timer - delta)
 		if _toast_timer <= 0.0 and _toast_panel != null:
 			_toast_panel.visible = false
+	# A tier reveal that landed under an event modal waits until that modal closes.
+	if visible and _modal != null and not _modal.visible and not _pending_tier_reveals.is_empty():
+		var queued: Dictionary = _pending_tier_reveals.pop_front()
+		_modal.show_tier_reveal(queued.get("info", {}) as Dictionary, queued.get("plots", []) as Array)
 
 	if not visible or sim == null or _speed_level <= 0:
 		return
@@ -455,6 +462,7 @@ func _build_layout() -> void:
 	_goals_box = VBoxContainer.new()
 	_goals_box.add_theme_constant_override("separation", 5)
 	_goals_lbl.get_parent().add_child(_goals_box)
+	_build_views_card(left_col)
 
 	var mid_spacer := Control.new()
 	mid_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -635,6 +643,36 @@ func _build_layout() -> void:
 	_toast_panel.add_child(_toast_label)
 
 
+## Mouse controls for the three diorama camera bookmarks (keys 1-3 on the camera).
+func _build_views_card(parent: VBoxContainer) -> void:
+	var pc := PanelContainer.new()
+	pc.name = "ViewsCard"
+	parent.add_child(pc)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5)
+	pc.add_child(vb)
+	var title := Label.new()
+	title.text = "Camera Views"
+	title.add_theme_font_override("font", HEADING_FONT)
+	title.add_theme_font_size_override("font_size", 15)
+	title.add_theme_color_override("font_color", ACCENT_ORANGE)
+	vb.add_child(title)
+	for spec in [
+		["cove", "Cove", "wave", "1"],
+		["town", "Town", "town", "2"],
+		["headland", "Headland", "lighthouse", "3"],
+	]:
+		var bookmark := str(spec[0])
+		var btn := Button.new()
+		btn.name = "View_%s" % bookmark
+		btn.text = "%s (%s)" % [str(spec[1]), str(spec[3])]
+		btn.icon = HudIcons.get_icon(str(spec[2]))
+		btn.custom_minimum_size = Vector2(0, 42)
+		btn.tooltip_text = "Jump the camera to the %s view (%s)" % [bookmark, str(spec[3])]
+		btn.pressed.connect(func() -> void: bookmark_requested.emit(bookmark))
+		vb.add_child(btn)
+
+
 func _make_stat_pill(parent: HBoxContainer, initial: String, icon_name: String, tip: String) -> Label:
 	var box := HBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
@@ -806,7 +844,11 @@ func _on_harbor_tier_completed(tier_info: Dictionary) -> void:
 			var plot := sim.get_plot(str(raw_id))
 			if not plot.is_empty():
 				opened_plots.append("Plot %s (%s)" % [str(plot.get("label", "")), str(plot.get("name", ""))])
-	_modal.show_tier_reveal(tier_info, opened_plots)
+	if _modal != null and _modal.visible:
+		# Do not clobber an event/festival/trip modal that opened earlier in the same day.
+		_pending_tier_reveals.append({"info": tier_info.duplicate(true), "plots": opened_plots})
+	else:
+		_modal.show_tier_reveal(tier_info, opened_plots)
 	show_toast("Harbor upgraded to %s!" % str(tier_info.get("name", "the next tier")))
 	refresh()
 

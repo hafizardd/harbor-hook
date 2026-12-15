@@ -225,7 +225,7 @@ func _make_pine_canopy_mesh() -> ArrayMesh:
 		var base_y := 0.95 if layer == 0 else 1.85
 		var radius := 0.95 if layer == 0 else 0.66
 		var height := 1.65 if layer == 0 else 1.35
-		var col := Color(0.82, 0.88, 0.82).srgb_to_linear() if layer == 0 else Color(1.0, 1.0, 1.0)
+		var col := Color(0.82, 0.88, 0.82) if layer == 0 else Color(1.0, 1.0, 1.0)
 		var base_center := Vector3(0.0, base_y, 0.0)
 		var apex := base_center + Vector3(0.0, height, 0.0)
 		for i in range(sides):
@@ -261,8 +261,7 @@ func _make_mmi(node_name: String, mesh: Mesh, transforms: Array[Transform3D], co
 	for i in range(transforms.size()):
 		mm.set_instance_transform(i, transforms[i])
 		if mm.use_colors:
-			# Mesh vertex/instance colors are linear in the Compatibility renderer.
-			mm.set_instance_color(i, colors[i].srgb_to_linear())
+			mm.set_instance_color(i, colors[i])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = node_name
 	mmi.multimesh = mm
@@ -361,7 +360,7 @@ func _terrain_tri(verts: PackedVector3Array, normals: PackedVector3Array, colors
 	if nn.y < 0.0:
 		nn = -nn
 	var c := (p0 + p1 + p2) / 3.0
-	var col := _terrain_color(c.x, c.z, c.y, nn.y).srgb_to_linear()
+	var col := _terrain_color(c.x, c.z, c.y, nn.y)
 	verts.append(p0)
 	verts.append(p1)
 	verts.append(p2)
@@ -470,9 +469,12 @@ func _build_pines() -> void:
 	for t in _islet_pines:
 		canopy_xf.append(t)
 		canopy_col.append(Color(0.22, 0.35, 0.28).lerp(Color(0.28, 0.42, 0.32), _hash(t.origin.x, t.origin.z)))
-		var b := Basis.IDENTITY
-		var tip := t * Vector3(1.0, 0.0, 1.0)
-		trunk_xf.append(Transform3D(b, tip))
+		# Trunk reaches from just under the islet top to inside the canopy (base y 0.95 * scale).
+		var s := t.basis.get_scale().y
+		var base_y := t.origin.y - 0.15
+		var top_y := t.origin.y + 0.95 * s + 0.15
+		var trunk_h := maxf(0.8, top_y - base_y)
+		trunk_xf.append(Transform3D(Basis.from_scale(Vector3(1.0, trunk_h / 1.3, 1.0)), Vector3(t.origin.x, (base_y + top_y) * 0.5, t.origin.z)))
 	# Main island: grid + deterministic hash, dense on the north ridge and flanks.
 	var step := 1.55
 	var gx := -20.0

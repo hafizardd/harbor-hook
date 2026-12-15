@@ -389,6 +389,7 @@ func _build_diorama_and_hud() -> void:
 	_harbor_hud.day_night_toggled.connect(func() -> void: _apply_day_night(not _is_night))
 	_harbor_hud.rotate_requested.connect(func(dir: int) -> void: camera_rig.rotate_step(dir))
 	_harbor_hud.zoom_requested.connect(func(dir: int) -> void: camera_rig.step_zoom(dir))
+	_harbor_hud.bookmark_requested.connect(func(bookmark: String) -> void: camera_rig.jump_to_bookmark(bookmark))
 	# M11: camera tier bounds + reveal focus, and the HUD reveal signal.
 	camera_rig.set_tier(sim.get_harbor_tier(), true)
 	sim.upgrades_changed.connect(_sync_camera_tier)

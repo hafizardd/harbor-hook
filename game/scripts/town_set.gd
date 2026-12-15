@@ -228,7 +228,7 @@ func _mmi(node_name: String, mesh: Mesh, xforms: Array[Transform3D], colors: Arr
 		mm.set_instance_transform(i, xforms[i])
 		if mm.use_colors:
 			# Mesh vertex/instance colors are linear in the Compatibility renderer.
-			mm.set_instance_color(i, colors[i].srgb_to_linear())
+			mm.set_instance_color(i, colors[i])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = node_name
 	mmi.multimesh = mm

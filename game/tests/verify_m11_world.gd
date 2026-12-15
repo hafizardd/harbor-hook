@@ -423,6 +423,18 @@ func _check_camera(scene: Node, _sim: HarborSim, cam: DioramaCamera, hud: Harbor
 	_assert(cam.get_pan_target().is_equal_approx(fish_target), "bookmark keys are ignored outside diorama mode")
 	cam.mode = saved_mode
 
+	# Mouse path for the bookmarks: the HUD Camera Views buttons drive the same jumps.
+	var view_town := hud.find_child("View_town", true, false) as Button
+	var view_headland := hud.find_child("View_headland", true, false) as Button
+	_assert(view_town != null and view_headland != null, "HUD Camera Views buttons exist")
+	if view_town != null:
+		view_town.pressed.emit()
+		_assert(_near(cam.get_pan_target(), Vector3(0.0, 0.0, -11.0), 0.01), "Camera Views Town button jumps the camera (mouse path)")
+	if view_headland != null:
+		view_headland.pressed.emit()
+		_assert(_near(cam.get_pan_target(), Vector3(9.5, 0.0, -2.0), 0.01), "Camera Views Headland button jumps the camera (mouse path)")
+		cam.jump_to_bookmark("cove")
+
 	# Q/E rotation and wheel zoom still work.
 	cam.jump_to_bookmark("cove")
 	var yaw_before := cam.get_canonical_yaw_degrees()
@@ -507,6 +519,7 @@ func _check_navmesh(sim: HarborSim, diorama: HarborDiorama) -> void:
 
 	# Staff agent: hire a skipper and check the NavigationAgent3D on the actor.
 	_assert(diorama.get_staff_actor_count() == 0 and diorama.get_staff_agent_count() == 0, "no staff before hiring")
+	_assert(diorama._waypoints[4].distance_to(Vector3(0.75, 0.92, 3.1)) > 0.45, "Mid pier station stays clear of the crate prop")
 	var pool := sim.get_available_staff()
 	_assert(not pool.is_empty(), "available staff pool is not empty")
 	if pool.is_empty():
@@ -527,6 +540,7 @@ func _check_navmesh(sim: HarborSim, diorama: HarborDiorama) -> void:
 		_assert(agent.radius >= 0.22 and agent.radius <= 0.3, "agent radius is 0.22-0.3 (got %.2f)" % agent.radius)
 		_assert(is_equal_approx(agent.max_speed, 1.15), "agent max_speed is 1.15")
 		_assert(agent.avoidance_enabled, "agent avoidance is enabled")
+		_assert(agent.velocity_computed.get_connections().size() > 0, "agent moves through the velocity_computed avoidance callback")
 		_assert(agent.target_desired_distance <= 0.3 and agent.path_desired_distance <= 0.3, "agent distances are about 0.25")
 		_assert(agent.target_position.distance_to(actor.global_position) > 0.2, "agent has a waypoint target")
 	var start_pos := actor.global_position

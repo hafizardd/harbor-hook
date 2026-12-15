@@ -142,7 +142,9 @@ func get_tier_requirements(p_tier: int = -1) -> Array[Dictionary]:
 	if not tiers_by_id.has(target):
 		return []
 	var info: Dictionary = SimModule.copy_dict(tiers_by_id.get(target, {}))
-	var achieved := target <= tier
+	# Once construction starts the cost is already paid, so its requirement is met.
+	var under_construction := (not construction.is_empty()) and target == int(construction.get("to_tier", -1))
+	var achieved := target <= tier or under_construction
 	var s := sim()
 	var req_chapter := str(info.get("chapter", ""))
 	var cur_chapter := ""

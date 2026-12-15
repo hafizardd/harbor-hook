@@ -316,42 +316,43 @@ func _add_wall_art(wall: Node3D, wall_name: String, along_x: bool, normal: Vecto
 		_add_new_kind_wall_art(wall, room_kind, along_x, inside, h, t)
 
 
-func _add_new_kind_wall_art(wall: Node3D, kind: String, along_x: bool, inside: Vector3, h: float, _t: float) -> void:
-	var x_off := -0.15 if along_x else 0.0
+func _add_new_kind_wall_art(wall: Node3D, kind: String, _along_x: bool, inside: Vector3, h: float, _t: float) -> void:
+	# The North wall window is centered at x=0 (frame about +-0.45 m), so wall art
+	# sits on the clear right side of the wall (x > 0.5) inside the room width.
 	match kind:
 		"bait_station":
 			# Knife board beside the bait bench
-			wall.add_child(HarborArt.box("KnifeBoard", Vector3(0.72, 0.46, 0.05), inside + Vector3(x_off - 0.35, h * 0.55, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
+			wall.add_child(HarborArt.box("KnifeBoard", Vector3(0.66, 0.46, 0.05), inside + Vector3(0.9, h * 0.55, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
 			for k in range(3):
-				wall.add_child(HarborArt.box("Knife", Vector3(0.05, 0.3, 0.045), inside + Vector3(x_off - 0.62 + k * 0.24, h * 0.53, 0.0), HarborArt.mat(HarborArt.CREAM if k == 1 else HarborArt.STONE, 0.45)))
+				wall.add_child(HarborArt.box("Knife", Vector3(0.05, 0.3, 0.045), inside + Vector3(0.72 + k * 0.18, h * 0.53, 0.0), HarborArt.mat(HarborArt.CREAM if k == 1 else HarborArt.STONE, 0.45)))
 		"crew_mess":
 			# Spice shelf with jars
-			wall.add_child(HarborArt.box("SpiceShelf", Vector3(0.95, 0.06, 0.24), inside * 2.0 + Vector3(x_off - 0.75, h * 0.62, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
+			wall.add_child(HarborArt.box("SpiceShelf", Vector3(0.9, 0.06, 0.24), inside * 2.0 + Vector3(0.95, h * 0.62, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
 			for k in range(3):
-				wall.add_child(HarborArt.cylinder("Jar", 0.08, 0.18, inside * 2.0 + Vector3(x_off - 1.05 + k * 0.28, h * 0.62 + 0.12, 0.0), HarborArt.mat([HarborArt.SHED_RED, HarborArt.SHED_OCHRE, HarborArt.SHED_SLATE][k], 0.6), 8))
+				wall.add_child(HarborArt.cylinder("Jar", 0.08, 0.18, inside * 2.0 + Vector3(0.65 + k * 0.3, h * 0.62 + 0.12, 0.0), HarborArt.mat([HarborArt.SHED_RED, HarborArt.SHED_OCHRE, HarborArt.SHED_SLATE][k], 0.6), 8))
 		"training_shed":
 			# Knot board with practice pegs
-			wall.add_child(HarborArt.box("KnotBoard", Vector3(0.85, 0.52, 0.05), inside + Vector3(x_off - 0.65, h * 0.55, 0.0), HarborArt.mat(HarborArt.ROPE, 0.95)))
+			wall.add_child(HarborArt.box("KnotBoard", Vector3(0.8, 0.52, 0.05), inside + Vector3(0.95, h * 0.55, 0.0), HarborArt.mat(HarborArt.ROPE, 0.95)))
 			for k in range(4):
-				wall.add_child(HarborArt.cylinder("Knot", 0.05, 0.07, inside + Vector3(x_off - 0.92 + k * 0.18, h * 0.55, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK if k % 2 == 0 else HarborArt.CREAM, 0.8), 6))
+				wall.add_child(HarborArt.cylinder("Knot", 0.05, 0.07, inside + Vector3(0.68 + k * 0.18, h * 0.55, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK if k % 2 == 0 else HarborArt.CREAM, 0.8), 6))
 		"sales_counter":
 			# Jar shelf behind the counter
-			wall.add_child(HarborArt.box("JarShelf", Vector3(0.95, 0.06, 0.26), inside * 2.0 + Vector3(x_off - 0.55, h * 0.66, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
+			wall.add_child(HarborArt.box("JarShelf", Vector3(0.85, 0.06, 0.26), inside * 2.0 + Vector3(0.95, h * 0.66, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
 			for k in range(3):
-				wall.add_child(HarborArt.cylinder("Jar", 0.09, 0.2, inside * 2.0 + Vector3(x_off - 0.86 + k * 0.3, h * 0.66 + 0.13, 0.0), HarborArt.mat([HarborArt.SHED_OCHRE, HarborArt.SHED_RED, HarborArt.CREAM][k], 0.55), 8))
+				wall.add_child(HarborArt.cylinder("Jar", 0.09, 0.2, inside * 2.0 + Vector3(0.68 + k * 0.27, h * 0.66 + 0.13, 0.0), HarborArt.mat([HarborArt.SHED_OCHRE, HarborArt.SHED_RED, HarborArt.CREAM][k], 0.55), 8))
 		"boat_shed":
-			wall.add_child(HarborArt.box("PegBoard", Vector3(0.85, 0.46, 0.05), inside + Vector3(x_off - 0.65, h * 0.6, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
-			wall.add_child(HarborArt.cylinder("RopeCoil", 0.15, 0.06, inside * 2.0 + Vector3(x_off - 0.72, h * 0.6, 0.0), HarborArt.mat(HarborArt.ROPE, 0.95), 10))
-			wall.add_child(HarborArt.box("Saw", Vector3(0.06, 0.36, 0.04), inside + Vector3(x_off - 0.55, h * 0.6, 0.0), HarborArt.mat(HarborArt.STONE, 0.5)))
+			wall.add_child(HarborArt.box("PegBoard", Vector3(0.8, 0.46, 0.05), inside + Vector3(0.95, h * 0.6, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
+			wall.add_child(HarborArt.cylinder("RopeCoil", 0.15, 0.06, inside * 2.0 + Vector3(0.78, h * 0.6, 0.0), HarborArt.mat(HarborArt.ROPE, 0.95), 10))
+			wall.add_child(HarborArt.box("Saw", Vector3(0.06, 0.36, 0.04), inside + Vector3(1.15, h * 0.6, 0.0), HarborArt.mat(HarborArt.STONE, 0.5)))
 		"aquarium":
-			# Brass valve pipe on the wall above the tank
+			# Brass valve pipe above the tank
 			var brass := HarborArt.mat(HarborArt.ROPE, 0.45)
-			wall.add_child(HarborArt.box("TankPipe", Vector3(1.4, 0.06, 0.06), inside + Vector3(x_off + 0.15, h * 0.86, 0.0), brass))
-			wall.add_child(HarborArt.cylinder("Valve", 0.09, 0.16, inside * 2.0 + Vector3(x_off - 0.5, h * 0.86, -0.05), brass, 8))
+			wall.add_child(HarborArt.box("TankPipe", Vector3(1.3, 0.06, 0.06), inside + Vector3(0.85, h * 0.86, 0.0), brass))
+			wall.add_child(HarborArt.cylinder("Valve", 0.09, 0.16, inside * 2.0 + Vector3(0.85, h * 0.86, -0.05), brass, 8))
 		"cannery":
-			wall.add_child(HarborArt.box("CanShelf", Vector3(1.1, 0.06, 0.26), inside * 2.0 + Vector3(x_off - 0.3, h * 0.7, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
+			wall.add_child(HarborArt.box("CanShelf", Vector3(0.9, 0.06, 0.26), inside * 2.0 + Vector3(1.0, h * 0.7, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
 			for k in range(4):
-				wall.add_child(HarborArt.cylinder("ShelfCan", 0.07, 0.16, inside * 2.0 + Vector3(x_off - 0.68 + k * 0.24, h * 0.7 + 0.11, 0.0), HarborArt.mat(HarborArt.STONE if k % 2 == 0 else HarborArt.CREAM, 0.5), 8))
+				wall.add_child(HarborArt.cylinder("ShelfCan", 0.07, 0.16, inside * 2.0 + Vector3(0.7 + k * 0.18, h * 0.7 + 0.11, 0.0), HarborArt.mat(HarborArt.STONE if k % 2 == 0 else HarborArt.CREAM, 0.5), 8))
 
 
 func _add_office_props() -> void:

@@ -227,6 +227,9 @@ func _check_tier_flow() -> void:
 	var during := sim.can_upgrade_tier()
 	var during_reasons: Array = during.get("reasons", []) as Array
 	_assert(not bool(during.get("ok", true)) and during_reasons.has("Construction is already underway."), "upgrade refused while construction is underway")
+	_assert(during_reasons.size() == 1, "paid cost is not listed as an unmet requirement while building (%s)" % str(during_reasons))
+	for req_during: Dictionary in sim.get_tier_requirements():
+		_assert(bool(req_during.get("met", false)), "target requirement %s reads met once construction started" % str(req_during.get("kind", "")))
 
 	sim.tick_day()
 	_assert(sim.get_harbor_tier() == 1 and sim.is_constructing() and int(sim.get_construction().get("days_left", 0)) == 4, "first construction day leaves 4 days")

@@ -106,7 +106,7 @@ var _waypoints: Array[Vector3] = [
 	Vector3(3.75, 0.92, 2.7),    # Cold Store door
 	Vector3(5.12, 0.92, -2.4),   # Smoker approach (east deck lane)
 	Vector3(-2.4, 0.92, 4.1),    # Boat berth edge
-	Vector3(0.8, 0.92, 3.2),     # Mid pier
+	Vector3(0.8, 0.92, 2.1),     # Mid pier
 	Vector3(4.1, 0.82, 5.6),     # Finger pier
 	Vector3(-1.2, 1.16, -7.3),   # Quay west
 	Vector3(1.6, 1.16, -9.0),    # Quay back lane east
@@ -231,14 +231,16 @@ func _process(delta: float) -> void:
 				var next_pt := agent.get_next_path_position()
 				var dir := next_pt - node.position
 				dir.y = 0.0
-				if dir.length() < 0.02 or agent.is_navigation_finished() or next_pt.distance_to(node.position) > 4.0:
-					dir = flat_to
-				if dir.length() > 0.001:
+				if agent.is_navigation_finished() or dir.length() < 0.02 or next_pt.distance_to(node.position) > 4.0:
+					# Wait for the navmesh instead of cutting straight through buildings.
+					agent.set_velocity(Vector3.ZERO)
+				else:
 					dir = dir.normalized()
-					node.position.x += dir.x * STAFF_SPEED * delta
-					node.position.z += dir.z * STAFF_SPEED * delta
 					node.rotation.y = lerp_angle(node.rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-10.0 * delta))
 					model.position.y = absf(sin(_time * 9.0 + float(actor["phase"]))) * 0.04
+					actor["last_delta"] = delta
+					# RVO avoidance runs through velocity_computed and moves the actor safely.
+					agent.set_velocity(dir * STAFF_SPEED)
 		else:
 			actor["wait"] = float(actor["wait"]) - delta
 			if float(actor["wait"]) <= 0.0:
@@ -374,7 +376,7 @@ func sync_staff() -> void:
 		agent.target_position = _waypoints[next_wp]
 		HarborArt.play_anim(built["model"], "walk", 1.0)
 		HarborArt.pop_in(actor_node, 0.1 * float(i))
-		_staff_actors.append({
+		var actor := {
 			"id": str(member["id"]),
 			"node": actor_node,
 			"model": built["model"],
@@ -386,8 +388,26 @@ func sync_staff() -> void:
 			"arrived": false,
 			"carrying": false,
 			"phase": float(i) * 1.7,
-		})
+			"last_delta": 0.0,
+		}
+		_staff_actors.append(actor)
+		agent.velocity_computed.connect(_on_staff_velocity_computed.bind(actor))
 	sync_staff_visibility()
+
+
+## RVO safe velocity callback: move the actor on the XZ deck by the computed step.
+func _on_staff_velocity_computed(safe_velocity: Vector3, actor: Dictionary) -> void:
+	if bool(actor.get("arrived", false)):
+		return
+	var node: Variant = actor.get("node", null)
+	if not (node is Node3D) or not is_instance_valid(node):
+		return
+	var step_delta := float(actor.get("last_delta", 0.0))
+	if step_delta <= 0.0:
+		return
+	var step := Vector3(safe_velocity.x, 0.0, safe_velocity.z).limit_length(STAFF_SPEED) * step_delta
+	(node as Node3D).position.x += step.x
+	(node as Node3D).position.z += step.z
 
 
 ## Crew who are out at sea are not on the pier.
