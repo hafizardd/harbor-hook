@@ -299,9 +299,14 @@ func _build_houses() -> void:
 	body_mat.roughness = 0.9
 	add_child(_mmi("Houses", body_mesh, xforms, colors, body_mat))
 	add_child(_mmi("HouseRoofs", roof_mesh, xforms, no_colors, HarborArt.mat(HarborArt.ROOF_DARK, 0.9)))
-	add_child(_mmi("HouseTrim", trim_mesh, xforms, no_colors, HarborArt.mat(HarborArt.CREAM, 0.88)))
-	add_child(_mmi("HouseWindows", window_mesh, xforms, no_colors, _window_mat))
-	add_child(_mmi("HouseDoors", door_mesh, xforms, no_colors, HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
+	var details: Array[MultiMeshInstance3D] = [
+		_mmi("HouseTrim", trim_mesh, xforms, no_colors, HarborArt.mat(HarborArt.CREAM, 0.88)),
+		_mmi("HouseWindows", window_mesh, xforms, no_colors, _window_mat),
+		_mmi("HouseDoors", door_mesh, xforms, no_colors, HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)),
+	]
+	for det in details:
+		det.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(det)
 
 
 # ------------------------------------------------------------------ church ---
@@ -339,6 +344,7 @@ func _build_church() -> void:
 	win.name = "ChurchWindows"
 	win.mesh = _merge_prims(win_parts)
 	win.material_override = _window_mat
+	win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	church.add_child(win)
 	var cross := MeshInstance3D.new()
 	cross.name = "SpireCross"
@@ -348,6 +354,8 @@ func _build_church() -> void:
 	])
 	cross.material_override = HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)
 	church.add_child(cross)
+	# Nave, tower, spire, door and cross -> one vertex-coloured mesh (main massing keeps its shadow).
+	HarborArt.merge_static(church, "ChurchMesh", true)
 
 
 # -------------------------------------------------------------------- lane ---
@@ -366,7 +374,9 @@ func _build_lane() -> void:
 		z += 0.55
 	var bm := BoxMesh.new()
 	bm.size = Vector3(0.62, 0.07, 0.48)
-	add_child(_mmi("TownLane", bm, xf, col, _vc_mat()))
+	var lane_mmi := _mmi("TownLane", bm, xf, col, _vc_mat())
+	lane_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(lane_mmi)
 
 
 # ------------------------------------------------------------------- lamps ---
@@ -383,8 +393,12 @@ func _build_lamps() -> void:
 	var xf: Array[Transform3D] = []
 	for p in LAMP_SPOTS:
 		xf.append(Transform3D(Basis.IDENTITY, p))
-	add_child(_mmi("TownLampIron", _merge_prims(iron_parts), xf, [], HarborArt.mat(HarborArt.IRON, 0.6)))
-	add_child(_mmi("TownLampGlass", glass_mesh, xf, [], _window_mat))
+	var lamp_iron := _mmi("TownLampIron", _merge_prims(iron_parts), xf, [], HarborArt.mat(HarborArt.IRON, 0.6))
+	lamp_iron.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(lamp_iron)
+	var lamp_glass := _mmi("TownLampGlass", glass_mesh, xf, [], _window_mat)
+	lamp_glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(lamp_glass)
 	# Two warm OmniLights at the quay foot only (keep the total light count low).
 	for i in range(2):
 		var lp: Vector3 = LAMP_SPOTS[i]
@@ -460,6 +474,10 @@ func _build_projects() -> void:
 				_p_boat_club(closed, open)
 			_:
 				_p_generic(closed, open)
+		# Collapse each restoration state to one vertex-coloured mesh; emissive windows/lamps
+		# and the slipway boat stay as their own small meshes.
+		HarborArt.merge_static(closed, "ClosedMesh")
+		HarborArt.merge_static(open, "OpenMesh")
 		node.set_meta("open", false)
 		_projects[id] = node
 		_open_state[id] = false
@@ -519,6 +537,7 @@ func _p_slipway(closed: Node3D, open: Node3D) -> void:
 	boat.position = Vector3(0.05, 0.5, 0.9)
 	boat.rotation_degrees = Vector3(14, 0, 0)
 	open.add_child(boat)
+	HarborArt.set_cast_shadow(boat, false)
 
 
 func _p_fish_market_hall(closed: Node3D, open: Node3D) -> void:

@@ -348,6 +348,7 @@ func _build_terrain() -> void:
 	mat.roughness = 1.0
 	mat.metallic_specular = 0.12
 	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
 
@@ -429,7 +430,9 @@ func _build_islets() -> void:
 			var s := 0.85 + _hash(c.x + float(k), c.y + 7.0) * 0.55
 			var b := Basis(Vector3.UP, _hash(c.x + 1.0, c.y + float(k)) * TAU).scaled(Vector3(s, s, s))
 			_islet_pines.append(Transform3D(b, Vector3(c.x, 0.05, c.y) + off))
-	add_child(_make_mmi("DistantIslets", mesh, xforms, colors, _vc_mat(0.97)))
+	var islets := _make_mmi("DistantIslets", mesh, xforms, colors, _vc_mat(0.97))
+	islets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(islets)
 
 
 # ------------------------------------------------------------------ pines ----
@@ -564,7 +567,9 @@ func _build_bushes() -> void:
 		else:
 			col.append(Color(0.34, 0.50, 0.28).lerp(Color(0.46, 0.60, 0.33), shade))
 	if not xf.is_empty():
-		add_child(_make_mmi("Bushes", mesh, xf, col, _vc_mat(0.96)))
+		var bushes := _make_mmi("Bushes", mesh, xf, col, _vc_mat(0.96))
+		bushes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(bushes)
 
 
 # ------------------------------------------------------------------- rocks ---
@@ -614,7 +619,7 @@ func _build_rocks() -> void:
 		_append_rock(xf, col, rx, ry, rz, rs, _hash(rx, rz))
 	if not xf.is_empty():
 		var mmi := _make_mmi("ShoreRocks", mesh, xf, col, _vc_mat(0.96))
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 
 
@@ -636,6 +641,8 @@ func _place_model(kit: String, model_name: String, scale_f: float, x: float, z: 
 	m.position = Vector3(x, gy + y_off, z)
 	m.rotation.y = yaw
 	add_child(m)
+	# Focal pines keep their shadow; rocks, logs and bushes stay off the shadow pass.
+	HarborArt.set_cast_shadow(m, model_name.begins_with("tree_"))
 	return m
 
 

@@ -291,13 +291,15 @@ func _make_fish_crate(node_name: String, grade: String) -> Node3D:
 	var crate := HarborArt.model("pirate-kit", "crate", 0.44)
 	root.add_child(crate)
 	var col: Color = GRADE_COLORS.get(grade, GRADE_COLORS["B"])
-	# Grade tag on the front + ice and fish on top
+	# Grade tag on the front + ice and fish on top (tag + ice batched into one mesh)
 	root.add_child(HarborArt.box("GradeTag", Vector3(0.22, 0.14, 0.02), Vector3(0.0, 0.18, 0.3), HarborArt.mat(col, 0.6)))
 	root.add_child(HarborArt.box("Ice", Vector3(0.40, 0.04, 0.50), Vector3(0.0, 0.33, 0.0), HarborArt.mat(Color(0.88, 0.96, 1.0), 0.25)))
 	var fish := HarborArt.model("food-kit", "fish", 0.55)
 	fish.position = Vector3(0.0, 0.33, 0.0)
 	fish.rotation_degrees = Vector3(0.0, 0.0, 90.0)
 	root.add_child(fish)
+	HarborArt.set_cast_shadow(fish, false)
+	HarborArt.merge_static(root, "CrateDressing")
 	return root
 
 
@@ -1010,8 +1012,10 @@ func _build_rooms() -> void:
 	var d_xf := _plot_xform(plot_d) if not plot_d.is_empty() else Transform3D(Basis.IDENTITY, Vector3(3.3, 0.96, -2.75))
 	var d_fp := _plot_size(plot_d) if not plot_d.is_empty() else Vector2(3.0, 2.4)
 	var d_rot := d_xf.basis.get_euler().y
-	add_child(HarborArt.box("SmokerPad", Vector3(d_fp.x, 0.12, d_fp.y), d_xf.origin,
-		HarborArt.tex_mat(_load_tex("proc_stone.png"), Color(0.80, 0.78, 0.74), Vector3(2.0, 2.0, 1.0), 0.92)))
+	var smoker_pad := HarborArt.box("SmokerPad", Vector3(d_fp.x, 0.12, d_fp.y), d_xf.origin,
+		HarborArt.tex_mat(_load_tex("proc_stone.png"), Color(0.80, 0.78, 0.74), Vector3(2.0, 2.0, 1.0), 0.92))
+	smoker_pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(smoker_pad)
 
 	_smoker_unbuilt_group = Node3D.new()
 	_smoker_unbuilt_group.name = "SmokerUnbuilt"
@@ -1040,6 +1044,8 @@ func _build_rooms() -> void:
 	shovel.position = Vector3(0.7, 0.06, -0.55)
 	shovel.rotation = Vector3(0.0, 0.6, 0.35)
 	_smoker_unbuilt_group.add_child(shovel)
+	HarborArt.set_cast_shadow(_smoker_unbuilt_group, false)
+	HarborArt.merge_static(_smoker_unbuilt_group, "UnbuiltTrim")
 
 	_smoker_built_group = Node3D.new()
 	_smoker_built_group.name = "SmokerBuilt"
@@ -1120,26 +1126,35 @@ func _build_rooms() -> void:
 	_smoke.mesh = puff
 	_smoke.emitting = false
 	_smoker_built_group.add_child(_smoke)
+	# Trim, roof, eaves and racks -> one mesh (keeps shadow); brick body, ember glow and fish stay.
+	for fish_root in _hanging_fish:
+		HarborArt.set_cast_shadow(fish_root, false)
+	HarborArt.merge_static(_smoker_built_group, "SmokerTrim", true)
 
 	# 3. Net Loft (plot B): open timber shelter with ochre roof, draped nets and floats
 	var plot_b: Dictionary = sim.get_plot("b")
 	var b_xf := _plot_xform(plot_b) if not plot_b.is_empty() else Transform3D(Basis.IDENTITY, Vector3(-4.2, 0.95, 2.4))
 	var b_fp := _plot_size(plot_b) if not plot_b.is_empty() else Vector2(2.4, 2.8)
 	var b_rot := b_xf.basis.get_euler().y
-	add_child(HarborArt.box("NetLoftPad", Vector3(b_fp.x, 0.1, b_fp.y), b_xf.origin,
-		HarborArt.tex_mat(_load_tex("loft_timber.png"), Color(0.9, 0.8, 0.68), Vector3(2.0, 2.0, 1.0), 0.88)))
+	var loft_pad := HarborArt.box("NetLoftPad", Vector3(b_fp.x, 0.1, b_fp.y), b_xf.origin,
+		HarborArt.tex_mat(_load_tex("loft_timber.png"), Color(0.9, 0.8, 0.68), Vector3(2.0, 2.0, 1.0), 0.88))
+	loft_pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(loft_pad)
+	var loft_frame := Node3D.new()
+	loft_frame.name = "NetLoftFrame"
+	add_child(loft_frame)
 	var post_mat := HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)
 	for px in [-1.1, 1.1]:
 		for pz in [-1.3, 1.3]:
-			add_child(HarborArt.box("LoftPost", Vector3(0.14, 2.1, 0.14), b_xf * Vector3(px, 1.05, pz), post_mat))
+			loft_frame.add_child(HarborArt.box("LoftPost", Vector3(0.14, 2.1, 0.14), b_xf * Vector3(px, 1.05, pz), post_mat))
 	for pz in [-1.3, 1.3]:
 		var beam := HarborArt.box("LoftBeam", Vector3(2.5, 0.12, 0.14), b_xf * Vector3(0.0, 2.10, pz), post_mat)
 		beam.rotation.y = b_rot
-		add_child(beam)
+		loft_frame.add_child(beam)
 	var roof := HarborArt.gable_roof("LoftRoof", 2.8, 3.1, 0.8, b_xf * Vector3(0.0, 2.55, 0.0), HarborArt.mat(HarborArt.SHED_OCHRE, 0.85))
 	roof.rotation_degrees = Vector3(0.0, 0.0, 0.0)
 	roof.rotation.y = b_rot
-	add_child(roof)
+	loft_frame.add_child(roof)
 	var net_mat := StandardMaterial3D.new()
 	net_mat.albedo_color = Color(0.22, 0.40, 0.36, 0.85)
 	net_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1147,6 +1162,7 @@ func _build_rooms() -> void:
 	net_mat.roughness = 1.0
 	var net_rack := HarborArt.box("NetRack", Vector3(0.06, 1.5, 2.4), b_xf * Vector3(-1.05, 1.20, 0.0), net_mat)
 	net_rack.rotation.y = b_rot
+	net_rack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(net_rack)
 	var float_mat := HarborArt.mat(Color(0.95, 0.50, 0.18), 0.6)
 	for k in range(6):
@@ -1159,11 +1175,14 @@ func _build_rooms() -> void:
 		fl.mesh = sm
 		fl.position = b_xf * Vector3(-1.0, 1.93, -1.0 + float(k) * 0.4)
 		fl.material_override = float_mat
-		add_child(fl)
+		loft_frame.add_child(fl)
+	# Posts, beams, roof and the six floats -> one vertex-coloured mesh (keeps shadow).
+	HarborArt.merge_static(loft_frame, "NetLoftMesh", true)
 	var lobster := HarborArt.model("pirate-kit", "crate", 0.32)
 	lobster.position = b_xf * Vector3(0.6, 0.05, -0.8)
 	lobster.rotation.y = b_rot
 	add_child(lobster)
+	HarborArt.set_cast_shadow(lobster, false)
 
 	_net_loft_upgrade_node = Node3D.new()
 	_net_loft_upgrade_node.name = "NetLoftGearBox"
@@ -1180,6 +1199,7 @@ func _build_rooms() -> void:
 	var reel := HarborArt.cylinder("NetReel", 0.35, 0.5, Vector3(0.4, 0.4, -0.4), HarborArt.mat(Color(0.22, 0.40, 0.36), 0.9), 12)
 	reel.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 	_net_loft_upgrade_node.add_child(reel)
+	HarborArt.set_cast_shadow(_net_loft_upgrade_node, false)
 
 	_build_edge_boardwalk()
 
@@ -1217,13 +1237,12 @@ func _build_edge_boardwalk() -> void:
 	for pz in [-2.6, -0.2, 2.2, 4.0]:
 		holder.add_child(HarborArt.box("BoardwalkRailPost", Vector3(0.08, 0.55, 0.08), Vector3(6.4, 1.18, pz), dark))
 	holder.add_child(HarborArt.box("BoardwalkRailRope", Vector3(0.04, 0.04, 6.7), Vector3(6.4, 1.38, 0.7), HarborArt.mat(HarborArt.ROPE, 0.95)))
+	# Deck, ramp, posts and rails -> one vertex-coloured mesh (keeps its shadow).
+	HarborArt.merge_static(holder, "BoardwalkMesh", true)
 
 
 func _disable_shadows(node: Node) -> void:
-	if node is GeometryInstance3D:
-		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for child in node.get_children():
-		_disable_shadows(child)
+	HarborArt.set_cast_shadow(node, false)
 
 
 func _build_berth_chip() -> void:
@@ -1290,6 +1309,7 @@ func _build_staff_figure(member: Dictionary, _index: int) -> Dictionary:
 	crate.position = Vector3(0.0, 0.55, 0.32)
 	crate.visible = false
 	root.add_child(crate)
+	HarborArt.set_cast_shadow(crate, false)
 	var role_col := Color.html(str(member.get("hat_color", "#f2c14e")))
 	var tag := HarborArt.world_label(str(member.get("name", "Crew")).split(" ")[0], 26, Color(1.0, 0.98, 0.92), role_col.darkened(0.55))
 	tag.position = Vector3(0.0, 1.62, 0.0)

@@ -154,6 +154,7 @@ func build_room() -> void:
 		var wall := Node3D.new()
 		wall.name = "Wall" + wall_name
 		wall.position = pos
+		wall.set_meta("no_batch", true)
 		add_child(wall)
 		wall.add_child(HarborArt.box("Body", size, Vector3(0.0, h * 0.5 + 0.16, 0.0), outer))
 		var cap_size := Vector3(size.x + 0.06, 0.1, size.z + 0.06) if along_x else Vector3(size.x + 0.06, 0.1, size.z + 0.06)
@@ -166,16 +167,24 @@ func build_room() -> void:
 		else:
 			_add_window(wall, along_x, normal, h, t, wall_name)
 		_add_wall_art(wall, wall_name, along_x, normal, h, t)
+		# Cap, posts, frames, mullions, wall art and flower boxes -> one vertex-coloured mesh
+		# per wall; the textured body and emissive window glass stay separate.
+		HarborArt.merge_static(wall, "TrimMesh")
 
 		# Low stub shown while the wall is cut away
 		var stub := Node3D.new()
 		stub.name = "Stub" + wall_name
 		stub.position = pos
 		stub.visible = false
+		stub.set_meta("no_batch", true)
 		add_child(stub)
 		var stub_h := 0.42
-		stub.add_child(HarborArt.box("StubBody", Vector3(size.x, stub_h, size.z), Vector3(0.0, stub_h * 0.5 + 0.16, 0.0), outer))
-		stub.add_child(HarborArt.box("StubCap", Vector3(cap_size.x, 0.08, cap_size.z), Vector3(0.0, stub_h + 0.2, 0.0), cap_mat))
+		var stub_body := HarborArt.box("StubBody", Vector3(size.x, stub_h, size.z), Vector3(0.0, stub_h * 0.5 + 0.16, 0.0), outer)
+		stub_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		stub.add_child(stub_body)
+		var stub_cap := HarborArt.box("StubCap", Vector3(cap_size.x, 0.08, cap_size.z), Vector3(0.0, stub_h + 0.2, 0.0), cap_mat)
+		stub_cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		stub.add_child(stub_cap)
 
 		_walls[wall_name] = {"node": wall, "stub": stub, "normal": normal}
 
@@ -208,6 +217,8 @@ func build_room() -> void:
 			_add_aquarium_props()
 		"cannery":
 			_add_cannery_props()
+	# Skirting + every solid matte prop -> one vertex-coloured mesh per room.
+	HarborArt.merge_static(self, "PropsMesh")
 
 
 func _add_window(wall: Node3D, along_x: bool, normal: Vector3, h: float, t: float, wall_name: String) -> void:
@@ -225,7 +236,9 @@ func _add_window(wall: Node3D, along_x: bool, normal: Vector3, h: float, t: floa
 		var fsize := Vector3(0.9, 0.9, t + 0.06) if along_x else Vector3(t + 0.06, 0.9, 0.9)
 		var gsize := Vector3(0.74, 0.74, t + 0.08) if along_x else Vector3(t + 0.08, 0.74, 0.74)
 		wall.add_child(HarborArt.box("WindowFrame", fsize, c, frame))
-		wall.add_child(HarborArt.box("WindowGlass", gsize, c, glass))
+		var glass_box := HarborArt.box("WindowGlass", gsize, c, glass)
+		glass_box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		wall.add_child(glass_box)
 		var bar_v := Vector3(0.05, 0.74, t + 0.1) if along_x else Vector3(t + 0.1, 0.74, 0.05)
 		var bar_h := Vector3(0.74, 0.05, t + 0.1) if along_x else Vector3(t + 0.1, 0.05, 0.74)
 		wall.add_child(HarborArt.box("Mullion", bar_v, c, frame))
@@ -372,6 +385,7 @@ func _add_office_props() -> void:
 	shade.mesh = cone
 	shade.position = Vector3(0.7, 1.27, -0.2)
 	shade.material_override = HarborArt.mat(Color(0.28, 0.45, 0.38), 0.6, Color(0.3, 0.25, 0.1))
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	desk.add_child(shade)
 	# Chair
 	var chair := Node3D.new()
@@ -409,6 +423,7 @@ func _add_office_props() -> void:
 	pendant.mesh = pc
 	pendant.position = Vector3(0.6, room_size.y - 0.85, -0.4)
 	pendant.material_override = HarborArt.mat(Color(0.20, 0.36, 0.30), 0.6, Color(0.5, 0.35, 0.15))
+	pendant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pendant)
 	for n in [desk, chair, cab]:
 		var sh := HarborArt.blob_shadow(0.7, 0.3)

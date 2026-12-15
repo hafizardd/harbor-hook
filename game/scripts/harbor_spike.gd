@@ -5,6 +5,7 @@ extends Node3D
 
 const TEX_DIR := "res://assets/textures/"
 const FISHING_SCENE := preload("res://scenes/fishing_3d.tscn")
+const M11BenchScript := preload("res://scripts/m11_bench.gd")
 
 @onready var world_env: WorldEnvironment = $WorldEnvironment
 @onready var sun_light: DirectionalLight3D = $SunLight
@@ -70,6 +71,8 @@ func _ready() -> void:
 	_update_hud()
 	if _bench == "fishing":
 		_start_bench.call_deferred()
+	elif _bench == "m11":
+		_start_m11_bench.call_deferred()
 
 
 ## Benchmark (#18): open a boat day and let FishingBench play it.
@@ -83,6 +86,14 @@ func _start_bench() -> void:
 	bench.name = "FishingBench"
 	add_child(bench)
 	bench.setup(_fishing)
+
+
+## M11 diorama benchmark (#53): seeds built tier 4 and samples draw calls / fps.
+func _start_m11_bench() -> void:
+	var bench := M11BenchScript.new()
+	bench.name = "M11Bench"
+	add_child(bench)
+	bench.setup(self)
 
 
 ## Launch parameters from the main menu (via SceneRouter.go_to("diorama", ...)).
@@ -301,14 +312,18 @@ func _build_pier_and_props() -> void:
 	rod_pivot.rotation_degrees = Vector3(-38.0, 0.0, 0.0)
 	angler.add_child(rod_pivot)
 	_rod_pivot = rod_pivot
-	rod_pivot.add_child(HarborArt.cylinder("Rod", 0.025, 2.1, Vector3(0.0, 1.0, 0.0), HarborArt.mat(Color(0.30, 0.20, 0.13), 0.6), 6))
+	var rod := HarborArt.cylinder("Rod", 0.025, 2.1, Vector3(0.0, 1.0, 0.0), HarborArt.mat(Color(0.30, 0.20, 0.13), 0.6), 6)
+	rod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rod_pivot.add_child(rod)
 	var line_mat := StandardMaterial3D.new()
 	line_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	line_mat.albedo_color = Color(0.95, 0.95, 0.9, 0.8)
 	line_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_fishing_line = HarborArt.box("Line", Vector3(0.012, 1.0, 0.012), Vector3.ZERO, line_mat)
+	_fishing_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	harbor_world.add_child(_fishing_line)
 	_bobber = HarborArt.cylinder("Bobber", 0.07, 0.12, Vector3(4.3, 0.05, 9.0), HarborArt.mat(Color(0.95, 0.3, 0.2), 0.5), 8)
+	_bobber.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	harbor_world.add_child(_bobber)
 	_owner_body_mat = null
 

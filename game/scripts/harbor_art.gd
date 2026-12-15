@@ -116,7 +116,134 @@ static func model(kit: String, model_name: String, scale: float = 1.0) -> Node3D
 		_model_cache[path] = ps
 	var inst := ps.instantiate() as Node3D
 	inst.scale = Vector3.ONE * scale
+	inst.set_meta("no_batch", true) # imported models keep their own meshes/materials
 	return inst
+
+
+## Turns shadows on/off for every GeometryInstance3D in a subtree.
+static func set_cast_shadow(root: Node, enabled: bool) -> void:
+	if root == null:
+		return
+	if root is GeometryInstance3D:
+		(root as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child in root.get_children():
+		set_cast_shadow(child, enabled)
+
+
+## Shared matte vertex-colour material for batched static meshes (new instance per mesh).
+static func batch_material(roughness: float = 0.9) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = roughness
+	m.metallic_specular = 0.25
+	return m
+
+
+## Albedo colour when the mesh can be flattened into a vertex-colour batch;
+## alpha 0 is the not-batchable sentinel (valid albedo is always opaque).
+static func _batchable_color(mi: MeshInstance3D) -> Color:
+	if mi.mesh == null or not (mi.mesh is PrimitiveMesh):
+		return Color(0, 0, 0, 0)
+	var mat: Material = mi.material_override
+	if mat == null and mi.mesh.get_surface_count() > 0:
+		mat = mi.mesh.surface_get_material(0)
+	if not (mat is StandardMaterial3D):
+		return Color(0, 0, 0, 0)
+	var s := mat as StandardMaterial3D
+	if s.albedo_texture != null or s.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		return Color(0, 0, 0, 0)
+	if s.emission_enabled or s.vertex_color_use_as_albedo:
+		return Color(0, 0, 0, 0)
+	if s.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL or s.blend_mode != BaseMaterial3D.BLEND_MODE_MIX:
+		return Color(0, 0, 0, 0)
+	if s.cull_mode != BaseMaterial3D.CULL_BACK or s.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED:
+		return Color(0, 0, 0, 0)
+	if s.albedo_color.a < 0.999:
+		return Color(0, 0, 0, 0)
+	# Raw sRGB matches StandardMaterial3D.albedo_color in this Compatibility setup.
+	return s.albedo_color
+
+
+static func _append_primitive(mesh: PrimitiveMesh, xf: Transform3D, color: Color,
+		verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray) -> void:
+	var arrays := mesh.get_mesh_arrays()
+	var sv: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var sn: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var nb := xf.basis.inverse().transposed()
+	var indices := PackedInt32Array()
+	if arrays[Mesh.ARRAY_INDEX] != null:
+		indices = arrays[Mesh.ARRAY_INDEX]
+	if indices.size() > 0:
+		for idx in indices:
+			var i: int = idx
+			verts.append(xf * sv[i])
+			normals.append((nb * sn[i]).normalized())
+			colors.append(color)
+	else:
+		for i in range(sv.size()):
+			verts.append(xf * sv[i])
+			normals.append((nb * sn[i]).normalized())
+			colors.append(color)
+
+
+static func _collect_batch(node: Node, xf: Transform3D,
+		verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray,
+		consumed: Array[MeshInstance3D]) -> void:
+	for child in node.get_children():
+		if child.has_meta("no_batch"):
+			continue
+		if not (child is Node3D):
+			continue
+		var c3 := child as Node3D
+		if not c3.visible:
+			continue
+		if child is MultiMeshInstance3D:
+			continue
+		var cx := xf * c3.transform
+		if child is MeshInstance3D:
+			var mi := child as MeshInstance3D
+			if mi.get_child_count() == 0:
+				var col := _batchable_color(mi)
+				if col.a > 0.0:
+					_append_primitive(mi.mesh as PrimitiveMesh, cx, col, verts, normals, colors)
+					consumed.append(mi)
+					continue
+		_collect_batch(child, cx, verts, normals, colors, consumed)
+
+
+## Merges solid matte primitive MeshInstance3D descendants of `parent` into one
+## vertex-coloured ArrayMesh (one draw call). Textured, emissive, transparent, unshaded
+## meshes, MultiMeshes and anything marked meta "no_batch" (models) stay untouched.
+## Hidden nodes are skipped. Returns the new MeshInstance3D or null if nothing merged.
+static func merge_static(parent: Node3D, merged_name: String = "MergedMesh", cast_shadow: bool = false) -> MeshInstance3D:
+	if parent == null:
+		return null
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var consumed: Array[MeshInstance3D] = []
+	_collect_batch(parent, Transform3D.IDENTITY, verts, normals, colors, consumed)
+	if verts.is_empty():
+		return null
+	for mi in consumed:
+		var p := mi.get_parent()
+		if p != null:
+			p.remove_child(mi)
+		mi.queue_free()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var merged := MeshInstance3D.new()
+	merged.name = merged_name
+	merged.mesh = mesh
+	merged.material_override = batch_material()
+	merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(merged)
+	return merged
 
 
 ## Soft radial "contact" shadow quad (no Decals in gl_compatibility).
