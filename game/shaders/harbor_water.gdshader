@@ -91,9 +91,10 @@ void fragment() {
 	}
 	col *= mix(0.72, 1.0, smoothstep(0.0, 0.9, d));
 
-	// animated cell ripples
-	float n = noise(p * 1.6 + vec2(t * 0.35, t * 0.22)) * noise(p * 2.7 - vec2(t * 0.28, -t * 0.31));
-	col += vec3(0.035, 0.05, 0.05) * smoothstep(0.30, 0.55, n);
+	// animated cell ripples (cheap sine interference; no extra noise samples)
+	float rn = 0.5 + 0.5 * sin(p.x * 1.6 + t * 1.25) * sin(p.y * 1.35 - t * 0.95 + p.x * 0.35);
+	float n = rn * rn;
+	col += vec3(0.035, 0.05, 0.05) * smoothstep(0.14, 0.42, n);
 
 	// foam rings (pulse outward from structures)
 	float ring = sin(d * 7.5 - t * 2.4) * 0.5 + 0.5;
@@ -104,11 +105,11 @@ void fragment() {
 	float boat_foam = (1.0 - smoothstep(-0.2, 0.25, boat_d)) * smoothstep(0.45, 0.8, foam_noise + ring * 0.3) * boat.w * 0.8;
 	foam = clamp(max(foam, boat_foam), 0.0, 1.0);
 
-	// shoreline foam band (one texture sample above; animated noise + surge)
+	// shoreline foam band (one texture sample above; sine surge + shared foam noise)
 	if (masked) {
-		float sn1 = noise(p * 2.1 + vec2(t * 0.26, -t * 0.18));
-		float sn2 = noise(p * 4.3 - vec2(t * 0.21, t * 0.16));
-		float band_w = shore_foam_width * (0.72 + 0.50 * noise(p * 0.55 + vec2(t * 0.06, 1.7)));
+		float sn1 = 0.5 + 0.5 * sin(p.x * 1.9 - p.y * 1.3 + t * 1.1);
+		float sn2 = foam_noise;
+		float band_w = shore_foam_width * (0.72 + 0.25 + 0.25 * sin(p.x * 0.55 + p.y * 0.4 + t * 0.35));
 		float surge = sin(t * 1.3 + sn1 * 5.0 + shore_r * 46.0) * 0.5 + 0.5;
 		float edge = 1.0 - smoothstep(0.0, band_w * 0.42, shore_r);
 		float lace = (1.0 - smoothstep(band_w * 0.32, band_w, shore_r)) * smoothstep(0.50, 0.85, sn2 * 0.5 + surge * 0.5);

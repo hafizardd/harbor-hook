@@ -70,8 +70,16 @@ func is_low_effects() -> bool:
 
 
 func reset_to_defaults() -> void:
-	_values = DEFAULTS.duplicate(true)
+	_values = _defaults()
 	apply_all()
+
+
+func _defaults() -> Dictionary:
+	var out := DEFAULTS.duplicate(true)
+	# Web starts on Low effects (shadows and bloom off) so integrated GPUs hold 60 fps.
+	if OS.has_feature("web"):
+		out["video/effects_quality"] = "low"
+	return out
 
 
 func save_settings(p_path: String = "") -> bool:
@@ -84,13 +92,17 @@ func save_settings(p_path: String = "") -> bool:
 
 func load_settings(p_path: String = "") -> bool:
 	var target := p_path if p_path != "" else path
-	_values = DEFAULTS.duplicate(true)
+	var defaults := _defaults()
+	_values = defaults.duplicate(true)
 	var cfg := ConfigFile.new()
 	if cfg.load(target) != OK:
-		return _migrate_legacy_audio()
+		var migrated := _migrate_legacy_audio()
+		if not migrated and OS.has_feature("web"):
+			_values["video/effects_quality"] = "low"
+		return migrated
 	for key in DEFAULTS.keys():
 		var parts := str(key).split("/", false, 1)
-		var v: Variant = cfg.get_value(parts[0], parts[1], DEFAULTS[key])
+		var v: Variant = cfg.get_value(parts[0], parts[1], defaults[key])
 		if typeof(v) == typeof(DEFAULTS[key]) or (typeof(DEFAULTS[key]) == TYPE_FLOAT and typeof(v) == TYPE_INT):
 			_values[key] = v
 	return true

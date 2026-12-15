@@ -247,17 +247,20 @@ func _setup_environment() -> void:
 	env.adjustment_contrast = 1.04
 	world_env.environment = env
 
-	# Effects quality (Settings): Low drops sun shadows and bloom.
+	# Effects quality (Settings): Low drops sun shadows and bloom. Web defaults
+	# to Low; High still works there with a lighter shadow atlas.
 	var high_fx := not Settings.is_low_effects()
+	var on_web := OS.has_feature("web")
 	env.glow_enabled = high_fx
 	sun_light.shadow_enabled = high_fx
 	sun_light.shadow_bias = 0.04
 	sun_light.shadow_normal_bias = 1.2
 	sun_light.shadow_blur = 1.6
 	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun_light.directional_shadow_max_distance = 55.0
-	if OS.has_feature("web"):
-		RenderingServer.directional_shadow_atlas_set_size(2048, true)
+	sun_light.directional_shadow_max_distance = 42.0 if on_web else 55.0
+	if on_web:
+		# A 1024 atlas keeps the shadow pass light on integrated web GPUs.
+		RenderingServer.directional_shadow_atlas_set_size(1024, true)
 	sun_light.light_angular_distance = 1.5
 
 	_time_of_day = TimeOfDay.new()
@@ -270,8 +273,8 @@ func _build_sea() -> void:
 	sea.name = "SeaSurface"
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(220.0, 220.0)
-	plane.subdivide_width = 72
-	plane.subdivide_depth = 72
+	plane.subdivide_width = 32
+	plane.subdivide_depth = 32
 	sea.mesh = plane
 	sea.position = Vector3(0.0, 0.0, 0.0)
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
