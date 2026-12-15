@@ -14,6 +14,9 @@ signal spoil_occurred(events: Array[Dictionary])
 signal sale_completed(report: Dictionary)
 signal staff_changed(hired: Array[Dictionary])
 signal upgrades_changed
+signal harbor_tier_started(tier_info: Dictionary)
+signal harbor_tier_completed(tier_info: Dictionary)
+signal town_changed(project_id: String, open: bool)
 ## A boat trip came home: {trip_id, ground_id, ground_name, skipper, days,
 ## fish, weight_kg, hand_caught, lost, snaps, lines: Array[String]}.
 signal trip_report(report: Dictionary)
@@ -81,6 +84,8 @@ func _init(seed_val: int = 2026) -> void:
 	weather = SimWeather.new(self)
 	branches = SimBranches.new(self)
 
+	layout.load_data()
+	town.load_data()
 	gear.load_data()
 	tackle.load_data()
 	angler.load_data()
@@ -247,6 +252,78 @@ func upgrade_net_loft() -> bool:
 	return layout.upgrade_net_loft()
 
 
+func get_harbor_tier() -> int:
+	return layout.tier
+
+
+func get_tiers() -> Array[Dictionary]:
+	return layout.get_tiers()
+
+
+func get_tier_info(p_tier: int = -1) -> Dictionary:
+	return layout.get_tier_info(p_tier)
+
+
+func get_next_tier_info() -> Dictionary:
+	return layout.get_next_tier_info()
+
+
+func get_tier_requirements(p_tier: int = -1) -> Array[Dictionary]:
+	return layout.get_tier_requirements(p_tier)
+
+
+func can_upgrade_tier() -> Dictionary:
+	return layout.can_upgrade_tier()
+
+
+func start_tier_upgrade() -> Dictionary:
+	return layout.start_tier_upgrade()
+
+
+func is_constructing() -> bool:
+	return layout.is_constructing()
+
+
+func get_construction() -> Dictionary:
+	return layout.get_construction()
+
+
+func debug_set_tier(p_tier: int) -> void:
+	layout.debug_set_tier(p_tier)
+
+
+func get_plots() -> Array[Dictionary]:
+	return layout.get_plots()
+
+
+func get_plot(plot_id: String) -> Dictionary:
+	return layout.get_plot(plot_id)
+
+
+func get_buildings() -> Array[Dictionary]:
+	return layout.get_buildings()
+
+
+func get_building_info(building_id: String) -> Dictionary:
+	return layout.get_building_info(building_id)
+
+
+func build_on_plot(plot_id: String, building_id: String) -> Dictionary:
+	return layout.build_on_plot(plot_id, building_id)
+
+
+func get_plot_level(plot_id: String) -> int:
+	return layout.get_plot_level(plot_id)
+
+
+func has_building(building_id: String) -> bool:
+	return layout.has_building(building_id)
+
+
+func get_built_buildings() -> Array[String]:
+	return layout.get_built_buildings()
+
+
 func get_available_staff() -> Array[Dictionary]:
 	return crew.get_available_staff()
 
@@ -360,6 +437,9 @@ func tick_day() -> Dictionary:
 
 	# Harbor events + yearly festival
 	events.tick_day()
+
+	# Harbor construction: tier upgrades finish before the day closes
+	layout.tick_day()
 
 	# Year-end review on rollover
 	if rolled_year:

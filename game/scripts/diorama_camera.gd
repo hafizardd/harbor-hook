@@ -22,16 +22,33 @@ enum ViewMode {
 ## Framed view height (world units) at the focus point for each zoom step.
 @export var zoom_steps: Array[float] = [10.0, 16.5, 25.0]
 @export var pan_speed: float = 11.0
-@export var pan_bounds: Rect2 = Rect2(-7.5, -7.5, 15.0, 15.0)
+@export var pan_bounds: Rect2 = Rect2(-7.5, -7.5, 15.0, 14.0)
 @export var transition_duration: float = 0.65
 
 @export var fishing_focus: Vector3 = Vector3(4.2, -2.2, 6.4)
 @export var fishing_camera_offset: Vector3 = Vector3(0.0, 0.0, 18.0)
 @export var fishing_view_height: float = 9.4
 
+## Per-tier pan bounds (x, z, w, d): each tier widens the reachable cove, quay and
+## headland, always staying inside Skarra Isle (x -20..20, z -30.25..6.55).
+const TIER_BOUNDS: Dictionary = {
+	1: Rect2(-7.5, -7.5, 15.0, 14.0),
+	2: Rect2(-10.0, -9.0, 20.0, 15.5),
+	3: Rect2(-12.0, -11.0, 24.0, 17.5),
+	4: Rect2(-14.0, -13.0, 28.0, 19.5),
+}
+## Camera bookmarks for keys 1-3: cove, Lyngvik town and the lighthouse headland.
+const BOOKMARKS: Dictionary = {
+	"cove": {"center": Vector2(0.0, 0.0), "yaw": 45.0, "zoom": 1},
+	"town": {"center": Vector2(0.0, -11.0), "yaw": 45.0, "zoom": 1},
+	"headland": {"center": Vector2(9.5, -2.0), "yaw": 45.0, "zoom": 0},
+}
+const BOOKMARK_ORDER: Array[String] = ["cove", "town", "headland"]
+
 var mode: ViewMode = ViewMode.DIORAMA
 var zoom_index: int = 1
 var yaw_step: int = 0
+var _tier: int = 1
 
 var _target_pan: Vector3 = Vector3.ZERO
 var _current_pan: Vector3 = Vector3.ZERO
@@ -53,6 +70,8 @@ func _ready() -> void:
 	camera.fov = fov_degrees
 	camera.near = 0.5
 	camera.far = 260.0
+	_tier = clampi(_tier, 1, 4)
+	pan_bounds = TIER_BOUNDS.get(_tier, pan_bounds)
 	_target_yaw_deg = base_yaw_degrees
 	_current_yaw_deg = base_yaw_degrees
 	_target_view_height = zoom_steps[zoom_index]
@@ -67,6 +86,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	# fishing spot picker and goes through SceneRouter.
 	if mode != ViewMode.DIORAMA:
 		return
+
+	if event is InputEventKey:
+		var key := event as InputEventKey
+		if key.pressed and not key.echo:
+			var bookmark := ""
+			if key.physical_keycode == KEY_1:
+				bookmark = "cove"
+			elif key.physical_keycode == KEY_2:
+				bookmark = "town"
+			elif key.physical_keycode == KEY_3:
+				bookmark = "headland"
+			if bookmark != "" and jump_to_bookmark(bookmark):
+				get_viewport().set_input_as_handled()
+				return
 
 	if event.is_action_pressed("cam_rotate_left"):
 		rotate_step(-1)
@@ -99,7 +132,8 @@ func _process(delta: float) -> void:
 			_pan_by_screen_delta(move_input.normalized() * pan_speed * delta)
 
 		var smooth := 1.0 - exp(-10.0 * delta)
-		_current_pan = _current_pan.lerp(_target_pan, smooth)
+		_target_pan = _clamp_pan(_target_pan)
+		_current_pan = _clamp_pan(_current_pan.lerp(_target_pan, smooth))
 		_current_yaw_deg = lerpf(_current_yaw_deg, _target_yaw_deg, smooth)
 		_current_pitch_deg = lerpf(_current_pitch_deg, _target_pitch_deg, smooth)
 		_current_view_height = lerpf(_current_view_height, _target_view_height, smooth)
@@ -146,6 +180,8 @@ func set_view_mode(next_mode: ViewMode, instant: bool = false) -> void:
 		var eye := fishing_focus + fishing_camera_offset.normalized() * _distance_for_height(fishing_view_height)
 		target_transform = Transform3D(Basis.IDENTITY, eye).looking_at(fishing_focus, Vector3.UP)
 	else:
+		_target_pan = _clamp_pan(_target_pan)
+		_current_pan = _clamp_pan(_current_pan)
 		_current_view_height = _target_view_height
 		target_transform = _compute_diorama_transform(_target_pan, _target_yaw_deg, _target_pitch_deg, _target_view_height)
 
@@ -166,9 +202,84 @@ func _pan_by_screen_delta(screen_delta: Vector2) -> void:
 	var yaw_rad := deg_to_rad(_current_yaw_deg)
 	var right := Vector3(cos(yaw_rad), 0.0, -sin(yaw_rad))
 	var forward := Vector3(-sin(yaw_rad), 0.0, -cos(yaw_rad))
-	_target_pan += right * screen_delta.x - forward * screen_delta.y
-	_target_pan.x = clampf(_target_pan.x, pan_bounds.position.x, pan_bounds.end.x)
-	_target_pan.z = clampf(_target_pan.z, pan_bounds.position.y, pan_bounds.end.y)
+	_target_pan = _clamp_pan(_target_pan + right * screen_delta.x - forward * screen_delta.y)
+
+
+func _clamp_pan(pan: Vector3) -> Vector3:
+	return Vector3(
+		clampf(pan.x, pan_bounds.position.x, pan_bounds.end.x),
+		pan.y,
+		clampf(pan.z, pan_bounds.position.y, pan_bounds.end.y))
+
+
+func set_tier(tier: int, instant: bool = false) -> void:
+	var t := clampi(tier, 1, 4)
+	if not TIER_BOUNDS.has(t):
+		return
+	_tier = t
+	pan_bounds = TIER_BOUNDS[t]
+	_target_pan = _clamp_pan(_target_pan)
+	_current_pan = _clamp_pan(_current_pan)
+	if instant and mode == ViewMode.DIORAMA:
+		_apply_diorama_transform()
+
+
+func get_tier() -> int:
+	return _tier
+
+
+func get_pan_bounds() -> Rect2:
+	return pan_bounds
+
+
+func get_pan_target() -> Vector3:
+	return _target_pan
+
+
+func get_pan_current() -> Vector3:
+	return _current_pan
+
+
+func get_bookmark_names() -> Array[String]:
+	return BOOKMARK_ORDER.duplicate()
+
+
+func get_bookmark(bookmark_name: String) -> Dictionary:
+	if not BOOKMARKS.has(bookmark_name):
+		return {}
+	var data: Dictionary = BOOKMARKS[bookmark_name]
+	var center: Vector2 = data["center"]
+	return {
+		"name": bookmark_name,
+		"center": center,
+		"pan": Vector3(center.x, 0.0, center.y),
+		"yaw": float(data["yaw"]),
+		"zoom": int(data["zoom"]),
+	}
+
+
+## Smoothly pans, turns and zooms to a named bookmark; pan stays inside the tier bounds.
+func jump_to_bookmark(bookmark_name: String) -> bool:
+	if not BOOKMARKS.has(bookmark_name):
+		return false
+	var data: Dictionary = BOOKMARKS[bookmark_name]
+	var center: Vector2 = data["center"]
+	_target_pan = _clamp_pan(Vector3(center.x, 0.0, center.y))
+	var target_yaw := float(data["yaw"])
+	yaw_step = posmod(int(round((target_yaw - base_yaw_degrees) / 90.0)), 4)
+	_target_yaw_deg = base_yaw_degrees + float(yaw_step) * 90.0
+	zoom_index = clampi(int(data["zoom"]), 0, zoom_steps.size() - 1)
+	_target_view_height = zoom_steps[zoom_index]
+	_target_pitch_deg = _pitch_for_zoom(zoom_index)
+	yaw_step_changed.emit(yaw_step, get_canonical_yaw_degrees())
+	zoom_step_changed.emit(zoom_index, _target_view_height)
+	return true
+
+
+## Tier finished: widen the bounds and focus the cove for the reveal moment.
+func play_tier_reveal(tier: int) -> void:
+	set_tier(tier, false)
+	jump_to_bookmark("cove")
 
 
 func get_view_height() -> float:

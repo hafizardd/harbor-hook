@@ -159,6 +159,35 @@ func show_trip_report(report: Dictionary) -> void:
 	_add_button("Continue", func() -> void: visible = false)
 
 
+## A harbor tier finished: what was built, what opens now and a Continue button.
+func show_tier_reveal(info: Dictionary, unlocked_plots: Array = []) -> void:
+	var tier_name := str(info.get("name", "New Harbor"))
+	var lines: Array[String] = []
+	var desc := str(info.get("description", ""))
+	if desc != "":
+		lines.append(desc)
+	var bonus := str(info.get("bonus", ""))
+	if bonus != "":
+		lines.append("Bonus: %s" % bonus)
+	var plot_lines: Array[String] = []
+	for raw_plot in unlocked_plots:
+		plot_lines.append(str(raw_plot))
+	if not plot_lines.is_empty():
+		lines.append("New plots open: %s." % ", ".join(plot_lines))
+	var raw_pieces: Variant = info.get("set_pieces", [])
+	if typeof(raw_pieces) == TYPE_ARRAY and not (raw_pieces as Array).is_empty():
+		var piece_names: Array[String] = []
+		for raw_piece in (raw_pieces as Array):
+			piece_names.append(_tier_piece_name(str(raw_piece)))
+		lines.append("New on the harbor: %s." % ", ".join(piece_names))
+	_begin("Harbor Upgraded — %s" % tier_name, "\n".join(lines))
+	_add_button("Continue", func() -> void: visible = false)
+
+
+func _tier_piece_name(piece_key: String) -> String:
+	return str(HarborHUD.TIER_PIECE_NAMES.get(piece_key, piece_key.capitalize()))
+
+
 func _has_storm_line(lines: Array) -> bool:
 	for line in lines:
 		if str(line).begins_with("Storm hit"):

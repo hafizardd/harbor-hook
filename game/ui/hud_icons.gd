@@ -283,6 +283,60 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 				Vector2(-0.2, 0.34), Vector2(0.2, 0.88), Vector2(0.08, 0.48),
 				Vector2(0.28, 0.48),
 			]))))
+		"harbor":
+			# A pier shack on a timber deck with pilings.
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(-0.6, -0.2), Vector2(0.0, -0.72), Vector2(0.6, -0.2)]))))
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, 0.04), Vector2(0.42, 0.26), 0.04)))
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, 0.36), Vector2(0.86, 0.08), 0.03)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(-0.58, 0.44), Vector2(-0.58, 0.78), 0.07)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(0.58, 0.44), Vector2(0.58, 0.78), 0.07)))
+			c = _over(c, Color(1, 1, 1, 0.88), _cov(_box(p, Vector2(0.0, 0.06), Vector2(0.12, 0.16), 0.03)))
+		"hammer":
+			# A chunky mallet: heavy head, straight handle.
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, -0.5), Vector2(0.58, 0.2), 0.07)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(0.0, -0.32), Vector2(0.0, 0.78), 0.11)))
+			c = _over(c, Color(1, 1, 1, 0.8), _cov(_box(p, Vector2(-0.38, -0.5), Vector2(0.05, 0.12), 0.02)))
+		"wave":
+			# Two stacked chunky wave crests.
+			for row in range(2):
+				var wy := -0.32 + float(row) * 0.64
+				var arc_left := absf(_circle(p, Vector2(-0.3, wy), 0.3)) - 0.11
+				var arc_right := absf(_circle(p, Vector2(0.3, wy), 0.3)) - 0.11
+				if p.y > wy:
+					arc_left = 1.0
+				if p.y < wy:
+					arc_right = 1.0
+				c = _over(c, ink, _cov(arc_left))
+				c = _over(c, ink, _cov(arc_right))
+		"town":
+			# A row of three gabled houses on a quay line.
+			c = _over(c, ink, _cov(_box(p, Vector2(-0.52, 0.34), Vector2(0.24, 0.34), 0.03)))
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(-0.86, 0.02), Vector2(-0.52, -0.38), Vector2(-0.18, 0.02)]))))
+			c = _over(c, ink, _cov(_box(p, Vector2(0.54, 0.4), Vector2(0.22, 0.28), 0.03)))
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(0.24, 0.14), Vector2(0.54, -0.22), Vector2(0.84, 0.14)]))))
+			c = _over(c, ink, _cov(_box(p, Vector2(0.02, 0.28), Vector2(0.28, 0.4), 0.03)))
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(-0.36, -0.1), Vector2(0.02, -0.6), Vector2(0.4, -0.1)]))))
+			c = _over(c, ink, _cov(_seg(p, Vector2(0.24, -0.48), Vector2(0.24, -0.82), 0.07)))
+			c = _over(c, Color(1, 1, 1, 0.9), _cov(_box(p, Vector2(0.02, 0.2), Vector2(0.1, 0.12), 0.03)))
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, 0.7), Vector2(0.88, 0.06), 0.03)))
+		"lighthouse":
+			# A banded tower with a lantern roof and light rays.
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(-0.34, 0.78), Vector2(0.34, 0.78), Vector2(0.2, -0.08), Vector2(-0.2, -0.08)]))))
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, -0.22), Vector2(0.28, 0.14), 0.04)))
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(-0.26, -0.36), Vector2(0.0, -0.7), Vector2(0.26, -0.36)]))))
+			c = _over(c, Color(1, 1, 1, 0.9), _cov(_box(p, Vector2(0.0, 0.2), Vector2(0.19, 0.07), 0.02)))
+			c = _over(c, Color(1, 1, 1, 0.9), _cov(_box(p, Vector2(0.0, 0.5), Vector2(0.21, 0.07), 0.02)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(0.4, -0.24), Vector2(0.68, -0.36), 0.06)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(0.4, -0.12), Vector2(0.7, -0.06), 0.06)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(-0.4, -0.24), Vector2(-0.68, -0.36), 0.06)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(-0.4, -0.12), Vector2(-0.7, -0.06), 0.06)))
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, 0.84), Vector2(0.56, 0.07), 0.03)))
+		"plot":
+			# A map pin marking a harbor plot.
+			var pin_round := _circle(p, Vector2(0.0, -0.26), 0.46)
+			var pin_tip := _poly(p, PackedVector2Array([Vector2(-0.42, 0.02), Vector2(0.42, 0.02), Vector2(0.0, 0.86)]))
+			c = _over(c, ink, _cov(minf(pin_round, pin_tip)))
+			c = _over(c, CREAM, _cov(_circle(p, Vector2(0.0, -0.26), 0.19)))
 		_:
 			c = _over(c, ink, _cov(_circle(p, Vector2.ZERO, 0.5)))
 	return c

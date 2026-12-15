@@ -5,6 +5,7 @@ extends Node3D
 
 const TEX_DIR := "res://assets/textures/"
 const FISHING_SCENE := preload("res://scenes/fishing_3d.tscn")
+const M11BenchScript := preload("res://scripts/m11_bench.gd")
 
 @onready var world_env: WorldEnvironment = $WorldEnvironment
 @onready var sun_light: DirectionalLight3D = $SunLight
@@ -70,6 +71,8 @@ func _ready() -> void:
 	_update_hud()
 	if _bench == "fishing":
 		_start_bench.call_deferred()
+	elif _bench == "m11":
+		_start_m11_bench.call_deferred()
 
 
 ## Benchmark (#18): open a boat day and let FishingBench play it.
@@ -83,6 +86,14 @@ func _start_bench() -> void:
 	bench.name = "FishingBench"
 	add_child(bench)
 	bench.setup(_fishing)
+
+
+## M11 diorama benchmark (#53): seeds built tier 4 and samples draw calls / fps.
+func _start_m11_bench() -> void:
+	var bench := M11BenchScript.new()
+	bench.name = "M11Bench"
+	add_child(bench)
+	bench.setup(self)
 
 
 ## Launch parameters from the main menu (via SceneRouter.go_to("diorama", ...)).
@@ -169,6 +180,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif key.physical_keycode == KEY_P:
 				_harbor_hud.show_angler()
 				get_viewport().set_input_as_handled()
+			elif key.physical_keycode == KEY_H:
+				_harbor_hud.open_panel("build")
+				get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _diorama != null:
@@ -233,17 +247,20 @@ func _setup_environment() -> void:
 	env.adjustment_contrast = 1.04
 	world_env.environment = env
 
-	# Effects quality (Settings): Low drops sun shadows and bloom.
+	# Effects quality (Settings): Low drops sun shadows and bloom. Web defaults
+	# to Low; High still works there with a lighter shadow atlas.
 	var high_fx := not Settings.is_low_effects()
+	var on_web := OS.has_feature("web")
 	env.glow_enabled = high_fx
 	sun_light.shadow_enabled = high_fx
 	sun_light.shadow_bias = 0.04
 	sun_light.shadow_normal_bias = 1.2
 	sun_light.shadow_blur = 1.6
 	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun_light.directional_shadow_max_distance = 55.0
-	if OS.has_feature("web"):
-		RenderingServer.directional_shadow_atlas_set_size(2048, true)
+	sun_light.directional_shadow_max_distance = 42.0 if on_web else 55.0
+	if on_web:
+		# A 1024 atlas keeps the shadow pass light on integrated web GPUs.
+		RenderingServer.directional_shadow_atlas_set_size(1024, true)
 	sun_light.light_angular_distance = 1.5
 
 	_time_of_day = TimeOfDay.new()
@@ -256,8 +273,8 @@ func _build_sea() -> void:
 	sea.name = "SeaSurface"
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(220.0, 220.0)
-	plane.subdivide_width = 72
-	plane.subdivide_depth = 72
+	plane.subdivide_width = 32
+	plane.subdivide_depth = 32
 	sea.mesh = plane
 	sea.position = Vector3(0.0, 0.0, 0.0)
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -298,14 +315,18 @@ func _build_pier_and_props() -> void:
 	rod_pivot.rotation_degrees = Vector3(-38.0, 0.0, 0.0)
 	angler.add_child(rod_pivot)
 	_rod_pivot = rod_pivot
-	rod_pivot.add_child(HarborArt.cylinder("Rod", 0.025, 2.1, Vector3(0.0, 1.0, 0.0), HarborArt.mat(Color(0.30, 0.20, 0.13), 0.6), 6))
+	var rod := HarborArt.cylinder("Rod", 0.025, 2.1, Vector3(0.0, 1.0, 0.0), HarborArt.mat(Color(0.30, 0.20, 0.13), 0.6), 6)
+	rod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rod_pivot.add_child(rod)
 	var line_mat := StandardMaterial3D.new()
 	line_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	line_mat.albedo_color = Color(0.95, 0.95, 0.9, 0.8)
 	line_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_fishing_line = HarborArt.box("Line", Vector3(0.012, 1.0, 0.012), Vector3.ZERO, line_mat)
+	_fishing_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	harbor_world.add_child(_fishing_line)
 	_bobber = HarborArt.cylinder("Bobber", 0.07, 0.12, Vector3(4.3, 0.05, 9.0), HarborArt.mat(Color(0.95, 0.3, 0.2), 0.5), 8)
+	_bobber.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	harbor_world.add_child(_bobber)
 	_owner_body_mat = null
 
@@ -322,9 +343,25 @@ func _build_pier_and_props() -> void:
 
 
 func _build_office_room() -> void:
+	var pos := Vector3(-1.4, 0.9, -0.7)
+	var rot := 0.0
+	var kind := "office"
+	if sim != null:
+		var plot: Dictionary = sim.get_plot("a")
+		if not plot.is_empty():
+			var raw_pos: Variant = plot.get("position", [])
+			if typeof(raw_pos) == TYPE_ARRAY and (raw_pos as Array).size() >= 3:
+				var arr := raw_pos as Array
+				pos = Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
+			rot = float(plot.get("rotation", 0.0))
+			var info: Dictionary = sim.get_building_info(str(plot.get("building_id", "office")))
+			if not info.is_empty() and str(info.get("room_kind", "")) != "":
+				kind = str(info.get("room_kind", "office"))
 	_office_room = CutawayRoom.new()
 	_office_room.name = "OfficeRoom"
-	_office_room.position = Vector3(-1.4, 0.9, -0.7)
+	_office_room.room_kind = kind
+	_office_room.position = pos
+	_office_room.rotation.y = rot
 	_office_room.floor_texture = _load_tex("office_oak.png")
 	_office_room.wall_texture = _load_tex("wall_clapboard.png")
 	harbor_world.add_child(_office_room)
@@ -352,6 +389,12 @@ func _build_diorama_and_hud() -> void:
 	_harbor_hud.day_night_toggled.connect(func() -> void: _apply_day_night(not _is_night))
 	_harbor_hud.rotate_requested.connect(func(dir: int) -> void: camera_rig.rotate_step(dir))
 	_harbor_hud.zoom_requested.connect(func(dir: int) -> void: camera_rig.step_zoom(dir))
+	_harbor_hud.bookmark_requested.connect(func(bookmark: String) -> void: camera_rig.jump_to_bookmark(bookmark))
+	# M11: camera tier bounds + reveal focus, and the HUD reveal signal.
+	camera_rig.set_tier(sim.get_harbor_tier(), true)
+	sim.upgrades_changed.connect(_sync_camera_tier)
+	sim.harbor_tier_completed.connect(_on_harbor_tier_completed)
+	_harbor_hud.tier_reveal_requested.connect(_on_tier_reveal_requested)
 
 
 func _build_fishing() -> void:
@@ -565,6 +608,26 @@ func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 
 func _on_hidden_walls_changed(_hidden: PackedStringArray) -> void:
 	_update_hud()
+
+
+func _sync_camera_tier() -> void:
+	if sim == null or camera_rig == null:
+		return
+	var tier := sim.get_harbor_tier()
+	if camera_rig.get_tier() != tier:
+		camera_rig.set_tier(tier, false)
+
+
+func _on_harbor_tier_completed(tier_info: Dictionary) -> void:
+	if camera_rig == null:
+		return
+	var default_tier := sim.get_harbor_tier() if sim != null else 1
+	camera_rig.play_tier_reveal(int(tier_info.get("tier", default_tier)))
+
+
+func _on_tier_reveal_requested(_tier_info: Dictionary) -> void:
+	if camera_rig != null and sim != null:
+		camera_rig.play_tier_reveal(sim.get_harbor_tier())
 
 
 ## The fish journal filled for a ground: tell the player what they earned.

@@ -1,0 +1,266 @@
+{
+  "version": 1,
+  "plots": [
+    {
+      "id": "a",
+      "label": "A",
+      "name": "Office Plot",
+      "position": [-1.4, 0.9, -0.7],
+      "rotation": 0,
+      "footprint": [5.2, 4.4],
+      "unlock_tier": 1,
+      "starter_building": "office"
+    },
+    {
+      "id": "b",
+      "label": "B",
+      "name": "Net Loft Plot",
+      "position": [-4.2, 0.95, 2.4],
+      "rotation": 0,
+      "footprint": [2.4, 2.8],
+      "unlock_tier": 1,
+      "starter_building": "net_loft"
+    },
+    {
+      "id": "c",
+      "label": "C",
+      "name": "Cold Store Plot",
+      "position": [3.25, 0.9, 0.45],
+      "rotation": 0,
+      "footprint": [3.2, 3.1],
+      "unlock_tier": 1,
+      "starter_building": "cold_store"
+    },
+    {
+      "id": "d",
+      "label": "D",
+      "name": "Smokehouse Plot",
+      "position": [3.3, 0.96, -2.75],
+      "rotation": 0,
+      "footprint": [3.0, 2.4],
+      "unlock_tier": 1,
+      "starter_building": "smoker"
+    },
+    {
+      "id": "e",
+      "label": "E",
+      "name": "West Quay Plot",
+      "position": [-5.8, 1.15, -6.4],
+      "rotation": 0,
+      "footprint": [3.4, 3.2],
+      "unlock_tier": 2,
+      "starter_building": ""
+    },
+    {
+      "id": "f",
+      "label": "F",
+      "name": "East Quay Plot",
+      "position": [2.8, 1.15, -6.4],
+      "rotation": 0,
+      "footprint": [3.4, 3.2],
+      "unlock_tier": 2,
+      "starter_building": ""
+    },
+    {
+      "id": "g",
+      "label": "G",
+      "name": "Market Plot",
+      "position": [-9.8, 1.15, -6.4],
+      "rotation": 0,
+      "footprint": [3.4, 3.2],
+      "unlock_tier": 3,
+      "starter_building": ""
+    },
+    {
+      "id": "h",
+      "label": "H",
+      "name": "Harbor End Plot",
+      "position": [6.8, 1.15, -7.05],
+      "rotation": 0,
+      "footprint": [3.4, 3.2],
+      "unlock_tier": 4,
+      "starter_building": ""
+    }
+  ],
+  "buildings": [
+    {
+      "id": "office",
+      "name": "Office",
+      "cost": 0,
+      "unlock_tier": 1,
+      "room_kind": "office",
+      "starter": true,
+      "icon": "book",
+      "description": "Aunt Solveig's old harbor office, with the ledger, desk and chart board.",
+      "effect": "Runs the harbor office and keeps the company ledger."
+    },
+    {
+      "id": "cold_store",
+      "name": "Cold Store",
+      "cost": 0,
+      "unlock_tier": 1,
+      "room_kind": "cold",
+      "starter": true,
+      "icon": "icebox",
+      "description": "A chilled room by the pier stacked with ice trays and crates.",
+      "effect": "Stores fresh crates and slows spoilage."
+    },
+    {
+      "id": "smoker",
+      "name": "Smoker",
+      "cost": 140,
+      "unlock_tier": 1,
+      "room_kind": "smoker",
+      "starter": true,
+      "icon": "build",
+      "description": "A brick smokehouse for turning fresh catch into smoked stock.",
+      "effect": "Smokes crates so they never spoil and sell for more."
+    },
+    {
+      "id": "net_loft",
+      "name": "Net Loft",
+      "cost": 0,
+      "unlock_tier": 1,
+      "room_kind": "net_loft",
+      "starter": true,
+      "icon": "net",
+      "description": "A gear workshop above the nets, stocked with rods, reels, lines and lures.",
+      "effect": "Sells fishing gear; upgrading sharpens crew skill."
+    },
+    {
+      "id": "bait_station",
+      "name": "Bait Station",
+      "cost": 90,
+      "unlock_tier": 2,
+      "room_kind": "bait_station",
+      "starter": false,
+      "icon": "bait",
+      "description": "A small bench for turning bycatch and small fish into bait.",
+      "effect": "Grade-D and small hand-caught fish can become cut or live bait."
+    },
+    {
+      "id": "crew_mess",
+      "name": "Crew Mess",
+      "cost": 180,
+      "unlock_tier": 2,
+      "room_kind": "crew_mess",
+      "starter": false,
+      "icon": "staff",
+      "description": "A warm table and bunks where the crew can rest between trips.",
+      "effect": "Crew rest and morale bonus arrives in a later update."
+    },
+    {
+      "id": "training_shed",
+      "name": "Training Shed",
+      "cost": 160,
+      "unlock_tier": 2,
+      "room_kind": "training_shed",
+      "starter": false,
+      "icon": "perk",
+      "description": "A tidy shed of practice rods and knot boards for new deckhands.",
+      "effect": "Crew training bonus arrives in a later update."
+    },
+    {
+      "id": "sales_counter",
+      "name": "Sales Counter",
+      "cost": 140,
+      "unlock_tier": 2,
+      "room_kind": "sales_counter",
+      "starter": false,
+      "icon": "coin",
+      "description": "A bright counter facing the quay for walk-up customers.",
+      "effect": "Walk-in sales bonus arrives in a later update."
+    },
+    {
+      "id": "boat_shed",
+      "name": "Boat Shed",
+      "cost": 150,
+      "unlock_tier": 2,
+      "room_kind": "boat_shed",
+      "starter": false,
+      "icon": "boat",
+      "description": "A timber shed for hauling hulls out of the weather for repairs.",
+      "effect": "Boat repairs and hull upgrades arrive in a later update."
+    },
+    {
+      "id": "aquarium",
+      "name": "Aquarium",
+      "cost": 380,
+      "unlock_tier": 3,
+      "room_kind": "aquarium",
+      "starter": false,
+      "icon": "fish",
+      "description": "A glass tank room on the harbor side for showing local sea life.",
+      "effect": "Visitor and trophy display bonus arrives in a later update."
+    },
+    {
+      "id": "cannery",
+      "name": "Cannery",
+      "cost": 450,
+      "unlock_tier": 4,
+      "room_kind": "cannery",
+      "starter": false,
+      "icon": "crate",
+      "description": "A stone canning works at the end of the port.",
+      "effect": "Canned fish products arrive in a later update."
+    }
+  ],
+  "tiers": [
+    {
+      "id": "pier_shack",
+      "tier": 1,
+      "name": "Pier Shack",
+      "cost": 0,
+      "reputation": 0.0,
+      "chapter": "",
+      "days": 0,
+      "description": "Aunt Solveig's weathered pier and office shack, where the harbor begins.",
+      "bonus": "Pier, office, cold store, net loft, smoker spot and one berth.",
+      "set_pieces": [],
+      "berths": 1,
+      "unlocks_plots": []
+    },
+    {
+      "id": "dock",
+      "tier": 2,
+      "name": "Dock",
+      "cost": 3000,
+      "reputation": 1.5,
+      "chapter": "ch1",
+      "days": 5,
+      "description": "A sturdy dock with a quay wall, a crane and room for a second berth.",
+      "bonus": "Quay wall, second berth, crane and plots E-F.",
+      "set_pieces": ["quay_wall", "berth_2", "crane"],
+      "berths": 2,
+      "unlocks_plots": ["e", "f"]
+    },
+    {
+      "id": "harbor",
+      "tier": 3,
+      "name": "Harbor",
+      "cost": 12000,
+      "reputation": 2.5,
+      "chapter": "ch2",
+      "days": 7,
+      "description": "A sheltered harbor behind a new breakwater, with room for a third berth.",
+      "bonus": "Breakwater, third berth and plot G.",
+      "set_pieces": ["breakwater", "berth_3"],
+      "berths": 3,
+      "unlocks_plots": ["g"]
+    },
+    {
+      "id": "port",
+      "tier": 4,
+      "name": "Port",
+      "cost": 35000,
+      "reputation": 3.5,
+      "chapter": "ch4",
+      "days": 10,
+      "description": "A busy port with a ferry pier, a big crane and four berths.",
+      "bonus": "Ferry pier, fourth berth, big crane and plot H.",
+      "set_pieces": ["ferry_pier", "berth_4", "big_crane"],
+      "berths": 4,
+      "unlocks_plots": ["h"]
+    }
+  ]
+}
