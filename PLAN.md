@@ -6,7 +6,7 @@ branch harbors, a full redesign of hands-on fishing in 3D, deeper crew,
 quests, upgrades, weather, fish ecology, an aquarium, animation and music.
 Reference: *The Executive – Movie Industry Tycoon* (camera, layout and game
 structure only; theme, art, names and UI are our own).
-Last updated: 2026-12-14
+Last updated: 2026-12-15
 
 > **Live roadmap = GitHub.** Every unexecuted part of this plan (M7–M18 and the
 > bugs) is tracked as GitHub issues: one milestone and one `epic` issue per
@@ -251,6 +251,13 @@ diorama posed with the capture tool, with arrows for camera moves.
 
 Each tier upgrade is a construction event: scaffolding and workers for 5–10
 days, then a short camera reveal. Rooms keep their own 2–3 upgrade tiers.
+
+*M11 implementation note:* the 4 starter rooms sit on plots A–D from Tier 1;
+plots E–F open at Dock, G at Harbor and H at Port. The 7 v4 building types are
+options on free open plots (one instance each, up to 8 built buildings). The
+listed money is paid when construction starts (5/7/10 days for Dock/Harbor/Port);
+chapter requirements (`ch1`/`ch2`/`ch4`) are enforced once M13 authors chapters,
+and an empty `story.chapter` counts as met during M11.
 
 ### 5.3 Buildings (plots)
 
@@ -859,6 +866,28 @@ The browser numbers are capped by the display's 60 Hz. M9 web export (2026-12-14
 the 35 MB first-load budget before Brotli. The 30-fish bench peaks at 133 draw
 calls and 26.5k primitives.
 
+**Tier 4 diorama gate (#53, measured 2026-12-15).** `M11Bench`
+(`index.html?bench=m11` on web, `-- --bench=m11` on desktop) seeds a built
+Tier 4 port (plots E–H built, 6 town projects open, 2 staff) and reports
+`HARBOR_BENCH`; `tools/capture_m11.gd` prints `M11_PERF` (3D-only and full-HUD)
+and saves review shots. Static geometry is batched (`HarborArt.merge_static`),
+small props drop shadow casting, and the water shader/mesh was simplified.
+
+| Machine | Renderer | Resolution | Draw calls 3D / +HUD | fps avg 3D / +HUD |
+| --- | --- | --- | --- | --- |
+| RTX 3050 laptop, desktop, vsync off, High effects | Compatibility (OpenGL 3) | 1280×720 | 272 / 376 | 513 / 470 |
+| Same laptop, desktop bench (`--bench=m11`), vsync off | Compatibility (OpenGL 3) | 1280×720 | 275 | 542 (1% low 420) |
+| Same laptop, desktop on Intel iGPU (one run), High effects | Compatibility (OpenGL 3) | 1280×720 | 273 / 377 | 105 / 70 |
+| Same laptop, headless Chrome 159, Intel iGPU, default Low effects | WebGL 2 (ANGLE D3D11) | 1280×720 | 275 | 50.5 (1% low 37.6) |
+
+The headless-Chrome harness is slower than the target browser: the unchanged M8
+fishing bench (`?bench=fishing`) measured 48.2 fps / 225 draws there against the
+59.7 fps Electron result above, so the Tier 4 web run is in line with M8. Web
+builds default to Low effects (no sun shadows/bloom, 1024 shadow atlas) and High
+remains selectable in Settings. M11 web export (2026-12-15): `index.wasm`
+30.5 MiB + `index.pck` 4.38 MiB = 34.9 MiB first load (plus `index.js`
+0.27 MiB), under the 35 MiB budget before Brotli.
+
 ### 15.4 Save
 
 - Schema **v2** with a migration from v1 (`user://harbor_save_v1.json` →
@@ -964,7 +993,7 @@ Log (Windows, Godot 4.8-stable, OpenGL 3.3, RTX 3050):
 
 ---
 
-## 17. Shipped so far (M0–M9)
+## 17. Shipped so far (M0–M11)
 
 | Milestone | Result |
 | --- | --- |
@@ -979,6 +1008,8 @@ Log (Windows, Godot 4.8-stable, OpenGL 3.3, RTX 3050):
 | M7 (v4) | B1–B3 fixed (crew rules, exit leaks, line endings); `HarborSim` split into modules; `App` / `Settings` / `SceneRouter` autoloads; save v2 + v1 migration + 3 slots and autosave; HUD panels; CI runs every test with an exit-leak check; issue templates |
 | M8 (v4) | 3D hand fishing: aim/cast, lure retrieve, fish agents and schools, tension fight, net/gaff landing, result card, assists, pier/boat/trip modes, water-reading clues; player gate deferred to M18 |
 | M9 (v4) | Fish redesign + journal: 34-name roster + 6 legendaries, 8 ground sets (3 playable), 32 rod-catchable fish, release-only porbeagle, locked lobster, size variants and 1/150 morphs, code-built meshes + swim shader, 200 generated cards, journal with set rewards/titles/lures |
+| M10 (v4) | Upgrades + angler perks: rod/reel/line tiers, 7 lures with wear/loss, live/cut bait at the Bait Station, 6 boat parts, owner XP and the Logbook angler tree, hand-caught premiums, trip report; balance gate passed (3.26× hand vs auto) |
+| M11 (v4) | Island map + harbor tiers: Skarra Isle terrain/beach/rock shelf/town slope, east-headland lighthouse, baked shoreline mask + foam/water tint, Lyngvik 10-house MultiMesh town + 10 restoration states + dusk windows, plots A–H data, 7 new cut-away buildings, tiers 1–4 with cost/rep/chapter gate + 5/7/10-day construction/reveal, Harbor Board HUD (map, ladder, requirements, shelf, live card, reveal modal), tier camera bounds + 1–3 bookmarks, per-tier navmesh staff, Tier 4 perf gate (272 3D draws, 542 fps desktop) |
 
 ---
 
@@ -1038,6 +1069,38 @@ skipper trips lift crew morale, and a trip report explains the landing. The
 30-day gate is `verify_m10_balance`: hand $2,940 vs auto $901 (3.26×), with
 auto still profitable; the one-year M2 smart run ends at $4,569 vs −$1,321 for
 blind auction dumping. The contract-slot perk is an M13 hook.
+
+M11 shipped on 2026-12-15. Skarra Isle now frames the cove with a code-built
+low-poly island (west beach, east rock shelf/headland with the moved
+lighthouse, town slope, MultiMesh pines/rocks/bushes and distant islets); the
+water shader uses a baked 512×512 shore-distance mask (`tools/bake_shore_mask.gd`)
+for shallow/deep tint and shoreline foam. Lyngvik has 10 MultiMesh houses, a
+church, lane/lamps, dusk-lit windows and the 10 §4.5 restoration projects with
+closed/open states (`SimTown`; full bonuses arrive in M13/M15). Plots A–H live
+in `data/plots.json`: A–D hold the existing Office, Net Loft, Cold Store and
+Smokehouse at their old spots; E–F open at Dock, G at Harbor, H at Port; the 7
+new buildings (Bait Station, Crew Mess, Training Shed, Sales Counter, Boat Shed,
+Aquarium, Cannery) spawn cut-away rooms from plot data via `sim.build_on_plot`
+(one instance each; Bait Station keeps its M10 crafting effect). Tiers 1–4 cost
+$3,000/$12,000/$35,000 and 5/7/10 construction days, require rep 1.5/2.5/3.5 and
+Chapters 1/2/4 (chapter checks are forward-compatible with M13: an empty
+`story.chapter` counts as met now); construction shows scaffolding/workers/dust,
+then pop-in tier set pieces, a Harbor Upgraded modal and a camera reveal. The
+Harbor Board (H; evolved from the Build panel) adds a drawn parchment cove map
+with interactive plot pins, a 4-medallion tier ladder, live requirement checks,
+construction progress, building shelf and town ribbon; a live Harbor card and
+tier reveal modal join the HUD. Camera bounds expand per tier with bookmarks 1–3
+(cove/town/headland), and staff walk a per-tier NavigationRegion3D navmesh with
+NavigationAgent3D avoidance around plots. A batching/shadow pass
+(`HarborArt.merge_static`) and cheaper water shader took Tier 4 from ~730 draws
+and 45–53 fps to 272 3D draws (376 with full HUD) at 513/470 fps on the RTX 3050
+desktop (Intel iGPU desktop run 105/70 fps) at 1280×720 with vsync off; the
+headless-Chrome Intel web bench measured 275 draws and 50.5 fps, in line with
+the M8 fishing bench (48.2 fps) on the same harness (target Electron run was
+59.7 fps). Web builds default to Low effects (shadows/bloom off) with High
+selectable. All 21 headless scripts pass: `verify_m11_sim` (468),
+`verify_m11_hud` (304), `verify_m11_art`, `verify_m11_world` (341) and
+`verify_m11_perf` (98), plus the OpenGL exit-leak check.
 
 M19 is the last milestone before release: new bugs and improvement ideas go
 there, and the release tasks in M18 wait for it.
