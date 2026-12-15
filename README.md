@@ -44,7 +44,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Net Loft: gear, lures, bait | Dock's Net Loft button | `L` |
   | Boat Shed: boat parts | Plan Trip → Open Boat Shed | — |
   | Harbor Board: tiers, plots, buildings | Dock's Harbor button | `H` |
-  | Camera bookmarks: cove / town / headland | Dock's rotate/zoom buttons | `1` / `2` / `3` |
+  | Camera bookmarks: cove / town / headland | Left column's Camera Views buttons | `1` / `2` / `3` |
   | Summary | Buttons | `Space` fish again or next sea day, `Esc` back to the harbor |
 
   Menus and harbor prompts take arrows + `Enter`/`Space`. Assists (auto-strike, wider band, no snap, slower fish, toggle reel, colorblind-safe cues) are under Settings → Fishing assists and apply live.

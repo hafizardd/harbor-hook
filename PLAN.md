@@ -244,10 +244,10 @@ diorama posed with the capture tool, with arrows for camera moves.
 
 | Tier | Name | Requirements | Adds |
 | --- | --- | --- | --- |
-| 1 | **Pier Shack** | Start | Pier, office shack, 1 berth, plots A–B |
-| 2 | **Dock** | Ch1 done, $3,000, rep 1.5★ | Quay wall, 2 berths, plots C–D, cold store tier 2, crane |
-| 3 | **Harbor** | Ch2 done, $12,000, rep 2.5★ | Breakwater, 3 berths, plots E–F, market hall link, aquarium plot |
-| 4 | **Port** | Ch4 done, $35,000, rep 3.5★ | Ferry pier, 4 berths, plots G–H, cannery, big crane |
+| 1 | **Pier Shack** | Start | Pier, office, cold store, net loft, smoker spot, 1 berth, starter plots A–D |
+| 2 | **Dock** | Ch1 done, $3,000, rep 1.5★ | Quay wall, 2 berths, crane, plots E–F |
+| 3 | **Harbor** | Ch2 done, $12,000, rep 2.5★ | Breakwater, 3 berths, plot G |
+| 4 | **Port** | Ch4 done, $35,000, rep 3.5★ | Ferry pier, 4 berths, big crane, plot H |
 
 Each tier upgrade is a construction event: scaffolding and workers for 5–10
 days, then a short camera reveal. Rooms keep their own 2–3 upgrade tiers.
@@ -257,7 +257,9 @@ plots E–F open at Dock, G at Harbor and H at Port. The 7 v4 building types are
 options on free open plots (one instance each, up to 8 built buildings). The
 listed money is paid when construction starts (5/7/10 days for Dock/Harbor/Port);
 chapter requirements (`ch1`/`ch2`/`ch4`) are enforced once M13 authors chapters,
-and an empty `story.chapter` counts as met during M11.
+and an empty `story.chapter` counts as met during M11. M13 should record
+completed chapters (or revisit the chapter rank mapping) once it sets
+`story.chapter`.
 
 ### 5.3 Buildings (plots)
 
@@ -875,9 +877,9 @@ small props drop shadow casting, and the water shader/mesh was simplified.
 
 | Machine | Renderer | Resolution | Draw calls 3D / +HUD | fps avg 3D / +HUD |
 | --- | --- | --- | --- | --- |
-| RTX 3050 laptop, desktop, vsync off, High effects | Compatibility (OpenGL 3) | 1280×720 | 272 / 376 | 513 / 470 |
+| RTX 3050 laptop, desktop, vsync off, High effects | Compatibility (OpenGL 3) | 1280×720 | 272 / 387 | 470 / 443 |
 | Same laptop, desktop bench (`--bench=m11`), vsync off | Compatibility (OpenGL 3) | 1280×720 | 275 | 542 (1% low 420) |
-| Same laptop, desktop on Intel iGPU (one run), High effects | Compatibility (OpenGL 3) | 1280×720 | 273 / 377 | 105 / 70 |
+| Same laptop, desktop on Intel iGPU (one run), High effects | Compatibility (OpenGL 3) | 1280×720 | 273 / ~388 | 105 / ~68 |
 | Same laptop, headless Chrome 159, Intel iGPU, default Low effects | WebGL 2 (ANGLE D3D11) | 1280×720 | 275 | 50.5 (1% low 37.6) |
 
 The headless-Chrome harness is slower than the target browser: the unchanged M8
@@ -885,8 +887,8 @@ fishing bench (`?bench=fishing`) measured 48.2 fps / 225 draws there against the
 59.7 fps Electron result above, so the Tier 4 web run is in line with M8. Web
 builds default to Low effects (no sun shadows/bloom, 1024 shadow atlas) and High
 remains selectable in Settings. M11 web export (2026-12-15): `index.wasm`
-30.5 MiB + `index.pck` 4.38 MiB = 34.9 MiB first load (plus `index.js`
-0.27 MiB), under the 35 MiB budget before Brotli.
+30.5 MiB + `index.pck` 4.38 MiB = 34.9 MiB uncompressed (about 35.2 MiB with
+the 0.27 MiB `index.js` and loader), well under the 35 MB budget after Brotli.
 
 ### 15.4 Save
 
@@ -1009,7 +1011,7 @@ Log (Windows, Godot 4.8-stable, OpenGL 3.3, RTX 3050):
 | M8 (v4) | 3D hand fishing: aim/cast, lure retrieve, fish agents and schools, tension fight, net/gaff landing, result card, assists, pier/boat/trip modes, water-reading clues; player gate deferred to M18 |
 | M9 (v4) | Fish redesign + journal: 34-name roster + 6 legendaries, 8 ground sets (3 playable), 32 rod-catchable fish, release-only porbeagle, locked lobster, size variants and 1/150 morphs, code-built meshes + swim shader, 200 generated cards, journal with set rewards/titles/lures |
 | M10 (v4) | Upgrades + angler perks: rod/reel/line tiers, 7 lures with wear/loss, live/cut bait at the Bait Station, 6 boat parts, owner XP and the Logbook angler tree, hand-caught premiums, trip report; balance gate passed (3.26× hand vs auto) |
-| M11 (v4) | Island map + harbor tiers: Skarra Isle terrain/beach/rock shelf/town slope, east-headland lighthouse, baked shoreline mask + foam/water tint, Lyngvik 10-house MultiMesh town + 10 restoration states + dusk windows, plots A–H data, 7 new cut-away buildings, tiers 1–4 with cost/rep/chapter gate + 5/7/10-day construction/reveal, Harbor Board HUD (map, ladder, requirements, shelf, live card, reveal modal), tier camera bounds + 1–3 bookmarks, per-tier navmesh staff, Tier 4 perf gate (272 3D draws, 542 fps desktop) |
+| M11 (v4) | Island map + harbor tiers: Skarra Isle terrain/beach/rock shelf/town slope, east-headland lighthouse, baked shoreline mask + foam/water tint, Lyngvik 10-house MultiMesh town + 10 restoration states + dusk windows, plots A–H data, 7 new cut-away buildings, tiers 1–4 with cost/rep/chapter gate + 5/7/10-day construction/reveal, Harbor Board HUD (map, ladder, requirements, shelf, live card, reveal modal), Camera Views buttons + 1–3 bookmark keys, per-tier navmesh staff with avoidance, Tier 4 perf gate (272 3D / 387 with HUD draws, 470 fps desktop) |
 
 ---
 
@@ -1089,17 +1091,18 @@ then pop-in tier set pieces, a Harbor Upgraded modal and a camera reveal. The
 Harbor Board (H; evolved from the Build panel) adds a drawn parchment cove map
 with interactive plot pins, a 4-medallion tier ladder, live requirement checks,
 construction progress, building shelf and town ribbon; a live Harbor card and
-tier reveal modal join the HUD. Camera bounds expand per tier with bookmarks 1–3
-(cove/town/headland), and staff walk a per-tier NavigationRegion3D navmesh with
+tier reveal modal (queued behind any open event modal) join the HUD, and a
+Camera Views card gives the bookmarks a mouse path beside keys 1–3. Camera bounds
+expand per tier; staff walk a per-tier NavigationRegion3D navmesh with
 NavigationAgent3D avoidance around plots. A batching/shadow pass
 (`HarborArt.merge_static`) and cheaper water shader took Tier 4 from ~730 draws
-and 45–53 fps to 272 3D draws (376 with full HUD) at 513/470 fps on the RTX 3050
-desktop (Intel iGPU desktop run 105/70 fps) at 1280×720 with vsync off; the
-headless-Chrome Intel web bench measured 275 draws and 50.5 fps, in line with
-the M8 fishing bench (48.2 fps) on the same harness (target Electron run was
-59.7 fps). Web builds default to Low effects (shadows/bloom off) with High
-selectable. All 21 headless scripts pass: `verify_m11_sim` (468),
-`verify_m11_hud` (304), `verify_m11_art`, `verify_m11_world` (341) and
+and 45–53 fps to 272 3D draws (387 with full HUD) at 470/443 fps on the RTX 3050
+desktop (an Intel iGPU desktop run measured 105/~68 fps) at 1280×720 with vsync
+off; the headless-Chrome Intel web bench measured 275 draws and 50.5 fps, in
+line with the M8 fishing bench (48.2 fps) on the same harness (target Electron
+run was 59.7 fps). Web builds default to Low effects (shadows/bloom off) with
+High selectable. All 21 headless scripts pass: `verify_m11_sim` (472),
+`verify_m11_hud` (324), `verify_m11_art`, `verify_m11_world` (346) and
 `verify_m11_perf` (98), plus the OpenGL exit-leak check.
 
 M19 is the last milestone before release: new bugs and improvement ideas go
