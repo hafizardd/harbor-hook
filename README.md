@@ -10,9 +10,9 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
 | --- | --- |
 | `PLAN.md` | Working game design, vertical slice scope, Godot 4 architecture, and decisions log |
 | `game/` | Godot 4.8 (`gl_compatibility`) project — M0 camera spike, M8 3D hand fishing (`scenes/fishing_3d.tscn`, `scripts/fishing/`), M2 management sim (`sim/harbor_sim.gd`, `scenes/sim_debug.tscn`), M11 Skarra Isle diorama with coast plots, 4 harbor tiers and the Harbor Board HUD (`scripts/island_set.gd`, `town_set.gd`, `harbor_diorama.gd`, `scripts/harbor_hud.gd`, `ui/panels/build_panel.gd`), and headless tests (`tests/verify_*.gd`) |
-| `game/sim/harbor_sim.gd` + `game/sim/modules/` | Management sim: a thin `HarborSim` facade over plain-data modules (calendar, company, harbor layout + plots/tiers/buildings, crew, market, inventory, fleet, events, quests, town restoration state; stubs for story, ecology, weather, branches). `game/sim/save_game.gd` holds save schema v2, the v1 migration and the save slots |
+| `game/sim/harbor_sim.gd` + `game/sim/modules/` | Management sim: a thin `HarborSim` facade over plain-data modules (calendar, company, harbor layout + plots/tiers/buildings, crew, market, inventory, fleet, events, quests/board/contracts/milestones, story/dialogue/cutscenes, town restoration + NPC friendship; stubs for ecology, weather, branches). `game/sim/save_game.gd` holds save schema v2, the v1 migration and the save slots |
 | `game/autoload/` | `App` (lifecycle, safe quit), `Settings` (`user://settings.cfg`; web defaults to Low effects), `SceneRouter` (menu / diorama / fishing / later sea chart and cutscenes) |
-| `game/ui/panels/` | HUD management panels, one script each on a shared `HudPanel` base (plan trip, market, cold store, crew, Harbor Board/Build, save & load, Logbook journal + angler, Net Loft, Boat Shed) |
+| `game/ui/panels/` | HUD management panels, one script each on a shared `HudPanel` base (plan trip, market, cold store, crew, Harbor Board/Build, save & load, Logbook journal + angler, Net Loft, Boat Shed, Quest Journal, Lyngvik Town) |
 | `game/scripts/harbor_set.gd`, `island_set.gd`, `town_set.gd`, `harbor_art.gd`, `time_of_day.gd`, `game/shaders/harbor_water.gdshader`, `game/ui/hud_icons.gd` | World and look: Skarra Isle terrain, beach/rock shelf, Lyngvik town slope with 10 restoration projects, east-headland lighthouse, pier + ambient life, stylized shore-masked water, day→dusk→night cycle, procedural HUD icons. `tools/bake_shore_mask.gd` rebuilds `assets/textures/shore_mask.png`. CC0 Kenney models + Nunito font are credited in `game/assets/CREDITS.md` |
 | `mock/index.html` | Self-contained clickable HTML/JS/Canvas mock implementing the core loop and textured harbor visuals |
 | `assets/harbor-assets.js` | Deterministic Canvas 2D procedural engine for sprites, portraits, fish, props, and seamless textures |
@@ -45,11 +45,13 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Boat Shed: boat parts, fleet, buy & repair | Plan Trip → Open Boat Shed | — |
   | Sea Chart: grounds, routes & live fleet | Dock's Chart button | `M` |
   | Harbor Board: tiers, plots, buildings | Dock's Harbor button | `H` |
+  | Lyngvik Town: townsfolk, notice board, restoration | Dock's Town button | `T` |
+  | Quest Journal: story, requests, contracts, awards | Tracker card button | `G` |
   | Camera bookmarks: cove / town / headland | Left column's Camera Views buttons | `1` / `2` / `3` |
   | Summary | Buttons | `Space` fish again or next sea day, `Esc` back to the harbor |
 
   Menus and harbor prompts take arrows + `Enter`/`Space`. Assists (auto-strike, wider band, no snap, slower fish, toggle reel, colorblind-safe cues) are under Settings → Fishing assists and apply live.
-- **Run all headless tests (M0–M12 + exit-leak check):**
+- **Run all headless tests (M0–M13 + exit-leak check):**
 
 ```bash
 GODOT=/path/to/godot_console tools/run_godot_tests.sh            # every game/tests/verify_*.gd

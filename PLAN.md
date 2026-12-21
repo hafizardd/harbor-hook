@@ -132,7 +132,7 @@ running the company from the diorama. Both now feed the story and the town.
 | **Mara Quinn, Captain Hal** | Festival rivals; occasional buyers | Old fleet families who return if the harbor grows |
 | **Calder Voss** (Northgate Trawling Co.) | Buyout offers, market pressure | Antagonist: wants exclusive rights to the bay |
 
-All names, the island and the company are fictional.
+All names, the island and the company are fictional. *(Locked in M13 #72; see [`docs/storyboard/README.md`](docs/storyboard/README.md) and `docs/storyboard/storyboard_sheet.png`.)*
 
 ### 4.3 Story structure (5 in-game years)
 
