@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "milestones": [
+    {
+      "id": "ms_first_catch",
+      "title": "Salt on Your Sleeves",
+      "description": "Land your very first fish.",
+      "achievement_id": "ACH_FIRST_CATCH",
+      "metric": "hand_catches",
+      "target": 1,
+      "rewards": { "reputation": 0.1, "know_how": 2 }
+    },
+    {
+      "id": "ms_ten_hand_catches",
+      "title": "Steady Wrist",
+      "description": "Land 10 fish by hand.",
+      "achievement_id": "ACH_HAND_10",
+      "metric": "hand_catches",
+      "target": 10,
+      "rewards": { "reputation": 0.2, "know_how": 4 }
+    },
+    {
+      "id": "ms_sell_one_tonne",
+      "title": "First Tonne",
+      "description": "Sell 1,000 kg of fish across your career.",
+      "achievement_id": "ACH_SELL_1000KG",
+      "metric": "sold_weight_kg",
+      "target": 1000,
+      "rewards": { "reputation": 0.6, "money": 500, "title": "Tonne Captain" }
+    },
+    {
+      "id": "ms_sell_hundred_kg",
+      "title": "Busy Scales",
+      "description": "Sell 100 kg of fish across your career.",
+      "achievement_id": "ACH_SELL_100KG",
+      "metric": "sold_weight_kg",
+      "target": 100,
+      "rewards": { "reputation": 0.25, "money": 120 }
+    },
+    {
+      "id": "ms_clean_trips_10",
+      "title": "Cold Hold Discipline",
+      "description": "Complete 10 boat trips with no spoiled crates.",
+      "achievement_id": "ACH_CLEAN_TRIPS_10",
+      "metric": "clean_trips",
+      "target": 10,
+      "rewards": { "reputation": 0.45, "know_how": 10, "title": "Ice Keeper" }
+    },
+    {
+      "id": "ms_golden_morph",
+      "title": "Gold in the Net",
+      "description": "Catch a rare golden morph fish.",
+      "achievement_id": "ACH_GOLDEN_MORPH",
+      "metric": "golden_morphs",
+      "target": 1,
+      "rewards": { "reputation": 0.5, "know_how": 12, "title": "Golden Angler" }
+    },
+    {
+      "id": "ms_species_10",
+      "title": "Gunnar's Master Rod",
+      "description": "Discover 10 species in the fish journal.",
+      "achievement_id": "ACH_SPECIES_10",
+      "metric": "species_count",
+      "target": 10,
+      "rewards": { "reputation": 0.4, "know_how": 10 }
+    },
+    {
+      "id": "ms_species_20",
+      "title": "Island Naturalist",
+      "description": "Discover 20 species in the fish journal.",
+      "achievement_id": "ACH_SPECIES_20",
+      "metric": "species_count",
+      "target": 20,
+      "rewards": { "reputation": 0.65, "know_how": 15, "title": "Skarra Naturalist" }
+    },
+    {
+      "id": "ms_festival_win",
+      "title": "Harbor Cup Winner",
+      "description": "Win 1st place at the Harbor Festival.",
+      "achievement_id": "ACH_FESTIVAL_WIN",
+      "metric": "festival_wins",
+      "target": 1,
+      "rewards": { "reputation": 0.4, "money": 200 }
+    },
+    {
+      "id": "ms_contracts_3",
+      "title": "Trusted Supplier",
+      "description": "Complete 3 buyer contracts without breaching.",
+      "achievement_id": "ACH_CONTRACTS_3",
+      "metric": "contracts_completed",
+      "target": 3,
+      "rewards": { "reputation": 0.45, "money": 250 }
+    },
+    {
+      "id": "ms_town_5",
+      "title": "Lights on the Hill",
+      "description": "Open 5 Lyngvik town restoration projects.",
+      "achievement_id": "ACH_TOWN_5",
+      "metric": "town_projects",
+      "target": 5,
+      "rewards": { "reputation": 0.5, "know_how": 10 }
+    },
+    {
+      "id": "ms_tier_4",
+      "title": "Port of Lyngvik",
+      "description": "Expand the harbor to Tier 4 Port.",
+      "achievement_id": "ACH_TIER_4",
+      "metric": "harbor_tier",
+      "target": 4,
+      "rewards": { "reputation": 1.0, "money": 1000, "title": "Harbor Master" }
+    }
+  ]
+}

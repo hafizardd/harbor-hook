@@ -54,6 +54,8 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 		if hand:
 			update_record(c)
 		s.company.owner_xp += int(c.get("xp", 0))
+		if s.quests != null:
+			s.quests.on_catch(c)
 
 		# Catch-and-release fish and legends never reach the cold store.
 		if bool(c.get("released", false)) or bool(c.get("is_legendary", false)):

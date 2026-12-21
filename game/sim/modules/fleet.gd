@@ -315,11 +315,17 @@ func install_part(slot: String) -> Dictionary:
 	var entry := part_entry(slot, next)
 	var price := int(entry.get("cost", 0))
 	var s := sim()
+	if s != null and s.town != null:
+		var disc := s.town.get_shop_discount()
+		if disc > 0.0:
+			price = maxi(0, int(round(float(price) * (1.0 - disc))))
 	if s == null or s.company.money < float(price):
 		return {"ok": false, "reason": "Need $%d for the %s." % [price, str(entry.get("name", slot))]}
 	s.company.add_money(-float(price))
 	parts[slot] = next
 	s.upgrades_changed.emit()
+	if s.quests != null:
+		s.quests.on_upgrade(slot, next)
 	return {"ok": true, "reason": "", "tier": next, "name": str(entry.get("name", slot))}
 
 
@@ -675,6 +681,8 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 	trips.append(trip)
 	trips_launched += 1
 	s.trip_updated.emit(trip)
+	if s.quests != null:
+		s.quests.on_trip(ground_id, false)
 	return {"ok": true, "trip": trip}
 
 

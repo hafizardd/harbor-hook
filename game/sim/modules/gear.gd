@@ -63,7 +63,13 @@ func cost(slot: String) -> int:
 	var next := next_tier(slot)
 	if next <= 0:
 		return -1
-	return int(tier_entry(slot, next).get("cost", 0))
+	var base := int(tier_entry(slot, next).get("cost", 0))
+	var s := sim()
+	if s != null and s.town != null:
+		var disc := s.town.get_shop_discount()
+		if disc > 0.0:
+			return maxi(0, int(round(float(base) * (1.0 - disc))))
+	return base
 
 
 ## The data entry for a slot tier (default: the owned tier).
@@ -98,6 +104,8 @@ func buy(slot: String) -> Dictionary:
 	s.company.add_money(-float(price))
 	tiers[slot] = next
 	s.upgrades_changed.emit()
+	if s.quests != null:
+		s.quests.on_upgrade(slot, next)
 	return {"ok": true, "reason": "", "tier": next, "name": tier_name(slot, next)}
 
 

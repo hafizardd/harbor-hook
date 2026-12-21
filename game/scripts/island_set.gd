@@ -9,7 +9,7 @@ const SHORE_SIZE := Vector2(96.0, 96.0)
 const SHORE_FADE := 12.0
 const QUAY_Y := 1.15
 const LIGHTHOUSE_XZ := Vector2(10.4, -1.6)
-const CELL := 0.8
+const CELL := 0.55
 const MIN_X := -20.0
 const MAX_X := 20.0
 const MIN_Z := -30.25
@@ -146,6 +146,25 @@ func get_ground_height(x: float, z: float) -> float:
 
 static func _hash(x: float, y: float) -> float:
 	return fposmod(sin(x * 12.9898 + y * 78.233) * 43758.5453, 1.0)
+
+
+## Smooth 2D value noise (0..1) so terrain colors blend seamlessly instead of checkering.
+static func _vnoise(x: float, z: float) -> float:
+	var ix := floorf(x)
+	var iz := floorf(z)
+	var fx := x - ix
+	var fz := z - iz
+	var ux := fx * fx * (3.0 - 2.0 * fx)
+	var uz := fz * fz * (3.0 - 2.0 * fz)
+	var a := _hash(ix, iz)
+	var b := _hash(ix + 1.0, iz)
+	var c := _hash(ix, iz + 1.0)
+	var d := _hash(ix + 1.0, iz + 1.0)
+	return lerpf(lerpf(a, b, ux), lerpf(c, d, ux), uz)
+
+
+static func _fbm(x: float, z: float) -> float:
+	return _vnoise(x, z) * 0.65 + _vnoise(x * 2.13 + 7.4, z * 2.13 + 3.1) * 0.35
 
 
 ## Low-poly faceted rock / icosahedron mesh (unit radius, flat normals).
@@ -300,10 +319,11 @@ func _build_terrain() -> void:
 		z += CELL
 	var cols := xs.size()
 	var rows := zs.size()
+	var count := cols * rows
 	var sdd := PackedFloat32Array()
 	var hh := PackedFloat32Array()
-	sdd.resize(cols * rows)
-	hh.resize(cols * rows)
+	sdd.resize(count)
+	hh.resize(count)
 	for j in range(rows):
 		for i in range(cols):
 			var px := xs[i]
@@ -311,11 +331,35 @@ func _build_terrain() -> void:
 			var sd := island_sdf(px, pz)
 			var idx := j * cols + i
 			sdd[idx] = sd
-			hh[idx] = height_at(px, pz) if sd > 0.05 else -0.25
+			hh[idx] = height_at(px, pz) if sd > 0.05 else -0.28
 
+	# Shared vertex table with smooth averaged normals and smooth fBM vertex colours
+	# (eliminates checkerboard triangles while staying 1 draw call).
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
+	verts.resize(count)
+	normals.resize(count)
+	colors.resize(count)
+	var eps := CELL
+	for j in range(rows):
+		for i in range(cols):
+			var idx := j * cols + i
+			var px := xs[i]
+			var pz := zs[j]
+			var py := hh[idx]
+			verts[idx] = Vector3(px, py, pz)
+			var hl := hh[j * cols + maxi(0, i - 1)]
+			var hr := hh[j * cols + mini(cols - 1, i + 1)]
+			var hu := hh[maxi(0, j - 1) * cols + i]
+			var hd := hh[mini(rows - 1, j + 1) * cols + i]
+			var nn := Vector3(hl - hr, 2.0 * eps, hu - hd).normalized()
+			# Slightly soften steep terrace crease lighting for a clay-toy look.
+			nn = nn.lerp(Vector3.UP, 0.25).normalized()
+			normals[idx] = nn
+			colors[idx] = _terrain_color(px, pz, py, nn.y)
+
+	var indices := PackedInt32Array()
 	for j in range(rows - 1):
 		for i in range(cols - 1):
 			var ia := j * cols + i
@@ -324,19 +368,20 @@ func _build_terrain() -> void:
 			var id := ic + 1
 			if maxf(maxf(sdd[ia], sdd[ib]), maxf(sdd[ic], sdd[id])) <= 0.05:
 				continue
-			var pa := Vector3(xs[i], hh[ia], zs[j])
-			var pb := Vector3(xs[i + 1], hh[ib], zs[j])
-			var pc := Vector3(xs[i], hh[ic], zs[j + 1])
-			var pd := Vector3(xs[i + 1], hh[id], zs[j + 1])
 			# Clockwise from above (Godot front faces): (a, b, c) and (b, d, c)
-			_terrain_tri(verts, normals, colors, pa, pb, pc)
-			_terrain_tri(verts, normals, colors, pb, pd, pc)
+			indices.append(ia)
+			indices.append(ib)
+			indices.append(ic)
+			indices.append(ib)
+			indices.append(id)
+			indices.append(ic)
 
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var mi := MeshInstance3D.new()
@@ -344,67 +389,52 @@ func _build_terrain() -> void:
 	mi.mesh = mesh
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	mat.metallic_specular = 0.12
+	mat.roughness = 0.94
+	mat.metallic_specular = 0.08
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
 
-func _terrain_tri(verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray,
-		p0: Vector3, p1: Vector3, p2: Vector3) -> void:
-	var n := (p2 - p0).cross(p1 - p0)
-	if n.length_squared() < 0.0000001:
-		return
-	var nn := n.normalized()
-	if nn.y < 0.0:
-		nn = -nn
-	var c := (p0 + p1 + p2) / 3.0
-	var col := _terrain_color(c.x, c.z, c.y, nn.y)
-	verts.append(p0)
-	verts.append(p1)
-	verts.append(p2)
-	normals.append(nn)
-	normals.append(nn)
-	normals.append(nn)
-	colors.append(col)
-	colors.append(col)
-	colors.append(col)
-
-
 func _terrain_color(cx: float, cz: float, cy: float, ny: float) -> Color:
-	var jitter := (_hash(cx * 3.1, cz * 2.7) - 0.5) * 0.085
+	var n_macro := _fbm(cx * 0.14 + 4.1, cz * 0.14 + 1.9)
+	var n_micro := _vnoise(cx * 0.42 + 12.3, cz * 0.42 + 6.7)
 	var sd := island_sdf(cx, cz)
-	var is_beach := (cx < -12.45 and cz >= -8.0) or (cx <= -11.6 and cz > -4.66)
-	var is_east := (cx > 12.45 and cz >= -10.8) or (cz > -4.66 and cx >= 12.2) or (cx >= 9.4 and cz > -4.66 and cz <= 0.7)
-	var col := Color(0.42, 0.56, 0.32)
-	if is_beach:
-		var dry := Color(0.83, 0.75, 0.55).lerp(Color(0.78, 0.68, 0.48), _hash(cx, cz))
-		var wet := Color(0.55, 0.50, 0.40)
-		var wetness := 1.0 - smoothstep(0.12, 0.55, cy)
-		wetness = maxf(wetness, (1.0 - smoothstep(0.0, 0.55, sd)) * 0.35)
-		col = dry.lerp(wet, clampf(wetness, 0.0, 1.0))
-	elif is_east:
-		col = Color(0.78, 0.76, 0.71).lerp(Color(0.66, 0.66, 0.62), _hash(cx + 9.0, cz))
-		if cy < 0.35:
-			col = col.lerp(Color(0.50, 0.52, 0.51), 1.0 - smoothstep(0.06, 0.35, cy))
-		col = col.lerp(Color(0.58, 0.67, 0.47), smoothstep(1.05, 1.5, cy) * 0.35)
-	elif cy < 0.32 and sd < 0.9:
-		col = Color(0.52, 0.53, 0.46).lerp(Color(0.42, 0.45, 0.42), 1.0 - smoothstep(0.05, 0.32, cy))
-	else:
-		var g1 := Color(0.38, 0.53, 0.29)
-		var g2 := Color(0.50, 0.63, 0.36)
-		col = g1.lerp(g2, _hash(cx * 0.7 + 3.0, cz * 0.7))
-		if cz < -10.5:
-			col = col.lerp(Color(0.46, 0.60, 0.34), 0.35)
-	var rock := Color(0.60, 0.59, 0.55).lerp(Color(0.50, 0.50, 0.48), _hash(cx + 1.7, cz + 4.2))
-	col = col.lerp(rock, 1.0 - smoothstep(0.62, 0.86, ny))
+
+	# Smooth blended weights for beach, east headland, shoreline, and coastal meadow.
+	var beach_w := (1.0 - smoothstep(-13.8, -11.4, cx)) * smoothstep(-8.8, -6.2, cz)
+	var east_w := smoothstep(10.0, 12.8, cx) * smoothstep(-11.2, -8.2, cz)
+	east_w = maxf(east_w, smoothstep(8.6, 10.6, cx) * smoothstep(-5.6, -3.8, cz) * (1.0 - smoothstep(0.0, 1.4, cz)))
+
+	# Meadow palette: warm Nordic moss, sage grass, subtle sunlit clover patches.
+	var moss := Color(0.37, 0.50, 0.30)
+	var meadow := Color(0.47, 0.60, 0.35)
+	var clover := Color(0.54, 0.64, 0.38)
+	var col := moss.lerp(meadow, smoothstep(0.22, 0.78, n_macro))
+	col = col.lerp(clover, smoothstep(0.55, 0.92, n_micro) * 0.38)
+	if cz < -12.0:
+		col = col.lerp(Color(0.36, 0.49, 0.32), smoothstep(-12.0, -26.0, cz) * 0.32)
+
+	# Smooth warm beach sand fading to damp shingle at the waterline.
+	var dry_sand := Color(0.84, 0.76, 0.58).lerp(Color(0.77, 0.68, 0.50), n_micro)
+	var wet_sand := Color(0.56, 0.50, 0.41)
+	var wetness := maxf(1.0 - smoothstep(0.10, 0.58, cy), (1.0 - smoothstep(0.0, 0.7, sd)) * 0.42)
+	var sand_col := dry_sand.lerp(wet_sand, clampf(wetness, 0.0, 1.0))
+	col = col.lerp(sand_col, clampf(beach_w, 0.0, 1.0))
+
+	# Smooth pale coastal granite headland with soft grass crest.
+	var granite := Color(0.68, 0.67, 0.63).lerp(Color(0.56, 0.56, 0.53), n_macro)
+	granite = granite.lerp(Color(0.46, 0.48, 0.46), 1.0 - smoothstep(0.08, 0.45, cy))
+	granite = granite.lerp(meadow, smoothstep(1.15, 1.65, cy) * 0.42)
+	col = col.lerp(granite, clampf(east_w, 0.0, 1.0))
+
+	# Gentle coastal rock tint near the waterline & steeper slopes.
+	var shore_w := (1.0 - smoothstep(0.04, 0.38, cy)) * (1.0 - smoothstep(0.2, 1.2, sd))
+	col = col.lerp(Color(0.49, 0.51, 0.46), shore_w * 0.65)
+	var slope_rock := Color(0.59, 0.58, 0.54).lerp(Color(0.50, 0.51, 0.48), n_macro)
+	col = col.lerp(slope_rock, (1.0 - smoothstep(0.58, 0.88, ny)) * 0.82)
 	if cy < 0.0:
-		col = col.darkened(0.22)
-	if jitter > 0.0:
-		col = col.lightened(jitter)
-	else:
-		col = col.darkened(-jitter)
+		col = col.lerp(Color(0.26, 0.38, 0.39), clampf(-cy * 2.2, 0.0, 0.65))
 	return col
 
 

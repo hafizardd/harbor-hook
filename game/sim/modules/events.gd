@@ -139,6 +139,8 @@ func submit_festival_result(result: CatchResult) -> Dictionary:
 	s.company.add_money(prize)
 	s.company.add_reputation(rep_gain)
 	s.company.know_how += kh_gain
+	if s.quests != null:
+		s.quests.on_festival_result(rank)
 
 	return {
 		"won": won,

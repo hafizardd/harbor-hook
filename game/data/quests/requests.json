@@ -1,0 +1,253 @@
+{
+  "version": 1,
+  "quests": [
+    {
+      "id": "req_pella_mackerel_1",
+      "type": "request",
+      "title": "Chalkboard Mackerel",
+      "giver": "pella",
+      "description": "Pella wants fresh mackerel for the opening-day pan-fry special.",
+      "objectives": [{ "id": "obj", "kind": "deliver", "label": "Sell 3 mackerel", "species_id": "mackerel", "target": 3, "metric": "count" }],
+      "deadline_days": 7,
+      "rewards": { "money": 85, "know_how": 2, "hearts": { "pella": 0.6 } }
+    },
+    {
+      "id": "req_pella_trout_1",
+      "type": "request",
+      "title": "Herb-Baked Sea Trout",
+      "giver": "pella",
+      "description": "A family dinner booking asks for bright coastal sea trout.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 2 sea trout", "species_id": "sea_trout", "target": 2 }],
+      "deadline_days": 8,
+      "rewards": { "money": 95, "know_how": 2, "hearts": { "pella": 0.6 } }
+    },
+    {
+      "id": "req_pella_smoked_1",
+      "type": "request",
+      "title": "Smoker Tasting Plate",
+      "giver": "pella",
+      "description": "Pella is testing a warm smoked-fish starter for weekend ferry guests.",
+      "objectives": [{ "id": "obj", "kind": "deliver", "label": "Sell 2 smoked fish", "is_smoked": true, "target": 2, "metric": "count" }],
+      "deadline_days": 10,
+      "rewards": { "money": 120, "know_how": 3, "hearts": { "pella": 0.7 } }
+    },
+    {
+      "id": "req_gunnar_cod_1",
+      "type": "request",
+      "title": "Slipway Lunch Cod",
+      "giver": "gunnar",
+      "description": "Gunnar promises his carpenter mates cod chowder if they finish caulking by dusk.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 2 cod", "species_id": "cod", "target": 2 }],
+      "deadline_days": 9,
+      "rewards": { "money": 115, "know_how": 3, "hearts": { "gunnar": 0.6 } }
+    },
+    {
+      "id": "req_gunnar_upgrade_1",
+      "type": "request",
+      "title": "Fresh Rigging Check",
+      "giver": "gunnar",
+      "description": "Gunnar wants to inspect new tackle on the bench. Upgrade any rod, reel, or line.",
+      "objectives": [{ "id": "obj", "kind": "upgrade", "label": "Upgrade your rod to T2", "upgrade_target": "rod", "min_level": 2, "target": 1 }],
+      "deadline_days": 14,
+      "rewards": { "money": 130, "know_how": 4, "hearts": { "gunnar": 0.8 } }
+    },
+    {
+      "id": "req_gunnar_haddock_1",
+      "type": "request",
+      "title": "Shipwright's Fry-Up",
+      "giver": "gunnar",
+      "description": "Nothing fixes a bruised thumb faster than battered haddock.",
+      "objectives": [{ "id": "obj", "kind": "deliver", "label": "Sell 2 haddock", "species_id": "haddock", "target": 2, "metric": "count" }],
+      "deadline_days": 10,
+      "rewards": { "money": 110, "know_how": 2, "hearts": { "gunnar": 0.6 } }
+    },
+    {
+      "id": "req_ebbe_sardines_1",
+      "type": "request",
+      "title": "Tin of Sardines",
+      "giver": "old_ebbe",
+      "description": "Old Ebbe keeps pickled sardines on the headland stove for stormy nights.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 4 sardines", "species_id": "sardine", "target": 4 }],
+      "deadline_days": 6,
+      "rewards": { "money": 70, "know_how": 2, "hearts": { "old_ebbe": 0.6 } }
+    },
+    {
+      "id": "req_ebbe_herring_1",
+      "type": "request",
+      "title": "Mustard Herring Jar",
+      "giver": "old_ebbe",
+      "description": "Bring in bright silver herring before the east wind shifts.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 3 herring", "species_id": "herring", "target": 3 }],
+      "deadline_days": 7,
+      "rewards": { "money": 80, "know_how": 2, "hearts": { "old_ebbe": 0.6 } }
+    },
+    {
+      "id": "req_ebbe_talk_1",
+      "type": "request",
+      "title": "Read the Glass",
+      "giver": "old_ebbe",
+      "description": "Old Ebbe wants someone to learn the headland barometer before autumn squalls arrive.",
+      "objectives": [{ "id": "obj", "kind": "talk", "label": "Visit Old Ebbe in Town", "npc_id": "old_ebbe", "target": 1 }],
+      "deadline_days": 8,
+      "rewards": { "money": 60, "know_how": 3, "hearts": { "old_ebbe": 0.7 } }
+    },
+    {
+      "id": "req_haddad_squid_1",
+      "type": "request",
+      "title": "Kelp Trench Survey",
+      "giver": "noor_haddad",
+      "description": "Dr. Haddad needs a look at squid numbers along the trench margin.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 1 squid", "species_id": "squid", "target": 1 }],
+      "deadline_days": 12,
+      "rewards": { "money": 135, "know_how": 5, "hearts": { "noor_haddad": 0.7 } }
+    },
+    {
+      "id": "req_haddad_journal_1",
+      "type": "request",
+      "title": "Field Log Check",
+      "giver": "noor_haddad",
+      "description": "Log five distinct species in Aunt Solveig's journal to start a baseline chart.",
+      "objectives": [{ "id": "obj", "kind": "journal", "label": "Record 5 species in the journal", "target": 5 }],
+      "deadline_days": 14,
+      "rewards": { "money": 140, "know_how": 6, "hearts": { "noor_haddad": 0.8 } }
+    },
+    {
+      "id": "req_haddad_wrasse_1",
+      "type": "request",
+      "title": "Kelp Bed Sample",
+      "giver": "noor_haddad",
+      "description": "A healthy wrasse count tells Dr. Haddad the shallow weed is still thriving.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 2 wrasse", "species_id": "wrasse", "target": 2 }],
+      "deadline_days": 10,
+      "rewards": { "money": 115, "know_how": 4, "hearts": { "noor_haddad": 0.6 } }
+    },
+    {
+      "id": "req_moen_flounder_1",
+      "type": "request",
+      "title": "Council Table Supper",
+      "giver": "mayor_moen",
+      "description": "Mayor Moen is hosting a modest supper to remind councilors what the bay still yields.",
+      "objectives": [{ "id": "obj", "kind": "deliver", "label": "Sell 2 flounder", "species_id": "flounder", "target": 2, "metric": "count" }],
+      "deadline_days": 8,
+      "rewards": { "money": 105, "reputation": 0.15, "hearts": { "mayor_moen": 0.7 } }
+    },
+    {
+      "id": "req_moen_sales_1",
+      "type": "request",
+      "title": "Busy Quay Ledger",
+      "giver": "mayor_moen",
+      "description": "Move $150 of fish through the market to show the council Lyngvik is waking up.",
+      "objectives": [{ "id": "obj", "kind": "sell_total", "label": "Earn $150 from fish sales", "target": 150, "metric": "money" }],
+      "deadline_days": 12,
+      "rewards": { "money": 125, "reputation": 0.25, "hearts": { "mayor_moen": 0.7 } }
+    },
+    {
+      "id": "req_juno_pollock_1",
+      "type": "request",
+      "title": "Ferry Galley Order",
+      "giver": "juno_park",
+      "description": "Juno's deck crew wants clean pollock before the Friday mainland crossing.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 2 pollock", "species_id": "pollock", "target": 2 }],
+      "deadline_days": 9,
+      "rewards": { "money": 100, "know_how": 2, "hearts": { "juno_park": 0.6 } }
+    },
+    {
+      "id": "req_juno_whiting_1",
+      "type": "request",
+      "title": "Crossing Lunchbox",
+      "giver": "juno_park",
+      "description": "Two whiting fillets keep the ferry wheelhouse cheerful in a drizzle.",
+      "objectives": [{ "id": "obj", "kind": "deliver", "label": "Sell 2 whiting", "species_id": "whiting", "target": 2, "metric": "count" }],
+      "deadline_days": 8,
+      "rewards": { "money": 95, "know_how": 2, "hearts": { "juno_park": 0.6 } }
+    },
+    {
+      "id": "req_juno_trip_1",
+      "type": "request",
+      "title": "Outer Marker Run",
+      "giver": "juno_park",
+      "description": "Juno wants a fresh weather report from any crew run past the cove.",
+      "objectives": [{ "id": "obj", "kind": "trip", "label": "Launch 1 fishing trip", "target": 1 }],
+      "deadline_days": 10,
+      "rewards": { "money": 90, "know_how": 3, "hearts": { "juno_park": 0.6 } }
+    },
+    {
+      "id": "req_mara_garfish_1",
+      "type": "request",
+      "title": "Friendly Pier Challenge",
+      "giver": "mara_quinn",
+      "description": "Mara swears the garfish have left the cove. Prove her wrong with one hand-caught.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Hand-catch 1 garfish", "species_id": "garfish", "hand_caught": true, "target": 1 }],
+      "deadline_days": 9,
+      "rewards": { "money": 110, "reputation": 0.15, "know_how": 3, "hearts": { "mara_quinn": 0.7 } }
+    },
+    {
+      "id": "req_mara_bass_1",
+      "type": "request",
+      "title": "Rival's Pride",
+      "giver": "mara_quinn",
+      "description": "Bring a sea bass to the scales at Grade B or better.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 1 Grade B+ sea bass", "species_id": "sea_bass", "min_grade": "B", "target": 1 }],
+      "deadline_days": 11,
+      "rewards": { "money": 140, "reputation": 0.2, "hearts": { "mara_quinn": 0.7 } }
+    },
+    {
+      "id": "req_hal_lumpfish_1",
+      "type": "request",
+      "title": "Old Sea Tale",
+      "giver": "captain_hal",
+      "description": "Captain Hal bets his pipe there are still lumpfish hugging the stones at Seal Rocks.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 1 lumpfish", "species_id": "lumpfish", "target": 1 }],
+      "deadline_days": 12,
+      "rewards": { "money": 135, "know_how": 4, "hearts": { "captain_hal": 0.7 } }
+    },
+    {
+      "id": "req_hal_shallows_trip",
+      "type": "request",
+      "title": "Keep the Crew Sharp",
+      "giver": "captain_hal",
+      "description": "Old captains say an idle deckhand forgets the knots. Run a crew trip to Harbor Shallows.",
+      "objectives": [{ "id": "obj", "kind": "trip", "label": "Complete 1 Harbor Shallows trip", "ground_id": "harbor_shallows", "target": 1 }],
+      "deadline_days": 10,
+      "rewards": { "money": 95, "know_how": 3, "hearts": { "captain_hal": 0.6 } }
+    },
+    {
+      "id": "req_calder_wholesaler_1",
+      "type": "request",
+      "title": "Volume Test",
+      "giver": "calder_voss",
+      "description": "Northgate wants to see whether a small pier can move steady volume to the wholesaler.",
+      "objectives": [{ "id": "obj", "kind": "deliver", "label": "Make 2 sales to Harbor Wholesaler", "buyer_id": "wholesaler", "target": 2, "metric": "count" }],
+      "deadline_days": 10,
+      "rewards": { "money": 150, "hearts": { "calder_voss": 0.5 } }
+    },
+    {
+      "id": "req_pella_grade_a_1",
+      "type": "request",
+      "title": "Grade A Morning Catch",
+      "giver": "pella",
+      "description": "Pella's Sunday regulars ask for one pristine Grade A fish landed by hand.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 1 Grade A fish by hand", "min_grade": "A", "hand_caught": true, "target": 1 }],
+      "deadline_days": 7,
+      "rewards": { "money": 115, "reputation": 0.15, "hearts": { "pella": 0.7 } }
+    },
+    {
+      "id": "req_moen_hire_2",
+      "type": "request",
+      "title": "Local Jobs",
+      "giver": "mayor_moen",
+      "description": "Hire a deckhand or skipper so the island youth see a future on the quay.",
+      "objectives": [{ "id": "obj", "kind": "hire", "label": "Hire 1 crew member", "target": 1 }],
+      "deadline_days": 14,
+      "rewards": { "money": 120, "reputation": 0.25, "hearts": { "mayor_moen": 0.7 } }
+    }
+  ],
+  "templates": [
+    { "id": "tpl_sardine", "giver": "old_ebbe", "species_id": "sardine", "qty": 4, "min_grade": "C", "deadline_days": 7, "money": 75, "hearts": 0.4, "title": "Pantry Sardines" },
+    { "id": "tpl_herring", "giver": "pella", "species_id": "herring", "qty": 3, "min_grade": "B", "deadline_days": 8, "money": 90, "hearts": 0.45, "title": "Fresh Herring Order" },
+    { "id": "tpl_mackerel", "giver": "pella", "species_id": "mackerel", "qty": 3, "min_grade": "B", "deadline_days": 8, "money": 105, "hearts": 0.5, "title": "Grilled Mackerel Run" },
+    { "id": "tpl_flounder", "giver": "mayor_moen", "species_id": "flounder", "qty": 2, "min_grade": "B", "deadline_days": 9, "money": 115, "hearts": 0.5, "title": "Flatfish Supper" },
+    { "id": "tpl_cod", "giver": "gunnar", "species_id": "cod", "qty": 2, "min_grade": "B", "deadline_days": 10, "money": 135, "hearts": 0.55, "title": "Dockside Cod Crate" },
+    { "id": "tpl_pollock", "giver": "juno_park", "species_id": "pollock", "qty": 2, "min_grade": "C", "deadline_days": 9, "money": 110, "hearts": 0.45, "title": "Ferry Galley Pollock" }
+  ]
+}

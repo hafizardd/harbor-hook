@@ -25,6 +25,8 @@ const DEFAULTS := {
 	"assists/fishing_wide_band": false,
 	"assists/fishing_no_snap": false,
 	"assists/fishing_toggle_reel": false,
+	"story/skip_cutscenes": false,
+	"story/suppressed_cutscenes": "",
 }
 
 var path: String = DEFAULT_PATH
@@ -67,6 +69,32 @@ func get_effects_quality() -> String:
 
 func is_low_effects() -> bool:
 	return get_effects_quality() == "low"
+
+
+func is_cutscene_suppressed(cutscene_id: String) -> bool:
+	if bool(get_value("story/skip_cutscenes")):
+		return true
+	var raw := str(get_value("story/suppressed_cutscenes"))
+	if raw == "":
+		return false
+	for part in raw.split(",", false):
+		if part.strip_edges() == cutscene_id:
+			return true
+	return false
+
+
+func suppress_cutscene(cutscene_id: String, persist: bool = true) -> void:
+	if cutscene_id == "" or is_cutscene_suppressed(cutscene_id):
+		return
+	var raw := str(get_value("story/suppressed_cutscenes"))
+	var items: PackedStringArray = PackedStringArray()
+	if raw != "":
+		for part in raw.split(",", false):
+			var p := part.strip_edges()
+			if p != "":
+				items.append(p)
+	items.append(cutscene_id)
+	set_value("story/suppressed_cutscenes", ",".join(items), persist)
 
 
 func reset_to_defaults() -> void:
