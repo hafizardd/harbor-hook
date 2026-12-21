@@ -78,6 +78,14 @@ var _market_box: VBoxContainer
 var _angler_box: VBoxContainer
 var _goals_lbl: Label
 var _goals_box: VBoxContainer
+var _tracker_card_lbl: Label
+var _tracker_box: VBoxContainer
+var _dialogue_box: DialogueBox
+var _cutscene_player: CutscenePlayer
+var _banner_panel: PanelContainer
+var _banner_title: Label
+var _banner_body: Label
+var _banner_timer: float = 0.0
 var _clock_lbl: Label
 var _clock_icon: TextureRect
 var _cards: Dictionary = {} # card name -> body Label
@@ -91,6 +99,7 @@ var _pending_tier_reveals: Array[Dictionary] = []
 var _pending_crew_perks: Array[Dictionary] = []
 var _sea_chart: SeaChartPanel
 var _sea_chart_backdrop: ColorRect
+var _root_margin: MarginContainer
 var _drawer_layer: Control
 var _drawer_backdrop: ColorRect
 var _drawer_box: VBoxContainer
@@ -144,6 +153,29 @@ func setup(p_sim: HarborSim) -> void:
 			show_toast("Chapter start: autosaved.")
 		refresh()
 	)
+	sim.quest_accepted.connect(func(_q: Dictionary) -> void: refresh())
+	sim.quest_updated.connect(func(_q: Dictionary) -> void: refresh())
+	sim.quest_completed.connect(_on_quest_completed)
+	sim.quest_failed.connect(func(q: Dictionary, reason: String) -> void:
+		show_toast("%s failed: %s" % [str(q.get("title", "Quest")), reason])
+		refresh()
+	)
+	sim.milestone_unlocked.connect(_on_milestone_unlocked)
+	sim.npc_hearts_changed.connect(func(_nid: String, _h: int, _d: float) -> void: refresh())
+	sim.board_changed.connect(func() -> void: refresh())
+	sim.contract_changed.connect(func() -> void: refresh())
+	sim.dialogue_requested.connect(func(dialogue_id: String) -> void:
+		if _dialogue_box != null and not _dialogue_box.is_active():
+			_dialogue_box.start_dialogue(dialogue_id)
+	)
+	sim.cutscene_requested.connect(func(cutscene_id: String) -> void:
+		if _cutscene_player != null and not _cutscene_player.is_playing():
+			if not _cutscene_player.play_cutscene(cutscene_id):
+				var cs := sim.story.get_cutscene(cutscene_id)
+				var did := str(cs.get("dialogue_id", ""))
+				if did != "" and _dialogue_box != null:
+					_dialogue_box.start_dialogue(did)
+	)
 	refresh()
 
 
@@ -152,6 +184,10 @@ func _process(delta: float) -> void:
 		_toast_timer = maxf(0.0, _toast_timer - delta)
 		if _toast_timer <= 0.0 and _toast_panel != null:
 			_toast_panel.visible = false
+	if _banner_timer > 0.0:
+		_banner_timer = maxf(0.0, _banner_timer - delta)
+		if _banner_timer <= 0.0 and _banner_panel != null:
+			_banner_panel.visible = false
 	# A tier reveal or crew perk choice queued under an event modal waits until it closes.
 	if visible and _modal != null and not _modal.visible:
 		if not _pending_tier_reveals.is_empty():
@@ -249,6 +285,9 @@ func _open_drawer() -> void:
 	_drawer_open = true
 	_drawer_layer.visible = true
 	_drawer_backdrop.visible = true
+	var left_col := find_child("LeftCol", true, false) as Control
+	if left_col != null:
+		left_col.visible = false
 	_kill_drawer_tween()
 	_drawer_box.position.x = DRAWER_LEFT - DRAWER_SLIDE
 	_drawer_box.modulate.a = 0.0
@@ -274,6 +313,9 @@ func _finish_drawer_close() -> void:
 		return
 	_drawer_layer.visible = false
 	_drawer_backdrop.visible = false
+	var left_col := find_child("LeftCol", true, false) as Control
+	if left_col != null:
+		left_col.visible = true
 	_drawer_box.position.x = DRAWER_LEFT
 	_drawer_box.modulate.a = 1.0
 	_drawer_backdrop.modulate.a = 1.0
@@ -368,17 +410,11 @@ func refresh() -> void:
 		_harbor_card_lbl.text = _harbor_card_text()
 		_rebuild_harbor_card()
 
-	if _goals_lbl != null:
-		var g_lines: Array[String] = []
-		var g_done := 0
-		var goals_list := sim.get_goals()
-		for g in goals_list:
-			g_lines.append(str(g["label"]))
-			if bool(g.get("done", false)):
-				g_done += 1
-		_goals_lbl.text = "\n".join(g_lines)
-		_set_card_summary("GoalsCard", "%d/%d" % [g_done, goals_list.size()])
-		_rebuild_goal_rows()
+	if _tracker_card_lbl != null:
+		var pinned := sim.quests.get_pinned_quests()
+		var active_all := sim.quests.get_quests_by_type("", "active")
+		_set_card_summary("TrackerCard", "%d/%d" % [pinned.size(), mini(SimQuests.MAX_PINNED, active_all.size())])
+		_rebuild_tracker_card(pinned, active_all)
 	_set_card_summary("TripCard", "%d/%d" % [sim.fleet.trips.size(), sim.fleet.boats.size()])
 	_set_card_summary("HarborCard", "T%d" % sim.get_harbor_tier())
 	_set_card_summary("StockCard", "%d" % sim.cold_store.size())
@@ -422,6 +458,7 @@ func refresh() -> void:
 func _build_layout() -> void:
 	var margin := MarginContainer.new()
 	margin.name = "RootMargin"
+	_root_margin = margin
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 12)
@@ -563,12 +600,12 @@ func _build_layout() -> void:
 	left_col.add_theme_constant_override("separation", 6)
 	mid_row.add_child(left_col)
 
-	_goals_lbl = _add_titled_card(left_col, "GoalsCard", "Goals", true)
-	_goals_lbl.visible = false
-	_goals_box = VBoxContainer.new()
-	_goals_box.visible = false
-	_goals_box.add_theme_constant_override("separation", 4)
-	_goals_lbl.get_parent().add_child(_goals_box)
+	_tracker_card_lbl = _add_titled_card(left_col, "TrackerCard", "Quests", true)
+	_tracker_card_lbl.visible = false
+	_tracker_box = VBoxContainer.new()
+	_tracker_box.visible = false
+	_tracker_box.add_theme_constant_override("separation", 4)
+	_tracker_card_lbl.get_parent().add_child(_tracker_box)
 
 	var mid_spacer := Control.new()
 	mid_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -624,6 +661,7 @@ func _build_layout() -> void:
 		["Crew", "staff", false, "staff", "Crew & Roster"],
 		["Gear", "netloft", false, "net", "Net Loft (L): gear, lures and bait"],
 		["Harbor", "build", false, "harbor", "Harbor (H): harbor tiers, plots and buildings"],
+		["Town", "town", false, "town", "Lyngvik Town (T): townsfolk, notice board and restoration"],
 		["Book", "journal", false, "book", "Logbook (J): fish journal and angler perks"],
 	]:
 		var btn := Button.new()
@@ -696,7 +734,7 @@ func _build_layout() -> void:
 	_drawer_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_drawer_layer.add_child(_drawer_box)
 
-	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), FishJournalPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new(), NetLoftPanel.new(), BoatShedPanel.new()]:
+	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), FishJournalPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new(), NetLoftPanel.new(), BoatShedPanel.new(), QuestPanel.new(), TownPanel.new()]:
 		_drawer_box.add_child(panel)
 		panel.setup(self, sim)
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -777,6 +815,41 @@ func _build_layout() -> void:
 	_toast_label.add_theme_font_override("font", HEADING_FONT)
 	_toast_panel.add_child(_toast_label)
 
+	# --- QUEST / MILESTONE COMPLETION BANNER (M13 #67) ---
+	var banner_wrap := HBoxContainer.new()
+	banner_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	banner_wrap.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	banner_wrap.offset_top = 112.0
+	add_child(banner_wrap)
+
+	_banner_panel = PanelContainer.new()
+	_banner_panel.name = "QuestBanner"
+	_banner_panel.visible = false
+	_banner_panel.custom_minimum_size = Vector2(320, 0)
+	banner_wrap.add_child(_banner_panel)
+	var bvb := VBoxContainer.new()
+	bvb.add_theme_constant_override("separation", 2)
+	_banner_panel.add_child(bvb)
+	_banner_title = Label.new()
+	_banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner_title.add_theme_font_override("font", HEADING_FONT)
+	_banner_title.add_theme_font_size_override("font_size", 15)
+	_banner_title.add_theme_color_override("font_color", ACCENT_ORANGE)
+	bvb.add_child(_banner_title)
+	_banner_body = Label.new()
+	_banner_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner_body.add_theme_font_size_override("font_size", 12)
+	bvb.add_child(_banner_body)
+
+	# --- DIALOGUE & CUTSCENE OVERLAYS (M13 #68, #73) ---
+	_cutscene_player = CutscenePlayer.new()
+	add_child(_cutscene_player)
+	_dialogue_box = DialogueBox.new()
+	add_child(_dialogue_box)
+	_dialogue_box.setup(self, sim)
+	_cutscene_player.setup(self, sim, null, _dialogue_box)
+
 
 ## Compact translucent icon-only camera pill in the bottom-right corner.
 func _build_views_card(parent: HBoxContainer) -> void:
@@ -856,6 +929,127 @@ func set_clock(text: String, is_night: bool) -> void:
 	if _clock_icon != null and bool(_clock_icon.get_meta("night", false)) != is_night:
 		_clock_icon.set_meta("night", is_night)
 		_clock_icon.texture = HudIcons.get_icon("moon" if is_night else "sun")
+
+
+func _rebuild_tracker_card(pinned: Array[Dictionary], active_all: Array[Dictionary]) -> void:
+	if _tracker_box == null:
+		return
+	_clear_box(_tracker_box)
+	var shown: Array[Dictionary] = pinned if not pinned.is_empty() else active_all.slice(0, mini(SimQuests.MAX_PINNED, active_all.size()))
+	if shown.is_empty():
+		var empty := Label.new()
+		empty.text = "No active quests."
+		empty.add_theme_font_size_override("font_size", 11)
+		empty.add_theme_color_override("font_color", INK_MUTED)
+		_tracker_box.add_child(empty)
+	else:
+		for q: Dictionary in shown:
+			var vb := VBoxContainer.new()
+			vb.add_theme_constant_override("separation", 1)
+			_tracker_box.add_child(vb)
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 4)
+			vb.add_child(row)
+			var ic := TextureRect.new()
+			ic.texture = HudIcons.get_icon("quest" if str(q.get("type", "")) == "story" else "board")
+			ic.custom_minimum_size = Vector2(13, 13)
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(ic)
+			var title := Label.new()
+			title.text = str(q.get("title", "Quest"))
+			title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			title.clip_text = true
+			title.add_theme_font_override("font", HEADING_FONT)
+			title.add_theme_font_size_override("font_size", 11)
+			row.add_child(title)
+			var dleft := int(q.get("days_left", -1))
+			if dleft >= 0:
+				var dl := Label.new()
+				dl.text = "%dd" % dleft
+				dl.add_theme_font_size_override("font_size", 10)
+				dl.add_theme_color_override("font_color", ACCENT_ORANGE if dleft <= 2 else INK_MUTED)
+				row.add_child(dl)
+			var objs: Array = q.get("objectives", []) as Array
+			if not objs.is_empty():
+				var obj: Dictionary = objs[0] as Dictionary
+				for raw_o: Variant in objs:
+					if not bool((raw_o as Dictionary).get("done", false)):
+						obj = raw_o as Dictionary
+						break
+				var cur := float(obj.get("current", 0.0))
+				var tgt := maxf(1.0, float(obj.get("target", 1.0)))
+				var obj_done := bool(obj.get("done", false))
+				_kv_row(vb, str(obj.get("label", "")), "%d/%d" % [int(floor(cur)), int(round(tgt))], GOOD_GREEN if obj_done else HudIcons.TEAL)
+				vb.add_child(QuestPanel.make_progress_bar(cur, tgt, ACCENT_ORANGE, obj_done, 7.0, 3))
+
+	var open_btn := Button.new()
+	open_btn.name = "OpenQuestJournalButton"
+	open_btn.text = "Quest Journal (G)"
+	open_btn.custom_minimum_size = Vector2(0, 24)
+	open_btn.add_theme_font_size_override("font_size", 11)
+	open_btn.pressed.connect(func() -> void: open_panel("quests"))
+	_tracker_box.add_child(open_btn)
+
+
+func show_completion_banner(title_txt: String, body_txt: String) -> void:
+	if _banner_panel == null:
+		return
+	_banner_title.text = title_txt
+	_banner_body.text = body_txt
+	_banner_panel.visible = true
+	_banner_panel.pivot_offset = _banner_panel.size * 0.5
+	_banner_panel.scale = Vector2(0.88, 0.88)
+	var tw := _banner_panel.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_banner_panel, "scale", Vector2.ONE, 0.25)
+	_banner_timer = 3.8
+
+
+func _on_quest_completed(quest: Dictionary, rewards: Dictionary) -> void:
+	var parts: Array[String] = []
+	if float(rewards.get("money", 0.0)) > 0.0:
+		parts.append("+$%.0f" % float(rewards["money"]))
+	if int(rewards.get("know_how", 0)) > 0:
+		parts.append("+%d KH" % int(rewards["know_how"]))
+	if float(rewards.get("reputation", 0.0)) > 0.0:
+		parts.append("+%.2f Rep" % float(rewards["reputation"]))
+	var detail := ", ".join(parts) if not parts.is_empty() else "Rewards claimed"
+	show_completion_banner("Quest Complete: %s" % str(quest.get("title", "Quest")), detail)
+	show_toast("Completed: %s" % str(quest.get("title", "Quest")))
+	refresh()
+
+
+func _on_milestone_unlocked(milestone: Dictionary) -> void:
+	show_completion_banner("Milestone Unlocked!", str(milestone.get("title", "Achievement")))
+	show_toast("Milestone: %s" % str(milestone.get("title", "")))
+	refresh()
+
+
+func attach_cutscene_rig(camera_rig: DioramaCamera, owner_provider: Callable, p_time_of_day: TimeOfDay = null) -> void:
+	if _cutscene_player != null:
+		_cutscene_player.camera_rig = camera_rig
+		_cutscene_player.owner_model_provider = owner_provider
+		_cutscene_player.time_of_day = p_time_of_day
+
+
+func get_dialogue_box() -> DialogueBox:
+	return _dialogue_box
+
+
+func get_cutscene_player() -> CutscenePlayer:
+	return _cutscene_player
+
+
+func set_cutscene_chrome_hidden(hidden: bool) -> void:
+	if _root_margin != null:
+		_root_margin.visible = not hidden
+	if _toast_panel != null and hidden:
+		_toast_panel.visible = false
+		_toast_timer = 0.0
+	if _banner_panel != null and hidden:
+		_banner_panel.visible = false
+		_banner_timer = 0.0
 
 
 func _rebuild_goal_rows() -> void:
@@ -942,7 +1136,7 @@ func _add_titled_card(parent: VBoxContainer, card_name: String, title: String, s
 		state["collapsed"] = not bool(state["collapsed"])
 		for i in range(1, vb.get_child_count()):
 			var ch := vb.get_child(i) as Control
-			if ch == body and card_name in ["GoalsCard", "TripCard", "HarborCard", "StockCard", "MarketCard", "AnglerCard"]:
+			if ch == body and card_name in ["GoalsCard", "TrackerCard", "TripCard", "HarborCard", "StockCard", "MarketCard", "AnglerCard"]:
 				continue # these cards use structured rows instead of the plain label
 			ch.visible = not bool(state["collapsed"])
 		chev.texture = HudIcons.get_icon("chevron_down" if bool(state["collapsed"]) else "chevron_up", ACCENT_ORANGE)

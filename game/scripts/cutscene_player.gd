@@ -1,0 +1,282 @@
+class_name CutscenePlayer
+extends Control
+## Short skippable in-engine diorama cutscene runner (M13 #73):
+## - Smooth camera keyframe rail over the real 3D harbor
+## - Top & bottom letterbox bars
+## - One character animation cue per named actor
+## - Paired with DialogueBox
+## - Skip button + "Never show again" toggle saved via Settings autoload.
+
+signal cutscene_started(cutscene_id: String)
+signal cutscene_finished(cutscene_id: String)
+
+var sim: HarborSim
+var hud: HarborHUD
+var camera_rig: DioramaCamera
+var dialogue_box: DialogueBox
+var time_of_day: TimeOfDay
+var owner_model_provider: Callable
+
+const TOD_PRESETS := {
+	"dawn": 0.015,
+	"morning": 0.13,
+	"day": 0.28,
+	"golden": 0.62,
+	"dusk": 0.725,
+	"night": 0.86,
+}
+
+var _saved_tod: float = -1.0
+var _saved_tod_running: bool = true
+
+var _top_bar: ColorRect
+var _bot_bar: ColorRect
+var _chrome: HBoxContainer
+var _title_lbl: Label
+var _never_check: CheckBox
+var _skip_btn: Button
+
+var _playing: bool = false
+var _current_id: String = ""
+var _current_data: Dictionary = {}
+var _keyframes: Array = []
+var _kf_index: int = 0
+var _kf_elapsed: float = 0.0
+var _cam_done: bool = false
+var _dlg_done: bool = false
+var _saved_fov: float = 30.0
+var _saved_xform: Transform3D
+var _letterbox_tween: Tween
+
+
+func setup(p_hud: HarborHUD, p_sim: HarborSim, p_camera_rig: DioramaCamera, p_dialogue_box: DialogueBox) -> void:
+	hud = p_hud
+	sim = p_sim
+	camera_rig = p_camera_rig
+	dialogue_box = p_dialogue_box
+	name = "CutscenePlayer"
+	visible = false
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build_ui()
+	if dialogue_box != null:
+		dialogue_box.dialogue_finished.connect(_on_dialogue_finished)
+
+
+func _build_ui() -> void:
+	_top_bar = ColorRect.new()
+	_top_bar.name = "LetterboxTop"
+	_top_bar.color = Color(0.05, 0.09, 0.12, 0.96)
+	_top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_top_bar.offset_bottom = 0.0
+	add_child(_top_bar)
+
+	_bot_bar = ColorRect.new()
+	_bot_bar.name = "LetterboxBottom"
+	_bot_bar.color = Color(0.05, 0.09, 0.12, 0.96)
+	_bot_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bot_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_bot_bar.offset_top = 0.0
+	add_child(_bot_bar)
+
+	_chrome = HBoxContainer.new()
+	_chrome.name = "CutsceneControls"
+	_chrome.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_chrome.offset_left = 18.0
+	_chrome.offset_right = -18.0
+	_chrome.offset_top = 10.0
+	_chrome.offset_bottom = 44.0
+	_chrome.add_theme_constant_override("separation", 12)
+	add_child(_chrome)
+
+	_title_lbl = Label.new()
+	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_lbl.add_theme_color_override("font_color", Color(0.99, 0.96, 0.90))
+	_title_lbl.add_theme_font_size_override("font_size", 14)
+	_chrome.add_child(_title_lbl)
+
+	_never_check = CheckBox.new()
+	_never_check.name = "CutsceneNeverShowCheck"
+	_never_check.text = "Never show again"
+	var empty_cb := StyleBoxEmpty.new()
+	for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		_never_check.add_theme_stylebox_override(st, empty_cb)
+	for col_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		_never_check.add_theme_color_override(col_name, Color(0.99, 0.96, 0.90))
+	_never_check.add_theme_font_size_override("font_size", 12)
+	_chrome.add_child(_never_check)
+
+	_skip_btn = Button.new()
+	_skip_btn.name = "CutsceneSkipButton"
+	_skip_btn.text = "Skip Scene"
+	_skip_btn.custom_minimum_size = Vector2(96, 28)
+	_skip_btn.pressed.connect(skip)
+	_chrome.add_child(_skip_btn)
+
+
+func is_playing() -> bool:
+	return _playing
+
+
+func play_cutscene(cutscene_id: String, force: bool = false) -> bool:
+	if sim == null or sim.story == null:
+		return false
+	var settings := get_node_or_null("/root/Settings")
+	if not force and settings != null and settings.has_method("is_cutscene_suppressed"):
+		if bool(settings.call("is_cutscene_suppressed", cutscene_id)):
+			# Still run effects/quests via dialogue start if needed, or advance directly.
+			return false
+	var data := sim.story.get_cutscene(cutscene_id)
+	if data.is_empty():
+		return false
+	_current_id = cutscene_id
+	_current_data = data
+	_keyframes = (data.get("keyframes", []) as Array).duplicate(true)
+	_kf_index = 0
+	_kf_elapsed = 0.0
+	_cam_done = _keyframes.is_empty()
+	_dlg_done = true
+	_playing = true
+	visible = true
+	_title_lbl.text = str(data.get("title", cutscene_id))
+	_never_check.button_pressed = false
+	if hud != null:
+		hud.set_cutscene_chrome_hidden(true)
+
+	if camera_rig != null and camera_rig.camera != null:
+		_saved_xform = camera_rig.camera.global_transform
+		_saved_fov = camera_rig.camera.fov
+		camera_rig.set_process(false)
+		if not _keyframes.is_empty():
+			_apply_keyframe(_keyframes[0] as Dictionary)
+
+	_trigger_actor_animations(data.get("actors", []) as Array)
+
+	var tod_name := str(data.get("time_of_day", ""))
+	if tod_name != "" and time_of_day != null and TOD_PRESETS.has(tod_name):
+		if _saved_tod < 0.0:
+			_saved_tod = time_of_day.time
+			_saved_tod_running = time_of_day.running
+		time_of_day.running = false
+		time_of_day.set_time(float(TOD_PRESETS[tod_name]))
+
+	if bool(data.get("letterbox", true)):
+		_tween_letterbox(56.0)
+
+	var did := str(data.get("dialogue_id", ""))
+	if did != "" and dialogue_box != null and dialogue_box.start_dialogue(did):
+		_dlg_done = false
+
+	cutscene_started.emit(cutscene_id)
+	return true
+
+
+func _trigger_actor_animations(actors: Array) -> void:
+	for raw: Variant in actors:
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var spec: Dictionary = raw as Dictionary
+		var node_name := str(spec.get("node", ""))
+		var anim_name := str(spec.get("anim", "idle"))
+		if node_name == "owner" and owner_model_provider.is_valid():
+			var model: Variant = owner_model_provider.call()
+			if model is Node:
+				HarborArt.play_anim(model as Node, anim_name, 0.25)
+
+
+func _process(delta: float) -> void:
+	if not _playing or _cam_done:
+		return
+	if _keyframes.size() <= 1:
+		_cam_done = true
+		return
+	var next_kf := _keyframes[_kf_index + 1] as Dictionary
+	var prev_kf := _keyframes[_kf_index] as Dictionary
+	var dur := maxf(0.1, float(next_kf.get("duration", 2.0)))
+	_kf_elapsed += delta
+	var t := clampf(_kf_elapsed / dur, 0.0, 1.0)
+	var ease_t := t * t * (3.0 - 2.0 * t)
+	_lerp_keyframes(prev_kf, next_kf, ease_t)
+	if t >= 1.0:
+		_kf_index += 1
+		_kf_elapsed = 0.0
+		if _kf_index >= _keyframes.size() - 1:
+			_cam_done = true
+
+
+func _apply_keyframe(kf: Dictionary) -> void:
+	if camera_rig == null or camera_rig.camera == null:
+		return
+	var pos := _arr_to_vec3(kf.get("pos", [15.0, 9.0, 16.0]))
+	var look := _arr_to_vec3(kf.get("look_at", [0.0, 1.0, 0.0]))
+	camera_rig.camera.fov = float(kf.get("fov", 30.0))
+	camera_rig.camera.global_transform = Transform3D(Basis.IDENTITY, pos).looking_at(look, Vector3.UP)
+
+
+func _lerp_keyframes(a: Dictionary, b: Dictionary, t: float) -> void:
+	if camera_rig == null or camera_rig.camera == null:
+		return
+	var pos := _arr_to_vec3(a.get("pos", [15.0, 9.0, 16.0])).lerp(_arr_to_vec3(b.get("pos", [15.0, 9.0, 16.0])), t)
+	var look := _arr_to_vec3(a.get("look_at", [0.0, 1.0, 0.0])).lerp(_arr_to_vec3(b.get("look_at", [0.0, 1.0, 0.0])), t)
+	camera_rig.camera.fov = lerpf(float(a.get("fov", 30.0)), float(b.get("fov", 30.0)), t)
+	camera_rig.camera.global_transform = Transform3D(Basis.IDENTITY, pos).looking_at(look, Vector3.UP)
+
+
+func _arr_to_vec3(raw: Variant) -> Vector3:
+	if raw is Array and (raw as Array).size() >= 3:
+		var arr := raw as Array
+		return Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
+	return Vector3.ZERO
+
+
+func _tween_letterbox(height_px: float) -> void:
+	if _letterbox_tween != null and _letterbox_tween.is_valid():
+		_letterbox_tween.kill()
+	_letterbox_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_letterbox_tween.tween_property(_top_bar, "offset_bottom", height_px, 0.28)
+	_letterbox_tween.tween_property(_bot_bar, "offset_top", -height_px, 0.28)
+
+
+func _on_dialogue_finished(_dialogue_id: String) -> void:
+	if not _playing:
+		return
+	_dlg_done = true
+	finish()
+
+
+func skip() -> void:
+	if not _playing:
+		return
+	if dialogue_box != null and dialogue_box.is_active():
+		dialogue_box.skip_dialogue()
+	finish()
+
+
+func finish() -> void:
+	if not _playing:
+		return
+	var done_id := _current_id
+	var next_cs := str(_current_data.get("next_cutscene", ""))
+	if _never_check != null and _never_check.button_pressed:
+		var settings := get_node_or_null("/root/Settings")
+		if settings != null and settings.has_method("suppress_cutscene"):
+			settings.call("suppress_cutscene", done_id, true)
+	if sim != null and sim.story != null:
+		sim.story.mark_cutscene_seen(done_id)
+	_playing = false
+	_tween_letterbox(0.0)
+	if camera_rig != null and camera_rig.camera != null:
+		camera_rig.camera.fov = _saved_fov
+		camera_rig.camera.global_transform = _saved_xform
+		camera_rig.set_process(true)
+	visible = false
+	if time_of_day != null and _saved_tod >= 0.0 and next_cs == "":
+		time_of_day.set_time(_saved_tod)
+		time_of_day.running = _saved_tod_running
+		_saved_tod = -1.0
+	if hud != null:
+		hud.set_cutscene_chrome_hidden(false)
+	cutscene_finished.emit(done_id)
+	if next_cs != "" and not _never_check.button_pressed:
+		play_cutscene(next_cs)

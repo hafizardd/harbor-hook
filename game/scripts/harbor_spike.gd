@@ -35,6 +35,7 @@ var _bobber: MeshInstance3D
 var _fishing_is_festival: bool = false
 var _fishing_mode: String = "pier"
 var _bench: String = ""
+var _is_new_game: bool = false
 var _last_catch_summary: String = ""
 var _sea_mat: ShaderMaterial
 var _boat_pivot: Node3D
@@ -73,6 +74,8 @@ func _ready() -> void:
 		_start_bench.call_deferred()
 	elif _bench == "m11":
 		_start_m11_bench.call_deferred()
+	elif _is_new_game:
+		sim.story.begin_new_game.call_deferred(true)
 
 
 ## Benchmark (#18): open a boat day and let FishingBench play it.
@@ -110,6 +113,7 @@ func _apply_launch_params(cfg: Dictionary) -> void:
 		sim.player_name = str(cfg.get("player_name", "Skipper"))
 		sim.player_look = str(cfg.get("player_look", "oilskin"))
 		sim.current_slot = str(cfg.get("slot", sim.current_slot))
+		_is_new_game = str(cfg.get("bench", "")) == ""
 	_bench = str(cfg.get("bench", ""))
 	# A benchmark run never writes saves.
 	sim.autosave_enabled = _bench == ""
@@ -174,9 +178,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_day_night"):
 		_apply_day_night(not _is_night)
 	elif event is InputEventKey:
-		# J / P: the Logbook's journal and angler tabs, from the harbor only.
+		# J / P / H / M / G / T: harbor shortcuts, only while not in a cutscene or dialogue.
 		var key := event as InputEventKey
-		if key.pressed and not key.echo and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null:
+		var story_busy := _harbor_hud != null and (
+			(_harbor_hud.get_dialogue_box() != null and _harbor_hud.get_dialogue_box().is_active())
+			or (_harbor_hud.get_cutscene_player() != null and _harbor_hud.get_cutscene_player().is_playing())
+		)
+		if key.pressed and not key.echo and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null and not story_busy:
 			if key.physical_keycode == KEY_J:
 				_harbor_hud.show_journal()
 				get_viewport().set_input_as_handled()
@@ -188,6 +196,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_M:
 				_harbor_hud.toggle_sea_chart()
+				get_viewport().set_input_as_handled()
+			elif key.physical_keycode == KEY_G:
+				_harbor_hud.open_panel("quests")
+				get_viewport().set_input_as_handled()
+			elif key.physical_keycode == KEY_T:
+				_harbor_hud.open_panel("town")
 				get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA:
 		var mb := event as InputEventMouseButton
@@ -384,6 +398,7 @@ func _build_diorama_and_hud() -> void:
 	_harbor_hud.name = "HarborHUD"
 	$HUD.add_child(_harbor_hud)
 	_harbor_hud.setup(sim)
+	_harbor_hud.attach_cutscene_rig(camera_rig, func() -> Node: return _owner_model, _time_of_day)
 
 	# Hide legacy M0 debug bars now that HarborHUD provides the full polished layout
 	top_left_panel.visible = false

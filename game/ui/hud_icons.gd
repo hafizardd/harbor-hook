@@ -387,6 +387,59 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			# Training anchor/lifebuoy badge -> upward chevron stack.
 			c = _over(c, ink, _cov(minf(_seg(p, Vector2(-0.56, 0.44), Vector2(0.0, -0.12), 0.12), _seg(p, Vector2(0.0, -0.12), Vector2(0.56, 0.44), 0.12))))
 			c = _over(c, ink, _cov(minf(_seg(p, Vector2(-0.56, -0.04), Vector2(0.0, -0.60), 0.12), _seg(p, Vector2(0.0, -0.60), Vector2(0.56, -0.04), 0.12))))
+		"quest":
+			# Rolled parchment scroll with orange wax seal.
+			c = _over(c, ink.darkened(0.22), _cov(_box(p, Vector2(0.0, 0.08), Vector2(0.62, 0.72), 0.12)))
+			c = _over(c, CREAM if tint.a == 0.0 else ink, _cov(_box(p, Vector2(0.0, 0.0), Vector2(0.56, 0.66), 0.10)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(-0.34, -0.32), Vector2(0.34, -0.32), 0.06)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(-0.34, -0.06), Vector2(0.34, -0.06), 0.06)))
+			c = _over(c, ORANGE if tint.a == 0.0 else Color.WHITE, _cov(_circle(p, Vector2(0.18, 0.30), 0.20)))
+		"board":
+			# Wooden notice board with two pinned notes.
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, 0.0), Vector2(0.84, 0.64), 0.10)))
+			c = _over(c, CREAM if tint.a == 0.0 else Color(1, 1, 1, 0.9), _cov(_box(p, Vector2(-0.32, -0.04), Vector2(0.28, 0.36), 0.04)))
+			c = _over(c, CREAM if tint.a == 0.0 else Color(1, 1, 1, 0.9), _cov(_box(p, Vector2(0.34, 0.04), Vector2(0.28, 0.30), 0.04)))
+			c = _over(c, ORANGE if tint.a == 0.0 else ink, _cov(_circle(p, Vector2(-0.32, -0.28), 0.09)))
+			c = _over(c, TEAL if tint.a == 0.0 else ink, _cov(_circle(p, Vector2(0.34, -0.16), 0.09)))
+		"contract":
+			# Sealed ledger contract sheet.
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, 0.0), Vector2(0.60, 0.78), 0.10)))
+			c = _over(c, Color(1, 1, 1, 0.9), _cov(_seg(p, Vector2(-0.34, -0.40), Vector2(0.34, -0.40), 0.06)))
+			c = _over(c, Color(1, 1, 1, 0.9), _cov(_seg(p, Vector2(-0.34, -0.14), Vector2(0.34, -0.14), 0.06)))
+			c = _over(c, Color(1, 1, 1, 0.9), _cov(_seg(p, Vector2(-0.34, 0.12), Vector2(0.10, 0.12), 0.06)))
+			c = _over(c, GOLD if tint.a == 0.0 else Color.WHITE, _cov(_circle(p, Vector2(0.24, 0.42), 0.18)))
+		"trophy":
+			# Compact harbor cup.
+			var col_t: Color = tint if tint.a > 0.0 else GOLD
+			c = _over(c, col_t.darkened(0.25), _cov(_box(p, Vector2(0.0, 0.68), Vector2(0.42, 0.12), 0.05)))
+			c = _over(c, col_t, _cov(_seg(p, Vector2(0.0, 0.24), Vector2(0.0, 0.64), 0.12)))
+			c = _over(c, col_t, _cov(_poly(p, PackedVector2Array([Vector2(-0.56, -0.66), Vector2(0.56, -0.66), Vector2(0.36, 0.24), Vector2(-0.36, 0.24)]))))
+			c = _over(c, col_t.darkened(0.15), _cov(absf(_circle(p, Vector2(-0.54, -0.34), 0.22)) - 0.07))
+			c = _over(c, col_t.darkened(0.15), _cov(absf(_circle(p, Vector2(0.54, -0.34), 0.22)) - 0.07))
+		"pin":
+			# Tracker thumbtack.
+			c = _over(c, ink, _cov(_seg(p, Vector2(0.0, 0.12), Vector2(0.0, 0.80), 0.09)))
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, 0.06), Vector2(0.48, 0.14), 0.06)))
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, -0.36), Vector2(0.28, 0.34), 0.08)))
+		"talk":
+			# Speech bubble.
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, -0.10), Vector2(0.76, 0.54), 0.24)))
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(-0.42, 0.32), Vector2(-0.10, 0.32), Vector2(-0.56, 0.78)]))))
+			c = _over(c, Color(1, 1, 1, 0.9), _cov(_circle(p, Vector2(-0.30, -0.10), 0.09)))
+			c = _over(c, Color(1, 1, 1, 0.9), _cov(_circle(p, Vector2(0.0, -0.10), 0.09)))
+			c = _over(c, Color(1, 1, 1, 0.9), _cov(_circle(p, Vector2(0.30, -0.10), 0.09)))
+		"gift":
+			# Ribbon-wrapped box.
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, 0.22), Vector2(0.68, 0.52), 0.08)))
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, -0.26), Vector2(0.76, 0.18), 0.06)))
+			c = _over(c, ORANGE if tint.a == 0.0 else Color.WHITE, _cov(_box(p, Vector2(0.0, 0.12), Vector2(0.11, 0.62), 0.02)))
+			c = _over(c, ORANGE if tint.a == 0.0 else Color.WHITE, _cov(absf(_circle(p, Vector2(-0.22, -0.56), 0.18)) - 0.07))
+			c = _over(c, ORANGE if tint.a == 0.0 else Color.WHITE, _cov(absf(_circle(p, Vector2(0.22, -0.56), 0.18)) - 0.07))
+		"chevron_right":
+			# Crisp solid play-chevron triangle pointing right for active dialogue choices.
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([
+				Vector2(-0.34, -0.54), Vector2(0.46, 0.0), Vector2(-0.34, 0.54),
+			]))))
 		_:
 			c = _over(c, ink, _cov(_circle(p, Vector2.ZERO, 0.5)))
 	return c
