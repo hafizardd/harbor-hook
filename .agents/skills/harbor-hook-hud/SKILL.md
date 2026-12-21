@@ -13,9 +13,9 @@ components below.
 Reference code (read before you change UI):
 
 - `game/ui/harbor_theme.tres`: global theme (panels, buttons, inputs, tooltip, scrollbars)
-- `game/scripts/harbor_hud.gd`: harbor HUD layout, stat pills, cards, toolbar, toast
-- `game/ui/panels/hud_panel.gd` + `*_panel.gd`: management panels
-- `game/ui/hud_modal.gd`: centered event, festival and review modal
+- `game/scripts/harbor_hud.gd`: slim idle HUD, stat pills, contextual cards, 7-button dock, camera pill, drawer & Sea Chart scrim
+- `game/ui/panels/hud_panel.gd` + `*_panel.gd`: management panels (`452 px` left drawer, `sea_chart_panel.gd` full-width overlay)
+- `game/ui/hud_modal.gd`: centered event, festival, trip report, crew perk and tier-reveal modal with stat tiles
 - `game/ui/panels/fish_journal_panel.gd`: collection log with card grids and a species page
 - `game/ui/hud_icons.gd`: procedural icons
 - `game/scripts/fishing/fishing_hud.gd`: fishing HUD and drawn gauges
@@ -42,19 +42,23 @@ Code recipes are in `references/recipes.md` in this skill folder.
 
 ## 2. Layout zones (harbor HUD)
 
-Root: full-rect `MarginContainer` with margins **14 left/right, 12 top/bottom**,
-then a `VBoxContainer` with separation **10**. Lay out with containers, never
-absolute positions, so nothing overlaps at any size.
+Root: full-rect `MarginContainer` with margins **12 left/right, 10 top/bottom**,
+then a `VBoxContainer` with separation **8**. Lay out with containers, never
+absolute positions, so nothing overlaps at any size. Keep the idle HUD compact
+and unobstructed so the 3D harbor, boats and lighthouse stay the hero.
 
 | Zone | Content | Notes |
 | --- | --- | --- |
-| Top-left panel | Brand "Harbor Hook" (orange, 19 px, Nunito 800) + stat pills (cash, reputation, know-how) | Pills: 20 px icon + 16 px heading-font value, separation 12 |
-| Top-right panel | Date, clock icon + time, `VSeparator`, speed toggles (pause / 1× / 2× / 3×), +1d, `VSeparator`, save, day/night | Separation 6 |
-| Left column (min width 236) | "Harbor Goals" card with check/ring icon rows | |
+| Top-left pill (`TopLeftStats`) | Stat pills only (cash, reputation, know-how, angler level) — no static brand label in-game | Slim chrome: 15 px icon + 13 px heading value, separation 12 |
+| Top-right pill (`TopRightTimeBar`) | Short date (`Y1 Spring D1`), clock icon + time, `VSeparator`, Pause toggle, cycling speed button (`1×`/`2×`/`3×`), `+1d`, `VSeparator`, Save icon, icon-only Night/Day toggle | Height 26 px, tooltips carry every shortcut |
+| Left column (`LeftCol`, min width 180) | Collapsed `Goals` pill showing `done/total` count + chevron | Click to expand check/ring checklist |
 | Center | Empty, showing the diorama | Never put permanent widgets here |
-| Right column (min width 264, separation 8) | Stacked collapsible live cards: Active Trip, Cold Store & Smoker, Market & Buyers | Add new live info as another card here |
-| Bottom center | One dock: main actions (icon + label, height 42), `VSeparator`, camera icon buttons (42×42) | Exactly one primary (orange) button: Go Fishing |
-| Center overlay | `CenterContainer` holding one management panel at a time, the modal, and a toast 72 px from the top | Opening a panel closes the previous one |
+| Right column (`RightCol`, min width 186) | **Contextual-only** live cards: `Fleet` (only when a boat is at sea or owner sea day is ready), `Harbor` (only while constructing or upgrade-ready), `Spoil Alert` (only when any crate has `≤ 1d` left) | Justify-between headers (title left, summary + chevron right). Keep hidden backing nodes only for legacy tests |
+| Bottom center (`BottomDock`) | One compact dock: **7 one-word buttons** (`Fleet`, `Fish`, `Market`, `Crew`, `Gear`, `Harbor`, `Book`), height 32 px, hotkeys in tooltips only | Exactly one primary (orange) button: `Fish`. `Market` unifies `Market` & `Cold Store` tabs |
+| Bottom right (`ViewsCard`) | Single translucent icon-only camera pill (3 view bookmarks + `VSeparator` + rotate L/R + zoom +/-) | 0.72 alpha idle, 1.0 on hover; 26×28 buttons |
+| Left drawer (`DrawerLayer`) | `DRAWER_WIDTH := 472`, `DRAWER_TOP := 72`, `DRAWER_BOTTOM := 84`, subtle click-to-close backdrop | Holds one `452 px` management panel at a time (keeps top bar, dock and right column clear) |
+| Full-width overlay (`SeaChartLayer`) | `SeaChartPanel` over a dimmed navy click-to-close scrim (`SeaChartBackdrop`, alpha `0.62`) | Opened with `M` or `Chart` inside `Plan Trip` |
+| Center overlay (`CenterOverlays`) | `HudModal` (`EventModal`, min width 420) and toast 72 px from top | Centered headers + symmetric stat tiles |
 
 Fishing HUD zones: title, clock and catch at top-left; Auto-fish / End day
 buttons at top-right; lure panel at bottom-left; hint line at bottom center (16 px,
@@ -105,26 +109,27 @@ numbers are `Nunito-800.ttf`, which is `HEADING_FONT` in each script.
 
 | Role | Size | Font |
 | --- | --- | --- |
-| Modal title, fishing banner, summary title | 22 | 800 |
+| Fishing banner, summary title | 22 | 800 |
 | Result card species name | 24 | 800 |
-| Panel title | 20 | 800 |
-| Brand | 19 | 800, orange |
-| Stat value, fishing hint | 16 | 800 / 600 |
-| Card title, default body | 15 | 800 / 600 |
-| Card body, goal rows | 13 | 600 |
+| Panel / modal title | 20 | 800 |
+| Fishing hint | 16 | 600 |
+| Default body, Sea Chart inspector value | 13–15 | 600 / 800 |
+| Top-bar stat value | 13 | 800 |
+| Top-right date, dock button, card body, goal rows | 11–12 | 800 / 600 |
+| Card title, metric label, summary badge | 9–11 | 800 |
 | Gauge labels | 13 (11 for sonar ticks) | 600 on ink |
 
 ### Shape and spacing
 
-- Corner radius: panels 14, buttons 10, inputs 8, gauge backings 8, toast 20
-  (pill), scrollbars 4.
-- Panel content margin 14/10/14/12. Button content margin 12/7/12/8.
-- Spacing: 4 inside a card, 6 in the top-right bar and button lists, 8 in the
-  dock and panel content, 10 between HUD rows and in panel and modal layouts,
-  12 for the stat row and the middle row.
-- Hit targets: toolbar and camera buttons are at least 42 px tall.
-- Icons: 20 px in pills and buttons (`icon_max_width` 20), 18 px clock, 16 px goal
-  rows, 14 px card chevrons.
+- Corner radius: panels 14, slim chrome pills/buttons 10, compact stat tiles 8,
+  gauge backings 8, toast 20 (pill), scrollbars 4.
+- Panel content margin 14/10/14/12. Slim chrome uses `_slim_chrome_style()`.
+- Spacing: 3–4 inside cards and dock, 6 in panels and top-right bar, 8–10
+  between major HUD rows, 12 in stat row and middle row.
+- Hit targets: dock buttons are 32 px tall, top-right controls 26 px, camera
+  pill buttons 26×28.
+- Icons: 15 px in top-left stat pills, 14 px clock and dock buttons, 12–13 px
+  camera pill and card chevrons.
 
 ## 4. Components (reuse, don't re-create)
 
@@ -141,22 +146,32 @@ numbers are `Nunito-800.ttf`, which is `HEADING_FONT` in each script.
 | Icon | `HudIcons.get_icon(name, tint)` | Add new shapes to `_shade()` |
 
 Panel behavior: open fades from alpha 0 and scale 0.97 to full in 0.16 s
-(cubic ease-out), close fades in 0.13 s, and the content rebuilds on `refresh()`.
-Panels have a close (✕ icon) button and a minimum size of 500×420; content scrolls
-vertically only.
+(cubic ease-out), close fades in 0.12 s, and the content rebuilds on `refresh()`.
+Standard management panels use `custom_minimum_size = Vector2(452, 0)` inside the
+`472 px` left drawer (exception: `FishJournalPanel` stays `560 px`). Panels have
+a close (`close` icon) button and scroll vertically only. Use **centered**,
+**evenly expanded**, or **justify-between** layouts — avoid left-clumped grids
+that leave empty space on the right.
 
-Card behavior: the title is a flat orange button with a chevron icon on the
-right. Clicking it collapses the card body.
+Crew portraits & fish sprites: display real 3D bust renders from `game/assets/crew/`
+via `SimCrew.portrait_texture(member)` (roster 56 px, hiring 48 px, training 36–38 px,
+chips 20 px) and fish card sprites from `game/assets/fish/<id>.png` in crates,
+Market, Cold Store and Journal.
+
+Card behavior: the title row uses a justify-between layout (orange title left,
+compact live summary + chevron icon right). Clicking it collapses the card body.
 
 ## 5. Icons
 
 - All icons come from `HudIcons`: 64 px SDF shapes rasterized at runtime and
   cached. Existing names: `coin star book check ring boat fish market staff build
   pause play sun moon save load rot_left rot_right zoom_in zoom_out close
-  chevron_down chevron_up crate clock`.
-- **Never use emoji or Unicode symbols (★ ✓ ⚓ ○ ▶) in UI text.** They show up as
-  blank boxes in the web build. Add an icon instead. Plain typography that
-  Nunito has (`·`, `—`, `•`, `×`) is fine.
+  chevron_down chevron_up crate clock chart compass wrench galley heart bolt
+  repeat alert train lock perk rod winch net bait harbor wave town lighthouse`.
+- **Never use emoji, Unicode symbols (★ ✓ ⚓ ○ ▶), or text-separator slop (`|`, `•`, `—`, `·`) in UI text.**
+  Symbols show up as blank boxes on web, and glued separators clutter cards. Use
+  real structure instead: `VSeparator`, pill badges, rounded stat tiles, or
+  separate horizontal labels.
 - New icon: add a `match` branch in `HudIcons._shade()` built from `_circle`,
   `_box`, `_seg`, `_poly` and `_over`. Make it a chunky silhouette (strokes about
   0.06–0.14 of the half-size), single color `ink` unless it is a "material" icon
@@ -181,10 +196,8 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 - Plain, friendly, short. Sentence case for messages ("Landed 3 crate(s) in Cold
   Store!"). Title Case for card, panel and button names ("Plan Trip", "Market &
   Sell").
-- Show the shortcut in the button: "Go Fishing (F)", "End day (Esc)",
-  "Auto-fish the rest (Q)". Every icon-only button needs a `tooltip_text` that
-  includes its key: "Rotate left (Q)".
-- Never pack stats or tags into `{word} · {word} · {word}` middle-dot strings. Use real UI structure instead: stat columns with `VSeparator` dividers, compact pill badges, keycap chips, or stacked label/value pairs. Money is `"$%.0f"` in the HUD and `"$%.2f"` in sale details. Weight is `"%.2f kg"`.
+- Show shortcuts in tooltips on dock and icon-only buttons ("Fleet & Trips (M for Sea Chart)", "Rotate left (Q)"), and in key modal/panel labels where helpful. Keep dock buttons to crisp single words (`Fleet`, `Fish`, `Market`, `Crew`, `Gear`, `Harbor`, `Book`).
+- Never pack stats or tags into `|`, `•`, `—`, or `·` delimited strings. Use real UI structure instead: expanded centered stat tiles, `VSeparator` dividers, compact pill badges, or justify-between label/value pairs. Money is `"$%.0f"` in the HUD and `"$%.2f"` in sale details. Weight is `"%.2f kg"`.
 - Empty states say what to do: "Empty. Land a catch to fill it." Disabled buttons
   get a tooltip that says why.
 - Failure messages come from the sim's `reason` string and show as a toast.
@@ -222,6 +235,7 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 - [ ] Checked at 1280×720 and 2560×1440: no overlap or clipping, and panels fit.
 - [ ] Mouse and keyboard both work. Shortcut shown in labels and tooltips.
 - [ ] Good/bad states readable with colorblind mode on.
-- [ ] No emoji or Unicode symbols in UI text.
+- [ ] No emoji, Unicode symbols, or text-separator slop (`|`, `•`, `—`, `·`) in UI text.
+- [ ] Balanced alignment: centered headers/chips, expanded metric tiles, justify-between key/value rows.
 - [ ] Layout-only containers ignore the mouse, and the diorama center stays clickable.
 - [ ] `tools/run_godot_tests.sh` passes. Tests open panels by id (`hud.open_panel("market")`) and find the modal by the node name `EventModal`, so keep panel ids and node names stable.
