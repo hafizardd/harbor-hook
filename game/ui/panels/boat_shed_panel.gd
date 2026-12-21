@@ -1,7 +1,8 @@
 class_name BoatShedPanel
 extends HudPanel
-## The Boat Shed (#42): six part slots, their next tier and what it does to the
-## next trip. The Plan Trip panel opens this; there is no permanent dock button.
+## The Boat Shed (M10 + M12 #61):
+## Six boat part upgrades (top, keeping InstallPart_* directly visible for tests),
+## plus Your Fleet (condition bars & Repair), Buy New Hulls, and Second-Hand Listings.
 
 const PART_ICONS := {
 	"engine": "engine",
@@ -23,7 +24,7 @@ const PART_NAMES := {
 
 func _init() -> void:
 	panel_id = "boatshed"
-	custom_minimum_size = Vector2(560, 0)
+	custom_minimum_size = Vector2(452, 0)
 
 
 func get_title() -> String:
@@ -41,6 +42,10 @@ func _build(_box: VBoxContainer) -> void:
 	content.add_child(grid)
 	for slot in SimFleet.PART_SLOTS:
 		grid.add_child(_part_card(slot))
+
+	_build_fleet_section()
+	_build_buy_hulls_section()
+	_build_used_section()
 
 
 func _add_trip_forecast() -> void:
@@ -61,6 +66,187 @@ func _add_trip_forecast() -> void:
 	]
 	var lbl := _label(content, line, HarborHUD.INK_MUTED, true)
 	lbl.add_theme_font_size_override("font_size", 12)
+
+
+func _build_fleet_section() -> void:
+	var max_b := sim.fleet.get_max_berths()
+	add_section("Your Fleet (%d/%d berths)" % [sim.fleet.boats.size(), max_b])
+	var mech := sim.crew.mechanic_effects()
+	if bool(mech["has_mechanic"]):
+		var m_lbl := _label(content, "Mechanic on duty: repair cost %d%%, breakdown odds %d%%." % [
+			int(round(float(mech["repair_cost_mult"]) * 100.0)),
+			int(round(float(mech["breakdown_mult"]) * 100.0)),
+		], HarborHUD.GOOD_GREEN, true)
+		m_lbl.add_theme_font_size_override("font_size", 11)
+	if sim.town != null and sim.town.is_open("slipway"):
+		var s_lbl := _label(content, "Slipway open: repairs cost half price.", HarborHUD.GOOD_GREEN, true)
+		s_lbl.add_theme_font_size_override("font_size", 11)
+
+	for boat in sim.fleet.boats:
+		var bid := str(boat["id"])
+		var hull := sim.fleet.get_hull_info(str(boat.get("hull", "skiff")))
+		var cond := float(boat.get("condition", 100.0))
+		var at_sea := sim.fleet.is_boat_at_sea(bid)
+		var card := PanelContainer.new()
+		card.name = "OwnedBoat_%s" % bid
+		card.add_theme_stylebox_override("panel", _plate_style(Color(0.80, 0.70, 0.55)))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		card.add_child(row)
+		var ic := TextureRect.new()
+		ic.texture = HudIcons.get_icon("boat")
+		ic.custom_minimum_size = Vector2(26, 26)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(ic)
+
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 2)
+		row.add_child(col)
+		var head := HBoxContainer.new()
+		head.add_theme_constant_override("separation", 6)
+		col.add_child(head)
+		var t := _label(head, str(boat.get("name", bid)))
+		t.add_theme_font_override("font", HEADING_FONT)
+		var hname := str(hull.get("name", "Skiff"))
+		if hname.to_lower() != str(boat.get("name", bid)).to_lower():
+			var htag := _label(head, hname, HarborHUD.INK_MUTED)
+			htag.add_theme_font_size_override("font_size", 11)
+		var berth_lbl := _label(head, "Berth %d" % (int(boat.get("berth_index", 0)) + 1), HudIcons.TEAL)
+		berth_lbl.add_theme_font_size_override("font_size", 10)
+		var bar := ProgressBar.new()
+		bar.max_value = 100.0
+		bar.value = cond
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(0, 8)
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(0.84, 0.79, 0.70)
+		bg.set_corner_radius_all(4)
+		var fg := StyleBoxFlat.new()
+		fg.bg_color = HarborHUD.GOOD_GREEN if cond >= 60.0 else (HudIcons.GOLD if cond >= 35.0 else HudIcons.RED)
+		fg.set_corner_radius_all(4)
+		bar.add_theme_stylebox_override("background", bg)
+		bar.add_theme_stylebox_override("fill", fg)
+		col.add_child(bar)
+		var stats_row := HBoxContainer.new()
+		stats_row.add_theme_constant_override("separation", 8)
+		col.add_child(stats_row)
+		var c_lbl := _label(stats_row, "%d%% hull" % int(round(cond)), HarborHUD.INK_MUTED)
+		c_lbl.add_theme_font_size_override("font_size", 10)
+		var h_lbl := _label(stats_row, "Hold %d" % int(boat.get("hold_size", 8)), HarborHUD.INK_MUTED)
+		h_lbl.add_theme_font_size_override("font_size", 10)
+		var d_lbl := _label(stats_row, "Min %d crew" % int(boat.get("min_deckhands", 0)), HarborHUD.INK_MUTED)
+		d_lbl.add_theme_font_size_override("font_size", 10)
+		if at_sea:
+			var s_lbl := _label(stats_row, "At sea", HudIcons.TEAL)
+			s_lbl.add_theme_font_size_override("font_size", 10)
+
+		var rep_cost := sim.fleet.get_repair_cost(bid)
+		var rep := Button.new()
+		rep.name = "RepairBoat_%s" % bid
+		rep.icon = HudIcons.get_icon("wrench")
+		rep.add_theme_constant_override("icon_max_width", 14)
+		if cond >= 99.9:
+			rep.text = "Shipshape"
+			rep.disabled = true
+		elif at_sea:
+			rep.text = "At sea"
+			rep.disabled = true
+		else:
+			rep.text = "Repair ($%.0f)" % rep_cost
+			rep.disabled = sim.money < rep_cost
+			rep.pressed.connect(func() -> void:
+				var r := sim.fleet.repair_boat(bid)
+				hud.show_toast("Repaired %s!" % str(boat["name"]) if bool(r.get("ok", false)) else str(r.get("reason", "")))
+				refresh()
+			)
+		row.add_child(rep)
+		content.add_child(card)
+
+
+func _build_buy_hulls_section() -> void:
+	add_section("Buy New Hull (Gunnar's Yard)")
+	var has_berth := sim.fleet.free_berth_index() >= 0
+	if not has_berth:
+		var warn := _label(content, "All %d berths are full. Upgrade the harbor tier on the Harbor Board (H) to open another berth." % sim.fleet.get_max_berths(), HarborHUD.ACCENT_ORANGE_HOVER, true)
+		warn.add_theme_font_size_override("font_size", 11)
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	content.add_child(grid)
+	for hull in sim.fleet.get_hulls():
+		var hid := str(hull["id"])
+		var price := float(hull.get("price", 220.0))
+		var card := PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", _plate_style(Color(0.80, 0.70, 0.55)))
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 3)
+		card.add_child(col)
+		var t := _label(col, str(hull.get("name", hid)), HarborHUD.ACCENT_ORANGE)
+		t.add_theme_font_override("font", HEADING_FONT)
+		var d := _label(col, str(hull.get("description", "")), HarborHUD.INK_MUTED, true)
+		d.add_theme_font_size_override("font_size", 11)
+		var spec_row := HBoxContainer.new()
+		spec_row.add_theme_constant_override("separation", 8)
+		col.add_child(spec_row)
+		for txt in ["Hold %d" % int(hull.get("hold_size", 8)), "%d-%d crew" % [int(hull.get("min_deckhands", 0)), int(hull.get("max_deckhands", 1))], "%d slots" % int(hull.get("part_slots", 3))]:
+			var sl := _label(spec_row, txt, HarborHUD.INK_MUTED)
+			sl.add_theme_font_size_override("font_size", 10)
+		var buy := Button.new()
+		buy.name = "BuyHull_%s" % hid
+		buy.text = "Buy ($%.0f)" % price
+		buy.disabled = (not has_berth) or sim.money < price
+		buy.tooltip_text = "No free berth" if not has_berth else ("Need $%.0f" % price if sim.money < price else "Order a new %s" % str(hull["name"]))
+		buy.pressed.connect(func() -> void:
+			var r := sim.fleet.buy_boat(hid)
+			hud.show_toast("Bought %s!" % str((r.get("boat", {}) as Dictionary).get("name", hid)) if bool(r.get("ok", false)) else str(r.get("reason", "")))
+			refresh()
+		)
+		col.add_child(buy)
+		grid.add_child(card)
+
+
+func _build_used_section() -> void:
+	if sim.fleet.used_listings.is_empty():
+		return
+	add_section("Second-Hand Listings")
+	var has_berth := sim.fleet.free_berth_index() >= 0
+	for item in sim.fleet.used_listings:
+		var lid := str(item["id"])
+		var price := float(item.get("price", 150.0))
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", _plate_style(HudIcons.GOLD.darkened(0.15)))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		card.add_child(row)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 1)
+		row.add_child(col)
+		var head := HBoxContainer.new()
+		head.add_theme_constant_override("separation", 6)
+		col.add_child(head)
+		var t := _label(head, "%s (%s)" % [str(item["name"]), str(item["hull_name"])], HarborHUD.ACCENT_ORANGE)
+		t.add_theme_font_override("font", HEADING_FONT)
+		var disc := _label(head, "%d%% off" % int(item["discount_pct"]), HarborHUD.GOOD_GREEN)
+		disc.add_theme_font_size_override("font_size", 11)
+		var sub := _label(col, "%d%% hull, was $%.0f" % [int(round(float(item["condition"]))), float(item["full_price"])], HarborHUD.INK_MUTED)
+		sub.add_theme_font_size_override("font_size", 10)
+		var buy := Button.new()
+		buy.name = "BuyUsed_%s" % lid
+		buy.text = "Buy ($%.0f)" % price
+		buy.disabled = (not has_berth) or sim.money < price
+		buy.pressed.connect(func() -> void:
+			var r := sim.fleet.buy_used_boat(lid)
+			hud.show_toast("Bought %s!" % str(item["name"]) if bool(r.get("ok", false)) else str(r.get("reason", "")))
+			refresh()
+		)
+		row.add_child(buy)
+		content.add_child(card)
 
 
 func _part_card(slot: String) -> PanelContainer:

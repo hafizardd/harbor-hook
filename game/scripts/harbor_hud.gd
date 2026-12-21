@@ -44,13 +44,14 @@ const DRAWER_LEFT := 14.0
 const DRAWER_TOP := 72.0
 ## Keep the drawer above the bottom dock so the main navigation stays usable.
 const DRAWER_BOTTOM := 84.0
-const DRAWER_WIDTH := 560.0
+const DRAWER_WIDTH := 472.0
 const DRAWER_SLIDE := 18.0
 const DRAWER_IN_TIME := 0.16
 const DRAWER_OUT_TIME := 0.12
 
 var sim: HarborSim
 var _speed_level: int = 0 # 0=paused, 1=1x, 2=2x, 3=3x
+var _last_play_speed: int = 1
 var _day_accum: float = 0.0
 var _active_panel: String = ""
 
@@ -63,22 +64,33 @@ var _perk_badge: PanelContainer
 var _perk_badge_lbl: Label
 var _date_lbl: Label
 var _day_night_btn: Button
+var _pause_btn: Button
+var _speed_cycle_btn: Button
 var _speed_btns: Array[Button] = []
 var _trip_card_lbl: Label
 var _harbor_card_lbl: Label
 var _stock_card_lbl: Label
 var _market_card_lbl: Label
+var _trip_box: VBoxContainer
+var _harbor_box: VBoxContainer
+var _stock_box: VBoxContainer
+var _market_box: VBoxContainer
+var _angler_box: VBoxContainer
 var _goals_lbl: Label
 var _goals_box: VBoxContainer
 var _clock_lbl: Label
 var _clock_icon: TextureRect
 var _cards: Dictionary = {} # card name -> body Label
+var _card_summaries: Dictionary = {} # card name -> compact header summary Label
 var _panels: Dictionary = {} # panel id -> HudPanel
 var _modal: HudModal
 var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_timer: float = 0.0
 var _pending_tier_reveals: Array[Dictionary] = []
+var _pending_crew_perks: Array[Dictionary] = []
+var _sea_chart: SeaChartPanel
+var _sea_chart_backdrop: ColorRect
 var _drawer_layer: Control
 var _drawer_backdrop: ColorRect
 var _drawer_box: VBoxContainer
@@ -108,6 +120,16 @@ func setup(p_sim: HarborSim) -> void:
 		refresh()
 	)
 	sim.staff_changed.connect(func(_h: Array[Dictionary]) -> void: refresh())
+	sim.crew_level_up.connect(_on_crew_level_up)
+	sim.training_completed.connect(func(info: Dictionary) -> void:
+		show_toast("%s finished %s (+%d XP)!" % [str(info.get("name", "Crew")), str(info.get("course", "training")), int(info.get("xp", 0))])
+		refresh()
+	)
+	sim.fleet_changed.connect(func() -> void: refresh())
+	sim.standing_order_triggered.connect(func(_bid: String, trip: Dictionary) -> void:
+		show_toast("Auto-sail: %s departed for %s" % [str(trip.get("boat_name", "Boat")), str(trip.get("ground_name", ""))])
+		refresh()
+	)
 	sim.upgrades_changed.connect(func() -> void: refresh())
 	sim.harbor_tier_completed.connect(_on_harbor_tier_completed)
 	sim.town_changed.connect(func(_project_id: String, _open: bool) -> void: refresh())
@@ -130,10 +152,14 @@ func _process(delta: float) -> void:
 		_toast_timer = maxf(0.0, _toast_timer - delta)
 		if _toast_timer <= 0.0 and _toast_panel != null:
 			_toast_panel.visible = false
-	# A tier reveal that landed under an event modal waits until that modal closes.
-	if visible and _modal != null and not _modal.visible and not _pending_tier_reveals.is_empty():
-		var queued: Dictionary = _pending_tier_reveals.pop_front()
-		_modal.show_tier_reveal(queued.get("info", {}) as Dictionary, queued.get("plots", []) as Array)
+	# A tier reveal or crew perk choice queued under an event modal waits until it closes.
+	if visible and _modal != null and not _modal.visible:
+		if not _pending_tier_reveals.is_empty():
+			var queued: Dictionary = _pending_tier_reveals.pop_front()
+			_modal.show_tier_reveal(queued.get("info", {}) as Dictionary, queued.get("plots", []) as Array)
+		elif not _pending_crew_perks.is_empty():
+			var p: Dictionary = _pending_crew_perks.pop_front()
+			_modal.show_crew_perk_choice(str(p.get("staff_id", "")), int(p.get("level", 3)))
 
 	if not visible or sim == null or _speed_level <= 0:
 		return
@@ -156,15 +182,26 @@ func advance_day() -> void:
 
 func set_speed(level: int) -> void:
 	_speed_level = clampi(level, 0, 3)
+	if _speed_level > 0:
+		_last_play_speed = _speed_level
 	_day_accum = 0.0
+	if _pause_btn != null:
+		_pause_btn.button_pressed = (_speed_level == 0)
+		_pause_btn.tooltip_text = "Resume (%d×)" % _last_play_speed if _speed_level == 0 else "Pause"
+	if _speed_cycle_btn != null:
+		var shown := _speed_level if _speed_level > 0 else _last_play_speed
+		_speed_cycle_btn.text = "%d×" % shown
+		_speed_cycle_btn.button_pressed = (_speed_level > 0)
+		_speed_cycle_btn.tooltip_text = "Speed: %d× (click to cycle 1×, 2×, 3×)" % shown
 	for i in range(_speed_btns.size()):
 		_speed_btns[i].button_pressed = (i == _speed_level)
 
 
 func set_night_label(is_night: bool) -> void:
 	if _day_night_btn != null:
-		_day_night_btn.text = "Morning" if is_night else "Night"
+		_day_night_btn.text = ""
 		_day_night_btn.icon = HudIcons.get_icon("sun" if is_night else "moon")
+		_day_night_btn.tooltip_text = "Skip ahead to morning (N)" if is_night else "Skip ahead to night (N)"
 
 
 func open_panel(panel_id: String) -> void:
@@ -172,16 +209,28 @@ func open_panel(panel_id: String) -> void:
 		close_panel()
 		_modal.show_fishing_choice()
 		return
-	if not _panels.has(panel_id):
+	var target_id := panel_id
+	var market_tab := ""
+	if panel_id == "stock":
+		target_id = "market"
+		market_tab = "stock"
+	elif panel_id == "market":
+		market_tab = "market"
+	if not _panels.has(target_id):
 		push_warning("HarborHUD: unknown panel '%s'" % panel_id)
 		return
-	var panel: HudPanel = _panels[panel_id]
-	if _active_panel == panel_id and panel.is_open():
+	var panel: HudPanel = _panels[target_id]
+	if _active_panel == target_id and panel.is_open():
+		if target_id == "market" and market_tab != "" and (panel as MarketPanel).get_tab() != market_tab:
+			(panel as MarketPanel).set_tab(market_tab)
+			return
 		close_panel()
 		return
 	if _active_panel != "" and _panels.has(_active_panel):
 		(_panels[_active_panel] as HudPanel).close(true)
-	_active_panel = panel_id
+	_active_panel = target_id
+	if target_id == "market" and market_tab != "":
+		(panel as MarketPanel).set_tab(market_tab)
 	panel.open()
 	if not _drawer_open:
 		_open_drawer()
@@ -264,7 +313,7 @@ func refresh() -> void:
 	_money_lbl.text = "$%.0f" % sim.money
 	_rep_lbl.text = "%.1f" % sim.reputation
 	_kh_lbl.text = "%d KH" % sim.know_how
-	_date_lbl.text = sim.get_date_string()
+	_date_lbl.text = "Y%d %s D%d" % [sim.year, sim.get_season().capitalize(), sim.day_of_season]
 
 	var level := sim.angler.level()
 	var xp_now := sim.angler.xp_in_level()
@@ -275,10 +324,11 @@ func refresh() -> void:
 	]
 	var xp_line := "Level %d: maximum" % level if level >= SimAngler.MAX_LEVEL else "Level %d: %d/%d XP" % [level, xp_now, xp_span]
 	var points := sim.angler.perk_points()
-	_angler_card_lbl.text = "%s\n%d unspent perk point%s\nRod T%d, Reel T%d, Line T%d" % [
+	_angler_card_lbl.text = "%s\n%d unspent perk point%s\nRod T%d  Reel T%d  Line T%d" % [
 		xp_line, points, "" if points == 1 else "s",
 		sim.gear.tier("rod"), sim.gear.tier("reel"), sim.gear.tier("line"),
 	]
+	_rebuild_angler_card(level, xp_now, xp_span, points)
 	var rod_ready := sim.quests.master_rod_ready() and sim.gear.next_tier("rod") == 4
 	_perk_badge.visible = points > 0 or rod_ready
 	_perk_badge_lbl.text = str(points) if points > 0 else "!"
@@ -287,51 +337,86 @@ func refresh() -> void:
 	else:
 		_perk_badge.tooltip_text = "Gunnar's master rod is ready to claim in the Net Loft (L)."
 
-	if sim.active_trip.is_empty():
-		_trip_card_lbl.text = "Idle at berth\nClick Boat or Plan Trip to sail."
-	else:
-		_trip_card_lbl.text = "%s\n%s — %d day(s) left" % [
-			str(sim.active_trip["ground_name"]),
-			str(sim.active_trip["phase"]).capitalize(),
-			int(sim.active_trip["days_remaining"]),
+	if sim.fleet.trips.is_empty():
+		_trip_card_lbl.text = "Idle at berth"
+	elif sim.fleet.trips.size() == 1:
+		var t0: Dictionary = sim.fleet.trips[0]
+		_trip_card_lbl.text = "%s\n%s (%dd)" % [
+			str(t0["ground_name"]),
+			str(t0["phase"]).capitalize(),
+			int(t0["days_remaining"]),
 		]
-		if str(sim.active_trip.get("skipper", "")) == SimFleet.OWNER:
-			var held: Array = sim.active_trip.get("sea_catches", [])
-			# One extra line at most, so the five right-column cards fit at 720p.
-			if sim.needs_owner_sea_day():
-				_trip_card_lbl.text += "\nOwner: %d fish — press F to fish" % held.size()
-			else:
-				_trip_card_lbl.text += "\nOwner skipper (%d fish in hold)" % held.size()
+	else:
+		_trip_card_lbl.text = "%d of %d sailing" % [sim.fleet.trips.size(), sim.fleet.boats.size()]
+	_rebuild_trip_card()
 
 	var gc := {"A": 0, "B": 0, "C": 0, "D": 0}
 	for c in sim.cold_store:
 		var g := str(c["grade"])
 		gc[g] = int(gc.get(g, 0)) + int(c["qty"])
-	_stock_card_lbl.text = "%d fresh crate(s) (A:%d B:%d C:%d D:%d)\nSmoking: %d  •  Smoked: %d" % [
-		sim.cold_store.size(),
-		gc["A"], gc["B"], gc["C"], gc["D"],
-		sim.processing_batches.size(),
-		sim.smoked_stock.size(),
-	]
+	_stock_card_lbl.text = "%d fresh crates" % sim.cold_store.size()
+	_rebuild_stock_card(gc)
 
 	var m_lines: Array[String] = []
 	for b in sim.buyers:
 		var bid := str(b["id"])
-		m_lines.append("%s: %d%%" % [b["name"], int(round(sim.get_buyer_saturation_mult(bid) * 100.0))])
+		m_lines.append("%s %d%%" % [b["name"], int(round(sim.get_buyer_saturation_mult(bid) * 100.0))])
 	_market_card_lbl.text = "\n".join(m_lines)
+	_rebuild_market_card()
 
 	if _harbor_card_lbl != null:
 		_harbor_card_lbl.text = _harbor_card_text()
+		_rebuild_harbor_card()
 
 	if _goals_lbl != null:
 		var g_lines: Array[String] = []
-		for g in sim.get_goals():
+		var g_done := 0
+		var goals_list := sim.get_goals()
+		for g in goals_list:
 			g_lines.append(str(g["label"]))
+			if bool(g.get("done", false)):
+				g_done += 1
 		_goals_lbl.text = "\n".join(g_lines)
+		_set_card_summary("GoalsCard", "%d/%d" % [g_done, goals_list.size()])
 		_rebuild_goal_rows()
+	_set_card_summary("TripCard", "%d/%d" % [sim.fleet.trips.size(), sim.fleet.boats.size()])
+	_set_card_summary("HarborCard", "T%d" % sim.get_harbor_tier())
+	_set_card_summary("StockCard", "%d" % sim.cold_store.size())
+	var m_avg := 100
+	if not sim.buyers.is_empty():
+		var m_sum := 0.0
+		for b in sim.buyers:
+			m_sum += sim.get_buyer_saturation_mult(str(b["id"])) * 100.0
+		m_avg = int(round(m_sum / float(sim.buyers.size())))
+	_set_card_summary("MarketCard", "%d%%" % m_avg)
+	_set_card_summary("AnglerCard", "Lv.%d" % level)
+
+	# Contextual-only right rail: show cards only when actionable so idle view stays clear.
+	var trip_card := _trip_card_lbl.get_parent().get_parent() as Control
+	var harbor_card := _harbor_card_lbl.get_parent().get_parent() as Control
+	var stock_card := _stock_card_lbl.get_parent().get_parent() as Control
+	var market_card := _market_card_lbl.get_parent().get_parent() as Control
+	var angler_card := _angler_card_lbl.get_parent().get_parent() as Control
+	var has_spoil_soon := false
+	for c in sim.cold_store:
+		if int(c.get("days_until_spoil", 99)) <= 1:
+			has_spoil_soon = true
+			break
+	if trip_card != null:
+		trip_card.visible = (not sim.fleet.trips.is_empty()) or sim.needs_owner_sea_day()
+	if harbor_card != null:
+		harbor_card.visible = sim.is_constructing() or bool(sim.can_upgrade_tier().get("ok", false))
+	if stock_card != null:
+		stock_card.visible = has_spoil_soon
+	if market_card != null:
+		market_card.visible = false
+	if angler_card != null:
+		angler_card.visible = false
 
 	if _active_panel != "" and _panels.has(_active_panel):
 		(_panels[_active_panel] as HudPanel).refresh()
+	if _sea_chart != null and _sea_chart.visible:
+		_sea_chart.refresh()
 
 
 func _build_layout() -> void:
@@ -339,19 +424,19 @@ func _build_layout() -> void:
 	margin.name = "RootMargin"
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_top", 12)
-	margin.add_theme_constant_override("margin_right", 14)
-	margin.add_theme_constant_override("margin_bottom", 12)
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_bottom", 10)
 	add_child(margin)
 
 	var root_vbox := VBoxContainer.new()
 	root_vbox.name = "RootVBox"
 	root_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root_vbox.add_theme_constant_override("separation", 10)
+	root_vbox.add_theme_constant_override("separation", 8)
 	margin.add_child(root_vbox)
 
-	# --- TOP BAR (Brand + Stats on left, Date + Time + Save/Load on right) ---
+	# --- TOP BAR (slim floating pills, justified left & right) ---
 	var top_row := HBoxContainer.new()
 	top_row.name = "TopRow"
 	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -360,17 +445,11 @@ func _build_layout() -> void:
 
 	var stats_panel := PanelContainer.new()
 	stats_panel.name = "TopLeftStats"
+	stats_panel.add_theme_stylebox_override("panel", _slim_chrome_style(12.0, 5.0))
 	top_row.add_child(stats_panel)
 	var stats_hbox := HBoxContainer.new()
 	stats_hbox.add_theme_constant_override("separation", 12)
 	stats_panel.add_child(stats_hbox)
-
-	var brand := Label.new()
-	brand.text = "Harbor Hook"
-	brand.add_theme_font_override("font", HEADING_FONT)
-	brand.add_theme_font_size_override("font_size", 19)
-	brand.add_theme_color_override("font_color", ACCENT_ORANGE)
-	stats_hbox.add_child(brand)
 
 	_money_lbl = _make_stat_pill(stats_hbox, "$220", "coin", "Cash")
 	_rep_lbl = _make_stat_pill(stats_hbox, "0.6", "star", "Reputation")
@@ -384,47 +463,66 @@ func _build_layout() -> void:
 
 	var time_panel := PanelContainer.new()
 	time_panel.name = "TopRightTimeBar"
+	time_panel.add_theme_stylebox_override("panel", _slim_chrome_style(10.0, 4.0))
 	top_row.add_child(time_panel)
 	var tr_box := HBoxContainer.new()
-	tr_box.add_theme_constant_override("separation", 6)
+	tr_box.add_theme_constant_override("separation", 5)
 	time_panel.add_child(tr_box)
 
 	_date_lbl = Label.new()
-	_date_lbl.text = "Year 1, Spring Day 1"
+	_date_lbl.text = "Y1 Spring D1"
 	_date_lbl.add_theme_font_override("font", HEADING_FONT)
+	_date_lbl.add_theme_font_size_override("font_size", 12)
 	tr_box.add_child(_date_lbl)
 	_clock_icon = TextureRect.new()
 	_clock_icon.texture = HudIcons.get_icon("sun")
-	_clock_icon.custom_minimum_size = Vector2(18, 18)
+	_clock_icon.custom_minimum_size = Vector2(14, 14)
 	_clock_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_clock_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr_box.add_child(_clock_icon)
 	_clock_lbl = Label.new()
 	_clock_lbl.text = "12:00"
-	_clock_lbl.custom_minimum_size = Vector2(44, 0)
+	_clock_lbl.custom_minimum_size = Vector2(34, 0)
+	_clock_lbl.add_theme_font_size_override("font_size", 11)
 	_clock_lbl.add_theme_color_override("font_color", INK_MUTED)
 	tr_box.add_child(_clock_lbl)
 	tr_box.add_child(VSeparator.new())
 
 	_speed_btns.clear()
-	for spec in [["", 0], ["1×", 1], ["2×", 2], ["3×", 3]]:
-		var b := Button.new()
-		b.text = spec[0]
-		if spec[1] == 0:
-			b.icon = HudIcons.get_icon("pause")
-			b.tooltip_text = "Pause"
+	_pause_btn = Button.new()
+	_pause_btn.icon = HudIcons.get_icon("pause")
+	_pause_btn.toggle_mode = true
+	_pause_btn.button_pressed = true
+	_pause_btn.tooltip_text = "Resume (1×)"
+	_pause_btn.custom_minimum_size = Vector2(26, 26)
+	_pause_btn.add_theme_constant_override("icon_max_width", 12)
+	_tighten_button_style(_pause_btn, false, 5.0, 2.0)
+	_pause_btn.pressed.connect(func() -> void: set_speed(_last_play_speed if _speed_level == 0 else 0))
+	tr_box.add_child(_pause_btn)
+
+	_speed_cycle_btn = Button.new()
+	_speed_cycle_btn.name = "SpeedCycleButton"
+	_speed_cycle_btn.text = "1×"
+	_speed_cycle_btn.toggle_mode = true
+	_speed_cycle_btn.button_pressed = false
+	_speed_cycle_btn.tooltip_text = "Speed: 1× (click to cycle 1×, 2×, 3×)"
+	_speed_cycle_btn.custom_minimum_size = Vector2(30, 26)
+	_speed_cycle_btn.add_theme_font_size_override("font_size", 11)
+	_tighten_button_style(_speed_cycle_btn, false, 5.0, 2.0)
+	_speed_cycle_btn.pressed.connect(func() -> void:
+		if _speed_level == 0:
+			set_speed(_last_play_speed)
 		else:
-			b.tooltip_text = "Run at %d× speed" % int(spec[1])
-		b.toggle_mode = true
-		b.button_pressed = (spec[1] == 0)
-		var lvl: int = spec[1]
-		b.pressed.connect(func() -> void: set_speed(lvl))
-		tr_box.add_child(b)
-		_speed_btns.append(b)
+			set_speed(1 if _speed_level >= 3 else _speed_level + 1)
+	)
+	tr_box.add_child(_speed_cycle_btn)
 
 	var step_btn := Button.new()
 	step_btn.text = "+1d"
 	step_btn.tooltip_text = "Advance one day"
+	step_btn.custom_minimum_size = Vector2(0, 26)
+	step_btn.add_theme_font_size_override("font_size", 11)
+	_tighten_button_style(step_btn, false, 6.0, 2.0)
 	step_btn.pressed.connect(advance_day)
 	tr_box.add_child(step_btn)
 
@@ -432,18 +530,25 @@ func _build_layout() -> void:
 	var save_btn := Button.new()
 	save_btn.name = "SaveLoadButton"
 	save_btn.icon = HudIcons.get_icon("save")
+	save_btn.custom_minimum_size = Vector2(26, 26)
+	save_btn.add_theme_constant_override("icon_max_width", 13)
+	_tighten_button_style(save_btn, false, 5.0, 2.0)
 	save_btn.tooltip_text = "Save / load (3 slots + autosave)"
 	save_btn.pressed.connect(func() -> void: open_panel("saves"))
 	tr_box.add_child(save_btn)
 
 	_day_night_btn = Button.new()
-	_day_night_btn.text = "Night"
+	_day_night_btn.text = ""
 	_day_night_btn.icon = HudIcons.get_icon("moon")
-	_day_night_btn.tooltip_text = "Skip ahead to night / morning (N)"
+	_day_night_btn.custom_minimum_size = Vector2(26, 26)
+	_day_night_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_day_night_btn.add_theme_constant_override("icon_max_width", 13)
+	_tighten_button_style(_day_night_btn, false, 5.0, 2.0)
+	_day_night_btn.tooltip_text = "Skip ahead to night (N)"
 	_day_night_btn.pressed.connect(func() -> void: day_night_toggled.emit())
 	tr_box.add_child(_day_night_btn)
 
-	# --- MIDDLE AREA (Goals on left, open 3D diorama in center, stacked cards on right) ---
+	# --- MIDDLE AREA (collapsed Goals left, contextual alerts right, open 3D hero center) ---
 	var mid_row := HBoxContainer.new()
 	mid_row.name = "MiddleRow"
 	mid_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -453,16 +558,17 @@ func _build_layout() -> void:
 
 	var left_col := VBoxContainer.new()
 	left_col.name = "LeftCol"
-	left_col.custom_minimum_size = Vector2(236, 0)
+	left_col.custom_minimum_size = Vector2(180, 0)
 	left_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left_col.add_theme_constant_override("separation", 6)
 	mid_row.add_child(left_col)
 
-	_goals_lbl = _add_titled_card(left_col, "GoalsCard", "Harbor Goals")
+	_goals_lbl = _add_titled_card(left_col, "GoalsCard", "Goals", true)
 	_goals_lbl.visible = false
 	_goals_box = VBoxContainer.new()
-	_goals_box.add_theme_constant_override("separation", 5)
+	_goals_box.visible = false
+	_goals_box.add_theme_constant_override("separation", 4)
 	_goals_lbl.get_parent().add_child(_goals_box)
-	_build_views_card(left_col)
 
 	var mid_spacer := Control.new()
 	mid_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -471,58 +577,65 @@ func _build_layout() -> void:
 
 	var right_col := VBoxContainer.new()
 	right_col.name = "RightCol"
-	right_col.custom_minimum_size = Vector2(264, 0)
+	right_col.custom_minimum_size = Vector2(186, 0)
 	right_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Compact gap so the five live cards fit above the dock at 1280x720.
-	right_col.add_theme_constant_override("separation", 6)
+	right_col.add_theme_constant_override("separation", 5)
 	mid_row.add_child(right_col)
 
-	_trip_card_lbl = _add_titled_card(right_col, "TripCard", "Active Trip")
-	_harbor_card_lbl = _add_titled_card(right_col, "HarborCard", "Harbor")
-	_stock_card_lbl = _add_titled_card(right_col, "StockCard", "Cold Store & Smoker")
-	_market_card_lbl = _add_titled_card(right_col, "MarketCard", "Market & Buyers")
-	_angler_card_lbl = _add_titled_card(right_col, "AnglerCard", "Angler")
+	_trip_card_lbl = _add_titled_card(right_col, "TripCard", "Fleet", false)
+	_trip_card_lbl.visible = false
+	_trip_box = _attach_card_box(_trip_card_lbl, false)
+	_harbor_card_lbl = _add_titled_card(right_col, "HarborCard", "Harbor", false)
+	_harbor_card_lbl.visible = false
+	_harbor_box = _attach_card_box(_harbor_card_lbl, false)
+	_stock_card_lbl = _add_titled_card(right_col, "StockCard", "Spoil Alert", false)
+	_stock_card_lbl.visible = false
+	_stock_box = _attach_card_box(_stock_card_lbl, false)
+	_market_card_lbl = _add_titled_card(right_col, "MarketCard", "Market", true)
+	_market_card_lbl.visible = false
+	_market_box = _attach_card_box(_market_card_lbl, true)
+	_angler_card_lbl = _add_titled_card(right_col, "AnglerCard", "Angler", true)
+	_angler_card_lbl.visible = false
+	_angler_box = _attach_card_box(_angler_card_lbl, true)
 
-	# --- BOTTOM TOOLBAR (centered, single crisp dock) ---
+	# --- BOTTOM BAR (centered 7-button dock + translucent bottom-right camera pill) ---
 	var bottom_row := HBoxContainer.new()
 	bottom_row.name = "BottomRow"
-	bottom_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	bottom_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root_vbox.add_child(bottom_row)
 
+	var bot_left_spacer := Control.new()
+	bot_left_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bot_left_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_row.add_child(bot_left_spacer)
+
 	var dock_panel := PanelContainer.new()
 	dock_panel.name = "BottomDock"
+	dock_panel.add_theme_stylebox_override("panel", _slim_chrome_style(6.0, 4.0))
 	bottom_row.add_child(dock_panel)
 	var dock_hbox := HBoxContainer.new()
-	dock_hbox.add_theme_constant_override("separation", 6)
+	dock_hbox.add_theme_constant_override("separation", 4)
 	dock_panel.add_child(dock_hbox)
 
 	for spec in [
-		["Plan Trip", "trip", false, "boat"],
-		["Go Fishing (F)", "fish", true, "fish"],
-		["Market & Sell", "market", false, "market"],
-		["Cold Store", "stock", false, "crate"],
-		["Logbook (J)", "journal", false, "book"],
-		["Staff", "staff", false, "staff"],
-		["Net Loft (L)", "netloft", false, "net"],
-		["Harbor (H)", "build", false, "harbor"],
+		["Fleet", "trip", false, "boat", "Fleet & Trips (M for Sea Chart)"],
+		["Fish", "fish", true, "fish", "Go Fishing (F)"],
+		["Market", "market", false, "market", "Market & Cold Store"],
+		["Crew", "staff", false, "staff", "Crew & Roster"],
+		["Gear", "netloft", false, "net", "Net Loft (L): gear, lures and bait"],
+		["Harbor", "build", false, "harbor", "Harbor (H): harbor tiers, plots and buildings"],
+		["Book", "journal", false, "book", "Logbook (J): fish journal and angler perks"],
 	]:
 		var btn := Button.new()
-		btn.text = spec[0]
-		btn.icon = HudIcons.get_icon(spec[3], Color.WHITE if bool(spec[2]) else Color(0, 0, 0, 0))
-		btn.custom_minimum_size = Vector2(0, 42)
-		btn.add_theme_font_size_override("font_size", 14)
-		btn.add_theme_constant_override("icon_max_width", 18)
-		if bool(spec[2]):
-			_style_primary_button(btn)
-		var pid: String = spec[1]
+		btn.text = str(spec[0])
+		btn.icon = HudIcons.get_icon(str(spec[3]), Color.WHITE if bool(spec[2]) else Color(0, 0, 0, 0))
+		btn.tooltip_text = str(spec[4])
+		btn.custom_minimum_size = Vector2(0, 32)
+		btn.add_theme_font_size_override("font_size", 11)
+		btn.add_theme_constant_override("icon_max_width", 14)
+		_tighten_button_style(btn, bool(spec[2]), 10.0, 3.0)
+		var pid: String = str(spec[1])
 		btn.pressed.connect(func() -> void: open_panel(pid))
-		if pid == "journal":
-			btn.tooltip_text = "Logbook (J): fish journal and angler perks"
-		elif pid == "netloft":
-			btn.tooltip_text = "Net Loft (L): gear, lures and bait"
-		elif pid == "build":
-			btn.tooltip_text = "Harbor (H): harbor tiers, plots and buildings"
 		dock_hbox.add_child(btn)
 		if pid == "journal":
 			_perk_badge = PanelContainer.new()
@@ -541,27 +654,17 @@ func _build_layout() -> void:
 			_perk_badge.add_theme_stylebox_override("panel", badge_style)
 			_perk_badge_lbl = Label.new()
 			_perk_badge_lbl.add_theme_font_override("font", HEADING_FONT)
-			_perk_badge_lbl.add_theme_font_size_override("font_size", 11)
+			_perk_badge_lbl.add_theme_font_size_override("font_size", 10)
 			_perk_badge_lbl.add_theme_color_override("font_color", Color.WHITE)
 			_perk_badge.add_child(_perk_badge_lbl)
 			dock_hbox.add_child(_perk_badge)
 
-	var sep := VSeparator.new()
-	dock_hbox.add_child(sep)
+	var bot_right_spacer := Control.new()
+	bot_right_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bot_right_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom_row.add_child(bot_right_spacer)
 
-	for cam_spec in [
-		["rot_left", "Rotate left (Q)", func() -> void: rotate_requested.emit(-1)],
-		["rot_right", "Rotate right (E)", func() -> void: rotate_requested.emit(1)],
-		["zoom_in", "Zoom in (wheel)", func() -> void: zoom_requested.emit(-1)],
-		["zoom_out", "Zoom out (wheel)", func() -> void: zoom_requested.emit(1)],
-	]:
-		var cb := Button.new()
-		cb.icon = HudIcons.get_icon(cam_spec[0])
-		cb.tooltip_text = cam_spec[1]
-		cb.custom_minimum_size = Vector2(42, 42)
-		cb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cb.pressed.connect(cam_spec[2])
-		dock_hbox.add_child(cb)
+	_build_views_card(bottom_row)
 
 	# --- LEFT DRAWER (management panels; the top bar stays clear) ---
 	_drawer_layer = Control.new()
@@ -600,7 +703,39 @@ func _build_layout() -> void:
 		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_panels[panel.panel_id] = panel
 
-	# --- CENTERED MODAL (above the drawer) ---
+	# --- SEA CHART OVERLAY (full-width folio with soft scrim, key M, #63) ---
+	_sea_chart_backdrop = ColorRect.new()
+	_sea_chart_backdrop.name = "SeaChartBackdrop"
+	_sea_chart_backdrop.color = Color(0.05, 0.11, 0.15, 0.62)
+	_sea_chart_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_sea_chart_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sea_chart_backdrop.visible = false
+	_sea_chart_backdrop.gui_input.connect(func(ev: InputEvent) -> void:
+		var mb := ev as InputEventMouseButton
+		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			close_sea_chart()
+	)
+	add_child(_sea_chart_backdrop)
+
+	var chart_margin := MarginContainer.new()
+	chart_margin.name = "SeaChartLayer"
+	chart_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chart_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	chart_margin.add_theme_constant_override("margin_left", 28)
+	chart_margin.add_theme_constant_override("margin_top", 62)
+	chart_margin.add_theme_constant_override("margin_right", 28)
+	chart_margin.add_theme_constant_override("margin_bottom", 62)
+	add_child(chart_margin)
+
+	_sea_chart = SeaChartPanel.new()
+	chart_margin.add_child(_sea_chart)
+	_sea_chart.setup(self, sim)
+	_sea_chart.closed.connect(func() -> void:
+		if _sea_chart_backdrop != null:
+			_sea_chart_backdrop.visible = false
+	)
+
+	# --- CENTERED MODAL (above the drawer & chart) ---
 	var center_layer := CenterContainer.new()
 	center_layer.name = "CenterOverlays"
 	center_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -643,20 +778,18 @@ func _build_layout() -> void:
 	_toast_panel.add_child(_toast_label)
 
 
-## Mouse controls for the three diorama camera bookmarks (keys 1-3 on the camera).
-func _build_views_card(parent: VBoxContainer) -> void:
+## Compact translucent icon-only camera pill in the bottom-right corner.
+func _build_views_card(parent: HBoxContainer) -> void:
 	var pc := PanelContainer.new()
 	pc.name = "ViewsCard"
+	pc.add_theme_stylebox_override("panel", _slim_chrome_style(5.0, 4.0))
+	pc.modulate.a = 0.72
+	pc.mouse_entered.connect(func() -> void: pc.modulate.a = 1.0)
+	pc.mouse_exited.connect(func() -> void: pc.modulate.a = 0.72)
 	parent.add_child(pc)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 5)
-	pc.add_child(vb)
-	var title := Label.new()
-	title.text = "Camera Views"
-	title.add_theme_font_override("font", HEADING_FONT)
-	title.add_theme_font_size_override("font_size", 15)
-	title.add_theme_color_override("font_color", ACCENT_ORANGE)
-	vb.add_child(title)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 2)
+	pc.add_child(row)
 	for spec in [
 		["cove", "Cove", "wave", "1"],
 		["town", "Town", "town", "2"],
@@ -665,12 +798,35 @@ func _build_views_card(parent: VBoxContainer) -> void:
 		var bookmark := str(spec[0])
 		var btn := Button.new()
 		btn.name = "View_%s" % bookmark
-		btn.text = "%s (%s)" % [str(spec[1]), str(spec[3])]
+		btn.text = ""
 		btn.icon = HudIcons.get_icon(str(spec[2]))
-		btn.custom_minimum_size = Vector2(0, 42)
-		btn.tooltip_text = "Jump the camera to the %s view (%s)" % [bookmark, str(spec[3])]
+		btn.custom_minimum_size = Vector2(26, 28)
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.add_theme_constant_override("icon_max_width", 13)
+		_tighten_button_style(btn, false, 4.0, 2.0)
+		btn.tooltip_text = "Camera view: %s (%s)" % [str(spec[1]), str(spec[3])]
+		btn.mouse_entered.connect(func() -> void: pc.modulate.a = 1.0)
+		btn.mouse_exited.connect(func() -> void: pc.modulate.a = 0.72)
 		btn.pressed.connect(func() -> void: bookmark_requested.emit(bookmark))
-		vb.add_child(btn)
+		row.add_child(btn)
+	row.add_child(VSeparator.new())
+	for cam_spec in [
+		["rot_left", "Rotate left (Q)", func() -> void: rotate_requested.emit(-1)],
+		["rot_right", "Rotate right (E)", func() -> void: rotate_requested.emit(1)],
+		["zoom_in", "Zoom in (wheel)", func() -> void: zoom_requested.emit(-1)],
+		["zoom_out", "Zoom out (wheel)", func() -> void: zoom_requested.emit(1)],
+	]:
+		var cb := Button.new()
+		cb.icon = HudIcons.get_icon(str(cam_spec[0]))
+		cb.tooltip_text = str(cam_spec[1])
+		cb.custom_minimum_size = Vector2(26, 28)
+		cb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cb.add_theme_constant_override("icon_max_width", 12)
+		_tighten_button_style(cb, false, 4.0, 2.0)
+		cb.mouse_entered.connect(func() -> void: pc.modulate.a = 1.0)
+		cb.mouse_exited.connect(func() -> void: pc.modulate.a = 0.72)
+		cb.pressed.connect(cam_spec[2])
+		row.add_child(cb)
 
 
 func _make_stat_pill(parent: HBoxContainer, initial: String, icon_name: String, tip: String) -> Label:
@@ -681,14 +837,15 @@ func _make_stat_pill(parent: HBoxContainer, initial: String, icon_name: String, 
 	parent.add_child(box)
 	var ic := TextureRect.new()
 	ic.texture = HudIcons.get_icon(icon_name)
-	ic.custom_minimum_size = Vector2(20, 20)
+	ic.custom_minimum_size = Vector2(15, 15)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	box.add_child(ic)
 	var lbl := Label.new()
 	lbl.text = initial
 	lbl.add_theme_font_override("font", HEADING_FONT)
-	lbl.add_theme_font_size_override("font_size", 16)
+	lbl.add_theme_font_size_override("font_size", 13)
 	box.add_child(lbl)
 	return lbl
 
@@ -726,49 +883,126 @@ func _rebuild_goal_rows() -> void:
 		_goals_box.add_child(row)
 
 
-func _add_titled_card(parent: VBoxContainer, card_name: String, title: String) -> Label:
+func _add_titled_card(parent: VBoxContainer, card_name: String, title: String, start_collapsed: bool = false) -> Label:
 	var pc := PanelContainer.new()
 	pc.name = card_name
+	pc.add_theme_stylebox_override("panel", _slim_chrome_style(8.0, 5.0))
 	parent.add_child(pc)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 4)
+	vb.add_theme_constant_override("separation", 3)
 	pc.add_child(vb)
 
-	# Title row doubles as a collapse toggle so the diorama can stay the hero.
-	var tl := Button.new()
-	tl.text = title
-	tl.flat = true
-	tl.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	tl.icon = HudIcons.get_icon("chevron_up", ACCENT_ORANGE)
-	tl.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	tl.expand_icon = false
-	tl.add_theme_font_override("font", HEADING_FONT)
-	tl.add_theme_font_size_override("font_size", 15)
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		tl.add_theme_color_override(state, ACCENT_ORANGE)
+	# Justify-between header button: title left, live summary pill + chevron right.
+	var hdr_btn := Button.new()
+	hdr_btn.flat = true
+	hdr_btn.custom_minimum_size = Vector2(0, 18)
 	var empty := StyleBoxEmpty.new()
 	for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
-		tl.add_theme_stylebox_override(st, empty)
-	tl.add_theme_constant_override("icon_max_width", 14)
-	vb.add_child(tl)
+		hdr_btn.add_theme_stylebox_override(st, empty)
+	vb.add_child(hdr_btn)
+
+	var hrow := HBoxContainer.new()
+	hrow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hrow.add_theme_constant_override("separation", 5)
+	hdr_btn.add_child(hrow)
+
+	var tl := Label.new()
+	tl.text = title
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tl.add_theme_font_override("font", HEADING_FONT)
+	tl.add_theme_font_size_override("font_size", 11)
+	tl.add_theme_color_override("font_color", ACCENT_ORANGE)
+	hrow.add_child(tl)
+
+	var sum_lbl := Label.new()
+	sum_lbl.text = ""
+	sum_lbl.add_theme_font_override("font", HEADING_FONT)
+	sum_lbl.add_theme_font_size_override("font_size", 10)
+	sum_lbl.add_theme_color_override("font_color", INK_MUTED)
+	hrow.add_child(sum_lbl)
+	_card_summaries[card_name] = sum_lbl
+
+	var chev := TextureRect.new()
+	chev.texture = HudIcons.get_icon("chevron_down" if start_collapsed else "chevron_up", ACCENT_ORANGE)
+	chev.custom_minimum_size = Vector2(12, 12)
+	chev.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	chev.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	chev.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hrow.add_child(chev)
 
 	var body := Label.new()
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_theme_font_size_override("font_size", 13)
+	body.add_theme_font_size_override("font_size", 12)
 	body.add_theme_constant_override("line_spacing", 0)
+	body.visible = not start_collapsed
 	vb.add_child(body)
-	var state := {"collapsed": false}
-	tl.pressed.connect(func() -> void:
+	var state := {"collapsed": start_collapsed}
+	hdr_btn.pressed.connect(func() -> void:
 		state["collapsed"] = not bool(state["collapsed"])
 		for i in range(1, vb.get_child_count()):
 			var ch := vb.get_child(i) as Control
-			if ch == body and card_name == "GoalsCard":
-				continue # goals use icon rows instead of the plain label
+			if ch == body and card_name in ["GoalsCard", "TripCard", "HarborCard", "StockCard", "MarketCard", "AnglerCard"]:
+				continue # these cards use structured rows instead of the plain label
 			ch.visible = not bool(state["collapsed"])
-		tl.icon = HudIcons.get_icon("chevron_down" if bool(state["collapsed"]) else "chevron_up", ACCENT_ORANGE)
+		chev.texture = HudIcons.get_icon("chevron_down" if bool(state["collapsed"]) else "chevron_up", ACCENT_ORANGE)
 	)
 	_cards[card_name] = body
 	return body
+
+
+func _set_card_summary(card_name: String, text: String) -> void:
+	var lbl := _card_summaries.get(card_name, null) as Label
+	if lbl != null:
+		lbl.text = text
+
+
+func _slim_chrome_style(pad_x: float = 9.0, pad_y: float = 5.0) -> StyleBoxFlat:
+	var csb := StyleBoxFlat.new()
+	csb.bg_color = Color(0.988, 0.969, 0.925, 0.94)
+	csb.border_color = Color(0.80, 0.70, 0.55)
+	csb.set_border_width_all(1)
+	csb.border_width_bottom = 2
+	csb.set_corner_radius_all(10)
+	csb.content_margin_left = pad_x
+	csb.content_margin_right = pad_x
+	csb.content_margin_top = pad_y
+	csb.content_margin_bottom = pad_y + 1.0
+	csb.shadow_color = Color(0.04, 0.10, 0.14, 0.14)
+	csb.shadow_size = 6
+	csb.shadow_offset = Vector2(0, 2)
+	csb.anti_aliasing_size = 1.2
+	return csb
+
+
+func _tighten_button_style(btn: Button, primary: bool, pad_x: float = 8.0, pad_y: float = -1.0) -> void:
+	if primary:
+		_style_primary_button(btn)
+		for st in ["normal", "hover", "pressed"]:
+			var psb := btn.get_theme_stylebox(st) as StyleBoxFlat
+			if psb != null:
+				psb.content_margin_left = pad_x + 2.0
+				psb.content_margin_right = pad_x + 2.0
+				if pad_y >= 0.0:
+					psb.content_margin_top = pad_y + 1.0
+					psb.content_margin_bottom = pad_y + 2.0
+					psb.border_width_bottom = 2 if st != "pressed" else 1
+		return
+	var base := get_theme_stylebox("normal", "Button") as StyleBoxFlat
+	if base == null:
+		return
+	for st in ["normal", "hover", "pressed"]:
+		var src := get_theme_stylebox(st, "Button") as StyleBoxFlat
+		if src == null:
+			continue
+		var dup := src.duplicate() as StyleBoxFlat
+		dup.content_margin_left = pad_x
+		dup.content_margin_right = pad_x
+		if pad_y >= 0.0:
+			dup.content_margin_top = pad_y
+			dup.content_margin_bottom = pad_y + 1.0
+			dup.border_width_bottom = 2 if st != "pressed" else 1
+		btn.add_theme_stylebox_override(st, dup)
 
 
 func _style_primary_button(btn: Button) -> void:
@@ -833,6 +1067,55 @@ func show_festival_outcome(outcome: Dictionary) -> void:
 	_modal.show_festival_outcome(outcome)
 
 
+func open_sea_chart() -> void:
+	if _sea_chart == null:
+		return
+	close_panel()
+	if _sea_chart_backdrop != null:
+		_sea_chart_backdrop.visible = true
+	_sea_chart.open()
+
+
+func close_sea_chart() -> void:
+	if _sea_chart_backdrop != null:
+		_sea_chart_backdrop.visible = false
+	if _sea_chart != null and _sea_chart.visible:
+		_sea_chart.close()
+
+
+func toggle_sea_chart() -> void:
+	if _sea_chart == null:
+		return
+	if _sea_chart.visible:
+		close_sea_chart()
+	else:
+		open_sea_chart()
+
+
+func is_sea_chart_open() -> bool:
+	return _sea_chart != null and _sea_chart.visible
+
+
+func show_crew_perk_choice(staff_id: String, level: int) -> void:
+	if _modal == null:
+		return
+	_modal.show_crew_perk_choice(staff_id, level)
+
+
+func _on_crew_level_up(info: Dictionary) -> void:
+	var m_name := str(info.get("name", "Crew"))
+	var new_lv := int(info.get("new_level", 1))
+	show_toast("%s reached Level %d!" % [m_name, new_lv])
+	var choices: Array = info.get("perk_choices", [])
+	if not choices.is_empty():
+		var payload := {"staff_id": str(info.get("staff_id", "")), "level": new_lv}
+		if _modal != null and _modal.visible:
+			_pending_crew_perks.append(payload)
+		elif _modal != null:
+			_modal.show_crew_perk_choice(payload["staff_id"], payload["level"])
+	refresh()
+
+
 ## Tier construction finished: reveal modal, one toast and a refresh. Only the
 ## sim signal triggers this, so loading a save never pops the modal.
 func _on_harbor_tier_completed(tier_info: Dictionary) -> void:
@@ -853,6 +1136,185 @@ func _on_harbor_tier_completed(tier_info: Dictionary) -> void:
 	refresh()
 
 
+func _attach_card_box(hidden_lbl: Label, start_collapsed: bool = false) -> VBoxContainer:
+	var vb := VBoxContainer.new()
+	vb.visible = not start_collapsed
+	vb.add_theme_constant_override("separation", 3)
+	hidden_lbl.get_parent().add_child(vb)
+	return vb
+
+
+func _clear_box(box: VBoxContainer) -> void:
+	if box == null:
+		return
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+
+
+func _kv_row(parent: Node, left_txt: String, right_txt: String, right_col: Color = Color(0.11, 0.17, 0.19)) -> void:
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override("separation", 4)
+	parent.add_child(r)
+	var l := Label.new()
+	l.text = left_txt
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.clip_text = true
+	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_color_override("font_color", Color(0.18, 0.24, 0.26))
+	r.add_child(l)
+	var v := Label.new()
+	v.text = right_txt
+	v.add_theme_font_override("font", HEADING_FONT)
+	v.add_theme_font_size_override("font_size", 11)
+	v.add_theme_color_override("font_color", right_col)
+	r.add_child(v)
+
+
+func _card_bar(parent: Node, val: float, max_val: float, fill_col: Color) -> void:
+	var bar := ProgressBar.new()
+	bar.max_value = maxf(1.0, max_val)
+	bar.value = clampf(val, 0.0, bar.max_value)
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 4)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.88, 0.84, 0.76)
+	bg.set_corner_radius_all(3)
+	var fg := StyleBoxFlat.new()
+	fg.bg_color = fill_col
+	fg.set_corner_radius_all(3)
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fg)
+	parent.add_child(bar)
+
+
+func _rebuild_trip_card() -> void:
+	_clear_box(_trip_box)
+	if _trip_box == null:
+		return
+	if sim.fleet.trips.is_empty():
+		var idle := Label.new()
+		idle.text = "All boats moored"
+		idle.add_theme_font_size_override("font_size", 11)
+		idle.add_theme_color_override("font_color", INK_MUTED)
+		_trip_box.add_child(idle)
+		return
+	_kv_row(_trip_box, "At sea", "%d of %d" % [sim.fleet.trips.size(), sim.fleet.boats.size()], HudIcons.TEAL)
+	for i in range(mini(3, sim.fleet.trips.size())):
+		var ti: Dictionary = sim.fleet.trips[i]
+		var days_left := int(ti.get("days_remaining", 0))
+		_kv_row(_trip_box, str(ti.get("boat_name", "Boat")), "%dd" % days_left, ACCENT_ORANGE)
+	if sim.needs_owner_sea_day():
+		var fish_prompt := Label.new()
+		fish_prompt.text = "Press F to fish today"
+		fish_prompt.add_theme_font_override("font", HEADING_FONT)
+		fish_prompt.add_theme_font_size_override("font_size", 10)
+		fish_prompt.add_theme_color_override("font_color", ACCENT_ORANGE)
+		_trip_box.add_child(fish_prompt)
+
+
+func _rebuild_harbor_card() -> void:
+	_clear_box(_harbor_box)
+	if _harbor_box == null:
+		return
+	var tier_num := sim.get_harbor_tier()
+	var tier_count := maxi(sim.get_tiers().size(), tier_num)
+	_kv_row(_harbor_box, "Tier %d/%d" % [tier_num, tier_count], str(sim.get_tier_info(tier_num).get("name", "")), HudIcons.TEAL)
+	if sim.is_constructing():
+		var cons := sim.get_construction()
+		var left := int(cons.get("days_left", 0))
+		var tot := maxi(1, int(cons.get("days_total", 1)))
+		var cname := str((cons.get("info", {}) as Dictionary).get("name", "Upgrade"))
+		_kv_row(_harbor_box, "Building %s" % cname, "%dd left" % left, ACCENT_ORANGE)
+		_card_bar(_harbor_box, float(tot - left), float(tot), ACCENT_ORANGE)
+		return
+	var next_info := sim.get_next_tier_info()
+	if next_info.is_empty():
+		var top_lbl := Label.new()
+		top_lbl.text = "Max tier reached"
+		top_lbl.add_theme_font_size_override("font_size", 11)
+		top_lbl.add_theme_color_override("font_color", GOOD_GREEN)
+		_harbor_box.add_child(top_lbl)
+	elif bool(sim.can_upgrade_tier().get("ok", false)):
+		_kv_row(_harbor_box, str(next_info.get("name", "Next")), "Ready", GOOD_GREEN)
+	else:
+		_kv_row(_harbor_box, "Next: %s" % str(next_info.get("name", "Next")), _tier_shortfall(), INK_MUTED)
+
+
+func _rebuild_stock_card(gc: Dictionary) -> void:
+	_clear_box(_stock_box)
+	if _stock_box == null:
+		return
+	var pips := HBoxContainer.new()
+	pips.add_theme_constant_override("separation", 4)
+	_stock_box.add_child(pips)
+	var gcols := {"A": GOOD_GREEN, "B": Color(0.76, 0.56, 0.14), "C": ACCENT_ORANGE, "D": HudIcons.RED}
+	for g in ["A", "B", "C", "D"]:
+		var pc := PanelContainer.new()
+		pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var c: Color = gcols[g]
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(c.r, c.g, c.b, 0.12)
+		sb.set_corner_radius_all(5)
+		sb.content_margin_left = 4.0
+		sb.content_margin_right = 4.0
+		sb.content_margin_top = 1.0
+		sb.content_margin_bottom = 2.0
+		pc.add_theme_stylebox_override("panel", sb)
+		var l := Label.new()
+		l.text = "%s %d" % [g, int(gc.get(g, 0))]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_override("font", HEADING_FONT)
+		l.add_theme_font_size_override("font_size", 10)
+		l.add_theme_color_override("font_color", c)
+		pc.add_child(l)
+		pips.add_child(pc)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_stock_box.add_child(row)
+	var s1 := Label.new()
+	s1.text = "Smoking %d" % sim.processing_batches.size()
+	s1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s1.add_theme_font_size_override("font_size", 10)
+	s1.add_theme_color_override("font_color", INK_MUTED)
+	row.add_child(s1)
+	var s2 := Label.new()
+	s2.text = "Smoked %d" % sim.smoked_stock.size()
+	s2.add_theme_font_size_override("font_size", 10)
+	s2.add_theme_color_override("font_color", INK_MUTED)
+	row.add_child(s2)
+
+
+func _rebuild_market_card() -> void:
+	_clear_box(_market_box)
+	if _market_box == null:
+		return
+	for b in sim.buyers:
+		var bid := str(b["id"])
+		var pct := int(round(sim.get_buyer_saturation_mult(bid) * 100.0))
+		var short_name := str(b["name"]).replace("Harbor ", "").replace("Restaurant ", "")
+		_kv_row(_market_box, short_name, "%d%%" % pct, GOOD_GREEN if pct >= 85 else (HudIcons.GOLD.darkened(0.2) if pct >= 60 else HudIcons.RED))
+
+
+func _rebuild_angler_card(level: int, xp_now: int, xp_span: int, points: int) -> void:
+	_clear_box(_angler_box)
+	if _angler_box == null:
+		return
+	_kv_row(_angler_box, "Level %d" % level, "%d/%d XP" % [xp_now, xp_span] if level < SimAngler.MAX_LEVEL else "MAX", ACCENT_ORANGE if points > 0 else Color(0.11, 0.17, 0.19))
+	_card_bar(_angler_box, float(xp_span if level >= SimAngler.MAX_LEVEL else xp_now), float(maxi(1, xp_span)), ACCENT_ORANGE)
+	var gear_row := HBoxContainer.new()
+	gear_row.add_theme_constant_override("separation", 6)
+	_angler_box.add_child(gear_row)
+	for pair in [["Rod", sim.gear.tier("rod")], ["Reel", sim.gear.tier("reel")], ["Line", sim.gear.tier("line")]]:
+		var l := Label.new()
+		l.text = "%s T%d" % [pair[0], int(pair[1])]
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 10)
+		l.add_theme_color_override("font_color", INK_MUTED)
+		gear_row.add_child(l)
+
+
 ## Two short lines for the live Harbor card: tier and what is happening next.
 func _harbor_card_text() -> String:
 	var tier_num := sim.get_harbor_tier()
@@ -866,17 +1328,17 @@ func _harbor_card_text() -> String:
 		var raw_info: Variant = cons.get("info", {})
 		if typeof(raw_info) == TYPE_DICTIONARY:
 			cons_info = raw_info as Dictionary
-		lines.append("Building %s — %d of %d days left" % [
+		lines.append("Building %s (%d of %d days left)" % [
 			str(cons_info.get("name", "tier")), int(cons.get("days_left", 0)), int(cons.get("days_total", 0)),
 		])
 		return "\n".join(lines)
 	var next_info := sim.get_next_tier_info()
 	if next_info.is_empty():
-		lines.append("Top tier — %s" % tier_name)
+		lines.append("Top tier: %s" % tier_name)
 	elif bool(sim.can_upgrade_tier().get("ok", false)):
 		lines.append("Ready: build the %s" % str(next_info.get("name", "next tier")))
 	else:
-		lines.append("Next: %s — %s" % [str(next_info.get("name", "next tier")), _tier_shortfall()])
+		lines.append("Next: %s (%s)" % [str(next_info.get("name", "next tier")), _tier_shortfall()])
 	return "\n".join(lines)
 
 

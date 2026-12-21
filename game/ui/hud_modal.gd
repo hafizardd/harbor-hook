@@ -14,6 +14,7 @@ var hud: HarborHUD
 
 var _title: Label
 var _body: Label
+var _stats: GridContainer
 var _buttons: VBoxContainer
 
 
@@ -22,7 +23,7 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	sim = p_sim
 	name = "EventModal"
 	visible = false
-	custom_minimum_size = Vector2(460, 0)
+	custom_minimum_size = Vector2(420, 0)
 
 	var mv := VBoxContainer.new()
 	mv.add_theme_constant_override("separation", 10)
@@ -30,13 +31,23 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 
 	_title = Label.new()
 	_title.add_theme_font_override("font", HEADING_FONT)
-	_title.add_theme_font_size_override("font_size", 22)
+	_title.add_theme_font_size_override("font_size", 20)
+	_title.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mv.add_child(_title)
 
 	_body = Label.new()
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_body.add_theme_font_size_override("font_size", 13)
 	mv.add_child(_body)
+
+	_stats = GridContainer.new()
+	_stats.columns = 3
+	_stats.visible = false
+	_stats.add_theme_constant_override("h_separation", 6)
+	_stats.add_theme_constant_override("v_separation", 6)
+	mv.add_child(_stats)
 
 	_buttons = VBoxContainer.new()
 	_buttons.add_theme_constant_override("separation", 6)
@@ -73,17 +84,17 @@ func show_fishing_choice() -> void:
 		return
 	var boat_free := not sim.fleet.is_boat_at_sea(SimFleet.DEFAULT_BOAT_ID)
 	_begin("Go fishing", "Fish a day by hand. The harbor clock waits while you fish, and the day ends when you come back.")
-	_add_button("Pier — free, shallow water (sardine, herring, flounder)", func() -> void:
+	_add_button("Pier: free, shallow water (sardine, herring, flounder)", func() -> void:
 		visible = false
 		fishing_spot_chosen.emit("pier")
 	)
-	var boat_btn := _add_button("Boat — open water, shallow and mid", func() -> void:
+	var boat_btn := _add_button("Boat: open water, shallow and mid", func() -> void:
 		visible = false
 		fishing_spot_chosen.emit("boat")
 	)
 	if not boat_free:
 		boat_btn.disabled = true
-		boat_btn.text = "Boat — at sea with the crew"
+		boat_btn.text = "Boat: at sea with the crew"
 	_add_button("Not now", func() -> void: visible = false)
 
 
@@ -107,10 +118,8 @@ func show_sea_day(info: Dictionary) -> void:
 
 
 func show_festival_invite(rivals: Array[Dictionary]) -> void:
-	var lines: Array[String] = ["Autumn Day 15 Fishing Contest (60 s, heaviest total wins). Beat the rivals to win $120 + Harbor Cup:"]
-	for rv in rivals:
-		lines.append("  • %s: %.1f kg" % [rv["name"], float(rv["weight_kg"])])
-	_begin("Yearly Harbor Festival!", "\n".join(lines))
+	_begin("Yearly Harbor Festival!", "Autumn Day 15 Fishing Contest (60 s). Beat the rivals to win $120 and the Harbor Cup.")
+	_show_stat_tiles(rivals.map(func(rv: Dictionary) -> Array: return [str(rv["name"]), "%.1f kg" % float(rv["weight_kg"])]), mini(3, maxi(1, rivals.size())))
 	_add_button("Enter the 60 s Fishing Contest", func() -> void:
 		visible = false
 		festival_entry_chosen.emit()
@@ -121,42 +130,69 @@ func show_festival_invite(rivals: Array[Dictionary]) -> void:
 func show_festival_outcome(outcome: Dictionary) -> void:
 	var won := bool(outcome.get("won", false))
 	_begin(
-		"Harbor Festival — 1st Place!" if won else "Harbor Festival — Rank #%d" % int(outcome.get("rank", 2)),
-		"Your total haul: %.2f kg\nPrize: +$%.0f  |  +%.2f Rep  |  +%d KH" % [
-			float(outcome.get("player_kg", 0.0)),
-			float(outcome.get("prize", 0.0)),
-			float(outcome.get("rep_gain", 0.0)),
-			int(outcome.get("kh_gain", 0)),
-		])
+		"Harbor Festival: 1st Place!" if won else "Harbor Festival: Rank #%d" % int(outcome.get("rank", 2)),
+		"Total haul: %.2f kg" % float(outcome.get("player_kg", 0.0)))
+	_show_stat_tiles([
+		["Prize", "+$%.0f" % float(outcome.get("prize", 0.0))],
+		["Reputation", "+%.2f" % float(outcome.get("rep_gain", 0.0))],
+		["Know-how", "+%d KH" % int(outcome.get("kh_gain", 0))],
+	], 3)
 	_add_button("Continue", func() -> void: visible = false)
 	hud.refresh()
 
 
 func show_year_review(summary: Dictionary) -> void:
-	_begin("Year %d Complete!" % int(summary.get("year", 1)),
-		"Cash: $%.2f  |  Reputation: %.2f  |  Know-how: %d\nSales completed: %d  |  Species discovered: %d/6  |  Festival wins: %d" % [
-			float(summary.get("money", 0.0)),
-			float(summary.get("reputation", 0.0)),
-			int(summary.get("know_how", 0)),
-			int(summary.get("sales_count", 0)),
-			int(summary.get("discovered_species", 0)),
-			int(summary.get("festival_wins", 0)),
-		])
+	_begin("Year %d Complete!" % int(summary.get("year", 1)), "Season summary for Skarra Harbor.")
+	_show_stat_tiles([
+		["Cash", "$%.0f" % float(summary.get("money", 0.0))],
+		["Reputation", "%.2f" % float(summary.get("reputation", 0.0))],
+		["Know-how", "%d KH" % int(summary.get("know_how", 0))],
+		["Sales", str(int(summary.get("sales_count", 0)))],
+		["Species", "%d/6" % int(summary.get("discovered_species", 0))],
+		["Festivals", str(int(summary.get("festival_wins", 0)))],
+	], 3)
 	_add_button("Start Year %d" % (int(summary.get("year", 1)) + 1), func() -> void: visible = false)
 
 
-## The boat is home: the trip's own report lines plus the fish and weight.
+## The boat is home: the trip's own report lines plus symmetric haul tiles.
 func show_trip_report(report: Dictionary) -> void:
 	var lines: Array = report.get("lines", [])
 	var body := "\n".join(lines) if not lines.is_empty() else "The boat is home."
-	var alive := int(report.get("alive", 0))
-	body += "\nFish landed: %d    Weight: %.2f kg" % [int(report.get("fish", 0)), float(report.get("weight_kg", 0.0))]
-	if alive > 0:
-		body += "    Alive: %d" % alive
 	if bool(report.get("storm_hit", false)) and not _has_storm_line(lines):
 		body += "\nStorm hit: the haul is cut and the crew is soaked."
-	_begin("Trip report — %s" % str(report.get("ground_name", "the harbor")), body)
+	_begin("Trip report: %s" % str(report.get("ground_name", "Harbor")), body)
+	var tiles: Array = [
+		["Fish Landed", str(int(report.get("fish", 0)))],
+		["Weight", "%.2f kg" % float(report.get("weight_kg", 0.0))],
+	]
+	var alive := int(report.get("alive", 0))
+	if alive > 0:
+		tiles.append(["Alive", str(alive)])
+	_show_stat_tiles(tiles, tiles.size())
 	_add_button("Continue", func() -> void: visible = false)
+
+
+## Crew member reached level 3, 6 or 9: choose 1 of 2 role perks (#55).
+func show_crew_perk_choice(staff_id: String, level: int) -> void:
+	var m := sim.crew.get_member(staff_id)
+	if m.is_empty():
+		return
+	var choices := sim.crew.get_perk_choices(staff_id, level)
+	if choices.is_empty():
+		return
+	_begin("%s reached Level %d!" % [str(m.get("name", staff_id)), level],
+		"Choose one %s perk for %s:" % [str(m.get("role", "crew")).capitalize(), str(m.get("name", staff_id))])
+	for c in choices:
+		var pid := str(c.get("id", ""))
+		var pname := str(c.get("name", pid))
+		var pdesc := str(c.get("description", ""))
+		_add_button("%s\n%s" % [pname, pdesc], func() -> void:
+			var r := sim.crew.choose_perk(staff_id, level, pid)
+			visible = false
+			if bool(r.get("ok", false)):
+				hud.show_toast("%s learned %s!" % [str(m["name"]), pname])
+			hud.refresh()
+		)
 
 
 ## A harbor tier finished: what was built, what opens now and a Continue button.
@@ -180,7 +216,7 @@ func show_tier_reveal(info: Dictionary, unlocked_plots: Array = []) -> void:
 		for raw_piece in (raw_pieces as Array):
 			piece_names.append(_tier_piece_name(str(raw_piece)))
 		lines.append("New on the harbor: %s." % ", ".join(piece_names))
-	_begin("Harbor Upgraded — %s" % tier_name, "\n".join(lines))
+	_begin("Harbor Upgraded: %s" % tier_name, "\n".join(lines))
 	_add_button("Continue", func() -> void: visible = false)
 
 
@@ -199,11 +235,53 @@ func _begin(title: String, body: String) -> void:
 	for c in _buttons.get_children():
 		_buttons.remove_child(c)
 		c.queue_free()
+	if _stats != null:
+		for c in _stats.get_children():
+			_stats.remove_child(c)
+			c.queue_free()
+		_stats.visible = false
 	_title.text = title
 	_body.text = body
 	visible = true
 	opened.emit()
 	_focus_first.call_deferred()
+
+
+func _show_stat_tiles(pairs: Array, cols: int) -> void:
+	if _stats == null or pairs.is_empty():
+		return
+	_stats.columns = maxi(1, cols)
+	_stats.visible = true
+	for pair in pairs:
+		var pc := PanelContainer.new()
+		pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.955, 0.928, 0.875)
+		sb.border_color = Color(0.84, 0.77, 0.65, 0.6)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(8)
+		sb.content_margin_left = 8.0
+		sb.content_margin_right = 8.0
+		sb.content_margin_top = 5.0
+		sb.content_margin_bottom = 6.0
+		pc.add_theme_stylebox_override("panel", sb)
+		var vb := VBoxContainer.new()
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.add_theme_constant_override("separation", 1)
+		pc.add_child(vb)
+		var kl := Label.new()
+		kl.text = str(pair[0])
+		kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		kl.add_theme_font_size_override("font_size", 10)
+		kl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
+		vb.add_child(kl)
+		var vl := Label.new()
+		vl.text = str(pair[1])
+		vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vl.add_theme_font_override("font", HEADING_FONT)
+		vl.add_theme_font_size_override("font_size", 14)
+		vb.add_child(vl)
+		_stats.add_child(pc)
 
 
 ## Keyboard play (#29): the first usable button takes focus, so arrows pick

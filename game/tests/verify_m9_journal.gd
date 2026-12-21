@@ -100,8 +100,8 @@ func _run_checks() -> void:
 	_assert(completed.contains("Shallows Regular"), "Overview shows the earned title")
 
 	# Dock button and the J key.
-	var dock_btns := _find_buttons(hud, "Logbook (J)")
-	_assert(dock_btns.size() == 1, "Dock has one Logbook button")
+	var dock_btns := _find_buttons(hud, "Book")
+	_assert(dock_btns.size() == 1, "Dock has one Book button")
 	if not dock_btns.is_empty():
 		_assert(dock_btns[0].tooltip_text.begins_with("Logbook (J)"), "Logbook dock button shows its shortcut")
 	hud.close_panel()

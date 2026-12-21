@@ -35,7 +35,7 @@ func _run_checks() -> void:
 	_assert(hud._level_lbl.text == "Lv.3", "the top bar shows the angler level")
 	_assert((hud._level_lbl.get_parent() as Control).tooltip_text.contains("Logbook (J)"), "the level pill points at the Logbook")
 	_assert(hud.find_child("AnglerCard", true, false) != null, "the right column has an Angler card")
-	_assert(_find_button(hud, "Net Loft (L)") != null, "the dock has a Net Loft button")
+	_assert(_find_button(hud, "Gear") != null, "the dock has a Gear button")
 	_assert(hud._perk_badge.visible, "unspent perk points show a badge on the Logbook")
 
 	await _check_drawer(sim, hud)
@@ -81,9 +81,9 @@ func _check_drawer(sim: HarborSim, hud: HarborHUD) -> void:
 		await process_frame
 		_assert(grid_scroll.scroll_vertical > 0, "the journal grid scrolls inside the drawer")
 	var top_row := hud.find_child("TopRow", true, false) as Control
-	var trip_card := hud.find_child("TripCard", true, false) as Control
+	var right_col := hud.find_child("RightCol", true, false) as Control
 	_assert(top_row != null and not rect.intersects(top_row.get_global_rect()), "the drawer does not cover the top bar")
-	_assert(trip_card != null and rect.position.x + rect.size.x < trip_card.get_global_rect().position.x, "the drawer leaves the right cards visible")
+	_assert(right_col != null and rect.position.x + rect.size.x < right_col.get_global_rect().position.x, "the drawer leaves the right column clear")
 	_assert(backdrop != null and backdrop.visible, "the drawer backdrop shows")
 	if backdrop != null:
 		_assert(backdrop.mouse_filter == Control.MOUSE_FILTER_STOP, "the backdrop catches clicks")
@@ -452,8 +452,8 @@ func _check_market(sim: HarborSim, hud: HarborHUD) -> void:
 
 	hud.open_panel("stock")
 	await process_frame
-	var stock := hud.get_panel("stock")
-	_assert(stock != null and _text_of(stock).contains("Alive"), "the cold store shows the Alive badge")
+	var stock := hud.get_panel("market")
+	_assert(stock != null and _text_of(stock).contains("Alive"), "the cold store tab shows the Alive badge")
 
 
 func _check_trip_report(sim: HarborSim, hud: HarborHUD) -> void:
@@ -472,10 +472,10 @@ func _check_trip_report(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(modal != null and modal.visible, "the trip report modal shows")
 	if modal != null:
 		var text := _text_of(modal)
-		_assert(text.contains("Trip report — Harbor Shallows"), "the modal title names the ground")
+		_assert(text.contains("Trip report: Harbor Shallows"), "the modal title names the ground")
 		_assert(text.contains("Landed 3 fish"), "the modal shows the report lines")
-		_assert(text.contains("Fish landed: 3") and text.contains("Weight: 4.20 kg"), "the modal shows fish and weight")
-		_assert(text.contains("Alive: 2"), "the modal shows alive fish")
+		_assert(text.contains("Fish Landed") and text.contains("3") and text.contains("4.20 kg"), "the modal shows fish and weight")
+		_assert(text.contains("Alive") and text.contains("2"), "the modal shows alive fish")
 		_assert(text.contains("Storm hit"), "the modal adds a missing storm line")
 	_assert(hud._speed_level == 0, "opening the trip report pauses the clock")
 	var cont := _find_button(modal, "Continue") if modal != null else null
