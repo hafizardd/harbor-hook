@@ -63,6 +63,7 @@ var _angler_card_lbl: Label
 var _perk_badge: PanelContainer
 var _perk_badge_lbl: Label
 var _date_lbl: Label
+var _weather_icon: TextureRect
 var _day_night_btn: Button
 var _pause_btn: Button
 var _speed_cycle_btn: Button
@@ -164,6 +165,8 @@ func setup(p_sim: HarborSim) -> void:
 	sim.npc_hearts_changed.connect(func(_nid: String, _h: int, _d: float) -> void: refresh())
 	sim.board_changed.connect(func() -> void: refresh())
 	sim.contract_changed.connect(func() -> void: refresh())
+	sim.weather_changed.connect(func(_info: Dictionary) -> void: refresh())
+	sim.aquarium_updated.connect(func() -> void: refresh())
 	sim.dialogue_requested.connect(func(dialogue_id: String) -> void:
 		if _dialogue_box != null and not _dialogue_box.is_active():
 			_dialogue_box.start_dialogue(dialogue_id)
@@ -353,9 +356,22 @@ func refresh() -> void:
 	if sim == null or _money_lbl == null:
 		return
 	_money_lbl.text = "$%.0f" % sim.money
+	if sim.aquarium != null and sim.aquarium.is_open():
+		(_money_lbl.get_parent() as Control).tooltip_text = "Cash (Aquarium: +$%.0f/d, $%.0f total)" % [sim.aquarium.daily_income, sim.aquarium.total_income]
+	else:
+		(_money_lbl.get_parent() as Control).tooltip_text = "Cash"
 	_rep_lbl.text = "%.1f" % sim.reputation
 	_kh_lbl.text = "%d KH" % sim.know_how
 	_date_lbl.text = "Y%d %s D%d" % [sim.year, sim.get_season().capitalize(), sim.day_of_season]
+	if _weather_icon != null and sim.weather != null:
+		var w_info := sim.weather.get_state_info()
+		_weather_icon.texture = HudIcons.get_icon(str(w_info.get("icon", "weather_clear")))
+		var tip_lines: Array[String] = ["Today: %s" % sim.weather.summary_line()]
+		var fc := sim.weather.get_forecast()
+		for f: Dictionary in fc:
+			tip_lines.append("+%dd: %s" % [int(f["day_offset"]), str(f["name"])])
+		_weather_icon.tooltip_text = "\n".join(tip_lines)
+		_date_lbl.tooltip_text = _weather_icon.tooltip_text
 
 	var level := sim.angler.level()
 	var xp_now := sim.angler.xp_in_level()
@@ -511,8 +527,16 @@ func _build_layout() -> void:
 	_date_lbl.add_theme_font_override("font", HEADING_FONT)
 	_date_lbl.add_theme_font_size_override("font_size", 12)
 	tr_box.add_child(_date_lbl)
+	_weather_icon = TextureRect.new()
+	_weather_icon.name = "WeatherIcon"
+	_weather_icon.texture = HudIcons.get_icon("weather_clear")
+	_weather_icon.custom_minimum_size = Vector2(15, 15)
+	_weather_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_weather_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_weather_icon.mouse_filter = Control.MOUSE_FILTER_PASS
+	tr_box.add_child(_weather_icon)
 	_clock_icon = TextureRect.new()
-	_clock_icon.texture = HudIcons.get_icon("sun")
+	_clock_icon.texture = HudIcons.get_icon("clock")
 	_clock_icon.custom_minimum_size = Vector2(14, 14)
 	_clock_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_clock_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -734,7 +758,7 @@ func _build_layout() -> void:
 	_drawer_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_drawer_layer.add_child(_drawer_box)
 
-	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), FishJournalPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new(), NetLoftPanel.new(), BoatShedPanel.new(), QuestPanel.new(), TownPanel.new()]:
+	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), FishJournalPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new(), NetLoftPanel.new(), BoatShedPanel.new(), QuestPanel.new(), TownPanel.new(), AquariumPanel.new()]:
 		_drawer_box.add_child(panel)
 		panel.setup(self, sim)
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL

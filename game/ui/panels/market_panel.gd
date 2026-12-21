@@ -56,6 +56,30 @@ func _build(_box: VBoxContainer) -> void:
 		return
 	_ensure_selection(items)
 	_build_summary(items)
+	if sim.aquarium != null and sim.aquarium.is_open():
+		var aq_row := HBoxContainer.new()
+		aq_row.name = "MarketAquariumIncome"
+		aq_row.add_theme_constant_override("separation", 6)
+		content.add_child(aq_row)
+		var aq_ic := TextureRect.new()
+		aq_ic.texture = HudIcons.get_icon("aquarium", HudIcons.TEAL)
+		aq_ic.custom_minimum_size = Vector2(14, 14)
+		aq_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		aq_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		aq_row.add_child(aq_ic)
+		var aq_lbl := _label(aq_row, 11, false)
+		aq_lbl.text = "Aquarium income: +$%.0f/d ($%.0f total)" % [sim.aquarium.daily_income, sim.aquarium.total_income]
+		aq_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		aq_lbl.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN)
+		var aq_btn := Button.new()
+		aq_btn.text = "Aquarium"
+		aq_btn.custom_minimum_size = Vector2(0, 22)
+		aq_btn.add_theme_font_size_override("font_size", 10)
+		aq_btn.pressed.connect(func() -> void:
+			if hud != null:
+				hud.open_panel("aquarium")
+		)
+		aq_row.add_child(aq_btn)
 	var panes := HBoxContainer.new()
 	panes.add_theme_constant_override("separation", 6)
 	panes.size_flags_vertical = Control.SIZE_EXPAND_FILL

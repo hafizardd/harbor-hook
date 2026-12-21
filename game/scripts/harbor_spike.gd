@@ -41,6 +41,7 @@ var _sea_mat: ShaderMaterial
 var _boat_pivot: Node3D
 var _set: HarborSet
 var _time_of_day: TimeOfDay
+var _weather_vfx: WeatherVFX
 var _is_night: bool = false
 var _time: float = 0.0
 
@@ -68,7 +69,9 @@ func _ready() -> void:
 	_build_diorama_and_hud()
 	_build_fishing()
 	_connect_signals()
+	_setup_weather_vfx()
 	_apply_day_night(false)
+	_apply_weather_visuals(true)
 	_update_hud()
 	if _bench == "fishing":
 		_start_bench.call_deferred()
@@ -494,6 +497,28 @@ func fishing_config() -> Dictionary:
 	var spot := "boat" if mode in ["boat", "trip"] else "pier"
 	var boat_parts := spot == "boat"
 	var duration := 60.0 if mode == "festival" else 120.0
+	var weather_tag := "fair"
+	var weather_wind := Vector2(0.5, 0.0)
+	var weather_rock := 1.0
+	var weather_likes := {}
+	var weather_dislikes := {}
+	var eco_size := 1.0
+	var eco_rare := 1.0
+	var absent_sp: Array[String] = []
+	if sim != null and sim.weather != null:
+		weather_tag = sim.weather.catch_weather_tag()
+		weather_wind = sim.weather.get_wind_vector(0)
+		weather_rock = sim.weather.get_rocking_mult()
+		weather_likes = sim.weather.species_likes
+		weather_dislikes = sim.weather.species_dislikes
+		if mode != "festival":
+			duration *= sim.weather.get_day_length_mult()
+	if sim != null and sim.ecology != null:
+		eco_size = sim.ecology.get_size_mult(ground)
+		eco_rare = sim.ecology.get_rare_spawn_mult(ground)
+		for st: Dictionary in sim.ecology.get_ground_stocks(ground):
+			if bool(st.get("absent", false)):
+				absent_sp.append(str(st.get("species_id", "")))
 	if boat_parts and sim != null:
 		duration += float(parts.get("time_bonus", 0.0))
 	var legend := {}
@@ -512,11 +537,18 @@ func fishing_config() -> Dictionary:
 		"tackle": tackle_box,
 		"season": sim.get_season() if sim != null else "spring",
 		"duration": duration,
+		"wind": weather_wind,
+		"weather": weather_tag,
+		"weather_likes": weather_likes,
+		"weather_dislikes": weather_dislikes,
+		"ecology_size_mult": eco_size,
+		"ecology_rare_mult": eco_rare,
+		"absent_species": absent_sp,
 		"records": records,
 		"discovered": discovered,
 		"sonar_tier": int(parts.get("sonar_tier", 1)) if boat_parts else 0,
 		"ice_box_tier": int(parts.get("ice_box_tier", 0)) if boat_parts else 0,
-		"rocking": float(parts.get("rocking", 1.0)) if boat_parts else 1.0,
+		"rocking": clampf(float(parts.get("rocking", 1.0)) * weather_rock, 0.2, 2.0) if boat_parts else 1.0,
 		"winch": bool(parts.get("winch", false)) and boat_parts,
 		"landing_bonus": float(parts.get("landing_bonus", 0.0)) if boat_parts else 0.0,
 		"live_well": bool(parts.get("live_well", false)) and boat_parts,
@@ -597,6 +629,8 @@ func _connect_signals() -> void:
 	camera_rig.zoom_step_changed.connect(func(_s: int, _o: float) -> void: _update_hud())
 	if sim != null:
 		sim.journal_reward_claimed.connect(_on_journal_reward)
+		sim.weather_changed.connect(func(_info: Dictionary) -> void: _apply_weather_visuals(false))
+		sim.day_advanced.connect(func(_info: Dictionary) -> void: _apply_weather_visuals(false))
 
 	$HUD/BottomBar/HBox/RotateLeftButton.pressed.connect(func() -> void: camera_rig.rotate_step(-1))
 	$HUD/BottomBar/HBox/RotateRightButton.pressed.connect(func() -> void: camera_rig.rotate_step(1))
@@ -670,6 +704,28 @@ func _on_journal_reward(reward: Dictionary) -> void:
 		bits.append("+%.2f rep" % reputation)
 	var suffix := ": " + ", ".join(bits) if not bits.is_empty() else ""
 	_harbor_hud.show_toast("%s journal complete%s" % [str(reward.get("ground_name", "Ground")), suffix])
+
+
+func _setup_weather_vfx() -> void:
+	_weather_vfx = WeatherVFX.new()
+	_weather_vfx.name = "WeatherVFX"
+	harbor_world.add_child(_weather_vfx)
+	_weather_vfx.setup(Settings.is_low_effects())
+
+
+func _apply_weather_visuals(instant: bool = false) -> void:
+	if sim == null or sim.weather == null:
+		return
+	var info := sim.weather.get_state_info()
+	var wind := sim.weather.get_wind_vector(0)
+	if _time_of_day != null:
+		_time_of_day.set_weather(info, instant)
+	if _weather_vfx != null:
+		_weather_vfx.apply_weather(float(info.get("rain_intensity", 0.0)), float(info.get("spray_intensity", 0.0)), wind)
+	if _set != null:
+		_set.set_weather_wind(wind, float(info.get("wave_height", 0.07)))
+	if _diorama != null:
+		_diorama.set_weather_wind(wind)
 
 
 func _apply_day_night(night: bool) -> void:

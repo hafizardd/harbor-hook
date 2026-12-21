@@ -35,13 +35,14 @@ const ROOM_HOVER_TEXT := {
 	"training_shed": "Training Shed\nHarbor board",
 	"sales_counter": "Sales Counter\nMarket & Sell",
 	"boat_shed": "Boat Shed\nBoat parts",
-	"aquarium": "Aquarium\nHarbor board",
+	"aquarium": "Aquarium\nTanks & trophies",
 	"cannery": "Cannery\nHarbor board",
 }
 const ROOM_ACTION := {
 	"sales_counter": "market",
 	"boat_shed": "boatshed",
 	"bait_station": "netloft",
+	"aquarium": "aquarium",
 }
 ## Clear quay spots for the tier works, chosen off the plot footprints, gangway,
 ## town lane, cranes and the town restoration project spots.
@@ -174,8 +175,69 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 				_harbor_set.set_project_open(project_id, open)
 			_town_signature = _compute_town_signature()
 		)
+	if sim.aquarium != null:
+		sim.aquarium_updated.connect(sync_aquarium_display)
 
 	sync_all()
+
+
+func set_weather_wind(wind_vec: Vector2) -> void:
+	if _smoke == null:
+		return
+	var speed := clampf(wind_vec.length(), 0.2, 3.5)
+	_smoke.direction = Vector3(0.2 + wind_vec.x * 0.42, 0.92, wind_vec.y * 0.42).normalized()
+	_smoke.gravity = Vector3(wind_vec.x * 0.32, 0.14, wind_vec.y * 0.28)
+	_smoke.initial_velocity_min = 0.5 + speed * 0.18
+	_smoke.initial_velocity_max = 0.8 + speed * 0.28
+
+
+func sync_aquarium_display() -> void:
+	if sim == null or sim.aquarium == null:
+		return
+	var aq_room: CutawayRoom = null
+	for pid: Variant in _plot_rooms:
+		var r: CutawayRoom = _plot_rooms[pid] as CutawayRoom
+		if r != null and is_instance_valid(r) and r.room_kind == "aquarium":
+			aq_room = r
+			break
+	if aq_room == null:
+		return
+	var holder := aq_room.get_node_or_null("LiveTankFish") as Node3D
+	if holder == null:
+		holder = Node3D.new()
+		holder.name = "LiveTankFish"
+		aq_room.add_child(holder)
+	for child in holder.get_children():
+		holder.remove_child(child)
+		child.queue_free()
+	var swim_shader := load("res://shaders/fish_swim.gdshader") as Shader
+	var shown := 0
+	for t: Dictionary in sim.aquarium.tanks:
+		if t.is_empty() or shown >= 6:
+			continue
+		var sp := sim.species_db.get_by_id(str(t.get("species_id", "")))
+		if sp.is_empty():
+			continue
+		var mesh: ArrayMesh = FishMeshBuilder.mesh_for(sp, str(t.get("morph", "normal")))
+		if mesh == null:
+			continue
+		var mi := MeshInstance3D.new()
+		mi.name = "TankFish_%d" % shown
+		mi.mesh = mesh
+		var sm := ShaderMaterial.new()
+		sm.shader = swim_shader
+		sm.set_shader_parameter("swim_speed", 2.6 + float(shown) * 0.25)
+		sm.set_shader_parameter("swim_amp", 0.06)
+		mi.material_override = sm
+		mi.scale = Vector3.ONE * 0.42
+		var fx := -0.75 + float(shown % 3) * 0.72
+		var fy := 0.92 + float(shown / 3) * 0.42
+		var fz := -0.34 + (-0.18 if (shown % 2 == 0) else 0.16)
+		mi.position = Vector3(fx, fy, fz)
+		mi.rotation.y = PI * 0.5 if (shown % 2 == 0) else -PI * 0.5
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(mi)
+		shown += 1
 
 
 func _process(delta: float) -> void:
@@ -296,6 +358,7 @@ func sync_all() -> void:
 	sync_fleet_boats()
 	sync_boat_and_chip()
 	sync_staff()
+	sync_aquarium_display()
 
 
 func sync_fleet_boats() -> void:

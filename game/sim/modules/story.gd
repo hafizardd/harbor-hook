@@ -251,8 +251,8 @@ func get_ending_meters() -> Dictionary:
 	var rep := s.company.reputation if s != null else 0.0
 	var restored := s.town.open_count() if s != null and s.town != null else 0
 	var total_projects := s.town.projects.size() if s != null and s.town != null else 10
-	# Sea health hooks into M14 ecology once implemented; defaults to 100% healthy.
-	var sea_health := 100.0
+	# Live fish-stock health across available grounds (M14 #79).
+	var sea_health := s.ecology.get_sea_health() if s != null and s.ecology != null else 100.0
 	return {
 		"reputation": rep,
 		"reputation_max": 5.0,

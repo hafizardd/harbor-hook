@@ -248,7 +248,7 @@ func _check_new_rooms(sim: HarborSim, diorama: HarborDiorama, hud: HarborHUD, ca
 	await process_frame
 	var expectations := [
 		["f", "bait_station", "netloft", "Bait Station"],
-		["g", "aquarium", "build", "Aquarium"],
+		["g", "aquarium", "aquarium", "Aquarium"],
 		["h", "cannery", "build", "Cannery"],
 	]
 	for spec in expectations:
@@ -298,7 +298,7 @@ func _check_new_rooms(sim: HarborSim, diorama: HarborDiorama, hud: HarborHUD, ca
 	_assert(str(HarborDiorama.ROOM_ACTION.get("sales_counter", "")) == "market", "sales counter hitbox opens the market")
 	_assert(str(HarborDiorama.ROOM_ACTION.get("boat_shed", "")) == "boatshed", "boat shed hitbox opens the boat shed")
 	_assert(str(HarborDiorama.ROOM_ACTION.get("bait_station", "")) == "netloft", "bait station hitbox opens the Net Loft")
-	_assert(str(HarborDiorama.ROOM_HOVER_TEXT.get("aquarium", "")).contains("Harbor board"), "aquarium hover label points at the Harbor Board")
+	_assert(str(HarborDiorama.ROOM_HOVER_TEXT.get("aquarium", "")).contains("Tanks & trophies"), "aquarium hover label points at the Aquarium panel")
 	_assert(str(HarborDiorama.ROOM_HOVER_TEXT.get("sales_counter", "")).contains("Market & Sell"), "sales counter hover label points at the market")
 	_assert(str(HarborDiorama.ROOM_HOVER_TEXT.get("boat_shed", "")).contains("Boat parts"), "boat shed hover label points at boat parts")
 

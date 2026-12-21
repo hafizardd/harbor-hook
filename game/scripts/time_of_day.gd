@@ -23,6 +23,29 @@ var _lanterns: Array[Dictionary] = [] # { light: OmniLight3D, energy: float, glo
 var _glow_materials: Array[Dictionary] = [] # { mat: StandardMaterial3D, day: float, night: float }
 var _was_night: bool = false
 
+# Weather visual blending (M14 #77)
+var _weather_id: String = "clear"
+var _cur_sky_tint: Color = Color(1.0, 1.0, 1.0)
+var _tgt_sky_tint: Color = Color(1.0, 1.0, 1.0)
+var _cur_fog_tint: Color = Color(1.0, 1.0, 1.0)
+var _tgt_fog_tint: Color = Color(1.0, 1.0, 1.0)
+var _cur_fog_begin: float = 34.0
+var _tgt_fog_begin: float = 34.0
+var _cur_fog_end: float = 95.0
+var _tgt_fog_end: float = 95.0
+var _cur_sun_mult: float = 1.0
+var _tgt_sun_mult: float = 1.0
+var _cur_amb_mult: float = 1.0
+var _tgt_amb_mult: float = 1.0
+var _cur_wave_height: float = 0.07
+var _tgt_wave_height: float = 0.07
+var _cur_water_speed: float = 1.0
+var _tgt_water_speed: float = 1.0
+var _lightning_enabled: bool = false
+var _lightning_timer: float = 4.5
+var _lightning_flash: float = 0.0
+var _lightning_rng := RandomNumberGenerator.new()
+
 # Keyframes: t, sun colour, sun energy, sun pitch, ambient colour, ambient energy, bg/fog colour,
 #            water shallow, water deep, water sky, lantern factor
 var _keys: Array = [
@@ -88,10 +111,74 @@ func set_lantern_energy(light: OmniLight3D, energy: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if not running or cycle_seconds <= 0.0:
-		return
-	time = fposmod(time + delta / cycle_seconds, 1.0)
+	var blend := 1.0 - exp(-2.2 * delta)
+	_cur_sky_tint = _cur_sky_tint.lerp(_tgt_sky_tint, blend)
+	_cur_fog_tint = _cur_fog_tint.lerp(_tgt_fog_tint, blend)
+	_cur_fog_begin = lerpf(_cur_fog_begin, _tgt_fog_begin, blend)
+	_cur_fog_end = lerpf(_cur_fog_end, _tgt_fog_end, blend)
+	_cur_sun_mult = lerpf(_cur_sun_mult, _tgt_sun_mult, blend)
+	_cur_amb_mult = lerpf(_cur_amb_mult, _tgt_amb_mult, blend)
+	_cur_wave_height = lerpf(_cur_wave_height, _tgt_wave_height, blend)
+	_cur_water_speed = lerpf(_cur_water_speed, _tgt_water_speed, blend)
+	if _lightning_enabled:
+		_lightning_timer -= delta
+		if _lightning_timer <= 0.0:
+			_lightning_flash = 1.0
+			_lightning_timer = _lightning_rng.randf_range(5.5, 11.5)
+	if _lightning_flash > 0.0:
+		_lightning_flash = maxf(0.0, _lightning_flash - delta * 3.8)
+	if running and cycle_seconds > 0.0:
+		time = fposmod(time + delta / cycle_seconds, 1.0)
 	apply()
+
+
+func set_weather(info: Dictionary, instant: bool = false) -> void:
+	_weather_id = str(info.get("id", info.get("state", "clear")))
+	_tgt_sky_tint = _arr_to_color(info.get("sky_tint", [1.0, 1.0, 1.0]))
+	_tgt_fog_tint = _arr_to_color(info.get("fog_tint", [1.0, 1.0, 1.0]))
+	_tgt_fog_begin = float(info.get("fog_depth_begin", 34.0))
+	_tgt_fog_end = float(info.get("fog_depth_end", 95.0))
+	_tgt_sun_mult = float(info.get("sun_mult", 1.0))
+	_tgt_amb_mult = float(info.get("ambient_mult", 1.0))
+	_tgt_wave_height = float(info.get("wave_height", 0.07))
+	_tgt_water_speed = float(info.get("water_time_scale", 1.0))
+	_lightning_enabled = bool(info.get("lightning", false))
+	if not _lightning_enabled:
+		_lightning_flash = 0.0
+	if instant:
+		_cur_sky_tint = _tgt_sky_tint
+		_cur_fog_tint = _tgt_fog_tint
+		_cur_fog_begin = _tgt_fog_begin
+		_cur_fog_end = _tgt_fog_end
+		_cur_sun_mult = _tgt_sun_mult
+		_cur_amb_mult = _tgt_amb_mult
+		_cur_wave_height = _tgt_wave_height
+		_cur_water_speed = _tgt_water_speed
+	apply()
+
+
+func get_weather_id() -> String:
+	return _weather_id
+
+
+func get_wave_height() -> float:
+	return _cur_wave_height
+
+
+func get_fog_end() -> float:
+	return _cur_fog_end
+
+
+func trigger_lightning_flash(strength: float = 1.0) -> void:
+	_lightning_flash = clampf(strength, 0.0, 1.0)
+	apply()
+
+
+func _arr_to_color(raw: Variant) -> Color:
+	if typeof(raw) == TYPE_ARRAY and (raw as Array).size() >= 3:
+		var a := raw as Array
+		return Color(float(a[0]), float(a[1]), float(a[2]))
+	return Color.WHITE
 
 
 func is_night() -> bool:
@@ -136,15 +223,22 @@ func apply() -> void:
 	var f := smoothstep(0.0, 1.0, (time - float(a[0])) / span)
 
 	var sun_col: Color = (a[1] as Color).lerp(b[1], f)
-	var sun_energy := lerpf(a[2], b[2], f)
+	var sun_energy := lerpf(a[2], b[2], f) * _cur_sun_mult
 	var sun_pitch := lerpf(a[3], b[3], f)
 	var amb_col: Color = (a[4] as Color).lerp(b[4], f)
-	var amb_energy := lerpf(a[5], b[5], f)
-	var bg_col: Color = (a[6] as Color).lerp(b[6], f)
+	var amb_energy := lerpf(a[5], b[5], f) * _cur_amb_mult
+	var bg_col: Color = ((a[6] as Color).lerp(b[6], f)) * _cur_sky_tint
+	var fog_col: Color = ((a[6] as Color).lerp(b[6], f)) * _cur_fog_tint
 	var w_shallow: Color = (a[7] as Color).lerp(b[7], f)
 	var w_deep: Color = (a[8] as Color).lerp(b[8], f)
-	var w_sky: Color = (a[9] as Color).lerp(b[9], f)
-	var lantern := lerpf(a[10], b[10], f)
+	var w_sky: Color = ((a[9] as Color).lerp(b[9], f)) * _cur_sky_tint
+	var lantern := clampf(lerpf(a[10], b[10], f) + (0.45 if _weather_id in ["storm", "fog"] else 0.0), 0.0, 1.0)
+	if _lightning_flash > 0.0:
+		var flash := _lightning_flash * _lightning_flash
+		sun_energy += flash * 1.4
+		amb_energy += flash * 0.65
+		bg_col = bg_col.lerp(Color(0.88, 0.94, 1.0), flash * 0.65)
+		fog_col = fog_col.lerp(Color(0.85, 0.92, 1.0), flash * 0.55)
 
 	if sun != null:
 		sun.light_color = sun_col
@@ -154,13 +248,17 @@ func apply() -> void:
 		sun.rotation_degrees = Vector3(sun_pitch, yaw, 0.0)
 	if environment != null:
 		environment.background_color = bg_col
-		environment.fog_light_color = bg_col
+		environment.fog_light_color = fog_col
+		environment.fog_depth_begin = _cur_fog_begin
+		environment.fog_depth_end = _cur_fog_end
 		environment.ambient_light_color = amb_col
 		environment.ambient_light_energy = amb_energy
 	if water_material != null:
 		water_material.set_shader_parameter("shallow_color", w_shallow)
 		water_material.set_shader_parameter("deep_color", w_deep)
 		water_material.set_shader_parameter("sky_color", w_sky)
+		water_material.set_shader_parameter("wave_height", _cur_wave_height)
+		water_material.set_shader_parameter("time_scale", _cur_water_speed)
 	for l in _lanterns:
 		var light: OmniLight3D = l["light"]
 		if is_instance_valid(light):

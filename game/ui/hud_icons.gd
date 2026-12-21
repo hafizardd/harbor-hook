@@ -440,6 +440,67 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([
 				Vector2(-0.34, -0.54), Vector2(0.46, 0.0), Vector2(-0.34, 0.54),
 			]))))
+		"weather_clear":
+			var sc: Color = tint if tint.a > 0.0 else GOLD
+			c = _over(c, sc.darkened(0.18), _cov(_circle(p, Vector2(0.0, 0.05), 0.36)))
+			c = _over(c, sc, _cov(_circle(p, Vector2(0.0, 0.0), 0.36)))
+			for i in range(8):
+				var a := float(i) * PI * 0.25
+				var d := Vector2(cos(a), sin(a))
+				c = _over(c, sc, _cov(_seg(p, d * 0.54, d * 0.78, 0.08)))
+		"weather_cloudy":
+			var cc: Color = tint if tint.a > 0.0 else Color(0.56, 0.65, 0.70)
+			var cld := minf(
+				minf(_circle(p, Vector2(-0.30, 0.16), 0.30), _circle(p, Vector2(0.32, 0.18), 0.28)),
+				minf(_circle(p, Vector2(0.02, -0.10), 0.36), _box(p, Vector2(0.01, 0.28), Vector2(0.38, 0.18), 0.08))
+			)
+			c = _over(c, cc.darkened(0.18), _cov(cld + Vector2(0.0, -0.05).y * 0.0))
+			c = _over(c, cc, _cov(cld))
+		"weather_fog":
+			var fc: Color = tint if tint.a > 0.0 else Color(0.48, 0.58, 0.62)
+			c = _over(c, fc, _cov(_seg(p, Vector2(-0.68, -0.34), Vector2(0.56, -0.34), 0.11)))
+			c = _over(c, fc, _cov(_seg(p, Vector2(-0.52, 0.02), Vector2(0.72, 0.02), 0.11)))
+			c = _over(c, fc, _cov(_seg(p, Vector2(-0.64, 0.38), Vector2(0.48, 0.38), 0.11)))
+		"weather_rain":
+			var rc: Color = tint if tint.a > 0.0 else Color(0.46, 0.56, 0.64)
+			var rdrop: Color = tint if tint.a > 0.0 else TEAL
+			var rcld := minf(
+				minf(_circle(p, Vector2(-0.30, -0.18), 0.28), _circle(p, Vector2(0.32, -0.16), 0.26)),
+				minf(_circle(p, Vector2(0.02, -0.38), 0.32), _box(p, Vector2(0.01, -0.06), Vector2(0.36, 0.15), 0.07))
+			)
+			c = _over(c, rc, _cov(rcld))
+			c = _over(c, rdrop, _cov(_seg(p, Vector2(-0.34, 0.30), Vector2(-0.46, 0.68), 0.08)))
+			c = _over(c, rdrop, _cov(_seg(p, Vector2(0.04, 0.30), Vector2(-0.08, 0.68), 0.08)))
+			c = _over(c, rdrop, _cov(_seg(p, Vector2(0.42, 0.30), Vector2(0.30, 0.68), 0.08)))
+		"weather_windy":
+			var wc: Color = tint if tint.a > 0.0 else TEAL
+			c = _over(c, wc, _cov(_seg(p, Vector2(-0.74, -0.32), Vector2(0.42, -0.32), 0.09)))
+			c = _over(c, wc, _cov(absf(_circle(p, Vector2(0.42, -0.50), 0.18)) - 0.07))
+			c = _over(c, wc, _cov(_seg(p, Vector2(-0.62, 0.08), Vector2(0.68, 0.08), 0.09)))
+			c = _over(c, wc, _cov(_seg(p, Vector2(-0.48, 0.44), Vector2(0.28, 0.44), 0.09)))
+			c = _over(c, wc, _cov(absf(_circle(p, Vector2(0.28, 0.60), 0.15)) - 0.06))
+		"weather_storm":
+			var stc: Color = tint if tint.a > 0.0 else Color(0.28, 0.34, 0.42)
+			var bolt_c: Color = tint if tint.a > 0.0 else GOLD
+			var scld := minf(
+				minf(_circle(p, Vector2(-0.30, -0.22), 0.28), _circle(p, Vector2(0.32, -0.20), 0.26)),
+				minf(_circle(p, Vector2(0.02, -0.42), 0.32), _box(p, Vector2(0.01, -0.10), Vector2(0.36, 0.15), 0.07))
+			)
+			c = _over(c, stc, _cov(scld))
+			var b_pts := PackedVector2Array([
+				Vector2(0.08, 0.04), Vector2(-0.26, 0.44), Vector2(0.04, 0.44),
+				Vector2(-0.14, 0.86), Vector2(0.34, 0.32), Vector2(0.04, 0.32),
+			])
+			c = _over(c, bolt_c, _cov(_poly(p, b_pts)))
+		"aquarium":
+			# Glass tank with water band and silhouette fish inside.
+			var frame_c: Color = ink
+			var water_c: Color = tint if tint.a > 0.0 else TEAL
+			c = _over(c, frame_c, _cov(_box(p, Vector2(0.0, 0.04), Vector2(0.76, 0.56), 0.12)))
+			c = _over(c, Color(0.62, 0.86, 0.94, 0.92), _cov(_box(p, Vector2(0.0, 0.08), Vector2(0.62, 0.40), 0.06)))
+			c = _over(c, water_c, _cov(_box(p, Vector2(0.0, 0.20), Vector2(0.62, 0.28), 0.05)))
+			c = _over(c, ORANGE if tint.a == 0.0 else CREAM, _cov(_circle(p, Vector2(-0.08, 0.14), 0.18)))
+			c = _over(c, ORANGE if tint.a == 0.0 else CREAM, _cov(_poly(p, PackedVector2Array([Vector2(0.08, 0.14), Vector2(0.34, -0.02), Vector2(0.34, 0.30)]))))
 		_:
 			c = _over(c, ink, _cov(_circle(p, Vector2.ZERO, 0.5)))
 	return c

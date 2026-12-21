@@ -12,6 +12,13 @@ var max_depth: float = 2.0
 var rare_luck: float = 1.0
 var notice_radius_mult: float = 1.0
 var stealth: float = 0.0
+## M14 weather & ecology multipliers.
+var weather_likes: Dictionary = {}
+var weather_dislikes: Dictionary = {}
+var weather_state: String = "clear"
+var ecology_size_mult: float = 1.0
+var ecology_rare_mult: float = 1.0
+var absent_species: Array[String] = []
 ## Legend Seeker perk: one revealed legendary feeding clue, if any.
 var legend_clue: Dictionary = {}
 
@@ -40,6 +47,18 @@ func setup(db: SpeciesDB, config: Dictionary, rng: RandomNumberGenerator) -> voi
 	rare_luck = maxf(1.0, float(config.get("rare_luck", 1.0)))
 	notice_radius_mult = maxf(1.0, float(config.get("notice_radius_mult", 1.0)))
 	stealth = clampf(float(config.get("stealth", 0.0)), 0.0, 0.8)
+	weather_state = str(config.get("weather", "clear"))
+	var raw_wl: Variant = config.get("weather_likes", {})
+	weather_likes = (raw_wl as Dictionary).duplicate(true) if typeof(raw_wl) == TYPE_DICTIONARY else {}
+	var raw_wd: Variant = config.get("weather_dislikes", {})
+	weather_dislikes = (raw_wd as Dictionary).duplicate(true) if typeof(raw_wd) == TYPE_DICTIONARY else {}
+	ecology_size_mult = clampf(float(config.get("ecology_size_mult", 1.0)), 0.5, 1.2)
+	ecology_rare_mult = clampf(float(config.get("ecology_rare_mult", 1.0)), 0.1, 1.5)
+	absent_species.clear()
+	var raw_abs: Variant = config.get("absent_species", [])
+	if typeof(raw_abs) == TYPE_ARRAY:
+		for item: Variant in raw_abs:
+			absent_species.append(str(item))
 	legend_clue = config.get("legend_clue", {}).duplicate(true) if typeof(config.get("legend_clue", {})) == TYPE_DICTIONARY else {}
 	if not legend_clue.is_empty() and not legend_clue.has("pos"):
 		legend_clue["pos"] = Vector3(region.position.x + 2.0, 0.0, region.end.y - 2.0)
@@ -68,6 +87,8 @@ func setup(db: SpeciesDB, config: Dictionary, rng: RandomNumberGenerator) -> voi
 func _ground_pool(ground_id: String, bands: Array, season: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for sp in _db.catchable_species(ground_id):
+		if absent_species.has(str(sp.get("id", ""))):
+			continue
 		if not bands.is_empty() and not bands.has(str(sp.get("depth_band", ""))):
 			continue
 		var seasons: Array = sp.get("seasons", [])
@@ -93,10 +114,17 @@ func _pick_species() -> Dictionary:
 
 
 func _spawn_weight(sp: Dictionary) -> float:
-	var weight := float(RARITY_SPAWN_WEIGHT.get(SpeciesDB.rarity_of(sp), 1.0))
 	var rarity := SpeciesDB.rarity_of(sp)
+	var weight := float(RARITY_SPAWN_WEIGHT.get(rarity, 1.0))
 	if rarity in ["rare", "epic"]:
-		weight *= rare_luck
+		weight *= rare_luck * ecology_rare_mult
+	var sp_id := str(sp.get("id", ""))
+	var likes: Variant = weather_likes.get(sp_id, [])
+	if typeof(likes) == TYPE_ARRAY and (likes as Array).has(weather_state):
+		weight *= 1.45
+	var dislikes: Variant = weather_dislikes.get(sp_id, [])
+	if typeof(dislikes) == TYPE_ARRAY and (dislikes as Array).has(weather_state):
+		weight *= 0.55
 	return weight
 
 
@@ -111,7 +139,7 @@ func _spawn_school() -> void:
 	schools.append(school)
 	var dr: Vector2 = FishAgent.DEPTH_RANGE.get(str(sp.get("depth_band", "shallow")), Vector2(0.4, 1.8))
 	for i in range(size):
-		var length := CatchResult.roll_length(sp, _rng)
+		var length := snappedf(CatchResult.roll_length(sp, _rng) * ecology_size_mult, 0.1)
 		var a := FishAgent.new(sp, CatchResult.weight_for_length(sp, length))
 		a.length_cm = length
 		a.morph = CatchResult.roll_morph(_rng, rare_luck)
