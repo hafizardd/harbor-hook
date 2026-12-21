@@ -191,7 +191,7 @@
       "starter": false,
       "icon": "fish",
       "description": "A glass tank room on the harbor side for showing local sea life.",
-      "effect": "Visitor and trophy display bonus arrives in a later update."
+      "effect": "Display live-well catches and legendary trophies for daily ticket income."
     },
     {
       "id": "cannery",

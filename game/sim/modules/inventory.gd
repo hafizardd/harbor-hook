@@ -58,8 +58,14 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 			s.quests.on_catch(c)
 
 		# Catch-and-release fish and legends never reach the cold store.
+		if bool(c.get("is_legendary", false)) and s.aquarium != null:
+			s.aquarium.mount_trophy(c)
 		if bool(c.get("released", false)) or bool(c.get("is_legendary", false)):
 			continue
+		# Record light ecology pressure for hand-caught fish (crew trips record directly in SimFleet).
+		if hand and s.ecology != null and result.location != "":
+			var loc_ground := "harbor_shallows" if result.location == "pier" else ("outer_shelf" if result.location == "boat" else result.location)
+			s.ecology.record_catch(loc_ground, sp_id, 1, float(c.get("weight_kg", 0.0)), true)
 
 		# Hand-caught fish keep their own crates: some buyers pay a premium for the tag.
 		# Live-well fish also keep their own crates for the aquarium's alive chain.
@@ -103,7 +109,8 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 		cold_store.append(crate)
 		new_crates.append(crate)
 
-	s.catch_landed.emit(new_crates)
+	if not new_crates.is_empty():
+		s.catch_landed.emit(new_crates)
 	return new_crates
 
 
@@ -269,29 +276,37 @@ func start_smoking(crate_id: int) -> Dictionary:
 ## Ages every cold-store crate one day; returns the grade drops / spoilages.
 func tick_spoil_clock() -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
+	var s := sim()
 	var interval := get_spoil_interval_days()
+	# Summer heatwave speeds spoilage on basic un-insulated cold stores (M14 #78).
+	var heat_penalty := (
+		s != null and s.weather != null and s.weather.is_heat_day()
+		and s.layout.cold_store_level < 2
+		and not (s.town != null and s.town.is_open("ice_house"))
+	)
+	var step := 2 if heat_penalty else 1
 	var kept: Array[Dictionary] = []
 	var grades := SimMarket.GRADE_ORDER
 
 	for crate in cold_store:
 		crate["days_in_store"] = int(crate["days_in_store"]) + 1
-		crate["days_until_spoil"] = int(crate["days_until_spoil"]) - 1
+		crate["days_until_spoil"] = int(crate["days_until_spoil"]) - step
 		if int(crate["days_until_spoil"]) <= 0:
 			var g_idx := grades.find(str(crate["grade"]))
 			if g_idx >= 0 and g_idx < grades.size() - 1:
 				var old_g := str(crate["grade"])
 				crate["grade"] = grades[g_idx + 1]
 				crate["days_until_spoil"] = interval
-				events.append({"id": crate["id"], "species": crate["species_name"], "from": old_g, "to": crate["grade"]})
+				events.append({"id": crate["id"], "species": crate["species_name"], "from": old_g, "to": crate["grade"], "heatwave": heat_penalty})
 				kept.append(crate)
 			else:
-				events.append({"id": crate["id"], "species": crate["species_name"], "from": "D", "to": "spoiled"})
+				events.append({"id": crate["id"], "species": crate["species_name"], "from": "D", "to": "spoiled", "heatwave": heat_penalty})
 		else:
 			kept.append(crate)
 
 	cold_store = kept
 	if not events.is_empty():
-		sim().spoil_occurred.emit(events)
+		s.spoil_occurred.emit(events)
 	return events
 
 

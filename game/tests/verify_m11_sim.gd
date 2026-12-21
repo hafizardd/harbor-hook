@@ -133,7 +133,9 @@ func _check_catalog() -> void:
 				_assert(str(b.get("room_kind", "")) == bid, "new building %s room_kind equals its id" % bid)
 			if bid == "bait_station":
 				_assert(str(b.get("effect", "")).contains("bait"), "Bait Station effect mentions bait")
-			if bid in ["sales_counter", "aquarium", "cannery"]:
+			if bid == "aquarium":
+				_assert(str(b.get("effect", "")).contains("ticket"), "Aquarium effect mentions ticket income")
+			if bid in ["sales_counter", "cannery"]:
 				_assert(str(b.get("effect", "")).contains("later"), "future building %s states its bonus arrives later" % bid)
 	_assert(seen_buildings.size() == expected_buildings.size(), "every catalog building is listed once")
 

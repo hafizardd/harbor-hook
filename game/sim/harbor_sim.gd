@@ -44,6 +44,9 @@ signal contract_changed
 signal milestone_unlocked(milestone: Dictionary)
 signal chapter_changed(chapter_id: String)
 signal story_flag_set(flag: String, value: Variant)
+## M14 weather, ecology & aquarium.
+signal weather_changed(info: Dictionary)
+signal aquarium_updated
 
 const SCHEMA_VERSION: int = SaveGame.VERSION
 ## Manual slot 1 in the default save folder (see SaveGame for slots).
@@ -77,6 +80,7 @@ var story: SimStory
 var town: SimTown
 var ecology: SimEcology
 var weather: SimWeather
+var aquarium: SimAquarium
 var branches: SimBranches
 
 
@@ -99,6 +103,7 @@ func _init(seed_val: int = 2026) -> void:
 	town = SimTown.new(self)
 	ecology = SimEcology.new(self)
 	weather = SimWeather.new(self)
+	aquarium = SimAquarium.new(self)
 	branches = SimBranches.new(self)
 
 	layout.load_data()
@@ -112,12 +117,14 @@ func _init(seed_val: int = 2026) -> void:
 	events.load_data()
 	quests.load_data()
 	story.load_data()
+	weather.load_data()
+	ecology.ensure_initialized()
 	market.init_market()
 
 
 ## Every module in save / tick order.
 func get_modules() -> Array[SimModule]:
-	return [calendar, company, layout, gear, tackle, angler, crew, market, inventory, fleet, events, quests, story, town, ecology, weather, branches]
+	return [calendar, company, layout, gear, tackle, angler, crew, market, inventory, fleet, events, quests, story, town, ecology, weather, aquarium, branches]
 
 
 ## Shared id counter for crates, batches, stock and trips.
@@ -441,6 +448,9 @@ func get_goals() -> Array[Dictionary]:
 func tick_day() -> Dictionary:
 	var rolled_year := calendar.advance()
 
+	# Daily weather rolls deterministically so forecasts stay accurate (M14 #76)
+	weather.tick_day()
+
 	# Daily fixed overhead + staff wages
 	company.add_money(-(company.daily_overhead + crew.get_daily_wages()))
 
@@ -459,6 +469,12 @@ func tick_day() -> Dictionary:
 
 	# Standing orders re-launch idle boats whose crew are rested (M12 #64)
 	fleet.tick_standing_orders()
+
+	# Fish stock logistic regrowth (M14 #79)
+	ecology.tick_day()
+
+	# Aquarium upkeep, boredom, visitors and ticket revenue (M14 #81)
+	aquarium.tick_day()
 
 	# Harbor events + yearly festival
 	events.tick_day()

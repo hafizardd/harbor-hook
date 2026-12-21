@@ -28,6 +28,9 @@ var _rng := RandomNumberGenerator.new()
 var _bobbers: Array[Dictionary] = []     # { node, base_y, phase, amp, roll }
 var _gulls: Array[Dictionary] = []       # { node, center, radius, height, speed, phase, wings }
 var _flags: Array[Node3D] = []
+var _flag_mats: Array[ShaderMaterial] = []
+var _wind_vec: Vector2 = Vector2(0.45, 0.08)
+var _wave_mult: float = 1.0
 var _beam: Node3D
 var _jump_fish: Node3D
 var _jump_t: float = -1.0
@@ -62,9 +65,9 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(n):
 			continue
 		var ph: float = b["phase"]
-		n.position.y = float(b["base_y"]) + sin(_time * 1.7 + ph) * float(b["amp"])
-		n.rotation.z = sin(_time * 1.3 + ph) * float(b["roll"])
-		n.rotation.x = cos(_time * 1.1 + ph) * float(b["roll"]) * 0.7
+		n.position.y = float(b["base_y"]) + sin(_time * 1.7 + ph) * float(b["amp"]) * _wave_mult
+		n.rotation.z = sin(_time * 1.3 + ph) * float(b["roll"]) * _wave_mult
+		n.rotation.x = cos(_time * 1.1 + ph) * float(b["roll"]) * 0.7 * _wave_mult
 
 	for g in _gulls:
 		var node: Node3D = g["node"]
@@ -81,14 +84,25 @@ func _process(delta: float) -> void:
 		(wings[0] as Node3D).rotation.z = wing_angle
 		(wings[1] as Node3D).rotation.z = -wing_angle
 
+	var wind_spd := clampf(_wind_vec.length(), 0.25, 3.5)
+	var wind_yaw := atan2(-_wind_vec.y, _wind_vec.x) if _wind_vec.length_squared() > 0.001 else 0.0
 	for f in _flags:
-		f.rotation.y = sin(_time * 2.3 + f.position.x) * 0.25
+		f.rotation.y = wind_yaw + sin(_time * (2.0 + wind_spd * 1.4) + f.position.x) * (0.14 + wind_spd * 0.08)
 
 	if _beam != null:
 		_beam.rotation.y = _time * 0.9
 		_beam.visible = time_of_day != null and time_of_day.is_night()
 
 	_update_jump_fish(delta)
+
+
+func set_weather_wind(wind_vec: Vector2, wave_height: float = 0.07) -> void:
+	_wind_vec = wind_vec
+	_wave_mult = clampf(wave_height / 0.07, 0.65, 2.8)
+	var strength := clampf(wind_vec.length(), 0.2, 3.5)
+	for fm in _flag_mats:
+		fm.set_shader_parameter("wind_strength", strength)
+		fm.set_shader_parameter("wind_dir", wind_vec.normalized() if wind_vec.length_squared() > 0.001 else Vector2(1.0, 0.0))
 
 
 # ---------------------------------------------------------------- deck ----
@@ -490,10 +504,38 @@ func _build_props() -> void:
 	var flag := Node3D.new()
 	flag.position = Vector3(0, 3.7, 0)
 	pole.add_child(flag)
-	var cloth := HarborArt.box("Pennant", Vector3(1.0, 0.5, 0.03), Vector3(0.5, 0, 0), HarborArt.mat(HarborArt.SHED_RED, 0.8))
+	var wind_shader := load("res://shaders/wind_sway.gdshader") as Shader
+	var cloth_mesh := BoxMesh.new()
+	cloth_mesh.size = Vector3(1.0, 0.5, 0.03)
+	cloth_mesh.subdivide_width = 8
+	cloth_mesh.subdivide_height = 2
+	var cloth := MeshInstance3D.new()
+	cloth.name = "Pennant"
+	cloth.mesh = cloth_mesh
+	cloth.position = Vector3(0.5, 0.0, 0.0)
+	cloth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var red_fm := ShaderMaterial.new()
+	red_fm.shader = wind_shader
+	red_fm.set_shader_parameter("albedo_color", HarborArt.SHED_RED)
+	red_fm.set_shader_parameter("anchor_x", -0.5)
+	cloth.material_override = red_fm
 	flag.add_child(cloth)
-	flag.add_child(HarborArt.box("PennantStripe", Vector3(1.0, 0.12, 0.035), Vector3(0.5, 0, 0), HarborArt.mat(HarborArt.CREAM, 0.8)))
-	HarborArt.merge_static(flag, "PennantMesh")
+	_flag_mats.append(red_fm)
+	var stripe_mesh := BoxMesh.new()
+	stripe_mesh.size = Vector3(1.0, 0.12, 0.035)
+	stripe_mesh.subdivide_width = 8
+	var stripe := MeshInstance3D.new()
+	stripe.name = "PennantStripe"
+	stripe.mesh = stripe_mesh
+	stripe.position = Vector3(0.5, 0.0, 0.0)
+	stripe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var cream_fm := ShaderMaterial.new()
+	cream_fm.shader = wind_shader
+	cream_fm.set_shader_parameter("albedo_color", HarborArt.CREAM)
+	cream_fm.set_shader_parameter("anchor_x", -0.5)
+	stripe.material_override = cream_fm
+	flag.add_child(stripe)
+	_flag_mats.append(cream_fm)
 	_flags.append(flag)
 
 

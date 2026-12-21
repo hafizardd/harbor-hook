@@ -451,7 +451,11 @@ func trip_forecast(ground_id: String, skipper: String = "crew", crew_ids: Array 
 	var spread := 0.15 * float(p["haul_range"])
 	var accuracy := (0.86 if is_owner else 0.58 + skill * 0.22) + float(p["ice_box_tier"]) * 0.04 + float(pfx.get("grade_acc", 0.0))
 	var storm_mod := maxf(0.1, 1.0 + float(pfx.get("storm_mult", 0.0)) + float(pair.get("storm_mult", 0.0)))
-	var storm := clampf(float(ground.get("storm_odds", 0.1)) * (1.0 - float(p["storm_safety"])) * storm_mod, 0.0, 1.0)
+	var w_state := s.weather.current_state if s != null and s.weather != null else "clear"
+	var w_storm_mult := s.weather.get_storm_risk_mult(w_state) if s != null and s.weather != null else 1.0
+	var storm := clampf(float(ground.get("storm_odds", 0.1)) * (1.0 - float(p["storm_safety"])) * storm_mod * w_storm_mult, 0.0, 1.0)
+	var eco_mult := s.ecology.get_haul_mult(ground_id) if s != null and s.ecology != null else 1.0
+	expected = maxi(1, int(round(float(expected) * eco_mult)))
 	var sea_days := maxi(1, int(ground.get("sea_days", 2)) + int(pfx.get("sea_days_delta", 0)))
 	var reasons: Array = check.get("reasons", [])
 	if bands.is_empty():
@@ -633,8 +637,10 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 	var pair := s.crew.evaluate_pair_effects(sailing)
 	var travel_days := int(p["engine_travel_days"])
 	var sea_days := maxi(1, int(ground.get("sea_days", 2)) + int(pfx.get("sea_days_delta", 0)))
+	var weather_state := s.weather.current_state if s.weather != null else "clear"
+	var w_storm_mult := s.weather.get_storm_risk_mult(weather_state) if s.weather != null else 1.0
 	var storm_mod := maxf(0.1, 1.0 + float(pfx.get("storm_mult", 0.0)) + float(pair.get("storm_mult", 0.0)))
-	var storm_odds := snappedf(clampf(float(ground.get("storm_odds", 0.1)) * (1.0 - float(p["storm_safety"])) * storm_mod, 0.0, 1.0), 0.001)
+	var storm_odds := snappedf(clampf(float(ground.get("storm_odds", 0.1)) * (1.0 - float(p["storm_safety"])) * storm_mod * w_storm_mult, 0.0, 1.0), 0.001)
 	s.company.add_money(-total_cost)
 
 	var trip := {
@@ -653,8 +659,10 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 		"travel_days": travel_days,
 		"total_sea_days": sea_days,
 		"bands": bands,
+		"weather": weather_state,
 		"storm_odds": storm_odds,
 		"storm_hit": false,
+		"storm_events": {},
 		"breakdown_hit": false,
 		"night": bool(p["lights"]),
 		"morale_bonus": 0.0,
@@ -853,14 +861,24 @@ func tick_day() -> void:
 		var mech := s.crew.mechanic_effects()
 		var wear_mult := maxf(0.2, 1.0 + float(pfx.get("wear_mult", 0.0)) + float(mech.get("wear_mult", 0.0)))
 		var base_wear := float(hull.get("wear_per_trip", 8.0))
+		var storm_events := {}
 		if bool(finished["storm_hit"]):
-			base_wear += 6.0
+			storm_events = _apply_storm_events(finished, boat, crew_ids, pfx)
+			finished["storm_events"] = storm_events
+			base_wear += float(storm_events.get("extra_wear", 6.0))
 		if bool(finished["breakdown_hit"]):
 			base_wear += 8.0
 		if not boat.is_empty():
 			boat["condition"] = snappedf(clampf(float(boat.get("condition", 100.0)) - base_wear * wear_mult, 10.0, 100.0), 0.1)
 
 		var res := resolve_owner_trip(finished) if str(finished.get("skipper", "")) == OWNER else resolve_crew_trip(finished)
+		# Record fish-stock ecology depletion for every fish landed by the trip (M14 #79).
+		if s.ecology != null:
+			var t_gid := str(finished.get("ground_id", ""))
+			for c: Dictionary in res.catches:
+				var is_h := bool(c.get("hand_caught", false))
+				if not is_h:
+					s.ecology.record_catch(t_gid, str(c.get("species_id", "")), 1, float(c.get("weight_kg", 0.0)), false)
 		# Grant crew XP and reveal hidden traits after first voyage (#54, #56).
 		var xp_gain := 35 + int(finished.get("total_sea_days", 1)) * 12 + (10 if bool(finished["storm_hit"]) else 0)
 		var leveled := s.crew.grant_xp(crew_ids, xp_gain, "trip")
@@ -1027,6 +1045,43 @@ func resolve_owner_trip(trip: Dictionary) -> CatchResult:
 	return res
 
 
+func _apply_storm_events(trip: Dictionary, boat: Dictionary, crew_ids: Array, pfx: Dictionary) -> Dictionary:
+	var s := sim()
+	var parts_map := _trip_parts(trip)
+	var hull_safety := float(parts_map.get("storm_safety", 0.0))
+	var hull_class := str(boat.get("hull", "skiff"))
+	var class_mitigation := 0.0 if hull_class == "skiff" else (0.15 if hull_class == "cutter" else (0.28 if hull_class == "longliner" else 0.40))
+	var skipper_skill := 0.85 if str(trip.get("skipper", "")) == OWNER else float(trip.get("crew_skill", 0.0))
+	var perk_mit := 0.25 if float(pfx.get("storm_mult", 0.0)) < 0.0 else 0.0
+	var mitigation := clampf(hull_safety * 0.65 + class_mitigation + skipper_skill * 0.25 + perk_mit, 0.0, 0.80)
+
+	var srng := RandomNumberGenerator.new()
+	srng.seed = int(s.rng.seed) + int(trip.get("id", 0)) * 5521 + s.calendar.total_days * 2971
+	var extra_wear := snappedf(maxf(3.0, 12.0 * (1.0 - mitigation)), 0.5)
+	var gear_loss := 0.0
+	if srng.randf() < (0.55 * (1.0 - mitigation)):
+		var wear_perk := maxf(0.4, 1.0 + float(pfx.get("wear_mult", 0.0)))
+		gear_loss = snappedf(maxf(8.0, 32.0 * (1.0 - mitigation) * wear_perk), 1.0)
+		s.company.add_money(-gear_loss)
+	var injured_name := ""
+	var rest_days := 0
+	if not crew_ids.is_empty() and srng.randf() < (0.45 * (1.0 - mitigation)):
+		var cid := str(crew_ids[srng.randi() % crew_ids.size()])
+		var member := s.crew.get_member(cid)
+		if not member.is_empty():
+			injured_name = str(member.get("name", cid))
+			rest_days = 1 if mitigation > 0.45 else 2
+			s.crew.adjust_fatigue([cid], 28.0 * float(rest_days) * 0.6)
+			s.crew.adjust_morale([cid], -0.10)
+	return {
+		"extra_wear": extra_wear,
+		"gear_loss": gear_loss,
+		"injured_name": injured_name,
+		"rest_days": rest_days,
+		"mitigation": snappedf(mitigation, 0.01),
+	}
+
+
 func _ground_pool(ground: Dictionary, season: String, include_hand_only: bool, bands_override: Array = []) -> Array[Dictionary]:
 	var s := sim()
 	var ground_id := str(ground.get("id", ""))
@@ -1034,19 +1089,36 @@ func _ground_pool(ground: Dictionary, season: String, include_hand_only: bool, b
 	var pool: Array[Dictionary] = []
 	for band in bands:
 		for sp in s.species_db.filter(str(band), season, include_hand_only, ground_id):
+			if s.ecology != null and s.ecology.is_species_absent(ground_id, str(sp.get("id", ""))):
+				continue
 			pool.append(sp)
 	if pool.is_empty():
-		pool = s.species_db.filter("", season, include_hand_only, ground_id)
+		for sp in s.species_db.filter("", season, include_hand_only, ground_id):
+			if s.ecology != null and s.ecology.is_species_absent(ground_id, str(sp.get("id", ""))):
+				continue
+			pool.append(sp)
 	if pool.is_empty():
 		pool = s.species_db.filter("shallow", "", include_hand_only)
 	return pool
 
 
-func _pick_species(pool: Array[Dictionary], target_id: String, rng: RandomNumberGenerator) -> Dictionary:
+func _pick_species(pool: Array[Dictionary], target_id: String, rng: RandomNumberGenerator, weather_state: String = "") -> Dictionary:
 	var s := sim()
 	if target_id != "" and rng.randf() < 0.55 and not s.species_db.get_by_id(target_id).is_empty():
 		return s.species_db.get_by_id(target_id)
-	return pool[rng.randi() % pool.size()]
+	if weather_state == "" or s.weather == null:
+		return pool[rng.randi() % pool.size()]
+	var total := 0.0
+	for sp: Dictionary in pool:
+		total += s.weather.species_activity_mult(str(sp.get("id", "")), weather_state)
+	if total <= 0.0:
+		return pool[rng.randi() % pool.size()]
+	var roll := rng.randf() * total
+	for sp: Dictionary in pool:
+		roll -= s.weather.species_activity_mult(str(sp.get("id", "")), weather_state)
+		if roll <= 0.0:
+			return sp
+	return pool.back()
 
 
 func resolve_crew_trip(trip: Dictionary) -> CatchResult:
@@ -1085,21 +1157,24 @@ func resolve_crew_trip(trip: Dictionary) -> CatchResult:
 	var storm_acc := (-0.12 * (1.0 - storm_safety)) if storm_hit else 0.0
 	if storm_hit:
 		storm_acc -= float(pair.get("storm_skill_penalty", 0.0))
+	var g_id := str(trip["ground_id"])
+	var eco_haul := s.ecology.get_haul_mult(g_id) if s.ecology != null else 1.0
+	var eco_size := s.ecology.get_size_mult(g_id) if s.ecology != null else 1.0
+	var w_state := str(trip.get("weather", s.weather.current_state if s.weather != null else "clear"))
 	var extra_fish := int(pfx.get("extra_fish", 0)) + int(pair.get("extra_fish", 0))
-	var haul_count := maxi(2, int(round(base_yield * bait_mult * skill_mult * hull_mult * cond_mult * hold_mult * fleet_mult * night_mult * storm_haul * breakdown_haul * CREW_HAUL_MULT * rng.randf_range(0.85, 1.15)))) + extra_fish
+	var haul_count := maxi(1, int(round(base_yield * bait_mult * skill_mult * hull_mult * cond_mult * hold_mult * fleet_mult * night_mult * storm_haul * breakdown_haul * eco_haul * CREW_HAUL_MULT * rng.randf_range(0.85, 1.15)))) + extra_fish
 
 	var ice_bonus := (float(trip.get("ice_budget", 1.0)) - 1.0) * 0.25 + float(p["ice_box_tier"]) * 0.04 + float(pfx.get("grade_acc", 0.0))
 	var base_acc := (0.86 if str(trip["skipper"]) == "owner" else (0.58 + crew_skill * 0.22)) + ice_bonus + storm_acc
 
 	var target_id := str(trip.get("target_species_id", ""))
 	for _i in range(haul_count):
-		var sp: Dictionary
-		if target_id != "" and rng.randf() < 0.55 and not s.species_db.get_by_id(target_id).is_empty():
-			sp = s.species_db.get_by_id(target_id)
-		else:
-			sp = pool[rng.randi() % pool.size()]
+		var sp := _pick_species(pool, target_id, rng, w_state)
 		res.bait_used += 1
-		res.add_catch(sp, clampf(base_acc + rng.randf_range(-0.10, 0.08), 0.35, 0.96), not res.auto_fished, rng)
+		var entry := res.add_catch(sp, clampf(base_acc + rng.randf_range(-0.10, 0.08), 0.35, 0.96), not res.auto_fished, rng)
+		if eco_size < 0.99:
+			entry["weight_kg"] = maxf(0.05, snappedf(float(entry.get("weight_kg", 0.5)) * eco_size, 0.01))
+			entry["length_cm"] = CatchResult.length_for_weight(sp, float(entry["weight_kg"]))
 
 	return res
 
@@ -1128,10 +1203,25 @@ func _build_trip_report(trip: Dictionary, result: CatchResult, xp_gain: int = 0,
 		str(trip.get("ground_name", trip.get("ground_id", "the sea"))),
 		str(trip.get("boat_name", trip.get("boat_id", "boat"))),
 	])
+	var w_id := str(trip.get("weather", s.weather.current_state if s.weather != null else "clear"))
+	var w_name := s.weather.get_state_name(w_id) if s.weather != null else w_id.capitalize()
+	lines.append("Weather: %s." % w_name)
 	if str(trip.get("skipper", "")) == OWNER and not (trip.get("crew_ids", []) as Array).is_empty():
 		lines.append("Skipper's presence: crew morale +10%")
 	if bool(trip.get("storm_hit", false)):
-		lines.append("Storm hit: the haul is cut and the crew is soaked.")
+		var sev: Dictionary = trip.get("storm_events", {}) as Dictionary
+		var bits: Array[String] = ["hull -%.0f%%" % float(sev.get("extra_wear", 6.0))]
+		if float(sev.get("gear_loss", 0.0)) > 0.0:
+			bits.append("lost $%.0f rigging" % float(sev["gear_loss"]))
+		if str(sev.get("injured_name", "")) != "":
+			bits.append("%s resting %dd" % [str(sev["injured_name"]), int(sev.get("rest_days", 1))])
+		var mit_pct := int(round(float(sev.get("mitigation", 0.0)) * 100.0))
+		lines.append("Storm hit: %s (hull & skipper cut impact %d%%)." % [", ".join(bits), mit_pct])
+	if s.ecology != null:
+		var g_id := str(trip.get("ground_id", ""))
+		var g_avg := s.ecology.get_ground_stock_avg(g_id)
+		if g_avg < 70.0:
+			lines.append(s.ecology.status_summary(g_id))
 	if bool(trip.get("breakdown_hit", false)):
 		lines.append("Engine trouble at sea: hull took extra wear and the haul ran short.")
 	if xp_gain > 0 and not (trip.get("crew_ids", []) as Array).is_empty():
@@ -1169,8 +1259,10 @@ func _build_trip_report(trip: Dictionary, result: CatchResult, xp_gain: int = 0,
 		"weight_kg": snappedf(weight, 0.01),
 		"hand_caught": hand,
 		"alive": alive,
+		"weather": w_id,
 		"storm_odds": float(trip.get("storm_odds", 0.0)),
 		"storm_hit": bool(trip.get("storm_hit", false)),
+		"storm_events": trip.get("storm_events", {}),
 		"breakdown_hit": bool(trip.get("breakdown_hit", false)),
 		"xp_gain": xp_gain,
 		"pair_effects": trip.get("pair_effects", []),

@@ -49,6 +49,7 @@ var _header_pills: HBoxContainer
 var _selected_ground: String = "harbor_shallows"
 var _selected_boat: String = ""
 var _inspector_mode: String = "ground" # "ground" | "trip"
+var _show_stock_overlay: bool = true
 var _time: float = 0.0
 
 
@@ -99,7 +100,21 @@ func refresh() -> void:
 	if _canvas != null:
 		_canvas.selected_ground = _selected_ground
 		_canvas.selected_boat = _selected_boat
+		_canvas.show_stock_overlay = _is_stock_overlay_active()
 		_canvas.queue_redraw()
+
+
+func _is_stock_overlay_active() -> bool:
+	return _show_stock_overlay and sim != null and sim.town != null and sim.town.is_stock_info_unlocked()
+
+
+func is_stock_overlay_visible() -> bool:
+	return _is_stock_overlay_active()
+
+
+func set_stock_overlay(enabled: bool) -> void:
+	_show_stock_overlay = enabled
+	refresh()
 
 
 func _apply_panel_style() -> void:
@@ -247,17 +262,53 @@ func _on_boat_clicked(boat_id: String) -> void:
 
 func _rebuild_header_pills() -> void:
 	for c in _header_pills.get_children():
+		_header_pills.remove_child(c)
 		c.queue_free()
 	var at_sea := sim.fleet.get_trips_count()
 	var total := sim.fleet.boats.size()
 	var berths := sim.fleet.get_max_berths()
 	_header_pills.add_child(_pill("boat", "%d/%d at sea" % [at_sea, total], HarborHUD.ACCENT_ORANGE if at_sea > 0 else HarborHUD.INK_MUTED))
 	_header_pills.add_child(_pill("harbor", "Berths %d/%d" % [total, berths], HudIcons.TEAL))
+	if sim.weather != null:
+		var w_info := sim.weather.get_state_info()
+		var w_pill := _pill(str(w_info.get("icon", "weather_clear")), str(w_info.get("name", "Clear")), INK_DARK)
+		var fc := sim.weather.get_forecast()
+		var fc_lines: Array[String] = ["Today: %s" % sim.weather.summary_line()]
+		for f: Dictionary in fc:
+			fc_lines.append("+%dd: %s" % [int(f["day_offset"]), str(f["name"])])
+		w_pill.tooltip_text = "\n".join(fc_lines)
+		_header_pills.add_child(w_pill)
+		for f: Dictionary in fc:
+			var fp := _pill(str(f["icon"]), "+%dd" % int(f["day_offset"]), HarborHUD.INK_MUTED)
+			fp.name = "ForecastPill_%d" % int(f["day_offset"])
+			fp.tooltip_text = "+%d day%s: %s\n%s" % [
+				int(f["day_offset"]), "" if int(f["day_offset"]) == 1 else "s",
+				str(f["name"]), str(f.get("description", "")),
+			]
+			_header_pills.add_child(fp)
+	var stock_unlocked := sim.town != null and sim.town.is_stock_info_unlocked()
+	var stock_btn := Button.new()
+	stock_btn.name = "StockOverlayToggle"
+	stock_btn.toggle_mode = true
+	stock_btn.disabled = not stock_unlocked
+	stock_btn.button_pressed = stock_unlocked and _show_stock_overlay
+	stock_btn.text = "Stock" if stock_unlocked else "Stock (Locked)"
+	stock_btn.icon = HudIcons.get_icon("fish" if stock_unlocked else "lock")
+	stock_btn.custom_minimum_size = Vector2(0, 26)
+	stock_btn.add_theme_font_size_override("font_size", 11)
+	stock_btn.add_theme_constant_override("icon_max_width", 13)
+	stock_btn.tooltip_text = "Toggle fish stock ecology bars on the chart" if stock_unlocked else "Reach 2 hearts with Dr. Noor Haddad or finish Chapter 2 to unlock stock survey data."
+	stock_btn.pressed.connect(func() -> void:
+		_show_stock_overlay = stock_btn.button_pressed
+		refresh()
+	)
+	_header_pills.add_child(stock_btn)
 	_header_pills.add_child(_pill("clock", "Y%d %s D%d" % [sim.year, sim.get_season().capitalize(), sim.day_of_season], HarborHUD.INK_MUTED))
 
 
 func _rebuild_inspector() -> void:
 	for c in _inspector_box.get_children():
+		_inspector_box.remove_child(c)
 		c.queue_free()
 	if _inspector_mode == "trip" and _selected_boat != "":
 		var boat := sim.fleet.get_boat(_selected_boat)
@@ -308,7 +359,58 @@ func _build_ground_inspector(g: Dictionary) -> void:
 	_stat_kv(grid, "Sea Days", "%dd" % int(g.get("sea_days", 2)))
 	_stat_kv(grid, "Travel", "Same day" if int(fc.get("travel_days", 1)) <= 0 else "%dd" % int(fc.get("travel_days", 1)))
 	_stat_kv(grid, "Fuel & Prep", "$%.0f" % float(fc.get("total_cost", float(g.get("fuel_cost", 20)) + 22.0)))
-	_stat_kv(grid, "Storm Odds", "%d%%" % int(round(float(g.get("storm_odds", 0.1)) * 100.0)))
+	_stat_kv(grid, "Storm Odds", "%d%%" % int(round(float(fc.get("storm_odds", g.get("storm_odds", 0.1))) * 100.0)))
+
+	# Per-ground weather forecast badge (M14 #76)
+	if sim.weather != null:
+		var gw := sim.weather.get_ground_weather(gid, 0)
+		var gw_row := HBoxContainer.new()
+		gw_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		gw_row.add_theme_constant_override("separation", 4)
+		_inspector_box.add_child(gw_row)
+		gw_row.add_child(_pill(str(gw.get("icon", "weather_clear")), "Weather: %s" % str(gw.get("name", "Clear")), INK_DARK))
+
+	# Fish stock ecology survey overlay (M14 #80, unlocked by Dr. Haddad / Ch2)
+	if sim.ecology != null and _is_stock_overlay_active():
+		_inspector_box.add_child(HSeparator.new())
+		var stocks := sim.ecology.get_ground_stocks(gid)
+		var g_avg := sim.ecology.get_ground_stock_avg(gid)
+		var resting := sim.ecology.is_resting(gid)
+		var st_hdr := HBoxContainer.new()
+		st_hdr.name = "StockSurveySection"
+		_inspector_box.add_child(st_hdr)
+		var st_k := _label(st_hdr, "Fish Stock Survey", 11, true, HarborHUD.INK_MUTED)
+		st_k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var st_v_col := _stock_color(g_avg)
+		_label(st_hdr, "%.0f%% avg" % g_avg, 11, true, st_v_col)
+		if resting:
+			var rest_row := HBoxContainer.new()
+			rest_row.alignment = BoxContainer.ALIGNMENT_CENTER
+			_inspector_box.add_child(rest_row)
+			rest_row.add_child(_pill("check", "Resting (2x regrowth)", HarborHUD.GOOD_GREEN))
+		for st: Dictionary in stocks:
+			var sp_id := str(st.get("species_id", ""))
+			var pct := float(st.get("stock", 100.0))
+			var absent := bool(st.get("absent", false))
+			var row_vb := VBoxContainer.new()
+			row_vb.name = "StockBar_%s_%s" % [gid, sp_id]
+			row_vb.add_theme_constant_override("separation", 1)
+			_inspector_box.add_child(row_vb)
+			var rh := HBoxContainer.new()
+			row_vb.add_child(rh)
+			var rl := _label(rh, str(st.get("species_name", sp_id)), 10, false, INK_DARK)
+			rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var rv_txt := "Absent (%.0f%%)" % pct if absent else "%.0f%%" % pct
+			_label(rh, rv_txt, 10, true, _stock_color(pct))
+			var sbar := ProgressBar.new()
+			sbar.max_value = 100.0
+			sbar.value = pct
+			sbar.show_percentage = false
+			sbar.custom_minimum_size = Vector2(0, 6)
+			_style_bar(sbar, _stock_color(pct))
+			row_vb.add_child(sbar)
+		var sea_lbl := _label(_inspector_box, "Overall Sea Health: %.0f%%" % sim.ecology.get_sea_health(), 10, false, HarborHUD.INK_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
+		sea_lbl.name = "ChartSeaHealthLabel"
 
 	# Species journal progress bar (justify-between label + count)
 	_inspector_box.add_child(HSeparator.new())
@@ -495,6 +597,7 @@ func _build_trip_inspector(boat: Dictionary) -> void:
 
 func _rebuild_fleet_ribbon() -> void:
 	for c in _fleet_ribbon.get_children():
+		_fleet_ribbon.remove_child(c)
 		c.queue_free()
 	var title := _label(_fleet_ribbon, "FLEET", 11, true, HarborHUD.INK_MUTED)
 	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -603,6 +706,14 @@ func _pill(icon_name: String, text: String, color: Color) -> PanelContainer:
 	return pc
 
 
+func _stock_color(pct: float) -> Color:
+	if pct >= 70.0:
+		return HarborHUD.GOOD_GREEN
+	if pct >= 40.0:
+		return Color(0.84, 0.58, 0.16)
+	return Color(0.80, 0.28, 0.20)
+
+
 func _style_bar(bar: ProgressBar, fill_col: Color) -> void:
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = Color(0.84, 0.79, 0.70)
@@ -642,6 +753,7 @@ class _SeaChartCanvas extends Control:
 	var selected_boat: String = ""
 	var hovered_ground: String = ""
 	var hovered_boat: String = ""
+	var show_stock_overlay: bool = false
 	var anim_time: float = 0.0
 
 	func _gui_input(event: InputEvent) -> void:
@@ -842,12 +954,23 @@ class _SeaChartCanvas extends Control:
 		draw_circle(pos, r, fill)
 		draw_arc(pos, r, 0.0, TAU, 28, ring_col, 2.5 if is_sel else 1.8)
 
-		# Species-seen progress arc around the node
-		var prog := sim.journal_progress(gid)
-		var tot := maxf(1.0, float(prog.get("total", 1)))
-		var frac := clampf(float(prog.get("discovered", 0)) / tot, 0.0, 1.0)
-		if frac > 0.0:
-			draw_arc(pos, r + 4.0, -PI * 0.5, -PI * 0.5 + TAU * frac, 24, HarborHUD.GOOD_GREEN, 3.0)
+		# Species-seen progress arc around the node (or stock health arc when overlay is on)
+		var font := SeaChartPanel.HEADING_FONT
+		if show_stock_overlay and sim.ecology != null:
+			var g_avg := sim.ecology.get_ground_stock_avg(gid)
+			var st_col := HarborHUD.GOOD_GREEN if g_avg >= 70.0 else (Color(0.84, 0.58, 0.16) if g_avg >= 40.0 else Color(0.80, 0.28, 0.20))
+			draw_arc(pos, r + 4.5, 0.0, TAU, 24, Color(0.08, 0.14, 0.18, 0.45), 4.0)
+			draw_arc(pos, r + 4.5, -PI * 0.5, -PI * 0.5 + TAU * clampf(g_avg / 100.0, 0.0, 1.0), 24, st_col, 3.6)
+			var st_txt := "%d%%" % int(round(g_avg))
+			var st_w := font.get_string_size(st_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+			draw_rect(Rect2(Vector2(pos.x - st_w * 0.5 - 4.0, pos.y - r - 19.0), Vector2(st_w + 8.0, 13.0)), st_col, true)
+			draw_string(font, Vector2(pos.x - st_w * 0.5, pos.y - r - 9.0), st_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
+		else:
+			var prog := sim.journal_progress(gid)
+			var tot := maxf(1.0, float(prog.get("total", 1)))
+			var frac := clampf(float(prog.get("discovered", 0)) / tot, 0.0, 1.0)
+			if frac > 0.0:
+				draw_arc(pos, r + 4.0, -PI * 0.5, -PI * 0.5 + TAU * frac, 24, HarborHUD.GOOD_GREEN, 3.0)
 
 		# Depth band dots inside medallion
 		var bands: Array = g.get("bands", ["shallow"])
@@ -857,7 +980,6 @@ class _SeaChartCanvas extends Control:
 			draw_circle(Vector2(bx, pos.y), 3.6, bc)
 
 		# Crisp outlined ground name & travel days pill underneath
-		var font := SeaChartPanel.HEADING_FONT
 		var gname := str(g.get("name", gid))
 		var tw := font.get_string_size(gname, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		var label_pos := Vector2(pos.x - tw * 0.5, pos.y + r + 17.0)

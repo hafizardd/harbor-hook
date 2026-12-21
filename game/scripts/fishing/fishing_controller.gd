@@ -231,6 +231,12 @@ func start(config: Dictionary = {}) -> void:
 		"notice_radius_mult": float(perks.get("notice_radius", 1.0)),
 		"stealth": float(gear.get("stealth", 0.0)),
 		"legend_clue": legend_clue,
+		"weather": weather,
+		"weather_likes": config.get("weather_likes", {}),
+		"weather_dislikes": config.get("weather_dislikes", {}),
+		"ecology_size_mult": float(config.get("ecology_size_mult", 1.0)),
+		"ecology_rare_mult": float(config.get("ecology_rare_mult", 1.0)),
+		"absent_species": config.get("absent_species", []),
 	}, _rng)
 	var lure_list := available_lures()
 	var chosen := lure_list[0] if not lure_list.is_empty() else _fallback_lure()
