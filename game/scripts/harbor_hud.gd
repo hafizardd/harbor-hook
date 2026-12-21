@@ -23,6 +23,8 @@ signal zoom_requested(dir: int)
 signal bookmark_requested(bookmark_name: String)
 ## A harbor tier finished construction (emitted by the sim signal, never on load).
 signal tier_reveal_requested(tier_info: Dictionary)
+## Player chose New Game+ after Ending C (M15 #88).
+signal new_game_plus_requested
 
 const ACCENT_ORANGE := Color(0.949, 0.400, 0.169, 1.0)
 const ACCENT_ORANGE_HOVER := Color(0.847, 0.322, 0.114, 1.0)
@@ -167,6 +169,9 @@ func setup(p_sim: HarborSim) -> void:
 	sim.contract_changed.connect(func() -> void: refresh())
 	sim.weather_changed.connect(func(_info: Dictionary) -> void: refresh())
 	sim.aquarium_updated.connect(func() -> void: refresh())
+	sim.legend_spotted.connect(func(leg: Dictionary) -> void:
+		show_toast("A legend stirs nearby: %s" % str(leg.get("name", "Legend")))
+	)
 	sim.dialogue_requested.connect(func(dialogue_id: String) -> void:
 		if _dialogue_box != null and not _dialogue_box.is_active():
 			_dialogue_box.start_dialogue(dialogue_id)
@@ -810,6 +815,7 @@ func _build_layout() -> void:
 	_modal.opened.connect(func() -> void: set_speed(0))
 	_modal.festival_entry_chosen.connect(func() -> void: festival_fishing_requested.emit())
 	_modal.fishing_spot_chosen.connect(choose_fishing)
+	_modal.new_game_plus_chosen.connect(func() -> void: new_game_plus_requested.emit())
 
 	# Toast centered near top
 	var toast_wrap := HBoxContainer.new()

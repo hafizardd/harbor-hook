@@ -105,6 +105,15 @@ var _surge_t: float = 0.0
 var _surge_wait: float = 2.5
 var surging: bool = false
 var _reach: float = 1.0 # tension full reeling can hold right now
+## M15 #86: multi-phase legendary fight state ("run" | "sulk" | "final_dash").
+var is_legendary: bool = false
+var phase: String = ""
+var pending_phase_banner: String = ""
+var phase_labels: Dictionary = {
+	"run": "Run! It strips line hard!",
+	"sulk": "Sulk! Pump it off the bottom!",
+	"final_dash": "Final Dash! Hold steady!",
+}
 
 
 func setup(p_species: Dictionary, p_weight: float, line_out_m: float, gear: Dictionary = {}, assists: Dictionary = {}) -> void:
@@ -132,6 +141,20 @@ func setup(p_species: Dictionary, p_weight: float, line_out_m: float, gear: Dict
 	direction = Dir.AWAY
 	_dir_t = 1.2
 	outcome = ""
+	is_legendary = bool(p_species.get("legendary", false))
+	phase = "run" if is_legendary else ""
+	pending_phase_banner = ""
+	var raw_phases: Variant = gear.get("legend_phases", [])
+	if typeof(raw_phases) == TYPE_ARRAY and not (raw_phases as Array).is_empty():
+		for item: Variant in (raw_phases as Array):
+			if typeof(item) == TYPE_DICTIONARY:
+				var pd: Dictionary = item as Dictionary
+				var pid := str(pd.get("id", ""))
+				var banner := str(pd.get("banner", ""))
+				if pid != "" and banner != "":
+					phase_labels[pid] = banner
+	if is_legendary:
+		pending_phase_banner = str(phase_labels.get("run", "A legend strikes!"))
 
 
 func is_side_run() -> bool:
@@ -202,6 +225,7 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 	inked = maxf(0.0, inked - delta)
 	_step_behavior(delta, rng)
 	_step_surge(delta, rng)
+	_step_legend_phase()
 	_update_band(delta)
 
 	# Fish pull
@@ -277,6 +301,35 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 	_spiking = tension > 0.95
 
 	_check_outcomes(delta)
+
+
+func _step_legend_phase() -> void:
+	if not is_legendary:
+		return
+	var next_phase := "final_dash" if stamina <= 0.28 else ("sulk" if stamina <= 0.62 else "run")
+	if next_phase == phase:
+		return
+	phase = next_phase
+	pending_phase_banner = str(phase_labels.get(phase, ""))
+	match phase:
+		"sulk":
+			direction = Dir.DOWN
+			_dir_t = 3.2
+		"final_dash":
+			direction = Dir.AWAY
+			surging = true
+			_surge_t = 1.2
+			_dir_t = 2.0
+			if pattern == "jumper" or str(species.get("id", "")) in ["storm_tuna", "silver_widow", "harbor_king"]:
+				jumping = true
+				_jump_t = JUMP_TIME
+				_jump_reel_t = 0.0
+
+
+func consume_phase_banner() -> String:
+	var txt := pending_phase_banner
+	pending_phase_banner = ""
+	return txt
 
 
 func _check_outcomes(delta: float) -> void:

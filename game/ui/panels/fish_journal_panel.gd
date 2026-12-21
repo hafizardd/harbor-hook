@@ -606,9 +606,24 @@ func _build_detail() -> void:
 			note_lbl.add_theme_font_size_override("font_size", 13)
 
 	var hint := str(sp.get("hint", ""))
-	if legendary and sim.angler.reveals_legends():
-		_add_clue(right, hint)
-	elif (not known or legendary) and hint != "":
+	if legendary:
+		var leg_data := sim.story.get_legend(_selected) if sim != null and sim.story != null else {}
+		if not leg_data.is_empty():
+			var clue_txt := str(leg_data.get("clue", hint))
+			var cond_txt := str(leg_data.get("condition_summary", ""))
+			var display := "%s (%s)" % [clue_txt, cond_txt] if cond_txt != "" else clue_txt
+			_add_clue(right, display)
+			var mounted := false
+			if sim.aquarium != null:
+				for t: Dictionary in sim.aquarium.trophies:
+					if str(t.get("species_id", "")) == _selected:
+						mounted = true
+						break
+			if mounted:
+				_add_status_badge(right, "Mounted on Aquarium Trophy Wall")
+		elif sim.angler.reveals_legends() or hint != "":
+			_add_clue(right, hint)
+	elif not known and hint != "":
 		_make_label(right, "Hint: %s" % hint, HarborHUD.INK_MUTED, true)
 
 
@@ -627,12 +642,14 @@ func _add_clue(parent: Node, hint: String) -> void:
 	ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(ic)
 	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 2)
 	row.add_child(col)
 	var title := _make_label(col, "Solveig's clue", Color(0.84, 0.58, 0.12))
 	title.add_theme_font_override("font", HEADING_FONT)
 	title.add_theme_font_size_override("font_size", 14)
-	_make_label(col, hint if hint != "" else "A legend is close. Watch the deep water.", HarborHUD.INK_MUTED, true)
+	var body := _make_label(col, hint if hint != "" else "A legend is close. Watch the deep water.", HarborHUD.INK_MUTED, true)
+	body.add_theme_font_size_override("font_size", 12)
 
 
 func _add_status_badge(parent: Node, status: String) -> void:
@@ -1016,6 +1033,9 @@ func _lure_name(lure_id: String) -> String:
 
 
 func _ground_names(sp: Dictionary) -> String:
+	var grounds: Array = sp.get("grounds", []) as Array
+	if grounds.size() >= 6:
+		return "All Skarra waters"
 	var names: Array[String] = []
 	for raw_id in sim.species_db.grounds_for(sp):
 		var gid := str(raw_id)

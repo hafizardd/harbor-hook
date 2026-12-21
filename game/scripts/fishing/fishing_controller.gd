@@ -167,6 +167,9 @@ func start(config: Dictionary = {}) -> void:
 	weather = str(config.get("weather", "fair"))
 	var raw_clue: Variant = config.get("legend_clue", {})
 	legend_clue = (raw_clue as Dictionary).duplicate(true) if typeof(raw_clue) == TYPE_DICTIONARY else {}
+	var spawn_legend_id := str(config.get("spawn_legend_id", config.get("debug_legend_id", "")))
+	if spawn_legend_id != "":
+		gear["legend_phases"] = config.get("legend_phases", [])
 	unlocked_lures.clear()
 	var raw_lures: Variant = config.get("unlocked_lures", [])
 	if typeof(raw_lures) == TYPE_ARRAY:
@@ -231,6 +234,7 @@ func start(config: Dictionary = {}) -> void:
 		"notice_radius_mult": float(perks.get("notice_radius", 1.0)),
 		"stealth": float(gear.get("stealth", 0.0)),
 		"legend_clue": legend_clue,
+		"spawn_legend_id": str(config.get("spawn_legend_id", config.get("debug_legend_id", ""))),
 		"weather": weather,
 		"weather_likes": config.get("weather_likes", {}),
 		"weather_dislikes": config.get("weather_dislikes", {}),
@@ -638,7 +642,10 @@ func _strike() -> void:
 	reel_held = false
 	_set_state(State.FIGHT)
 	fish_hooked.emit(biter, fight)
-	if fight.stamina >= 0.99:
+	if fight.is_legendary:
+		var pb := fight.consume_phase_banner()
+		message.emit(pb if pb != "" else ("Legend on the line: %s!" % str(biter.species.get("name", "Legend"))), "warn")
+	elif fight.stamina >= 0.99:
 		message.emit("Fish on! Keep tension in the green band.", "good")
 
 
@@ -646,6 +653,10 @@ func _step_fight(delta: float) -> void:
 	fight.reeling = _reel_toggle if bool(assists.get("toggle_reel", false)) else reel_held
 	fight.rod = rod_input
 	fight.step(delta, _rng)
+	if fight.is_legendary:
+		var phase_msg := fight.consume_phase_banner()
+		if phase_msg != "":
+			message.emit(phase_msg, "warn")
 	# Hooked fish follows the line in the pond.
 	if biter != null:
 		var dir := Vector3(biter.pos.x - origin.x, 0.0, biter.pos.z - origin.z)
@@ -770,6 +781,7 @@ func _land_success() -> void:
 		"is_legendary": bool(sp.get("legendary", false)),
 		"ice_box_tier": ice_box_tier,
 		"weather": weather,
+		"night": night,
 		"alive": live_well and mode == "boat",
 	}
 	if biter.length_cm > 0.0:

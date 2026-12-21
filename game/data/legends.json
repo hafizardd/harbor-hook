@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "legends": [
+    {
+      "id": "old_copperjaw",
+      "name": "Old Copperjaw",
+      "ground_id": "seal_rocks",
+      "grounds": ["seal_rocks"],
+      "seasons": ["winter"],
+      "weather": ["storm"],
+      "time_of_day": "any",
+      "requires_lighthouse": false,
+      "min_year": 1,
+      "min_reputation": 0.0,
+      "band": "mid",
+      "clue": "He feeds when the sea is angry.",
+      "condition_summary": "Seal Rocks, Winter, Storm day",
+      "music_cue": "legend_storm",
+      "phases": [
+        { "id": "run", "label": "Bronze Run", "min_stamina": 0.62, "banner": "Old Copperjaw bolts for the reef!" },
+        { "id": "sulk", "label": "Iron Sulk", "min_stamina": 0.28, "banner": "He wedges deep against the boulders!" },
+        { "id": "final_dash", "label": "Final Dash", "min_stamina": 0.0, "banner": "Final Dash! Hold the line steady!" }
+      ]
+    },
+    {
+      "id": "silver_widow",
+      "name": "The Silver Widow",
+      "ground_id": "harbor_shallows",
+      "grounds": ["harbor_shallows"],
+      "seasons": ["spring"],
+      "weather": [],
+      "time_of_day": "dawn",
+      "requires_lighthouse": false,
+      "min_year": 1,
+      "min_reputation": 0.0,
+      "band": "shallow",
+      "clue": "Only at first light, only once a year.",
+      "condition_summary": "Harbor Shallows, Spring dawn",
+      "music_cue": "legend_dawn",
+      "phases": [
+        { "id": "run", "label": "Silver Flash", "min_stamina": 0.60, "banner": "The Silver Widow cuts across the shoal!" },
+        { "id": "sulk", "label": "Still Tide", "min_stamina": 0.28, "banner": "She circles tight beneath the bow!" },
+        { "id": "final_dash", "label": "Final Dash", "min_stamina": 0.0, "banner": "One last shimmer! Keep tension true!" }
+      ]
+    },
+    {
+      "id": "lantern_queen",
+      "name": "Lantern Queen",
+      "ground_id": "the_deep",
+      "grounds": ["the_deep"],
+      "seasons": ["spring", "summer", "autumn", "winter"],
+      "weather": [],
+      "time_of_day": "night",
+      "requires_lighthouse": true,
+      "min_year": 1,
+      "min_reputation": 0.0,
+      "band": "deep",
+      "clue": "Look for a light that isn't ours.",
+      "condition_summary": "The Deep, Night (Lighthouse lit)",
+      "music_cue": "legend_deep",
+      "phases": [
+        { "id": "run", "label": "Pale Beacon", "min_stamina": 0.62, "banner": "A strange lure glides through the dark!" },
+        { "id": "sulk", "label": "Abyssal Sulk", "min_stamina": 0.30, "banner": "She drags deadweight into the trench!" },
+        { "id": "final_dash", "label": "Final Dash", "min_stamina": 0.0, "banner": "Lantern rising! Bring her home!" }
+      ]
+    },
+    {
+      "id": "greywall",
+      "name": "Greywall",
+      "ground_id": "northern_banks",
+      "grounds": ["northern_banks"],
+      "seasons": ["spring", "summer", "autumn", "winter"],
+      "weather": ["clear", "cloudy"],
+      "time_of_day": "any",
+      "requires_lighthouse": false,
+      "min_year": 1,
+      "min_reputation": 0.0,
+      "band": "deep",
+      "clue": "She lies flat as a door.",
+      "condition_summary": "Northern Banks, Calm slack tide",
+      "music_cue": "legend_heavy",
+      "phases": [
+        { "id": "run", "label": "Slow Surge", "min_stamina": 0.64, "banner": "Greywall lifts off the sand shelf!" },
+        { "id": "sulk", "label": "Stone Floor", "min_stamina": 0.28, "banner": "Flat as a barn door! Pump her up!" },
+        { "id": "final_dash", "label": "Final Dash", "min_stamina": 0.0, "banner": "She sweeps wide! Brace for the gaff!" }
+      ]
+    },
+    {
+      "id": "storm_tuna",
+      "name": "Storm Tuna",
+      "ground_id": "northern_banks",
+      "grounds": ["northern_banks"],
+      "seasons": ["summer"],
+      "weather": ["windy", "storm"],
+      "time_of_day": "any",
+      "requires_lighthouse": false,
+      "min_year": 1,
+      "min_reputation": 0.0,
+      "band": "mid",
+      "clue": "When the wind turns strong, the sea sends its fastest.",
+      "condition_summary": "Northern Banks, Summer, Windy or Storm",
+      "music_cue": "legend_storm",
+      "phases": [
+        { "id": "run", "label": "Squall Run", "min_stamina": 0.60, "banner": "The reel screams under Storm Tuna!" },
+        { "id": "sulk", "label": "Deep Sounding", "min_stamina": 0.26, "banner": "He sounds straight down in the chop!" },
+        { "id": "final_dash", "label": "Final Dash", "min_stamina": 0.0, "banner": "Leaping clear! Watch the slack!" }
+      ]
+    },
+    {
+      "id": "harbor_king",
+      "name": "The Harbor King",
+      "ground_id": "",
+      "grounds": ["harbor_shallows", "outer_shelf", "kelp_trench", "seal_rocks", "northern_banks", "the_deep", "saltbridge_waters", "kestrel_rock_waters"],
+      "seasons": ["spring", "summer", "autumn", "winter"],
+      "weather": [],
+      "time_of_day": "any",
+      "requires_lighthouse": false,
+      "min_year": 5,
+      "min_reputation": 4.0,
+      "band": "deep",
+      "clue": "Solveig's last page: bring him home and the bay remembers who cared for it.",
+      "condition_summary": "Any ground, Year 5 Finale, 4.0+ stars",
+      "music_cue": "legend_king",
+      "phases": [
+        { "id": "run", "label": "Royal Run", "min_stamina": 0.64, "banner": "The Harbor King shakes the whole skiff!" },
+        { "id": "sulk", "label": "Old Tide Sulk", "min_stamina": 0.30, "banner": "He holds the bottom like an anchor!" },
+        { "id": "final_dash", "label": "Final Dash", "min_stamina": 0.0, "banner": "Final Dash! Land the Harbor King!" }
+      ]
+    }
+  ]
+}

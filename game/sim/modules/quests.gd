@@ -16,6 +16,10 @@ const BOARD_REFRESH_DAYS: int = 7
 const QUEST_FILES: Array[String] = [
 	"res://data/quests/prologue.json",
 	"res://data/quests/chapter_1.json",
+	"res://data/quests/chapter_2.json",
+	"res://data/quests/chapter_3.json",
+	"res://data/quests/chapter_4.json",
+	"res://data/quests/finale.json",
 	"res://data/quests/requests.json",
 	"res://data/quests/collections.json",
 ]
@@ -49,6 +53,8 @@ var contracts_breached: int = 0
 
 ## Unlocked milestones: milestone_id -> true
 var unlocked_milestones: Dictionary = {}
+## Unique grounds surveyed per quest_id for `unique_grounds` trip objectives (M15 #84).
+var unique_ground_logs: Dictionary = {}
 ## Career counters feeding milestones
 var stats: Dictionary = {
 	"hand_catches": 0,
@@ -405,6 +411,15 @@ func on_catch(catch_entry: Dictionary) -> void:
 				continue
 			if str(obj.get("morph", "")) != "" and str(obj.get("morph", "")) != morph:
 				continue
+			if bool(obj.get("night_only", false)):
+				var caught_night := bool(catch_entry.get("night", false))
+				var sp_is_night := false
+				var s_c := sim()
+				if s_c != null and s_c.species_db != null:
+					var sp_d := s_c.species_db.get_by_id(sp_id)
+					sp_is_night = str(sp_d.get("time_of_day", "")) == "night"
+				if not caught_night and not sp_is_night:
+					continue
 			changed = _add_progress(qid, str(obj.get("id", "obj")), 1.0) or changed
 		if changed:
 			_emit_and_check(qid)
@@ -546,6 +561,14 @@ func on_trip(ground_id: String, had_spoil: bool = false) -> void:
 				continue
 			if bool(obj.get("no_spoil", false)) and had_spoil:
 				continue
+			if bool(obj.get("unique_grounds", false)):
+				if not unique_ground_logs.has(qid):
+					unique_ground_logs[qid] = {}
+				var seen_g: Dictionary = unique_ground_logs[qid] as Dictionary
+				if seen_g.has(ground_id):
+					continue
+				seen_g[ground_id] = true
+				unique_ground_logs[qid] = seen_g
 			changed = _add_progress(qid, str(obj.get("id", "obj")), 1.0) or changed
 		if changed:
 			_emit_and_check(qid)
@@ -629,7 +652,20 @@ func on_talk(npc_id: String, dialogue_id: String = "") -> void:
 			_emit_and_check(qid)
 
 
-func on_town_project_opened(_project_id: String) -> void:
+func on_town_project_opened(project_id: String) -> void:
+	for qid in _active_ids():
+		var def := get_quest_def(qid)
+		var changed := false
+		for raw_obj: Variant in (def.get("objectives", []) as Array):
+			if typeof(raw_obj) != TYPE_DICTIONARY:
+				continue
+			var obj: Dictionary = raw_obj as Dictionary
+			if str(obj.get("kind", "")) == "restore_project":
+				var want := str(obj.get("project_id", ""))
+				if want == "" or want == project_id:
+					changed = _set_progress(qid, str(obj.get("id", "obj")), float(obj.get("target", 1.0))) or changed
+		if changed:
+			_emit_and_check(qid)
 	check_milestones()
 
 
@@ -666,9 +702,13 @@ func _evaluate_passive_objectives(quest_id: String) -> void:
 			"keep_stock":
 				var k_gid := str(obj.get("ground_id", ""))
 				var stock_pct := 100.0
-				if s.ecology != null and s.ecology.has_method("get_ground_stock_pct"):
-					stock_pct = float(s.ecology.call("get_ground_stock_pct", k_gid))
+				if s.ecology != null:
+					stock_pct = s.ecology.get_ground_stock_avg(k_gid)
 				if stock_pct >= float(obj.get("min_pct", 50.0)):
+					_set_progress(quest_id, oid, float(obj.get("target", 1.0)))
+			"restore_project":
+				var p_id := str(obj.get("project_id", ""))
+				if s.town != null and p_id != "" and s.town.is_open(p_id):
 					_set_progress(quest_id, oid, float(obj.get("target", 1.0)))
 
 
@@ -783,6 +823,13 @@ func _complete_quest(quest_id: String) -> void:
 			if typeof(raw_unlock) == TYPE_ARRAY:
 				for uq: Variant in (raw_unlock as Array):
 					activate_quest(str(uq))
+			var raw_grounds: Variant = oc.get("unlock_grounds", [])
+			if typeof(raw_grounds) == TYPE_ARRAY and s.fleet != null:
+				for ug: Variant in (raw_grounds as Array):
+					s.fleet.unlock_ground(str(ug))
+			var unlock_branch_id := str(oc.get("unlock_branch", ""))
+			if unlock_branch_id != "" and s.branches != null:
+				s.branches.unlock_branch(unlock_branch_id)
 			var cid := str(oc.get("cutscene_id", ""))
 			var did := str(oc.get("dialogue_id", ""))
 			if cid != "" and s.story != null:
@@ -1119,6 +1166,13 @@ func tick_day() -> void:
 				pinned_ids.remove_at(pin_idx)
 			s.quest_failed.emit(get_quest_view(qid), reason)
 
+	# Re-evaluate keep_stock objectives daily so ecology recovery completes quests cleanly.
+	if s.ecology != null:
+		for g: Dictionary in s.fleet.grounds:
+			var gid := str(g.get("id", ""))
+			if gid != "":
+				on_stock_checked(gid, s.ecology.get_ground_stock_avg(gid))
+
 	_tick_contracts(today)
 	refresh_board(false)
 
@@ -1141,6 +1195,7 @@ func to_dict() -> Dictionary:
 		"contracts_completed": contracts_completed,
 		"contracts_breached": contracts_breached,
 		"unlocked_milestones": unlocked_milestones.duplicate(),
+		"unique_ground_logs": unique_ground_logs.duplicate(true),
 		"stats": stats.duplicate(true),
 		"dyn_seq": _dyn_seq,
 	}
@@ -1203,6 +1258,7 @@ func from_dict(data: Dictionary) -> void:
 	if typeof(raw_stats) == TYPE_DICTIONARY:
 		for k: Variant in (raw_stats as Dictionary):
 			stats[str(k)] = (raw_stats as Dictionary)[k]
+	unique_ground_logs = SimModule.copy_dict(data.get("unique_ground_logs", {}))
 	_dyn_seq = int(data.get("dyn_seq", 1))
 	if board_offers.is_empty():
 		refresh_board(true)

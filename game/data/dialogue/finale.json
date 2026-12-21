@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "dialogues": {
+    "s11_council_vote": {
+      "id": "s11_council_vote",
+      "title": "The Council Vote",
+      "lines": [
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/character-female-d.png",
+          "text": "Five years since Aunt Solveig's letter reached your door. Tonight Lyngvik votes on who holds stewardship of Skarra Bay."
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "We tallied every restoration lantern, every crate sold with care, and the living health of the sea itself."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/character-female-d.png",
+          "text": "Light the lanterns. Let the island speak."
+        }
+      ]
+    },
+    "s12_epilogue_a": {
+      "id": "s12_epilogue_a",
+      "title": "Ending A: The Lantern Harbor",
+      "lines": [
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/character-female-d.png",
+          "text": "Unanimous. The council grants Skarra Bay to the Lyngvik Harbor Cooperative under your stewardship."
+        },
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/character-female-b.png",
+          "text": "The old fleet families are sailing back into the cove! Children are pressing their noses against the aquarium glass!"
+        },
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "The sea still gives, if you listen. Thank you for listening."
+        }
+      ]
+    },
+    "s12_epilogue_b": {
+      "id": "s12_epilogue_b",
+      "title": "Ending B: Our Little Cove",
+      "lines": [
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/character-female-d.png",
+          "text": "It was a close count. Lyngvik keeps the sheltered cove; Northgate keeps the outer waters."
+        },
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/character-male-e.png",
+          "text": "Small, warm, and stubbornly alive. The cafe glows, the lamp turns, and your boats still come home full."
+        }
+      ]
+    },
+    "s12_epilogue_c": {
+      "id": "s12_epilogue_c",
+      "title": "Ending C: Northgate Bay",
+      "lines": [
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/character-male-a.png",
+          "text": "Business is business. Steel trawlers will moor where the skiffs once bobbed, and the cove belongs to Northgate now."
+        },
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/character-male-e.png",
+          "text": "You kept Aunt Solveig's shack and a spot at the end of the pier. There is always another tide if you choose to try again."
+        }
+      ]
+    },
+    "bank_loan_rescue": {
+      "id": "bank_loan_rescue",
+      "title": "Skarra Savings Bailout",
+      "lines": [
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/character-female-d.png",
+          "text": "Thirty days in the red is hard on any skipper, but Lyngvik does not let its harbor sink. The island bank has authorized a low-interest rescue loan."
+        },
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/character-male-a.png",
+          "text": "And if you are tired of fighting the ledger, my buyout offer still stands."
+        }
+      ]
+    }
+  }
+}

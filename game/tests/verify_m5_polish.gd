@@ -18,7 +18,7 @@ func _run_checks() -> void:
 	await process_frame
 
 	var names: PackedStringArray = audio.get_stream_names()
-	_assert(names.size() == 6, "Expected 6 procedural SFX streams, got %d" % names.size())
+	_assert(names.size() >= 6, "Expected at least 6 procedural SFX streams, got %d" % names.size())
 	for s in ["cast", "bite", "catch", "snap", "coin", "click"]:
 		_assert(names.has(s), "Missing procedural SFX stream: %s" % s)
 

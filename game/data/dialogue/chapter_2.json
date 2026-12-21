@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "dialogues": {
+    "s8_lighthouse_lit": {
+      "id": "s8_lighthouse_lit",
+      "title": "The Beam Returns",
+      "lines": [
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/character-male-e.png",
+          "text": "Ten winters dark, and look at her now. A warm finger of amber sweeping clear past Seal Rocks."
+        },
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/character-male-e.png",
+          "text": "Windows up on the slope are lighting one by one. Night fishing is safe again, and my glass gives you two full days of storm warning."
+        },
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/character-female-b.png",
+          "text": "I can see the sweep from the soup pot! Even the gulls look relieved."
+        }
+      ]
+    },
+    "s7_the_offer": {
+      "id": "s7_the_offer",
+      "title": "Northgate at the Pier",
+      "lines": [
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/character-male-a.png",
+          "text": "Good timber, brave little lamp. Still, winter storms punish small harbors. Northgate Trawling wants exclusive rights to the bay."
+        },
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/character-male-a.png",
+          "text": "I am offering twelve thousand on the table. Keep Solveig's shack, retire early, and let steel trawlers run Skarra waters.",
+          "choices": [
+            {
+              "label": "Refuse: Lyngvik is not for sale",
+              "effects": [
+                { "type": "set_flag", "flag": "buyout_refused_1", "value": true },
+                { "type": "change_hearts", "npc_id": "mayor_moen", "delta": 0.75 },
+                { "type": "change_hearts", "npc_id": "old_ebbe", "delta": 0.5 },
+                { "type": "reputation", "amount": 0.35 }
+              ],
+              "next_line": 2
+            },
+            {
+              "label": "Ask to see the buyout contract (Ending C)",
+              "effects": [
+                { "type": "request_buyout", "amount": 12000 }
+              ],
+              "next_line": 3
+            }
+          ]
+        },
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/character-male-a.png",
+          "text": "Fair enough. Your harbor, your ledger. Just watch how cold those waters get when Northgate fishes the Outer Shelf.",
+          "end": true
+        },
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/character-male-a.png",
+          "text": "The terms are right there on the desk. Sign only if you are ready to close the book on Lyngvik.",
+          "end": true
+        }
+      ]
+    }
+  }
+}

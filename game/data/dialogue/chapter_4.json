@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "dialogues": {
+    "s10_the_ferry": {
+      "id": "s10_the_ferry",
+      "title": "The Ferry Home",
+      "lines": [
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/character-female-c.png",
+          "text": "Hear that horn? First fresh timber ramp in ten years, and the Saltbridge manifest is already stacked high with Lyngvik crates."
+        },
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/character-female-c.png",
+          "text": "The mainland is listening now. Let us open the Saltbridge route and finish Tier 4 Port when you are ready."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/character-female-d.png",
+          "text": "One year left until the council vote. Make every lantern on this slope count."
+        }
+      ]
+    }
+  }
+}

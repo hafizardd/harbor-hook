@@ -132,6 +132,8 @@
         "reputation": 0.5
       },
       "on_complete": {
+        "start_chapter": "ch2_active",
+        "unlock_quests": ["ch2_01_fund_lighthouse"],
         "set_flag": "dock_unlocked"
       }
     }

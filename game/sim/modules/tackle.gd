@@ -108,15 +108,31 @@ func buy_lure(lure_id: String) -> Dictionary:
 		return {"ok": false, "reason": "Unknown lure."}
 	if id == BAIT_LURE_ID:
 		return {"ok": false, "reason": "Craft bait at the Bait Station."}
-	var price := int(lure_data(id).get("cost", 10))
+	var base_price := int(lure_data(id).get("cost", 10))
 	var s := sim()
+	var price := base_price
+	if s != null and s.town != null:
+		var disc := s.town.get_lure_discount()
+		if disc > 0.0:
+			price = maxi(1, int(round(float(base_price) * (1.0 - disc))))
 	if s == null or s.company.money < float(price):
 		return {"ok": false, "reason": "Need $%d for the %s." % [price, str(lure_data(id).get("name", id))]}
 	s.company.add_money(-float(price))
 	stock[id] = int(stock.get(id, 0)) + 1
 	# A fresh lure is a fresh lure: buying also retires the stack's wear.
 	wear[id] = 0.0
-	return {"ok": true, "reason": "", "count": int(stock[id])}
+	return {"ok": true, "reason": "", "count": int(stock[id]), "price": price}
+
+
+## Restores lure wear (free perk from the restored Net-maker's Cottage).
+func repair_all_lures() -> int:
+	var repaired := 0
+	for k: Variant in wear.keys():
+		var w := float(wear[k])
+		if w > 0.0:
+			wear[k] = 0.0
+			repaired += 1
+	return repaired
 
 
 func bait_total() -> int:

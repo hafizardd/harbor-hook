@@ -43,7 +43,10 @@ func tick_day() -> void:
 		trigger_event(str(ev["id"]))
 
 	if s.calendar.get_season() == "autumn" and s.calendar.day_of_season == 15:
-		s.festival_ready.emit(get_festival_rivals())
+		if s.calendar.year == 5 and s.story != null and s.story.ending_reached == "" and not s.story.buyout_accepted:
+			s.story.trigger_council_vote()
+		else:
+			s.festival_ready.emit(get_festival_rivals())
 
 
 func trigger_event(event_id: String) -> Dictionary:
@@ -133,6 +136,13 @@ func submit_festival_result(result: CatchResult) -> Dictionary:
 	var prize := 120.0 if won else 40.0
 	var rep_gain := 0.50 if won else 0.15
 	var kh_gain := 5 if won else 2
+	var stage_bonus := 0.0
+	if s.town != null and s.town.is_open("festival_stage"):
+		prize = snappedf(prize * s.town.get_festival_prize_mult(), 1.0)
+		rep_gain = snappedf(rep_gain + 0.15, 0.01)
+		if player_kg >= 3.0:
+			stage_bonus = 60.0
+			prize += stage_bonus
 	if won:
 		festival_wins += 1
 
@@ -147,6 +157,7 @@ func submit_festival_result(result: CatchResult) -> Dictionary:
 		"rank": rank,
 		"player_kg": player_kg,
 		"prize": prize,
+		"stage_bonus": stage_bonus,
 		"rep_gain": rep_gain,
 		"kh_gain": kh_gain,
 		"rivals": rivals,

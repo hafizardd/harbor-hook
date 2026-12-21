@@ -6,6 +6,7 @@ extends PanelContainer
 signal opened
 signal festival_entry_chosen
 signal fishing_spot_chosen(mode: String)
+signal new_game_plus_chosen
 
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
 
@@ -56,6 +57,9 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	sim.event_triggered.connect(show_event)
 	sim.festival_ready.connect(show_festival_invite)
 	sim.year_completed.connect(show_year_review)
+	sim.buyout_offer_requested.connect(show_buyout_confirm)
+	sim.bank_loan_offered.connect(show_bank_loan_offer)
+	sim.ending_triggered.connect(show_ending_modal)
 
 
 func show_event(ev: Dictionary) -> void:
@@ -218,6 +222,102 @@ func show_tier_reveal(info: Dictionary, unlocked_plots: Array = []) -> void:
 		lines.append("New on the harbor: %s." % ", ".join(piece_names))
 	_begin("Harbor Upgraded: %s" % tier_name, "\n".join(lines))
 	_add_button("Continue", func() -> void: visible = false)
+
+
+## Calder Voss buyout confirmation dialog showing payout and irreversible Ending C cost (M15 #87).
+func show_buyout_confirm(amount: float) -> void:
+	_begin("Northgate Buyout Offer",
+		"Calder Voss offers $%.0f for exclusive rights to Skarra Bay.\n\nAccepting ends the main story immediately with Ending C: Northgate Bay. You may still continue in Endless Mode or begin New Game+." % amount)
+	_show_stat_tiles([
+		["Payout", "+$%.0f" % amount],
+		["Story Ending", "Ending C"],
+		["Afterward", "Endless / NG+"],
+	], 3)
+	var refuse_btn := _add_button("Refuse Offer (Keep the Bay)", func() -> void:
+		sim.story.refuse_buyout()
+		visible = false
+		hud.show_toast("Refused Northgate's buyout offer.")
+		hud.refresh()
+	)
+	refuse_btn.name = "BuyoutRefuseBtn"
+	var accept_btn := _add_button("Accept Buyout ($%.0f, Ending C)" % amount, func() -> void:
+		visible = false
+		sim.story.accept_buyout(amount)
+	)
+	accept_btn.name = "BuyoutAcceptBtn"
+
+
+## Skarra Savings safety-net loan when money stays below -$500 for 30 days (M15 #89).
+func show_bank_loan_offer(offer: Dictionary) -> void:
+	var principal := float(offer.get("principal", 1500.0))
+	var total := float(offer.get("total_owed", 1575.0))
+	var days := int(offer.get("days", 60))
+	var daily := float(offer.get("daily_payment", 26.25))
+	var buyout := float(offer.get("buyout_amount", 12000.0))
+	_begin("Skarra Savings Bailout",
+		"Your ledger stayed below -$500 for 30 days. Lyngvik stands behind you with a rescue loan so the harbor never closes. Calder Voss also sent a fresh buyout note.")
+	_show_stat_tiles([
+		["Rescue Loan", "+$%.0f" % principal],
+		["Daily Repay", "$%.2f" % daily],
+		["Term", "%d days" % days],
+	], 3)
+	var loan_btn := _add_button("Accept Bank Loan ($%.0f total owed)" % total, func() -> void:
+		sim.company.take_bank_loan(principal, days)
+		visible = false
+		hud.show_toast("Accepted $%.0f Skarra Savings loan." % principal)
+		hud.refresh()
+	)
+	loan_btn.name = "AcceptLoanBtn"
+	var buyout_btn := _add_button("Consider Calder's Buyout ($%.0f)" % buyout, func() -> void:
+		visible = false
+		show_buyout_confirm(buyout)
+	)
+	buyout_btn.name = "LoanBuyoutBtn"
+	_add_button("Keep Working Without Loan", func() -> void:
+		sim.company.decline_bank_loan()
+		visible = false
+	)
+
+
+## Council Vote & Epilogue modal for Endings A, B, and C with credits, Endless and NG+ (M15 #87, #88).
+func show_ending_modal(result: Dictionary) -> void:
+	var eid := str(result.get("ending_id", "B"))
+	var title := str(result.get("title", "Harbor Epilogue"))
+	var subtitle := str(result.get("subtitle", "Ending %s" % eid))
+	var epilogue := str(result.get("epilogue", ""))
+	var swing_note := "\n\nThe Harbor King swung the undecided council vote in your favor!" if bool(result.get("swing_applied", false)) else ""
+	_begin(title,
+		"%s\nCouncil lanterns: %d for Lyngvik, %d for Northgate.\n\n%s%s" % [
+			subtitle,
+			int(result.get("votes_for", 0)),
+			int(result.get("votes_against", 0)),
+			epilogue,
+			swing_note,
+		])
+	_show_stat_tiles([
+		["Reputation", "%.1f/5" % float(result.get("reputation", 0.0))],
+		["Restored", "%d/%d" % [int(result.get("restoration", 0)), int(result.get("restoration_max", 10))]],
+		["Sea Health", "%d%%" % int(round(float(result.get("sea_health", 0.0))))],
+	], 3)
+	var credits_btn := _add_button("Credits over Fish Journal", func() -> void:
+		visible = false
+		hud.show_journal()
+		hud.show_toast("Harbor Hook Credits: Created for Skarra Isle. Thank you for playing!")
+	)
+	credits_btn.name = "EndingCreditsBtn"
+	var endless_btn := _add_button("Continue in Endless Mode (Year 6+)", func() -> void:
+		sim.story.enter_endless_mode()
+		visible = false
+		hud.show_toast("Endless Mode active! Festivals, legends and branches await.")
+		hud.refresh()
+	)
+	endless_btn.name = "EndingEndlessBtn"
+	if bool(result.get("offers_ng_plus", false)):
+		var ng_btn := _add_button("New Game+ (Keep Journal & Perks)", func() -> void:
+			visible = false
+			new_game_plus_chosen.emit()
+		)
+		ng_btn.name = "EndingNGPlusBtn"
 
 
 func _tier_piece_name(piece_key: String) -> String:

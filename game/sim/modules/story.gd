@@ -1,28 +1,42 @@
 class_name SimStory
 extends SimModule
-## Main story: chapters, flags, dialogue database & effect runner, cutscenes,
-## and the four ending meters shown in the Town panel (PLAN §4, §15.1).
+## Main story: chapters Prologue–Finale, flags, dialogue database & effect runner,
+## cutscenes, legends catalog, buyout offers, council vote, 3 endings, endless mode
+## and New Game+ (PLAN §4, §9.3, §15.1, M15 #83–#88).
 
 const DIALOGUE_FILES: Array[String] = [
 	"res://data/dialogue/prologue.json",
 	"res://data/dialogue/chapter_1.json",
+	"res://data/dialogue/chapter_2.json",
+	"res://data/dialogue/chapter_3.json",
+	"res://data/dialogue/chapter_4.json",
+	"res://data/dialogue/finale.json",
 ]
 const CUTSCENES_PATH := "res://data/cutscenes.json"
+const LEGENDS_PATH := "res://data/legends.json"
+const DEFAULT_BUYOUT_AMOUNT: float = 12000.0
 
 ## Legacy / highest completed chapter ("" keeps M11 freeplay tests unlocked;
-## "prologue" blocks Dock; "ch1" / "chapter_1" unlocks Tier 2 Dock).
+## "prologue" blocks Dock; "ch1" / "ch2" / "ch4" unlock higher tiers).
 var chapter: String = ""
-## Currently playing chapter label ("prologue", "ch1", ...).
+## Currently playing chapter label ("prologue", "ch1_active", "ch2_active", ...).
 var active_chapter: String = ""
 var completed_chapters: Dictionary = {}
 var flags: Dictionary = {}
 var seen_cutscenes: Dictionary = {}
 var seen_dialogues: Dictionary = {}
 var buyout_accepted: bool = false
+var buyout_amount: float = DEFAULT_BUYOUT_AMOUNT
+var ending_reached: String = "" # "" | "A" | "B" | "C"
+var endless_mode: bool = false
+var ng_plus_count: int = 0
+var last_ending_result: Dictionary = {}
 
 ## Loaded JSON catalogs (read-only runtime data).
 var dialogues: Dictionary = {}
 var cutscenes: Dictionary = {}
+var legends: Array[Dictionary] = []
+var legends_by_id: Dictionary = {}
 
 
 func module_id() -> String:
@@ -56,6 +70,21 @@ func load_data() -> void:
 						if cid != "":
 							cutscenes[cid] = entry
 
+	legends.clear()
+	legends_by_id.clear()
+	if FileAccess.file_exists(LEGENDS_PATH):
+		var parsed_lg: Variant = JSON.parse_string(FileAccess.get_file_as_string(LEGENDS_PATH))
+		if typeof(parsed_lg) == TYPE_DICTIONARY:
+			var raw_lg: Variant = (parsed_lg as Dictionary).get("legends", [])
+			if typeof(raw_lg) == TYPE_ARRAY:
+				for item: Variant in (raw_lg as Array):
+					if typeof(item) == TYPE_DICTIONARY:
+						var entry: Dictionary = (item as Dictionary).duplicate(true)
+						var lid := str(entry.get("id", ""))
+						if lid != "":
+							legends.append(entry)
+							legends_by_id[lid] = entry
+
 
 ## Starts a brand-new story run in the Prologue (S1 ferry arrival + S2 shack).
 func begin_new_game(play_intro_cutscene: bool = true) -> void:
@@ -76,9 +105,28 @@ func begin_new_game(play_intro_cutscene: bool = true) -> void:
 func start_chapter(chapter_id: String) -> void:
 	active_chapter = chapter_id
 	if chapter_id == "ch1_active":
-		# Keep `chapter` at "prologue" until Ch1 completes so Dock stays gated.
 		if chapter == "":
 			chapter = "prologue"
+	elif chapter_id == "ch2_active":
+		if not is_chapter_completed("ch1"):
+			chapter = "ch1"
+	elif chapter_id == "ch3_active":
+		# Scripted Northgate trawler crash on Outer Shelf when Ch3 starts (M15 #84).
+		var s_ch3 := sim()
+		if s_ch3 != null and not has_flag("ch3_northgate_crash_applied"):
+			set_flag("ch3_northgate_crash_applied", true)
+			if s_ch3.ecology != null:
+				s_ch3.ecology.apply_scripted_depletion("outer_shelf", 45.0)
+			request_cutscene("s9_empty_nets")
+	elif chapter_id == "ch4_active":
+		# Ensure Northern Banks unlocks entering Ch4.
+		var s_ch4 := sim()
+		if s_ch4 != null and s_ch4.fleet != null:
+			s_ch4.fleet.unlock_ground("northern_banks")
+	elif chapter_id == "finale_active":
+		var s_fin := sim()
+		if s_fin != null and s_fin.fleet != null:
+			s_fin.fleet.unlock_ground("the_deep")
 	else:
 		chapter = chapter_id
 	var s := sim()
@@ -87,7 +135,7 @@ func start_chapter(chapter_id: String) -> void:
 		s.autosave("chapter_start")
 
 
-## Marks a chapter finished. Completing "ch1" advances `chapter` to "ch1" so Tier 2 Dock unlocks.
+## Marks a chapter finished. Completing "ch1"/"ch2"/"ch4" advances `chapter` so tiers unlock.
 func complete_chapter(chapter_id: String) -> void:
 	if chapter_id == "":
 		return
@@ -124,6 +172,62 @@ func get_flag(flag: String, default_value: Variant = null) -> Variant:
 
 func has_flag(flag: String) -> bool:
 	return bool(flags.get(flag, false))
+
+
+# --- Legends Catalog (PLAN §9.3, M15 #86) ---
+
+func get_legends() -> Array[Dictionary]:
+	return SimModule.copy_dict_array(legends)
+
+
+func get_legend(legend_id: String) -> Dictionary:
+	if not legends_by_id.has(legend_id):
+		return {}
+	return (legends_by_id[legend_id] as Dictionary).duplicate(true)
+
+
+## Returns matching legend entry for the fishing session config, or {}.
+func matching_legend_for(config: Dictionary) -> Dictionary:
+	var forced_id := str(config.get("debug_legend_id", ""))
+	if forced_id != "" and legends_by_id.has(forced_id):
+		return get_legend(forced_id)
+	var ground_id := str(config.get("ground", ""))
+	var season := str(config.get("season", ""))
+	var weather_tag := str(config.get("weather", "clear")).to_lower()
+	var is_night := bool(config.get("night", false))
+	var tod := str(config.get("time_of_day", "night" if is_night else "day")).to_lower()
+	var s := sim()
+	var lighthouse_open := (s != null and s.town != null and s.town.is_open("lighthouse")) or bool(config.get("lighthouse_open", false))
+	var yr := s.calendar.year if s != null else int(config.get("year", 1))
+	var rep := s.company.reputation if s != null else float(config.get("reputation", 0.0))
+
+	for leg: Dictionary in legends:
+		var lid := str(leg.get("id", ""))
+		# Skip already caught legends unless debug-forced.
+		if s != null and s.inventory != null and int(s.inventory.journal_entry(lid).get("caught", 0)) > 0:
+			continue
+		var grounds: Array = leg.get("grounds", []) as Array
+		if not grounds.is_empty() and not grounds.has(ground_id):
+			continue
+		var seasons: Array = leg.get("seasons", []) as Array
+		if not seasons.is_empty() and not seasons.has(season):
+			continue
+		var req_weather: Array = leg.get("weather", []) as Array
+		if not req_weather.is_empty() and not req_weather.has(weather_tag):
+			continue
+		var req_tod := str(leg.get("time_of_day", "any"))
+		if req_tod == "night" and not is_night and tod != "night":
+			continue
+		if req_tod == "dawn" and tod != "dawn":
+			continue
+		if bool(leg.get("requires_lighthouse", false)) and not lighthouse_open:
+			continue
+		if yr < int(leg.get("min_year", 1)):
+			continue
+		if rep < float(leg.get("min_reputation", 0.0)):
+			continue
+		return leg.duplicate(true)
+	return {}
 
 
 # --- Dialogues & Cutscenes ---
@@ -189,9 +293,7 @@ func record_talk(npc_id: String, dialogue_id: String = "") -> void:
 		s.quests.on_talk(npc_id, dialogue_id)
 
 
-## Executes dialogue line/choice effects: give_quest, set_flag, change_hearts,
-## money, reputation, know_how, open_project, start_chapter, complete_chapter,
-## play_cutscene, play_dialogue.
+## Executes dialogue line/choice effects including M15 buyout, ecology & branch hooks.
 func apply_effects(effects: Array) -> Array[String]:
 	var notes: Array[String] = []
 	var s := sim()
@@ -242,7 +344,161 @@ func apply_effects(effects: Array) -> Array[String]:
 				request_cutscene(str(eff.get("cutscene_id", "")))
 			"play_dialogue":
 				request_dialogue(str(eff.get("dialogue_id", "")))
+			"request_buyout":
+				request_buyout_offer(float(eff.get("amount", DEFAULT_BUYOUT_AMOUNT)))
+			"deplete_ground":
+				var gid := str(eff.get("ground_id", "outer_shelf"))
+				var dep := float(eff.get("amount", 15.0))
+				if s.ecology != null:
+					s.ecology.apply_scripted_depletion(gid, dep)
+					notes.append("Stock -%d%%" % int(round(dep)))
+			"restore_stock":
+				var rgid := str(eff.get("ground_id", "outer_shelf"))
+				var boost := float(eff.get("amount", 15.0))
+				if s.ecology != null:
+					s.ecology.apply_scripted_depletion(rgid, -boost)
+					notes.append("Stock +%d%%" % int(round(boost)))
+			"unlock_branch":
+				var bid := str(eff.get("branch_id", ""))
+				if s.branches != null and bid != "":
+					s.branches.unlock_branch(bid)
+					notes.append("Branch route opened")
+			"unlock_ground":
+				var ugid := str(eff.get("ground_id", ""))
+				if s.fleet != null and ugid != "":
+					s.fleet.unlock_ground(ugid)
 	return notes
+
+
+# --- Buyout, Council Vote & Three Endings (PLAN §4.4, M15 #87) ---
+
+func request_buyout_offer(amount: float = DEFAULT_BUYOUT_AMOUNT) -> void:
+	buyout_amount = maxf(1000.0, amount)
+	var s := sim()
+	if s != null:
+		s.buyout_offer_requested.emit(buyout_amount)
+
+
+func refuse_buyout() -> void:
+	set_flag("buyout_refused", true)
+	var s := sim()
+	if s != null:
+		s.upgrades_changed.emit()
+
+
+## Accepts Northgate's buyout, pays the buyout cash and ends the story with Ending C.
+func accept_buyout(amount: float = -1.0) -> Dictionary:
+	var payout := buyout_amount if amount < 0.0 else amount
+	buyout_accepted = true
+	buyout_amount = payout
+	set_flag("buyout_accepted", true)
+	var s := sim()
+	if s != null:
+		s.company.add_money(payout)
+		complete_chapter("finale")
+	var result := evaluate_ending()
+	ending_reached = "C"
+	result["ending_id"] = "C"
+	last_ending_result = result.duplicate(true)
+	if s != null:
+		s.ending_triggered.emit(result)
+		s.upgrades_changed.emit()
+	return result
+
+
+## Evaluates PLAN §4.4 thresholds, including The Harbor King swing vote bonus.
+func evaluate_ending() -> Dictionary:
+	var meters := get_ending_meters()
+	var rep := float(meters["reputation"])
+	var restored := int(meters["restoration"])
+	var sea_health := float(meters["sea_health"])
+	var s := sim()
+	var king_caught := s != null and s.inventory != null and int(s.inventory.journal_entry("harbor_king").get("caught", 0)) > 0
+
+	var eff_rep := rep
+	var eff_restored := restored
+	var eff_health := sea_health
+	var swing_applied := false
+
+	if not buyout_accepted and king_caught:
+		var meets_a := rep >= 4.0 and restored >= 8 and sea_health >= 60.0
+		if not meets_a:
+			eff_rep = minf(5.0, rep + 0.35)
+			eff_restored = mini(int(meters["restoration_max"]), restored + 1)
+			eff_health = minf(100.0, sea_health + 8.0)
+			if eff_rep >= 4.0 and eff_restored >= 8 and eff_health >= 60.0:
+				swing_applied = true
+			elif eff_rep >= 2.5 and eff_restored >= 5 and (rep < 2.5 or restored < 5):
+				swing_applied = true
+
+	var ending_id := "C"
+	var title := "Northgate Bay"
+	var subtitle := "Ending C"
+	var epilogue := "Steel trawlers fill the bay, keeping the island busy at a quiet cost. You keep Aunt Solveig's shack and fish from the pier at sunset."
+	var votes_for := 2
+	var votes_against := 5
+
+	if buyout_accepted:
+		ending_id = "C"
+		title = "Northgate Bay"
+		subtitle = "Ending C (Buyout Accepted)"
+		epilogue = "You signed Northgate's offer and closed the ledger. Trawlers now anchor past the breakwater while you cast in peace from Aunt Solveig's old pier."
+		votes_for = 0
+		votes_against = 7
+	elif eff_rep >= 4.0 and eff_restored >= 8 and eff_health >= 60.0:
+		ending_id = "A"
+		title = "The Lantern Harbor"
+		subtitle = "Ending A (Best Ending)"
+		epilogue = "The council grants Skarra Bay to the Lyngvik Harbor Cooperative you lead. Old fleet families return, the lighthouse sweeps a thriving sea, and children fill the aquarium."
+		votes_for = 7 if not swing_applied else 5
+		votes_against = 0 if not swing_applied else 2
+	elif eff_rep >= 2.5 and eff_restored >= 5:
+		ending_id = "B"
+		title = "Our Little Cove"
+		subtitle = "Ending B"
+		epilogue = "Lyngvik keeps the sheltered cove while Northgate keeps the outer waters. Pella's cafe glows, boats still land fresh catch, and the harbor stays warm and alive."
+		votes_for = 4
+		votes_against = 3
+
+	return {
+		"ending_id": ending_id,
+		"title": title,
+		"subtitle": subtitle,
+		"epilogue": epilogue,
+		"buyout_accepted": buyout_accepted,
+		"reputation": rep,
+		"restoration": restored,
+		"restoration_max": int(meters["restoration_max"]),
+		"sea_health": sea_health,
+		"harbor_king_caught": king_caught,
+		"swing_applied": swing_applied,
+		"votes_for": votes_for,
+		"votes_against": votes_against,
+		"epilogue_cutscene": "s12_epilogue_%s" % ending_id.to_lower(),
+		"offers_ng_plus": ending_id == "C",
+	}
+
+
+## Triggers the Year 5 Council Vote & ending evaluation.
+func trigger_council_vote() -> Dictionary:
+	var result := evaluate_ending()
+	ending_reached = str(result["ending_id"])
+	last_ending_result = result.duplicate(true)
+	complete_chapter("finale")
+	var s := sim()
+	if s != null:
+		s.council_vote_ready.emit(result)
+		s.ending_triggered.emit(result)
+	return result
+
+
+## Continues play seamlessly into Year 6+ Endless Mode (M15 #88).
+func enter_endless_mode() -> void:
+	endless_mode = true
+	set_flag("endless_mode", true)
+	var s := sim()
+	if s != null:
+		s.upgrades_changed.emit()
 
 
 ## Four ending meters shown in the Town panel (PLAN §4.4).
@@ -251,7 +507,6 @@ func get_ending_meters() -> Dictionary:
 	var rep := s.company.reputation if s != null else 0.0
 	var restored := s.town.open_count() if s != null and s.town != null else 0
 	var total_projects := s.town.projects.size() if s != null and s.town != null else 10
-	# Live fish-stock health across available grounds (M14 #79).
 	var sea_health := s.ecology.get_sea_health() if s != null and s.ecology != null else 100.0
 	return {
 		"reputation": rep,
@@ -260,6 +515,9 @@ func get_ending_meters() -> Dictionary:
 		"restoration_max": total_projects,
 		"sea_health": sea_health,
 		"buyout_accepted": buyout_accepted,
+		"ending_reached": ending_reached,
+		"endless_mode": endless_mode,
+		"ng_plus_count": ng_plus_count,
 		"chapter": chapter,
 		"active_chapter": active_chapter,
 	}
@@ -283,6 +541,16 @@ func to_dict() -> Dictionary:
 		out["seen_dialogues"] = seen_dialogues.duplicate()
 	if buyout_accepted:
 		out["buyout_accepted"] = true
+	if buyout_amount != DEFAULT_BUYOUT_AMOUNT:
+		out["buyout_amount"] = buyout_amount
+	if ending_reached != "":
+		out["ending_reached"] = ending_reached
+	if endless_mode:
+		out["endless_mode"] = true
+	if ng_plus_count > 0:
+		out["ng_plus_count"] = ng_plus_count
+	if not last_ending_result.is_empty():
+		out["last_ending_result"] = last_ending_result.duplicate(true)
 	return out
 
 
@@ -312,3 +580,8 @@ func from_dict(data: Dictionary) -> void:
 			if bool((raw_dl as Dictionary)[key]):
 				seen_dialogues[str(key)] = true
 	buyout_accepted = bool(data.get("buyout_accepted", false))
+	buyout_amount = float(data.get("buyout_amount", DEFAULT_BUYOUT_AMOUNT))
+	ending_reached = str(data.get("ending_reached", ""))
+	endless_mode = bool(data.get("endless_mode", false))
+	ng_plus_count = int(data.get("ng_plus_count", 0))
+	last_ending_result = SimModule.copy_dict(data.get("last_ending_result", {}))

@@ -512,12 +512,14 @@ func _update_ripples(delta: float) -> void:
 			mi.visible = false
 			continue
 		var clue: Dictionary = clues[i]
-		var shallow := bool(clue.get("ripples", false))
+		var is_legend := bool(clue.get("legend", false))
+		var shallow := bool(clue.get("ripples", false)) or is_legend
 		r["t"] = float(r["t"]) + delta
-		var period := 3.2
-		var ph := fmod(float(r["t"]), period) / 1.4
+		var period := 2.0 if is_legend else 3.2
+		var ph := fmod(float(r["t"]), period) / (1.5 if is_legend else 1.4)
 		mi.visible = shallow and ph < 1.0
 		if mi.visible:
+			(mi.material_override as ShaderMaterial).set_shader_parameter("tint", Color(1.0, 0.84, 0.34) if is_legend else Color(0.9, 0.97, 1.0))
 			var p: Vector3 = clue["pos"]
 			mi.position = Vector3(p.x, 0.0, p.z)
 			mi.scale = Vector3.ONE * lerpf(0.4, 1.8, ph) * (0.7 + 0.15 * float(clue["size"]))

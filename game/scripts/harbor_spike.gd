@@ -419,6 +419,7 @@ func _build_diorama_and_hud() -> void:
 	sim.upgrades_changed.connect(_sync_camera_tier)
 	sim.harbor_tier_completed.connect(_on_harbor_tier_completed)
 	_harbor_hud.tier_reveal_requested.connect(_on_tier_reveal_requested)
+	_harbor_hud.new_game_plus_requested.connect(_on_new_game_plus_requested)
 
 
 func _build_fishing() -> void:
@@ -426,9 +427,17 @@ func _build_fishing() -> void:
 	_fishing.name = "Fishing3D"
 	harbor_world.add_child(_fishing)
 	_fishing.session_completed.connect(_on_fishing_completed)
-	_fishing.fish_landed.connect(func(_e: Dictionary) -> void:
+	_fishing.fish_landed.connect(func(e: Dictionary) -> void:
 		if _audio != null:
-			_audio.play_sfx("catch")
+			_audio.play_sfx("legend" if bool(e.get("is_legendary", false)) else "catch")
+	)
+	_fishing.controller.fish_hooked.connect(func(a: FishAgent, _f: FishFight) -> void:
+		if _audio != null and a != null and SpeciesDB.is_legendary(a.species):
+			_audio.play_sfx("legend")
+	)
+	sim.ending_triggered.connect(func(_r: Dictionary) -> void:
+		if _audio != null:
+			_audio.play_sfx("ending")
 	)
 	_fishing.controller.bite.connect(func(_a: FishAgent) -> void:
 		if _audio != null:
@@ -522,8 +531,28 @@ func fishing_config() -> Dictionary:
 	if boat_parts and sim != null:
 		duration += float(parts.get("time_bonus", 0.0))
 	var legend := {}
-	if sim != null and bool(perks.get("legend_clues", false)):
-		legend = _legend_clue_for(ground, bands)
+	var spawn_legend_id := ""
+	var legend_phases: Array = []
+	if sim != null:
+		var match_leg := sim.story.matching_legend_for({
+			"ground": ground,
+			"season": sim.get_season(),
+			"weather": weather_tag,
+			"night": _is_night,
+			"time_of_day": "dawn" if (_time_of_day != null and _time_of_day.time < 0.08) else ("night" if _is_night else "day"),
+		})
+		if not match_leg.is_empty():
+			spawn_legend_id = str(match_leg.get("id", ""))
+			legend_phases = match_leg.get("phases", []) as Array
+			legend = {
+				"species_id": spawn_legend_id,
+				"name": str(match_leg.get("name", "")),
+				"hint": str(match_leg.get("clue", "")),
+				"band": str(match_leg.get("band", "deep")),
+			}
+			sim.legend_spotted.emit(match_leg)
+		elif bool(perks.get("legend_clues", false)):
+			legend = _legend_clue_for(ground, bands)
 	var cfg := {
 		"mode": "boat" if mode == "trip" else mode,
 		"spot": spot,
@@ -555,6 +584,8 @@ func fishing_config() -> Dictionary:
 		"lights": bool(parts.get("lights", false)) and boat_parts,
 		"night": _is_night,
 		"legend_clue": legend,
+		"spawn_legend_id": spawn_legend_id,
+		"legend_phases": legend_phases,
 		"look": LOOK_MODELS.get(sim.player_look if sim != null else "oilskin", "character-worker"),
 	}
 	if not trip_info.is_empty():
@@ -683,6 +714,14 @@ func _on_harbor_tier_completed(tier_info: Dictionary) -> void:
 func _on_tier_reveal_requested(_tier_info: Dictionary) -> void:
 	if camera_rig != null and sim != null:
 		camera_rig.play_tier_reveal(sim.get_harbor_tier())
+
+
+func _on_new_game_plus_requested() -> void:
+	if sim == null:
+		return
+	var ng := sim.create_new_game_plus()
+	SaveGame.write_file(SaveGame.slot_path(sim.current_slot), ng.to_dict())
+	SceneRouter.go_to("diorama", {"load_save": true, "load_path": SaveGame.slot_path(sim.current_slot)})
 
 
 ## The fish journal filled for a ground: tell the player what they earned.

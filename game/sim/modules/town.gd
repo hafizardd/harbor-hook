@@ -89,6 +89,86 @@ func open_count() -> int:
 	return count
 
 
+## Checks whether a restoration project can be funded directly from the Town panel.
+func can_restore_project(project_id: String) -> Dictionary:
+	if not projects_by_id.has(project_id):
+		return {"ok": false, "reason": "Unknown project."}
+	if is_open(project_id):
+		return {"ok": false, "reason": "Already restored."}
+	var proj: Dictionary = projects_by_id[project_id] as Dictionary
+	var cost := float(proj.get("cost", 0.0))
+	var s := sim()
+	if s == null:
+		return {"ok": false, "reason": "No harbor."}
+	if cost <= 0.0:
+		var qlabel := str(proj.get("quest_label", "complete its story quest"))
+		return {"ok": false, "reason": "Unlock through quest: %s" % qlabel}
+	if s.company.money < cost:
+		return {"ok": false, "reason": "Need $%.0f to restore %s." % [cost, str(proj.get("name", project_id))]}
+	return {"ok": true, "cost": cost}
+
+
+## Funds and opens a town restoration project, toggling the 3D town art & bonuses.
+func restore_project(project_id: String) -> Dictionary:
+	var check := can_restore_project(project_id)
+	if not bool(check.get("ok", false)):
+		return check
+	var s := sim()
+	var cost := float(check.get("cost", 0.0))
+	s.company.add_money(-cost)
+	set_project_open(project_id, true)
+	var pname := str((projects_by_id[project_id] as Dictionary).get("name", project_id))
+	return {"ok": true, "project_id": project_id, "name": pname, "cost": cost}
+
+
+## Daily passive town income & upkeep bonuses from restored projects.
+func tick_day() -> void:
+	var s := sim()
+	if s == null:
+		return
+	if is_open("ferry_pier"):
+		s.company.add_money(18.0)
+	if is_open("pella_cafe"):
+		s.company.add_money(12.0)
+	if is_open("net_makers_cottage") and s.tackle != null:
+		s.tackle.repair_all_lures()
+
+
+## Project bonus helpers (PLAN §4.5, M15 #82).
+func night_fishing_unlocked() -> bool:
+	if is_open("lighthouse"):
+		return true
+	var s := sim()
+	return s != null and s.story != null and s.story.has_flag("night_fishing_unlocked")
+
+
+func is_ferry_route_open() -> bool:
+	return is_open("ferry_pier")
+
+
+func get_cafe_bonus_mult() -> float:
+	return 0.10 if is_open("pella_cafe") else 0.0
+
+
+func get_hull_hold_bonus() -> float:
+	return 0.15 if is_open("slipway") else 0.0
+
+
+func get_gear_discount() -> float:
+	var d := get_shop_discount()
+	if is_open("net_makers_cottage"):
+		d += 0.10
+	return minf(0.30, d)
+
+
+func get_lure_discount() -> float:
+	return 0.15 if is_open("net_makers_cottage") else 0.0
+
+
+func get_festival_prize_mult() -> float:
+	return 1.50 if is_open("festival_stage") else 1.0
+
+
 # --- Named Townsfolk & Friendship (M13 #69) ---
 
 func get_npcs(include_hidden: bool = false) -> Array[Dictionary]:
