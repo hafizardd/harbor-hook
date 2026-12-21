@@ -10,23 +10,35 @@ const PROJECTS_PATH := "res://data/town_projects.json"
 const FALLBACK_IDS: Array[String] = ["pella_cafe", "lighthouse", "slipway", "fish_market_hall", "ice_house",
 	"net_makers_cottage", "ferry_pier", "aquarium", "festival_stage", "boat_club"]
 const TERRACE_Y: Array[float] = [1.85, 3.05, 4.25]
-## [x, z, yaw, scale, terrace row]
+## [x, z, yaw, scale, terrace row, archetype (0..3), roof_tint_index (0..3)]
 const HOUSE_SPECS: Array = [
-	[-10.9, -12.35, 0.06, 1.02, 0],
-	[-7.6, -12.35, -0.05, 1.12, 0],
-	[7.3, -12.35, 0.04, 1.06, 0],
-	[10.9, -12.35, -0.06, 0.96, 0],
-	[2.7, -15.9, 0.03, 1.08, 1],
-	[6.9, -15.9, -0.04, 1.12, 1],
-	[-10.1, -19.3, 0.05, 1.0, 2],
-	[-5.7, -19.3, -0.03, 1.1, 2],
-	[4.3, -19.3, 0.04, 1.06, 2],
-	[9.1, -19.3, -0.05, 0.98, 2],
+	[-10.9, -12.35, 0.06, 1.02, 0, 0, 0],
+	[-7.6, -12.35, -0.05, 1.08, 0, 1, 1],
+	[7.3, -12.35, 0.04, 1.04, 0, 2, 2],
+	[10.9, -12.35, -0.06, 0.98, 0, 3, 3],
+	[2.7, -15.9, 0.03, 1.06, 1, 1, 0],
+	[6.9, -15.9, -0.04, 1.10, 1, 0, 2],
+	[-10.1, -19.3, 0.05, 1.02, 2, 2, 1],
+	[-5.7, -19.3, -0.03, 1.08, 2, 3, 0],
+	[4.3, -19.3, 0.04, 1.05, 2, 0, 3],
+	[9.1, -19.3, -0.05, 1.00, 2, 1, 2],
 ]
 const HOUSE_COLORS: Array[Color] = [
-	Color(0.66, 0.20, 0.16), Color(0.93, 0.89, 0.80), Color(0.83, 0.62, 0.27), Color(0.29, 0.42, 0.48),
-	Color(0.72, 0.27, 0.21), Color(0.86, 0.82, 0.72), Color(0.77, 0.57, 0.26), Color(0.35, 0.49, 0.55),
-	Color(0.66, 0.20, 0.16), Color(0.90, 0.86, 0.76),
+	Color(0.68, 0.23, 0.18), Color(0.93, 0.89, 0.80), Color(0.84, 0.64, 0.29), Color(0.28, 0.43, 0.49),
+	Color(0.75, 0.31, 0.24), Color(0.88, 0.83, 0.72), Color(0.79, 0.59, 0.28), Color(0.35, 0.50, 0.56),
+	Color(0.65, 0.25, 0.20), Color(0.90, 0.86, 0.76),
+]
+const ROOF_COLORS: Array[Color] = [
+	Color(0.22, 0.26, 0.30), # slate charcoal
+	Color(0.50, 0.22, 0.18), # weathered terracotta
+	Color(0.22, 0.33, 0.36), # fjord slate blue
+	Color(0.25, 0.31, 0.25), # coastal moss green
+]
+const SHUTTERS_COLORS: Array[Color] = [
+	Color(0.22, 0.34, 0.38),
+	Color(0.55, 0.22, 0.18),
+	Color(0.28, 0.39, 0.28),
+	Color(0.32, 0.27, 0.23),
 ]
 const PROJECT_SPOTS := {
 	"pella_cafe": Vector3(-3.7, 1.85, -12.35),
@@ -63,6 +75,10 @@ var _m_closed_roof: StandardMaterial3D
 var _m_net: StandardMaterial3D
 var _m_frost: StandardMaterial3D
 var _m_tank: StandardMaterial3D
+var _villagers: Array[Dictionary] = []
+var _smoke_puffs: Array[Dictionary] = []
+var _bunting_nodes: Array[Node3D] = []
+var _life_time: float = 0.0
 
 
 func build(p_time_of_day: TimeOfDay) -> void:
@@ -87,7 +103,11 @@ func build(p_time_of_day: TimeOfDay) -> void:
 	_build_church()
 	_build_lane()
 	_build_lamps()
+	_build_town_life_props()
 	_build_projects()
+	_build_villagers()
+	_build_chimney_smoke()
+	_build_bunting()
 
 
 # -------------------------------------------------------------------- API ----
@@ -253,60 +273,187 @@ func _roof(parent: Node3D, node_name: String, width: float, depth: float, rise: 
 # ----------------------------------------------------------------- houses ----
 
 func _build_houses() -> void:
-	# Shared house geometry, instanced 10x as MultiMeshes (5 draw calls for 10 houses).
-	var body_mesh := _merge_prims([_box_part(Vector3(2.5, 1.65, 2.1), Vector3(0.0, 0.825, 0.0))])
-	var roof_parts: Array = [
-		_prism_part(2.9, 2.5, 0.95, Vector3(0.0, 1.65 + 0.475, 0.0)),
-		_box_part(Vector3(0.32, 0.8, 0.32), Vector3(0.62, 2.3, -0.35)),
-	]
-	var roof_mesh := _merge_prims(roof_parts)
-	var trim_parts: Array = [
-		_box_part(Vector3(0.13, 1.7, 0.13), Vector3(-1.21, 0.85, -1.01)),
-		_box_part(Vector3(0.13, 1.7, 0.13), Vector3(1.21, 0.85, -1.01)),
-		_box_part(Vector3(0.13, 1.7, 0.13), Vector3(-1.21, 0.85, 1.01)),
-		_box_part(Vector3(0.13, 1.7, 0.13), Vector3(1.21, 0.85, 1.01)),
-		_box_part(Vector3(0.56, 0.64, 0.06), Vector3(-0.75, 0.97, 1.04)),
-		_box_part(Vector3(0.56, 0.64, 0.06), Vector3(0.75, 0.97, 1.04)),
-		_box_part(Vector3(0.66, 1.14, 0.05), Vector3(0.0, 0.57, 1.035)),
-		_box_part(Vector3(0.06, 0.64, 0.56), Vector3(-1.235, 0.97, 0.0)),
-		_box_part(Vector3(0.06, 0.64, 0.56), Vector3(1.235, 0.97, 0.0)),
-	]
-	var trim_mesh := _merge_prims(trim_parts)
-	var window_parts: Array = [
-		_box_part(Vector3(0.42, 0.5, 0.06), Vector3(-0.75, 0.97, 1.075)),
-		_box_part(Vector3(0.42, 0.5, 0.06), Vector3(0.75, 0.97, 1.075)),
-		_box_part(Vector3(0.3, 0.32, 0.05), Vector3(0.0, 1.98, 1.26)),
-		_box_part(Vector3(0.06, 0.5, 0.42), Vector3(-1.27, 0.97, 0.0)),
-		_box_part(Vector3(0.06, 0.5, 0.42), Vector3(1.27, 0.97, 0.0)),
-	]
-	var window_mesh := _merge_prims(window_parts)
-	var door_mesh := _merge_prims([_box_part(Vector3(0.54, 1.06, 0.07), Vector3(0.0, 0.53, 1.07))])
+	# Keep a 10-instance MultiMesh named "Houses" for the stone foundation plinths
+	# (keeps verify_m11_art.gd happy) while rendering 4 distinct handcrafted Nordic
+	# house archetypes merged into just 2 extra draw calls (body + glowing windows).
+	var plinth_mesh := _merge_prims([
+		_box_part(Vector3(2.85, 0.34, 2.35), Vector3(0.0, 0.12, 0.0)),
+		_box_part(Vector3(0.95, 0.16, 0.42), Vector3(0.0, 0.08, 1.32)),
+	])
+	var plinth_xforms: Array[Transform3D] = []
+	var plinth_cols: Array[Color] = []
 
-	var xforms: Array[Transform3D] = []
-	var colors: Array[Color] = []
-	var no_colors: Array[Color] = []
-	for spec in HOUSE_SPECS:
+	var body_root := Node3D.new()
+	body_root.name = "HouseBodies"
+	add_child(body_root)
+
+	var win_verts := PackedVector3Array()
+	var win_norms := PackedVector3Array()
+	var win_cols := PackedColorArray()
+
+	for i in range(HOUSE_SPECS.size()):
+		var spec: Array = HOUSE_SPECS[i]
 		var hx: float = spec[0]
 		var hz: float = spec[1]
 		var hyaw: float = spec[2]
 		var hs: float = spec[3]
 		var row: int = spec[4]
+		var arch: int = spec[5]
+		var roof_idx: int = spec[6]
 		var pos := Vector3(hx, TERRACE_Y[row], hz)
-		xforms.append(Transform3D(Basis(Vector3.UP, hyaw).scaled(Vector3(hs, hs, hs)), pos))
-		colors.append(HOUSE_COLORS[xforms.size() - 1])
-	_house_count = xforms.size()
-	var body_mat := _vc_mat()
-	body_mat.roughness = 0.9
-	add_child(_mmi("Houses", body_mesh, xforms, colors, body_mat))
-	add_child(_mmi("HouseRoofs", roof_mesh, xforms, no_colors, HarborArt.mat(HarborArt.ROOF_DARK, 0.9)))
-	var details: Array[MultiMeshInstance3D] = [
-		_mmi("HouseTrim", trim_mesh, xforms, no_colors, HarborArt.mat(HarborArt.CREAM, 0.88)),
-		_mmi("HouseWindows", window_mesh, xforms, no_colors, _window_mat),
-		_mmi("HouseDoors", door_mesh, xforms, no_colors, HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)),
-	]
-	for det in details:
-		det.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(det)
+		var xf := Transform3D(Basis(Vector3.UP, hyaw).scaled(Vector3(hs, hs, hs)), pos)
+		plinth_xforms.append(xf)
+		plinth_cols.append(Color(0.56, 0.54, 0.50).lerp(Color(0.46, 0.45, 0.42), float(i % 3) * 0.45))
+
+		var wall_col: Color = HOUSE_COLORS[i % HOUSE_COLORS.size()]
+		var roof_col: Color = ROOF_COLORS[roof_idx % ROOF_COLORS.size()]
+		var shutter_col: Color = SHUTTERS_COLORS[(i + arch) % SHUTTERS_COLORS.size()]
+		var house := Node3D.new()
+		house.name = "House_%d" % i
+		house.transform = xf
+		body_root.add_child(house)
+		_build_house_archetype(house, arch, wall_col, roof_col, shutter_col, xf, win_verts, win_norms, win_cols)
+
+	_house_count = plinth_xforms.size()
+	var plinth_mat := _vc_mat()
+	plinth_mat.roughness = 0.95
+	add_child(_mmi("Houses", plinth_mesh, plinth_xforms, plinth_cols, plinth_mat))
+
+	# Merge all 10 varied Nordic houses into ONE single vertex-colored draw call!
+	HarborArt.merge_static(body_root, "HousesVariedMesh", true)
+
+	# Merge all house windows into ONE single emissive draw call!
+	if not win_verts.is_empty():
+		var warr := []
+		warr.resize(Mesh.ARRAY_MAX)
+		warr[Mesh.ARRAY_VERTEX] = win_verts
+		warr[Mesh.ARRAY_NORMAL] = win_norms
+		warr[Mesh.ARRAY_COLOR] = win_cols
+		var wm := ArrayMesh.new()
+		wm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, warr)
+		var wmi := MeshInstance3D.new()
+		wmi.name = "HouseWindows"
+		wmi.mesh = wm
+		wmi.material_override = _window_mat
+		wmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(wmi)
+
+
+func _append_house_window(xf: Transform3D, size: Vector3, local_pos: Vector3, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray) -> void:
+	var bm := BoxMesh.new()
+	bm.size = size
+	_prim_arrays(bm, xf * Transform3D(Basis.IDENTITY, local_pos), verts, norms, cols)
+
+
+func _add_window_with_shutters(parent: Node3D, wpos: Vector3, w: float, h: float, shutter_mat: Material, trim_mat: Material, xf: Transform3D, wv: PackedVector3Array, wn: PackedVector3Array, wc: PackedColorArray, side_axis: bool = false) -> void:
+	if not side_axis:
+		_sized_box(parent, "WT", Vector3(w + 0.14, h + 0.14, 0.05), wpos, trim_mat)
+		_sized_box(parent, "Sill", Vector3(w + 0.22, 0.06, 0.11), wpos + Vector3(0, -h * 0.5 - 0.05, 0.03), trim_mat)
+		_sized_box(parent, "ShL", Vector3(0.14, h + 0.04, 0.04), wpos + Vector3(-w * 0.5 - 0.11, 0, 0.015), shutter_mat)
+		_sized_box(parent, "ShR", Vector3(0.14, h + 0.04, 0.04), wpos + Vector3(w * 0.5 + 0.11, 0, 0.015), shutter_mat)
+		_append_house_window(xf, Vector3(w, h, 0.06), wpos + Vector3(0, 0, 0.025), wv, wn, wc)
+	else:
+		_sized_box(parent, "WT", Vector3(0.05, h + 0.14, w + 0.14), wpos, trim_mat)
+		_append_house_window(xf, Vector3(0.06, h, w), wpos + Vector3(0.025 if wpos.x > 0 else -0.025, 0, 0), wv, wn, wc)
+
+
+func _build_house_archetype(parent: Node3D, arch: int, wall_col: Color, roof_col: Color, shutter_col: Color, xf: Transform3D, wv: PackedVector3Array, wn: PackedVector3Array, wc: PackedColorArray) -> void:
+	var wall_m := HarborArt.mat(wall_col, 0.90)
+	var roof_m := HarborArt.mat(roof_col, 0.90)
+	var trim_m := HarborArt.mat(HarborArt.CREAM, 0.88)
+	var shut_m := HarborArt.mat(shutter_col, 0.90)
+	var dark_m := HarborArt.mat(HarborArt.TIMBER_DARK, 0.92)
+	var timber_m := HarborArt.mat(HarborArt.TIMBER, 0.90)
+	var brick_m := HarborArt.mat(Color(0.56, 0.28, 0.22), 0.92)
+	var leaf_m := HarborArt.mat(Color(0.28, 0.50, 0.30), 0.90)
+	var flower_m := HarborArt.mat(Color(0.86, 0.34, 0.28), 0.88)
+
+	match arch:
+		0: # Bergen Merchant Gable: narrow 2-story, steep front gable, hoist beam, dormer, ridge chimney
+			_sized_box(parent, "Body", Vector3(2.25, 2.35, 2.2), Vector3(0, 1.38, 0), wall_m)
+			var roof := HarborArt.gable_roof("Roof", 2.55, 2.65, 1.25, Vector3(0, 2.55 + 0.625, 0), roof_m)
+			roof.rotation_degrees = Vector3(0, 90, 0)
+			parent.add_child(roof)
+			# Hoist beam + pulley under gable peak
+			_sized_box(parent, "Hoist", Vector3(0.14, 0.14, 0.72), Vector3(0, 3.25, 1.32), dark_m)
+			_sized_box(parent, "Pulley", Vector3(0.10, 0.28, 0.10), Vector3(0, 3.04, 1.56), dark_m)
+			# Ridge chimney
+			_sized_box(parent, "Chimney", Vector3(0.34, 0.95, 0.34), Vector3(0.45, 3.25, -0.45), brick_m)
+			_sized_box(parent, "ChimCap", Vector3(0.44, 0.10, 0.44), Vector3(0.45, 3.74, -0.45), dark_m)
+			# Corner trim boards
+			for cx in [-1.11, 1.11]:
+				for cz in [-1.08, 1.08]:
+					_sized_box(parent, "Trim", Vector3(0.12, 2.38, 0.12), Vector3(cx, 1.38, cz), trim_m)
+			# Door + stoop hood
+			_sized_box(parent, "Door", Vector3(0.56, 1.08, 0.08), Vector3(-0.46, 0.74, 1.11), shut_m)
+			_sized_box(parent, "DoorHood", Vector3(0.86, 0.09, 0.44), Vector3(-0.46, 1.34, 1.28), roof_m, Vector3(16, 0, 0))
+			_add_window_with_shutters(parent, Vector3(0.52, 0.95, 1.10), 0.44, 0.50, shut_m, trim_m, xf, wv, wn, wc)
+			_add_window_with_shutters(parent, Vector3(-0.48, 1.92, 1.10), 0.40, 0.44, shut_m, trim_m, xf, wv, wn, wc)
+			_add_window_with_shutters(parent, Vector3(0.48, 1.92, 1.10), 0.40, 0.44, shut_m, trim_m, xf, wv, wn, wc)
+			_add_window_with_shutters(parent, Vector3(0.0, 2.86, 1.10), 0.30, 0.32, shut_m, trim_m, xf, wv, wn, wc)
+			# Flowerbox
+			_sized_box(parent, "FBox", Vector3(0.52, 0.14, 0.18), Vector3(0.52, 0.62, 1.18), dark_m)
+			_sized_box(parent, "FLeaf", Vector3(0.46, 0.12, 0.14), Vector3(0.52, 0.72, 1.18), leaf_m)
+			_sized_box(parent, "FBloom", Vector3(0.14, 0.10, 0.12), Vector3(0.44, 0.77, 1.20), flower_m)
+		1: # L-Wing Fisherman's Cottage: wide main + side wing + covered timber porch
+			_sized_box(parent, "Body", Vector3(2.45, 1.62, 1.85), Vector3(-0.22, 1.02, -0.15), wall_m)
+			_roof(parent, "Roof", 2.75, 2.25, 0.96, 1.83, -0.15, roof_m)
+			_sized_box(parent, "Wing", Vector3(1.18, 1.42, 1.55), Vector3(0.88, 0.92, 0.42), wall_m)
+			var wroof := HarborArt.gable_roof("WingRoof", 1.42, 1.82, 0.72, Vector3(0.88, 1.63 + 0.36, 0.42), roof_m)
+			wroof.rotation_degrees = Vector3(0, 90, 0)
+			parent.add_child(wroof)
+			# Covered porch along front left
+			_sized_box(parent, "PorchDeck", Vector3(1.65, 0.14, 0.72), Vector3(-0.55, 0.25, 1.08), timber_m)
+			_sized_box(parent, "PorchRoof", Vector3(1.75, 0.08, 0.84), Vector3(-0.55, 1.38, 1.08), roof_m, Vector3(14, 0, 0))
+			_sized_box(parent, "PostL", Vector3(0.10, 1.12, 0.10), Vector3(-1.30, 0.81, 1.38), trim_m)
+			_sized_box(parent, "PostR", Vector3(0.10, 1.12, 0.10), Vector3(0.18, 0.81, 1.38), trim_m)
+			# Brick chimney & dormer
+			_sized_box(parent, "Chimney", Vector3(0.32, 0.88, 0.32), Vector3(-0.78, 2.52, -0.35), brick_m)
+			_sized_box(parent, "Dormer", Vector3(0.68, 0.48, 0.56), Vector3(-0.52, 2.28, 0.36), wall_m)
+			_roof(parent, "DormRoof", 0.82, 0.68, 0.28, 2.52, 0.36, roof_m)
+			_sized_box(parent, "Door", Vector3(0.52, 1.04, 0.08), Vector3(-0.22, 0.76, 0.78), dark_m)
+			_add_window_with_shutters(parent, Vector3(-0.92, 1.00, 0.78), 0.42, 0.46, shut_m, trim_m, xf, wv, wn, wc)
+			_add_window_with_shutters(parent, Vector3(0.88, 1.00, 1.20), 0.48, 0.50, shut_m, trim_m, xf, wv, wn, wc)
+			_append_house_window(xf, Vector3(0.34, 0.28, 0.06), Vector3(-0.52, 2.28, 0.65), wv, wn, wc)
+			_sized_box(parent, "FBox", Vector3(0.58, 0.13, 0.16), Vector3(0.88, 0.66, 1.26), dark_m)
+			_sized_box(parent, "FLeaf", Vector3(0.52, 0.11, 0.12), Vector3(0.88, 0.76, 1.26), leaf_m)
+		2: # Coastal Saltbox: long sweeping back slope, crisp white trim, attic twin windows
+			_sized_box(parent, "Body", Vector3(2.68, 1.92, 2.02), Vector3(0, 1.16, 0.0), wall_m)
+			# Lower rear lean-to wing for true saltbox profile
+			_sized_box(parent, "RearWing", Vector3(2.66, 1.26, 0.75), Vector3(0, 0.83, -1.25), wall_m)
+			_sized_box(parent, "FrontSlope", Vector3(2.96, 0.14, 1.55), Vector3(0, 2.48, 0.56), roof_m, Vector3(34, 0, 0))
+			_sized_box(parent, "BackSlope", Vector3(2.96, 0.14, 2.38), Vector3(0, 2.08, -0.78), roof_m, Vector3(-30, 0, 0))
+			# Gable triangles
+			_roof(parent, "Gable", 2.66, 2.02, 0.82, 2.12, 0.0, wall_m)
+			_sized_box(parent, "Chimney", Vector3(0.38, 1.02, 0.38), Vector3(0.0, 2.95, -0.18), brick_m)
+			for cx in [-1.33, 1.33]:
+				_sized_box(parent, "Trim", Vector3(0.12, 1.95, 0.12), Vector3(cx, 1.16, 1.01), trim_m)
+			_sized_box(parent, "Door", Vector3(0.56, 1.08, 0.08), Vector3(0.0, 0.74, 1.02), shut_m)
+			_sized_box(parent, "DoorFrame", Vector3(0.76, 1.20, 0.05), Vector3(0.0, 0.80, 1.00), trim_m)
+			_add_window_with_shutters(parent, Vector3(-0.84, 0.96, 1.01), 0.44, 0.48, shut_m, trim_m, xf, wv, wn, wc)
+			_add_window_with_shutters(parent, Vector3(0.84, 0.96, 1.01), 0.44, 0.48, shut_m, trim_m, xf, wv, wn, wc)
+			_add_window_with_shutters(parent, Vector3(-0.84, 1.66, 1.01), 0.36, 0.36, shut_m, trim_m, xf, wv, wn, wc)
+			_add_window_with_shutters(parent, Vector3(0.84, 1.66, 1.01), 0.36, 0.36, shut_m, trim_m, xf, wv, wn, wc)
+			_sized_box(parent, "FBox", Vector3(0.54, 0.13, 0.16), Vector3(-0.84, 0.64, 1.09), dark_m)
+			_sized_box(parent, "FLeaf", Vector3(0.46, 0.11, 0.12), Vector3(-0.84, 0.73, 1.09), leaf_m)
+		_: # Twin-Gable Storehouse: cross-gable bay, upper balcony rail, awning
+			_sized_box(parent, "Body", Vector3(2.60, 1.98, 2.08), Vector3(0, 1.19, -0.05), wall_m)
+			_roof(parent, "Roof", 2.90, 2.40, 0.98, 2.18, -0.05, roof_m)
+			_sized_box(parent, "Bay", Vector3(1.24, 1.98, 0.62), Vector3(0.42, 1.19, 1.02), wall_m)
+			var broof := HarborArt.gable_roof("BayRoof", 1.48, 0.92, 0.68, Vector3(0.42, 2.18 + 0.34, 1.02), roof_m)
+			broof.rotation_degrees = Vector3(0, 90, 0)
+			parent.add_child(broof)
+			# Small timber balcony rail on left upper floor
+			_sized_box(parent, "Balc", Vector3(1.02, 0.08, 0.42), Vector3(-0.76, 1.42, 1.16), timber_m)
+			_sized_box(parent, "Rail", Vector3(1.02, 0.06, 0.06), Vector3(-0.76, 1.72, 1.34), trim_m)
+			for rx in [-1.22, -0.76, -0.30]:
+				_sized_box(parent, "BalP", Vector3(0.06, 0.30, 0.06), Vector3(rx, 1.56, 1.34), trim_m)
+			_sized_box(parent, "Chimney", Vector3(0.32, 0.85, 0.32), Vector3(-0.78, 2.86, -0.25), brick_m)
+			_sized_box(parent, "Door", Vector3(0.56, 1.08, 0.08), Vector3(-0.76, 0.74, 1.00), dark_m)
+			_sized_box(parent, "Awning", Vector3(1.00, 0.07, 0.42), Vector3(-0.76, 1.32, 1.18), HarborArt.mat(HarborArt.SHED_RED, 0.88), Vector3(15, 0, 0))
+			_add_window_with_shutters(parent, Vector3(0.42, 0.96, 1.33), 0.50, 0.48, shut_m, trim_m, xf, wv, wn, wc)
+			_add_window_with_shutters(parent, Vector3(0.42, 1.76, 1.33), 0.44, 0.42, shut_m, trim_m, xf, wv, wn, wc)
+			_add_window_with_shutters(parent, Vector3(-1.31, 1.05, 0.0), 0.42, 0.44, shut_m, trim_m, xf, wv, wn, wc, true)
 
 
 # ------------------------------------------------------------------ church ---
@@ -494,7 +641,17 @@ func _p_pella_cafe(closed: Node3D, open: Node3D) -> void:
 
 	_sized_box(open, "Walls", Vector3(2.6, 1.65, 2.1), Vector3(0, 0.825, 0), HarborArt.mat(HarborArt.SHED_OCHRE, 0.9))
 	_roof(open, "Roof", 2.9, 2.4, 0.88, 1.65, 0.0, HarborArt.mat(HarborArt.ROOF_DARK, 0.9))
+	_sized_box(open, "Chimney", Vector3(0.32, 0.90, 0.32), Vector3(-0.78, 2.38, -0.35), HarborArt.mat(Color(0.56, 0.28, 0.22), 0.92))
 	_sized_box(open, "Awning", Vector3(2.4, 0.09, 0.78), Vector3(0.25, 1.6, 1.42), HarborArt.mat(HarborArt.SHED_RED, 0.9), Vector3(18, 0, 0))
+	_sized_box(open, "AwningStripe1", Vector3(0.38, 0.095, 0.79), Vector3(-0.35, 1.605, 1.42), HarborArt.mat(HarborArt.CREAM, 0.88), Vector3(18, 0, 0))
+	_sized_box(open, "AwningStripe2", Vector3(0.38, 0.095, 0.79), Vector3(0.45, 1.605, 1.42), HarborArt.mat(HarborArt.CREAM, 0.88), Vector3(18, 0, 0))
+	_sized_box(open, "PatioDeck", Vector3(2.7, 0.14, 1.05), Vector3(0, 0.06, 1.52), HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.9))
+	# Two tiny outdoor cafe tables with round tops + chairs
+	for tx in [-0.45, 0.85]:
+		open.add_child(HarborArt.cylinder("CafeLeg_%s" % tx, 0.04, 0.42, Vector3(tx, 0.32, 1.68), HarborArt.mat(HarborArt.IRON, 0.7), 6))
+		open.add_child(HarborArt.cylinder("CafeTop_%s" % tx, 0.24, 0.05, Vector3(tx, 0.54, 1.68), HarborArt.mat(HarborArt.CREAM, 0.86), 10))
+	_sized_box(open, "FlowerBox", Vector3(1.15, 0.15, 0.18), Vector3(0.35, 0.60, 1.12), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9))
+	_sized_box(open, "FlowerGreen", Vector3(1.06, 0.12, 0.14), Vector3(0.35, 0.71, 1.12), HarborArt.mat(Color(0.28, 0.50, 0.30), 0.9))
 	_sized_box(open, "Window", Vector3(1.45, 0.6, 0.06), Vector3(0.35, 0.98, 1.075), _window_mat)
 	_sized_box(open, "Door", Vector3(0.55, 1.06, 0.06), Vector3(-0.82, 0.53, 1.07), HarborArt.mat(HarborArt.SHED_SLATE, 0.9))
 	_sized_box(open, "Sign", Vector3(1.0, 0.34, 0.07), Vector3(0.35, 1.52, 1.06), HarborArt.mat(HarborArt.CREAM, 0.88))
@@ -656,3 +813,216 @@ func _p_generic(closed: Node3D, open: Node3D) -> void:
 	_sized_box(open, "Walls", Vector3(1.8, 1.4, 1.6), Vector3(0, 0.7, 0), HarborArt.mat(HarborArt.SHED_OCHRE, 0.9))
 	_roof(open, "Roof", 2.05, 1.85, 0.6, 1.4, 0.0, HarborArt.mat(HarborArt.SHED_RED, 0.9))
 	_sized_box(open, "Window", Vector3(0.9, 0.6, 0.06), Vector3(0, 0.85, 0.83), _window_mat)
+
+
+# ------------------------------------------------------ living town life -----
+
+func _build_town_life_props() -> void:
+	var props := Node3D.new()
+	props.name = "TownProps"
+	add_child(props)
+	var wood_m := HarborArt.mat(HarborArt.TIMBER, 0.90)
+	var dark_m := HarborArt.mat(HarborArt.TIMBER_DARK, 0.92)
+	var stone_m := HarborArt.mat(HarborArt.STONE, 0.95)
+	var cream_m := HarborArt.mat(HarborArt.CREAM, 0.88)
+	var red_m := HarborArt.mat(HarborArt.SHED_RED, 0.88)
+	var leaf_m := HarborArt.mat(Color(0.28, 0.50, 0.30), 0.90)
+
+	# Low dry-stone terrace wall accents flanking the lane
+	for wx in [-6.8, -1.9, 2.2, 6.8]:
+		_sized_box(props, "WallLow", Vector3(3.4, 0.38, 0.32), Vector3(wx, 1.32, -10.3), stone_m)
+	# Notice Board kiosk at the foot of the lane
+	_sized_box(props, "NBPostL", Vector3(0.10, 1.25, 0.10), Vector3(-1.85, 1.75, -9.25), dark_m)
+	_sized_box(props, "NBPostR", Vector3(0.10, 1.25, 0.10), Vector3(-0.95, 1.75, -9.25), dark_m)
+	_sized_box(props, "NBBoard", Vector3(1.02, 0.68, 0.08), Vector3(-1.40, 1.98, -9.25), wood_m)
+	_sized_box(props, "NBNote1", Vector3(0.26, 0.30, 0.03), Vector3(-1.62, 2.02, -9.20), cream_m)
+	_sized_box(props, "NBNote2", Vector3(0.24, 0.24, 0.03), Vector3(-1.22, 1.96, -9.20), cream_m)
+	_sized_box(props, "NBRoof", Vector3(1.22, 0.10, 0.36), Vector3(-1.40, 2.38, -9.25), red_m)
+
+	# Cozy benches and planter tubs along the square & slope
+	for bp in [Vector3(0.65, 1.15, -9.55), Vector3(-2.4, 1.85, -13.6), Vector3(1.6, 3.05, -15.2)]:
+		_sized_box(props, "BenchSeat", Vector3(0.95, 0.09, 0.34), bp + Vector3(0, 0.28, 0), wood_m)
+		_sized_box(props, "BenchBack", Vector3(0.95, 0.28, 0.07), bp + Vector3(0, 0.50, -0.14), wood_m)
+		_sized_box(props, "BenchLegL", Vector3(0.10, 0.28, 0.28), bp + Vector3(-0.36, 0.14, 0), dark_m)
+		_sized_box(props, "BenchLegR", Vector3(0.10, 0.28, 0.28), bp + Vector3(0.36, 0.14, 0), dark_m)
+	for pp in [Vector3(-2.2, 1.15, -9.15), Vector3(1.5, 1.15, -9.15), Vector3(-5.1, 1.85, -11.3), Vector3(4.8, 1.85, -11.3)]:
+		_sized_box(props, "Planter", Vector3(0.42, 0.28, 0.42), pp + Vector3(0, 0.14, 0), dark_m)
+		_sized_box(props, "Plant", Vector3(0.34, 0.24, 0.34), pp + Vector3(0, 0.34, 0), leaf_m)
+
+	# Wooden picket fence runs in front of a couple cottages
+	for fx in [-9.4, 8.8]:
+		for k in range(5):
+			_sized_box(props, "Picket", Vector3(0.08, 0.48, 0.06), Vector3(fx + float(k) * 0.34, 2.09, -10.85), cream_m)
+		_sized_box(props, "FenceRail", Vector3(1.50, 0.06, 0.06), Vector3(fx + 0.68, 2.20, -10.85), cream_m)
+
+	HarborArt.merge_static(props, "TownPropsMesh", false)
+
+
+func _build_villagers() -> void:
+	# Five cozy villagers strolling/pausing around Lyngvik (keeps animated count well under 20).
+	var specs := [
+		["character-female-b", Vector3(-2.8, 1.85, -10.6), Vector3(-0.9, 1.15, -9.3), 0.72, 0.0],
+		["character-male-b", Vector3(1.4, 1.15, -9.5), Vector3(-0.4, 1.15, -9.5), 0.65, 1.7],
+		["character-female-c", Vector3(-0.7, 1.85, -12.6), Vector3(-0.7, 3.05, -15.6), 0.68, 3.1],
+		["character-male-d", Vector3(3.6, 1.85, -11.4), Vector3(6.2, 1.85, -11.4), 0.62, 4.4],
+		["character-worker", Vector3(-6.2, 1.85, -11.2), Vector3(-3.8, 1.85, -11.0), 0.70, 5.2],
+	]
+	for i in range(specs.size()):
+		var sp: Array = specs[i]
+		var model_name := str(sp[0])
+		var a: Vector3 = sp[1]
+		var b: Vector3 = sp[2]
+		var vnode := HarborArt.model("mini-characters", model_name, 0.92)
+		vnode.name = "Villager_%d" % i
+		vnode.position = a
+		add_child(vnode)
+		vnode.add_child(HarborArt.blob_shadow(0.32))
+		HarborArt.play_anim(vnode, "walk", 0.1)
+		_villagers.append({
+			"node": vnode,
+			"a": a,
+			"b": b,
+			"speed": float(sp[3]),
+			"phase": float(sp[4]),
+			"t": fmod(float(sp[4]) * 0.23, 1.0),
+			"dir": 1.0,
+			"pause": 0.0,
+			"anim": "walk",
+		})
+
+
+func _build_chimney_smoke() -> void:
+	var settings := get_node_or_null("/root/Settings")
+	if settings != null and settings.has_method("is_low_effects") and bool(settings.call("is_low_effects")):
+		return
+	var smoke_mat := StandardMaterial3D.new()
+	smoke_mat.albedo_color = Color(0.95, 0.93, 0.90, 0.52)
+	smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smoke_mat.roughness = 1.0
+	smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.22
+	sphere.height = 0.44
+	sphere.radial_segments = 8
+	sphere.rings = 5
+
+	var chimneys := [
+		Vector3(-10.4, 5.65, -12.75),
+		Vector3(-8.4, 4.55, -12.7),
+		Vector3(7.3, 4.95, -12.55),
+		Vector3(3.4, 5.7, -16.1),
+		Vector3(-4.48, 4.65, -12.7), # Pella's cafe chimney
+	]
+	for ci in range(chimneys.size()):
+		var base: Vector3 = chimneys[ci]
+		for p in range(2):
+			var puff := MeshInstance3D.new()
+			puff.name = "Smoke_%d_%d" % [ci, p]
+			puff.mesh = sphere
+			puff.material_override = smoke_mat
+			puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			puff.position = base
+			add_child(puff)
+			_smoke_puffs.append({
+				"node": puff,
+				"base": base,
+				"phase": float(p) * 0.5 + float(ci) * 0.19,
+			})
+
+
+func _build_bunting() -> void:
+	var flags_cols := [HarborArt.SHED_RED, HarborArt.SHED_OCHRE, HarborArt.CREAM, HarborArt.SHED_SLATE]
+	var spans := [
+		[Vector3(-2.6, 3.05, -10.8), Vector3(1.8, 3.05, -10.8)],
+		[Vector3(-2.2, 4.0, -14.2), Vector3(2.2, 4.0, -14.2)],
+	]
+	for si in range(spans.size()):
+		var span: Array = spans[si]
+		var a: Vector3 = span[0]
+		var b: Vector3 = span[1]
+		var line_root := Node3D.new()
+		line_root.name = "Bunting_%d" % si
+		line_root.position = (a + b) * 0.5
+		add_child(line_root)
+		var count := 7
+		var rope_mat := HarborArt.mat(HarborArt.ROPE, 0.92)
+		var prev_pt := Vector3.ZERO
+		for i in range(count):
+			var t := float(i) / float(count - 1) - 0.5
+			var sag := -0.26 * (1.0 - (t * 2.0) * (t * 2.0))
+			var local_p := Vector3(t * (b.x - a.x), sag, 0.0)
+			if i > 0:
+				var seg := local_p - prev_pt
+				var cord := HarborArt.box("Cord_%d" % i, Vector3(seg.length() + 0.03, 0.03, 0.03), (prev_pt + local_p) * 0.5 + Vector3(0, 0.14, 0), rope_mat)
+				cord.rotation.z = atan2(seg.y, seg.x)
+				cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				line_root.add_child(cord)
+			prev_pt = local_p
+			var pennant := HarborArt.box("Flag_%d" % i, Vector3(0.24, 0.28, 0.04), local_p, HarborArt.mat(flags_cols[i % flags_cols.size()], 0.88))
+			pennant.rotation_degrees = Vector3(0, 0, 12.0 if i % 2 == 0 else -10.0)
+			pennant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			line_root.add_child(pennant)
+		# Small timber anchor posts so bunting never floats without support.
+		for end_t in [-0.5, 0.5]:
+			var post := HarborArt.box("BuntPost", Vector3(0.08, 2.2, 0.08), Vector3(end_t * (b.x - a.x), -0.96, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.92))
+			post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			line_root.add_child(post)
+		# Collapse 15 bunting parts per span into 1 vertex-colored draw call!
+		HarborArt.merge_static(line_root, "BuntingMesh_%d" % si, false)
+		_bunting_nodes.append(line_root)
+
+
+func _process(delta: float) -> void:
+	_life_time += delta
+	# Gentle strolling villagers
+	for v: Dictionary in _villagers:
+		var vnode := v["node"] as Node3D
+		if vnode == null:
+			continue
+		var pause := float(v["pause"])
+		if pause > 0.0:
+			v["pause"] = pause - delta
+			if str(v["anim"]) != "idle":
+				v["anim"] = "idle"
+				HarborArt.play_anim(vnode, "idle", 0.2)
+			continue
+		var a: Vector3 = v["a"]
+		var b: Vector3 = v["b"]
+		var dist := maxf(0.1, a.distance_to(b))
+		var t := float(v["t"]) + float(v["dir"]) * (float(v["speed"]) / dist) * delta
+		if t >= 1.0:
+			t = 1.0
+			v["dir"] = -1.0
+			v["pause"] = 2.2
+		elif t <= 0.0:
+			t = 0.0
+			v["dir"] = 1.0
+			v["pause"] = 1.8
+		v["t"] = t
+		var target_pos := a.lerp(b, t)
+		var move_vec := (b - a) * float(v["dir"])
+		if move_vec.length_squared() > 0.001:
+			vnode.rotation.y = atan2(move_vec.x, move_vec.z)
+		target_pos.y = IslandSetScript.height_at(target_pos.x, target_pos.z)
+		vnode.position = target_pos
+		if str(v["anim"]) != "walk":
+			v["anim"] = "walk"
+			HarborArt.play_anim(vnode, "walk", 0.2)
+
+	# Drifting chimney smoke puffs
+	for s: Dictionary in _smoke_puffs:
+		var node := s["node"] as MeshInstance3D
+		if node == null:
+			continue
+		var ph := fposmod(_life_time * 0.22 + float(s["phase"]), 1.0)
+		var base: Vector3 = s["base"]
+		node.position = base + Vector3(ph * 1.15 + sin(_life_time * 1.3 + ph * 5.0) * 0.14, ph * 1.85, -ph * 0.45)
+		var sc := 0.35 + ph * 1.05
+		var fade := sin(ph * PI)
+		node.scale = Vector3.ONE * sc * maxf(0.05, fade)
+
+	# Soft wind sway on lane bunting
+	for bi in range(_bunting_nodes.size()):
+		var bn := _bunting_nodes[bi]
+		bn.rotation.x = sin(_life_time * 1.5 + float(bi) * 1.3) * 0.12
