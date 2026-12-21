@@ -96,6 +96,8 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 	var hand := bool(item.get("hand_caught", false))
 	var alive := bool(item.get("alive", false))
 	var buyer_premium := float(buyer.get("hand_caught_premium", 0.0)) if hand else 0.0
+	if buyer_id == "cafe" and hand and s.town != null:
+		buyer_premium += s.town.get_cafe_hand_bonus()
 	var alive_premium := float(buyer.get("alive_premium", 0.0)) if alive else 0.0
 	var angler_hand := 0.0
 	var haggle := 0.0
@@ -193,7 +195,10 @@ func sell_item(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dicti
 
 	var s := sim()
 	var list := s.inventory.stock_list(is_smoked)
-	list.remove_at(SimInventory.find_item_index(list, item_id))
+	var item_idx := SimInventory.find_item_index(list, item_id)
+	var sold_weight := float(list[item_idx].get("weight_kg", float(q["qty"]) * 0.6))
+	list.remove_at(item_idx)
+	q["weight_kg"] = sold_weight
 
 	s.company.add_money(float(q["net"]))
 	buyer_pressure[buyer_id] = snappedf(float(buyer_pressure.get(buyer_id, 0.0)) + float(q["qty"]) * 0.22, 0.001)
@@ -221,6 +226,8 @@ func sell_item(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dicti
 	q["date"] = s.calendar.get_date_string()
 	sale_history.append(q)
 	s.sale_completed.emit(q)
+	if s.quests != null:
+		s.quests.on_sale(q)
 	return q
 
 

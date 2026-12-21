@@ -28,7 +28,12 @@ func add_money(delta: float) -> void:
 
 
 func add_reputation(delta: float) -> void:
-	reputation = clampf(snappedf(reputation + delta, 0.01), 0.0, MAX_REPUTATION)
+	var adj := delta
+	if delta > 0.0:
+		var s := sim()
+		if s != null and s.town != null:
+			adj *= s.town.get_rep_bonus_mult()
+	reputation = clampf(snappedf(reputation + adj, 0.01), 0.0, MAX_REPUTATION)
 
 
 ## Adds a lure unlock. False when it was already owned (rewards pay once).

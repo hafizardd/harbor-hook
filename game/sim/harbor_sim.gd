@@ -31,6 +31,19 @@ signal game_saved(slot: String, reason: String)
 ## One per ground whose fish journal just filled up: {ground_id, ground_name,
 ## title, lure, know_how, reputation}.
 signal journal_reward_claimed(reward: Dictionary)
+## M13 story, quests, dialogue, cutscenes, friendship, board, contracts, milestones.
+signal quest_accepted(quest: Dictionary)
+signal quest_updated(quest: Dictionary)
+signal quest_completed(quest: Dictionary, rewards: Dictionary)
+signal quest_failed(quest: Dictionary, reason: String)
+signal dialogue_requested(dialogue_id: String)
+signal cutscene_requested(cutscene_id: String)
+signal npc_hearts_changed(npc_id: String, hearts: int, delta: float)
+signal board_changed
+signal contract_changed
+signal milestone_unlocked(milestone: Dictionary)
+signal chapter_changed(chapter_id: String)
+signal story_flag_set(flag: String, value: Variant)
 
 const SCHEMA_VERSION: int = SaveGame.VERSION
 ## Manual slot 1 in the default save folder (see SaveGame for slots).
@@ -97,6 +110,8 @@ func _init(seed_val: int = 2026) -> void:
 	market.load_data()
 	crew.load_data()
 	events.load_data()
+	quests.load_data()
+	story.load_data()
 	market.init_market()
 
 
@@ -450,6 +465,9 @@ func tick_day() -> Dictionary:
 
 	# Harbor construction: tier upgrades finish before the day closes
 	layout.tick_day()
+
+	# Quests, notice board refresh, deadlines and buyer contracts (M13)
+	quests.tick_day()
 
 	# Year-end review on rollover
 	if rolled_year:

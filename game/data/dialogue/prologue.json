@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "dialogues": {
+    "s1_ferry_arrival": {
+      "id": "s1_ferry_arrival",
+      "title": "The Ferry Arrival",
+      "lines": [
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/character-female-c.png",
+          "text": "Mind the rope, heir. Skarra Isle does not look much like the postcards after ten quiet years."
+        },
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/character-female-c.png",
+          "text": "The headland lighthouse is dark, half of Lyngvik is shuttered, and the ferry only stops once a week now."
+        },
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "From the folded letter in your pocket: If you are reading this on the quay, the salt got into your boots too. The pier shack is yours."
+        }
+      ]
+    },
+    "s2_the_shack": {
+      "id": "s2_the_shack",
+      "title": "Aunt Solveig's Logbook",
+      "lines": [
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "The sea still gives, if you listen. Start at the edge of the pier with a light spoon and steady hands."
+        },
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "Never hoard fish on the quay. Every day in the cold store takes a step off the grade until you build a smoker."
+        },
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "First promise to an old harbor-master: land three fish by hand today.",
+          "choices": [
+            {
+              "label": "Promise to keep the pier alive",
+              "effects": [
+                { "type": "set_flag", "flag": "prologue_promise", "value": "warm" },
+                { "type": "give_quest", "quest_id": "pro_01_catch_three" },
+                { "type": "know_how", "amount": 2 }
+              ],
+              "next_line": 3
+            },
+            {
+              "label": "Let the catch speak for itself",
+              "effects": [
+                { "type": "set_flag", "flag": "prologue_promise", "value": "quiet" },
+                { "type": "give_quest", "quest_id": "pro_01_catch_three" },
+                { "type": "money", "amount": 15 }
+              ],
+              "next_line": 3
+            }
+          ]
+        },
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "Good. Press F whenever you are ready to step onto the pier planks."
+        }
+      ]
+    },
+    "s3_first_catch": {
+      "id": "s3_first_catch",
+      "title": "First Lines Full",
+      "lines": [
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "Three silver fish in the net, and the cove remembers how a splash sounds. I left space in the journal for every fin in these waters."
+        },
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "Now move them before the spoil clock bites. Open Market and sell your catch while the grade is still high.",
+          "effects": [
+            { "type": "set_flag", "flag": "seen_s3", "value": true }
+          ]
+        }
+      ]
+    },
+    "s4_tarp_off": {
+      "id": "s4_tarp_off",
+      "title": "Tarp Off",
+      "lines": [
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/character-worker.png",
+          "text": "Dust, gull feathers, and ten winters of stubborn spruce. She will float. Probably."
+        },
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/character-worker.png",
+          "text": "I tightened the planks while you were counting coins. Stop by my card in Town before you take her past the buoys.",
+          "choices": [
+            {
+              "label": "Thank Gunnar warmly",
+              "effects": [
+                { "type": "change_hearts", "npc_id": "gunnar", "delta": 0.5 },
+                { "type": "set_flag", "flag": "gunnar_greeted", "value": true }
+              ],
+              "next_line": 2
+            },
+            {
+              "label": "Joke about the probably part",
+              "effects": [
+                { "type": "change_hearts", "npc_id": "gunnar", "delta": 0.5 },
+                { "type": "know_how", "amount": 1 },
+                { "type": "set_flag", "flag": "gunnar_greeted", "value": true }
+              ],
+              "next_line": 3
+            }
+          ]
+        },
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/character-worker.png",
+          "text": "Careful with that talk or I will charge you less for brass bolts. Bring your crew when you are ready.",
+          "end": true
+        },
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/character-worker.png",
+          "text": "Ha! Solveig's blood, all right. A shipwright never swears on a seam before it tastes sea.",
+          "end": true
+        }
+      ]
+    },
+    "solveig_tip_cast": {
+      "id": "solveig_tip_cast",
+      "title": "Logbook Tip: Reading the Cove",
+      "lines": [
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "Watch for jumpers near the buoys. Small flickers mean sardines; heavy silver arcs mean something worth keeping your drag set for."
+        },
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "If the line sings bright red, ease off reeling until the rod bows back into the safe band."
+        }
+      ]
+    }
+  }
+}

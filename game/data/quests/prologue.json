@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "quests": [
+    {
+      "id": "pro_01_catch_three",
+      "type": "story",
+      "chapter": "prologue",
+      "order": 1,
+      "title": "First Lines Out",
+      "giver": "solveig",
+      "description": "Aunt Solveig's logbook starts with a simple rule: cast from the pier and land three fish before worrying about the ledger.",
+      "tip": "Press F to fish from the pier. Any three shallow fish count, even sardines.",
+      "prereqs": [],
+      "objectives": [
+        {
+          "id": "catch_3",
+          "kind": "catch",
+          "label": "Catch 3 fish by hand",
+          "target": 3,
+          "hand_caught": true
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 35,
+        "know_how": 4,
+        "reputation": 0.1
+      },
+      "on_complete": {
+        "unlock_quests": ["pro_02_first_sale"],
+        "dialogue_id": "s3_first_catch",
+        "cutscene_id": "s3_first_catch",
+        "set_flag": "prologue_caught_3"
+      }
+    },
+    {
+      "id": "pro_02_first_sale",
+      "type": "story",
+      "chapter": "prologue",
+      "order": 2,
+      "title": "Keep the Salt Moving",
+      "giver": "solveig",
+      "description": "Fresh fish loses grade each day it sits in ice. Bring your haul to Market and make your first sale.",
+      "tip": "Open Market to sell crates before the spoil clock drops their grade.",
+      "prereqs": ["pro_01_catch_three"],
+      "objectives": [
+        {
+          "id": "sell_1",
+          "kind": "sell_total",
+          "label": "Sell catch worth $10 or more",
+          "target": 10,
+          "metric": "money"
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 50,
+        "know_how": 3,
+        "reputation": 0.15
+      },
+      "on_complete": {
+        "unlock_quests": ["pro_03_fix_boat"],
+        "dialogue_id": "s4_tarp_off",
+        "cutscene_id": "s4_tarp_off",
+        "set_flag": "prologue_first_sale"
+      }
+    },
+    {
+      "id": "pro_03_fix_boat",
+      "type": "story",
+      "chapter": "prologue",
+      "order": 3,
+      "title": "Pull the Tarp Off",
+      "giver": "gunnar",
+      "description": "Gunnar helped haul Aunt Solveig's skiff clear of the dust. Talk to Gunnar about the hull and patch her up before leaving the cove.",
+      "tip": "Chat with Gunnar in Town, or upgrade your gear or hull in the Net Loft or Boat Shed.",
+      "prereqs": ["pro_02_first_sale"],
+      "objectives": [
+        {
+          "id": "talk_gunnar",
+          "kind": "talk",
+          "label": "Speak with Gunnar",
+          "npc_id": "gunnar",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 65,
+        "know_how": 4,
+        "hearts": { "gunnar": 1 }
+      },
+      "on_complete": {
+        "unlock_quests": ["pro_04_hire_deckhand"],
+        "set_flag": "prologue_boat_ready"
+      }
+    },
+    {
+      "id": "pro_04_hire_deckhand",
+      "type": "story",
+      "chapter": "prologue",
+      "order": 4,
+      "title": "A Crew for the Skiff",
+      "giver": "gunnar",
+      "description": "A harbor does not run on one pair of hands. Hire a skipper or deckhand in the Crew panel so the skiff can sail.",
+      "tip": "Open Crew and hire any available skipper (like Mira Solis) or deckhand.",
+      "prereqs": ["pro_03_fix_boat"],
+      "objectives": [
+        {
+          "id": "hire_one",
+          "kind": "hire",
+          "label": "Hire your first crew member",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 75,
+        "know_how": 4,
+        "reputation": 0.15
+      },
+      "on_complete": {
+        "unlock_quests": ["pro_05_first_trip"],
+        "set_flag": "prologue_hired_crew"
+      }
+    },
+    {
+      "id": "pro_05_first_trip",
+      "type": "story",
+      "chapter": "prologue",
+      "order": 5,
+      "title": "Out Past the Buoys",
+      "giver": "solveig",
+      "description": "Take the skiff out yourself or dispatch your crew to Harbor Shallows. Bring the old pier back into business.",
+      "tip": "Open Fleet (or press M for the Sea Chart) and launch a trip to any ground.",
+      "prereqs": ["pro_04_hire_deckhand"],
+      "objectives": [
+        {
+          "id": "sail_once",
+          "kind": "trip",
+          "label": "Launch a boat trip",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 120,
+        "know_how": 6,
+        "reputation": 0.35
+      },
+      "on_complete": {
+        "complete_chapter": "prologue",
+        "start_chapter": "ch1_active",
+        "unlock_quests": ["ch1_01_meet_pella"],
+        "dialogue_id": "s5_pella_cafe",
+        "cutscene_id": "s5_pella_cafe",
+        "set_flag": "prologue_complete"
+      }
+    }
+  ]
+}

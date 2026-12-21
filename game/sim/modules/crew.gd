@@ -242,6 +242,8 @@ func hire_staff(staff_id: String) -> Dictionary:
 	hired_staff.append(member)
 	recompute_crew_skill()
 	s.staff_changed.emit(hired_staff)
+	if s.quests != null:
+		s.quests.on_hire(member)
 	return {"ok": true, "member": member}
 
 

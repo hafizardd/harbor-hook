@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "npcs": [
+    {
+      "id": "pella",
+      "name": "Pella",
+      "role": "Cafe Owner",
+      "model": "character-female-b",
+      "portrait": "res://assets/crew/character-female-b.png",
+      "location": "Pella's Cafe",
+      "bio": "First friend on the island. Runs the shuttered corner cafe and misses the smell of frying mackerel.",
+      "favorite_fish": ["mackerel", "sea_trout", "john_dory"],
+      "gift_note": "Loves fresh mackerel, sea trout, and john dory for the lunch chalkboard.",
+      "heart_bonus_short": "+4% hand-caught price at Pella's Cafe per heart",
+      "heart_bonus_kind": "cafe_hand_bonus",
+      "heart_bonus_per_heart": 0.04,
+      "heart_unlocks": {
+        "1": "+4% hand-caught price at Pella's Cafe",
+        "3": "Priority cafe requests and +12% hand-caught price",
+        "5": "Max +20% hand-caught price at Pella's Cafe"
+      },
+      "default_dialogue": "pella_chat",
+      "in_town_panel": true
+    },
+    {
+      "id": "gunnar",
+      "name": "Gunnar",
+      "role": "Shipwright",
+      "model": "character-worker",
+      "portrait": "res://assets/crew/character-worker.png",
+      "location": "Old Slipway",
+      "bio": "Tarred apron, dry jokes, and oak shavings in his boots. Kept Solveig's old skiff watertight for ten years.",
+      "favorite_fish": ["cod", "halibut", "haddock"],
+      "gift_note": "Prefers honest whitefish: cod, haddock, and halibut.",
+      "heart_bonus_short": "-3% gear and boat-part cost per heart",
+      "heart_bonus_kind": "shop_discount",
+      "heart_bonus_per_heart": 0.03,
+      "heart_unlocks": {
+        "1": "3% discount on gear and boat parts",
+        "3": "9% discount and Gunnar's workshop gossip",
+        "5": "15% discount and Tier 4 master-craft access"
+      },
+      "default_dialogue": "gunnar_chat",
+      "in_town_panel": true
+    },
+    {
+      "id": "old_ebbe",
+      "name": "Old Ebbe",
+      "role": "Lighthouse Keeper",
+      "model": "character-male-e",
+      "portrait": "res://assets/crew/character-male-e.png",
+      "location": "Headland Lighthouse",
+      "bio": "Watches the barometer more than the clock. Keeps a brass oil lamp polished even while the tower stands dark.",
+      "favorite_fish": ["herring", "sardine", "ling"],
+      "gift_note": "Shares a bowl of pickled herring, sardine, or ling soup by the stove.",
+      "heart_bonus_short": "Extra storm warning day at 3+ hearts",
+      "heart_bonus_kind": "forecast_days",
+      "heart_bonus_per_heart": 1,
+      "heart_unlocks": {
+        "2": "Early wind reading tips in conversation",
+        "3": "+1 day storm forecast warning",
+        "5": "Keeper's night-tide advice"
+      },
+      "default_dialogue": "ebbe_chat",
+      "in_town_panel": true
+    },
+    {
+      "id": "noor_haddad",
+      "name": "Dr. Noor Haddad",
+      "role": "Marine Biologist",
+      "model": "character-female-a",
+      "portrait": "res://assets/crew/character-female-a.png",
+      "location": "Cove Survey Post",
+      "bio": "Charts fish populations and water temperature across the Skarra banks. Carries a waterproof notebook everywhere.",
+      "favorite_fish": ["squid", "cuttlefish", "wrasse"],
+      "gift_note": "Fascinated by squid, cuttlefish, and kelp wrasse specimens.",
+      "heart_bonus_short": "Reveals stock health details at 2+ hearts",
+      "heart_bonus_kind": "stock_intel",
+      "heart_bonus_per_heart": 1,
+      "heart_unlocks": {
+        "2": "Unlocks ground stock readings",
+        "4": "Detailed species recovery advice",
+        "5": "Research grant bonus on collection quests"
+      },
+      "default_dialogue": "haddad_chat",
+      "in_town_panel": true
+    },
+    {
+      "id": "mayor_moen",
+      "name": "Mayor Ingrid Moen",
+      "role": "Town Mayor",
+      "model": "character-female-d",
+      "portrait": "res://assets/crew/character-female-d.png",
+      "location": "Lyngvik Town Hall",
+      "bio": "Counts every lantern on the slope and balances the island ledger. She wants Lyngvik lively again, not sold off.",
+      "favorite_fish": ["flounder", "sea_bass", "turbot"],
+      "gift_note": "Appreciates neat fillets of flounder, sea bass, or turbot.",
+      "heart_bonus_short": "+2% reputation gain per heart",
+      "heart_bonus_kind": "rep_bonus",
+      "heart_bonus_per_heart": 0.02,
+      "heart_unlocks": {
+        "2": "Warm backing at the council table",
+        "4": "+8% reputation from harbor deeds",
+        "5": "Full mayor's endorsement for the bay"
+      },
+      "default_dialogue": "moen_chat",
+      "in_town_panel": true
+    },
+    {
+      "id": "juno_park",
+      "name": "Juno Park",
+      "role": "Ferry Captain",
+      "model": "character-female-c",
+      "portrait": "res://assets/crew/character-female-c.png",
+      "location": "Ferry Pier",
+      "bio": "Keeps the weekly mainland ferry on schedule even when the headland fog sits thick on the water.",
+      "favorite_fish": ["pollock", "whiting", "plaice"],
+      "gift_note": "Brings thermos tea in exchange for pollock, whiting, or plaice.",
+      "heart_bonus_short": "-5% ferry freight cost per heart",
+      "heart_bonus_kind": "ferry_discount",
+      "heart_bonus_per_heart": 0.05,
+      "heart_unlocks": {
+        "1": "5% lower ferry freight charges",
+        "3": "15% lower ferry freight charges",
+        "5": "25% lower freight and priority berth slot"
+      },
+      "default_dialogue": "juno_chat",
+      "in_town_panel": true
+    },
+    {
+      "id": "mara_quinn",
+      "name": "Mara Quinn",
+      "role": "Festival Rival",
+      "model": "character-male-c",
+      "portrait": "res://assets/crew/character-male-c.png",
+      "location": "Harbor Pier",
+      "bio": "Sharp-eyed captain from one of the old Skarra fleet families. Competitive at the festival, generous with knot advice.",
+      "favorite_fish": ["garfish", "bluefin_tuna", "sea_bass"],
+      "gift_note": "Respects sporting fish like garfish, sea bass, and bluefin tuna.",
+      "heart_bonus_short": "Shares festival prep tips and friendly wagers",
+      "heart_bonus_kind": "rival_respect",
+      "heart_bonus_per_heart": 1,
+      "heart_unlocks": {
+        "2": "Shares seasonal fishing rumors",
+        "4": "Boosts festival prize reputation"
+      },
+      "default_dialogue": "mara_chat",
+      "in_town_panel": true
+    },
+    {
+      "id": "captain_hal",
+      "name": "Captain Hal",
+      "role": "Veteran Skipper",
+      "model": "character-male-b",
+      "portrait": "res://assets/crew/character-male-b.png",
+      "location": "West Quay",
+      "bio": "Retired from deep-water trawling with a bad knee and a bottomless sack of true stories about Seal Rocks.",
+      "favorite_fish": ["wolffish", "monkfish", "lumpfish"],
+      "gift_note": "Has a soft spot for rough-water catches: wolffish, lumpfish, and monkfish.",
+      "heart_bonus_short": "Shares crew-training wisdom and deep-band notes",
+      "heart_bonus_kind": "veteran_tips",
+      "heart_bonus_per_heart": 1,
+      "heart_unlocks": {
+        "2": "Shares Seal Rocks drift notes",
+        "4": "Veteran advice boosts trip morale"
+      },
+      "default_dialogue": "hal_chat",
+      "in_town_panel": true
+    },
+    {
+      "id": "calder_voss",
+      "name": "Calder Voss",
+      "role": "Northgate Trawling Co.",
+      "model": "character-male-a",
+      "portrait": "res://assets/crew/character-male-a.png",
+      "location": "Outer Quay",
+      "bio": "Polished coat, spotless boots, and a fountain pen waiting for your signature on the bay buyout.",
+      "favorite_fish": ["redfish", "tusk", "hake"],
+      "gift_note": "Values neat commercial staples: redfish, hake, and tusk.",
+      "heart_bonus_short": "High-volume commercial contracts and market pressure",
+      "heart_bonus_kind": "northgate_standing",
+      "heart_bonus_per_heart": 1,
+      "heart_unlocks": {
+        "2": "Offers bulk Northgate contracts",
+        "4": "Eases buyout pressure briefly"
+      },
+      "default_dialogue": "calder_chat",
+      "in_town_panel": true
+    },
+    {
+      "id": "solveig",
+      "name": "Aunt Solveig",
+      "role": "Harbor Logbook",
+      "model": "character-female-a",
+      "portrait": "res://assets/crew/character-female-a.png",
+      "location": "Pier Shack Logbook",
+      "bio": "The last harbor-master of Lyngvik. Her salt-stained logbooks guide you through the cove and its seasons.",
+      "favorite_fish": [],
+      "gift_note": "Lives on through her handwritten logbook pages.",
+      "heart_bonus_short": "Tutorial wisdom and species clues",
+      "heart_bonus_kind": "logbook",
+      "heart_bonus_per_heart": 0,
+      "heart_unlocks": {},
+      "default_dialogue": "solveig_tip_cast",
+      "in_town_panel": false
+    }
+  ]
+}

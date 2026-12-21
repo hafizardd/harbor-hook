@@ -83,6 +83,8 @@ func unlock_smoker() -> bool:
 	smoker_unlocked = true
 	plot_levels["d"] = maxi(int(plot_levels.get("d", 1)), 1)
 	s.upgrades_changed.emit()
+	if s.quests != null:
+		s.quests.on_build("smoker")
 	return true
 
 
@@ -94,6 +96,8 @@ func upgrade_cold_store() -> bool:
 	cold_store_level = 2
 	plot_levels["c"] = 2
 	s.upgrades_changed.emit()
+	if s.quests != null:
+		s.quests.on_upgrade("cold_store", 2)
 	return true
 
 
@@ -106,6 +110,8 @@ func upgrade_net_loft() -> bool:
 	plot_levels["b"] = 2
 	s.crew.recompute_crew_skill()
 	s.upgrades_changed.emit()
+	if s.quests != null:
+		s.quests.on_upgrade("net_loft", 2)
 	return true
 
 
@@ -117,6 +123,8 @@ func unlock_bait_station() -> bool:
 	s.company.add_money(-BAIT_STATION_COST)
 	bait_station_unlocked = true
 	s.upgrades_changed.emit()
+	if s.quests != null:
+		s.quests.on_build("bait_station")
 	return true
 
 
@@ -255,6 +263,8 @@ func tick_day() -> void:
 	if s != null:
 		s.harbor_tier_completed.emit(get_tier_info(tier))
 		s.upgrades_changed.emit()
+		if s.quests != null:
+			s.quests.on_tier_reached(tier)
 
 
 func is_constructing() -> bool:
@@ -405,6 +415,8 @@ func build_on_plot(plot_id: String, building_id: String) -> Dictionary:
 	plot_buildings[plot_id] = building_id
 	plot_levels[plot_id] = 1
 	s.upgrades_changed.emit()
+	if s.quests != null:
+		s.quests.on_build(building_id)
 	result["ok"] = true
 	result["reason"] = ""
 	return result
@@ -532,6 +544,9 @@ func _is_building_built(building_id: String) -> bool:
 
 func _chapter_met(required: String, current: String) -> bool:
 	if required == "" or current == "":
+		return true
+	var s := sim()
+	if s != null and s.story != null and s.story.is_chapter_completed(required):
 		return true
 	if not CHAPTER_RANKS.has(current) or not CHAPTER_RANKS.has(required):
 		return false
