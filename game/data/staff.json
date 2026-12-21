@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "staff": [
     {
       "id": "tomas_reed",
@@ -7,8 +7,10 @@
       "role": "deckhand",
       "skill": 0.72,
       "trait": "Early Riser",
+      "traits": ["early_riser", "fast_hands"],
       "hire_cost": 45,
       "daily_wage": 4,
+      "model": "character-male-a",
       "coat_color": "#3d6b82",
       "hat_color": "#d97b29"
     },
@@ -18,8 +20,10 @@
       "role": "skipper",
       "skill": 0.84,
       "trait": "Weather Eye",
+      "traits": ["weather_wise", "steady_hand"],
       "hire_cost": 85,
       "daily_wage": 7,
+      "model": "character-female-c",
       "coat_color": "#214e5e",
       "hat_color": "#f2c14e"
     },
@@ -29,8 +33,10 @@
       "role": "processor",
       "skill": 0.78,
       "trait": "Oak-Smoke Touch",
+      "traits": ["steady_hand", "thrifty"],
       "hire_cost": 65,
       "daily_wage": 5,
+      "model": "character-male-b",
       "coat_color": "#7c4734",
       "hat_color": "#e8dcc8"
     },
@@ -40,8 +46,10 @@
       "role": "clerk",
       "skill": 0.80,
       "trait": "Sharp Ledger",
+      "traits": ["thrifty", "sharp_eye"],
       "hire_cost": 70,
       "daily_wage": 5,
+      "model": "character-female-a",
       "coat_color": "#3f6a56",
       "hat_color": "#1e3238"
     },
@@ -51,8 +59,10 @@
       "role": "deckhand",
       "skill": 0.76,
       "trait": "Fast Hands",
+      "traits": ["fast_hands", "night_watch"],
       "hire_cost": 55,
       "daily_wage": 4,
+      "model": "character-male-d",
       "coat_color": "#4f6d7a",
       "hat_color": "#c94c4c"
     },
@@ -62,10 +72,38 @@
       "role": "skipper",
       "skill": 0.90,
       "trait": "Deep-Water Ace",
+      "traits": ["iron_stomach", "lucky_charm"],
       "hire_cost": 120,
       "daily_wage": 9,
+      "model": "character-female-d",
       "coat_color": "#193545",
       "hat_color": "#f2662b"
+    },
+    {
+      "id": "henrik_dahl",
+      "name": "Henrik Dahl",
+      "role": "mechanic",
+      "skill": 0.80,
+      "trait": "Steady Hand",
+      "traits": ["steady_hand", "stubborn"],
+      "hire_cost": 75,
+      "daily_wage": 6,
+      "model": "character-worker",
+      "coat_color": "#475569",
+      "hat_color": "#e0a938"
+    },
+    {
+      "id": "freja_holm",
+      "name": "Freja Holm",
+      "role": "cook",
+      "skill": 0.78,
+      "trait": "Storyteller",
+      "traits": ["storyteller", "cheerful"],
+      "hire_cost": 60,
+      "daily_wage": 5,
+      "model": "character-female-b",
+      "coat_color": "#8f4f3f",
+      "hat_color": "#f5ecd8"
     }
   ]
 }

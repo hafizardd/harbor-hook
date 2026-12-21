@@ -39,8 +39,14 @@ func tick_day() -> void:
 		var noise := rng.randf_range(-0.07, 0.07)
 		demand[sp_id] = snappedf(clampf(cur + pull + noise, 0.72, 1.38), 0.01)
 
+	var sat_rec := 0.90
+	if sim() != null and sim().crew != null:
+		var cfx := sim().crew.harbor_perk_effects()
+		var rec_bonus := float(cfx.get("saturation_recovery", 0.0))
+		if rec_bonus > 0.0:
+			sat_rec = maxf(0.55, 1.0 - 0.10 * (1.0 + rec_bonus))
 	for b_id in buyer_pressure.keys():
-		var next_p := float(buyer_pressure[b_id]) * 0.90
+		var next_p := float(buyer_pressure[b_id]) * sat_rec
 		buyer_pressure[b_id] = 0.0 if next_p < 0.01 else snappedf(next_p, 0.001)
 
 
@@ -97,6 +103,12 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 		var effects := s.angler.effects()
 		angler_hand = float(effects.get("hand_premium", 0.0)) if hand else 0.0
 		haggle = float(effects.get("haggle", 0.0))
+	var crew_sale_bonus := 0.0
+	var crew_smoked_bonus := 0.0
+	if s.crew != null:
+		var cfx := s.crew.harbor_perk_effects()
+		crew_sale_bonus = float(cfx.get("sale_price", 0.0))
+		crew_smoked_bonus = float(cfx.get("smoked_value", 0.0)) if is_smoked else 0.0
 	var qty := int(item["qty"])
 	var unit_gross := base_p * d_mult * s_mult * g_mult * b_mult
 	if buyer_premium > 0.0:
@@ -107,6 +119,10 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 		unit_gross *= 1.0 + angler_hand
 	if haggle > 0.0:
 		unit_gross *= 1.0 + haggle
+	if crew_sale_bonus > 0.0:
+		unit_gross *= 1.0 + crew_sale_bonus
+	if crew_smoked_bonus > 0.0:
+		unit_gross *= 1.0 + crew_smoked_bonus
 	var gross := snappedf(unit_gross * float(qty), 0.01)
 	var commission := snappedf(gross * comm_rate, 0.01)
 	var net := snappedf(gross - commission, 0.01)
@@ -137,6 +153,10 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 			why.append("Hand-caught haul")
 	if haggle > 0.0:
 		why.append("Angler haggle: +%d%%" % int(round(haggle * 100.0)))
+	if crew_sale_bonus > 0.0:
+		why.append("Clerk haggling: +%d%%" % int(round(crew_sale_bonus * 100.0)))
+	if crew_smoked_bonus > 0.0:
+		why.append("Processor cure: +%d%%" % int(round(crew_smoked_bonus * 100.0)))
 
 	return {
 		"ok": true,
@@ -183,8 +203,19 @@ func sell_item(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dicti
 			s.company.add_reputation(0.08)
 		elif str(q["grade"]) == "B":
 			s.company.add_reputation(0.04)
+	if is_smoked and s.crew != null:
+		var rep_bonus := float(s.crew.harbor_perk_effects().get("smoked_rep", 0.0))
+		if rep_bonus > 0.0:
+			s.company.add_reputation(rep_bonus)
 	if str(q["grade"]) == "D":
 		s.company.add_reputation(-0.03)
+	if s.crew != null:
+		var clerks: Array[String] = []
+		for m in s.crew.hired_staff:
+			if str(m.get("role", "")) == "clerk":
+				clerks.append(str(m["id"]))
+		if not clerks.is_empty():
+			s.crew.grant_xp(clerks, 14, "sale")
 
 	q["day"] = s.calendar.total_days
 	q["date"] = s.calendar.get_date_string()

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "events": [
     {
       "id": "storm_front",
@@ -28,7 +28,7 @@
       "description": "The trawler's diesel coughs near the breakwater.",
       "choices": [
         {
-          "label": "Call dock mechanic (-$25, +0.1★)",
+          "label": "Call dock mechanic (-$25, +0.1 Rep)",
           "money": -25,
           "reputation": 0.1,
           "know_how": 1,
@@ -56,7 +56,7 @@
           "demand_boost": 0.0
         },
         {
-          "label": "Share tip with harbor (+0.2★, +$20)",
+          "label": "Share tip with harbor (+0.2 Rep, +$20)",
           "money": 20,
           "reputation": 0.2,
           "know_how": 1,
@@ -70,14 +70,14 @@
       "description": "The health inspector checks your cold-store crates and dock ledger.",
       "choices": [
         {
-          "label": "Welcome full inspection (+0.25★, +$30)",
+          "label": "Welcome full inspection (+0.25 Rep, +$30)",
           "money": 30,
           "reputation": 0.25,
           "know_how": 1,
           "demand_boost": 0.0
         },
         {
-          "label": "Quick paperwork check (+0.05★)",
+          "label": "Quick paperwork check (+0.05 Rep)",
           "money": 0,
           "reputation": 0.05,
           "know_how": 0,
@@ -88,7 +88,7 @@
     {
       "id": "tourist_rush",
       "title": "Coastal Tourists Arrive",
-      "description": "A weekend ferry brings hungry visitors to the waterfront cafés.",
+      "description": "A weekend ferry brings hungry visitors to the waterfront cafes.",
       "choices": [
         {
           "label": "Promote fresh catch (+22% market demand)",
@@ -98,11 +98,195 @@
           "demand_boost": 0.22
         },
         {
-          "label": "Host tasting stand (-$15, +0.3★, +15% demand)",
+          "label": "Host tasting stand (-$15, +0.3 Rep, +15% demand)",
           "money": -15,
           "reputation": 0.3,
           "know_how": 2,
           "demand_boost": 0.15
+        }
+      ]
+    },
+    {
+      "id": "crew_raise_request",
+      "category": "crew",
+      "title": "Quiet Word by the Cleats",
+      "description": "Your crew asks for a small dock bonus after a string of cold mornings on deck.",
+      "choices": [
+        {
+          "label": "Pay a crew bonus (-$30, +15% morale)",
+          "money": -30,
+          "reputation": 0.08,
+          "know_how": 0,
+          "demand_boost": 0.0,
+          "morale_delta": 0.15,
+          "fatigue_delta": -8
+        },
+        {
+          "label": "Promise a feast next port (-8% morale)",
+          "money": 0,
+          "reputation": 0.0,
+          "know_how": 1,
+          "demand_boost": 0.0,
+          "morale_delta": -0.08,
+          "fatigue_delta": 0
+        }
+      ]
+    },
+    {
+      "id": "crew_bad_trip_mood",
+      "category": "crew",
+      "title": "Soggy Boots and Grumbles",
+      "description": "A freezing chop left tempers frayed in the wheelhouse. The crew looks worn down.",
+      "choices": [
+        {
+          "label": "Hot coffee and dry gear (-$18, -20 fatigue, +10% morale)",
+          "money": -18,
+          "reputation": 0.02,
+          "know_how": 0,
+          "demand_boost": 0.0,
+          "morale_delta": 0.10,
+          "fatigue_delta": -20
+        },
+        {
+          "label": "Tell them to shake it off (-10% morale, +5 fatigue)",
+          "money": 0,
+          "reputation": 0.0,
+          "know_how": 0,
+          "demand_boost": 0.0,
+          "morale_delta": -0.10,
+          "fatigue_delta": 5
+        }
+      ]
+    },
+    {
+      "id": "crew_personal_letter",
+      "category": "crew",
+      "title": "A Parcel for the Mainland",
+      "description": "One of your hands asks to tuck a birthday parcel onto the next ferry run home.",
+      "choices": [
+        {
+          "label": "Cover the ferry stamp (-$12, +14% morale, +0.06 Rep)",
+          "money": -12,
+          "reputation": 0.06,
+          "know_how": 0,
+          "demand_boost": 0.0,
+          "morale_delta": 0.14,
+          "fatigue_delta": -5,
+          "quest_hook": "crew_parcel"
+        },
+        {
+          "label": "Log it for next week (no change)",
+          "money": 0,
+          "reputation": 0.0,
+          "know_how": 0,
+          "demand_boost": 0.0,
+          "morale_delta": -0.04,
+          "fatigue_delta": 0
+        }
+      ]
+    },
+    {
+      "id": "crew_galley_feast",
+      "category": "crew",
+      "title": "Pot of Fish Stew",
+      "description": "Someone fired up the galley stove with peppercorn broth and warm rye bread.",
+      "choices": [
+        {
+          "label": "Invite the pier neighbors (-$20, +16% morale, +0.12 Rep)",
+          "money": -20,
+          "reputation": 0.12,
+          "know_how": 1,
+          "demand_boost": 0.0,
+          "morale_delta": 0.16,
+          "fatigue_delta": -14
+        },
+        {
+          "label": "Keep it for the crew (-$8, +10% morale, -10 fatigue)",
+          "money": -8,
+          "reputation": 0.0,
+          "know_how": 0,
+          "demand_boost": 0.0,
+          "morale_delta": 0.10,
+          "fatigue_delta": -10
+        }
+      ]
+    },
+    {
+      "id": "crew_net_wager",
+      "category": "crew",
+      "title": "Friendly Net Wager",
+      "description": "Two deckhands bet a round of pastries on who can mend a tear fastest.",
+      "choices": [
+        {
+          "label": "Join in as judge (+2 KH, +8% morale)",
+          "money": 0,
+          "reputation": 0.04,
+          "know_how": 2,
+          "demand_boost": 0.0,
+          "morale_delta": 0.08,
+          "fatigue_delta": 0,
+          "xp_bonus": 25
+        },
+        {
+          "label": "Sponsor the pastries (-$10, +35 XP, +12% morale)",
+          "money": -10,
+          "reputation": 0.05,
+          "know_how": 1,
+          "demand_boost": 0.0,
+          "morale_delta": 0.12,
+          "fatigue_delta": -4,
+          "xp_bonus": 35
+        }
+      ]
+    },
+    {
+      "id": "crew_tool_repair",
+      "category": "crew",
+      "title": "Spare Gasket Request",
+      "description": "The winch clutch rattles under load. A proper brass kit would keep the fleet humming.",
+      "choices": [
+        {
+          "label": "Buy the brass kit (-$24, +3 KH, +10% boat condition)",
+          "money": -24,
+          "reputation": 0.04,
+          "know_how": 3,
+          "demand_boost": 0.0,
+          "repair_all": 10
+        },
+        {
+          "label": "Keep nursing the old clutch (+1 KH)",
+          "money": 0,
+          "reputation": 0.0,
+          "know_how": 1,
+          "demand_boost": 0.0,
+          "morale_delta": -0.05
+        }
+      ]
+    },
+    {
+      "id": "crew_old_song",
+      "category": "crew",
+      "title": "Lantern-Watch Shanty",
+      "description": "A half-forgotten hauling song drifts across the cove while the crew coils line.",
+      "choices": [
+        {
+          "label": "Write down the verse (+2 KH, +8% morale)",
+          "money": 0,
+          "reputation": 0.05,
+          "know_how": 2,
+          "demand_boost": 0.0,
+          "morale_delta": 0.08,
+          "fatigue_delta": -5,
+          "quest_hook": "old_song"
+        },
+        {
+          "label": "Turn in early (-12 fatigue)",
+          "money": 0,
+          "reputation": 0.0,
+          "know_how": 0,
+          "demand_boost": 0.0,
+          "morale_delta": 0.02,
+          "fatigue_delta": -12
         }
       ]
     }

@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "traits": [
+    {
+      "id": "early_riser",
+      "name": "Early Riser",
+      "kind": "positive",
+      "description": "Loves the 4 a.m. tide; clashes with night owls on watch.",
+      "effects": { "skill_bonus": 0.03 }
+    },
+    {
+      "id": "night_watch",
+      "name": "Night Owl",
+      "kind": "neutral",
+      "description": "At their best after dusk; grumbles at early-riser alarms.",
+      "effects": { "night_bonus": 0.05 }
+    },
+    {
+      "id": "storyteller",
+      "name": "Storyteller",
+      "kind": "positive",
+      "description": "Keeps the whole crew's spirits up on long crossings.",
+      "effects": { "trip_morale": 0.05 }
+    },
+    {
+      "id": "seasick",
+      "name": "Seasick",
+      "kind": "negative",
+      "description": "Struggles on rough water until gaining sea legs (Lv.5+).",
+      "effects": { "storm_skill_penalty": 0.08 }
+    },
+    {
+      "id": "iron_stomach",
+      "name": "Iron Stomach",
+      "kind": "positive",
+      "description": "Unfazed by swells; loses less fatigue at sea.",
+      "effects": { "sea_fatigue_mult": -0.15 }
+    },
+    {
+      "id": "steady_hand",
+      "name": "Steady Hand",
+      "kind": "positive",
+      "description": "Reliable under pressure; small boost to crew skill.",
+      "effects": { "skill_bonus": 0.04 }
+    },
+    {
+      "id": "sharp_eye",
+      "name": "Sharp Eye",
+      "kind": "positive",
+      "description": "Spots birds and bait balls before the sonar does.",
+      "effects": { "extra_fish": 1 }
+    },
+    {
+      "id": "salt_blood",
+      "name": "Salt Blood",
+      "kind": "positive",
+      "description": "Born for the open sea; recovers fatigue faster ashore.",
+      "effects": { "fatigue_recovery_mult": 0.20 }
+    },
+    {
+      "id": "fast_hands",
+      "name": "Fast Hands",
+      "kind": "positive",
+      "description": "Sorts, packs and ices crates briskly.",
+      "effects": { "skill_bonus": 0.03 }
+    },
+    {
+      "id": "grumpy",
+      "name": "Grumpy",
+      "kind": "negative",
+      "description": "Short fuse on cramped decks; clashes with stubborn hands.",
+      "effects": { "trip_morale": -0.04 }
+    },
+    {
+      "id": "cheerful",
+      "name": "Cheerful",
+      "kind": "positive",
+      "description": "Brings dry socks and jokes to every squall.",
+      "effects": { "trip_morale": 0.04 }
+    },
+    {
+      "id": "thrifty",
+      "name": "Thrifty",
+      "kind": "positive",
+      "description": "Stretches supplies; slightly lower daily wage.",
+      "effects": { "wage_mult": -0.10 }
+    },
+    {
+      "id": "spendthrift",
+      "name": "Spendthrift",
+      "kind": "negative",
+      "description": "Expects extra coffee and harbor snacks (+10% wage).",
+      "effects": { "wage_mult": 0.10 }
+    },
+    {
+      "id": "lucky_charm",
+      "name": "Lucky Charm",
+      "kind": "positive",
+      "description": "Oddly good weather follows them out of the cove.",
+      "effects": { "storm_mult": -0.15 }
+    },
+    {
+      "id": "weather_wise",
+      "name": "Weather Wise",
+      "kind": "positive",
+      "description": "Reads cloud bands by instinct.",
+      "effects": { "storm_mult": -0.12 }
+    },
+    {
+      "id": "stubborn",
+      "name": "Stubborn",
+      "kind": "negative",
+      "description": "Digs heels in during arguments on deck.",
+      "effects": { "trip_morale": -0.02 }
+    }
+  ],
+  "pairs": [
+    {
+      "a": "early_riser",
+      "b": "night_watch",
+      "kind": "conflict",
+      "morale_delta": -0.08,
+      "message": "Early Riser and Night Owl clashed over watch shifts."
+    },
+    {
+      "a": "grumpy",
+      "b": "stubborn",
+      "kind": "conflict",
+      "morale_delta": -0.10,
+      "message": "Grumpy and Stubborn argued all voyage."
+    },
+    {
+      "a": "spendthrift",
+      "b": "thrifty",
+      "kind": "conflict",
+      "morale_delta": -0.06,
+      "message": "Thrifty and Spendthrift disagreed over galley supplies."
+    },
+    {
+      "a": "storyteller",
+      "b": "cheerful",
+      "kind": "synergy",
+      "morale_delta": 0.08,
+      "message": "Storyteller and Cheerful kept the whole deck laughing."
+    },
+    {
+      "a": "weather_wise",
+      "b": "steady_hand",
+      "kind": "synergy",
+      "morale_delta": 0.06,
+      "message": "Weather Wise and Steady Hand worked like clockwork."
+    },
+    {
+      "a": "grumpy",
+      "b": "storyteller",
+      "kind": "synergy",
+      "morale_delta": 0.04,
+      "message": "Storyteller even cracked a grin out of Grumpy."
+    },
+    {
+      "a": "early_riser",
+      "b": "iron_stomach",
+      "kind": "synergy",
+      "morale_delta": 0.05,
+      "message": "Early Riser and Iron Stomach ran smooth dawn watches."
+    }
+  ]
+}

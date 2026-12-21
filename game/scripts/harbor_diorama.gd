@@ -98,7 +98,22 @@ var _low_fx: bool = false
 var _berth_pos: Vector3 = Vector3(-3.0, 0.15, 6.2)
 var _sea_pos: Vector3 = Vector3(-9.5, 0.15, 13.5)
 var _boat_target_pos: Vector3 = Vector3(-3.0, 0.15, 6.2)
+var _fleet_root: Node3D
+var _extra_boats: Dictionary = {} # boat_id -> {node, berth_pos, sea_pos, target_pos, phase, hull}
 var _time: float = 0.0
+
+const BERTH_SPOTS: Array[Vector3] = [
+	Vector3(-3.0, 0.15, 6.2),
+	Vector3(-6.2, 0.15, 7.8),
+	Vector3(3.8, 0.15, 10.6),
+	Vector3(7.4, 0.15, 11.4),
+]
+const SEA_SPOTS: Array[Vector3] = [
+	Vector3(-9.5, 0.15, 13.5),
+	Vector3(-12.5, 0.15, 15.0),
+	Vector3(2.5, 0.15, 17.5),
+	Vector3(9.5, 0.15, 17.8),
+]
 
 ## Safe stations on the tier-1 pier + quay; each sits on a navmesh cell outside footprints.
 var _waypoints: Array[Vector3] = [
@@ -151,6 +166,7 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 			HarborArt.bounce(_cold_room, 0.05)
 	)
 	sim.staff_changed.connect(func(_h: Array[Dictionary]) -> void: sync_staff())
+	sim.fleet_changed.connect(func() -> void: sync_fleet_boats())
 	sim.upgrades_changed.connect(func() -> void: sync_upgrades())
 	if sim.town != null:
 		sim.town_changed.connect(func(project_id: String, open: bool) -> void:
@@ -179,6 +195,26 @@ func _process(delta: float) -> void:
 		_boat_pivot.rotation.y = lerp_angle(_boat_pivot.rotation.y, heading, 1.0 - exp(-2.0 * delta))
 		_boat_pivot.rotation.z = sin(_time * 1.3) * 0.04
 		_boat_pivot.rotation.x = sin(_time * 1.7 + 0.6) * 0.025
+
+	# Additional fleet boats (#61/#62) glide independently between their berths and sea.
+	for raw_bid in _extra_boats:
+		var entry: Dictionary = _extra_boats[raw_bid]
+		var bnode: Node3D = entry["node"]
+		if not is_instance_valid(bnode):
+			continue
+		var ph := float(entry["phase"])
+		var b_tgt: Vector3 = entry["target_pos"]
+		b_tgt.y = 0.15 + sin(_time * 1.7 + ph) * 0.07
+		var b_prev := bnode.position
+		bnode.position = bnode.position.lerp(b_tgt, 1.0 - exp(-1.1 * delta))
+		var b_vel := bnode.position - b_prev
+		b_vel.y = 0.0
+		var b_head := 0.0
+		if b_vel.length() > 0.004:
+			b_head = atan2(b_vel.x, b_vel.z) - PI * 0.5
+		bnode.rotation.y = lerp_angle(bnode.rotation.y, b_head, 1.0 - exp(-2.0 * delta))
+		bnode.rotation.z = sin(_time * 1.2 + ph) * 0.035
+		bnode.rotation.x = sin(_time * 1.6 + ph + 0.5) * 0.02
 
 	# Smokehouse: smoke + flickering ember glow while a batch is processing
 	var smoking_now := sim != null and sim.smoker_unlocked and not sim.processing_batches.is_empty()
@@ -257,8 +293,68 @@ func _process(delta: float) -> void:
 func sync_all() -> void:
 	sync_crates()
 	sync_upgrades()
+	sync_fleet_boats()
 	sync_boat_and_chip()
 	sync_staff()
+
+
+func sync_fleet_boats() -> void:
+	if sim == null:
+		return
+	if _fleet_root == null:
+		_fleet_root = Node3D.new()
+		_fleet_root.name = "FleetBoats"
+		add_child(_fleet_root)
+	var want: Dictionary = {}
+	for b in sim.fleet.boats:
+		var bid := str(b.get("id", ""))
+		if bid == "" or bid == SimFleet.DEFAULT_BOAT_ID:
+			continue
+		want[bid] = b
+	for raw_old in _extra_boats.keys():
+		var old_id := str(raw_old)
+		if not want.has(old_id):
+			var n: Node3D = (_extra_boats[old_id] as Dictionary)["node"]
+			if is_instance_valid(n):
+				_fleet_root.remove_child(n)
+				n.queue_free()
+			_extra_boats.erase(old_id)
+	for raw_bid in want:
+		var bid := str(raw_bid)
+		var b: Dictionary = want[raw_bid]
+		var berth_idx := clampi(int(b.get("berth_index", 1)), 0, BERTH_SPOTS.size() - 1)
+		var b_pos := BERTH_SPOTS[berth_idx]
+		var s_pos := SEA_SPOTS[berth_idx]
+		var trip := sim.fleet.get_trip_for_boat(bid)
+		var at_sea := not trip.is_empty() and str(trip.get("phase", "")) == "at_sea"
+		if _extra_boats.has(bid):
+			(_extra_boats[bid] as Dictionary)["target_pos"] = s_pos if at_sea else b_pos
+			continue
+		var hull_id := str(b.get("hull", "skiff"))
+		var hull_info := sim.fleet.get_hull_info(hull_id)
+		var model_name := str(hull_info.get("model", "boat-fishing-small"))
+		var model_scale := float(hull_info.get("model_scale", 1.15))
+		var pivot := Node3D.new()
+		pivot.name = "FleetBoat_" + bid
+		pivot.position = s_pos if at_sea else b_pos
+		var model := HarborArt.model("watercraft-kit", model_name, model_scale)
+		model.rotation.y = PI * 0.5
+		model.position = Vector3(0.0, -0.32, 0.0)
+		pivot.add_child(model)
+		_fleet_root.add_child(pivot)
+		HarborArt.pop_in(pivot)
+		_extra_boats[bid] = {
+			"node": pivot,
+			"berth_pos": b_pos,
+			"sea_pos": s_pos,
+			"target_pos": s_pos if at_sea else b_pos,
+			"phase": float(berth_idx) * 1.4,
+			"hull": hull_id,
+		}
+
+
+func get_fleet_boat_count() -> int:
+	return (1 if _boat_pivot != null else 0) + _extra_boats.size()
 
 
 func sync_crates() -> void:
@@ -330,18 +426,25 @@ func sync_upgrades() -> void:
 func sync_boat_and_chip() -> void:
 	if sim == null:
 		return
-	var at_sea := (not sim.active_trip.is_empty()) and (str(sim.active_trip.get("phase", "")) == "at_sea")
+	var primary_trip := sim.fleet.get_trip_for_boat(SimFleet.DEFAULT_BOAT_ID)
+	var at_sea := (not primary_trip.is_empty()) and (str(primary_trip.get("phase", "")) == "at_sea")
 	_boat_target_pos = _sea_pos if at_sea else _berth_pos
+	for raw_bid in _extra_boats:
+		var bid := str(raw_bid)
+		var entry: Dictionary = _extra_boats[raw_bid]
+		var tr := sim.fleet.get_trip_for_boat(bid)
+		var b_sea := (not tr.is_empty()) and (str(tr.get("phase", "")) == "at_sea")
+		entry["target_pos"] = entry["sea_pos"] if b_sea else entry["berth_pos"]
 
 	if _berth_chip != null:
-		if sim.active_trip.is_empty():
+		if primary_trip.is_empty():
 			_berth_chip.visible = false
 		else:
 			_berth_chip.visible = true
 			_berth_chip.text = "%s\n%s (%dd)" % [
-				str(sim.active_trip["ground_name"]),
-				str(sim.active_trip["phase"]).capitalize(),
-				int(sim.active_trip["days_remaining"]),
+				str(primary_trip["ground_name"]),
+				str(primary_trip["phase"]).capitalize(),
+				int(primary_trip["days_remaining"]),
 			]
 
 
@@ -410,14 +513,15 @@ func _on_staff_velocity_computed(safe_velocity: Vector3, actor: Dictionary) -> v
 	(node as Node3D).position.z += step.z
 
 
-## Crew who are out at sea are not on the pier.
+## Crew who are out at sea or in training are not wandering the pier.
 func sync_staff_visibility() -> void:
 	if sim == null:
 		return
 	for actor in _staff_actors:
 		var node: Node3D = actor["node"]
 		if is_instance_valid(node):
-			node.visible = not sim.crew.is_busy(str(actor["id"]))
+			var sid := str(actor["id"])
+			node.visible = not sim.crew.is_at_sea(sid) and not sim.crew.is_training(sid)
 
 
 func get_live_crate_count() -> int:

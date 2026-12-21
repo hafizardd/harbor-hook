@@ -156,7 +156,8 @@ static func migrate_v1_to_v2(v1: Dictionary) -> Dictionary:
 			"market": _pick(v1, ["demand", "buyer_pressure", "sale_history"]),
 			"inventory": _pick(v1, ["cold_store", "processing_batches", "smoked_stock", "discovered_species", "crates_smoked"]),
 			"fleet": {
-				"boats": [{"id": SimFleet.DEFAULT_BOAT_ID, "name": "Skiff", "hull": "skiff"}],
+				"boats": [{"id": SimFleet.DEFAULT_BOAT_ID, "name": "Skiff", "hull": "skiff", "condition": 100.0, "berth_index": 0, "standing_order": {}}],
+				"trips": [trip] if not trip.is_empty() else [],
 				"active_trip": trip,
 				"trips_launched": int(v1.get("trips_launched", 0)),
 			},
