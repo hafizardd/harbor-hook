@@ -76,6 +76,7 @@ var _m_net: StandardMaterial3D
 var _m_frost: StandardMaterial3D
 var _m_tank: StandardMaterial3D
 var _villagers: Array[Dictionary] = []
+var _smoke_mm: MultiMesh
 var _smoke_puffs: Array[Dictionary] = []
 var _bunting_nodes: Array[Node3D] = []
 var _life_time: float = 0.0
@@ -914,21 +915,26 @@ func _build_chimney_smoke() -> void:
 		Vector3(3.4, 5.7, -16.1),
 		Vector3(-4.48, 4.65, -12.7), # Pella's cafe chimney
 	]
+	_smoke_puffs.clear()
 	for ci in range(chimneys.size()):
 		var base: Vector3 = chimneys[ci]
 		for p in range(2):
-			var puff := MeshInstance3D.new()
-			puff.name = "Smoke_%d_%d" % [ci, p]
-			puff.mesh = sphere
-			puff.material_override = smoke_mat
-			puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			puff.position = base
-			add_child(puff)
 			_smoke_puffs.append({
-				"node": puff,
 				"base": base,
 				"phase": float(p) * 0.5 + float(ci) * 0.19,
 			})
+	_smoke_mm = MultiMesh.new()
+	_smoke_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_smoke_mm.mesh = sphere
+	_smoke_mm.instance_count = _smoke_puffs.size()
+	for i in range(_smoke_puffs.size()):
+		_smoke_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.05), _smoke_puffs[i]["base"]))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "ChimneySmoke"
+	mmi.multimesh = _smoke_mm
+	mmi.material_override = smoke_mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
 
 
 func _build_bunting() -> void:
@@ -1010,17 +1016,16 @@ func _process(delta: float) -> void:
 			v["anim"] = "walk"
 			HarborArt.play_anim(vnode, "walk", 0.2)
 
-	# Drifting chimney smoke puffs
-	for s: Dictionary in _smoke_puffs:
-		var node := s["node"] as MeshInstance3D
-		if node == null:
-			continue
-		var ph := fposmod(_life_time * 0.22 + float(s["phase"]), 1.0)
-		var base: Vector3 = s["base"]
-		node.position = base + Vector3(ph * 1.15 + sin(_life_time * 1.3 + ph * 5.0) * 0.14, ph * 1.85, -ph * 0.45)
-		var sc := 0.35 + ph * 1.05
-		var fade := sin(ph * PI)
-		node.scale = Vector3.ONE * sc * maxf(0.05, fade)
+	# Drifting chimney smoke puffs (single batched MultiMesh)
+	if _smoke_mm != null:
+		for i in range(_smoke_puffs.size()):
+			var s: Dictionary = _smoke_puffs[i]
+			var ph := fposmod(_life_time * 0.22 + float(s["phase"]), 1.0)
+			var base: Vector3 = s["base"]
+			var pos := base + Vector3(ph * 1.15 + sin(_life_time * 1.3 + ph * 5.0) * 0.14, ph * 1.85, -ph * 0.45)
+			var sc := 0.35 + ph * 1.05
+			var fade := sin(ph * PI)
+			_smoke_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * sc * maxf(0.05, fade)), pos))
 
 	# Soft wind sway on lane bunting
 	for bi in range(_bunting_nodes.size()):
