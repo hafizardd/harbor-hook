@@ -1,0 +1,109 @@
+extends SceneTree
+## Headless M15 HUD test:
+## - TownPanel Restoration tab: ending meters, threshold guide, Restore buttons, active loan, buyout button
+## - FishJournalPanel Legends clues & Aquarium Trophy Wall status
+## - HudModal: buyout confirm, bank loan bailout, Ending A/B/C modal with Credits/Endless/NG+.
+
+var _failures: PackedStringArray = PackedStringArray()
+var _checks: int = 0
+
+
+func _initialize() -> void:
+	call_deferred("_run_checks")
+
+
+func _run_checks() -> void:
+	var sim := HarborSim.new(1520)
+	sim.company.money = 10000.0
+	sim.company.reputation = 3.2
+	var hud_script: GDScript = load("res://scripts/harbor_hud.gd")
+	var hud: Control = hud_script.new()
+	root.add_child(hud)
+	hud.call("setup", sim)
+	await process_frame
+
+	# 1. TownPanel Restoration tab
+	hud.call("open_panel", "town")
+	var town_panel := hud.call("get_panel", "town") as TownPanel
+	_assert(town_panel != null, "TownPanel exists")
+	if town_panel != null:
+		town_panel.set_tab("town")
+		await process_frame
+		_assert(town_panel.find_child("EndingMeters", true, false) != null, "EndingMeters visible in TownPanel")
+		_assert(town_panel.find_child("EndingGuide", true, false) != null, "EndingGuide visible in TownPanel")
+		_assert(town_panel.find_child("BuyoutOfferBtn", true, false) != null, "BuyoutOfferBtn visible in TownPanel")
+		var restore_lh := town_panel.find_child("RestoreBtn_lighthouse", true, false) as Button
+		_assert(restore_lh != null and not restore_lh.disabled, "Lighthouse Restore button enabled with $10k")
+		if restore_lh != null:
+			restore_lh.pressed.emit()
+			await process_frame
+			_assert(sim.town.is_open("lighthouse"), "Clicking RestoreBtn_lighthouse opens Lighthouse")
+
+		# Active loan displays cleanly
+		sim.company.take_bank_loan(1500.0, 60, 0.05)
+		hud.call("refresh")
+		await process_frame
+		_assert(town_panel.find_child("ActiveLoanStatus", true, false) != null, "ActiveLoanStatus shows when loan active")
+
+	# 2. Buyout confirm modal
+	var modal := hud.find_child("EventModal", true, false) as HudModal
+	_assert(modal != null, "EventModal exists")
+	if modal != null:
+		sim.story.request_buyout_offer(12000.0)
+		await process_frame
+		_assert(modal.visible, "Buyout confirm modal opens")
+		_assert(modal.find_child("BuyoutRefuseBtn", true, false) != null, "BuyoutRefuseBtn exists")
+		_assert(modal.find_child("BuyoutAcceptBtn", true, false) != null, "BuyoutAcceptBtn exists")
+		(modal.find_child("BuyoutRefuseBtn", true, false) as Button).pressed.emit()
+		await process_frame
+		_assert(not modal.visible and not sim.story.buyout_accepted, "Refusing buyout closes modal safely")
+
+		# 3. Bank loan modal
+		sim.bank_loan_offered.emit({"principal": 1500.0, "total_owed": 1575.0, "days": 60, "daily_payment": 26.25, "buyout_amount": 12000.0})
+		await process_frame
+		_assert(modal.visible and modal.find_child("AcceptLoanBtn", true, false) != null, "Bank loan modal shows AcceptLoanBtn")
+		_assert(modal.find_child("LoanBuyoutBtn", true, false) != null, "Bank loan modal repeats Calder buyout option")
+
+		# 4. Ending C modal shows NG+ option + Endless + Credits
+		sim.story.accept_buyout(12000.0)
+		await process_frame
+		_assert(modal.visible, "Ending modal opens on buyout accept")
+		_assert(modal.find_child("EndingCreditsBtn", true, false) != null, "EndingCreditsBtn exists")
+		_assert(modal.find_child("EndingEndlessBtn", true, false) != null, "EndingEndlessBtn exists")
+		_assert(modal.find_child("EndingNGPlusBtn", true, false) != null, "EndingNGPlusBtn exists for Ending C")
+
+	# 5. FishJournalPanel Legends clues
+	hud.call("show_journal")
+	var jpanel := hud.call("get_panel", "journal") as FishJournalPanel
+	if jpanel != null:
+		jpanel.select_species("harbor_king")
+		await process_frame
+		_assert(jpanel.visible, "FishJournalPanel opens on Harbor King clue page")
+
+	hud.queue_free()
+	await process_frame
+	_finish()
+
+
+func _assert(cond: bool, msg: String) -> void:
+	_checks += 1
+	if not cond:
+		_failures.append(msg)
+		push_error("M15 HUD ASSERT FAILED: " + msg)
+
+
+func _finish() -> void:
+	if _failures.is_empty():
+		print("M15_HUD_OK: all %d checks passed" % _checks)
+		var app := root.get_node_or_null("App")
+		if app != null:
+			app.call("quit", 0)
+		else:
+			quit(0)
+	else:
+		printerr("M15_HUD_FAILED: %d failure(s)" % _failures.size())
+		var app := root.get_node_or_null("App")
+		if app != null:
+			app.call("quit", 1)
+		else:
+			quit(1)

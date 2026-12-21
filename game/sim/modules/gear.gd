@@ -66,7 +66,7 @@ func cost(slot: String) -> int:
 	var base := int(tier_entry(slot, next).get("cost", 0))
 	var s := sim()
 	if s != null and s.town != null:
-		var disc := s.town.get_shop_discount()
+		var disc := s.town.get_gear_discount()
 		if disc > 0.0:
 			return maxi(0, int(round(float(base) * (1.0 - disc))))
 	return base

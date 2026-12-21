@@ -431,7 +431,8 @@ func trip_forecast(ground_id: String, skipper: String = "crew", crew_ids: Array 
 	var fuel_mult := clampf(float(budgets.get("fuel", 1.0)), 0.7, 1.4)
 	var ice_mult := clampf(float(budgets.get("ice", 1.0)), 0.7, 1.4)
 	var bait_mult := clampf(float(budgets.get("bait", 1.0)), 0.7, 1.4)
-	var total_cost := snappedf(float(ground.get("fuel_cost", 20)) * fuel_mult + 10.0 * ice_mult + 12.0 * bait_mult, 0.01)
+	var ice_disc := 0.70 if (s != null and s.town != null and s.town.is_open("ice_house")) else 1.0
+	var total_cost := snappedf(float(ground.get("fuel_cost", 20)) * fuel_mult + 10.0 * ice_mult * ice_disc + 12.0 * bait_mult, 0.01)
 	var is_owner := skipper_id == OWNER
 	var sailing: Array[String] = []
 	if not is_owner and skipper_id != "":
@@ -446,6 +447,8 @@ func trip_forecast(ground_id: String, skipper: String = "crew", crew_ids: Array 
 	var night := bool(p["lights"])
 	var night_bonus := (float(p["night_bonus"]) + float(pfx.get("night_bonus", 0.0)) + float(pair.get("night_bonus", 0.0))) if night else 0.0
 	var hold_bonus := float(p["hold_bonus"]) * 0.5 + float(pfx.get("hold_bonus", 0.0))
+	if s != null and s.town != null:
+		hold_bonus += s.town.get_hull_hold_bonus()
 	var expected := maxi(2, int(round(float(ground.get("base_yield", 5)) * bait_mult * skill_mult * hull_mult * cond_mult * (1.0 + hold_bonus) * (1.0 + night_bonus))))
 	expected += int(pfx.get("extra_fish", 0)) + int(pair.get("extra_fish", 0))
 	var spread := 0.15 * float(p["haul_range"])
@@ -485,6 +488,24 @@ func trip_forecast(ground_id: String, skipper: String = "crew", crew_ids: Array 
 		"pair_effects": pair.get("effects", []),
 		"lines": lines,
 	}
+
+
+func unlock_ground(ground_id: String) -> bool:
+	if not grounds_by_id.has(ground_id):
+		return false
+	var g: Dictionary = grounds_by_id[ground_id] as Dictionary
+	var was := bool(g.get("available", false))
+	g["available"] = true
+	for row: Dictionary in grounds:
+		if str(row.get("id", "")) == ground_id:
+			row["available"] = true
+	var s := sim()
+	if not was and s != null:
+		if s.ecology != null:
+			s.ecology.ensure_initialized()
+		s.fleet_changed.emit()
+		s.upgrades_changed.emit()
+	return not was
 
 
 func is_ground_unlocked(ground_id: String) -> bool:
@@ -618,7 +639,8 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 	var bait_mult := clampf(float(budgets.get("bait", 1.0)), 0.7, 1.4)
 
 	var fuel_cost := float(ground.get("fuel_cost", 20)) * fuel_mult
-	var ice_cost := 10.0 * ice_mult
+	var ice_disc := 0.70 if (s != null and s.town != null and s.town.is_open("ice_house")) else 1.0
+	var ice_cost := 10.0 * ice_mult * ice_disc
 	var bait_cost := 12.0 * bait_mult
 	var total_cost := snappedf(fuel_cost + ice_cost + bait_cost, 0.01)
 
@@ -1273,6 +1295,10 @@ func _build_trip_report(trip: Dictionary, result: CatchResult, xp_gain: int = 0,
 
 
 func to_dict() -> Dictionary:
+	var unlocked_g: Array[String] = []
+	for g: Dictionary in grounds:
+		if bool(g.get("available", false)):
+			unlocked_g.append(str(g.get("id", "")))
 	return {
 		"boats": boats.duplicate(true),
 		"used_listings": used_listings.duplicate(true),
@@ -1282,6 +1308,7 @@ func to_dict() -> Dictionary:
 		"active_trip": active_trip.duplicate(true),
 		"trips_launched": trips_launched,
 		"parts": parts.duplicate(true),
+		"unlocked_grounds": unlocked_g,
 	}
 
 
@@ -1319,3 +1346,12 @@ func from_dict(data: Dictionary) -> void:
 		if typeof(saved_parts) == TYPE_DICTIONARY:
 			t = int((saved_parts as Dictionary).get(slot, 1))
 		parts[slot] = clampi(t, 1, maxi(1, max_part_tier(slot)))
+	var saved_grounds: Variant = data.get("unlocked_grounds", [])
+	if typeof(saved_grounds) == TYPE_ARRAY:
+		for raw_gid: Variant in (saved_grounds as Array):
+			var gid := str(raw_gid)
+			if grounds_by_id.has(gid):
+				(grounds_by_id[gid] as Dictionary)["available"] = true
+				for g: Dictionary in grounds:
+					if str(g.get("id", "")) == gid:
+						g["available"] = true

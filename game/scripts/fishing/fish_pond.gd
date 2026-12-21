@@ -80,6 +80,46 @@ func setup(db: SpeciesDB, config: Dictionary, rng: RandomNumberGenerator) -> voi
 	while agents.size() < target_count and not _pool.is_empty() and guard < 100:
 		guard += 1
 		_spawn_school()
+	var legend_id := str(config.get("spawn_legend_id", config.get("debug_legend_id", "")))
+	if legend_id != "" and _db != null:
+		spawn_legend(legend_id)
+
+
+## Spawns one named legendary fish into the pond and binds its golden ripple clue (M15 #86).
+func spawn_legend(legend_id: String) -> FishAgent:
+	if _db == null:
+		return null
+	var sp := _db.get_by_id(legend_id)
+	if sp.is_empty() or not SpeciesDB.is_legendary(sp):
+		return null
+	var center := Vector3(
+		region.get_center().x,
+		0.0,
+		region.get_center().y
+	)
+	var school := {"id": _next_school_id, "center": center, "target": center, "members": 1, "species_id": legend_id, "legend": true}
+	_next_school_id += 1
+	schools.append(school)
+	var length := snappedf(float(sp.get("base_length_cm", 120.0)), 0.1)
+	var a := FishAgent.new(sp, float(sp.get("base_weight_kg", 10.0)))
+	a.length_cm = length
+	a.morph = "normal"
+	a.notice_radius_mult = maxf(1.25, notice_radius_mult)
+	a.school = school
+	a.offset = Vector3.ZERO
+	var dr: Vector2 = FishAgent.DEPTH_RANGE.get(str(sp.get("depth_band", "mid")), Vector2(0.5, 1.6))
+	a.home_depth = minf(lerpf(dr.x, dr.y, 0.5), maxf(max_depth - 0.2, 0.4))
+	a.pos = Vector3(center.x, -a.home_depth, center.z)
+	a.heading = Vector3(1.0, 0.0, 0.0)
+	agents.append(a)
+	legend_clue = {
+		"species_id": legend_id,
+		"name": str(sp.get("name", legend_id)),
+		"hint": str(sp.get("hint", "")),
+		"band": str(sp.get("depth_band", "deep")),
+		"pos": center,
+	}
+	return a
 
 
 ## The ground's catchable species in the session's bands and season. Legends

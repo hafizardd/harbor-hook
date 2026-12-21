@@ -371,6 +371,42 @@ func _build_town_tab() -> void:
 	_ledger_stat(grid, "Sea Health", "%d%%" % int(round(float(meters["sea_health"]))))
 	_vrule(grid)
 	_ledger_stat(grid, "Buyout", "Sold" if bool(meters["buyout_accepted"]) else "Refused")
+
+	# Threshold guide / achieved ending banner.
+	var ending_id := str(meters.get("ending_reached", ""))
+	var guide := Label.new()
+	guide.name = "EndingGuide"
+	guide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	guide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	guide.add_theme_font_size_override("font_size", 11)
+	if ending_id != "":
+		var endless_txt := " (Endless Mode)" if bool(meters.get("endless_mode", false)) else ""
+		guide.text = "Story complete: Ending %s%s" % [ending_id, endless_txt]
+		guide.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN if ending_id == "A" else HarborHUD.ACCENT_ORANGE)
+	else:
+		guide.text = "Best ending: 4.0 rep, 8 restored projects, 60% sea health, buyout refused."
+		guide.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
+	content.add_child(guide)
+
+	# Active bank loan readout if safety net was triggered (M15 #89).
+	if sim.company != null and sim.company.has_active_loan():
+		var loan_lbl := Label.new()
+		loan_lbl.name = "ActiveLoanStatus"
+		loan_lbl.text = "Bank loan balance: $%.0f remaining" % sim.company.get_total_debt()
+		loan_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		loan_lbl.add_theme_font_size_override("font_size", 11)
+		loan_lbl.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
+		content.add_child(loan_lbl)
+
+	# New Game+ badge when continuing a veteran lineage.
+	if sim.story != null and sim.story.ng_plus_count > 0:
+		var ng_lbl := Label.new()
+		ng_lbl.text = "New Game+ Cycle %d (journal and perks carried over)" % sim.story.ng_plus_count
+		ng_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ng_lbl.add_theme_font_size_override("font_size", 11)
+		ng_lbl.add_theme_color_override("font_color", HudIcons.TEAL)
+		content.add_child(ng_lbl)
+
 	_hairline(content)
 
 	var ph := Label.new()
@@ -381,9 +417,11 @@ func _build_town_tab() -> void:
 	content.add_child(ph)
 
 	for proj: Dictionary in sim.town.get_projects():
+		var pid := str(proj.get("id", ""))
 		var opened := bool(proj.get("open", false))
+		var cost := float(proj.get("cost", 0.0))
 		var row := VBoxContainer.new()
-		row.name = "ProjectCard_%s" % str(proj.get("id", ""))
+		row.name = "ProjectCard_%s" % pid
 		row.add_theme_constant_override("separation", 2)
 		content.add_child(row)
 		var head := HBoxContainer.new()
@@ -402,11 +440,30 @@ func _build_town_tab() -> void:
 		tl.add_theme_font_override("font", HEADING_FONT)
 		tl.add_theme_font_size_override("font_size", 13)
 		head.add_child(tl)
-		var st := Label.new()
-		st.text = "Open" if opened else "Shuttered"
-		st.add_theme_font_size_override("font_size", 11)
-		st.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN if opened else HarborHUD.INK_MUTED)
-		head.add_child(st)
+		if opened:
+			var st := Label.new()
+			st.text = "Open"
+			st.add_theme_font_size_override("font_size", 11)
+			st.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN)
+			head.add_child(st)
+		else:
+			var can_res := sim.town.can_restore_project(pid)
+			var rbtn := Button.new()
+			rbtn.name = "RestoreBtn_%s" % pid
+			rbtn.text = ("Restore $%.0f" % cost) if cost > 0.0 else "Quest"
+			rbtn.custom_minimum_size = Vector2(96, 24)
+			rbtn.disabled = not bool(can_res.get("ok", false))
+			rbtn.tooltip_text = "Fund and open %s." % str(proj.get("name", pid)) if bool(can_res.get("ok", false)) else str(can_res.get("reason", "Locked."))
+			var cap_pid := pid
+			rbtn.pressed.connect(func() -> void:
+				var res := sim.town.restore_project(cap_pid)
+				if bool(res.get("ok", false)):
+					hud.show_toast("Restored %s!" % str(res.get("name", cap_pid)))
+				else:
+					hud.show_toast(str(res.get("reason", "Cannot restore.")))
+				hud.refresh()
+			)
+			head.add_child(rbtn)
 		var dl := Label.new()
 		dl.text = str(proj.get("description", ""))
 		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -420,6 +477,26 @@ func _build_town_tab() -> void:
 		bl.add_theme_color_override("font_color", HudIcons.TEAL)
 		row.add_child(bl)
 		_hairline(content)
+
+	# Quiet buyout option when Northgate hasn't acquired the bay yet.
+	if not bool(meters["buyout_accepted"]):
+		var buyout_row := HBoxContainer.new()
+		buyout_row.add_theme_constant_override("separation", 8)
+		content.add_child(buyout_row)
+		var blbl := Label.new()
+		blbl.text = "Northgate Trawling buyout offer"
+		blbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		blbl.add_theme_font_size_override("font_size", 11)
+		blbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
+		buyout_row.add_child(blbl)
+		var bbtn := Button.new()
+		bbtn.name = "BuyoutOfferBtn"
+		bbtn.text = "Review Offer"
+		bbtn.tooltip_text = "Review Calder Voss's buyout terms (ends story early with Ending C)."
+		bbtn.pressed.connect(func() -> void:
+			sim.story.request_buyout_offer()
+		)
+		buyout_row.add_child(bbtn)
 
 
 func _ledger_stat(parent: Node, label_txt: String, val_txt: String) -> void:

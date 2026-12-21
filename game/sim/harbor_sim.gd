@@ -47,6 +47,12 @@ signal story_flag_set(flag: String, value: Variant)
 ## M14 weather, ecology & aquarium.
 signal weather_changed(info: Dictionary)
 signal aquarium_updated
+## M15 story chapters 2-4, buyout, council vote, endings, bank loan & legends.
+signal buyout_offer_requested(amount: float)
+signal council_vote_ready(result: Dictionary)
+signal ending_triggered(result: Dictionary)
+signal bank_loan_offered(offer: Dictionary)
+signal legend_spotted(legend: Dictionary)
 
 const SCHEMA_VERSION: int = SaveGame.VERSION
 ## Manual slot 1 in the default save folder (see SaveGame for slots).
@@ -454,6 +460,12 @@ func tick_day() -> Dictionary:
 	# Daily fixed overhead + staff wages
 	company.add_money(-(company.daily_overhead + crew.get_daily_wages()))
 
+	# Loan repayment & bank loan safety net (M15 #89)
+	company.tick_day()
+
+	# Daily town restoration passive income & free lure repairs (M15 #82)
+	town.tick_day()
+
 	# Market demand drift + buyer saturation recovery
 	market.tick_day()
 
@@ -521,6 +533,27 @@ func get_year_summary(finished_year: int) -> Dictionary:
 		"festival_wins": events.festival_wins,
 		"hired_staff": crew.hired_staff.size(),
 	}
+
+
+## Creates a New Game+ HarborSim preserving the fish journal, records, owner XP,
+## angler perks, titles and unlocked lures (PLAN §4.4, M15 #88).
+func create_new_game_plus(new_seed: int = -1) -> HarborSim:
+	var ng := HarborSim.new(new_seed if new_seed >= 0 else int(rng.randi()))
+	ng.company.player_name = company.player_name
+	ng.company.player_look = company.player_look
+	ng.company.owner_xp = company.owner_xp
+	ng.company.unlocked_lures = company.unlocked_lures.duplicate()
+	ng.company.titles = company.titles.duplicate()
+	ng.company.active_title = company.active_title
+	ng.inventory.journal = inventory.journal.duplicate(true)
+	ng.inventory.discovered_species = inventory.discovered_species.duplicate(true)
+	ng.inventory.species_records = inventory.species_records.duplicate(true)
+	ng.inventory.journal_claimed = inventory.journal_claimed.duplicate(true)
+	ng.angler.from_dict(angler.to_dict())
+	ng.tackle.sync_unlocks()
+	ng.story.ng_plus_count = story.ng_plus_count + 1
+	ng.story.begin_new_game(false)
+	return ng
 
 
 # --- Save / load (schema v2, see SaveGame) ---

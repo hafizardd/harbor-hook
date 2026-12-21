@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "quests": [
+    {
+      "id": "ch2_01_fund_lighthouse",
+      "type": "story",
+      "chapter": "ch2",
+      "order": 1,
+      "title": "Light the Dark Headland",
+      "giver": "old_ebbe",
+      "description": "The headland tower has been dark for ten winters. Restore the Lighthouse in Lyngvik Town so night fishing and storm warnings return to Skarra Isle.",
+      "tip": "Open Town (T), select Restoration, and fund the Lighthouse project.",
+      "prereqs": ["ch1_04_unlock_dock"],
+      "objectives": [
+        {
+          "id": "restore_lighthouse",
+          "kind": "restore_project",
+          "label": "Restore the Lighthouse",
+          "project_id": "lighthouse",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 450,
+        "know_how": 10,
+        "reputation": 0.4,
+        "hearts": { "old_ebbe": 1.5 }
+      },
+      "on_complete": {
+        "unlock_quests": ["ch2_02_night_catch"],
+        "set_flag": "night_fishing_unlocked",
+        "dialogue_id": "s8_lighthouse_lit",
+        "cutscene_id": "s8_lighthouse_lit"
+      }
+    },
+    {
+      "id": "ch2_02_night_catch",
+      "type": "story",
+      "chapter": "ch2",
+      "order": 2,
+      "title": "Catch by Beamlight",
+      "giver": "old_ebbe",
+      "description": "With the beacon sweeping the cove, nocturnal feeders rise near the pier and Outer Shelf. Land a fish after dusk to chart the night tide.",
+      "tip": "Toggle to Night (N) before pressing F to fish, or catch a night-active species.",
+      "prereqs": ["ch2_01_fund_lighthouse"],
+      "objectives": [
+        {
+          "id": "catch_night",
+          "kind": "catch",
+          "label": "Catch a night species or fish at night",
+          "night_only": true,
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 320,
+        "know_how": 10,
+        "reputation": 0.3,
+        "hearts": { "old_ebbe": 0.75 }
+      },
+      "on_complete": {
+        "unlock_quests": ["ch2_03_storm_season"],
+        "set_flag": "night_catch_logged"
+      }
+    },
+    {
+      "id": "ch2_03_storm_season",
+      "type": "story",
+      "chapter": "ch2",
+      "order": 3,
+      "title": "Through the Storm Season",
+      "giver": "captain_hal",
+      "description": "Northgate waits for rough weather to scare small boats back to shore. Complete two voyages past the breakwater to prove Lyngvik's fleet can hold.",
+      "tip": "Launch two trips from Fleet or Sea Chart (M). Upgrade hull parts for storm safety.",
+      "prereqs": ["ch2_02_night_catch"],
+      "objectives": [
+        {
+          "id": "storm_trips",
+          "kind": "trip",
+          "label": "Complete 2 fishing voyages",
+          "target": 2
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 480,
+        "know_how": 12,
+        "reputation": 0.45,
+        "hearts": { "captain_hal": 1 }
+      },
+      "on_complete": {
+        "unlock_quests": ["ch2_04_the_offer"],
+        "set_flag": "storm_season_weathered",
+        "dialogue_id": "s7_the_offer",
+        "cutscene_id": "s7_the_offer"
+      }
+    },
+    {
+      "id": "ch2_04_the_offer",
+      "type": "story",
+      "chapter": "ch2",
+      "order": 4,
+      "title": "Northgate at the Pier",
+      "giver": "calder_voss",
+      "description": "Calder Voss has moored a steel trawler beside Aunt Solveig's pier. Answer his first buyout offer to decide Skarra Isle's course.",
+      "tip": "Speak with Calder Voss or respond to the buyout choice to move into Chapter 3.",
+      "prereqs": ["ch2_03_storm_season"],
+      "objectives": [
+        {
+          "id": "answer_offer",
+          "kind": "talk",
+          "label": "Answer Calder Voss's buyout offer",
+          "npc_id": "calder_voss",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 400,
+        "know_how": 12,
+        "reputation": 0.4
+      },
+      "on_complete": {
+        "complete_chapter": "ch2",
+        "start_chapter": "ch3_active",
+        "unlock_quests": ["ch3_01_survey_grounds"],
+        "set_flag": "ch2_complete",
+        "unlock_grounds": ["seal_rocks"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "quests": [
+    {
+      "id": "fin_01_prepare_vote",
+      "type": "story",
+      "chapter": "finale",
+      "order": 1,
+      "title": "The Council Vote",
+      "giver": "mayor_moen",
+      "description": "On Autumn Day 15 of Year 5, Lyngvik votes on who stewards the bay. Raise your Reputation, Town Restoration, and Sea Health before the bell rings.",
+      "tip": "Check Town (T) -> Restoration for live ending meters.",
+      "prereqs": ["ch4_03_mainland_contract"],
+      "objectives": [
+        {
+          "id": "council_rep",
+          "kind": "talk",
+          "label": "Speak with Mayor Ingrid Moen ahead of the vote",
+          "npc_id": "mayor_moen",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 1000,
+        "know_how": 20,
+        "reputation": 0.4,
+        "hearts": { "mayor_moen": 1 }
+      },
+      "on_complete": {
+        "set_flag": "council_prepared"
+      }
+    },
+    {
+      "id": "fin_02_harbor_king",
+      "type": "story",
+      "chapter": "finale",
+      "order": 2,
+      "title": "Solveig's Last Page",
+      "giver": "solveig",
+      "description": "At 4.0 stars in Year 5, The Harbor King returns to Skarra waters. Landing him can swing an undecided council vote toward The Lantern Harbor.",
+      "tip": "Fish any ground in Year 5 with 4.0+ reputation to hook The Harbor King.",
+      "prereqs": ["ch4_03_mainland_contract"],
+      "objectives": [
+        {
+          "id": "catch_king",
+          "kind": "catch",
+          "label": "Catch The Harbor King",
+          "species_id": "harbor_king",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 2500,
+        "know_how": 35,
+        "reputation": 0.75
+      },
+      "on_complete": {
+        "set_flag": "harbor_king_caught"
+      }
+    }
+  ]
+}

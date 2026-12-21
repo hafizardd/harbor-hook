@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "quests": [
+    {
+      "id": "ch4_01_restore_ferry",
+      "type": "story",
+      "chapter": "ch4",
+      "order": 1,
+      "title": "The Ferry Home",
+      "giver": "juno_park",
+      "description": "Juno Park's mainland ferry can only carry Lyngvik crates once the old landing stops sagging. Restore the Ferry Pier to reconnect Skarra Isle.",
+      "tip": "Open Town (T), select Restoration, and fund the Ferry Pier.",
+      "prereqs": ["ch3_04_recover_shelf"],
+      "objectives": [
+        {
+          "id": "restore_ferry",
+          "kind": "restore_project",
+          "label": "Restore the Ferry Pier",
+          "project_id": "ferry_pier",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 900,
+        "know_how": 16,
+        "reputation": 0.5,
+        "hearts": { "juno_park": 1.5 }
+      },
+      "on_complete": {
+        "unlock_quests": ["ch4_02_open_branch"],
+        "set_flag": "ferry_pier_restored",
+        "dialogue_id": "s10_the_ferry",
+        "cutscene_id": "s10_the_ferry"
+      }
+    },
+    {
+      "id": "ch4_02_open_branch",
+      "type": "story",
+      "chapter": "ch4",
+      "order": 2,
+      "title": "Route to Saltbridge",
+      "giver": "juno_park",
+      "description": "With the ferry ramp braced, speak with Juno Park to open the mainland branch route to Saltbridge.",
+      "tip": "Talk to Juno Park in Town (T) to sign off on the Saltbridge charter.",
+      "prereqs": ["ch4_01_restore_ferry"],
+      "objectives": [
+        {
+          "id": "talk_juno",
+          "kind": "talk",
+          "label": "Open the Saltbridge route with Juno",
+          "npc_id": "juno_park",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 1100,
+        "know_how": 18,
+        "reputation": 0.45,
+        "hearts": { "juno_park": 1 }
+      },
+      "on_complete": {
+        "unlock_quests": ["ch4_03_mainland_contract"],
+        "unlock_branch": "saltbridge",
+        "set_flag": "branch_saltbridge_open"
+      }
+    },
+    {
+      "id": "ch4_03_mainland_contract",
+      "type": "story",
+      "chapter": "ch4",
+      "order": 3,
+      "title": "The Mainland Order",
+      "giver": "mayor_moen",
+      "description": "Show the council Skarra Isle can supply serious buyers without trawlers. Deliver five crates to Restaurant Contracts or the Fish Market Hall.",
+      "tip": "Sell Grade B/C or smoked crates directly in Market.",
+      "prereqs": ["ch4_02_open_branch"],
+      "objectives": [
+        {
+          "id": "mainland_sales",
+          "kind": "sell_total",
+          "label": "Sell $1,000 worth of harbor catch",
+          "metric": "money",
+          "target": 1000
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 1500,
+        "know_how": 24,
+        "reputation": 0.65,
+        "hearts": { "mayor_moen": 1.25 }
+      },
+      "on_complete": {
+        "complete_chapter": "ch4",
+        "start_chapter": "finale_active",
+        "unlock_quests": ["fin_01_prepare_vote", "fin_02_harbor_king"],
+        "set_flag": "ch4_complete",
+        "unlock_grounds": ["the_deep"]
+      }
+    }
+  ]
+}

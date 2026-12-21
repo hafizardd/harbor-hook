@@ -28,6 +28,8 @@ func _build_streams() -> void:
 	_streams["snap"] = _synth_tone_sweep(190.0, 72.0, 0.18, 0.45)
 	_streams["coin"] = _synth_arpeggio([987.77, 1318.51], 0.07, 0.36)
 	_streams["click"] = _synth_tone_sweep(620.0, 440.0, 0.04, 0.22)
+	_streams["legend"] = _synth_arpeggio([392.0, 493.88, 587.33, 783.99, 987.77, 1174.66], 0.09, 0.44)
+	_streams["ending"] = _synth_arpeggio([261.63, 329.63, 392.0, 523.25, 659.25], 0.14, 0.42)
 
 
 func play_sfx(sfx_name: String) -> void:

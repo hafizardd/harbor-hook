@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "quests": [
+    {
+      "id": "ch3_01_survey_grounds",
+      "type": "story",
+      "chapter": "ch3",
+      "order": 1,
+      "title": "Survey the Empty Shelf",
+      "giver": "noor_haddad",
+      "description": "Northgate trawlers swept the Outer Shelf overnight. Sail out to three different fishing grounds so Dr. Noor Haddad can chart what remains.",
+      "tip": "Launch trips to 3 distinct grounds on the Sea Chart (M) to log survey samples.",
+      "prereqs": ["ch2_04_the_offer"],
+      "objectives": [
+        {
+          "id": "survey_three",
+          "kind": "trip",
+          "label": "Survey 3 different grounds",
+          "unique_grounds": true,
+          "target": 3
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 550,
+        "know_how": 14,
+        "reputation": 0.45,
+        "hearts": { "noor_haddad": 1.5 }
+      },
+      "on_complete": {
+        "unlock_quests": ["ch3_02_rest_or_fish"],
+        "set_flag": "stock_overlay_unlocked",
+        "dialogue_id": "ch3_rest_choice"
+      }
+    },
+    {
+      "id": "ch3_02_rest_or_fish",
+      "type": "story",
+      "chapter": "ch3",
+      "order": 2,
+      "title": "Rest the Water or Push Through",
+      "giver": "noor_haddad",
+      "description": "Dr. Haddad asks for your public pledge on the Outer Shelf: give the ground time to recover, or keep trawling while demand is hot.",
+      "tip": "Talk with Dr. Noor Haddad in Town (T) to record your ecology decision.",
+      "prereqs": ["ch3_01_survey_grounds"],
+      "objectives": [
+        {
+          "id": "make_choice",
+          "kind": "talk",
+          "label": "Give Dr. Haddad your Outer Shelf decision",
+          "npc_id": "noor_haddad",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 400,
+        "know_how": 12,
+        "reputation": 0.35
+      },
+      "on_complete": {
+        "unlock_quests": ["ch3_03_build_aquarium"],
+        "set_flag": "shelf_decision_made"
+      }
+    },
+    {
+      "id": "ch3_03_build_aquarium",
+      "type": "story",
+      "chapter": "ch3",
+      "order": 3,
+      "title": "A Window Into the Cove",
+      "giver": "noor_haddad",
+      "description": "If Lyngvik can see what lives beneath the waves, nobody will sign the bay away. Open the harbor Aquarium in Town or build it on a Tier 3 plot.",
+      "tip": "Restore the Aquarium in Town (T) or build it in Harbor Board (H) at Tier 3.",
+      "prereqs": ["ch3_02_rest_or_fish"],
+      "objectives": [
+        {
+          "id": "open_aquarium",
+          "kind": "restore_project",
+          "label": "Open the Harbor Aquarium",
+          "project_id": "aquarium",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 700,
+        "know_how": 16,
+        "reputation": 0.5,
+        "hearts": { "noor_haddad": 1, "mayor_moen": 0.5 }
+      },
+      "on_complete": {
+        "unlock_quests": ["ch3_04_recover_shelf"],
+        "set_flag": "aquarium_story_open"
+      }
+    },
+    {
+      "id": "ch3_04_recover_shelf",
+      "type": "story",
+      "chapter": "ch3",
+      "order": 4,
+      "title": "Living Proof",
+      "giver": "noor_haddad",
+      "description": "Bring Outer Shelf fish stocks back to 65% or healthier so Dr. Haddad can present real recovery numbers at the island council.",
+      "tip": "Rest the Outer Shelf (avoid sailing there for 30 days) to double its daily regrowth.",
+      "prereqs": ["ch3_03_build_aquarium"],
+      "objectives": [
+        {
+          "id": "shelf_healthy",
+          "kind": "keep_stock",
+          "label": "Recover Outer Shelf stock to 65%+",
+          "ground_id": "outer_shelf",
+          "min_pct": 65,
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 850,
+        "know_how": 18,
+        "reputation": 0.55,
+        "hearts": { "noor_haddad": 1 }
+      },
+      "on_complete": {
+        "complete_chapter": "ch3",
+        "start_chapter": "ch4_active",
+        "unlock_quests": ["ch4_01_restore_ferry"],
+        "set_flag": "ch3_complete",
+        "unlock_grounds": ["northern_banks"],
+        "dialogue_id": "ch3_complete_talk"
+      }
+    }
+  ]
+}

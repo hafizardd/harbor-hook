@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "buyers": [
     {
       "id": "auction",
@@ -48,6 +48,19 @@
       "smoked_bonus": 1.15,
       "hand_caught_premium": 0.20,
       "description": "Standing restaurant orders pay 20% more for the hand-caught tag; a 5% broker cut."
+    },
+    {
+      "id": "market_hall",
+      "name": "Fish Market Hall",
+      "min_reputation": 0.5,
+      "requires_project": "fish_market_hall",
+      "price_mult": 1.28,
+      "commission": 0.04,
+      "saturation_k": 0.10,
+      "min_grade": "C",
+      "smoked_bonus": 1.18,
+      "hand_caught_premium": 0.12,
+      "description": "The restored covered market hall handles heavy daily volume with minimal saturation and a light 4% stall fee."
     },
     {
       "id": "aquarium",

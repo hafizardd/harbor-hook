@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "dialogues": {
+    "s9_empty_nets": {
+      "id": "s9_empty_nets",
+      "title": "The Empty Shelf",
+      "lines": [
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/character-male-b.png",
+          "text": "Six hours hauling on the Outer Shelf and barely a crate of undersized cod. Northgate's lights sat out there all night."
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "I stepped off the ferry with a box of waterproof notebooks and bad news. The Outer Shelf biomass dropped nearly in half."
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "Sail to three grounds so I can confirm the baseline. I will share my stock overlay on your Sea Chart right away."
+        }
+      ]
+    },
+    "ch3_rest_choice": {
+      "id": "ch3_rest_choice",
+      "title": "Rest or Keep Fishing?",
+      "lines": [
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "The numbers are clear. Slow fish like cod and ling need quiet water to rebuild. Will you publicly rest the Outer Shelf, or keep fishing it through the rush?",
+          "choices": [
+            {
+              "label": "Rest the Shelf (+18% recovery, +rep, +hearts)",
+              "effects": [
+                { "type": "set_flag", "flag": "ch3_chose_rest", "value": true },
+                { "type": "restore_stock", "ground_id": "outer_shelf", "amount": 18 },
+                { "type": "reputation", "amount": 0.4 },
+                { "type": "change_hearts", "npc_id": "noor_haddad", "delta": 1.0 }
+              ],
+              "next_line": 1
+            },
+            {
+              "label": "Keep fishing it (+$600 now, -15% stock, -0.25 rep)",
+              "effects": [
+                { "type": "set_flag", "flag": "ch3_chose_fish", "value": true },
+                { "type": "deplete_ground", "ground_id": "outer_shelf", "amount": 15 },
+                { "type": "money", "amount": 600 },
+                { "type": "reputation", "amount": -0.25 }
+              ],
+              "next_line": 2
+            }
+          ]
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "Thank you. Resting a ground for thirty days doubles its regrowth rate. Now let us open the Aquarium so the whole island sees what is worth saving.",
+          "end": true
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "I understand payroll weighs heavy, Captain. Still, the Outer Shelf cannot absorb another winter like that.",
+          "end": true
+        }
+      ]
+    },
+    "ch3_complete_talk": {
+      "id": "ch3_complete_talk",
+      "title": "The Shelf Breathes Again",
+      "lines": [
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/character-female-a.png",
+          "text": "Juvenile cod are back over the gravel ledge, and the Northern Banks charts are open. Even Mayor Moen smiled when she saw the graph."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/character-female-d.png",
+          "text": "Next season we bring the mainland ferry home. Juno Park is already waiting by the old landing."
+        }
+      ]
+    }
+  }
+}

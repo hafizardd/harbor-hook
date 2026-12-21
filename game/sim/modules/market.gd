@@ -78,6 +78,9 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 	var min_rep := float(buyer.get("min_reputation", 0.0))
 	if s.company.reputation < min_rep:
 		return {"ok": false, "reason": "Requires %.1f★ reputation." % min_rep}
+	var req_proj := str(buyer.get("requires_project", ""))
+	if req_proj != "" and (s.town == null or not s.town.is_open(req_proj)):
+		return {"ok": false, "reason": "Requires restoring the %s in Town." % req_proj.replace("_", " ").capitalize()}
 
 	if is_smoked and bool(buyer.get("no_smoked", false)):
 		return {"ok": false, "reason": "%s does not take smoked stock." % buyer["name"]}
@@ -91,6 +94,8 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 	var s_mult := get_buyer_saturation_mult(buyer_id)
 	var g_mult := 1.60 if is_smoked else float(GRADE_MULT.get(str(item["grade"]), 1.0))
 	var b_mult := float(buyer.get("price_mult", 1.0)) * (float(buyer.get("smoked_bonus", 1.0)) if is_smoked else 1.0)
+	if buyer_id == "cafe" and s.town != null and s.town.is_open("pella_cafe"):
+		b_mult *= 1.0 + s.town.get_cafe_bonus_mult()
 	var comm_rate := float(buyer.get("commission", 0.0))
 
 	var hand := bool(item.get("hand_caught", false))
