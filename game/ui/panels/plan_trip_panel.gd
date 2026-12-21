@@ -1,7 +1,7 @@
 class_name PlanTripPanel
 extends HudPanel
-## Plan a boat trip as cards: the boat and its part chips, a compact crew
-## picker, and one forecast card per ground. The planning rules stay in the sim.
+## Plan a boat trip (redesigned: crisp compact hierarchy, real mini portraits,
+## clean 3-column stat grids, zero text-separator clutter).
 
 const PART_ICONS := {
 	"engine": "engine",
@@ -20,33 +20,44 @@ const PART_NAMES := {
 	"lights": "Lights",
 }
 
+var _boat_id: String = SimFleet.DEFAULT_BOAT_ID
 var _skipper_id: String = ""
 var _deckhands: Dictionary = {} # deckhand id -> picked (default true)
+var _so_ground: String = ""
+var _so_sell_rule: String = "best_buyer"
 
 
 func _init() -> void:
 	panel_id = "trip"
-	custom_minimum_size = Vector2(600, 0)
+	custom_minimum_size = Vector2(452, 0)
 
 
 func get_title() -> String:
-	return "Plan Boat Trip"
+	return "Plan Trip"
 
 
 func _build(_box: VBoxContainer) -> void:
 	var crew := sim.crew
-	var boat_id := SimFleet.DEFAULT_BOAT_ID
+	if sim.fleet.get_boat(_boat_id).is_empty():
+		_boat_id = SimFleet.DEFAULT_BOAT_ID
+	var boat_id := _boat_id
+	var boat_hull := str(sim.fleet.get_boat(boat_id).get("hull", "skiff"))
+
 	var skippers: Array[Dictionary] = []
 	var deckhands: Array[Dictionary] = []
 	for m in sim.hired_staff:
-		match str(m.get("role", "")):
-			"skipper":
-				skippers.append(m)
-			"deckhand":
-				deckhands.append(m)
+		var role := str(m.get("role", ""))
+		if role == "skipper" or (role == "deckhand" and crew.can_skipper_hull(str(m["id"]), boat_hull)):
+			skippers.append(m)
+		if role == "deckhand":
+			deckhands.append(m)
 
-	if _skipper_id != SimFleet.OWNER and (_skipper_id == "" or not crew.is_hired(_skipper_id) or crew.is_busy(_skipper_id)):
-		_skipper_id = crew.best_skipper_id(crew.get_available("skipper"))
+	if _skipper_id != SimFleet.OWNER and (_skipper_id == "" or not crew.is_hired(_skipper_id) or crew.is_busy(_skipper_id) or not crew.can_skipper_hull(_skipper_id, boat_hull)):
+		var avail_sk := crew.get_available("skipper")
+		_skipper_id = crew.best_skipper_id(avail_sk)
+
+	if sim.fleet.boats.size() > 1:
+		_build_boat_selector()
 
 	var min_dh := sim.fleet.get_min_deckhands(boat_id)
 	content.add_child(_boat_card(boat_id, min_dh))
@@ -54,14 +65,15 @@ func _build(_box: VBoxContainer) -> void:
 	var picked: Array = []
 	for m in deckhands:
 		var mid := str(m["id"])
+		if mid == _skipper_id:
+			continue
 		if bool(_deckhands.get(mid, true)) and not crew.is_busy(mid):
 			picked.append(mid)
 	var check := sim.can_launch_trip(boat_id, _skipper_id, picked)
 	var reasons: Array = check.get("reasons", [])
-	content.add_child(_crew_card(crew, skippers, deckhands, reasons))
+	content.add_child(_crew_card(crew, skippers, deckhands, reasons, picked))
 
-	add_section("Fishing grounds")
-
+	add_section("Grounds")
 	for g in sim.fleet.available_grounds():
 		var gid := str(g["id"])
 		var unlocked := sim.is_ground_unlocked(gid)
@@ -74,315 +86,477 @@ func _build(_box: VBoxContainer) -> void:
 		var can_sail := unlocked and bool(forecast.get("ok", check["ok"]))
 		content.add_child(_ground_card(g, gid, ground_name, skipper_id, picked, boat_id, forecast, can_sail, ground_reasons))
 
+	_build_standing_orders_card(boat_id)
+
+
+func _build_boat_selector() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
+	content.add_child(row)
+	for b in sim.fleet.boats:
+		var bid := str(b["id"])
+		var at_sea := sim.fleet.is_boat_at_sea(bid)
+		var cond := int(round(float(b.get("condition", 100.0))))
+		var active := bid == _boat_id
+		var btn := Button.new()
+		btn.name = "SelectBoat_%s" % bid
+		btn.toggle_mode = true
+		btn.button_pressed = active
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
+		btn.icon = HudIcons.get_icon("wave" if at_sea else "boat", Color.WHITE if active else (HudIcons.TEAL if at_sea else HudIcons.INK))
+		btn.add_theme_constant_override("icon_max_width", 13)
+		btn.add_theme_font_size_override("font_size", 11)
+		btn.text = "%s %d%%" % [str(b.get("name", bid)), cond]
+		btn.tooltip_text = "Currently at sea" if at_sea else "Ready at berth"
+		btn.pressed.connect(func() -> void:
+			_boat_id = bid
+			refresh()
+		)
+		row.add_child(btn)
+
 
 func _boat_card(boat_id: String, min_dh: int) -> PanelContainer:
 	var boat := sim.fleet.get_boat(boat_id)
+	var hull_info := sim.fleet.get_hull_info(str(boat.get("hull", "skiff")))
+	var bname := str(boat.get("name", "Boat"))
+	var hname := str(hull_info.get("name", "Skiff"))
+	var cond := float(boat.get("condition", 100.0))
 	var p := sim.fleet.part_stats()
 	var lines: Array[String] = sim.fleet.part_lines()
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _plate_style(Color(0.80, 0.70, 0.55)))
+
+	var card := _plate_card(Color(0.84, 0.77, 0.65))
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 5)
+	col.add_theme_constant_override("separation", 7)
 	card.add_child(col)
+
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 7)
+	head.add_theme_constant_override("separation", 8)
 	col.add_child(head)
 	var boat_icon := TextureRect.new()
 	boat_icon.texture = HudIcons.get_icon("boat")
-	boat_icon.custom_minimum_size = Vector2(34, 34)
+	boat_icon.custom_minimum_size = Vector2(26, 26)
 	boat_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	boat_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	boat_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(boat_icon)
+
 	var title_col := VBoxContainer.new()
 	title_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_col.add_theme_constant_override("separation", 0)
+	title_col.add_theme_constant_override("separation", 1)
 	head.add_child(title_col)
-	var title := _label(title_col, 17, true)
-	title.text = str(boat.get("name", "Boat"))
-	title.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
-	var sub := _label(title_col, 11, false)
-	sub.text = "Skipper + %d deckhand%s" % [min_dh, "" if min_dh == 1 else "s"]
-	sub.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
-	var shed := Button.new()
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 6)
+	title_col.add_child(name_row)
+	var title := _label(name_row, 15, true, HarborHUD.ACCENT_ORANGE)
+	title.text = bname
+	if hname.to_lower() != bname.to_lower():
+		name_row.add_child(_soft_tag(hname, HarborHUD.INK_MUTED))
+
+	var req_text := "Skipper only" if min_dh == 0 else "Skipper and %d deckhand%s" % [min_dh, "" if min_dh == 1 else "s"]
+	_label(title_col, 10, false, HarborHUD.INK_MUTED).text = req_text
+
+	var chart_btn := _flat_link("Chart (M)", HudIcons.TEAL, func() -> void: hud.open_sea_chart())
+	head.add_child(chart_btn)
+	var shed := _flat_link("Open Boat Shed", HarborHUD.ACCENT_ORANGE, func() -> void: hud.open_panel("boatshed"))
 	shed.name = "OpenBoatShed"
-	shed.text = "Open Boat Shed"
-	shed.flat = true
-	shed.tooltip_text = "Parts, tiers and trip effects"
-	shed.add_theme_font_override("font", HEADING_FONT)
-	shed.add_theme_font_size_override("font_size", 11)
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		shed.add_theme_color_override(state, HarborHUD.ACCENT_ORANGE)
-	shed.pressed.connect(func() -> void: hud.open_panel("boatshed"))
+	shed.tooltip_text = "Fleet, hulls, repair and boat parts"
 	head.add_child(shed)
 
-	var chips := HFlowContainer.new()
-	chips.add_theme_constant_override("h_separation", 4)
-	chips.add_theme_constant_override("v_separation", 4)
-	col.add_child(chips)
+	# Clean condition bar
+	var cond_row := HBoxContainer.new()
+	cond_row.add_theme_constant_override("separation", 8)
+	col.add_child(cond_row)
+	_label(cond_row, 10, false, HarborHUD.INK_MUTED).text = "Hull"
+	var cbar := _thin_bar(cond, 100.0, HarborHUD.GOOD_GREEN if cond >= 60.0 else (HudIcons.GOLD if cond >= 35.0 else HudIcons.RED), 5.0)
+	cbar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cbar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cond_row.add_child(cbar)
+	_label(cond_row, 10, true, Color(0.11, 0.17, 0.19)).text = "%d%%" % int(round(cond))
+
+	# Tidy 3-column part readout grid (zero jargon cramming!)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 5)
+	col.add_child(grid)
 	var short_values := [
-		"Same day" if int(p["engine_travel_days"]) <= 0 else "%dd" % int(p["engine_travel_days"]),
-		"-%d%% rock" % int(round((1.0 - float(p["rocking"])) * 100.0)) if float(p["rocking"]) < 0.999 else "Rock 100%",
-		"T%d" % int(p["sonar_tier"]),
-		"+%d grade" % int(p["ice_box_tier"]) if int(p["ice_box_tier"]) > 0 else "No ice",
-		"Deep" if bool(p["winch"]) else "No deep",
-		"Night" if bool(p["lights"]) else "Day",
+		"Same day" if int(p["engine_travel_days"]) <= 0 else "%dd travel" % int(p["engine_travel_days"]),
+		"-%d%% sway" % int(round((1.0 - float(p["rocking"])) * 100.0)) if float(p["rocking"]) < 0.999 else "Standard",
+		"Tier %d" % int(p["sonar_tier"]),
+		"+%d grade" % int(p["ice_box_tier"]) if int(p["ice_box_tier"]) > 0 else "None",
+		"Deep ready" if bool(p["winch"]) else "Shallow",
+		"Night OK" if bool(p["lights"]) else "Day only",
 	]
 	for i in SimFleet.PART_SLOTS.size():
 		var slot := str(SimFleet.PART_SLOTS[i])
 		var tooltip := str(lines[i]) if i < lines.size() else str(PART_NAMES.get(slot, slot))
-		var chip := _part_chip(str(PART_ICONS.get(slot, "engine")), str(PART_NAMES.get(slot, slot)), short_values[i], tooltip)
-		chip.name = "PartChip_%s" % slot
-		chips.add_child(chip)
+		var cell := _part_cell(str(PART_ICONS.get(slot, "engine")), str(PART_NAMES.get(slot, slot)), short_values[i], tooltip)
+		cell.name = "PartChip_%s" % slot
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(cell)
 	return card
 
 
-func _part_chip(icon: String, name: String, value: String, tooltip: String) -> PanelContainer:
-	var pill := PanelContainer.new()
-	pill.add_theme_stylebox_override("panel", _pill_style(Color(0.92, 0.88, 0.80)))
-	pill.tooltip_text = tooltip
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 3)
-	pill.add_child(h)
+func _part_cell(icon: String, part_name: String, value: String, tooltip: String) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
+	row.tooltip_text = tooltip
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	var ic := TextureRect.new()
-	ic.texture = HudIcons.get_icon(icon)
-	ic.custom_minimum_size = Vector2(13, 13)
+	ic.texture = HudIcons.get_icon(icon, HarborHUD.INK_MUTED)
+	ic.custom_minimum_size = Vector2(14, 14)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	h.add_child(ic)
-	var text := _label(h, 9, true)
-	text.text = "%s %s" % [name, value]
-	text.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
-	return pill
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(ic)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	row.add_child(v)
+	_label(v, 9, false, HarborHUD.INK_MUTED).text = part_name
+	_label(v, 10, true, Color(0.11, 0.17, 0.19)).text = value
+	return row
 
 
-func _crew_card(crew: SimCrew, skippers: Array[Dictionary], deckhands: Array[Dictionary], reasons: Array) -> PanelContainer:
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _plate_style(Color(0.80, 0.70, 0.55)))
+func _crew_card(crew: SimCrew, skippers: Array[Dictionary], deckhands: Array[Dictionary], reasons: Array, picked_dh: Array) -> PanelContainer:
+	var card := _plate_card(Color(0.84, 0.77, 0.65))
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 5)
+	col.add_theme_constant_override("separation", 6)
 	card.add_child(col)
+
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 5)
 	col.add_child(head)
 	var staff_icon := TextureRect.new()
-	staff_icon.texture = HudIcons.get_icon("staff")
-	staff_icon.custom_minimum_size = Vector2(18, 18)
+	staff_icon.texture = HudIcons.get_icon("staff", HarborHUD.ACCENT_ORANGE)
+	staff_icon.custom_minimum_size = Vector2(15, 15)
 	staff_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	staff_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	head.add_child(staff_icon)
-	var title := _label(head, 15, true)
+	var title := _label(head, 13, true, HarborHUD.ACCENT_ORANGE)
 	title.text = "Crew"
-	title.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var chips := HFlowContainer.new()
-	chips.add_theme_constant_override("h_separation", 4)
-	chips.add_theme_constant_override("v_separation", 4)
+	chips.alignment = FlowContainer.ALIGNMENT_CENTER
+	chips.add_theme_constant_override("h_separation", 5)
+	chips.add_theme_constant_override("v_separation", 5)
 	col.add_child(chips)
+
 	var me := Button.new()
 	me.name = "CrewChip_owner"
 	me.toggle_mode = true
 	me.text = "You (hand-fish)"
 	me.button_pressed = _skipper_id == SimFleet.OWNER
-	me.tooltip_text = "Skipper the trip yourself: fish each sea day by hand, or let the lines work."
+	me.add_theme_font_size_override("font_size", 11)
+	me.tooltip_text = "Skipper the trip yourself and fish each sea day by hand."
 	me.pressed.connect(func() -> void:
 		_skipper_id = SimFleet.OWNER
 		refresh()
 	)
 	chips.add_child(me)
+
 	for m in skippers:
 		var mid := str(m["id"])
 		var busy := crew.is_busy(mid)
 		var b := Button.new()
 		b.name = "CrewChip_%s" % mid
 		b.toggle_mode = true
-		b.text = "%s (%d%%)%s" % [m["name"], int(round(float(m.get("skill", 0.0)) * 100.0)), " - at sea" if busy else ""]
+		var ptex := crew.portrait_texture(m)
+		if ptex != null:
+			b.icon = ptex
+			b.add_theme_constant_override("icon_max_width", 20)
+		b.text = "%s Lv.%d" % [m["name"], int(m.get("level", 1))]
+		b.add_theme_font_size_override("font_size", 11)
 		b.disabled = busy
 		b.button_pressed = mid == _skipper_id
+		b.tooltip_text = crew.assignment_label(crew.get_assignment(mid)) if busy else "Skill %d%%" % int(round(float(m.get("skill", 0.0)) * 100.0))
 		b.pressed.connect(func() -> void:
 			_skipper_id = mid
 			refresh()
 		)
 		chips.add_child(b)
+
 	for m in deckhands:
 		var mid := str(m["id"])
 		var busy := crew.is_busy(mid)
-		var picked := bool(_deckhands.get(mid, true)) and not busy
+		var picked := bool(_deckhands.get(mid, true)) and not busy and mid != _skipper_id
 		var b := Button.new()
 		b.name = "DeckChip_%s" % mid
 		b.set_meta("crew_id", mid)
 		b.toggle_mode = true
+		var ptex := crew.portrait_texture(m)
+		b.icon = ptex if ptex != null else HudIcons.get_icon("check" if picked else "ring")
+		b.add_theme_constant_override("icon_max_width", 20)
 		b.text = str(m["name"])
+		b.add_theme_font_size_override("font_size", 11)
 		b.button_pressed = picked
-		b.disabled = busy
-		b.icon = HudIcons.get_icon("check" if picked else "ring")
-		b.tooltip_text = "Deckhand%s" % (" - at sea" if busy else "")
+		b.disabled = busy or mid == _skipper_id
+		b.tooltip_text = crew.assignment_label(crew.get_assignment(mid)) if busy else "Deckhand Lv.%d" % int(m.get("level", 1))
 		b.pressed.connect(func() -> void:
 			_deckhands[mid] = not bool(_deckhands.get(mid, true))
 			refresh()
 		)
 		chips.add_child(b)
 
+	# Pair chemistry banner (#56)
+	var sailing: Array = picked_dh.duplicate()
+	if _skipper_id != "" and _skipper_id != SimFleet.OWNER:
+		sailing.append(_skipper_id)
+	var pair := crew.evaluate_pair_effects(sailing)
+	for eff: Dictionary in pair.get("effects", []):
+		var is_conflict := str(eff.get("kind", "")) == "conflict"
+		var c := HarborHUD.ACCENT_ORANGE_HOVER if is_conflict else HarborHUD.GOOD_GREEN
+		var banner := _banner(Color(0.99, 0.90, 0.82) if is_conflict else Color(0.86, 0.95, 0.88), c, "alert" if is_conflict else "heart", str(eff.get("message", "")))
+		col.add_child(banner)
+
 	if not reasons.is_empty():
 		var warn := PanelContainer.new()
-		warn.add_theme_stylebox_override("panel", _pill_style(Color(0.98, 0.88, 0.80)))
+		warn.add_theme_stylebox_override("panel", _pill_style(Color(0.99, 0.90, 0.84)))
 		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 5)
+		h.add_theme_constant_override("separation", 6)
 		warn.add_child(h)
-		var reason := _label(h, 11, true)
+		var reason := _label(h, 11, true, HarborHUD.ACCENT_ORANGE_HOVER)
 		reason.text = str(reasons[0])
-		reason.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE_HOVER)
 		reason.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if skippers.is_empty():
-			var hire := Button.new()
+			var hire := _flat_link("Hire crew", HarborHUD.ACCENT_ORANGE_HOVER, func() -> void: hud.open_panel("staff"))
 			hire.name = "HireCrewWarning"
-			hire.text = "Hire crew"
-			hire.flat = true
-			hire.add_theme_font_override("font", HarborHUD.HEADING_FONT)
-			hire.add_theme_font_size_override("font_size", 10)
-			hire.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE_HOVER)
-			hire.pressed.connect(func() -> void: hud.open_panel("staff"))
 			h.add_child(hire)
 		col.add_child(warn)
 	return card
 
 
 func _ground_card(g: Dictionary, gid: String, ground_name: String, skipper_id: String, picked: Array, boat_id: String, forecast: Dictionary, can_sail: bool, reasons: Array) -> PanelContainer:
-	var card := PanelContainer.new()
+	var card := _plate_card(Color(0.84, 0.77, 0.65))
 	card.name = "GroundCard_%s" % gid
-	card.add_theme_stylebox_override("panel", _plate_style(Color(0.80, 0.70, 0.55)))
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 3)
+	col.add_theme_constant_override("separation", 6)
 	card.add_child(col)
+
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
 	col.add_child(head)
-	var title := _label(head, 15, true)
-	title.text = ground_name
-	title.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var title_box := HBoxContainer.new()
+	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_box.add_theme_constant_override("separation", 6)
+	head.add_child(title_box)
+	_label(title_box, 14, true, Color(0.11, 0.17, 0.19)).text = ground_name
+	title_box.add_child(_soft_tag("Grade %s" % str(forecast.get("expected_grade", "C")), HarborHUD.ACCENT_ORANGE))
+	if bool(forecast.get("deep_band", false)):
+		title_box.add_child(_soft_tag("Deep", HudIcons.TEAL))
+	if bool(forecast.get("night_trips", false)):
+		title_box.add_child(_soft_tag("Night", Color(0.36, 0.44, 0.72)))
+	if not sim.is_ground_unlocked(gid):
+		title_box.add_child(_soft_tag("Locked", HarborHUD.INK_MUTED))
+
 	var sail := Button.new()
 	sail.name = "SetSail_%s" % gid
 	sail.text = "Set Sail"
 	sail.disabled = not can_sail
+	sail.add_theme_font_size_override("font_size", 11)
+	sail.custom_minimum_size = Vector2(72, 28)
 	sail.tooltip_text = "\n".join(reasons) if not reasons.is_empty() else "Sail for %s" % ground_name
 	sail.pressed.connect(func() -> void:
 		var res := sim.plan_trip(gid, "", skipper_id, {}, picked, boat_id)
 		if bool(res.get("ok", false)):
-			hud.show_toast(("You set sail for %s!" if skipper_id == SimFleet.OWNER else "Crew departed for %s!") % ground_name)
+			hud.show_toast(("Sailing for %s" if skipper_id == SimFleet.OWNER else "Crew departed for %s") % ground_name)
 			hud.close_panel()
 		else:
 			hud.show_toast(str(res.get("reason", "Cannot launch")))
 	)
 	head.add_child(sail)
 
+	# Clean aligned 4-column metric bar (no pipe or dot separators!)
 	var expected := int(forecast.get("expected_yield", 0))
 	var ymin := int(forecast.get("expected_yield_min", expected))
 	var ymax := int(forecast.get("expected_yield_max", expected))
 	var days := int(forecast.get("days", int(g.get("sea_days", 0))))
 	var cost := float(forecast.get("total_cost", 0.0))
-	var facts := HBoxContainer.new()
-	facts.add_theme_constant_override("separation", 8)
-	col.add_child(facts)
-	facts.add_child(_info_chip("clock", "%d day%s" % [days, "" if days == 1 else "s"]))
-	facts.add_child(_info_chip("coin", "$%.0f" % cost))
-	facts.add_child(_info_chip("fish", "%d-%d fish" % [ymin, ymax]))
-	var tags := HFlowContainer.new()
-	tags.add_theme_constant_override("h_separation", 4)
-	tags.add_theme_constant_override("v_separation", 3)
-	col.add_child(tags)
-	_tag(tags, "Grade %s" % str(forecast.get("expected_grade", "C")), HarborHUD.ACCENT_ORANGE)
-	_tag_with_icon(tags, "storm", "%d%% storm" % int(round(float(forecast.get("storm_odds", 0.0)) * 100.0)), HarborHUD.INK_MUTED)
-	if bool(forecast.get("deep_band", false)):
-		_tag(tags, "Deep", Color(0.18, 0.50, 0.54))
-	if bool(forecast.get("night_trips", false)):
-		_tag_with_icon(tags, "moon", "Night", Color(0.42, 0.50, 0.78))
-	if not sim.is_ground_unlocked(gid):
-		_tag(tags, "Locked", HarborHUD.INK_MUTED)
+	var stats := HBoxContainer.new()
+	stats.add_theme_constant_override("separation", 10)
+	col.add_child(stats)
+	_metric(stats, "Time", "%dd" % days)
+	stats.add_child(VSeparator.new())
+	_metric(stats, "Prep", "$%.0f" % cost)
+	stats.add_child(VSeparator.new())
+	_metric(stats, "Est. Catch", "%d-%d" % [ymin, ymax])
+	stats.add_child(VSeparator.new())
+	_metric(stats, "Weather", "%d%% storm" % int(round(float(forecast.get("storm_odds", 0.0)) * 100.0)))
 	return card
 
 
-func _info_chip(icon: String, text: String) -> PanelContainer:
-	var pill := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.94, 0.91, 0.85)
-	style.border_color = Color(0.80, 0.70, 0.55, 0.6)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(5)
-	style.content_margin_left = 5.0
-	style.content_margin_right = 5.0
-	style.content_margin_top = 0.0
-	style.content_margin_bottom = 1.0
-	pill.add_theme_stylebox_override("panel", style)
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 3)
-	pill.add_child(h)
-	var ic := TextureRect.new()
-	ic.texture = HudIcons.get_icon(icon)
-	ic.custom_minimum_size = Vector2(11, 11)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	h.add_child(ic)
-	var lbl := _label(h, 9, true)
-	lbl.text = text
-	lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
-	return pill
+# --- Standing Orders ---
+
+func _build_standing_orders_card(boat_id: String) -> void:
+	add_section("Auto-Repeat")
+	var card := _plate_card(HudIcons.TEAL)
+	card.name = "StandingOrderCard"
+	content.add_child(card)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	card.add_child(col)
+
+	var order := sim.fleet.get_standing_order(boat_id)
+	var active := not order.is_empty() and bool(order.get("enabled", false))
+	if active:
+		var gname := str(sim.fleet.grounds_by_id.get(str(order.get("ground_id", "")), {}).get("name", ""))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		col.add_child(row)
+		_metric(row, "Ground", gname)
+		row.add_child(VSeparator.new())
+		_metric(row, "Sell", str(order.get("sell_rule", "keep")).replace("_", " ").capitalize())
+		row.add_child(VSeparator.new())
+		_metric(row, "Runs", str(int(order.get("trips_completed", 0))))
+		var paused := str(order.get("paused_reason", ""))
+		if paused != "":
+			_label(col, 11, false, HarborHUD.ACCENT_ORANGE_HOVER, true).text = paused
+		var stop := Button.new()
+		stop.name = "CancelStandingOrder"
+		stop.text = "Stop Auto-Repeat"
+		stop.custom_minimum_size = Vector2(0, 28)
+		stop.pressed.connect(func() -> void:
+			sim.fleet.clear_standing_order(boat_id)
+			hud.show_toast("Auto-repeat stopped.")
+			refresh()
+		)
+		col.add_child(stop)
+		return
+
+	var avail := sim.fleet.available_grounds()
+	if avail.is_empty():
+		return
+	if _so_ground == "":
+		_so_ground = str(avail[0]["id"])
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	col.add_child(row)
+	var g_opt := OptionButton.new()
+	g_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var g_sel := 0
+	for i in range(avail.size()):
+		g_opt.add_item(str(avail[i]["name"]), i)
+		if str(avail[i]["id"]) == _so_ground:
+			g_sel = i
+	g_opt.select(g_sel)
+	g_opt.item_selected.connect(func(idx: int) -> void: _so_ground = str(avail[idx]["id"]))
+	row.add_child(g_opt)
+
+	var sell_rules := [["best_buyer", "Best buyer"], ["keep", "Keep stock"], ["smoke", "Smoke"], ["auction", "Auction"]]
+	var s_opt := OptionButton.new()
+	var s_sel := 0
+	for i in range(sell_rules.size()):
+		s_opt.add_item(str(sell_rules[i][1]), i)
+		if str(sell_rules[i][0]) == _so_sell_rule:
+			s_sel = i
+	s_opt.select(s_sel)
+	s_opt.item_selected.connect(func(idx: int) -> void: _so_sell_rule = str(sell_rules[idx][0]))
+	row.add_child(s_opt)
+
+	var start := Button.new()
+	start.name = "EnableStandingOrder"
+	start.text = "Enable Auto-Repeat"
+	start.icon = HudIcons.get_icon("repeat")
+	start.add_theme_constant_override("icon_max_width", 13)
+	start.custom_minimum_size = Vector2(0, 30)
+	start.pressed.connect(func() -> void:
+		var r := sim.fleet.set_standing_order(boat_id, {
+			"enabled": true,
+			"ground_id": _so_ground,
+			"skipper_id": "crew",
+			"sell_rule": _so_sell_rule,
+			"fatigue_limit": 75.0,
+			"condition_limit": 30.0,
+		})
+		hud.show_toast("Auto-repeat enabled" if bool(r.get("ok", false)) else str(r.get("reason", "")))
+		refresh()
+	)
+	col.add_child(start)
 
 
-func _tag(parent: Node, text: String, color: Color) -> void:
-	var pill := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.94, 0.91, 0.85)
-	style.border_color = Color(color.r, color.g, color.b, 0.55)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(5)
-	style.content_margin_left = 5.0
-	style.content_margin_right = 5.0
-	style.content_margin_top = 0.0
-	style.content_margin_bottom = 1.0
-	pill.add_theme_stylebox_override("panel", style)
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(pill)
-	var lbl := _label(pill, 9, true)
-	lbl.text = text
-	lbl.add_theme_color_override("font_color", color)
+# --- Helpers ---
+
+func _metric(parent: Node, label_txt: String, val_txt: String) -> void:
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 0)
+	parent.add_child(v)
+	var kl := _label(v, 9, false, HarborHUD.INK_MUTED)
+	kl.text = label_txt
+	kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var vl := _label(v, 11, true, Color(0.11, 0.17, 0.19))
+	vl.text = val_txt
+	vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
-func _tag_with_icon(parent: Node, icon: String, text: String, color: Color) -> void:
-	var pill := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.94, 0.91, 0.85)
-	style.border_color = Color(color.r, color.g, color.b, 0.55)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(5)
-	style.content_margin_left = 5.0
-	style.content_margin_right = 5.0
-	style.content_margin_top = 0.0
-	style.content_margin_bottom = 1.0
-	pill.add_theme_stylebox_override("panel", style)
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(pill)
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 3)
-	pill.add_child(h)
-	var ic := TextureRect.new()
-	ic.texture = HudIcons.get_icon(icon, color)
-	ic.custom_minimum_size = Vector2(11, 11)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	h.add_child(ic)
-	var lbl := _label(h, 9, true)
-	lbl.text = text
-	lbl.add_theme_color_override("font_color", color)
+func _soft_tag(text: String, color: Color) -> PanelContainer:
+	var pc := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(color.r, color.g, color.b, 0.12)
+	sb.set_corner_radius_all(5)
+	sb.content_margin_left = 5.0
+	sb.content_margin_right = 5.0
+	sb.content_margin_top = 0.0
+	sb.content_margin_bottom = 1.0
+	pc.add_theme_stylebox_override("panel", sb)
+	_label(pc, 9, true, color).text = text
+	return pc
 
 
-func _label(parent: Node, size: int, heading: bool, wrap: bool = false) -> Label:
+func _banner(bg: Color, fg: Color, icon_name: String, text: String) -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", _pill_style(bg))
+	var bh := HBoxContainer.new()
+	bh.add_theme_constant_override("separation", 5)
+	pc.add_child(bh)
+	var bic := TextureRect.new()
+	bic.texture = HudIcons.get_icon(icon_name, fg)
+	bic.custom_minimum_size = Vector2(13, 13)
+	bic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bh.add_child(bic)
+	var bl := _label(bh, 10, true, fg, true)
+	bl.text = text
+	bl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return pc
+
+
+func _flat_link(text: String, color: Color, on_press: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.flat = true
+	b.add_theme_font_override("font", HEADING_FONT)
+	b.add_theme_font_size_override("font_size", 11)
+	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(st, color)
+	b.pressed.connect(on_press)
+	return b
+
+
+func _thin_bar(val: float, max_val: float, fill_col: Color, height: float) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.max_value = max_val
+	bar.value = clampf(val, 0.0, max_val)
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, height)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.88, 0.84, 0.76)
+	bg.set_corner_radius_all(3)
+	var fg := StyleBoxFlat.new()
+	fg.bg_color = fill_col
+	fg.set_corner_radius_all(3)
+	bar.add_theme_stylebox_override("background", bg)
+	bar.add_theme_stylebox_override("fill", fg)
+	return bar
+
+
+func _label(parent: Node, size: int, heading: bool, color: Color = Color(0.11, 0.17, 0.19), wrap: bool = false) -> Label:
 	var lbl := Label.new()
 	if heading:
 		lbl.add_theme_font_override("font", HEADING_FONT)
 	lbl.add_theme_font_size_override("font_size", size)
+	lbl.add_theme_color_override("font_color", color)
 	if wrap:
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -390,30 +564,28 @@ func _label(parent: Node, size: int, heading: bool, wrap: bool = false) -> Label
 	return lbl
 
 
-func _plate_style(border: Color) -> StyleBoxFlat:
+func _plate_card(border: Color) -> PanelContainer:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.97, 0.95, 0.91, 1.0)
-	sb.border_color = Color(border.r, border.g, border.b, 0.55)
+	sb.bg_color = Color(0.992, 0.978, 0.945, 1.0)
+	sb.border_color = Color(border.r, border.g, border.b, 0.65)
 	sb.set_border_width_all(1)
-	sb.border_width_bottom = 3
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 8.0
-	sb.content_margin_right = 8.0
-	sb.content_margin_top = 6.0
-	sb.content_margin_bottom = 7.0
-	sb.anti_aliasing_size = 1.2
-	return sb
+	sb.border_width_bottom = 2
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 9.0
+	sb.content_margin_right = 9.0
+	sb.content_margin_top = 7.0
+	sb.content_margin_bottom = 8.0
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", sb)
+	return pc
 
 
 func _pill_style(bg: Color) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
-	sb.border_color = bg.darkened(0.15)
-	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 6.0
-	sb.content_margin_right = 6.0
-	sb.content_margin_top = 1.0
-	sb.content_margin_bottom = 2.0
-	sb.anti_aliasing_size = 1.2
+	sb.content_margin_left = 7.0
+	sb.content_margin_right = 7.0
+	sb.content_margin_top = 3.0
+	sb.content_margin_bottom = 3.0
 	return sb

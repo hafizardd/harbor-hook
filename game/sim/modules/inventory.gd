@@ -245,10 +245,22 @@ func start_smoking(crate_id: int) -> Dictionary:
 	cold_store.remove_at(idx)
 	s.company.add_money(-SMOKING_FEE)
 	var batch := crate.duplicate(true)
-	batch["days_remaining"] = 1
+	var days_needed := 1
+	var proc_fx := s.crew.harbor_perk_effects() if s.crew != null else {}
+	if int(proc_fx.get("batch_days_delta", 0)) < 0:
+		days_needed = 1 # Quick Hands finishes same-day or faster
+		batch["quick_hands"] = true
+	batch["days_remaining"] = days_needed
 	batch["cost_basis"] = snappedf(float(batch.get("cost_basis", 0.0)) + SMOKING_FEE, 0.01)
 	processing_batches.append(batch)
 	crates_smoked += 1
+	if s.crew != null:
+		var procs: Array[String] = []
+		for m in s.crew.hired_staff:
+			if str(m.get("role", "")) == "processor":
+				procs.append(str(m["id"]))
+		if not procs.is_empty():
+			s.crew.grant_xp(procs, 18, "smoking")
 	return {"ok": true, "batch": batch}
 
 
@@ -287,9 +299,10 @@ func tick_processing() -> void:
 	var s := sim()
 	var remaining: Array[Dictionary] = []
 	for batch in processing_batches:
-		batch["days_remaining"] = int(batch["days_remaining"]) - 1
+		var step := 2 if bool(batch.get("quick_hands", false)) else 1
+		batch["days_remaining"] = int(batch["days_remaining"]) - step
 		if int(batch["days_remaining"]) <= 0:
-			smoked_stock.append({
+			var smoked_item := {
 				"id": s.next_id(),
 				"species_id": batch["species_id"],
 				"species_name": batch["species_name"],
@@ -302,7 +315,13 @@ func tick_processing() -> void:
 				# Smoking ends the live-well chain.
 				"alive": false,
 				"cost_basis": batch["cost_basis"],
-			})
+			}
+			smoked_stock.append(smoked_item)
+			if s.crew != null and s.tackle != null:
+				var pfx := s.crew.harbor_perk_effects()
+				var bait_bonus := int(pfx.get("batch_bait", 0))
+				if bait_bonus > 0:
+					s.tackle.bait_cut += bait_bonus
 		else:
 			remaining.append(batch)
 	processing_batches = remaining

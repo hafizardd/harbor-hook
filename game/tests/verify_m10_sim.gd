@@ -387,7 +387,8 @@ func _check_parts() -> void:
 	hull1.trip_report.connect(func(r: Dictionary) -> void: storm_reports.append(r))
 	var storm_plan := hull1.plan_trip("kelp_trench", "", "crew")
 	_assert(bool(storm_plan.get("ok", false)), "the storm test trip plans")
-	_assert(is_equal_approx(float(storm_plan["trip"]["storm_odds"]), 0.18), "the trip stores the hull-adjusted storm odds")
+	var expected_storm := snappedf(0.18 * (1.0 + float(hull1.crew.evaluate_pair_effects(storm_plan["trip"]["crew_ids"])["storm_mult"])), 0.001)
+	_assert(is_equal_approx(float(storm_plan["trip"]["storm_odds"]), expected_storm), "the trip stores the hull- and trait-adjusted storm odds")
 	var state_before := hull1.rng.state
 	hull1.fleet._storm_roll({"id": 1, "storm_odds": 0.5})
 	_assert(hull1.rng.state == state_before, "the storm roll leaves the shared RNG untouched")

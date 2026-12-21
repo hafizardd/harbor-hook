@@ -4,8 +4,8 @@ extends HudPanel
 ## the selected crate's five buyer offers on the right. Hand-caught and alive
 ## premiums stay visible as tags; locked buyers keep their reason in a tooltip.
 
-const LEFT_W := 200.0
-const RIGHT_W := 314.0
+const LEFT_W := 154.0
+const RIGHT_W := 240.0
 const GRADE_COLORS := {
 	"A": Color(0.184, 0.561, 0.384),
 	"B": Color(0.18, 0.50, 0.54),
@@ -23,18 +23,33 @@ const PLATE_BG := Color(0.97, 0.95, 0.91, 1.0)
 const PLATE_SELECTED := Color(1.0, 0.97, 0.90, 1.0)
 
 var _selected_id: int = 0
+var _tab: String = "market" # "market" | "stock"
 
 
 func _init() -> void:
 	panel_id = "market"
-	custom_minimum_size = Vector2(560, 0)
+	custom_minimum_size = Vector2(452, 0)
 
 
 func get_title() -> String:
-	return "Market & Sell"
+	return "Market & Cold Store" if _tab == "stock" else "Market & Sell"
+
+
+func get_tab() -> String:
+	return _tab
+
+
+func set_tab(tab_id: String) -> void:
+	_tab = tab_id
+	if visible:
+		refresh()
 
 
 func _build(_box: VBoxContainer) -> void:
+	_build_tabs()
+	if _tab == "stock":
+		StockPanel.build_stock_content(content, sim, hud)
+		return
 	var items := _items()
 	if items.is_empty():
 		_build_empty()
@@ -42,11 +57,62 @@ func _build(_box: VBoxContainer) -> void:
 	_ensure_selection(items)
 	_build_summary(items)
 	var panes := HBoxContainer.new()
-	panes.add_theme_constant_override("separation", 8)
+	panes.add_theme_constant_override("separation", 6)
 	panes.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(panes)
 	_build_crate_list(panes, items)
 	_build_offers(panes, _selected_item(items))
+
+
+func _build_tabs() -> void:
+	var seg_wrap := PanelContainer.new()
+	var seg_sb := StyleBoxFlat.new()
+	seg_sb.bg_color = Color(0.925, 0.890, 0.820)
+	seg_sb.set_corner_radius_all(9)
+	seg_sb.content_margin_left = 3.0
+	seg_sb.content_margin_right = 3.0
+	seg_sb.content_margin_top = 3.0
+	seg_sb.content_margin_bottom = 3.0
+	seg_wrap.add_theme_stylebox_override("panel", seg_sb)
+	content.add_child(seg_wrap)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 3)
+	seg_wrap.add_child(tabs)
+	for spec in [
+		["market", "Market (%d)" % (sim.cold_store.size() + sim.smoked_stock.size())],
+		["stock", "Cold Store (%d)" % sim.cold_store.size()],
+	]:
+		var tid := str(spec[0])
+		var active := _tab == tid
+		var b := Button.new()
+		b.name = "MarketTab_%s" % tid
+		b.text = str(spec[1])
+		b.toggle_mode = true
+		b.button_pressed = active
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 28)
+		b.add_theme_font_override("font", HEADING_FONT)
+		b.add_theme_font_size_override("font_size", 11)
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(7)
+		if active:
+			sb.bg_color = Color(1.0, 0.99, 0.96)
+			sb.border_color = Color(0.82, 0.74, 0.62)
+			sb.set_border_width_all(1)
+			sb.border_width_bottom = 2
+			for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+				b.add_theme_color_override(st, HarborHUD.ACCENT_ORANGE)
+		else:
+			sb.bg_color = Color(0, 0, 0, 0)
+			for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+				b.add_theme_color_override(st, HarborHUD.INK_MUTED)
+		for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+			b.add_theme_stylebox_override(st, sb)
+		b.pressed.connect(func() -> void:
+			_tab = tid
+			refresh()
+		)
+		tabs.add_child(b)
 
 
 func _items() -> Array[Dictionary]:

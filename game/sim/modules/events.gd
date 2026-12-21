@@ -70,12 +70,30 @@ func resolve_event(choice_index: int) -> Dictionary:
 	var dr := float(choice.get("reputation", 0.0))
 	var dk := int(choice.get("know_how", 0))
 	var boost := float(choice.get("demand_boost", 0.0))
+	var morale_d := float(choice.get("morale_delta", 0.0))
+	var fatigue_d := float(choice.get("fatigue_delta", 0.0))
+	var xp_bonus := int(choice.get("xp_bonus", 0))
+	var repair_all := float(choice.get("repair_all", 0.0))
 
 	s.company.add_money(dm)
 	s.company.add_reputation(dr)
 	s.company.know_how += dk
 	if boost > 0.0:
 		s.market.boost_demand(boost)
+	if s.crew != null and not s.crew.hired_staff.is_empty():
+		var all_ids: Array[String] = []
+		for m in s.crew.hired_staff:
+			all_ids.append(str(m["id"]))
+		if not is_zero_approx(morale_d):
+			s.crew.adjust_morale(all_ids, morale_d)
+		if not is_zero_approx(fatigue_d):
+			s.crew.adjust_fatigue(all_ids, fatigue_d)
+		if xp_bonus > 0:
+			s.crew.grant_xp(all_ids, xp_bonus, "event")
+	if repair_all > 0.0 and s.fleet != null:
+		for b in s.fleet.boats:
+			b["condition"] = clampf(float(b.get("condition", 100.0)) + repair_all, 0.0, 100.0)
+		s.fleet_changed.emit()
 
 	return {
 		"ok": true,
@@ -84,6 +102,9 @@ func resolve_event(choice_index: int) -> Dictionary:
 		"money_delta": dm,
 		"rep_delta": dr,
 		"kh_delta": dk,
+		"morale_delta": morale_d,
+		"fatigue_delta": fatigue_d,
+		"quest_hook": str(choice.get("quest_hook", "")),
 	}
 
 

@@ -337,6 +337,56 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			var pin_tip := _poly(p, PackedVector2Array([Vector2(-0.42, 0.02), Vector2(0.42, 0.02), Vector2(0.0, 0.86)]))
 			c = _over(c, ink, _cov(minf(pin_round, pin_tip)))
 			c = _over(c, CREAM, _cov(_circle(p, Vector2(0.0, -0.26), 0.19)))
+		"chart":
+			# Folded nautical sea chart with route line and X mark.
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(-0.84, -0.58), Vector2(-0.28, -0.76), Vector2(0.28, -0.56), Vector2(0.84, -0.74), Vector2(0.84, 0.58), Vector2(0.28, 0.76), Vector2(-0.28, 0.56), Vector2(-0.84, 0.74)]))))
+			c = _over(c, CREAM, _cov(_poly(p, PackedVector2Array([Vector2(-0.70, -0.46), Vector2(-0.28, -0.60), Vector2(0.28, -0.42), Vector2(0.70, -0.56), Vector2(0.70, 0.46), Vector2(0.28, 0.60), Vector2(-0.28, 0.42), Vector2(-0.70, 0.56)]))))
+			c = _over(c, TEAL, _cov(_seg(p, Vector2(-0.46, 0.22), Vector2(-0.08, -0.10), 0.07)))
+			c = _over(c, TEAL, _cov(_seg(p, Vector2(-0.08, -0.10), Vector2(0.32, 0.06), 0.07)))
+			c = _over(c, ORANGE, _cov(_circle(p, Vector2(0.36, 0.04), 0.14)))
+		"compass":
+			c = _over(c, ink, _cov(absf(_circle(p, Vector2.ZERO, 0.76)) - 0.10))
+			c = _over(c, ORANGE, _cov(_poly(p, PackedVector2Array([Vector2(0.0, -0.60), Vector2(0.18, 0.0), Vector2(-0.18, 0.0)]))))
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(0.0, 0.60), Vector2(0.18, 0.0), Vector2(-0.18, 0.0)]))))
+			c = _over(c, CREAM, _cov(_circle(p, Vector2.ZERO, 0.10)))
+		"wrench":
+			c = _over(c, ink, _cov(_seg(p, Vector2(-0.62, 0.62), Vector2(0.28, -0.28), 0.16)))
+			var head := _circle(p, Vector2(0.40, -0.40), 0.36)
+			var bite := _box(p.rotated(0.785), Vector2(0.0, -0.78), Vector2(0.18, 0.26), 0.02)
+			c = _over(c, ink, _cov(maxf(head, -bite)))
+		"galley":
+			# Warm stew pot with lid handle and steam curl.
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, 0.24), Vector2(0.62, 0.42), 0.14)))
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, -0.20), Vector2(0.70, 0.09), 0.05)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(-0.16, -0.34), Vector2(0.16, -0.34), 0.08)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(-0.78, 0.08), Vector2(-0.62, 0.08), 0.08)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(0.62, 0.08), Vector2(0.78, 0.08), 0.08)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(-0.22, -0.56), Vector2(-0.14, -0.78), 0.06)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(0.18, -0.56), Vector2(0.26, -0.78), 0.06)))
+		"heart":
+			var hl := _circle(p, Vector2(-0.34, -0.22), 0.38)
+			var hr := _circle(p, Vector2(0.34, -0.22), 0.38)
+			var hb := _poly(p, PackedVector2Array([Vector2(-0.70, -0.06), Vector2(0.70, -0.06), Vector2(0.0, 0.78)]))
+			c = _over(c, tint if tint.a > 0.0 else RED, _cov(minf(minf(hl, hr), hb)))
+		"bolt":
+			c = _over(c, tint if tint.a > 0.0 else GOLD, _cov(_poly(p, PackedVector2Array([
+				Vector2(0.18, -0.84), Vector2(-0.44, 0.06), Vector2(-0.02, 0.06),
+				Vector2(-0.20, 0.84), Vector2(0.46, -0.10), Vector2(0.02, -0.10),
+			]))))
+		"repeat":
+			var r_arc := absf(_circle(p, Vector2.ZERO, 0.56)) - 0.11
+			if p.x > 0.1 and p.y > -0.35 and p.y < 0.25:
+				r_arc = 1.0
+			c = _over(c, ink, _cov(r_arc))
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(0.18, -0.78), Vector2(0.68, -0.34), Vector2(0.14, -0.18)]))))
+		"alert":
+			c = _over(c, tint if tint.a > 0.0 else ORANGE, _cov(_poly(p, PackedVector2Array([Vector2(0.0, -0.82), Vector2(0.84, 0.72), Vector2(-0.84, 0.72)]))))
+			c = _over(c, CREAM, _cov(_seg(p, Vector2(0.0, -0.34), Vector2(0.0, 0.20), 0.10)))
+			c = _over(c, CREAM, _cov(_circle(p, Vector2(0.0, 0.48), 0.10)))
+		"train":
+			# Training anchor/lifebuoy badge -> upward chevron stack.
+			c = _over(c, ink, _cov(minf(_seg(p, Vector2(-0.56, 0.44), Vector2(0.0, -0.12), 0.12), _seg(p, Vector2(0.0, -0.12), Vector2(0.56, 0.44), 0.12))))
+			c = _over(c, ink, _cov(minf(_seg(p, Vector2(-0.56, -0.04), Vector2(0.0, -0.60), 0.12), _seg(p, Vector2(0.0, -0.60), Vector2(0.56, -0.04), 0.12))))
 		_:
 			c = _over(c, ink, _cov(_circle(p, Vector2.ZERO, 0.5)))
 	return c

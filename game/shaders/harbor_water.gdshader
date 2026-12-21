@@ -47,16 +47,36 @@ float noise(vec2 p) {
 		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// Rotated 2D matrix (~37 deg) to break any axis-aligned grid repetition.
+vec2 rot2(vec2 p) {
+	return vec2(p.x * 0.7986 - p.y * 0.6018, p.x * 0.6018 + p.y * 0.7986);
+}
+
+float smooth_fbm(vec2 p) {
+	float v = noise(p) * 0.58;
+	p = rot2(p) * 1.93 + vec2(11.3, 4.7);
+	v += noise(p) * 0.28;
+	p = rot2(p) * 2.07 + vec2(-5.1, 9.2);
+	v += noise(p) * 0.14;
+	return v;
+}
+
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float t = TIME * time_scale;
-	float w1 = sin(wp.x * 0.55 + t * 1.10) * cos(wp.z * 0.42 + t * 0.80);
-	float w2 = sin((wp.x + wp.z) * 0.9 - t * 1.6) * 0.45;
-	VERTEX.y += (w1 + w2) * wave_height;
-	// approximate normal from the analytic derivative
-	float dx = 0.55 * cos(wp.x * 0.55 + t * 1.10) * cos(wp.z * 0.42 + t * 0.80) + 0.405 * cos((wp.x + wp.z) * 0.9 - t * 1.6);
-	float dz = -0.42 * sin(wp.x * 0.55 + t * 1.10) * sin(wp.z * 0.42 + t * 0.80) + 0.405 * cos((wp.x + wp.z) * 0.9 - t * 1.6);
-	NORMAL = normalize(vec3(-dx * wave_height * 2.2, 1.0, -dz * wave_height * 2.2));
+	// Sum of 3 non-orthogonal directional swells (no sin*cos checkerboard grid).
+	const vec2 D1 = vec2(0.86, 0.51);
+	const vec2 D2 = vec2(-0.42, 0.91);
+	const vec2 D3 = vec2(0.28, -0.96);
+	float ph1 = dot(wp.xz, D1) * 0.52 + t * 1.05;
+	float ph2 = dot(wp.xz, D2) * 0.78 - t * 0.85;
+	float ph3 = dot(wp.xz, D3) * 1.17 + t * 1.45;
+	VERTEX.y += (sin(ph1) * 0.55 + sin(ph2) * 0.32 + sin(ph3) * 0.18) * wave_height;
+	// Analytic normal from the directional swell sum.
+	vec2 grad = D1 * (0.52 * 0.55 * cos(ph1))
+		+ D2 * (0.78 * 0.32 * cos(ph2))
+		+ D3 * (1.17 * 0.18 * cos(ph3));
+	NORMAL = normalize(vec3(-grad.x * wave_height * 2.0, 1.0, -grad.y * wave_height * 2.0));
 	world_pos = wp;
 }
 
@@ -91,26 +111,30 @@ void fragment() {
 	}
 	col *= mix(0.72, 1.0, smoothstep(0.0, 0.9, d));
 
-	// animated cell ripples (cheap sine interference; no extra noise samples)
-	float rn = 0.5 + 0.5 * sin(p.x * 1.6 + t * 1.25) * sin(p.y * 1.35 - t * 0.95 + p.x * 0.35);
-	float n = rn * rn;
-	col += vec3(0.035, 0.05, 0.05) * smoothstep(0.14, 0.42, n);
+	// Organic domain-warped water caustics/ripples (zero grid/checkerboard).
+	vec2 drift_a = p * 0.30 + vec2(t * 0.045, -t * 0.032);
+	vec2 warp = vec2(noise(drift_a + vec2(3.1, 1.7)), noise(rot2(drift_a) + vec2(-2.4, 5.3))) - 0.5;
+	float broad = smooth_fbm(p * 0.24 + warp * 0.55 + vec2(-t * 0.028, t * 0.036));
+	float crest = smooth_fbm(rot2(p) * 0.48 + warp * 0.45 + vec2(t * 0.052, t * 0.022));
+	col += vec3(0.026, 0.042, 0.046) * smoothstep(0.46, 0.78, broad);
+	col += vec3(0.032, 0.048, 0.048) * smoothstep(0.60, 0.86, crest);
 
-	// foam rings (pulse outward from structures)
-	float ring = sin(d * 7.5 - t * 2.4) * 0.5 + 0.5;
+	// Soft rotated foam noise so pier and shore lace never looks grid-aligned.
+	float ring = sin(d * 7.0 - t * 2.2 + warp.x * 2.4) * 0.5 + 0.5;
 	float foam_mask = 1.0 - smoothstep(0.0, foam_width, d);
-	float foam_noise = noise(p * 5.0 + t * 0.6);
-	float foam = foam_mask * smoothstep(0.55, 0.85, ring * 0.6 + foam_noise * 0.5);
+	float foam_noise = noise(rot2(p) * 3.4 + vec2(t * 0.28, -t * 0.19)) * 0.6
+		+ noise(p * 5.8 + vec2(-t * 0.22, t * 0.31)) * 0.4;
+	float foam = foam_mask * smoothstep(0.54, 0.84, ring * 0.58 + foam_noise * 0.52);
 	foam = max(foam, (1.0 - smoothstep(0.0, 0.08, d)) * 0.85);
 	float boat_foam = (1.0 - smoothstep(-0.2, 0.25, boat_d)) * smoothstep(0.45, 0.8, foam_noise + ring * 0.3) * boat.w * 0.8;
 	foam = clamp(max(foam, boat_foam), 0.0, 1.0);
 
-	// shoreline foam band (one texture sample above; sine surge + shared foam noise)
+	// shoreline foam band (organic surge + rotated dual noise)
 	if (masked) {
-		float sn1 = 0.5 + 0.5 * sin(p.x * 1.9 - p.y * 1.3 + t * 1.1);
+		float sn1 = smooth_fbm(p * 0.52 + vec2(t * 0.08, -t * 0.06));
 		float sn2 = foam_noise;
-		float band_w = shore_foam_width * (0.72 + 0.25 + 0.25 * sin(p.x * 0.55 + p.y * 0.4 + t * 0.35));
-		float surge = sin(t * 1.3 + sn1 * 5.0 + shore_r * 46.0) * 0.5 + 0.5;
+		float band_w = shore_foam_width * (0.72 + 0.28 * sn1 + 0.16 * sin(p.x * 0.47 - p.y * 0.39 + t * 0.35));
+		float surge = sin(t * 1.3 + sn1 * 5.2 + shore_r * 44.0) * 0.5 + 0.5;
 		float edge = 1.0 - smoothstep(0.0, band_w * 0.42, shore_r);
 		float lace = (1.0 - smoothstep(band_w * 0.32, band_w, shore_r)) * smoothstep(0.50, 0.85, sn2 * 0.5 + surge * 0.5);
 		float shore_foam = edge * (0.55 + 0.30 * sn2);

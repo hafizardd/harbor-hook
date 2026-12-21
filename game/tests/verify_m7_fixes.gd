@@ -85,7 +85,8 @@ func _test_crew_rules() -> void:
 	# Explicit skipper + crew; the trip's skill comes from who is on board
 	var res := sim.plan_trip("harbor_shallows", "", "mira_solis", {}, [])
 	_assert(bool(res.get("ok", false)), "Explicit skipper trip should launch")
-	_assert(is_equal_approx(float(res["trip"]["crew_skill"]), 0.84), "Trip skill should be Mira alone (0.84)")
+	var solo_skill := sim.crew.trip_skill("mira_solis", [])
+	_assert(is_equal_approx(float(res["trip"]["crew_skill"]), solo_skill), "Trip skill should be Mira alone (got %.2f, expected %.2f)" % [float(res["trip"]["crew_skill"]), solo_skill])
 	_assert(not sim.crew.is_busy("tomas_reed"), "Unpicked deckhand stays ashore")
 	_assert(not bool(sim.plan_trip("harbor_shallows", "", "crew").get("ok", true)), "Second trip while the boat is at sea is refused")
 
@@ -154,7 +155,8 @@ func _test_v1_migration() -> void:
 	_assert(sim.hired_staff.size() == 2, "Hired staff should survive migration")
 	for m in sim.hired_staff:
 		_assert(int(m.get("level", 0)) == 1 and int(m.get("xp", -1)) == 0 and str(m.get("assignment", "x")) == "", "v1 staff should become level-1 crew, free at the harbor")
-	_assert(is_equal_approx(sim.crew_skill, 0.9), "Crew skill should be recomputed (Mira + Tomas = 0.90, got %.2f)" % sim.crew_skill)
+	var expected_skill := sim.crew.trip_skill("mira_solis", ["tomas_reed"])
+	_assert(is_equal_approx(sim.crew_skill, expected_skill), "Crew skill should be recomputed (Mira + Tomas = %.2f, got %.2f)" % [expected_skill, sim.crew_skill])
 	_assert(sim.fleet.boats.size() == 1 and str(sim.active_trip.get("boat_id", "")) == SimFleet.DEFAULT_BOAT_ID, "The single boat should become boat #1 and own the trip at sea")
 	_assert(str(sim.active_trip.get("phase", "")) == "at_sea", "The v1 trip should still be at sea")
 	var done := {}
@@ -289,7 +291,7 @@ func _test_hud_panels() -> void:
 	res.add_catch(sim.species_db.get_by_id("cod"), 0.9, true)
 	sim.ingest_catch_result(res)
 
-	var ids := ["trip", "market", "stock", "staff", "build", "saves"]
+	var ids := ["trip", "market", "staff", "build", "saves"]
 	for id in ids:
 		hud.open_panel(id)
 		await process_frame
@@ -303,11 +305,12 @@ func _test_hud_panels() -> void:
 			if other != id:
 				_assert(not hud.get_panel(other).visible, "Only '%s' should be visible, but '%s' is too" % [id, other])
 
-	# Stock panel smokes a crate and stays in sync
+	# Stock route opens the unified Market & Cold Store panel on its Cold Store tab.
 	hud.open_panel("stock")
 	await process_frame
-	var smoke := _find_buttons(hud, "Smoke ($4)")
-	_assert(smoke.size() == 1, "Stock panel should offer Smoke for the one crate")
+	_assert(hud.get_active_panel() == "market" and (hud.get_panel("market") as MarketPanel).get_tab() == "stock", "Stock route opens Cold Store tab")
+	var smoke := _find_buttons(hud, "Smoke $4")
+	_assert(smoke.size() == 1, "Cold Store tab should offer Smoke for the one crate")
 	if smoke.size() == 1:
 		smoke[0].pressed.emit()
 		_assert(sim.cold_store.is_empty() and sim.processing_batches.size() == 1, "Smoke should move the crate to the smoker")

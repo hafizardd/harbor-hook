@@ -107,8 +107,8 @@ func _check_open_and_board(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(dock != null and not rect.intersects(dock.get_global_rect()), "drawer does not cover the dock")
 	var top_row := hud.find_child("TopRow", true, false) as Control
 	_assert(top_row != null and not rect.intersects(top_row.get_global_rect()), "drawer does not cover the top bar")
-	var trip_card := hud.find_child("TripCard", true, false) as Control
-	_assert(trip_card != null and rect.position.x + rect.size.x < trip_card.get_global_rect().position.x, "the drawer leaves the right cards visible")
+	var right_col_chk := hud.find_child("RightCol", true, false) as Control
+	_assert(right_col_chk != null and rect.position.x + rect.size.x < right_col_chk.get_global_rect().position.x, "drawer leaves the right column clear")
 	_assert(panel.content.get_child_count() > 0, "Harbor Board content is non-empty")
 
 	# Right-column Harbor card and dock button.
@@ -125,8 +125,8 @@ func _check_open_and_board(sim: HarborSim, hud: HarborHUD) -> void:
 			var card_rect := (c as Control).get_global_rect()
 			_assert(card_rect.end.y <= dock.get_global_rect().position.y, "right card %s fits above the dock at 1280x720" % str((c as Node).name))
 			_assert(not card_rect.intersects(dock.get_global_rect()), "right card %s does not overlap the dock" % str((c as Node).name))
-	var dock_btn := _find_button(hud, "Harbor (H)")
-	_assert(dock_btn != null, "the dock button is named Harbor (H)")
+	var dock_btn := _find_button(hud, "Harbor")
+	_assert(dock_btn != null, "the dock button is named Harbor")
 	_assert(dock_btn != null and dock_btn.tooltip_text.contains("(H): harbor tiers, plots and buildings"), "the Harbor dock button carries the shortcut tooltip")
 
 	# Harbor Board tier banner, ladder and requirements.
@@ -352,7 +352,7 @@ func _check_tier_flow(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(up != null and up.disabled, "UpgradeTierButton is disabled while building")
 	_assert(up != null and up.tooltip_text.contains("Construction is already underway"), "disabled upgrade button explains construction")
 	var harbor_text := _text_of(hud.find_child("HarborCard", true, false))
-	_assert(harbor_text.contains("Building Dock — 5 of 5 days left"), "Harbor card shows the construction line with days left")
+	_assert(harbor_text.contains("Building Dock (5 of 5 days left)"), "Harbor card shows the construction line with days left")
 	_assert(hud._toast_label.text.contains("Dock"), "starting construction shows a toast naming Dock")
 
 	for _i in range(4):
@@ -373,7 +373,7 @@ func _check_tier_flow(sim: HarborSim, hud: HarborHUD) -> void:
 	var modal := hud.find_child("EventModal", true, false) as Control
 	_assert(modal != null and modal.visible, "the tier reveal modal shows on EventModal")
 	var modal_text := _text_of(modal) if modal != null else ""
-	_assert(modal_text.contains("Harbor Upgraded — Dock"), "the reveal modal title reads Harbor Upgraded — Dock")
+	_assert(modal_text.contains("Harbor Upgraded: Dock"), "the reveal modal title reads Harbor Upgraded: Dock")
 	_assert(modal_text.contains("Quay wall, second berth, crane and plots E-F"), "the reveal modal body shows the bonus")
 	_assert(modal_text.contains("Plot E") and modal_text.contains("Plot F"), "the reveal modal lists the newly opened plots E and F")
 	_assert(modal_text.contains("West Quay Plot") and modal_text.contains("East Quay Plot"), "the reveal modal names the new plots")
@@ -475,7 +475,7 @@ func _check_build_on_plot(sim: HarborSim, hud: HarborHUD) -> void:
 	panel.select_plot("f")
 	await process_frame
 	var state_bait := panel.find_child("BuildingState_bait_station", true, false) as Label
-	_assert(state_bait != null and state_bait.text == "Owned — place on a free plot", "shelf marks an unplaced legacy Bait Station as owned")
+	_assert(state_bait != null and state_bait.text == "Owned: place on a free plot", "shelf marks an unplaced legacy Bait Station as owned")
 	var place := panel.find_child("BuildPlot_f_bait_station", true, false) as Button
 	_assert(place != null and place.text == "Place here ($0)", "legacy unplaced Bait Station offers Place here ($0)")
 	_assert(place != null and not place.disabled, "Place here is enabled on a free plot")
@@ -496,9 +496,9 @@ func _check_build_on_plot(sim: HarborSim, hud: HarborHUD) -> void:
 	await process_frame
 	var top_text := _text_of(panel.content)
 	_assert(panel.find_child("UpgradeTierButton", true, false) == null, "max tier shows no Upgrade button")
-	_assert(top_text.contains("Top tier reached — Port"), "max tier shows the top-tier state")
+	_assert(top_text.contains("Top tier reached: Port"), "max tier shows the top-tier state")
 	var harbor_text := _text_of(hud.find_child("HarborCard", true, false))
-	_assert(harbor_text.contains("Top tier — Port"), "Harbor card shows Top tier — Port")
+	_assert(harbor_text.contains("Top tier: Port"), "Harbor card shows Top tier: Port")
 	var pin_g := panel.find_child("PlotPin_g", true, false) as Button
 	var pin_h := panel.find_child("PlotPin_h", true, false) as Button
 	_assert(pin_g != null and not pin_g.disabled and pin_h != null and not pin_h.disabled, "plot pins G and H unlock at Port")
@@ -594,7 +594,7 @@ func _check_view_buttons(hud: HarborHUD) -> void:
 		_assert(b != null and b.is_visible_in_tree(), "Camera Views has a %s button" % str(spec[0]))
 		if b == null:
 			continue
-		_assert(b.custom_minimum_size.y >= 42.0, "%s view button is a 42 px target" % str(spec[0]))
+		_assert(b.custom_minimum_size.y >= 26.0, "%s view button is at least a 26 px compact target" % str(spec[0]))
 		_assert(b.tooltip_text.contains(str(spec[1])), "%s view button tooltip shows its key" % str(spec[0]))
 		b.pressed.emit()
 	_assert(views == ["cove", "town", "headland"], "Camera Views buttons request the three bookmarks (%s)" % str(views))

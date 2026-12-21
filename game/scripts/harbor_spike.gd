@@ -148,9 +148,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo \
 		and (event as InputEventKey).physical_keycode == KEY_ESCAPE \
 		and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null \
-		and _harbor_hud.get_active_panel() != "":
-		# Esc closes the left drawer; the fishing view keeps its own Esc.
-		_harbor_hud.close_panel()
+		and (_harbor_hud.get_active_panel() != "" or _harbor_hud.is_sea_chart_open()):
+		# Esc closes the left drawer or sea chart; the fishing view keeps its own Esc.
+		if _harbor_hud.is_sea_chart_open():
+			_harbor_hud.close_sea_chart()
+		else:
+			_harbor_hud.close_panel()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_fishing_view"):
 		# F: pick a fishing spot from the harbor; in the fishing view, end the day or go back.
@@ -182,6 +185,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_H:
 				_harbor_hud.open_panel("build")
+				get_viewport().set_input_as_handled()
+			elif key.physical_keycode == KEY_M:
+				_harbor_hud.toggle_sea_chart()
 				get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA:
 		var mb := event as InputEventMouseButton

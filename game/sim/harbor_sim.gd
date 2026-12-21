@@ -13,6 +13,10 @@ signal catch_landed(crates: Array[Dictionary])
 signal spoil_occurred(events: Array[Dictionary])
 signal sale_completed(report: Dictionary)
 signal staff_changed(hired: Array[Dictionary])
+signal crew_level_up(info: Dictionary)
+signal training_completed(info: Dictionary)
+signal fleet_changed
+signal standing_order_triggered(boat_id: String, trip: Dictionary)
 signal upgrades_changed
 signal harbor_tier_started(tier_info: Dictionary)
 signal harbor_tier_completed(tier_info: Dictionary)
@@ -432,8 +436,14 @@ func tick_day() -> Dictionary:
 	var spoil_events := inventory.tick_spoil_clock()
 	inventory.tick_processing()
 
-	# Active trip pipeline
+	# Crew recovery, training and weekly hiring refresh (M12)
+	crew.tick_day()
+
+	# Active trips pipeline (concurrent boats)
 	fleet.tick_day()
+
+	# Standing orders re-launch idle boats whose crew are rested (M12 #64)
+	fleet.tick_standing_orders()
 
 	# Harbor events + yearly festival
 	events.tick_day()

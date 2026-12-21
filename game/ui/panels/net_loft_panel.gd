@@ -24,7 +24,7 @@ const RETRIEVE_NAMES := {"steady": "Steady", "twitch": "Twitch", "pause": "Pause
 
 func _init() -> void:
 	panel_id = "netloft"
-	custom_minimum_size = Vector2(560, 0)
+	custom_minimum_size = Vector2(452, 0)
 
 
 func get_title() -> String:
@@ -33,8 +33,8 @@ func get_title() -> String:
 
 func _build(_box: VBoxContainer) -> void:
 	add_section("Gear bench")
-	var gear_row := HBoxContainer.new()
-	gear_row.add_theme_constant_override("separation", 8)
+	var gear_row := VBoxContainer.new()
+	gear_row.add_theme_constant_override("separation", 6)
 	content.add_child(gear_row)
 	for slot in SimGear.SLOTS:
 		gear_row.add_child(_gear_card(slot))
@@ -56,37 +56,47 @@ func _build(_box: VBoxContainer) -> void:
 func _gear_card(slot: String) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
-	card.add_child(col)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	card.add_child(row)
 
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 5)
-	col.add_child(head)
 	var ic := TextureRect.new()
 	ic.texture = HudIcons.get_icon(str(GEAR_ICONS.get(slot, "rod")))
-	ic.custom_minimum_size = Vector2(18, 18)
+	ic.custom_minimum_size = Vector2(22, 22)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	head.add_child(ic)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(ic)
+
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 2)
+	row.add_child(col)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	col.add_child(head)
 	var title := _label(head, slot.capitalize(), HarborHUD.ACCENT_ORANGE)
 	title.add_theme_font_override("font", HEADING_FONT)
-	title.add_theme_font_size_override("font_size", 15)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 13)
 	_label(head, "T%d" % sim.gear.tier(slot), HarborHUD.INK_MUTED)
+	var now_lbl := _label(head, sim.gear.tier_name(slot), HarborHUD.INK_MUTED)
+	now_lbl.add_theme_font_size_override("font_size", 11)
+	now_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	now_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
-	_label(col, "Now: %s" % sim.gear.tier_name(slot), HarborHUD.INK_MUTED)
 	var next := sim.gear.next_tier(slot)
 	if next <= 0:
-		var max_lbl := _label(col, "Top tier. Nothing better on the rack.", HarborHUD.GOOD_GREEN, true)
-		max_lbl.add_theme_font_size_override("font_size", 12)
+		var max_lbl := _label(col, "Top tier reached.", HarborHUD.GOOD_GREEN, true)
+		max_lbl.add_theme_font_size_override("font_size", 11)
 		return card
 
-	_label(col, "Next: %s (T%d)" % [sim.gear.tier_name(slot, next), next])
+	var next_lbl := _label(col, "Next: %s (T%d)" % [sim.gear.tier_name(slot, next), next])
+	next_lbl.add_theme_font_size_override("font_size", 11)
 	var delta_parts := _gear_delta_parts(slot, next)
 	var delta_text := ", ".join(delta_parts.slice(0, mini(2, delta_parts.size()))) if not delta_parts.is_empty() else "A little better all round."
 	var delta := _label(col, delta_text, HarborHUD.INK_MUTED, true)
-	delta.add_theme_font_size_override("font_size", 11)
+	delta.add_theme_font_size_override("font_size", 10)
 	delta.tooltip_text = "Then: %s" % ", ".join(delta_parts)
 	delta.mouse_filter = Control.MOUSE_FILTER_PASS
 
@@ -97,14 +107,17 @@ func _gear_card(slot: String) -> PanelContainer:
 	var cost := sim.gear.cost(slot)
 	var buy := Button.new()
 	buy.name = "GearBuy_%s" % slot
-	buy.text = "Buy ($%d)" % cost
+	buy.text = "Buy $%d" % cost
+	buy.custom_minimum_size = Vector2(78, 30)
+	buy.add_theme_font_size_override("font_size", 11)
+	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	buy.disabled = sim.money < float(cost)
 	buy.tooltip_text = ("Need $%d." % cost if buy.disabled else "Buy the %s." % sim.gear.tier_name(slot, next)) + "\nThen: " + ", ".join(delta_parts)
 	buy.pressed.connect(func() -> void:
 		var res := sim.gear.buy(slot)
 		hud.show_toast(("Bought the %s." % str(res.get("name", slot))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot buy")))
 	)
-	col.add_child(buy)
+	row.add_child(buy)
 	return card
 
 

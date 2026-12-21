@@ -1,0 +1,269 @@
+{
+  "version": 1,
+  "perks": {
+    "skipper": {
+      "3": [
+        {
+          "id": "weather_eye",
+          "name": "Weather Eye",
+          "description": "Reads squalls early: storm odds -30% on this boat.",
+          "effects": { "storm_mult": -0.30 }
+        },
+        {
+          "id": "lucky_charts",
+          "name": "Lucky Charts",
+          "description": "Knows the hidden shelves: +1 extra fish roll per trip.",
+          "effects": { "extra_fish": 1 }
+        }
+      ],
+      "6": [
+        {
+          "id": "ice_discipline",
+          "name": "Ice Discipline",
+          "description": "Strict icing on deck: landing grade accuracy +15%.",
+          "effects": { "grade_acc": 0.15 }
+        },
+        {
+          "id": "fast_hauls",
+          "name": "Fast Hauls",
+          "description": "Tighter turns between sets: sea days -1 (minimum 1).",
+          "effects": { "sea_days_delta": -1 }
+        }
+      ],
+      "9": [
+        {
+          "id": "legend_sense",
+          "name": "Legend Sense",
+          "description": "Spots deep wakes and shares legendary clues.",
+          "effects": { "legend_clues": true }
+        },
+        {
+          "id": "fleet_captain",
+          "name": "Fleet Captain",
+          "description": "Coordinates every boat over radio: +5% haul fleet-wide.",
+          "effects": { "fleet_haul_bonus": 0.05 }
+        }
+      ]
+    },
+    "deckhand": {
+      "3": [
+        {
+          "id": "strong_back",
+          "name": "Strong Back",
+          "description": "Stacks crates tighter: +10% hold yield on this boat.",
+          "effects": { "hold_bonus": 0.10 }
+        },
+        {
+          "id": "knot_master",
+          "name": "Knot Master",
+          "description": "Clean rigging saves wear: boat condition loss -50%.",
+          "effects": { "wear_mult": -0.50 }
+        }
+      ],
+      "6": [
+        {
+          "id": "night_owl",
+          "name": "Night Owl",
+          "description": "Sharp after dark: +15% haul on night trips.",
+          "effects": { "night_bonus": 0.15 }
+        },
+        {
+          "id": "steady_hands",
+          "name": "Steady Hands",
+          "description": "Turns bycatch straight into 2 cut bait on landing.",
+          "effects": { "bait_on_land": 2 }
+        }
+      ],
+      "9": [
+        {
+          "id": "second_skipper",
+          "name": "Second Skipper",
+          "description": "Licensed to skipper a Skiff on crew trips.",
+          "effects": { "can_skipper_skiff": true }
+        },
+        {
+          "id": "gaff_ace",
+          "name": "Gaff Ace",
+          "description": "Never drops a trophy: +8% haul value accuracy.",
+          "effects": { "grade_acc": 0.08 }
+        }
+      ]
+    },
+    "processor": {
+      "3": [
+        {
+          "id": "oak_smoke",
+          "name": "Oak Smoke",
+          "description": "Balanced cure: smoked stock sells for +10%.",
+          "effects": { "smoked_value": 0.10 }
+        },
+        {
+          "id": "quick_hands",
+          "name": "Quick Hands",
+          "description": "Prepares racks twice as fast: batches finish in 1 fewer day.",
+          "effects": { "batch_days_delta": -1 }
+        }
+      ],
+      "6": [
+        {
+          "id": "salt_cure",
+          "name": "Salt Cure",
+          "description": "Signature brine adds +15% to smoked stock value.",
+          "effects": { "smoked_value": 0.15 }
+        },
+        {
+          "id": "zero_waste",
+          "name": "Zero Waste",
+          "description": "Turns trimmings into 1 cut bait each time a batch finishes.",
+          "effects": { "batch_bait": 1 }
+        }
+      ],
+      "9": [
+        {
+          "id": "house_recipe",
+          "name": "House Recipe",
+          "description": "Renowned smoke earns +0.04 extra reputation per smoked sale.",
+          "effects": { "smoked_rep": 0.04 }
+        },
+        {
+          "id": "cannery_lead",
+          "name": "Cannery Lead",
+          "description": "Streamlined line: smoked stock sells for +20%.",
+          "effects": { "smoked_value": 0.20 }
+        }
+      ]
+    },
+    "clerk": {
+      "3": [
+        {
+          "id": "haggler",
+          "name": "Haggler",
+          "description": "Sharp negotiations: +5% price on every sale.",
+          "effects": { "sale_price": 0.05 }
+        },
+        {
+          "id": "ledger",
+          "name": "Ledger",
+          "description": "Tidy payroll trims daily crew wages by 10%.",
+          "effects": { "wage_mult": -0.10 }
+        }
+      ],
+      "6": [
+        {
+          "id": "contract_book",
+          "name": "Contract Book",
+          "description": "Reserves +1 extra contract slot for town buyers.",
+          "effects": { "contract_slots": 1 }
+        },
+        {
+          "id": "forecaster",
+          "name": "Forecaster",
+          "description": "Unlocks a 3-day market outlook trend note.",
+          "effects": { "forecast_days": 3 }
+        }
+      ],
+      "9": [
+        {
+          "id": "harbor_manager",
+          "name": "Harbor Manager",
+          "description": "Qualified to manage a branch harbor unattended.",
+          "effects": { "can_manage_branch": true }
+        },
+        {
+          "id": "market_maker",
+          "name": "Market Maker",
+          "description": "Buyers recover from saturation 30% faster.",
+          "effects": { "saturation_recovery": 0.30 }
+        }
+      ]
+    },
+    "mechanic": {
+      "3": [
+        {
+          "id": "grease_monkey",
+          "name": "Grease Monkey",
+          "description": "Reuses parts cleanly: boat repair cost -20%.",
+          "effects": { "repair_cost_mult": -0.20 }
+        },
+        {
+          "id": "steady_engine",
+          "name": "Steady Engine",
+          "description": "Keeps injectors clean: breakdown odds -25%.",
+          "effects": { "breakdown_mult": -0.25 }
+        }
+      ],
+      "6": [
+        {
+          "id": "hull_wright",
+          "name": "Hull Wright",
+          "description": "Reinforced planking cuts hull wear per trip by 25%.",
+          "effects": { "wear_mult": -0.25 }
+        },
+        {
+          "id": "quick_patch",
+          "name": "Quick Patch",
+          "description": "Restores +3 condition per day to berthed boats.",
+          "effects": { "auto_repair": 3.0 }
+        }
+      ],
+      "9": [
+        {
+          "id": "chief_engineer",
+          "name": "Chief Engineer",
+          "description": "Tuned props lift haul +10% and cut breakdowns another 20%.",
+          "effects": { "fleet_haul_bonus": 0.10, "breakdown_mult": -0.20 }
+        },
+        {
+          "id": "master_fitter",
+          "name": "Master Fitter",
+          "description": "Fabricates fittings in-house: repair cost -40%.",
+          "effects": { "repair_cost_mult": -0.40 }
+        }
+      ]
+    },
+    "cook": {
+      "3": [
+        {
+          "id": "warm_stew",
+          "name": "Warm Stew",
+          "description": "Hearty bowls boost resting fatigue recovery by +25%.",
+          "effects": { "fatigue_recovery_mult": 0.25 }
+        },
+        {
+          "id": "hearth_bread",
+          "name": "Hearth Bread",
+          "description": "Fresh loaves lift harbor morale by +0.03 per day.",
+          "effects": { "daily_morale": 0.03 }
+        }
+      ],
+      "6": [
+        {
+          "id": "sea_rations",
+          "name": "Sea Rations",
+          "description": "Packed tins cut fatigue gained at sea by 20%.",
+          "effects": { "sea_fatigue_mult": -0.20 }
+        },
+        {
+          "id": "coffee_pot",
+          "name": "Coffee Pot",
+          "description": "Always brewing: morale decay from long shifts -50%.",
+          "effects": { "morale_decay_mult": -0.50 }
+        }
+      ],
+      "9": [
+        {
+          "id": "galley_star",
+          "name": "Galley Star",
+          "description": "Fleet morale +0.05/day and resting recovery +40%.",
+          "effects": { "daily_morale": 0.05, "fatigue_recovery_mult": 0.40 }
+        },
+        {
+          "id": "feast_night",
+          "name": "Feast Night",
+          "description": "Resting crew gain +0.08 morale each night ashore.",
+          "effects": { "rest_morale": 0.08 }
+        }
+      ]
+    }
+  }
+}

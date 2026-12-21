@@ -18,7 +18,7 @@ var _pending_pop: bool = false
 
 func _init() -> void:
 	panel_id = "build"
-	custom_minimum_size = Vector2(560, 0)
+	custom_minimum_size = Vector2(452, 0)
 
 
 func get_title() -> String:
@@ -268,7 +268,7 @@ func _build_next_tier() -> void:
 		bar.add_theme_stylebox_override("fill", _bar_style(HarborHUD.ACCENT_ORANGE))
 		bar.tooltip_text = "%s construction: %d of %d days done." % [next_name, done_days, maxi(days_total, 1)]
 		strip.add_child(bar)
-		btn.text = "Building %s — %d day%s left" % [next_name, days_left, "" if days_left == 1 else "s"]
+		btn.text = "Building %s (%d day%s left)" % [next_name, days_left, "" if days_left == 1 else "s"]
 		btn.disabled = true
 		btn.tooltip_text = _reasons_text(check, "Construction is already underway.")
 		col.add_child(btn)
@@ -280,7 +280,7 @@ func _build_next_tier() -> void:
 	if btn.disabled:
 		btn.tooltip_text = _reasons_text(check, "Requirements are not met yet.")
 	else:
-		btn.tooltip_text = "Start construction — builders finish in %d day%s." % [days, "" if days == 1 else "s"]
+		btn.tooltip_text = "Start construction (%d day%s)." % [days, "" if days == 1 else "s"]
 	if hud != null:
 		hud._style_primary_button(btn)
 	col.add_child(btn)
@@ -331,7 +331,7 @@ func _on_upgrade_tier_pressed() -> void:
 		var raw_info: Variant = res.get("info", {})
 		if typeof(raw_info) == TYPE_DICTIONARY:
 			info = raw_info as Dictionary
-		hud.show_toast("%s construction started — builders move in." % str(info.get("name", "Harbor")))
+		hud.show_toast("%s construction started." % str(info.get("name", "Harbor")))
 	else:
 		hud.show_toast(str(res.get("reason", "Cannot upgrade the harbor.")))
 	hud.refresh()
@@ -350,7 +350,7 @@ func _build_top_tier_card() -> void:
 	head.add_theme_constant_override("separation", 6)
 	col.add_child(head)
 	_icon(head, "lighthouse", 20)
-	var title := _label(head, "Top tier reached — %s" % str(info.get("name", "Port")), 15, HarborHUD.ACCENT_ORANGE, true)
+	var title := _label(head, "Top tier reached: %s" % str(info.get("name", "Port")), 15, HarborHUD.ACCENT_ORANGE, true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.name = "TopTierTitle"
 	var desc := str(info.get("description", ""))
@@ -431,7 +431,7 @@ func _build_plot_card(plot: Dictionary) -> void:
 	head.add_theme_constant_override("separation", 6)
 	col.add_child(head)
 	_icon(head, "plot", 20)
-	var title := _label(head, "Plot %s — %s" % [label, plot_name], 15, HarborHUD.ACCENT_ORANGE, true)
+	var title := _label(head, "Plot %s: %s" % [label, plot_name], 15, HarborHUD.ACCENT_ORANGE, true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.name = "SelectedPlotTitle"
 	var status_text := "Locked" if not unlocked else ("Built" if built else "Open plot")
@@ -472,7 +472,7 @@ func _build_locked_plot(col: VBoxContainer, plot: Dictionary) -> void:
 		if typeof(raw_info) == TYPE_DICTIONARY:
 			cons_info = raw_info as Dictionary
 		if int(cons_info.get("tier", 0)) == unlock_tier:
-			hint = "%s is under construction — %d day(s) left." % [tier_name, int(cons.get("days_left", 0))]
+			hint = "%s is under construction (%d day(s) left)." % [tier_name, int(cons.get("days_left", 0))]
 	_label(col, hint, 12, HarborHUD.INK_MUTED, false, true)
 
 
@@ -509,7 +509,7 @@ func _build_upgrade_action(col: VBoxContainer, kind: String, level: int, cost: i
 	var is_loft := kind == "net_loft"
 	var label_name := "Net Loft" if is_loft else "Cold Store"
 	if level >= 2:
-		var note_text := "Crew skill sharpened — top level." if is_loft else "3 days per grade — top level."
+		var note_text := "Crew skill sharpened (top level)." if is_loft else "3 days per grade (top level)."
 		var note := _label(col, note_text, 12, HarborHUD.GOOD_GREEN, false, true)
 		note.name = "UpgradeDoneNote"
 		return
@@ -530,7 +530,7 @@ func _on_upgrade_building(kind: String) -> void:
 	var is_loft := kind == "net_loft"
 	var ok := sim.upgrade_net_loft() if is_loft else sim.upgrade_cold_store()
 	if ok:
-		hud.show_toast("Upgraded the Net Loft — crew skill sharpened!" if is_loft else "Upgraded the Cold Store — fish keeps longer!")
+		hud.show_toast("Upgraded the Net Loft: crew skill sharpened!" if is_loft else "Upgraded the Cold Store: fish keeps longer!")
 	else:
 		var cost := int(SimHarborLayout.NET_LOFT_COST if is_loft else SimHarborLayout.COLD_STORE_COST)
 		var label_name := "Net Loft" if is_loft else "Cold Store"
@@ -564,7 +564,7 @@ func _build_smoker_plot(col: VBoxContainer) -> void:
 
 func _on_build_smoker() -> void:
 	if sim.unlock_smoker():
-		hud.show_toast("Built the Smokehouse — fresh catch can be smoked!")
+		hud.show_toast("Built the Smokehouse: fresh catch can be smoked!")
 	else:
 		hud.show_toast("Need $%d for the Smoker (have $%d)." % [int(SimHarborLayout.SMOKER_COST), int(floor(sim.money))])
 	hud.refresh()
@@ -643,7 +643,7 @@ func _build_building_shelf() -> void:
 	for entry: Dictionary in entries:
 		if bool(entry.get("built", false)):
 			built_count += 1
-	var section := add_section("Buildings — %d of %d built" % [built_count, entries.size()])
+	var section := add_section("Buildings (%d/%d built)" % [built_count, entries.size()])
 	section.name = "BuildingShelfTitle"
 	var grid := GridContainer.new()
 	grid.name = "BuildingShelf"
@@ -689,7 +689,7 @@ func _building_state(entry: Dictionary, tier: int) -> String:
 	var built := bool(entry.get("built", false))
 	var placed := str(entry.get("placed_plot", ""))
 	if bid == "bait_station" and built and placed == "":
-		return "Owned — place on a free plot"
+		return "Owned: place on a free plot"
 	if built:
 		if placed != "":
 			return "Built on plot %s" % placed.to_upper()
@@ -699,8 +699,8 @@ func _building_state(entry: Dictionary, tier: int) -> String:
 		var unlock_info := sim.get_tier_info(unlock_tier)
 		return "Unlocks at %s" % str(unlock_info.get("name", "Tier %d" % unlock_tier))
 	if bid == "smoker":
-		return "Not built — build on plot D"
-	return "Available — choose a free plot"
+		return "Not built: build on plot D"
+	return "Available: choose a free plot"
 
 
 func _build_town_ribbon() -> void:
@@ -973,15 +973,15 @@ class CoveMap extends Control:
 		pin.add_theme_font_override("font", HEADING)
 		pin.add_theme_font_size_override("font_size", 12)
 		if state == "locked":
-			pin.tooltip_text = "Plot %s — %s. Locked — %s." % [label, plot_name, str(plot.get("locked_reason", "Unlocks at a higher tier"))]
+			pin.tooltip_text = "Plot %s: %s. Locked: %s." % [label, plot_name, str(plot.get("locked_reason", "Unlocks at a higher tier"))]
 		elif state == "built":
-			pin.tooltip_text = "Plot %s — %s. Built: %s Lv.%d." % [
+			pin.tooltip_text = "Plot %s: %s. Built: %s Lv.%d." % [
 				label, plot_name, str(plot.get("building_name", "Building")), int(plot.get("level", 1)),
 			]
 		elif str(plot.get("building_id", "")) == "smoker":
-			pin.tooltip_text = "Plot %s — %s. Open plot — build the Smokehouse." % [label, plot_name]
+			pin.tooltip_text = "Plot %s: %s. Open plot: build the Smokehouse." % [label, plot_name]
 		else:
-			pin.tooltip_text = "Plot %s — %s. Open plot — choose a building." % [label, plot_name]
+			pin.tooltip_text = "Plot %s: %s. Open plot: choose a building." % [label, plot_name]
 		pin.set_meta("plot_id", pid)
 		pin.set_meta("state", state)
 		pin.set_meta("selected", selected)

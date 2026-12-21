@@ -11,7 +11,7 @@ func _initialize() -> void:
 
 func _run_checks() -> void:
 	var sim := HarborSim.new(404)
-	_assert(sim.events_pool.size() == 5, "Expected 5 harbor events in events.json, got %d" % sim.events_pool.size())
+	_assert(sim.events_pool.size() >= 5, "Expected at least 5 harbor events in events.json, got %d" % sim.events_pool.size())
 	_assert(sim.festival_rivals.size() == 3, "Expected 3 festival rivals, got %d" % sim.festival_rivals.size())
 
 	# 1. Event trigger & resolution

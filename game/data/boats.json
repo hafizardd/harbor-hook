@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "hulls": [
+    {
+      "id": "skiff",
+      "name": "Skiff",
+      "description": "Nimble open boat for the cove and short day runs.",
+      "min_deckhands": 0,
+      "max_deckhands": 1,
+      "hold_size": 8,
+      "hold_mult": 1.0,
+      "part_slots": 3,
+      "price": 220,
+      "repair_base": 40,
+      "wear_per_trip": 9,
+      "model": "boat-fishing-small",
+      "model_scale": 1.15
+    },
+    {
+      "id": "cutter",
+      "name": "Cutter",
+      "description": "Decked coastal runner with a dry wheelhouse and deeper hold.",
+      "min_deckhands": 1,
+      "max_deckhands": 2,
+      "hold_size": 14,
+      "hold_mult": 1.25,
+      "part_slots": 4,
+      "price": 650,
+      "repair_base": 75,
+      "wear_per_trip": 8,
+      "model": "boat-fishing-small",
+      "model_scale": 1.32
+    },
+    {
+      "id": "longliner",
+      "name": "Longliner",
+      "description": "Steady offshore hull built for multi-day hauls and big swells.",
+      "min_deckhands": 2,
+      "max_deckhands": 3,
+      "hold_size": 22,
+      "hold_mult": 1.55,
+      "part_slots": 5,
+      "price": 1800,
+      "repair_base": 120,
+      "wear_per_trip": 7,
+      "model": "boat-tug-a",
+      "model_scale": 0.90
+    },
+    {
+      "id": "trawler",
+      "name": "Trawler",
+      "description": "Flagship steel-ribbed vessel with a massive chilled hold.",
+      "min_deckhands": 3,
+      "max_deckhands": 4,
+      "hold_size": 34,
+      "hold_mult": 1.95,
+      "part_slots": 6,
+      "price": 4200,
+      "repair_base": 180,
+      "wear_per_trip": 6,
+      "model": "boat-tug-a",
+      "model_scale": 1.12
+    }
+  ]
+}

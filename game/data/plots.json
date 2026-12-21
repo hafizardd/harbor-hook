@@ -147,7 +147,7 @@
       "starter": false,
       "icon": "staff",
       "description": "A warm table and bunks where the crew can rest between trips.",
-      "effect": "Crew rest and morale bonus arrives in a later update."
+      "effect": "Boosts crew rest recovery and houses a Cook."
     },
     {
       "id": "training_shed",
@@ -158,7 +158,7 @@
       "starter": false,
       "icon": "perk",
       "description": "A tidy shed of practice rods and knot boards for new deckhands.",
-      "effect": "Crew training bonus arrives in a later update."
+      "effect": "Train free crew for XP over a few days."
     },
     {
       "id": "sales_counter",
@@ -180,7 +180,7 @@
       "starter": false,
       "icon": "boat",
       "description": "A timber shed for hauling hulls out of the weather for repairs.",
-      "effect": "Boat repairs and hull upgrades arrive in a later update."
+      "effect": "Buy hulls, repair boats, install parts and station a Mechanic."
     },
     {
       "id": "aquarium",
