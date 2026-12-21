@@ -22,9 +22,9 @@ or any new asset, also read `../harbor-hook-assets/SKILL.md`.
 | `game/scripts/fishing/` | 3D hand fishing: `FishingController` (state machine), `FishFight`, `FishAgent`, `FishPond`, `FishingView`, `FishingHUD` |
 | `game/scripts/fish_mesh.gd`, `game/shaders/fish_swim.gdshader` | Code-built fish meshes (ten archetypes, 150–600 tris, morph palettes) and the one Compatibility swim shader |
 | `game/scripts/harbor_art.gd`, `harbor_set.gd`, `cutaway_room.gd`, `time_of_day.gd` | Art helpers, code-built harbor, rooms, day cycle |
-| `game/data/*.json` | Species, lures, grounds, buyers, events, staff. Gameplay numbers go here, not into code |
-| `game/tests/verify_*.gd` | Headless test scripts, one per milestone |
-| `game/tools/*.gd` | Dev scripts: screenshots, fish-card renders, playtest report |
+| `game/data/*.json` | Species, lures, grounds, buyers, events, staff, boats, crew perks, traits. Gameplay numbers go here, not into code |
+| `game/tests/verify_*.gd` | Headless test scripts, one per milestone (24 scripts including `verify_m12_*`) |
+| `game/tools/*.gd` | Dev scripts: screenshots (`capture*.gd`), fish-card & crew-portrait renders, playtest report |
 | `tools/` | Test runner, asset exporter, skill sync |
 | `mock/`, `assets/`, `tools/asset-studio/` | Older HTML mock and the 2D procedural asset pipeline |
 
@@ -98,10 +98,12 @@ godot --path game --rendering-driver opengl3 -s res://tools/capture.gd -- <out_d
 godot --path game --rendering-driver opengl3 -s res://tools/capture_fishing.gd -- <out_dir> pier|boat
 godot --path game --rendering-driver opengl3 -s res://tools/capture_journal.gd -- <out_dir> 1280x720
 godot --path game --rendering-driver opengl3 -s res://tools/capture_menu.gd -- <out_dir>
+godot --path game --rendering-driver opengl3 -s res://tools/capture_m12.gd -- <out_dir>
 ```
 
-Fish cards are generated from the same meshes:
+Fish cards and crew portraits are generated from the real 3D meshes:
 `godot --path game --rendering-driver opengl3 -s res://tools/render_fish_cards.gd -- game/assets/fish 320`
+`godot --path game --rendering-driver opengl3 -s res://tools/render_crew_portraits.gd -- game/assets/crew 160`
 then `godot --headless --path game --import`. See `tools/README.md`.
 
 Open the PNGs and look at them. For UI, check 1280×720 and 2560×1440 (see the HUD

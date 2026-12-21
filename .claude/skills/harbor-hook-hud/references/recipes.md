@@ -28,7 +28,7 @@ func _build(_box: VBoxContainer) -> void:
 		add_label("Sold out. New stock arrives on Monday.", HarborHUD.INK_MUTED)
 	for offer in sim.get_bait_offers():
 		var oid := str(offer["id"])
-		add_row("%s  ·  %s" % [offer["name"], offer["blurb"]],
+		add_row("%s: %s" % [offer["name"], offer["blurb"]],
 			"Buy ($%d)" % int(offer["price"]),
 			_on_buy.bind(oid),
 			sim.money < float(offer["price"]),
@@ -59,7 +59,8 @@ Then in `HarborHUD._build_layout()`:
 _weather_card_lbl = _add_titled_card(right_col, "WeatherCard", "Weather")
 
 # refresh():
-_weather_card_lbl.text = "%s  ·  wind %.0f m/s\nStorm warning in %d day(s)" % [w.name, w.wind, w.storm_in]
+_kv_row(_weather_box, str(w.name), "wind %.0f m/s" % w.wind, HudIcons.TEAL)
+_kv_row(_weather_box, "Storm warning", "%dd" % int(w.storm_in), HarborHUD.ACCENT_ORANGE)
 ```
 
 Keep a card to 2–4 short lines. Put details in a panel.
