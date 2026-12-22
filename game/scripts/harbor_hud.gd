@@ -1268,7 +1268,23 @@ func _rebuild_tracker_card(focused: Dictionary) -> void:
 			var cur := float(open_obj.get("current", 0.0))
 			var tgt := maxf(1.0, float(open_obj.get("target", 1.0)))
 			var obj_done := bool(open_obj.get("done", false))
-			_kv_row(vb, str(open_obj.get("label", "")), "%d/%d" % [int(floor(cur)), int(round(tgt))], GOOD_GREEN if obj_done else HudIcons.TEAL)
+			var orow := HBoxContainer.new()
+			orow.add_theme_constant_override("separation", 6)
+			vb.add_child(orow)
+			var ol := Label.new()
+			ol.text = str(open_obj.get("label", ""))
+			ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ol.add_theme_font_size_override("font_size", 11)
+			ol.add_theme_color_override("font_color", Color(0.18, 0.24, 0.26))
+			orow.add_child(ol)
+			var ov := Label.new()
+			ov.text = "%d/%d" % [int(floor(cur)), int(round(tgt))]
+			ov.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			ov.add_theme_font_override("font", HEADING_FONT)
+			ov.add_theme_font_size_override("font_size", 11)
+			ov.add_theme_color_override("font_color", GOOD_GREEN if obj_done else HudIcons.TEAL)
+			orow.add_child(ov)
 			vb.add_child(QuestPanel.make_progress_bar(cur, tgt, ACCENT_ORANGE if qtype == "story" else HudIcons.TEAL, obj_done, 7.0, 3))
 
 			var acts := HBoxContainer.new()

@@ -405,6 +405,22 @@ func _build_quest_card(q: Dictionary, mode: String) -> void:
 		pin_btn.add_theme_font_size_override("font_size", 11)
 		pin_btn.add_theme_constant_override("icon_max_width", 12)
 		pin_btn.tooltip_text = "Shown on the left HUD tracker" if is_focused else "Pin this quest as the HUD's focused quest"
+		if is_focused:
+			var fsb := StyleBoxFlat.new()
+			fsb.bg_color = HINT_BG
+			fsb.border_color = HINT_BORDER
+			fsb.set_border_width_all(1)
+			fsb.border_width_bottom = 2
+			fsb.set_corner_radius_all(8)
+			fsb.content_margin_left = 8.0
+			fsb.content_margin_right = 8.0
+			fsb.content_margin_top = 3.0
+			fsb.content_margin_bottom = 4.0
+			for st in ["normal", "hover", "pressed", "hover_pressed"]:
+				pin_btn.add_theme_stylebox_override(st, fsb)
+			for st in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+				pin_btn.add_theme_color_override(st, HudIcons.TEAL)
+			pin_btn.icon = HudIcons.get_icon("pin", HudIcons.TEAL)
 		pin_btn.pressed.connect(func() -> void:
 			sim.quests.focus_quest(qid)
 			hud.refresh()
