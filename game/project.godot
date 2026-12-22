@@ -17,11 +17,16 @@ run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[audio]
+
+buses/default_bus_layout="res://default_bus_layout.tres"
+
 [autoload]
 
 Settings="*res://autoload/settings.gd"
 App="*res://autoload/app.gd"
 SceneRouter="*res://autoload/scene_router.gd"
+Music="*res://autoload/music.gd"
 
 [display]
 

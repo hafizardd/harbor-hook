@@ -22,6 +22,7 @@ const M11BenchScript := preload("res://scripts/m11_bench.gd")
 
 var sim: HarborSim
 var _audio: HarborAudio
+var _ambience: HarborAmbience
 var _office_room: CutawayRoom
 var _diorama: HarborDiorama
 ## Branch harbors visited this session (kept built), and the one on screen.
@@ -32,11 +33,17 @@ var _fishing: Fishing3D
 var _angler_root: Node3D
 var _owner_body_mat: StandardMaterial3D
 var _owner_model: Node3D
+var _owner_anim: CharacterAnimator
 var _rod_pivot: Node3D
 var _fishing_line: MeshInstance3D
 var _bobber: MeshInstance3D
 var _fishing_is_festival: bool = false
 var _fishing_mode: String = "pier"
+var _ending_active: bool = false
+var _festival_active: bool = false
+var _last_angler_level: int = 1
+var _reel_click_timer: float = 0.0
+var _hammer_timer: float = 1.4
 var _bench: String = ""
 var _is_new_game: bool = false
 var _last_catch_summary: String = ""
@@ -62,6 +69,9 @@ func _ready() -> void:
 	_audio = HarborAudio.new()
 	_audio.name = "HarborAudio"
 	add_child(_audio)
+	_ambience = HarborAmbience.new()
+	_ambience.name = "HarborAmbience"
+	add_child(_ambience)
 	SceneRouter.register_host(self)
 	_apply_launch_params(SceneRouter.take_params())
 	_setup_environment()
@@ -75,6 +85,9 @@ func _ready() -> void:
 	_setup_weather_vfx()
 	_apply_day_night(false)
 	_apply_weather_visuals(true)
+	_last_angler_level = sim.angler.level()
+	_update_ambience(0.0, true)
+	_sync_music_state()
 	_update_hud()
 	if _bench == "fishing":
 		_start_bench.call_deferred()
@@ -135,7 +148,9 @@ func _apply_owner_look() -> void:
 	_owner_model = HarborArt.model("mini-characters", model_name, CHARACTER_SCALE)
 	_owner_model.transform = xform
 	parent.add_child(_owner_model)
-	HarborArt.play_anim(_owner_model, "holding-right", 0.6)
+	_owner_anim = CharacterAnimator.attach(_owner_model, 17)
+	if _owner_anim != null:
+		_owner_anim.set_state("HoldRod", true, 0.6)
 
 
 # --- SceneRouter view host ---
@@ -332,6 +347,8 @@ func _process(delta: float) -> void:
 		if _diorama != null and _branch == null:
 			_diorama.update_cutaways(camera_rig.camera, in_fishing)
 
+	_update_ambience(delta, false)
+	_update_audio_loops(delta)
 	_update_perf_label()
 
 
@@ -407,6 +424,7 @@ func _build_sea() -> void:
 		_is_night = night
 		if _harbor_hud != null:
 			_harbor_hud.set_night_label(night)
+		_sync_music_state()
 	)
 
 
@@ -415,6 +433,11 @@ func _build_pier_and_props() -> void:
 	_set.name = "HarborSet"
 	harbor_world.add_child(_set)
 	_set.build(_time_of_day)
+	_set.gull_stole_fish.connect(func(pos: Vector3) -> void:
+		if _audio != null and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA:
+			_audio.play_sfx("gull_squawk", 0.08)
+		HarborArt.popup(harbor_world, pos + Vector3(0.0, 0.9, 0.0), "Squawk!", Color(1.0, 0.94, 0.72))
+	)
 
 	# Owner character fishing from the end of the finger pier
 	var angler := Node3D.new()
@@ -426,7 +449,9 @@ func _build_pier_and_props() -> void:
 	_owner_model.rotation.y = 0.0
 	angler.add_child(_owner_model)
 	angler.add_child(HarborArt.blob_shadow(0.45, 0.42))
-	HarborArt.play_anim(_owner_model, "holding-right", 0.6)
+	_owner_anim = CharacterAnimator.attach(_owner_model, 17)
+	if _owner_anim != null:
+		_owner_anim.set_state("HoldRod", true, 0.6)
 	# Rod + line
 	var rod_pivot := Node3D.new()
 	rod_pivot.name = "RodPivot"
@@ -528,24 +553,75 @@ func _build_fishing() -> void:
 	_fishing.session_completed.connect(_on_fishing_completed)
 	_fishing.fish_landed.connect(func(e: Dictionary) -> void:
 		if _audio != null:
+			_audio.play_sfx("splash", 0.08)
 			_audio.play_sfx("legend" if bool(e.get("is_legendary", false)) else "catch")
+		if bool(e.get("is_legendary", false)):
+			_play_stinger("legendary")
+		elif bool(e.get("is_first", false)):
+			_play_stinger("first_catch")
+		elif bool(e.get("is_record", false)):
+			_play_stinger("record")
+	)
+	_fishing.controller.cast_released.connect(func(_f: Vector3, _t: Vector3, _p: float) -> void:
+		if _audio != null:
+			_audio.play_sfx("cast", 0.05)
+	)
+	_fishing.controller.cast_landed.connect(func(_at: Vector3, _sp: int) -> void:
+		if _audio != null:
+			_audio.play_sfx("splash", 0.08)
+	)
+	_fishing.controller.landing_started.connect(func(kind: String) -> void:
+		if _audio != null:
+			_audio.play_sfx("gaff" if kind == "gaff" else "net", 0.05)
+	)
+	_fishing.controller.fish_lost.connect(func(_reason: String) -> void:
+		if _audio != null:
+			_audio.play_sfx("snap", 0.05)
+	)
+	_fishing.controller.state_changed.connect(func(_st: int) -> void:
+		_sync_music_state()
 	)
 	_fishing.controller.fish_hooked.connect(func(a: FishAgent, _f: FishFight) -> void:
-		if _audio != null and a != null and SpeciesDB.is_legendary(a.species):
-			_audio.play_sfx("legend")
+		if a != null and SpeciesDB.is_legendary(a.species):
+			if _audio != null:
+				_audio.play_sfx("legend")
+			_play_stinger("legendary")
+	)
+	sim.legend_spotted.connect(func(_leg: Dictionary) -> void:
+		_play_stinger("legendary")
+	)
+	sim.chapter_changed.connect(func(ch: String) -> void:
+		if ch != "" and ch != "prologue":
+			_play_stinger("chapter_complete")
+	)
+	sim.crew_level_up.connect(func(_info: Dictionary) -> void:
+		_play_stinger("level_up")
+	)
+	sim.festival_ready.connect(func(_rivals: Array[Dictionary]) -> void:
+		_festival_active = true
+		if _audio != null:
+			_audio.play_sfx("crowd")
+		_sync_music_state()
 	)
 	sim.ending_triggered.connect(func(_r: Dictionary) -> void:
+		_ending_active = true
 		if _audio != null:
 			_audio.play_sfx("ending")
+		_sync_music_state()
 	)
 	_fishing.controller.bite.connect(func(_a: FishAgent) -> void:
 		if _audio != null:
-			_audio.play_sfx("click")
+			_audio.play_sfx("bite")
 	)
 	sim.sale_completed.connect(func(_r: Dictionary) -> void:
 		if _audio != null:
 			_audio.play_sfx("coin")
+			_audio.play_sfx("coin_bag", 0.06, -4.0)
 	)
+	var cp := _harbor_hud.get_cutscene_player() if _harbor_hud != null else null
+	if cp != null:
+		cp.cutscene_started.connect(func(_id: String) -> void: _sync_music_state())
+		cp.cutscene_finished.connect(func(_id: String) -> void: _sync_music_state())
 	_fishing.again_requested.connect(func() -> void:
 		if _fishing_mode == "festival":
 			SceneRouter.go_to("diorama")
@@ -755,9 +831,16 @@ func _on_fishing_completed(result: CatchResult) -> void:
 			sim.ingest_catch_result(result)
 		if _fishing_is_festival:
 			_fishing_is_festival = false
+			_festival_active = false
 			var outcome := sim.submit_festival_result(result)
 			if _harbor_hud != null:
 				_harbor_hud.show_festival_outcome(outcome)
+			if _audio != null:
+				_audio.play_sfx("crowd")
+		var new_lv := sim.angler.level()
+		if new_lv > _last_angler_level:
+			_last_angler_level = new_lv
+			_play_stinger("level_up")
 		sim.tick_day()
 		if at_sea and _fishing != null:
 			if sim.needs_owner_sea_day():
@@ -805,6 +888,7 @@ func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 	top_left_panel.visible = false
 	bottom_bar.visible = false
 	view_btn.text = "Back to Harbor (F)" if in_fishing else "Go Fishing (F)"
+	_sync_music_state()
 	_update_hud()
 
 
@@ -821,6 +905,8 @@ func _sync_camera_tier() -> void:
 
 
 func _on_harbor_tier_completed(tier_info: Dictionary) -> void:
+	if _audio != null:
+		_audio.play_sfx("crowd")
 	if camera_rig == null:
 		return
 	var default_tier := sim.get_harbor_tier() if sim != null else 1
@@ -880,9 +966,10 @@ func _apply_weather_visuals(instant: bool = false) -> void:
 	if _set != null:
 		_set.set_weather_wind(wind, float(info.get("wave_height", 0.07)))
 	if _diorama != null:
-		_diorama.set_weather_wind(wind)
+		_diorama.set_weather_wind(wind, float(info.get("wave_height", 0.07)))
 	if _branch != null:
 		_branch.set_weather_wind(wind, float(info.get("wave_height", 0.07)))
+	_sync_music_state()
 
 
 func _apply_day_night(night: bool) -> void:
@@ -895,6 +982,93 @@ func _apply_day_night(night: bool) -> void:
 	day_night_btn.text = "Day Mode (N)" if night else "Night Mode (N)"
 	if _harbor_hud != null:
 		_harbor_hud.set_night_label(night)
+	_sync_music_state()
+
+
+## Computes the active adaptive music state from live gameplay priority (M17 #101).
+func desired_music_state() -> String:
+	if _ending_active:
+		return "ending"
+	var cp := _harbor_hud.get_cutscene_player() if _harbor_hud != null else null
+	if cp != null and cp.is_playing():
+		return "story"
+	if _fishing_is_festival or _festival_active:
+		return "festival"
+	if camera_rig != null and camera_rig.mode == DioramaCamera.ViewMode.FISHING:
+		if _fishing != null and _fishing.controller != null and _fishing.controller.state in [FishingController.State.FIGHT, FishingController.State.LAND]:
+			return "fishing_fight"
+		return "fishing_calm"
+	if sim != null and sim.weather != null and sim.weather.current_state == "storm":
+		return "storm"
+	if _is_night:
+		return "harbor_night"
+	return "harbor_day"
+
+
+func _sync_music_state() -> void:
+	var music := get_node_or_null("/root/Music")
+	if music != null and music.has_method("set_state"):
+		music.call("set_state", desired_music_state())
+
+
+func _play_stinger(stinger_name: String) -> void:
+	var music := get_node_or_null("/root/Music")
+	if music != null and music.has_method("play_stinger"):
+		music.call("play_stinger", stinger_name)
+
+
+func _update_ambience(delta: float, instant: bool) -> void:
+	if _ambience == null or sim == null:
+		return
+	var weather_id := sim.weather.current_state if sim.weather != null else "clear"
+	var wind_spd := sim.weather.get_wind_vector(0).length() if sim.weather != null else 0.5
+	var open_town := 0
+	if sim.town != null:
+		for p: Dictionary in sim.town.get_projects():
+			if bool(p.get("open", false)):
+				open_town += 1
+	var in_fishing := camera_rig != null and camera_rig.mode == DioramaCamera.ViewMode.FISHING
+	var cam_z := camera_rig.get_pan_current().z if camera_rig != null else 0.0
+	var zoom_idx := camera_rig.zoom_index if camera_rig != null else 1
+	_ambience.update_mix({
+		"zoom_index": zoom_idx,
+		"weather_id": weather_id,
+		"wind_strength": wind_spd,
+		"is_night": _is_night,
+		"in_fishing": in_fishing,
+		"town_open": open_town,
+		"camera_z": cam_z,
+	}, delta, instant)
+
+
+func _update_audio_loops(delta: float) -> void:
+	if _audio == null:
+		return
+	var in_fishing := camera_rig != null and camera_rig.mode == DioramaCamera.ViewMode.FISHING
+	if in_fishing and _fishing != null and _fishing.controller != null:
+		var c := _fishing.controller
+		var reeling_now := (c.state == FishingController.State.FIGHT and c.fight != null and c.fight.reeling) \
+			or (c.state == FishingController.State.RETRIEVE and c.lure != null and c.lure.held)
+		if reeling_now:
+			_reel_click_timer -= delta
+			if _reel_click_timer <= 0.0:
+				_audio.play_sfx("reel_click", 0.08, -6.0)
+				_reel_click_timer = 0.12 if c.state == FishingController.State.FIGHT else 0.20
+		else:
+			_reel_click_timer = 0.0
+	elif sim != null and sim.is_constructing() and sim.is_home_view():
+		_hammer_timer -= delta
+		if _hammer_timer <= 0.0:
+			_audio.play_sfx("hammer", 0.14, -9.0)
+			_hammer_timer = randf_range(1.1, 2.0)
+
+
+func get_ambience() -> HarborAmbience:
+	return _ambience
+
+
+func get_audio() -> HarborAudio:
+	return _audio
 
 
 func _update_fishing_line() -> void:
