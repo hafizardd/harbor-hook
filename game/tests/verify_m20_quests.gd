@@ -212,6 +212,8 @@ func _test_story_walk() -> void:
 			var want := str(order[i + 1]["title"]) if i + 1 < order.size() else ""
 			_assert(str(extras[i].get("next_quest_title", "?")) == want, "%s names the next step (%s)" % [id, extras[i].get("next_quest_title")])
 			_assert(typeof(extras[i].get("unlocks")) == TYPE_ARRAY, "%s lists what it opens" % id)
+			for rkey: String in ["money", "know_how", "reputation", "hearts"]:
+				_assert(extras[i].has(rkey), "%s reward includes %s" % [id, rkey])
 	_assert(sim.story.active_chapter == "finale_active", "the walk ends in the finale")
 	_assert((extras[4]["unlocks"] as Array).has("New side quests"), "finishing the prologue announces side quests")
 	_assert(", ".join(extras[7]["unlocks"]).contains("Dock"), "finishing Chapter 1 announces the Dock (%s)" % [extras[7]["unlocks"]])

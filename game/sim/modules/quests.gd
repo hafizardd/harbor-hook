@@ -503,6 +503,7 @@ func _view_from(quest_id: String, def: Dictionary, st: Dictionary) -> Dictionary
 		"objectives": objs_out,
 		"rewards": (def.get("rewards", {}) as Dictionary).duplicate(true),
 		"deadline_day": deadline_day,
+		"deadline_days": int(def.get("deadline_days", 0)),
 		"days_left": maxi(0, deadline_day - today) if deadline_day > 0 else -1,
 		"accepted_day": int(st.get("accepted_day", 0)),
 	}
@@ -939,6 +940,11 @@ func _complete_quest(quest_id: String) -> void:
 	st["completed_day"] = sim().calendar.total_days if sim() != null else 0
 	var def := get_quest_def(quest_id)
 	var rewards: Dictionary = (def.get("rewards", {}) as Dictionary).duplicate(true)
+	rewards["money"] = float(rewards.get("money", 0.0))
+	rewards["know_how"] = int(rewards.get("know_how", 0))
+	rewards["reputation"] = float(rewards.get("reputation", 0.0))
+	if typeof(rewards.get("hearts")) != TYPE_DICTIONARY:
+		rewards["hearts"] = {}
 	var s := sim()
 	if s != null:
 		if float(rewards.get("money", 0.0)) != 0.0:
