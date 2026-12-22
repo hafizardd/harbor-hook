@@ -4,8 +4,10 @@ shader_type spatial;
 // - Baked shore mask (M11 #49): shallow -> deep colour by distance to Skarra Isle's shore,
 //   animated shoreline foam band and soft contact darkening near land
 // - Fallback (no mask): shallow -> deep colour by distance from the pier footprint (analytic)
-// - Foam rings hugging the pier, pilings, and boat, plus fresnel sky tint and soft sun glints
-render_mode cull_disabled, specular_schlick_ggx;
+// - Foam rings hugging the pier, pilings, and boat, plus fresnel sky tint
+// - Capped warm glints from the sun and lanterns (light()): broken up by the ripples and
+//   never brighter than glint_strength, so a low sun cannot blow out to white (#150)
+render_mode cull_disabled;
 
 uniform vec3 shallow_color : source_color = vec3(0.36, 0.66, 0.66);
 uniform vec3 deep_color : source_color = vec3(0.10, 0.30, 0.38);
@@ -27,8 +29,12 @@ uniform vec4 shore_bounds = vec4(-48.0, -48.0, 96.0, 96.0);
 uniform float use_shore_mask = 0.0;
 // Foam band width in mask-R units (0.085 * 12 m = ~1.02 m).
 uniform float shore_foam_width = 0.085;
+// Most light one source can add as a reflection, and how tight the reflected path is.
+uniform float glint_strength : hint_range(0.0, 1.0) = 0.42;
+uniform float glint_focus : hint_range(4.0, 256.0) = 260.0;
 
 varying vec3 world_pos;
+varying float glint_mask; // set in fragment(), read in light()
 
 float rect_dist(vec2 p, vec4 r) {
 	vec2 d = abs(p - r.xy) - r.zw;
@@ -147,7 +153,22 @@ void fragment() {
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	col = mix(col, sky_color, fres * sky_strength);
 
+	// Ripples cut the reflected path into soft dashes; foam does not shine.
+	float dashes = noise(vec2(dot(p, vec2(0.34, 0.94)) * 4.2 + warp.x * 2.0, dot(p, vec2(0.94, -0.34)) * 1.9) + vec2(t * 0.35, -t * 0.12));
+	glint_mask = mix(0.42, 1.0, smoothstep(0.34, 0.74, dashes * 0.65 + crest * 0.35)) * (1.0 - foam);
+
 	ALBEDO = col;
-	ROUGHNESS = mix(0.12, 0.6, foam);
-	SPECULAR = 0.55;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0; // light() draws the reflection
+}
+
+void light() {
+	vec3 tint = LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += tint * ATTENUATION * clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	// Keep the hue but cap the brightness, whatever the light's energy.
+	tint /= max(1.0, max(tint.r, max(tint.g, tint.b)));
+	// A tight bright path inside a wide faint glow; the two weights add up to 1.
+	float facing = max(dot(NORMAL, normalize(VIEW + LIGHT)), 0.0);
+	float lobe = pow(facing, glint_focus) * 0.72 + pow(facing, glint_focus * 0.2) * 0.28;
+	SPECULAR_LIGHT += tint * min(ATTENUATION, 1.0) * lobe * glint_mask * glint_strength;
 }
