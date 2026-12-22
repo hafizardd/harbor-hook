@@ -61,6 +61,19 @@ Last updated: 2026-12-15
 - **Still out of scope:** multiplayer, accounts, cloud save, mobile, AI rival
   companies, modding, paid DLC.
 
+### 0d. Pre-release polish (interview, 2026-12-22)
+
+Ships as separate PRs in this order, with a playtest between them.
+
+| PR | Topic | Decision |
+| --- | --- | --- |
+| 1 | Fixes | Music error on lazy-loaded tracks; Settings in the harbor menu; everyday chats give 0.05 hearts once a day per person, so friendship comes from gifts and requests. |
+| 2 | Unlock tasks | **Finish a visible task, then still pay.** Covers fishing grounds, rods/reels/lines/lures, boats and parts, buildings and buyers. Locked entries show the task and its progress. Steady pace: early tasks take 1–3 in-game days, late ones a season. Old saves keep everything they own, and recorded progress counts. |
+| 3 | Logbook | **Open two-page book** in the parchment style. Left: large 3D fish, name, stamp, record. Right: where and when to catch it, morphs, notes. Previous/next page arrows. |
+| 4 | Fishing | Casting: moving hot spots, a perfect cast, fish that visibly react to the lure rhythm (with fake nibbles), and lure/depth/weather/time matching with Logbook clues. Fight: telegraphed species moves with a matching answer, last-stand phases for big and rare fish, a clean-play streak that raises grade, XP and price but risks a snap, and stronger impact. Common fish stay relaxed; rare, big and legendary fish can be lost. HUD: tension, reel, drag and line out in **one bottom-center cluster**, only warnings near the fish. |
+| 5 | Tutorial | **Gunnar guides the first day** step by step, highlighting the real button or place. Skippable. First-time tips for later features, replayable from a Help page. |
+| 6 | Map depth | Terraced, richer Skarra terrain; distant islands and haze behind all three harbors; a backdrop per fishing ground; clear shallows, seabed and darker deep water. Inside the existing draw-call and fps budgets. |
+
 ---
 
 ## 1. Goal
@@ -654,7 +667,8 @@ species pages, morph gallery, first-catch pop, and one-time set rewards.
 ### 11.3 Friendship
 
 Each named NPC has 0–5 hearts from finished requests and gifts (their favorite
-fish). Hearts unlock bonuses: Pella pays more for hand-caught fish, Gunnar
+fish). The first chat of the day adds 0.05; more chats that day add nothing.
+Hearts unlock bonuses: Pella pays more for hand-caught fish, Gunnar
 sells Tier 4 parts, Old Ebbe gives storm warnings, Dr. Haddad reveals stock
 numbers, Juno gives cheaper ferry freight.
 
@@ -774,10 +788,9 @@ turntable.
 
 ### 14.1 Music system
 
-- New autoload `Music` built on Godot's `AudioStreamInteractive` (clips +
-  transition table, transitions on beat/bar/end with automatic fades).
-  Fallback if a track lacks tempo data: two `AudioStreamPlayer`s with a tween
-  crossfade.
+- Autoload `Music`: two `AudioStreamPlayer`s with a tween crossfade.
+  `AudioStreamInteractive` was dropped after M17: it only knows the clips it had
+  when playback began, so it could not switch to lazy-loaded tracks (§14.4).
 - **States:** Menu, Harbor Day, Harbor Dusk/Night, Fishing Calm, Fishing Fight
   (layer or stinger on top of Calm), Festival, Storm, Story Moment, Ending.
 - **Ambience** on its own bus: waves, gulls, rain, wind, town chatter, creaking
