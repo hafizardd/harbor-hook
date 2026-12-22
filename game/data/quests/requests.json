@@ -4,6 +4,7 @@
     {
       "id": "req_pella_mackerel_1",
       "type": "request",
+      "chapter": "ch1",
       "title": "Chalkboard Mackerel",
       "giver": "pella",
       "description": "Pella wants fresh mackerel for the opening-day pan-fry special.",
@@ -14,16 +15,18 @@
     {
       "id": "req_pella_trout_1",
       "type": "request",
+      "chapter": "ch2",
       "title": "Herb-Baked Sea Trout",
       "giver": "pella",
-      "description": "A family dinner booking asks for bright coastal sea trout.",
-      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 2 sea trout", "species_id": "sea_trout", "target": 2 }],
-      "deadline_days": 8,
+      "description": "A family dinner booking asks for one bright coastal sea trout. They are shy, so Pella gave you time.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 1 sea trout", "species_id": "sea_trout", "target": 1 }],
+      "deadline_days": 12,
       "rewards": { "money": 95, "know_how": 2, "hearts": { "pella": 0.6 } }
     },
     {
       "id": "req_pella_smoked_1",
       "type": "request",
+      "chapter": "ch2",
       "title": "Smoker Tasting Plate",
       "giver": "pella",
       "description": "Pella is testing a warm smoked-fish starter for weekend ferry guests.",
@@ -34,6 +37,7 @@
     {
       "id": "req_gunnar_cod_1",
       "type": "request",
+      "chapter": "ch3",
       "title": "Slipway Lunch Cod",
       "giver": "gunnar",
       "description": "Gunnar promises his carpenter mates cod chowder if they finish caulking by dusk.",
@@ -44,9 +48,11 @@
     {
       "id": "req_gunnar_upgrade_1",
       "type": "request",
+      "chapter": "ch1",
       "title": "Fresh Rigging Check",
       "giver": "gunnar",
-      "description": "Gunnar wants to inspect new tackle on the bench. Upgrade any rod, reel, or line.",
+      "description": "Gunnar wants to inspect new tackle on the bench. Bring him a better rod to look over.",
+      "tip": "Rods are sold at the Net Loft (L). One you already own counts.",
       "objectives": [{ "id": "obj", "kind": "upgrade", "label": "Upgrade your rod to T2", "upgrade_target": "rod", "min_level": 2, "target": 1 }],
       "deadline_days": 14,
       "rewards": { "money": 130, "know_how": 4, "hearts": { "gunnar": 0.8 } }
@@ -54,6 +60,7 @@
     {
       "id": "req_gunnar_haddock_1",
       "type": "request",
+      "chapter": "ch3",
       "title": "Shipwright's Fry-Up",
       "giver": "gunnar",
       "description": "Nothing fixes a bruised thumb faster than battered haddock.",
@@ -64,6 +71,7 @@
     {
       "id": "req_ebbe_sardines_1",
       "type": "request",
+      "chapter": "prologue",
       "title": "Tin of Sardines",
       "giver": "old_ebbe",
       "description": "Old Ebbe keeps pickled sardines on the headland stove for stormy nights.",
@@ -74,6 +82,7 @@
     {
       "id": "req_ebbe_herring_1",
       "type": "request",
+      "chapter": "prologue",
       "title": "Mustard Herring Jar",
       "giver": "old_ebbe",
       "description": "Bring in bright silver herring before the east wind shifts.",
@@ -84,6 +93,7 @@
     {
       "id": "req_ebbe_talk_1",
       "type": "request",
+      "chapter": "prologue",
       "title": "Read the Glass",
       "giver": "old_ebbe",
       "description": "Old Ebbe wants someone to learn the headland barometer before autumn squalls arrive.",
@@ -94,6 +104,7 @@
     {
       "id": "req_haddad_squid_1",
       "type": "request",
+      "chapter": "ch3",
       "title": "Kelp Trench Survey",
       "giver": "noor_haddad",
       "description": "Dr. Haddad needs a look at squid numbers along the trench margin.",
@@ -104,9 +115,11 @@
     {
       "id": "req_haddad_journal_1",
       "type": "request",
+      "chapter": "ch1",
       "title": "Field Log Check",
       "giver": "noor_haddad",
       "description": "Log five distinct species in Aunt Solveig's journal to start a baseline chart.",
+      "tip": "Species you logged before count.",
       "objectives": [{ "id": "obj", "kind": "journal", "label": "Record 5 species in the journal", "target": 5 }],
       "deadline_days": 14,
       "rewards": { "money": 140, "know_how": 6, "hearts": { "noor_haddad": 0.8 } }
@@ -114,6 +127,7 @@
     {
       "id": "req_haddad_wrasse_1",
       "type": "request",
+      "chapter": "ch2",
       "title": "Kelp Bed Sample",
       "giver": "noor_haddad",
       "description": "A healthy wrasse count tells Dr. Haddad the shallow weed is still thriving.",
@@ -124,6 +138,7 @@
     {
       "id": "req_moen_flounder_1",
       "type": "request",
+      "chapter": "ch1",
       "title": "Council Table Supper",
       "giver": "mayor_moen",
       "description": "Mayor Moen is hosting a modest supper to remind councilors what the bay still yields.",
@@ -134,6 +149,7 @@
     {
       "id": "req_moen_sales_1",
       "type": "request",
+      "chapter": "ch1",
       "title": "Busy Quay Ledger",
       "giver": "mayor_moen",
       "description": "Move $150 of fish through the market to show the council Lyngvik is waking up.",
@@ -144,6 +160,7 @@
     {
       "id": "req_juno_pollock_1",
       "type": "request",
+      "chapter": "ch1",
       "title": "Ferry Galley Order",
       "giver": "juno_park",
       "description": "Juno's deck crew wants clean pollock before the Friday mainland crossing.",
@@ -154,6 +171,7 @@
     {
       "id": "req_juno_whiting_1",
       "type": "request",
+      "chapter": "ch1",
       "title": "Crossing Lunchbox",
       "giver": "juno_park",
       "description": "Two whiting fillets keep the ferry wheelhouse cheerful in a drizzle.",
@@ -164,6 +182,7 @@
     {
       "id": "req_juno_trip_1",
       "type": "request",
+      "chapter": "ch1",
       "title": "Outer Marker Run",
       "giver": "juno_park",
       "description": "Juno wants a fresh weather report from any crew run past the cove.",
@@ -174,6 +193,7 @@
     {
       "id": "req_mara_garfish_1",
       "type": "request",
+      "chapter": "prologue",
       "title": "Friendly Pier Challenge",
       "giver": "mara_quinn",
       "description": "Mara swears the garfish have left the cove. Prove her wrong with one hand-caught.",
@@ -184,6 +204,7 @@
     {
       "id": "req_mara_bass_1",
       "type": "request",
+      "chapter": "ch2",
       "title": "Rival's Pride",
       "giver": "mara_quinn",
       "description": "Bring a sea bass to the scales at Grade B or better.",
@@ -194,6 +215,7 @@
     {
       "id": "req_hal_lumpfish_1",
       "type": "request",
+      "chapter": "ch3",
       "title": "Old Sea Tale",
       "giver": "captain_hal",
       "description": "Captain Hal bets his pipe there are still lumpfish hugging the stones at Seal Rocks.",
@@ -204,16 +226,18 @@
     {
       "id": "req_hal_shallows_trip",
       "type": "request",
+      "chapter": "ch1",
       "title": "Keep the Crew Sharp",
       "giver": "captain_hal",
       "description": "Old captains say an idle deckhand forgets the knots. Run a crew trip to Harbor Shallows.",
-      "objectives": [{ "id": "obj", "kind": "trip", "label": "Complete 1 Harbor Shallows trip", "ground_id": "harbor_shallows", "target": 1 }],
+      "objectives": [{ "id": "obj", "kind": "trip", "label": "Launch 1 Harbor Shallows trip", "ground_id": "harbor_shallows", "target": 1 }],
       "deadline_days": 10,
       "rewards": { "money": 95, "know_how": 3, "hearts": { "captain_hal": 0.6 } }
     },
     {
       "id": "req_calder_wholesaler_1",
       "type": "request",
+      "chapter": "ch2",
       "title": "Volume Test",
       "giver": "calder_voss",
       "description": "Northgate wants to see whether a small pier can move steady volume to the wholesaler.",
@@ -224,6 +248,7 @@
     {
       "id": "req_pella_grade_a_1",
       "type": "request",
+      "chapter": "ch1",
       "title": "Grade A Morning Catch",
       "giver": "pella",
       "description": "Pella's Sunday regulars ask for one pristine Grade A fish landed by hand.",
@@ -234,20 +259,249 @@
     {
       "id": "req_moen_hire_2",
       "type": "request",
+      "chapter": "ch1",
       "title": "Local Jobs",
       "giver": "mayor_moen",
       "description": "Hire a deckhand or skipper so the island youth see a future on the quay.",
       "objectives": [{ "id": "obj", "kind": "hire", "label": "Hire 1 crew member", "target": 1 }],
       "deadline_days": 14,
       "rewards": { "money": 120, "reputation": 0.25, "hearts": { "mayor_moen": 0.7 } }
+    },
+    {
+      "id": "req_gunnar_bream_1",
+      "type": "request",
+      "chapter": "ch2",
+      "title": "Bream for the Bench",
+      "giver": "gunnar",
+      "description": "Gunnar's glue pot has ruined his supper twice. Two bream from the kelp would square it.",
+      "tip": "Bream hold deep in Kelp Trench all year round.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 2 bream", "species_id": "bream", "target": 2 }],
+      "deadline_days": 12,
+      "rewards": { "money": 130, "know_how": 3, "hearts": { "gunnar": 0.6 } }
+    },
+    {
+      "id": "req_gunnar_reel_1",
+      "type": "request",
+      "chapter": "ch2",
+      "title": "A Smoother Reel",
+      "giver": "gunnar",
+      "description": "The old reel shrieks loud enough to wake the gulls. Fit a better one and let Gunnar hear the silence.",
+      "tip": "Reels are sold at the Net Loft (L). One you already own counts.",
+      "objectives": [{ "id": "obj", "kind": "upgrade", "label": "Upgrade your reel to T2", "upgrade_target": "reel", "min_level": 2, "target": 1 }],
+      "deadline_days": 14,
+      "rewards": { "money": 140, "know_how": 4, "hearts": { "gunnar": 0.8 } }
+    },
+    {
+      "id": "req_ebbe_night_1",
+      "type": "request",
+      "chapter": "ch2",
+      "title": "Supper by Lamplight",
+      "giver": "old_ebbe",
+      "description": "Old Ebbe trims the wick, you hold the rod. Bring in three fish from the dark water.",
+      "tip": "Press N for night before you fish.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 3 fish at night", "night_only": true, "target": 3 }],
+      "deadline_days": 12,
+      "rewards": { "money": 145, "know_how": 5, "hearts": { "old_ebbe": 0.8 } }
+    },
+    {
+      "id": "req_hal_shelf_run",
+      "type": "request",
+      "chapter": "ch2",
+      "title": "Weather Eye",
+      "giver": "captain_hal",
+      "description": "Captain Hal wants to know how the swell runs past the breakwater. Send a boat to the Outer Shelf and have the crew write it down.",
+      "objectives": [{ "id": "obj", "kind": "trip", "label": "Launch 1 Outer Shelf trip", "ground_id": "outer_shelf", "target": 1 }],
+      "deadline_days": 12,
+      "rewards": { "money": 120, "know_how": 4, "hearts": { "captain_hal": 0.6 } }
+    },
+    {
+      "id": "req_pella_haddock_1",
+      "type": "request",
+      "chapter": "ch3",
+      "title": "Friday Fish Supper",
+      "giver": "pella",
+      "description": "The cafe is full on Fridays again. Pella needs three haddock before the queue reaches the fountain.",
+      "tip": "Pella's Cafe buys Grade B or better. Smoked fish of any grade counts too.",
+      "objectives": [{ "id": "obj", "kind": "deliver", "label": "Sell 3 haddock to Pella's Cafe", "buyer_id": "cafe", "species_id": "haddock", "target": 3, "metric": "count" }],
+      "deadline_days": 12,
+      "rewards": { "money": 165, "know_how": 4, "hearts": { "pella": 0.8 } }
+    },
+    {
+      "id": "req_hal_seal_trip",
+      "type": "request",
+      "chapter": "ch3",
+      "title": "Past the Seals",
+      "giver": "captain_hal",
+      "description": "Hal lost his good pipe off Seal Rocks in the storm of his thirtieth year. Send a boat that way and wave to it for him.",
+      "objectives": [{ "id": "obj", "kind": "trip", "label": "Launch 1 Seal Rocks trip", "ground_id": "seal_rocks", "target": 1 }],
+      "deadline_days": 14,
+      "rewards": { "money": 150, "know_how": 5, "hearts": { "captain_hal": 0.7 } }
+    },
+    {
+      "id": "req_haddad_journal_2",
+      "type": "request",
+      "chapter": "ch3",
+      "title": "Twelve for the Council",
+      "giver": "noor_haddad",
+      "description": "Councilors like a round number. Twelve species in the Logbook would make a chart nobody can wave away.",
+      "tip": "Species you logged before count.",
+      "objectives": [{ "id": "obj", "kind": "journal", "label": "Record 12 species in the Logbook", "target": 12 }],
+      "deadline_days": 30,
+      "rewards": { "money": 220, "know_how": 8, "hearts": { "noor_haddad": 0.9 } }
+    },
+    {
+      "id": "req_moen_ice_house",
+      "type": "request",
+      "chapter": "ch3",
+      "title": "Cold Blocks for the Quay",
+      "giver": "mayor_moen",
+      "description": "The stone ice house has stood roofless since the ferry strike. Mayor Moen would like it cold again before summer.",
+      "tip": "Fund it in Town under Restoration. If it already stands, the job is done.",
+      "objectives": [{ "id": "obj", "kind": "restore_project", "label": "Restore the Ice House", "project_id": "ice_house", "target": 1 }],
+      "deadline_days": 40,
+      "rewards": { "money": 260, "reputation": 0.3, "hearts": { "mayor_moen": 0.9 } }
+    },
+    {
+      "id": "req_juno_ling_1",
+      "type": "request",
+      "chapter": "ch4",
+      "title": "Galley Stew",
+      "giver": "juno_park",
+      "description": "A long crossing wants a thick stew, and Juno only trusts ling for that.",
+      "tip": "Ling swim the Northern Banks all year.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 2 ling", "species_id": "ling", "target": 2 }],
+      "deadline_days": 16,
+      "rewards": { "money": 210, "know_how": 5, "hearts": { "juno_park": 0.8 } }
+    },
+    {
+      "id": "req_moen_redfish_1",
+      "type": "request",
+      "chapter": "ch4",
+      "title": "Red for the Regatta",
+      "giver": "mayor_moen",
+      "description": "The regatta committee insists on redfish. Nobody remembers why, but the mayor would rather not ask.",
+      "tip": "Redfish come from the Northern Banks. Any buyer will do.",
+      "objectives": [{ "id": "obj", "kind": "deliver", "label": "Sell 3 redfish", "species_id": "redfish", "target": 3, "metric": "count" }],
+      "deadline_days": 16,
+      "rewards": { "money": 230, "reputation": 0.2, "hearts": { "mayor_moen": 0.7 } }
+    },
+    {
+      "id": "req_mara_tuna_1",
+      "type": "request",
+      "chapter": "ch4",
+      "title": "One Big Summer",
+      "giver": "mara_quinn",
+      "description": "Mara has a photograph, a very old photograph, of a bluefin longer than her boat. Land one and she will stop mentioning it.",
+      "tip": "Bluefin tuna pass the Northern Banks in summer only. Bring strong line.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 1 bluefin tuna", "species_id": "bluefin_tuna", "target": 1 }],
+      "deadline_days": 20,
+      "rewards": { "money": 340, "reputation": 0.3, "hearts": { "mara_quinn": 0.9 } }
+    },
+    {
+      "id": "req_juno_smoked_1",
+      "type": "request",
+      "chapter": "ch4",
+      "title": "Crates That Travel",
+      "giver": "juno_park",
+      "description": "Smoked fish crosses the strait without complaint. Juno will clear a shelf for it once six are sold.",
+      "tip": "Smoke crates in the Cold Store tab of the Market.",
+      "objectives": [{ "id": "obj", "kind": "deliver", "label": "Sell 6 smoked fish", "is_smoked": true, "target": 6, "metric": "count", "count_qty": true }],
+      "deadline_days": 16,
+      "rewards": { "money": 240, "know_how": 5, "hearts": { "juno_park": 0.8 } }
+    },
+    {
+      "id": "req_gunnar_slipway",
+      "type": "request",
+      "chapter": "ch4",
+      "title": "Clear the Slip",
+      "giver": "gunnar",
+      "description": "Thirty years of weed on the slipway, and every carpenter in Lyngvik has slipped on it once. Gunnar has slipped twice.",
+      "tip": "Fund it in Town under Restoration. If it already stands, the job is done.",
+      "objectives": [{ "id": "obj", "kind": "restore_project", "label": "Restore the Slipway", "project_id": "slipway", "target": 1 }],
+      "deadline_days": 40,
+      "rewards": { "money": 300, "know_how": 6, "hearts": { "gunnar": 1.0 } }
+    },
+    {
+      "id": "req_pella_ledger_1",
+      "type": "request",
+      "chapter": "ch4",
+      "title": "A Good Fortnight",
+      "giver": "pella",
+      "description": "Pella has a wager with the auctioneer that Lyngvik can sell $600 of fish in two weeks. The stake is a wheel of cheese.",
+      "objectives": [{ "id": "obj", "kind": "sell_total", "label": "Earn $600 from fish sales", "target": 600, "metric": "money" }],
+      "deadline_days": 14,
+      "rewards": { "money": 220, "reputation": 0.2, "hearts": { "pella": 0.7 } }
+    },
+    {
+      "id": "req_haddad_tusk_1",
+      "type": "request",
+      "chapter": "finale",
+      "title": "Lamps in the Deep",
+      "giver": "noor_haddad",
+      "description": "One page is left in the waterproof notebook. Dr. Haddad has been saving it for tusk.",
+      "tip": "Tusk live on the bottom of The Deep.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 2 tusk", "species_id": "tusk", "target": 2 }],
+      "deadline_days": 18,
+      "rewards": { "money": 280, "know_how": 8, "hearts": { "noor_haddad": 0.8 } }
+    },
+    {
+      "id": "req_ebbe_conger_1",
+      "type": "request",
+      "chapter": "finale",
+      "title": "Keeper's Eel",
+      "giver": "old_ebbe",
+      "description": "Old Ebbe says a conger once pulled the lamp oil out of his hands. He would like a word with it.",
+      "tip": "Conger eels feed at night in The Deep.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 1 conger eel", "species_id": "conger_eel", "target": 1 }],
+      "deadline_days": 18,
+      "rewards": { "money": 290, "know_how": 6, "hearts": { "old_ebbe": 0.8 } }
+    },
+    {
+      "id": "req_hal_monkfish_1",
+      "type": "request",
+      "chapter": "finale",
+      "title": "Uglier Than Hal",
+      "giver": "captain_hal",
+      "description": "The boat club voted Captain Hal the ugliest thing on the quay. He knows a monkfish that could take the title.",
+      "tip": "Monkfish wait on the bottom of The Deep all year.",
+      "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 1 monkfish", "species_id": "monkfish", "target": 1 }],
+      "deadline_days": 18,
+      "rewards": { "money": 310, "know_how": 5, "hearts": { "captain_hal": 0.9 } }
+    },
+    {
+      "id": "req_pella_feast_1",
+      "type": "request",
+      "chapter": "finale",
+      "title": "The Long Table",
+      "giver": "pella",
+      "description": "On the eve of the vote the whole slope eats at one table. Pella needs four smoked fish for the middle of it.",
+      "tip": "Sell them to Pella's Cafe in the Market.",
+      "objectives": [{ "id": "obj", "kind": "deliver", "label": "Sell 4 smoked fish to Pella's Cafe", "buyer_id": "cafe", "is_smoked": true, "target": 4, "metric": "count", "count_qty": true }],
+      "deadline_days": 16,
+      "rewards": { "money": 320, "reputation": 0.25, "hearts": { "pella": 1.0 } }
+    },
+    {
+      "id": "req_moen_books_1",
+      "type": "request",
+      "chapter": "finale",
+      "title": "Closing the Books",
+      "giver": "mayor_moen",
+      "description": "The council counts coins before it counts hands. Show them $1,500 of honest fish.",
+      "objectives": [{ "id": "obj", "kind": "sell_total", "label": "Earn $1,500 from fish sales", "target": 1500, "metric": "money" }],
+      "deadline_days": 20,
+      "rewards": { "money": 360, "reputation": 0.3, "hearts": { "mayor_moen": 0.9 } }
     }
   ],
   "templates": [
-    { "id": "tpl_sardine", "giver": "old_ebbe", "species_id": "sardine", "qty": 4, "min_grade": "C", "deadline_days": 7, "money": 75, "hearts": 0.4, "title": "Pantry Sardines" },
-    { "id": "tpl_herring", "giver": "pella", "species_id": "herring", "qty": 3, "min_grade": "B", "deadline_days": 8, "money": 90, "hearts": 0.45, "title": "Fresh Herring Order" },
-    { "id": "tpl_mackerel", "giver": "pella", "species_id": "mackerel", "qty": 3, "min_grade": "B", "deadline_days": 8, "money": 105, "hearts": 0.5, "title": "Grilled Mackerel Run" },
-    { "id": "tpl_flounder", "giver": "mayor_moen", "species_id": "flounder", "qty": 2, "min_grade": "B", "deadline_days": 9, "money": 115, "hearts": 0.5, "title": "Flatfish Supper" },
-    { "id": "tpl_cod", "giver": "gunnar", "species_id": "cod", "qty": 2, "min_grade": "B", "deadline_days": 10, "money": 135, "hearts": 0.55, "title": "Dockside Cod Crate" },
-    { "id": "tpl_pollock", "giver": "juno_park", "species_id": "pollock", "qty": 2, "min_grade": "C", "deadline_days": 9, "money": 110, "hearts": 0.45, "title": "Ferry Galley Pollock" }
+    { "id": "tpl_sardine", "chapter": "prologue", "giver": "old_ebbe", "species_id": "sardine", "qty": 4, "min_grade": "C", "deadline_days": 7, "money": 75, "hearts": 0.4, "title": "Pantry Sardines" },
+    { "id": "tpl_herring", "chapter": "ch1", "giver": "pella", "species_id": "herring", "qty": 3, "min_grade": "B", "deadline_days": 8, "money": 90, "hearts": 0.45, "title": "Fresh Herring Order" },
+    { "id": "tpl_mackerel", "chapter": "ch1", "giver": "pella", "species_id": "mackerel", "qty": 3, "min_grade": "B", "deadline_days": 8, "money": 105, "hearts": 0.5, "title": "Grilled Mackerel Run" },
+    { "id": "tpl_flounder", "chapter": "ch1", "giver": "mayor_moen", "species_id": "flounder", "qty": 2, "min_grade": "B", "deadline_days": 9, "money": 115, "hearts": 0.5, "title": "Flatfish Supper" },
+    { "id": "tpl_cod", "chapter": "ch3", "giver": "gunnar", "species_id": "cod", "qty": 2, "min_grade": "B", "deadline_days": 10, "money": 135, "hearts": 0.55, "title": "Dockside Cod Crate" },
+    { "id": "tpl_pollock", "chapter": "ch1", "giver": "juno_park", "species_id": "pollock", "qty": 2, "min_grade": "C", "deadline_days": 9, "money": 110, "hearts": 0.45, "title": "Ferry Galley Pollock" },
+    { "id": "tpl_wrasse", "chapter": "ch2", "giver": "noor_haddad", "species_id": "wrasse", "qty": 3, "min_grade": "C", "deadline_days": 9, "money": 120, "hearts": 0.45, "title": "Kelp Bed Count" },
+    { "id": "tpl_haddock", "chapter": "ch3", "giver": "gunnar", "species_id": "haddock", "qty": 3, "min_grade": "B", "deadline_days": 10, "money": 150, "hearts": 0.5, "title": "Battered Haddock Night" },
+    { "id": "tpl_redfish", "chapter": "ch4", "giver": "mayor_moen", "species_id": "redfish", "qty": 3, "min_grade": "B", "deadline_days": 12, "money": 210, "hearts": 0.5, "title": "Redfish for the Hall" },
+    { "id": "tpl_tusk", "chapter": "finale", "giver": "juno_park", "species_id": "tusk", "qty": 3, "min_grade": "B", "deadline_days": 14, "money": 250, "hearts": 0.5, "title": "Deepwater Chowder" }
   ]
 }

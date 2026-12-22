@@ -640,10 +640,7 @@ func refresh() -> void:
 		_rebuild_harbor_card()
 
 	if _tracker_card_lbl != null:
-		var pinned := sim.quests.get_pinned_quests()
-		var active_all := sim.quests.get_quests_by_type("", "active")
-		_set_card_summary("TrackerCard", "%d/%d" % [pinned.size(), mini(SimQuests.MAX_PINNED, active_all.size())])
-		_rebuild_tracker_card(pinned, active_all)
+		_rebuild_tracker_card(sim.quests.get_focused_quest())
 	_set_card_summary("TripCard", "%d/%d" % [sim.fleet.trips.size(), sim.fleet.boats.size()])
 	_set_card_summary("HarborCard", "T%d" % sim.get_harbor_tier())
 	_set_card_summary("StockCard", "%d" % sim.cold_store.size())
@@ -1217,11 +1214,13 @@ func set_clock(text: String, is_night: bool) -> void:
 		_clock_icon.texture = HudIcons.get_icon("moon" if is_night else "sun")
 
 
-func _rebuild_tracker_card(pinned: Array[Dictionary], active_all: Array[Dictionary]) -> void:
+func _rebuild_tracker_card(focused: Dictionary) -> void:
 	if _tracker_box == null:
 		return
 	_clear_box(_tracker_box)
-	var shown: Array[Dictionary] = pinned if not pinned.is_empty() else active_all.slice(0, mini(SimQuests.MAX_PINNED, active_all.size()))
+	var shown: Array[Dictionary] = []
+	if not focused.is_empty():
+		shown.append(focused)
 	if shown.is_empty():
 		var empty := Label.new()
 		empty.text = "No active quests."

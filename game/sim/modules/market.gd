@@ -43,6 +43,22 @@ func best_buyer(item_id: int, is_smoked: bool = false) -> Dictionary:
 	return best
 
 
+## Why a buyer does not trade with this company yet, "" when they do.
+func buyer_lock_reason(buyer_id: String) -> String:
+	var s := sim()
+	var buyer: Dictionary = buyers_by_id.get(buyer_id, {})
+	if buyer.is_empty():
+		return "Unknown buyer."
+	var min_rep := float(buyer.get("min_reputation", 0.0))
+	if s.company.reputation < min_rep:
+		return "Needs %.1f reputation (you have %.1f)." % [min_rep, floorf(s.company.reputation * 10.0) / 10.0]
+	var project := str(buyer.get("requires_project", ""))
+	if project != "" and (s.town == null or not s.town.is_open(project)):
+		return "Restore the %s in Town first." % str((s.town.projects_by_id.get(project, {}) as Dictionary).get("name", project))
+	var task := s.unlocks.reason("buyer:" + buyer_id)
+	return "" if task == "" else "%s." % task
+
+
 func init_market() -> void:
 	var s := sim()
 	demand.clear()
@@ -105,16 +121,9 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 	var buyer: Dictionary = buyers_by_id[buyer_id]
 	if str(buyer.get("harbor", SimHarbor.HOME)) != s.active_harbor().id:
 		return {"ok": false, "reason": "%s does not buy at this harbor." % buyer["name"]}
-	var min_rep := float(buyer.get("min_reputation", 0.0))
-	if s.company.reputation < min_rep:
-		return {"ok": false, "reason": "Requires %.1f★ reputation." % min_rep}
-	var req_proj := str(buyer.get("requires_project", ""))
-	if req_proj != "" and (s.town == null or not s.town.is_open(req_proj)):
-		return {"ok": false, "reason": "Requires restoring the %s in Town." % req_proj.replace("_", " ").capitalize()}
-
-	var task := s.unlocks.reason("buyer:" + buyer_id)
-	if task != "":
-		return {"ok": false, "locked": true, "reason": "%s." % task}
+	var lock := buyer_lock_reason(buyer_id)
+	if lock != "":
+		return {"ok": false, "locked": s.unlocks.reason("buyer:" + buyer_id) == lock.trim_suffix("."), "reason": lock}
 
 	if is_smoked and bool(buyer.get("no_smoked", false)):
 		return {"ok": false, "reason": "%s does not take smoked stock." % buyer["name"]}

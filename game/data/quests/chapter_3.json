@@ -79,6 +79,7 @@
           "kind": "restore_project",
           "label": "Open the Harbor Aquarium",
           "project_id": "aquarium",
+          "or_building_id": "aquarium",
           "target": 1
         }
       ],

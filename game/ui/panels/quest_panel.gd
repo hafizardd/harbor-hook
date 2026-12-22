@@ -157,7 +157,7 @@ func _build_quest_list(qtype: String, state_filter: String, empty_text: String) 
 func _build_quest_entry(q: Dictionary, is_done: bool) -> void:
 	var qid := str(q.get("id", ""))
 	var qtype := str(q.get("type", "request"))
-	var pinned := bool(q.get("pinned", false))
+	var pinned := sim.quests.is_focused(qid)
 	var stripe := HarborHUD.GOOD_GREEN if is_done else (BOOKMARK_STORY if (pinned or qtype == "story") else BOOKMARK_OTHER)
 
 	var pc := PanelContainer.new()
@@ -206,10 +206,9 @@ func _build_quest_entry(q: Dictionary, is_done: bool) -> void:
 		pin_btn.flat = true
 		pin_btn.custom_minimum_size = Vector2(24, 24)
 		pin_btn.add_theme_constant_override("icon_max_width", 13)
-		pin_btn.tooltip_text = "Unpin from tracker" if pinned else "Pin to tracker (max 3)"
+		pin_btn.tooltip_text = "Focus this quest"
 		pin_btn.pressed.connect(func() -> void:
-			if not sim.quests.toggle_pin(qid) and not sim.quests.is_pinned(qid):
-				hud.show_toast("Tracker holds up to 3 pinned quests.")
+			sim.quests.focus_quest(qid)
 			hud.refresh()
 		)
 		head.add_child(pin_btn)

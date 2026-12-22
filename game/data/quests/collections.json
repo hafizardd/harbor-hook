@@ -4,6 +4,8 @@
     {
       "id": "col_harbor_shallows",
       "type": "collection",
+      "chapter": "prologue",
+      "tip": "Garfish come in spring only. Sea trout are shy, so keep the line light.",
       "title": "Harbor Shallows Atlas",
       "giver": "solveig",
       "description": "Catch and log every regular species living inside the home cove.",
@@ -13,6 +15,8 @@
     {
       "id": "col_outer_shelf",
       "type": "collection",
+      "chapter": "ch1",
+      "tip": "Sea bass come in summer. Mackerel leave for the winter.",
       "title": "Outer Shelf Atlas",
       "giver": "noor_haddad",
       "description": "Record every species along the windswept outer shelf.",
@@ -22,6 +26,8 @@
     {
       "id": "col_kelp_trench",
       "type": "collection",
+      "chapter": "ch2",
+      "tip": "Squid come up on autumn nights.",
       "title": "Kelp Trench Atlas",
       "giver": "noor_haddad",
       "description": "Catalog the secretive dwellers of the deep kelp beds.",
@@ -31,6 +37,8 @@
     {
       "id": "col_seal_rocks",
       "type": "collection",
+      "chapter": "ch3",
+      "tip": "Lumpfish spawn in spring. Cod leave for the summer.",
       "title": "Seal Rocks Atlas",
       "giver": "captain_hal",
       "description": "Bring back specimens of every fish patrolling the outer rocks.",
@@ -40,6 +48,8 @@
     {
       "id": "col_northern_banks",
       "type": "collection",
+      "chapter": "ch4",
+      "tip": "Bluefin tuna pass by in summer.",
       "title": "Northern Banks Atlas",
       "giver": "captain_hal",
       "description": "Survey the cold northern drift grounds in full.",
@@ -49,6 +59,8 @@
     {
       "id": "col_the_deep",
       "type": "collection",
+      "chapter": "finale",
+      "tip": "Conger eels feed at night. The rest never see the sun.",
       "title": "The Deep Atlas",
       "giver": "noor_haddad",
       "description": "Record every bottom-dwelling creature from the darkest shelf.",
