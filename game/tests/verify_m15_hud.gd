@@ -65,8 +65,12 @@ func _run_checks() -> void:
 		_assert(modal.find_child("LoanBuyoutBtn", true, false) != null, "Bank loan modal repeats Calder buyout option")
 
 		# 4. Ending C modal shows NG+ option + Endless + Credits
-		sim.story.accept_buyout(12000.0)
+		# Through the buttons, as a player gets there: loan, Calder's offer, accept.
+		(modal.find_child("LoanBuyoutBtn", true, false) as Button).pressed.emit()
 		await process_frame
+		(modal.find_child("BuyoutAcceptBtn", true, false) as Button).pressed.emit()
+		await process_frame
+		_assert(sim.story.buyout_accepted, "Accepting from the loan modal takes the buyout")
 		_assert(modal.visible, "Ending modal opens on buyout accept")
 		_assert(modal.find_child("EndingCreditsBtn", true, false) != null, "EndingCreditsBtn exists")
 		_assert(modal.find_child("EndingEndlessBtn", true, false) != null, "EndingEndlessBtn exists")
