@@ -19,7 +19,6 @@ const GEAR_STAT_KEYS := {
 	"reel": ["reel_speed", "capacity", "drag"],
 	"line": ["line_strength", "stealth"],
 }
-const RETRIEVE_NAMES := {"steady": "Steady", "twitch": "Twitch", "pause": "Pause"}
 
 
 func _init() -> void:
@@ -192,8 +191,7 @@ func _lure_card(lure: Dictionary) -> PanelContainer:
 	var title := _label(col, str(lure.get("name", lure_id)))
 	title.add_theme_font_override("font", HEADING_FONT)
 	title.add_theme_font_size_override("font_size", 13)
-	var retrieve := str(lure.get("best_retrieve", "steady"))
-	var meta := "%s, %s" % [str(RETRIEVE_NAMES.get(retrieve, retrieve.capitalize())), str(lure.get("depth", "shallow")).capitalize()]
+	var meta := "%s, %s" % [FishingLure.best_label(lure), str(lure.get("depth", "shallow"))]
 	_label(col, meta, HarborHUD.INK_MUTED).add_theme_font_size_override("font_size", 11)
 	if bool(lure.get("bait", false)):
 		var bait := _label(col, "%d cut, %d live. Craft at the Bait Station." % [sim.tackle.bait_cut, sim.tackle.bait_live], HarborHUD.INK_MUTED, true)
