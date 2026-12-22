@@ -60,6 +60,8 @@ var origin: Vector3 = Vector3(4.4, 1.6, 7.4) # rod base, where casts start
 var wind: Vector2 = Vector2.ZERO
 var gear: Dictionary = DEFAULT_GEAR.duplicate()
 var assists: Dictionary = {}
+## Stretches the strike window while Gunnar teaches the first day.
+var bite_patience: float = 1.0
 var crew_skill: float = 0.65
 var records: Dictionary = {} # species_id -> weight_kg
 var discovered: Dictionary = {}
@@ -644,7 +646,7 @@ func _handle_pond_events(events: Array[Dictionary]) -> void:
 				if a == biter and state == State.RETRIEVE:
 					bite_t = 0.0
 					# Finesse perks widen the strike window.
-					a.bite_window *= float(perks.get("strike_window", 1.0))
+					a.bite_window *= float(perks.get("strike_window", 1.0)) * bite_patience
 					lure.release()
 					_reel_toggle = false
 					_set_state(State.STRIKE)

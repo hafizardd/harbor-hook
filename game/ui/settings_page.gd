@@ -84,6 +84,9 @@ func _fill() -> void:
 		_add_check("Fullscreen", str(_read("video/window_mode")) == "fullscreen",
 			func(on: bool) -> void: _store("video/window_mode", "fullscreen" if on else "windowed"))
 
+	_heading(_box, "Help", 16)
+	_add_setting_check("Gunnar's first-time tips", "help/tips").name = "TipsCheck"
+
 	_heading(_box, "Fishing assists", 16)
 	_add_setting_check("Auto-strike on bites", "assists/fishing_auto_strike")
 	_add_setting_check("Wider tension band and net window", "assists/fishing_wide_band")

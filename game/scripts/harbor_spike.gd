@@ -84,6 +84,7 @@ func _ready() -> void:
 	_build_office_room()
 	_build_diorama_and_hud()
 	_build_fishing()
+	_build_guide()
 	_connect_signals()
 	_setup_weather_vfx()
 	_apply_day_night(false)
@@ -607,6 +608,17 @@ func _build_diorama_and_hud() -> void:
 	_harbor_hud.main_menu_requested.connect(_on_main_menu_requested)
 	_harbor_hud.tier_reveal_requested.connect(_on_tier_reveal_requested)
 	_harbor_hud.new_game_plus_requested.connect(_on_new_game_plus_requested)
+
+
+## Gunnar's first day and tips, above both the harbor and the fishing HUD.
+func _build_guide() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "GuideLayer"
+	layer.layer = 6
+	add_child(layer)
+	var guide := HarborGuide.new()
+	layer.add_child(guide)
+	guide.setup(sim, _harbor_hud, _fishing, camera_rig, _diorama)
 
 
 func _build_fishing() -> void:

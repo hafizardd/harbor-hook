@@ -235,6 +235,12 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 - The Logbook (`fish_journal_panel.gd`) is the one wide panel: an open book with a
   left and a right page. Its paper, fold, water plate and stamp are in
   `ui/logbook_art.gd`. Everything must fit both pages at 1280x720.
+- Gunnar's guide (`ui/harbor_guide.gd`) has one card: bottom right above the camera
+  pill, under the day buttons while fishing, in the top bar's gap over the Logbook
+  and Sea Chart. Its texts and targets are in `data/tutorial.json`. Targets are node
+  names, so keep `Dock_*`, `Sell_*`, `Hire_*`, `SetSail_*` and `TalkBtn_*` stable. Its
+  ring and arrow pulse on purpose (still with reduced motion); nothing else does.
+  A new feature gets a tip there, which also puts it on the Help page.
 - `HarborHUD._place_popups()` keeps toasts and banners off open panels. Don't
   position them anywhere else.
 - Retrieve styles are called **Steady, Twitch, Pause** everywhere. Take the names

@@ -89,6 +89,15 @@ splash and keener fish. Two bubbling hot spots drift around the water. Weather a
 hour change how fast a species bites, and the clue panel shows what the Logbook
 knows about the fish by the lure.
 
+Tutorial (PR 5): `HarborGuide` reads eight steps and sixteen tips from
+`game/data/tutorial.json`: look around, catch three, sell, meet Gunnar in town,
+hire, sail, let a day pass, goodbye. A step ends with its prologue quest, its
+event or its button, and the step is saved with the harbor. In the fishing view the
+card follows the cast, reel, strike, fight and landing, and bites wait 2.5 times
+longer. A tip shows the first time its panel or event comes up, once per player,
+and can be turned off in Settings. Help (main menu and harbor menu) lists
+everything, brings the tips back and replays the first day.
+
 Unlock tasks live in `game/data/unlocks.json` (45 entries) and `SimUnlocks`.
 Money, tier, chapter and reputation needs still apply on top of a finished task.
 Always open: Harbor Shallows, Outer Shelf and each branch's first waters, the

@@ -850,6 +850,17 @@ func try_pick_at_screen_pos(camera: Camera3D, screen_pos: Vector2) -> String:
 	return action
 
 
+## The middle of a clickable place's top, for the guide's marker. Null if the
+## place is not there.
+func hitbox_top(hitbox_name: String) -> Variant:
+	var sb := _hitboxes.get(hitbox_name, null) as StaticBody3D
+	if sb == null or sb.get_child_count() == 0:
+		return null
+	var cs := sb.get_child(0) as CollisionShape3D
+	var box := cs.shape as BoxShape3D if cs != null else null
+	return sb.global_position + Vector3(0.0, box.size.y * 0.5 if box != null else 1.0, 0.0)
+
+
 ## Hover affordance: floating label over the building/actor under the mouse.
 func update_hover(camera: Camera3D, screen_pos: Vector2) -> void:
 	var hit_name := _pick_hitbox(camera, screen_pos)
