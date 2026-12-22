@@ -5,6 +5,7 @@ extends Node3D
 
 signal project_toggled(id: String, open: bool)
 
+const Ground := preload("res://scripts/skarra_ground.gd")
 const IslandSetScript := preload("res://scripts/island_set.gd")
 const PROJECTS_PATH := "res://data/town_projects.json"
 const FALLBACK_IDS: Array[String] = ["pella_cafe", "lighthouse", "slipway", "fish_market_hall", "ice_house",
@@ -78,7 +79,11 @@ var _m_tank: StandardMaterial3D
 var _villagers: Array[Dictionary] = []
 var _smoke_mm: MultiMesh
 var _smoke_puffs: Array[Dictionary] = []
-var _bunting_nodes: Array[Node3D] = []
+var _cloth_mats: Array[ShaderMaterial] = []
+var _life_open1: Node3D
+var _life_open2: Node3D
+var _fest_cloth_group: Node3D
+var _town_gulls: Array[Dictionary] = []
 var _life_time: float = 0.0
 var _paused: bool = false
 
@@ -110,6 +115,8 @@ func build(p_time_of_day: TimeOfDay) -> void:
 	_build_villagers()
 	_build_chimney_smoke()
 	_build_bunting()
+	_build_town_gulls()
+	_refresh_activity()
 
 
 # -------------------------------------------------------------------- API ----
@@ -151,10 +158,44 @@ func set_project_open(id: String, open: bool) -> bool:
 	var was := bool(_open_state.get(id, false))
 	_open_state[id] = open
 	if was != open:
+		_refresh_activity()
 		project_toggled.emit(id, open)
 		if open and opened != null and animate_ok():
 			HarborArt.pop_in(opened)
 	return true
+
+
+func get_open_project_count() -> int:
+	var n := 0
+	for k in _open_state.keys():
+		if bool(_open_state[k]):
+			n += 1
+	return n
+
+
+func get_villager_count() -> int:
+	return _villagers.size()
+
+
+func get_visible_villager_count() -> int:
+	var n := 0
+	for v: Dictionary in _villagers:
+		var vn := v["node"] as Node3D
+		if vn != null and vn.visible:
+			n += 1
+	return n
+
+
+func is_paused() -> bool:
+	return _paused
+
+
+func set_weather_wind(wind_vec: Vector2) -> void:
+	var strength := clampf(wind_vec.length(), 0.2, 3.0)
+	var dir := wind_vec.normalized() if wind_vec.length_squared() > 0.001 else Vector2(1.0, 0.25)
+	for cm in _cloth_mats:
+		cm.set_shader_parameter("wind_strength", strength)
+		cm.set_shader_parameter("wind_dir", dir)
 
 
 func animate_ok() -> bool:
@@ -884,7 +925,7 @@ func _p_ferry_pier(closed: Node3D, open: Node3D) -> void:
 	_sized_box(closed, "FloatingPlank", Vector3(0.95, 0.06, 0.26), Vector3(-0.35, -1.1, 0.85), _m_weathered, Vector3(0, -12, 3))
 
 	var cream_m := HarborArt.mat(HarborArt.CREAM, 0.88)
-	_sized_box(open, "Abutment", Vector3(2.1, 1.35, 1.5), Vector3(0, -0.45, -0.15), HarborArt.mat(HarborArt.STONE, 0.95))
+	_sized_box(open, "Abutment", Vector3(1.85, 0.58, 0.72), Vector3(0, -0.74, 0.12), HarborArt.mat(HarborArt.STONE, 0.95))
 	_sized_box(open, "Deck", Vector3(1.75, 0.1, 3.0), Vector3(0, -0.24, 1.55), HarborArt.mat(HarborArt.TIMBER, 0.9), Vector3(11, 0, 0))
 	for sx: float in [-0.78, 0.78]:
 		open.add_child(HarborArt.cylinder("Post_%s" % sx, 0.1, 1.24, Vector3(sx, -0.25, 2.3), cream_m, 7))
@@ -982,73 +1023,181 @@ func _p_generic(closed: Node3D, open: Node3D) -> void:
 # ------------------------------------------------------ living town life -----
 
 func _build_town_life_props() -> void:
-	var props := Node3D.new()
-	props.name = "TownProps"
-	add_child(props)
-	var wood_m := HarborArt.mat(HarborArt.TIMBER, 0.90)
-	var dark_m := HarborArt.mat(HarborArt.TIMBER_DARK, 0.92)
-	var cream_m := HarborArt.mat(HarborArt.CREAM, 0.88)
-	var red_m := HarborArt.mat(HarborArt.SHED_RED, 0.88)
-	var leaf_m := HarborArt.mat(Color(0.28, 0.50, 0.30), 0.90)
+	# Base town dressing (notice board, benches, planters, picket fences, lobster traps, cart).
+	var b := WorldBatch.new()
+	# Notice Board kiosk at the foot of the lane
+	var nb_y := Ground.surface_at(-1.40, -9.25)
+	b.box_at(Vector3(0.10, 1.25, 0.10), Vector3(-1.85, nb_y + 0.60, -9.25), HarborArt.TIMBER_DARK)
+	b.box_at(Vector3(0.10, 1.25, 0.10), Vector3(-0.95, nb_y + 0.60, -9.25), HarborArt.TIMBER_DARK)
+	b.box_at(Vector3(1.02, 0.68, 0.08), Vector3(-1.40, nb_y + 0.83, -9.25), HarborArt.TIMBER)
+	b.box_at(Vector3(0.26, 0.30, 0.03), Vector3(-1.62, nb_y + 0.87, -9.20), HarborArt.CREAM)
+	b.box_at(Vector3(0.24, 0.24, 0.03), Vector3(-1.22, nb_y + 0.81, -9.20), HarborArt.CREAM)
+	b.box_at(Vector3(1.22, 0.10, 0.36), Vector3(-1.40, nb_y + 1.23, -9.25), HarborArt.SHED_RED)
 
-	# Notice Board kiosk at the foot of the lane (terrace walls are built by skarra_works.gd).
-	_sized_box(props, "NBPostL", Vector3(0.10, 1.25, 0.10), Vector3(-1.85, 1.75, -9.25), dark_m)
-	_sized_box(props, "NBPostR", Vector3(0.10, 1.25, 0.10), Vector3(-0.95, 1.75, -9.25), dark_m)
-	_sized_box(props, "NBBoard", Vector3(1.02, 0.68, 0.08), Vector3(-1.40, 1.98, -9.25), wood_m)
-	_sized_box(props, "NBNote1", Vector3(0.26, 0.30, 0.03), Vector3(-1.62, 2.02, -9.20), cream_m)
-	_sized_box(props, "NBNote2", Vector3(0.24, 0.24, 0.03), Vector3(-1.22, 1.96, -9.20), cream_m)
-	_sized_box(props, "NBRoof", Vector3(1.22, 0.10, 0.36), Vector3(-1.40, 2.38, -9.25), red_m)
-
-	# Cozy benches and planter tubs along the square & slope
-	for bp in [Vector3(0.65, 1.15, -9.55), Vector3(-2.4, 1.85, -13.6), Vector3(1.6, 3.05, -15.2)]:
-		_sized_box(props, "BenchSeat", Vector3(0.95, 0.09, 0.34), bp + Vector3(0, 0.28, 0), wood_m)
-		_sized_box(props, "BenchBack", Vector3(0.95, 0.28, 0.07), bp + Vector3(0, 0.50, -0.14), wood_m)
-		_sized_box(props, "BenchLegL", Vector3(0.10, 0.28, 0.28), bp + Vector3(-0.36, 0.14, 0), dark_m)
-		_sized_box(props, "BenchLegR", Vector3(0.10, 0.28, 0.28), bp + Vector3(0.36, 0.14, 0), dark_m)
-	for pp in [Vector3(-2.2, 1.15, -9.15), Vector3(1.5, 1.15, -9.15), Vector3(-5.1, 1.85, -11.3), Vector3(4.8, 1.85, -11.3)]:
-		_sized_box(props, "Planter", Vector3(0.42, 0.28, 0.42), pp + Vector3(0, 0.14, 0), dark_m)
-		_sized_box(props, "Plant", Vector3(0.34, 0.24, 0.34), pp + Vector3(0, 0.34, 0), leaf_m)
+	# Cozy benches & planter tubs along the square & slope
+	for bp: Vector3 in [Vector3(0.65, 1.15, -9.55), Vector3(-2.4, 1.85, -13.6), Vector3(1.6, 3.05, -15.2)]:
+		var gy := Ground.surface_at(bp.x, bp.z)
+		b.box_at(Vector3(0.95, 0.09, 0.34), Vector3(bp.x, gy + 0.28, bp.z), HarborArt.TIMBER)
+		b.box_at(Vector3(0.95, 0.28, 0.07), Vector3(bp.x, gy + 0.50, bp.z - 0.14), HarborArt.TIMBER)
+		b.box_at(Vector3(0.10, 0.28, 0.28), Vector3(bp.x - 0.36, gy + 0.14, bp.z), HarborArt.TIMBER_DARK)
+		b.box_at(Vector3(0.10, 0.28, 0.28), Vector3(bp.x + 0.36, gy + 0.14, bp.z), HarborArt.TIMBER_DARK)
+	for pp: Vector3 in [Vector3(-2.2, 1.15, -9.15), Vector3(1.5, 1.15, -9.15), Vector3(-5.1, 1.85, -11.3), Vector3(4.8, 1.85, -11.3)]:
+		var gy := Ground.surface_at(pp.x, pp.z)
+		b.box_at(Vector3(0.42, 0.28, 0.42), Vector3(pp.x, gy + 0.14, pp.z), HarborArt.TIMBER_DARK)
+		b.box_at(Vector3(0.34, 0.24, 0.34), Vector3(pp.x, gy + 0.34, pp.z), Color(0.28, 0.50, 0.30))
 
 	# Wooden picket fence runs in front of a couple cottages
-	for fx in [-9.4, 8.8]:
+	for fx: float in [-9.4, 8.8]:
+		var gy := Ground.surface_at(fx + 0.68, -10.85)
 		for k in range(5):
-			_sized_box(props, "Picket", Vector3(0.08, 0.48, 0.06), Vector3(fx + float(k) * 0.34, 2.09, -10.85), cream_m)
-		_sized_box(props, "FenceRail", Vector3(1.50, 0.06, 0.06), Vector3(fx + 0.68, 2.20, -10.85), cream_m)
+			b.box_at(Vector3(0.08, 0.48, 0.06), Vector3(fx + float(k) * 0.34, gy + 0.24, -10.85), HarborArt.CREAM)
+		b.box_at(Vector3(1.50, 0.06, 0.06), Vector3(fx + 0.68, gy + 0.35, -10.85), HarborArt.CREAM)
 
-	HarborArt.merge_static(props, "TownPropsMesh", false)
+	# Coastal lobster traps stacked by the square wall & net alley
+	_add_lobster_trap(b, Vector2(2.05, -9.85), 0.18, 0.0)
+	_add_lobster_trap(b, Vector2(2.05, -9.85), -0.22, 0.28)
+	_add_lobster_trap(b, Vector2(-8.8, -14.8), 0.42, 0.0)
+	# Empty wooden wheelbarrow parked beside lower street
+	_add_cart(b, Vector2(2.35, -10.95), -0.45, false)
+	add_child(b.node("TownProps", HarborArt.batch_material(0.90), false))
+
+	# Progressive Layer 1 (appears once >= 2 town projects are restored)
+	var b1 := WorldBatch.new()
+	_add_market_stall(b1, Vector2(-2.25, -10.85), 0.0, HarborArt.SHED_RED)
+	_add_market_stall(b1, Vector2(1.70, -10.85), 0.0, HarborArt.SHED_OCHRE)
+	_add_cart(b1, Vector2(-1.95, -8.35), 0.55, true)
+	for fp: Vector2 in [Vector2(-1.45, -10.65), Vector2(0.15, -10.65)]:
+		var gy := Ground.surface_at(fp.x, fp.y)
+		b1.cyl(0.20, 0.18, 0.32, Transform3D(Basis.IDENTITY, Vector3(fp.x, gy, fp.y)), HarborArt.TIMBER_DARK, 8)
+		b1.blob(Vector3(0.20, 0.16, 0.20), Transform3D(Basis.IDENTITY, Vector3(fp.x, gy + 0.36, fp.y)), Color(0.28, 0.49, 0.29), 6, 4)
+		b1.blob(Vector3(0.08, 0.07, 0.08), Transform3D(Basis.IDENTITY, Vector3(fp.x + 0.06, gy + 0.48, fp.y)), HarborArt.SHED_OCHRE, 5, 3)
+	_life_open1 = b1.node("TownLifeOpen1", HarborArt.batch_material(0.88), false)
+	_life_open1.visible = false
+	add_child(_life_open1)
+
+	# Progressive Layer 2 (appears once >= 5 town projects are restored)
+	var b2 := WorldBatch.new()
+	# Drying net rack on the mid terrace
+	var ny := Ground.surface_at(-6.2, -14.8)
+	b2.box_at(Vector3(0.08, 1.35, 0.08), Vector3(-6.75, ny + 0.67, -14.8), HarborArt.TIMBER_DARK)
+	b2.box_at(Vector3(0.08, 1.35, 0.08), Vector3(-5.65, ny + 0.67, -14.8), HarborArt.TIMBER_DARK)
+	b2.box_at(Vector3(1.22, 0.08, 0.08), Vector3(-6.20, ny + 1.30, -14.8), HarborArt.TIMBER_DARK)
+	b2.box_at(Vector3(0.98, 0.86, 0.06), Vector3(-6.20, ny + 0.86, -14.8), Color(0.22, 0.42, 0.38))
+	for k in 4:
+		b2.box_at(Vector3(0.09, 0.09, 0.11), Vector3(-6.56 + float(k) * 0.24, ny + 1.25, -14.78), HarborArt.ROPE)
+	_add_cart(b2, Vector2(1.45, -13.65), -0.35, true)
+	_add_lobster_trap(b2, Vector2(6.55, -10.7), 0.15, 0.0)
+	_add_lobster_trap(b2, Vector2(6.55, -10.7), -0.25, 0.28)
+	_add_market_stall(b2, Vector2(-2.75, -14.55), 0.0, HarborArt.SHED_SLATE)
+	_life_open2 = b2.node("TownLifeOpen2", HarborArt.batch_material(0.88), false)
+	_life_open2.visible = false
+	add_child(_life_open2)
+
+
+static func _add_lobster_trap(b: WorldBatch, xz: Vector2, yaw: float, y_off: float) -> void:
+	var xf := Transform3D(Basis(Vector3.UP, yaw), Vector3(xz.x, Ground.surface_at(xz.x, xz.y) + y_off, xz.y))
+	b.box(Vector3(0.56, 0.26, 0.38), xf.translated_local(Vector3(0, 0.13, 0)), HarborArt.TIMBER_LIGHT.darkened(0.18))
+	b.box(Vector3(0.58, 0.05, 0.40), xf.translated_local(Vector3(0, 0.03, 0)), HarborArt.TIMBER_DARK)
+	b.box(Vector3(0.58, 0.05, 0.40), xf.translated_local(Vector3(0, 0.24, 0)), HarborArt.TIMBER_DARK)
+	b.cyl(0.065, 0.065, 0.38, xf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.14, -0.19)), HarborArt.IRON, 6)
+
+
+static func _add_cart(b: WorldBatch, xz: Vector2, yaw: float, loaded: bool) -> void:
+	var xf := Transform3D(Basis(Vector3.UP, yaw), Vector3(xz.x, Ground.surface_at(xz.x, xz.y), xz.y))
+	b.box(Vector3(0.72, 0.18, 0.48), xf.translated_local(Vector3(0, 0.28, 0)), HarborArt.TIMBER)
+	b.box(Vector3(0.76, 0.08, 0.52), xf.translated_local(Vector3(0, 0.37, 0)), HarborArt.TIMBER_DARK)
+	for side: float in [-0.20, 0.20]:
+		b.beam(xf * Vector3(-0.32, 0.26, side), xf * Vector3(-0.68, 0.34, side), 0.05, HarborArt.TIMBER_DARK)
+	for leg_z: float in [-0.18, 0.18]:
+		b.box(Vector3(0.06, 0.22, 0.06), xf.translated_local(Vector3(-0.26, 0.11, leg_z)), HarborArt.TIMBER_DARK)
+	b.cyl(0.16, 0.16, 0.07, xf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.36, 0.16, -0.035)), HarborArt.TIMBER_DARK, 8)
+	if loaded:
+		b.box(Vector3(0.30, 0.20, 0.28), xf.translated_local(Vector3(-0.10, 0.45, 0.0)), HarborArt.TIMBER_LIGHT)
+		b.blob(Vector3(0.14, 0.11, 0.14), xf.translated_local(Vector3(0.16, 0.44, 0.02)), Color(0.86, 0.30, 0.24), 6, 4)
+
+
+static func _add_market_stall(b: WorldBatch, xz: Vector2, yaw: float, stripe: Color) -> void:
+	var xf := Transform3D(Basis(Vector3.UP, yaw), Vector3(xz.x, Ground.surface_at(xz.x, xz.y), xz.y))
+	for px: float in [-0.46, 0.46]:
+		for pz: float in [-0.26, 0.26]:
+			b.box(Vector3(0.06, 1.15, 0.06), xf.translated_local(Vector3(px, 0.575, pz)), HarborArt.TIMBER_DARK)
+	b.box(Vector3(1.02, 0.44, 0.56), xf.translated_local(Vector3(0, 0.26, 0)), HarborArt.TIMBER_LIGHT)
+	for k in 5:
+		var ox := -0.44 + float(k) * 0.22
+		b.box(Vector3(0.22, 0.05, 0.72), xf * Transform3D(Basis(Vector3.RIGHT, 0.26), Vector3(ox, 1.16, 0.04)), stripe if k % 2 == 0 else HarborArt.CREAM)
+	# Fruit & fish baskets
+	var goods: Array[Color] = [Color(0.88, 0.30, 0.24), Color(0.95, 0.78, 0.26), Color(0.62, 0.78, 0.88)]
+	for k in 3:
+		var bx := -0.30 + float(k) * 0.30
+		b.box(Vector3(0.24, 0.10, 0.26), xf.translated_local(Vector3(bx, 0.52, 0.02)), HarborArt.TIMBER_DARK)
+		b.blob(Vector3(0.10, 0.08, 0.10), xf.translated_local(Vector3(bx, 0.59, 0.02)), goods[k], 6, 3)
 
 
 func _build_villagers() -> void:
-	# Five cozy villagers strolling/pausing around Lyngvik (keeps animated count well under 20).
-	var specs := [
-		["character-female-b", Vector3(-2.8, 1.85, -10.6), Vector3(-0.9, 1.15, -9.3), 0.72, 0.0],
-		["character-male-b", Vector3(1.4, 1.15, -9.5), Vector3(-0.4, 1.15, -9.5), 0.65, 1.7],
-		["character-female-c", Vector3(-0.7, 1.85, -12.6), Vector3(-0.7, 3.05, -15.6), 0.68, 3.1],
-		["character-male-d", Vector3(3.6, 1.85, -11.4), Vector3(6.2, 1.85, -11.4), 0.62, 4.4],
-		["character-worker", Vector3(-6.2, 1.85, -11.2), Vector3(-3.8, 1.85, -11.0), 0.70, 5.2],
+	# Nine villagers walking skarra_ground.gd footpaths & stairs, pausing in pairs to chat,
+	# and growing in number as Lyngvik's projects reopen (keeps total animated chars <= 20).
+	var specs: Array = [
+		{"model": "character-female-b", "pts": [Vector2(-0.9, -6.6), Vector2(-0.7, -9.15), Vector2(-0.7, -10.8), Vector2(-1.25, -10.8)], "spd": 0.72, "ph": 0.0, "req": "", "chat_wp": 3, "chat_with": 1},
+		{"model": "character-male-b", "pts": [Vector2(2.8, -10.8), Vector2(0.8, -10.8), Vector2(-0.45, -10.8)], "spd": 0.66, "ph": 1.6, "req": "", "chat_wp": 2, "chat_with": 0},
+		{"model": "character-female-c", "pts": [Vector2(-0.7, -11.4), Vector2(-0.7, -13.9), Vector2(-0.6, -15.95), Vector2(-0.6, -17.4)], "spd": 0.68, "ph": 3.1, "req": "", "chat_wp": -1, "chat_with": -1},
+		{"model": "character-male-d", "pts": [Vector2(-2.2, -10.8), Vector2(-3.55, -10.8), Vector2(-4.15, -10.62)], "spd": 0.64, "ph": 4.2, "req": "pella_cafe|open:1", "chat_wp": 2, "chat_with": 4},
+		{"model": "character-worker", "pts": [Vector2(-6.2, -10.8), Vector2(-4.8, -10.8), Vector2(-3.35, -10.62)], "spd": 0.68, "ph": 5.0, "req": "pella_cafe|open:2", "chat_wp": 2, "chat_with": 3},
+		{"model": "character-female-a", "pts": [Vector2(-1.5, -7.85), Vector2(-3.1, -7.95), Vector2(-4.0, -7.95)], "spd": 0.64, "ph": 2.4, "req": "fish_market_hall|open:2", "chat_wp": 2, "chat_with": 6},
+		{"model": "character-male-c", "pts": [Vector2(-1.1, -6.7), Vector2(-1.1, -7.95), Vector2(-2.85, -7.95)], "spd": 0.66, "ph": 0.8, "req": "fish_market_hall|open:3", "chat_wp": 2, "chat_with": 5},
+		{"model": "character-female-d", "pts": [Vector2(2.6, -14.42), Vector2(-0.7, -14.42), Vector2(-4.7, -14.42)], "spd": 0.70, "ph": 3.9, "req": "festival_stage|open:4", "chat_wp": -1, "chat_with": -1},
+		{"model": "character-male-e", "pts": [Vector2(12.1, -10.8), Vector2(12.1, -9.0), Vector2(12.6, -8.2), Vector2(13.75, -7.6), Vector2(13.7, -6.4)], "spd": 0.60, "ph": 1.1, "req": "lighthouse|open:5", "chat_wp": -1, "chat_with": -1},
 	]
 	for i in range(specs.size()):
-		var sp: Array = specs[i]
-		var model_name := str(sp[0])
-		var a: Vector3 = sp[1]
-		var b: Vector3 = sp[2]
-		var vnode := HarborArt.model("mini-characters", model_name, 0.92)
+		var sp: Dictionary = specs[i]
+		var pts: Array = sp["pts"]
+		var start_xz := pts[0] as Vector2
+		var vnode := HarborArt.model("mini-characters", str(sp["model"]), 0.92)
 		vnode.name = "Villager_%d" % i
-		vnode.position = a
+		vnode.position = Vector3(start_xz.x, Ground.walk_height(start_xz.x, start_xz.y), start_xz.y)
 		add_child(vnode)
 		vnode.add_child(HarborArt.blob_shadow(0.32))
 		HarborArt.play_anim(vnode, "walk", 0.1)
 		_villagers.append({
 			"node": vnode,
-			"a": a,
-			"b": b,
-			"speed": float(sp[3]),
-			"phase": float(sp[4]),
-			"t": fmod(float(sp[4]) * 0.23, 1.0),
-			"dir": 1.0,
+			"pts": pts,
+			"wp": 0,
+			"seg_t": 0.0,
+			"dir": 1,
+			"speed": float(sp["spd"]),
+			"phase": float(sp["ph"]),
+			"req": str(sp["req"]),
+			"chat_wp": int(sp["chat_wp"]),
+			"chat_with": int(sp["chat_with"]),
 			"pause": 0.0,
 			"anim": "walk",
 		})
+
+
+func _is_villager_active(v: Dictionary, open_count: int) -> bool:
+	var req := str(v["req"])
+	if req == "":
+		return true
+	for token in req.split("|"):
+		if token.begins_with("open:"):
+			if open_count >= token.substr(5).to_int():
+				return true
+		elif is_project_open(token):
+			return true
+	return false
+
+
+func _refresh_activity() -> void:
+	var open_count := get_open_project_count()
+	for v: Dictionary in _villagers:
+		var vn := v["node"] as Node3D
+		if vn != null:
+			vn.visible = _is_villager_active(v, open_count)
+	if _life_open1 != null:
+		_life_open1.visible = open_count >= 2
+	if _life_open2 != null:
+		_life_open2.visible = open_count >= 5
+	if _fest_cloth_group != null:
+		_fest_cloth_group.visible = open_count >= 4 or is_project_open("festival_stage")
 
 
 func _build_chimney_smoke() -> void:
@@ -1097,48 +1246,84 @@ func _build_chimney_smoke() -> void:
 
 
 func _build_bunting() -> void:
-	var flags_cols := [HarborArt.SHED_RED, HarborArt.SHED_OCHRE, HarborArt.CREAM, HarborArt.SHED_SLATE]
-	var spans := [
-		[Vector3(-2.6, 3.05, -10.8), Vector3(1.8, 3.05, -10.8)],
-		[Vector3(-2.2, 4.0, -14.2), Vector3(2.2, 4.0, -14.2)],
+	# Wind-swaying festival bunting + laundry lines built into WorldBatch.cloth() (uv_swing shader).
+	var flags_cols: Array[Color] = [HarborArt.SHED_RED, HarborArt.SHED_OCHRE, HarborArt.CREAM, HarborArt.SHED_SLATE]
+	var laundry_cols: Array[Color] = [HarborArt.CREAM, HarborArt.SHED_RED, HarborArt.SHED_SLATE, HarborArt.SHED_OCHRE, Color(0.86, 0.88, 0.82)]
+	var posts_b := WorldBatch.new()
+	var cloth_b := WorldBatch.new()
+	# Base bunting across the square & lane
+	_add_cloth_span(posts_b, cloth_b, Vector3(-2.6, 3.25, -10.8), Vector3(1.8, 3.25, -10.8), 0.24, 9, flags_cols, false)
+	_add_cloth_span(posts_b, cloth_b, Vector3(-2.2, 4.35, -14.2), Vector3(2.2, 4.35, -14.2), 0.24, 9, flags_cols, false)
+	# Laundry lines strung between cottages on both flanks of the town
+	_add_cloth_span(posts_b, cloth_b, Vector3(-9.3, 3.55, -10.95), Vector3(-6.3, 3.55, -10.95), 0.16, 5, laundry_cols, true)
+	_add_cloth_span(posts_b, cloth_b, Vector3(6.1, 3.55, -10.95), Vector3(8.7, 3.55, -10.95), 0.16, 4, laundry_cols, true)
+	add_child(posts_b.node("TownClothPosts", HarborArt.batch_material(0.92), false))
+	var cm := WorldBatch.cloth_material()
+	_cloth_mats.append(cm)
+	add_child(cloth_b.node("TownCloth", cm, false))
+
+	# Progressive festival bunting over the upper green (appears once >= 4 open or festival_stage open)
+	_fest_cloth_group = Node3D.new()
+	_fest_cloth_group.name = "TownFestBunting"
+	var f_posts := WorldBatch.new()
+	var f_cloth := WorldBatch.new()
+	_add_cloth_span(f_posts, f_cloth, Vector3(-4.5, 5.25, -14.6), Vector3(0.7, 5.25, -14.6), 0.28, 11, flags_cols, false)
+	_fest_cloth_group.add_child(f_posts.node("FestPosts", HarborArt.batch_material(0.92), false))
+	var fcm := WorldBatch.cloth_material()
+	_cloth_mats.append(fcm)
+	_fest_cloth_group.add_child(f_cloth.node("FestCloth", fcm, false))
+	_fest_cloth_group.visible = false
+	add_child(_fest_cloth_group)
+
+
+static func _add_cloth_span(posts_b: WorldBatch, cloth_b: WorldBatch, a: Vector3, b: Vector3, sag: float, count: int, cols: Array[Color], is_laundry: bool) -> void:
+	for end: Vector3 in [a, b]:
+		var gy := Ground.surface_at(end.x, end.z) - 0.1
+		posts_b.post(Vector3(end.x, gy, end.z), 0.048, maxf(1.2, end.y - gy + 0.08), HarborArt.TIMBER_DARK, 6)
+	posts_b.rope(a, b, sag, HarborArt.ROPE, 0.025, 8)
+	var span_dir := (b - a).normalized()
+	for i in range(count):
+		var t0 := lerpf(0.08, 0.92, float(i) / float(count))
+		var t1 := t0 + (0.095 if is_laundry else 0.055)
+		var p0 := WorldBatch.sag_point(a, b, sag, t0)
+		var p1 := WorldBatch.sag_point(a, b, sag, t1)
+		var col := cols[i % cols.size()]
+		var drop := (0.44 + 0.12 * float(i % 2)) if is_laundry else 0.28
+		var tip := 1.0 if is_laundry else 0.0
+		var stripe := HarborArt.CREAM if (is_laundry and i % 3 == 1) else Color(0, 0, 0, 0)
+		cloth_b.cloth(p0 - span_dir * 0.01, p1 + span_dir * 0.01, drop, col, tip, stripe, 3)
+
+
+func _build_town_gulls() -> void:
+	var settings := get_node_or_null("/root/Settings")
+	if settings != null and settings.has_method("is_low_effects") and bool(settings.call("is_low_effects")):
+		return
+	var specs := [
+		[Vector3(-2.0, 9.2, -13.0), 6.2, 0.34, 0.0],
+		[Vector3(4.5, 10.1, -15.5), 5.4, -0.28, 2.2],
+		[Vector3(-7.0, 8.8, -11.5), 4.6, 0.38, 4.1],
 	]
-	for si in range(spans.size()):
-		var span: Array = spans[si]
-		var a: Vector3 = span[0]
-		var b: Vector3 = span[1]
-		var line_root := Node3D.new()
-		line_root.name = "Bunting_%d" % si
-		line_root.position = (a + b) * 0.5
-		add_child(line_root)
-		var count := 7
-		var rope_mat := HarborArt.mat(HarborArt.ROPE, 0.92)
-		var prev_pt := Vector3.ZERO
-		for i in range(count):
-			var t := float(i) / float(count - 1) - 0.5
-			var sag := -0.26 * (1.0 - (t * 2.0) * (t * 2.0))
-			var local_p := Vector3(t * (b.x - a.x), sag, 0.0)
-			if i > 0:
-				var seg := local_p - prev_pt
-				var cord := HarborArt.box("Cord_%d" % i, Vector3(seg.length() + 0.03, 0.03, 0.03), (prev_pt + local_p) * 0.5 + Vector3(0, 0.14, 0), rope_mat)
-				cord.rotation.z = atan2(seg.y, seg.x)
-				cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				line_root.add_child(cord)
-			prev_pt = local_p
-			var pennant := HarborArt.box("Flag_%d" % i, Vector3(0.24, 0.28, 0.04), local_p, HarborArt.mat(flags_cols[i % flags_cols.size()], 0.88))
-			pennant.rotation_degrees = Vector3(0, 0, 12.0 if i % 2 == 0 else -10.0)
-			pennant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			line_root.add_child(pennant)
-		# Small timber anchor posts so bunting never floats without support.
-		for end_t in [-0.5, 0.5]:
-			var post := HarborArt.box("BuntPost", Vector3(0.08, 2.2, 0.08), Vector3(end_t * (b.x - a.x), -0.96, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.92))
-			post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			line_root.add_child(post)
-		# Collapse 15 bunting parts per span into 1 vertex-colored draw call!
-		HarborArt.merge_static(line_root, "BuntingMesh_%d" % si, false)
-		_bunting_nodes.append(line_root)
+	for i in range(specs.size()):
+		var sp: Array = specs[i]
+		var gb := WorldBatch.new()
+		gb.box_at(Vector3(0.14, 0.12, 0.42), Vector3.ZERO, Color(0.95, 0.95, 0.93))
+		gb.box_at(Vector3(0.05, 0.05, 0.10), Vector3(0, 0.02, -0.25), Color(0.96, 0.72, 0.22))
+		gb.box_at(Vector3(0.58, 0.03, 0.20), Vector3(-0.32, 0.06, 0.02), Color(0.95, 0.95, 0.93), Vector3(0, 0, -14))
+		gb.box_at(Vector3(0.58, 0.03, 0.20), Vector3(0.32, 0.06, 0.02), Color(0.95, 0.95, 0.93), Vector3(0, 0, 14))
+		gb.box_at(Vector3(0.16, 0.035, 0.14), Vector3(-0.58, 0.12, 0.04), Color(0.62, 0.66, 0.70), Vector3(0, 0, -16))
+		gb.box_at(Vector3(0.16, 0.035, 0.14), Vector3(0.58, 0.12, 0.04), Color(0.62, 0.66, 0.70), Vector3(0, 0, 16))
+		var gm := gb.node("TownGull_%d" % i, HarborArt.batch_material(0.82), false)
+		add_child(gm)
+		_town_gulls.append({
+			"node": gm,
+			"center": sp[0] as Vector3,
+			"radius": float(sp[1]),
+			"speed": float(sp[2]),
+			"phase": float(sp[3]),
+		})
 
 
-## Villagers stop mid-step while the harbor is paused; smoke and bunting do not.
+## Villagers stop mid-step while the harbor is paused; smoke, cloth and gulls keep moving.
 func set_paused(on: bool) -> void:
 	_paused = on
 	for v: Dictionary in _villagers:
@@ -1149,42 +1334,59 @@ func set_paused(on: bool) -> void:
 
 func _process(delta: float) -> void:
 	_life_time += delta
-	# Gentle strolling villagers
-	for v: Dictionary in _villagers:
-		if _paused:
-			break
-		var vnode := v["node"] as Node3D
-		if vnode == null:
-			continue
-		var pause := float(v["pause"])
-		if pause > 0.0:
-			v["pause"] = pause - delta
-			if str(v["anim"]) != "idle":
-				v["anim"] = "idle"
-				HarborArt.play_anim(vnode, "idle", 0.2)
-			continue
-		var a: Vector3 = v["a"]
-		var b: Vector3 = v["b"]
-		var dist := maxf(0.1, a.distance_to(b))
-		var t := float(v["t"]) + float(v["dir"]) * (float(v["speed"]) / dist) * delta
-		if t >= 1.0:
-			t = 1.0
-			v["dir"] = -1.0
-			v["pause"] = 2.2
-		elif t <= 0.0:
-			t = 0.0
-			v["dir"] = 1.0
-			v["pause"] = 1.8
-		v["t"] = t
-		var target_pos := a.lerp(b, t)
-		var move_vec := (b - a) * float(v["dir"])
-		if move_vec.length_squared() > 0.001:
-			vnode.rotation.y = atan2(move_vec.x, move_vec.z)
-		target_pos.y = IslandSetScript.height_at(target_pos.x, target_pos.z)
-		vnode.position = target_pos
-		if str(v["anim"]) != "walk":
-			v["anim"] = "walk"
-			HarborArt.play_anim(vnode, "walk", 0.2)
+	# Villagers walking along footpaths & stairs, pausing in pairs to chat
+	if not _paused:
+		for i in range(_villagers.size()):
+			var v: Dictionary = _villagers[i]
+			var vnode := v["node"] as Node3D
+			if vnode == null or not vnode.visible:
+				continue
+			var pause := float(v["pause"])
+			if pause > 0.0:
+				v["pause"] = pause - delta
+				var buddy_idx := int(v["chat_with"])
+				if buddy_idx >= 0 and int(v["wp"]) == int(v["chat_wp"]):
+					var bnode := _villagers[buddy_idx]["node"] as Node3D
+					if bnode != null and bnode.visible:
+						var look := bnode.position - vnode.position
+						if look.length_squared() > 0.01:
+							vnode.rotation.y = atan2(look.x, look.z)
+					var talk_anim := "emote-yes" if int((_life_time + float(v["phase"])) * 0.6) % 2 == 0 else "idle"
+					if str(v["anim"]) != talk_anim:
+						v["anim"] = talk_anim
+						HarborArt.play_anim(vnode, talk_anim, 0.2)
+				elif str(v["anim"]) != "idle":
+					v["anim"] = "idle"
+					HarborArt.play_anim(vnode, "idle", 0.2)
+				continue
+			var pts: Array = v["pts"]
+			var wp := int(v["wp"])
+			var dir := int(v["dir"])
+			var next_wp := wp + dir
+			if next_wp >= pts.size() or next_wp < 0:
+				dir = -dir
+				v["dir"] = dir
+				next_wp = wp + dir
+			var a := pts[wp] as Vector2
+			var b := pts[next_wp] as Vector2
+			var dist := maxf(0.1, a.distance_to(b))
+			var t := float(v["seg_t"]) + (float(v["speed"]) / dist) * delta
+			if t >= 1.0:
+				t = 0.0
+				v["wp"] = next_wp
+				if next_wp == 0 or next_wp == pts.size() - 1:
+					v["pause"] = 2.8 if next_wp == int(v["chat_wp"]) else 1.8
+				a = pts[next_wp] as Vector2
+				b = a
+			v["seg_t"] = t
+			var pos_xz := a.lerp(b, t)
+			var move_xz := b - a
+			if move_xz.length_squared() > 0.001:
+				vnode.rotation.y = atan2(move_xz.x, move_xz.y)
+			vnode.position = Vector3(pos_xz.x, Ground.walk_height(pos_xz.x, pos_xz.y), pos_xz.y)
+			if str(v["anim"]) != "walk":
+				v["anim"] = "walk"
+				HarborArt.play_anim(vnode, "walk", 0.2)
 
 	# Drifting chimney smoke puffs (single batched MultiMesh)
 	if _smoke_mm != null:
@@ -1197,7 +1399,15 @@ func _process(delta: float) -> void:
 			var fade := sin(ph * PI)
 			_smoke_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * sc * maxf(0.05, fade)), pos))
 
-	# Soft wind sway on lane bunting
-	for bi in range(_bunting_nodes.size()):
-		var bn := _bunting_nodes[bi]
-		bn.rotation.x = sin(_life_time * 1.5 + float(bi) * 1.3) * 0.12
+	# Gliding harbor gulls circling above upper Lyngvik
+	for tg: Dictionary in _town_gulls:
+		var gn := tg["node"] as Node3D
+		if gn == null:
+			continue
+		var spd := float(tg["speed"])
+		var a := _life_time * spd + float(tg["phase"])
+		var c := tg["center"] as Vector3
+		var r := float(tg["radius"])
+		gn.position = c + Vector3(cos(a) * r, sin(a * 2.0) * 0.42, sin(a) * r)
+		gn.rotation.y = -a + (PI if spd < 0.0 else 0.0)
+		gn.rotation.z = sin(a * 0.8) * 0.22 * signf(spd)

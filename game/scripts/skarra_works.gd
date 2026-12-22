@@ -255,7 +255,7 @@ static func _boards(b: WorldBatch, line: Array, half: float) -> void:
 static func _fences(b: WorldBatch) -> void:
 	var runs: Array = [
 		[Vector2(14.5, -9.6), Vector2(14.45, -8.5), Vector2(14.35, -7.75)],
-		[Vector2(-13.15, -10.9), Vector2(-13.95, -10.2), Vector2(-14.45, -9.1), Vector2(-14.65, -7.9)],
+		[Vector2(-12.5, -10.4), Vector2(-12.5, -9.2), Vector2(-12.5, -7.9), Vector2(-12.5, -6.8)],
 		[Vector2(-2.0, -22.75), Vector2(-0.9, -22.8), Vector2(0.1, -22.5)],
 	]
 	for run: Array in runs:

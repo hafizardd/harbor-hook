@@ -116,6 +116,8 @@ func set_weather_wind(wind_vec: Vector2, wave_height: float = 0.07) -> void:
 	for fm in _flag_mats:
 		fm.set_shader_parameter("wind_strength", strength)
 		fm.set_shader_parameter("wind_dir", wind_vec.normalized() if wind_vec.length_squared() > 0.001 else Vector2(1.0, 0.0))
+	if _town != null and _town.has_method("set_weather_wind"):
+		_town.call("set_weather_wind", wind_vec)
 
 
 # ---------------------------------------------------------------- deck ----
