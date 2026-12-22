@@ -37,6 +37,19 @@ static func is_reduced(node: Node) -> bool:
 	return false
 
 
+## A small spring from almost full size, `delay` seconds from now. Nothing moves
+## with reduced motion.
+static func pop_in(ctrl: Control, delay: float = 0.0) -> void:
+	if is_reduced(ctrl) or not ctrl.is_inside_tree():
+		return
+	ctrl.pivot_offset = ctrl.size * 0.5
+	ctrl.scale = Vector2(0.8, 0.8)
+	ctrl.modulate.a = 0.0
+	var tw := ctrl.create_tween().set_parallel(true)
+	tw.tween_property(ctrl, "scale", Vector2.ONE, 0.25).set_delay(delay).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ctrl, "modulate:a", 1.0, 0.14).set_delay(delay)
+
+
 func active_fx_count() -> int:
 	return get_child_count()
 
@@ -205,6 +218,8 @@ func play_level_up_burst(target_ctrl: Control, tag_text: String = "") -> void:
 	if is_reduced(self):
 		return
 	_pop_counter(target_ctrl)
+	# The stars stay on screen: a pill at the edge throws them inwards.
+	var screen := get_viewport_rect().grow(-10.0)
 	var star_tex := HudIcons.get_icon("star", HudIcons.GOLD)
 	var rays := 7
 	for i in range(rays):
@@ -223,7 +238,8 @@ func play_level_up_burst(target_ctrl: Control, tag_text: String = "") -> void:
 
 		var ang := TAU * float(i) / float(rays) + randf_range(-0.18, 0.18)
 		var dist := randf_range(28.0, 46.0)
-		var end_pos := center + Vector2(cos(ang), sin(ang)) * dist - Vector2(7, 7)
+		var end_pos := center + Vector2(cos(ang), sin(ang)) * dist
+		end_pos = end_pos.clamp(screen.position, screen.end) - Vector2(8, 8)
 		var tw := star.create_tween().set_parallel(true)
 		tw.tween_property(star, "global_position", end_pos, 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tw.tween_property(star, "scale", Vector2(1.15, 1.15), 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -241,12 +257,17 @@ func play_level_up_burst(target_ctrl: Control, tag_text: String = "") -> void:
 		lbl.add_theme_color_override("font_outline_color", Color(0.99, 0.97, 0.92))
 		lbl.add_theme_constant_override("outline_size", 5)
 		add_child(lbl)
-		# In the top bar the tag goes beside the pill: above is off screen and
-		# below would cover an open panel.
-		var in_bar := center.y < 60.0
-		lbl.global_position = Vector2(target_ctrl.get_global_rect().end.x + 18.0, center.y - 6.0) if in_bar else center + Vector2(-28.0, -24.0)
+		# It rises over the target, or beside it when there is no room above.
+		var tag_size := lbl.get_combined_minimum_size()
+		var rise := 40.0
+		var from := center - Vector2(tag_size.x * 0.5, 14.0 + tag_size.y)
+		if from.y - rise < screen.position.y:
+			rise = 6.0
+			from = Vector2(target_ctrl.get_global_rect().end.x + 12.0, center.y - tag_size.y * 0.5 + 3.0)
+		from = from.clamp(screen.position + Vector2(0.0, rise), (screen.end - tag_size).max(screen.position))
+		lbl.global_position = from
 		var ltw := lbl.create_tween().set_parallel(true)
-		ltw.tween_property(lbl, "global_position:y", center.y - (14.0 if in_bar else 54.0), 0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		ltw.tween_property(lbl, "global_position:y", from.y - rise, 0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		ltw.tween_property(lbl, "modulate:a", 0.0, 0.30).set_delay(0.45)
 		ltw.chain().tween_callback(lbl.queue_free)
 
