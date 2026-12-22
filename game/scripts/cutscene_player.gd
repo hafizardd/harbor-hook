@@ -181,8 +181,12 @@ func _trigger_actor_animations(actors: Array) -> void:
 		var anim_name := str(spec.get("anim", "idle"))
 		if node_name == "owner" and owner_model_provider.is_valid():
 			var model: Variant = owner_model_provider.call()
-			if model is Node:
-				HarborArt.play_anim(model as Node, anim_name, 0.25)
+			if model is Node3D:
+				var ca := (model as Node3D).get_node_or_null("CharacterAnimator") as CharacterAnimator
+				if ca != null:
+					ca.set_state(anim_name)
+				else:
+					HarborArt.play_anim(model as Node, anim_name, 0.25)
 
 
 func _process(delta: float) -> void:

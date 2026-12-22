@@ -8,10 +8,20 @@ extends Node3D
 const SHADOW_SHADER := preload("res://shaders/fish_shadow.gdshader")
 const SWIM_SHADER := preload("res://shaders/fish_swim.gdshader")
 const ROD_SHADER := preload("res://shaders/rod_bend.gdshader")
+const FISHING_ANIMS_PATH := "res://assets/animations/fishing_anims.tres"
+const FISHING_STATE_MAP := {
+	"FishHoldRod": "fishing/fish_hold_rod",
+	"FishCast": "fishing/fish_cast",
+	"FishReel": "fishing/fish_reel",
+	"FishNet": "fishing/fish_net",
+	"FishGaff": "fishing/fish_gaff",
+}
 const ROD_LENGTH: float = 2.2
 const HAND_OFFSET := Vector3(0.2, 0.62, 0.18)
 const CHARACTER_SCALE: float = 1.75
 const BOAT_DECK_Y: float = 0.25
+
+static var _fishing_lib_cache: AnimationLibrary = null
 
 var controller: FishingController
 var camera: Camera3D
@@ -21,6 +31,10 @@ var rod_mat: ShaderMaterial
 var colorblind: bool = false
 
 var _owner_model: Node3D
+var _owner_anim: CharacterAnimator
+var _net_prop: Node3D
+var _gaff_prop: Node3D
+var _last_anim_state: String = ""
 var _boat: Node3D
 var _line_mesh: ImmediateMesh
 var _line_inst: MeshInstance3D
@@ -144,9 +158,12 @@ func setup(p_controller: FishingController, spot: Dictionary) -> void:
 	angler.rotation.y = float(spot.get("facing", 0.0))
 	if _owner_model != null:
 		_owner_model.queue_free()
+		_owner_anim = null
+		_net_prop = null
+		_gaff_prop = null
 	_owner_model = HarborArt.model("mini-characters", str(spot.get("look", "character-worker")), CHARACTER_SCALE)
 	angler.add_child(_owner_model)
-	HarborArt.play_anim(_owner_model, "holding-right", 0.6)
+	_setup_angler_animator()
 	if _boat != null:
 		_boat.queue_free()
 		_boat = null
@@ -188,9 +205,143 @@ func _connect_controller() -> void:
 	if controller.cast_landed.is_connected(_on_cast_landed):
 		return
 	controller.cast_landed.connect(_on_cast_landed)
-	controller.cast_released.connect(func(_f: Vector3, _t: Vector3, _p: float) -> void: _cast_kick = 1.0)
+	controller.cast_released.connect(func(_f: Vector3, _t: Vector3, _p: float) -> void:
+		_cast_kick = 1.0
+		if _owner_anim != null:
+			_owner_anim.trigger_oneshot("FishCast", "FishHoldRod")
+	)
+	controller.landing_started.connect(func(kind: String) -> void:
+		if _owner_anim != null:
+			if kind == "gaff":
+				_owner_anim.trigger_oneshot("FishGaff", "FishHoldRod")
+			else:
+				_owner_anim.trigger_oneshot("FishNet", "FishHoldRod")
+	)
 	controller.fish_landed.connect(func(_e: Dictionary) -> void:
-		_splash(_tip() * Vector3(1, 0, 1) + Vector3(0, 0, 0.6), 0.8))
+		_splash(_tip() * Vector3(1, 0, 1) + Vector3(0, 0, 0.6), 0.8)
+		if _owner_anim != null:
+			_owner_anim.trigger_oneshot("Celebrate", "FishHoldRod")
+	)
+	controller.fish_lost.connect(func(_reason: String) -> void:
+		if _owner_anim != null:
+			_owner_anim.trigger_oneshot("Sad", "FishHoldRod")
+	)
+
+
+static func clear_caches() -> void:
+	_fishing_lib_cache = null
+
+
+func get_angler_animator() -> CharacterAnimator:
+	return _owner_anim
+
+
+func _setup_angler_animator() -> void:
+	if _owner_model == null:
+		return
+	_owner_anim = CharacterAnimator.attach(_owner_model, 1701)
+	if _owner_anim == null:
+		return
+	_owner_anim.set_lod_enabled(false) # hero angler always updates at full rate
+	if _fishing_lib_cache == null and ResourceLoader.exists(FISHING_ANIMS_PATH):
+		_fishing_lib_cache = load(FISHING_ANIMS_PATH) as AnimationLibrary
+	if _fishing_lib_cache != null:
+		_owner_anim.mount_library("fishing", _fishing_lib_cache, FISHING_STATE_MAP)
+	_owner_anim.set_state("FishHoldRod" if _owner_anim.has_state("FishHoldRod") else "HoldRod", true)
+	_last_anim_state = _owner_anim.current_state()
+	# Clay-toy landing net and gaff props attached to left hand bone (shown in LAND state)
+	_net_prop = _build_net_prop()
+	_gaff_prop = _build_gaff_prop()
+	var prop_xf := Transform3D(Basis.from_euler(Vector3(deg_to_rad(-75.0), 0.0, 0.0)), Vector3(0.0, -0.06, 0.14))
+	_owner_anim.attach_prop_to_bone(_net_prop, "arm-left", prop_xf)
+	_owner_anim.attach_prop_to_bone(_gaff_prop, "arm-left", prop_xf)
+	_net_prop.visible = false
+	_gaff_prop.visible = false
+
+
+func _build_net_prop() -> Node3D:
+	var root := Node3D.new()
+	root.name = "LandingNet"
+	var handle := HarborArt.cylinder("Handle", 0.018, 0.65, Vector3(0.0, 0.32, 0.0), HarborArt.mat(HarborArt.TIMBER, 0.88), 6)
+	root.add_child(handle)
+	var hoop := MeshInstance3D.new()
+	hoop.name = "Hoop"
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.13
+	tm.outer_radius = 0.16
+	tm.rings = 14
+	tm.ring_segments = 6
+	hoop.mesh = tm
+	hoop.position = Vector3(0.0, 0.78, 0.0)
+	hoop.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	hoop.material_override = HarborArt.mat(HarborArt.IRON, 0.6)
+	root.add_child(hoop)
+	var bag := HarborArt.cylinder("NetBag", 0.13, 0.22, Vector3(0.0, 0.78, -0.10), HarborArt.mat(Color(0.24, 0.44, 0.38), 0.95), 8)
+	bag.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	root.add_child(bag)
+	HarborArt.set_cast_shadow(root, false)
+	HarborArt.merge_static(root, "LandingNetMesh")
+	return root
+
+
+func _build_gaff_prop() -> Node3D:
+	var root := Node3D.new()
+	root.name = "GaffHook"
+	root.add_child(HarborArt.cylinder("Handle", 0.02, 0.68, Vector3(0.0, 0.34, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.88), 6))
+	root.add_child(HarborArt.cylinder("Shaft", 0.012, 0.22, Vector3(0.0, 0.74, 0.0), HarborArt.mat(HarborArt.IRON, 0.45), 6))
+	var hook := HarborArt.box("HookTip", Vector3(0.024, 0.12, 0.09), Vector3(0.0, 0.82, 0.045), HarborArt.mat(HarborArt.IRON, 0.4))
+	hook.rotation_degrees = Vector3(-35.0, 0.0, 0.0)
+	root.add_child(hook)
+	HarborArt.set_cast_shadow(root, false)
+	HarborArt.merge_static(root, "GaffMesh")
+	return root
+
+
+func _update_angler_anim() -> void:
+	if _owner_anim == null or controller == null:
+		return
+	var c := controller
+	var S := FishingController.State
+	if _net_prop != null:
+		_net_prop.visible = c.state == S.LAND and c.land_kind == "net"
+	if _gaff_prop != null:
+		_gaff_prop.visible = c.state == S.LAND and c.land_kind == "gaff"
+
+	# Continuous state sync (one-shots FishCast/FishNet/FishGaff/Celebrate/Sad auto-return)
+	var cur := _owner_anim.current_state()
+	if cur not in ["FishCast", "FishNet", "FishGaff", "Celebrate", "Sad"]:
+		var want := "FishHoldRod"
+		if (c.state == S.RETRIEVE and c.lure != null and c.lure.held) \
+			or (c.state == S.FIGHT and c.fight != null and c.fight.reeling):
+			want = "FishReel"
+		if not _owner_anim.has_state(want):
+			want = "HoldRod"
+		if want != _last_anim_state:
+			_owner_anim.set_state(want)
+			_last_anim_state = want
+
+	# Procedural bone blending layered smoothly on top of the active clip (PLAN §13.1 fallback + live feel)
+	var torso_off := Vector3.ZERO
+	var arm_r_off := Vector3.ZERO
+	var head_off := Vector3.ZERO
+	match c.state:
+		S.READ:
+			if c.charging:
+				var p := clampf(c.power, 0.0, 1.0)
+				torso_off = Vector3(deg_to_rad(-18.0 * p), deg_to_rad(-24.0 * p), 0.0)
+				arm_r_off = Vector3(deg_to_rad(-55.0 * p), 0.0, deg_to_rad(10.0 * p))
+		S.STRIKE:
+			torso_off = Vector3(deg_to_rad(-16.0), deg_to_rad(-10.0), 0.0)
+			arm_r_off = Vector3(deg_to_rad(-28.0), 0.0, 0.0)
+		S.FIGHT, S.LAND:
+			var tens := clampf(c.fight.tension, 0.0, 1.2) if c.fight != null else 0.3
+			var lean := clampf(c.rod_input, -1.0, 1.0)
+			torso_off = Vector3(deg_to_rad(-14.0 * tens), deg_to_rad(-20.0 * lean), deg_to_rad(-12.0 * lean))
+			arm_r_off = Vector3(deg_to_rad(-24.0 * tens), deg_to_rad(-12.0 * lean), deg_to_rad(-18.0 * lean))
+			head_off = Vector3(deg_to_rad(6.0 * tens), deg_to_rad(14.0 * lean), 0.0)
+	_owner_anim.set_procedural_offset("torso", torso_off)
+	_owner_anim.set_procedural_offset("arm-right", arm_r_off)
+	_owner_anim.set_procedural_offset("head", head_off)
 
 
 func _on_cast_landed(at: Vector3, _spooked: int) -> void:
@@ -223,6 +374,7 @@ func _process(delta: float) -> void:
 		angler.position.y = BOAT_DECK_Y + bob
 
 	_update_rod(delta)
+	_update_angler_anim()
 	var tip := _tip()
 
 	# Reticle + power preview while reading the water.
