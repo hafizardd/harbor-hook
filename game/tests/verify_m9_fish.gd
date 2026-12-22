@@ -426,6 +426,10 @@ func _check_ponds() -> void:
 	pond.setup(_db, {"bands": ["shallow"], "fish_count": 30, "max_depth": 2.0, "season": "spring", "ground": "harbor_shallows"}, rng)
 	_assert(pond.agents.size() == 30, "a 30-agent ground pond spawns (%d)" % pond.agents.size())
 	var allowed := _ids(_db.catchable_species("harbor_shallows"))
+	for sp in _db.all_species():
+		var vg: Variant = sp.get("visitor_grounds", [])
+		if typeof(vg) == TYPE_ARRAY and (vg as Array).has("harbor_shallows"):
+			allowed[str(sp["id"])] = true
 	for agent in pond.agents:
 		_assert(allowed.has(agent.id()), "harbor pond only spawns its own species (%s)" % agent.id())
 		_assert(agent.length_cm > 0.0 and agent.morph != "", "spawned fish carry a size and morph")

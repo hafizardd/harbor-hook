@@ -35,6 +35,8 @@ var _owner_body_mat: StandardMaterial3D
 var _owner_model: Node3D
 var _owner_anim: CharacterAnimator
 var _rod_pivot: Node3D
+var _pier_rod: Node3D
+var _pier_rod_tiers: Vector3i = Vector3i.ZERO
 var _fishing_line: MeshInstance3D
 var _bobber: MeshInstance3D
 var _fishing_is_festival: bool = false
@@ -537,16 +539,14 @@ func _build_pier_and_props() -> void:
 	rod_pivot.rotation_degrees = Vector3(-38.0, 0.0, 0.0)
 	angler.add_child(rod_pivot)
 	_rod_pivot = rod_pivot
-	var rod := HarborArt.cylinder("Rod", 0.025, 2.1, Vector3(0.0, 1.0, 0.0), HarborArt.mat(Color(0.30, 0.20, 0.13), 0.6), 6)
-	rod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rod_pivot.add_child(rod)
 	var line_mat := StandardMaterial3D.new()
 	line_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	line_mat.albedo_color = Color(0.95, 0.95, 0.9, 0.8)
+	line_mat.albedo_color = RodModel.line_color(1)
 	line_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_fishing_line = HarborArt.box("Line", Vector3(0.012, 1.0, 0.012), Vector3.ZERO, line_mat)
 	_fishing_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	harbor_world.add_child(_fishing_line)
+	_refresh_pier_rod()
 	_bobber = HarborArt.cylinder("Bobber", 0.07, 0.12, Vector3(4.3, 0.05, 9.0), HarborArt.mat(Color(0.95, 0.3, 0.2), 0.5), 8)
 	_bobber.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	harbor_world.add_child(_bobber)
@@ -616,6 +616,8 @@ func _build_diorama_and_hud() -> void:
 	# M11: camera tier bounds + reveal focus, and the HUD reveal signal.
 	camera_rig.set_tier(sim.get_harbor_tier(), true)
 	sim.upgrades_changed.connect(_sync_camera_tier)
+	sim.upgrades_changed.connect(_refresh_pier_rod)
+	_refresh_pier_rod()
 	sim.harbor_tier_completed.connect(_on_harbor_tier_completed)
 	sim.harbor_switched.connect(_on_harbor_switched)
 	sim.branch_tier_completed.connect(func(_id: String, _info: Dictionary) -> void: camera_rig.jump_to_bookmark("cove"))
@@ -1206,10 +1208,31 @@ func get_audio() -> HarborAudio:
 	return _audio
 
 
+func _refresh_pier_rod() -> void:
+	if _rod_pivot == null:
+		return
+	var rt := sim.gear.tier("rod") if sim != null else 1
+	var rlt := sim.gear.tier("reel") if sim != null else 1
+	var lt := sim.gear.tier("line") if sim != null else 1
+	var want := Vector3i(rt, rlt, lt)
+	if _pier_rod != null and want == _pier_rod_tiers:
+		return
+	_pier_rod_tiers = want
+	if _pier_rod != null:
+		_rod_pivot.remove_child(_pier_rod)
+		_pier_rod.queue_free()
+	_pier_rod = RodModel.build(rt, rlt, lt, false)
+	_pier_rod.name = "Rod"
+	_rod_pivot.add_child(_pier_rod)
+	if _fishing_line != null and _fishing_line.material_override is StandardMaterial3D:
+		(_fishing_line.material_override as StandardMaterial3D).albedo_color = RodModel.line_color(lt)
+
+
 func _update_fishing_line() -> void:
 	if _rod_pivot == null or _fishing_line == null or _bobber == null:
 		return
-	var tip := _rod_pivot.global_transform * Vector3(0.0, 2.05, 0.0)
+	var tip_l: Vector3 = _pier_rod.get_meta("tip_local", Vector3(0.0, 2.05, 0.0)) if _pier_rod != null else Vector3(0.0, 2.05, 0.0)
+	var tip := _rod_pivot.global_transform * tip_l
 	var bob := Vector3(4.35, 0.04 + sin(_time * 1.8) * 0.05, 9.4)
 	_bobber.position = bob
 	var mid := (tip + bob) * 0.5

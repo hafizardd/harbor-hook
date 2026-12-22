@@ -159,7 +159,7 @@ func _play_move(species_id: String, move: String, right: bool) -> FishFight:
 	for i in 240:
 		match move:
 			"jump":
-				f.reeling = not right
+				f.reeling = (not right) and f.tell == ""
 			"dive":
 				f.reeling = right
 			"run":

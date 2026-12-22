@@ -42,6 +42,7 @@ const DEFAULT_GEAR := {
 	"aim_steady": 0.0,
 	"stealth": 0.0,
 	"heavy_drain": 1.0,
+	"rare_luck": 1.0,
 }
 ## Each good tap on a big fish makes the marker faster and the window smaller.
 const LAND_TAP_SPEED: float = 0.18
@@ -245,15 +246,23 @@ func start(config: Dictionary = {}) -> void:
 
 	var max_depth := float(config.get("max_depth", FishingLure.BAND_BOTTOM.get(str(bands.back()), 2.0)))
 	_max_depth = max_depth
+	var lure_list := available_lures()
+	var chosen := lure_list[0] if not lure_list.is_empty() else _fallback_lure()
+	lure = _make_lure(chosen)
+	lure_index = 0
 	pond = FishPond.new()
 	pond.setup(db, {
 		"region": config.get("region", Rect2(-5.0, 9.5, 19.0, 14.0)),
+		"exclusion_rect": config.get("exclusion_rect", Rect2()),
+		"rod_keepout_center": config.get("rod_keepout_center", Vector2.ZERO),
+		"rod_keepout_radius": float(config.get("rod_keepout_radius", 0.0)),
 		"fish_count": int(config.get("fish_count", 18)),
 		"max_depth": max_depth,
 		"bands": bands,
 		"season": season,
 		"ground": ground,
-		"rare_luck": float(perks.get("rare_luck", 1.0)),
+		"rare_luck": float(gear.get("rare_luck", 1.0)) * float(perks.get("rare_luck", 1.0)),
+		"active_lure_id": lure.id(),
 		"notice_radius_mult": float(perks.get("notice_radius", 1.0)),
 		"stealth": float(gear.get("stealth", 0.0)),
 		"legend_clue": legend_clue,
@@ -267,10 +276,6 @@ func start(config: Dictionary = {}) -> void:
 		"ecology_rare_mult": float(config.get("ecology_rare_mult", 1.0)),
 		"absent_species": config.get("absent_species", []),
 	}, _rng)
-	var lure_list := available_lures()
-	var chosen := lure_list[0] if not lure_list.is_empty() else _fallback_lure()
-	lure = _make_lure(chosen)
-	lure_index = 0
 	if lure_list.is_empty():
 		message.emit("Out of lures: fishing a bare %s." % str(lure.data.get("name", "spoon")), "warn")
 	biter = null
@@ -392,6 +397,8 @@ func select_lure(index: int) -> bool:
 		return false
 	lure_index = index
 	lure = _make_lure(list[index])
+	if pond != null:
+		pond.active_lure_id = lure.id()
 	message.emit("Lure: %s" % str(list[index].get("name", "")), "info")
 	return true
 
@@ -888,10 +895,14 @@ func _ensure_lure_available() -> void:
 	if not list.is_empty():
 		lure = _make_lure(list[0])
 		lure_index = 0
+		if pond != null:
+			pond.active_lure_id = lure.id()
 		message.emit("Switched to %s." % str(list[0].get("name", "")), "info")
 	else:
 		lure = _make_lure(_fallback_lure())
 		lure_index = 0
+		if pond != null:
+			pond.active_lure_id = lure.id()
 		message.emit("Out of lures: fishing a bare %s." % str(lure.data.get("name", "spoon")), "warn")
 
 

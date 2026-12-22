@@ -33,6 +33,9 @@ var camera: Camera3D
 var angler: Node3D
 var rod_pivot: Node3D
 var rod_mat: ShaderMaterial
+var _rod_node: Node3D
+var _rod_tiers: Vector3i = Vector3i(1, 1, 1)
+var _rod_len: float = ROD_LENGTH
 var colorblind: bool = false
 
 var _owner_model: Node3D
@@ -95,22 +98,7 @@ func _ready() -> void:
 	rod_pivot.name = "RodPivot"
 	rod_pivot.position = HAND_OFFSET
 	angler.add_child(rod_pivot)
-	var rod := MeshInstance3D.new()
-	rod.name = "Rod"
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.008
-	cm.bottom_radius = 0.026
-	cm.height = ROD_LENGTH
-	cm.radial_segments = 6
-	cm.rings = 12
-	rod.mesh = cm
-	rod.position = Vector3(0.0, ROD_LENGTH * 0.5, 0.0)
-	rod_mat = ShaderMaterial.new()
-	rod_mat.shader = ROD_SHADER
-	rod_mat.set_shader_parameter("rod_length", ROD_LENGTH)
-	rod.material_override = rod_mat
-	rod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rod_pivot.add_child(rod)
+	_rebuild_rod(1, 1, 1)
 
 	_line_mesh = ImmediateMesh.new()
 	_line_inst = MeshInstance3D.new()
@@ -198,9 +186,13 @@ func setup(p_controller: FishingController, spot: Dictionary) -> void:
 		_boat.rotation.y = angler.rotation.y
 		add_child(_boat)
 	_show_backdrop(p_controller.ground)
+	var gear_d: Dictionary = p_controller.gear
+	_rebuild_rod(int(gear_d.get("rod_tier", 1)), int(gear_d.get("reel_tier", 1)), int(gear_d.get("line_tier", 1)))
 	var base := angler.global_transform
-	var eye := base * Vector3(-1.9, 3.6, -2.4)
-	_cam_focus = base * Vector3(0.4, -0.6, 9.5)
+	# Frame the angler comfortably at bottom-right so the hat never overlaps the
+	# bottom-left lure card, boat sonar, retrieve chips or fight cluster (#169).
+	var eye := base * Vector3(2.2, 4.45, -3.4)
+	_cam_focus = base * Vector3(-0.35, -0.55, 10.0)
 	_cam_base = Transform3D(Basis.IDENTITY, eye).looking_at(_cam_focus, Vector3.UP)
 	_look = _cam_focus
 	for k in _shadows.keys():
@@ -457,14 +449,36 @@ func fish_anchor() -> Vector3:
 	return Vector3(a.pos.x, 0.9, a.pos.z)
 
 
+func _rebuild_rod(rod_tier: int, reel_tier: int, line_tier: int) -> void:
+	var want := Vector3i(clampi(rod_tier, 1, 4), clampi(reel_tier, 1, 4), clampi(line_tier, 1, 4))
+	if _rod_node != null and want == _rod_tiers:
+		return
+	_rod_tiers = want
+	if _rod_node != null:
+		rod_pivot.remove_child(_rod_node)
+		_rod_node.queue_free()
+		_rod_node = null
+	_rod_node = RodModel.build(want.x, want.y, want.z, true)
+	_rod_node.name = "Rod"
+	rod_pivot.add_child(_rod_node)
+	_rod_len = float(_rod_node.get_meta("rod_length", ROD_LENGTH))
+	rod_mat = _rod_node.get_meta("rod_material", null) as ShaderMaterial
+
+
+func get_rod_node() -> Node3D:
+	return _rod_node
+
+
 func rod_tip() -> Vector3:
 	return _tip()
 
 
 func _tip() -> Vector3:
 	var k := _rod_bend
-	var dir: Vector2 = rod_mat.get_shader_parameter("bend_dir")
-	var local := Vector3(dir.x * k * ROD_LENGTH * 0.45, ROD_LENGTH - k * k * ROD_LENGTH * 0.12, dir.y * k * ROD_LENGTH * 0.45)
+	var dir := Vector2(0.0, 1.0)
+	if rod_mat != null:
+		dir = rod_mat.get_shader_parameter("bend_dir")
+	var local := Vector3(dir.x * k * _rod_len * 0.45, _rod_len - k * k * _rod_len * 0.12, dir.y * k * _rod_len * 0.45)
 	return rod_pivot.global_transform * local
 
 
@@ -570,16 +584,17 @@ func _update_rod(delta: float) -> void:
 	_rod_roll = lerpf(_rod_roll, roll, k)
 	_rod_bend = lerpf(_rod_bend, bend, clampf(14.0 * delta, 0.0, 1.0))
 	rod_pivot.rotation_degrees = Vector3(_rod_pitch, 0.0, _rod_roll)
-	rod_mat.set_shader_parameter("bend", _rod_bend)
-	# Bend towards the water (rod-local), leaning with the pull.
-	var pull_world := Vector3(0.0, -1.0, 0.6)
-	if c.state in [S.RETRIEVE, S.STRIKE] and c.lure != null:
-		pull_world = Vector3(c.lure.pos.x, 0.0, c.lure.pos.z) - rod_pivot.global_position
-	elif c.biter != null and c.state in [S.FIGHT, S.LAND]:
-		pull_world = Vector3(c.biter.pos.x, 0.0, c.biter.pos.z) - rod_pivot.global_position
-	var local := rod_pivot.global_transform.basis.inverse() * pull_world
-	var flat := Vector2(local.x, local.z)
-	rod_mat.set_shader_parameter("bend_dir", flat.normalized() if flat.length() > 0.01 else Vector2(0.0, 1.0))
+	if rod_mat != null:
+		rod_mat.set_shader_parameter("bend", _rod_bend)
+		# Bend towards the water (rod-local), leaning with the pull.
+		var pull_world := Vector3(0.0, -1.0, 0.6)
+		if c.state in [S.RETRIEVE, S.STRIKE] and c.lure != null:
+			pull_world = Vector3(c.lure.pos.x, 0.0, c.lure.pos.z) - rod_pivot.global_position
+		elif c.biter != null and c.state in [S.FIGHT, S.LAND]:
+			pull_world = Vector3(c.biter.pos.x, 0.0, c.biter.pos.z) - rod_pivot.global_position
+		var local := rod_pivot.global_transform.basis.inverse() * pull_world
+		var flat := Vector2(local.x, local.z)
+		rod_mat.set_shader_parameter("bend_dir", flat.normalized() if flat.length() > 0.01 else Vector2(0.0, 1.0))
 
 
 func _update_line(tip: Vector3, end: Vector3) -> void:
@@ -594,7 +609,7 @@ func _update_line(tip: Vector3, end: Vector3) -> void:
 		tension = 0.9
 	var length := tip.distance_to(end)
 	var sag := (1.0 - tension) * length * 0.12
-	var col := Color(0.97, 0.97, 0.92, 0.9)
+	var col := RodModel.line_color(_rod_tiers.z)
 	if c.state in [S.FIGHT, S.LAND] and c.fight != null and c.fight.tension > 0.92:
 		col = Color(1.0, 0.75, 0.2, 0.95) if colorblind else Color(1.0, 0.45, 0.35, 0.95)
 	var cam_pos := camera.global_position
@@ -617,6 +632,38 @@ func _update_line(tip: Vector3, end: Vector3) -> void:
 	_line_mesh.surface_end()
 
 
+func _is_occluded_by_boat(world_pos: Vector3) -> bool:
+	if _boat == null or camera == null:
+		return false
+	var bp := _boat.global_position
+	var bmin := Vector3(bp.x - 2.05, -0.1, bp.z - 1.8)
+	var bmax := Vector3(bp.x + 2.05, 1.32, bp.z + 1.85)
+	var orig := camera.global_position
+	var dir := world_pos - orig
+	var tmin := 0.0
+	var tmax := 1.0
+	for axis in 3:
+		var o := orig[axis]
+		var d := dir[axis]
+		var lo := bmin[axis]
+		var hi := bmax[axis]
+		if absf(d) < 0.0001:
+			if o < lo or o > hi:
+				return false
+		else:
+			var t1 := (lo - o) / d
+			var t2 := (hi - o) / d
+			if t1 > t2:
+				var tmp := t1
+				t1 = t2
+				t2 = tmp
+			tmin = maxf(tmin, t1)
+			tmax = minf(tmax, t2)
+			if tmin > tmax:
+				return false
+	return true
+
+
 func _update_fish(delta: float) -> void:
 	var c := controller
 	var live := {}
@@ -636,11 +683,16 @@ func _update_fish(delta: float) -> void:
 		if a.heading.length_squared() > 0.001:
 			mi.rotation.y = atan2(-a.heading.z, a.heading.x)
 		var fade := float(s["fade"])
-		fade = minf(1.0, fade + delta * 1.5)
+		var blocked := a.state != FishAgent.State.HOOKED and _is_occluded_by_boat(a.pos)
+		if blocked:
+			fade = maxf(0.0, fade - delta * 6.0)
+		else:
+			fade = minf(1.0, fade + delta * 2.0)
 		s["fade"] = fade
 		var op := lerpf(0.95, 0.80, depth_t) * fade
 		if a.state == FishAgent.State.FLEE:
 			op *= 0.7
+		mi.visible = op > 0.02
 		mat.set_shader_parameter("opacity", op)
 		mat.set_shader_parameter("depth_fade", depth_t * 0.38)
 		var rush := 2.0 if a.state in [FishAgent.State.FLEE, FishAgent.State.HOOKED] else 1.0

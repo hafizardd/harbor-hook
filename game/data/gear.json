@@ -8,7 +8,8 @@
         "cost": 0,
         "cast_range": 14.0,
         "band_bonus": 0.0,
-        "aim_steady": 0.0
+        "aim_steady": 0.0,
+        "rare_luck": 0.0
       },
       {
         "tier": 2,
@@ -16,7 +17,8 @@
         "cost": 150,
         "cast_range": 16.5,
         "band_bonus": 0.06,
-        "aim_steady": 0.20
+        "aim_steady": 0.20,
+        "rare_luck": 0.15
       },
       {
         "tier": 3,
@@ -24,7 +26,8 @@
         "cost": 600,
         "cast_range": 19.5,
         "band_bonus": 0.12,
-        "aim_steady": 0.35
+        "aim_steady": 0.35,
+        "rare_luck": 0.35
       },
       {
         "tier": 4,
@@ -32,7 +35,8 @@
         "cost": 0,
         "cast_range": 23.0,
         "band_bonus": 0.20,
-        "aim_steady": 0.50
+        "aim_steady": 0.50,
+        "rare_luck": 0.60
       }
     ],
     "reel": [
@@ -42,7 +46,8 @@
         "cost": 0,
         "reel_speed": 1.6,
         "capacity": 40.0,
-        "drag": 1.0
+        "drag": 1.0,
+        "rare_luck": 0.0
       },
       {
         "tier": 2,
@@ -50,7 +55,8 @@
         "cost": 120,
         "reel_speed": 1.85,
         "capacity": 55.0,
-        "drag": 1.08
+        "drag": 1.08,
+        "rare_luck": 0.10
       },
       {
         "tier": 3,
@@ -58,7 +64,8 @@
         "cost": 500,
         "reel_speed": 2.15,
         "capacity": 75.0,
-        "drag": 1.18
+        "drag": 1.18,
+        "rare_luck": 0.25
       },
       {
         "tier": 4,
@@ -66,7 +73,8 @@
         "cost": 1500,
         "reel_speed": 2.5,
         "capacity": 100.0,
-        "drag": 1.30
+        "drag": 1.30,
+        "rare_luck": 0.45
       }
     ],
     "line": [
@@ -75,28 +83,32 @@
         "name": "Mono 6 kg",
         "cost": 0,
         "line_strength": 1.0,
-        "stealth": 0.0
+        "stealth": 0.0,
+        "rare_luck": 0.0
       },
       {
         "tier": 2,
         "name": "Mono 12 kg",
         "cost": 60,
         "line_strength": 1.18,
-        "stealth": 0.0
+        "stealth": 0.0,
+        "rare_luck": 0.10
       },
       {
         "tier": 3,
         "name": "Braid 25 kg",
         "cost": 250,
         "line_strength": 1.38,
-        "stealth": 0.0
+        "stealth": 0.0,
+        "rare_luck": 0.22
       },
       {
         "tier": 4,
         "name": "Fluoro leader",
         "cost": 400,
-        "line_strength": 1.58,
-        "stealth": 0.22
+        "line_strength": 1.62,
+        "stealth": 0.22,
+        "rare_luck": 0.40
       }
     ]
   }
