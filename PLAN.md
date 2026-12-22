@@ -78,6 +78,17 @@ The Logbook is an open book as wide as the screen between the top bar and the
 dock. Popups never cover a panel: while one is open, toasts and banners use the
 gap in the top bar, one at a time.
 
+Fishing (PR 4): every species has 1-4 announced moves (`moves` in
+`species.json`), each with one answer: jump, let go of the reel; dive, hold it;
+run, lean the rod the other way; head shake, keep the rod still. Rarity sets the
+pull, stamina, warning time and snap time (`FishFight.RARITY_RULES`). Rare, epic
+and 8 kg+ fish make a last stand and need two net or gaff taps, legends three.
+The clean streak (0-5) pays +10% XP and +4% price a level and one grade from
+level 4; it shortens the snap time. A cast let go at the marker is perfect: a soft
+splash and keener fish. Two bubbling hot spots drift around the water. Weather and
+hour change how fast a species bites, and the clue panel shows what the Logbook
+knows about the fish by the lure.
+
 Unlock tasks live in `game/data/unlocks.json` (45 entries) and `SimUnlocks`.
 Money, tier, chapter and reputation needs still apply on top of a finished task.
 Always open: Harbor Shallows, Outer Shelf and each branch's first waters, the

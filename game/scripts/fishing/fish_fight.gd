@@ -3,17 +3,23 @@ extends RefCounted
 ## The tension fight (PLAN §7.3), no nodes.
 ##
 ## Tension (1.0 = the line's limit) = fish pull held by the drag + reel input.
-## Above 1.0 for 0.5 s the line snaps; below 0.05 for 1.5 s the fish throws
+## Above 1.0 for snap_time() the line snaps; below 0.05 for 1.5 s the fish throws
 ## the hook. Rod angle against the fish's run drains it faster and lowers
 ## tension; the wrong side raises it. The fight is ready to land when the
 ## fish is tired and close.
+##
+## Species moves: each fish has its own (species.json "moves"). A move is
+## announced first (`tell`), then runs (`move`), and has one right answer:
+##   jump  - let go of the reel       run   - lean the rod against it
+##   dive  - hold the reel            shake - keep the rod still
+## Right answers tire the fish and build the clean streak; wrong ones cost line,
+## or work the hook loose. The view and the HUD read `events`.
 
 enum Dir { AWAY, LEFT, RIGHT, DOWN, TOWARD }
 
 ## Drag holds this much pull before the reel gives line (steps 1..5).
 const DRAG_HOLD: Array[float] = [0.25, 0.4, 0.55, 0.7, 0.85]
 const REEL_TENSION: float = 0.28
-const SNAP_TIME: float = 0.5
 const SLACK_LEVEL: float = 0.05
 const SLACK_TIME: float = 1.5
 const LAND_DISTANCE: float = 2.5
@@ -42,6 +48,36 @@ const BAND_CENTER := {
 	Dir.TOWARD: 0.68,
 }
 const BAND_CENTER_JUMP: float = 0.3
+const MOVES: Array[String] = ["jump", "run", "dive", "shake"]
+const DEFAULT_MOVES := {
+	"steady": ["run"], "darting": ["run"], "heavy": ["dive", "shake"],
+	"diver": ["dive"], "jumper": ["jump", "run"], "inker": ["dive"],
+}
+const MOVE_TIME := {"jump": 1.1, "run": 1.8, "dive": 1.8, "shake": 1.4}
+## The first part of a move doesn't count, so a late reaction still passes.
+const MOVE_GRACE: float = 0.25
+const MOVE_PASS: float = 0.55
+## Seconds between moves, seconds over the limit before a snap, and how far one
+## missed head shake works the hook loose. `power` scales the pull and `grit` how
+## long the fish lasts; `grind` is the extra strain of reeling while the drag slips.
+## Common fish forgive, big ones don't.
+const RARITY_RULES := {
+	"common": {"wait": Vector2(6.0, 9.0), "tell": 1.1, "snap": 0.75, "loose": 0.25, "taps": 1, "power": 1.0, "grit": 1.0, "grind": 0.0},
+	"uncommon": {"wait": Vector2(5.0, 8.0), "tell": 1.0, "snap": 0.6, "loose": 0.34, "taps": 1, "power": 1.0, "grit": 1.05, "grind": 0.15},
+	"rare": {"wait": Vector2(4.0, 6.5), "tell": 0.85, "snap": 0.5, "loose": 0.5, "taps": 2, "power": 1.12, "grit": 1.3, "grind": 0.7},
+	"epic": {"wait": Vector2(3.5, 5.5), "tell": 0.75, "snap": 0.45, "loose": 0.5, "taps": 2, "power": 1.2, "grit": 1.45, "grind": 0.8},
+	"legendary": {"wait": Vector2(3.0, 5.0), "tell": 0.7, "snap": 0.4, "loose": 0.5, "taps": 3, "power": 1.2, "grit": 1.6, "grind": 0.8},
+}
+## A rare or very heavy fish makes one last stand when it is nearly beaten.
+const LAST_STAND_AT: float = 0.3
+const LAST_STAND_STAMINA: float = 0.45
+const LAST_STAND_WEIGHT: float = 8.0
+## Clean streak: time in the band adds levels, twice as fast in the top part of
+## it, close to the limit. Every level shortens the time before a snap.
+const STREAK_MAX: int = 5
+const STREAK_TIME: float = 5.0
+const STREAK_EDGE: float = 0.65
+const STREAK_OUT_TIME: float = 1.5
 const BAND_GLIDE: float = 0.55 # band centre speed when the run changes (tension units per second)
 const SURGE_TIME: float = 0.7
 const BAND_REACH_FLOOR: float = 0.22 # the band centre never drops below this
@@ -93,6 +129,32 @@ var spikes: int = 0
 var side_time: float = 0.0 # time the fish spent running left or right
 var rod_time: float = 0.0 # ... of which the rod was held against the run
 
+# Species moves
+var moves: Array[String] = []
+var tell: String = "" # move being announced
+var tell_t: float = 0.0
+var move: String = "" # move under way
+var move_t: float = 0.0
+var move_side: int = 1 # -1 = the run goes left
+var move_result: String = "" # "" | "good" | "bad", for a moment after a move
+var hook_loose: float = 0.0 # 1.0 = it shakes the hook out
+var moves_answered: int = 0
+var moves_missed: int = 0
+var last_stand: bool = false
+# Clean streak
+var streak: int = 0
+var best_streak: int = 0
+## Things that just happened, for the view, sound and HUD: {kind, ...}.
+var events: Array[Dictionary] = []
+
+var _move_wait: float = 3.2
+var _move_len: float = 1.0
+var _move_good_t: float = 0.0
+var _move_count_t: float = 0.0
+var _result_t: float = 0.0
+var _stand_used: bool = false
+var _streak_t: float = 0.0
+var _out_t: float = 0.0
 var _dir_t: float = 0.0
 var _jump_t: float = 0.0
 var _jump_reel_t: float = 0.0
@@ -141,6 +203,12 @@ func setup(p_species: Dictionary, p_weight: float, line_out_m: float, gear: Dict
 	direction = Dir.AWAY
 	_dir_t = 1.2
 	outcome = ""
+	moves.clear()
+	var raw_moves: Variant = p_species.get("moves", DEFAULT_MOVES.get(pattern, ["run"]))
+	if typeof(raw_moves) == TYPE_ARRAY:
+		for m: Variant in raw_moves:
+			if MOVES.has(str(m)):
+				moves.append(str(m))
 	is_legendary = bool(p_species.get("legendary", false))
 	phase = "run" if is_legendary else ""
 	pending_phase_banner = ""
@@ -155,6 +223,185 @@ func setup(p_species: Dictionary, p_weight: float, line_out_m: float, gear: Dict
 					phase_labels[pid] = banner
 	if is_legendary:
 		pending_phase_banner = str(phase_labels.get("run", "A legend strikes!"))
+
+
+func _rules() -> Dictionary:
+	var key := "legendary" if is_legendary else rarity
+	return RARITY_RULES.get(key, RARITY_RULES["common"])
+
+
+## Seconds of over-tension before the line goes. A clean streak eats into it.
+func snap_time() -> float:
+	return maxf(0.25, float(_rules()["snap"]) - 0.04 * float(streak))
+
+
+## How long a move is announced before it starts.
+func tell_time() -> float:
+	return float(_rules()["tell"]) * (1.3 if slow_fish else 1.0)
+
+
+## Good taps the net or gaff needs before the fish is aboard.
+func land_taps() -> int:
+	return int(_rules()["taps"])
+
+
+## True while the player is doing the right thing for this move.
+func answers(p_move: String) -> bool:
+	match p_move:
+		"jump":
+			return not reeling
+		"dive":
+			return reeling
+		"run":
+			var against := -rod if move_side > 0 else rod
+			return against > 0.3
+		"shake":
+			return absf(rod) < 0.3
+	return true
+
+
+## The announced or running move, "" when the fish is just pulling.
+func current_move() -> String:
+	return tell if tell != "" else move
+
+
+func in_edge() -> bool:
+	return in_band() and tension >= lerpf(safe_band.x, safe_band.y, STREAK_EDGE)
+
+
+func take_events() -> Array[Dictionary]:
+	var out := events.duplicate()
+	events.clear()
+	return out
+
+
+func _begin_tell(p_move: String, rng: RandomNumberGenerator) -> void:
+	tell = p_move
+	tell_t = tell_time()
+	move_side = -1 if rng.randf() < 0.5 else 1
+	move_result = ""
+	surging = false
+	events.append({"kind": "tell", "move": p_move})
+
+
+func _begin_move() -> void:
+	move = tell
+	tell = ""
+	_move_len = float(MOVE_TIME[move])
+	move_t = _move_len
+	_move_good_t = 0.0
+	_move_count_t = 0.0
+	match move:
+		"jump":
+			jumping = true
+			_jump_t = JUMP_TIME
+			_jump_reel_t = 0.0
+			direction = Dir.AWAY
+		"run":
+			direction = Dir.LEFT if move_side < 0 else Dir.RIGHT
+		"dive":
+			direction = Dir.DOWN
+		"shake":
+			direction = Dir.AWAY
+	_dir_t = _move_len
+	events.append({"kind": "move", "move": move})
+
+
+func _end_move(rng: RandomNumberGenerator) -> void:
+	var good := _move_count_t <= 0.0 or _move_good_t / _move_count_t >= MOVE_PASS
+	var done := move
+	move = ""
+	move_result = "good" if good else "bad"
+	_result_t = 0.9
+	_schedule_move(rng)
+	_surge_wait = maxf(_surge_wait, 1.2)
+	if good:
+		moves_answered += 1
+		stamina = maxf(0.0, stamina - 0.05)
+		events.append({"kind": "answered", "move": done})
+		_add_streak()
+		return
+	moves_missed += 1
+	match done:
+		"run", "dive":
+			line_out += 2.0
+			stamina = minf(1.0, stamina + 0.03)
+			if pattern == "diver" and done == "dive":
+				foul = minf(1.0, foul + 0.35)
+		"shake":
+			hook_loose += float(_rules()["loose"])
+	events.append({"kind": "missed", "move": done})
+	_break_streak()
+
+
+func _schedule_move(rng: RandomNumberGenerator) -> void:
+	var wait: Vector2 = _rules()["wait"]
+	_move_wait = rng.randf_range(wait.x, wait.y) * (0.5 if last_stand else 1.0) * (1.3 if slow_fish else 1.0)
+
+
+func _step_moves(delta: float, rng: RandomNumberGenerator) -> void:
+	_result_t -= delta
+	if _result_t <= 0.0:
+		move_result = ""
+	if tell != "":
+		tell_t -= delta
+		if tell_t <= 0.0:
+			_begin_move()
+	elif move != "":
+		move_t -= delta
+		if _move_len - move_t > MOVE_GRACE:
+			_move_count_t += delta
+			if answers(move):
+				_move_good_t += delta
+		if move_t <= 0.0:
+			_end_move(rng)
+	elif not moves.is_empty() and (stamina > 0.15 or last_stand) and stamina > 0.05:
+		_move_wait -= delta
+		if _move_wait <= 0.0:
+			_begin_tell(moves[rng.randi() % moves.size()], rng)
+
+
+func _step_last_stand() -> void:
+	if _stand_used or is_legendary or stamina > LAST_STAND_AT:
+		return
+	if not (rarity in ["rare", "epic"] or weight_kg >= LAST_STAND_WEIGHT):
+		return
+	_stand_used = true
+	last_stand = true
+	stamina = LAST_STAND_STAMINA
+	_move_wait = minf(_move_wait, 0.8)
+	events.append({"kind": "last_stand"})
+
+
+func _step_streak(delta: float) -> void:
+	if in_band():
+		_out_t = 0.0
+		_streak_t += delta * (2.0 if in_edge() else 1.0)
+		if _streak_t >= STREAK_TIME:
+			_add_streak()
+	elif not jumping and move == "":
+		_out_t += delta
+		if _out_t >= STREAK_OUT_TIME:
+			_out_t = 0.0
+			_break_streak()
+
+
+func _add_streak() -> void:
+	_streak_t = 0.0
+	if streak >= STREAK_MAX:
+		return
+	streak += 1
+	best_streak = maxi(best_streak, streak)
+	events.append({"kind": "streak", "level": streak})
+
+
+## A mistake halves the streak instead of wiping it.
+func _break_streak() -> void:
+	_streak_t = 0.0
+	if streak <= 0:
+		return
+	streak = floori(float(streak) / 2.0)
+	events.append({"kind": "streak_lost", "level": streak})
 
 
 func is_side_run() -> bool:
@@ -183,7 +430,10 @@ static func band_half_for(p_rarity: String, p_weight_kg: float, p_wide_band: boo
 func _update_band(delta: float) -> void:
 	band_half = band_half_for(rarity, weight_kg, wide_band, band_bonus)
 	var target := BAND_CENTER_JUMP if jumping else float(BAND_CENTER.get(direction, 0.58))
-	if not jumping:
+	if move == "dive":
+		# The answer is to hold the reel, so the band sits where that puts you.
+		target = clampf(_reach - band_half * 0.3, BAND_REACH_FLOOR, 0.84)
+	elif not jumping:
 		# Never ask for more than full reeling can give: a tired fish, or one
 		# swimming at you, pulls too little to reach the designed centre.
 		target = minf(target, maxf(_reach - band_half * 0.6, BAND_REACH_FLOOR))
@@ -202,7 +452,7 @@ func _step_surge(delta: float, rng: RandomNumberGenerator) -> void:
 			surging = false
 			_surge_wait = rng.randf_range(2.0, 5.0) * (1.3 if slow_fish else 1.0)
 		return
-	if stamina < 0.1:
+	if stamina < 0.1 or tell != "" or move != "":
 		return
 	_surge_wait -= delta
 	if _surge_wait <= 0.0:
@@ -223,9 +473,11 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 		return
 	time += delta
 	inked = maxf(0.0, inked - delta)
+	_step_moves(delta, rng)
 	_step_behavior(delta, rng)
 	_step_surge(delta, rng)
-	_step_legend_phase()
+	_step_legend_phase(rng)
+	_step_last_stand()
 	_update_band(delta)
 
 	# Fish pull
@@ -237,6 +489,13 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 			dir_power = 0.35
 		Dir.LEFT, Dir.RIGHT:
 			dir_power = 0.9
+	if move == "dive":
+		dir_power = 0.75
+	elif move == "run":
+		dir_power = 1.1
+	if last_stand:
+		dir_power *= 1.15
+	dir_power *= float(_rules()["power"])
 	var base := (0.30 + 0.55 * difficulty) * (0.3 + 0.7 * stamina) * dir_power
 	if slow_fish:
 		base *= 0.8
@@ -246,6 +505,8 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 		base += 0.2 + 0.25 * difficulty
 	if jumping:
 		base *= 0.15
+	elif move == "shake":
+		base *= 1.0 + 0.3 * sin(time * 26.0)
 	pull = lerpf(pull, base, clampf(8.0 * delta, 0.0, 1.0))
 
 	# Rod angle: against the run = less force on the line, wrong side = more.
@@ -264,7 +525,8 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 	_reach = (steady + REEL_TENSION) / maxf(line_strength, 0.1)
 	if direction == Dir.TOWARD and not reeling:
 		held *= 0.45
-	var target := (held + (REEL_TENSION if reeling else 0.0)) / maxf(line_strength, 0.1)
+	var reel_force := REEL_TENSION + slipping * float(_rules()["grind"])
+	var target := (held + (reel_force if reeling else 0.0)) / maxf(line_strength, 0.1)
 	tension = lerpf(tension, target, clampf(6.0 * delta, 0.0, 1.0))
 
 	# Line in and out
@@ -286,7 +548,7 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 		drain *= 1.15
 	var heavy := clampf(weight_kg / 5.0, 0.0, 1.0)
 	drain *= lerpf(1.0, heavy_drain, heavy)
-	drain /= 0.5 + difficulty
+	drain /= (0.5 + difficulty) * float(_rules()["grit"])
 	stamina = maxf(0.0, stamina - drain * delta)
 
 	# Handling
@@ -298,12 +560,14 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 			rod_time += delta
 	if tension > 0.95 and not _spiking:
 		spikes += 1
+		_break_streak()
 	_spiking = tension > 0.95
 
+	_step_streak(delta)
 	_check_outcomes(delta)
 
 
-func _step_legend_phase() -> void:
+func _step_legend_phase(rng: RandomNumberGenerator) -> void:
 	if not is_legendary:
 		return
 	var next_phase := "final_dash" if stamina <= 0.28 else ("sulk" if stamina <= 0.62 else "run")
@@ -316,14 +580,14 @@ func _step_legend_phase() -> void:
 			direction = Dir.DOWN
 			_dir_t = 3.2
 		"final_dash":
+			last_stand = true
 			direction = Dir.AWAY
 			surging = true
 			_surge_t = 1.2
 			_dir_t = 2.0
-			if pattern == "jumper" or str(species.get("id", "")) in ["storm_tuna", "silver_widow", "harbor_king"]:
-				jumping = true
-				_jump_t = JUMP_TIME
-				_jump_reel_t = 0.0
+			events.append({"kind": "last_stand"})
+			if moves.has("jump") and tell == "" and move == "":
+				_begin_tell("jump", rng)
 
 
 func consume_phase_banner() -> String:
@@ -335,7 +599,7 @@ func consume_phase_banner() -> String:
 func _check_outcomes(delta: float) -> void:
 	if tension > 1.0:
 		_over_t += delta
-		if _over_t >= SNAP_TIME:
+		if _over_t >= snap_time():
 			if no_snap:
 				tension = 0.98
 				line_out += 1.0
@@ -357,9 +621,12 @@ func _check_outcomes(delta: float) -> void:
 		_slack_t = 0.0
 	if jumping and reeling:
 		_jump_reel_t += delta
-		if _jump_reel_t >= 0.25:
+		if _jump_reel_t >= (0.25 if rarity in ["rare", "epic", "legendary"] else 0.36):
 			_end("thrown", "It jumped and threw the hook. Stop reeling when it jumps!")
 			return
+	if hook_loose >= 1.0:
+		_end("thrown", "It shook the hook loose. Keep the rod still when it shakes its head!")
+		return
 	if foul >= 1.0:
 		_end("fouled", "It dived into the rocks and fouled the line.")
 		return
@@ -382,6 +649,8 @@ func _step_behavior(delta: float, rng: RandomNumberGenerator) -> void:
 			foul = minf(1.0, foul + 0.45 * delta)
 		else:
 			foul = maxf(0.0, foul - 0.2 * delta)
+	if tell != "" or move != "":
+		return
 	_dir_t -= delta
 	if _dir_t > 0.0:
 		return
@@ -406,10 +675,6 @@ func _step_behavior(delta: float, rng: RandomNumberGenerator) -> void:
 		_:
 			direction = [Dir.AWAY, Dir.LEFT, Dir.RIGHT, Dir.TOWARD, Dir.AWAY][rng.randi() % 5]
 			_dir_t = rng.randf_range(2.2, 3.6) * slow
-			if pattern == "jumper" and rng.randf() < 0.4:
-				jumping = true
-				_jump_t = JUMP_TIME
-				_jump_reel_t = 0.0
 	if tired and direction == Dir.DOWN:
 		direction = Dir.TOWARD
 
@@ -420,7 +685,7 @@ func handling() -> float:
 		return 0.0
 	var ratio := band_time / time
 	var rod_ratio := rod_time / side_time if side_time > 0.5 else 1.0
-	var expected := 8.0 + 14.0 * difficulty
+	var expected := (8.0 + 14.0 * difficulty) * float(_rules()["grit"]) + (6.0 if last_stand else 0.0) + 1.5 * float(moves_answered)
 	var slow_pen := clampf((time - expected) / expected, 0.0, 1.0) * 0.2
 	return clampf(ratio * 0.85 + rod_ratio * 0.2 - float(spikes) * 0.06 - slow_pen, 0.0, 1.0)
 
@@ -428,6 +693,8 @@ func handling() -> float:
 ## A missed net/gaff: the fish gets its second wind for one more run.
 func extra_run() -> void:
 	stamina = 0.3
+	_stand_used = true
+	_break_streak()
 	line_out += 5.0
 	direction = Dir.AWAY
 	_dir_t = 1.5

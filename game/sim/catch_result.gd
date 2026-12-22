@@ -6,7 +6,7 @@ extends RefCounted
 ##   species_id, species_name, weight_kg, grade, base_price, hand_caught,
 ##   depth_band                      (v1 fields, always present)
 ##   length_cm, morph, lure_id, handling, is_record, is_first, is_legendary,
-##   rarity, released, xp            (M8/M9 fields; defaults for old producers)
+##   rarity, released, clean, xp     (M8/M9 fields; defaults for old producers)
 ## `handling` is -1.0 when the fish was not fought by hand.
 ## `released` is true for catch-and-release species: no crate, but it still
 ## counts towards the journal and the record list.
@@ -15,6 +15,12 @@ const GRADE_ORDER: Array[String] = ["A", "B", "C", "D"]
 ## Handling score needed for +1 and +2 grade steps (PLAN §7.6).
 const HANDLING_STEP_1: float = 0.45
 const HANDLING_STEP_2: float = 0.80
+## A clean fight (FishFight.streak, 0-5) pays: +10% XP and +4% price per level,
+## and one grade step from CLEAN_GRADE_LEVEL up.
+const CLEAN_MAX: int = 5
+const CLEAN_GRADE_LEVEL: int = 4
+const CLEAN_XP: float = 0.10
+const CLEAN_PRICE: float = 0.04
 ## Rare colorings: ~1/150 of catches, worth 2-3x at the market (PLAN §9.1).
 const MORPH_ONE_IN: float = 150.0
 const MORPH_MULT := {
@@ -144,7 +150,7 @@ func add_catch(species: Dictionary, accuracy: float, hand_caught: bool = true, r
 
 ## v4 hand-fishing API: the fish was fought and landed by the owner.
 ## info: weight_kg, length_cm, handling (0..1), lure_id, morph, is_record,
-## is_first, is_legendary, ice_box_tier, weather.
+## is_first, is_legendary, ice_box_tier, weather, clean (0..5 clean-play level).
 func add_hand_catch(species: Dictionary, info: Dictionary) -> Dictionary:
 	var length := float(info.get("length_cm", 0.0))
 	var weight := float(info.get("weight_kg", 0.0))
@@ -155,7 +161,12 @@ func add_hand_catch(species: Dictionary, info: Dictionary) -> Dictionary:
 	weight = snappedf(weight, 0.01)
 	var handling := clampf(float(info.get("handling", 0.0)), 0.0, 1.0)
 	var grade := hand_grade(handling, int(info.get("ice_box_tier", 0)), str(info.get("weather", "fair")))
+	var clean := clampi(int(info.get("clean", 0)), 0, CLEAN_MAX)
+	if clean >= CLEAN_GRADE_LEVEL:
+		grade = GRADE_ORDER[maxi(0, GRADE_ORDER.find(grade) - 1)]
 	var entry := _make_entry(species, weight, grade, true, length, str(info.get("morph", "normal")))
+	entry["clean"] = clean
+	entry["base_price"] = int(round(float(entry["base_price"]) * (1.0 + CLEAN_PRICE * float(clean))))
 	entry["handling"] = snappedf(handling, 0.01)
 	entry["lure_id"] = str(info.get("lure_id", ""))
 	entry["is_record"] = bool(info.get("is_record", false))
@@ -181,7 +192,7 @@ static func xp_for(entry: Dictionary) -> int:
 		xp += 5
 	if bool(entry.get("is_legendary", false)):
 		xp += 50
-	return xp
+	return int(round(float(xp) * (1.0 + CLEAN_XP * float(int(entry.get("clean", 0))))))
 
 
 func _make_entry(species: Dictionary, weight: float, grade: String, hand_caught: bool, length_cm: float = -1.0, morph: String = "normal") -> Dictionary:
@@ -205,6 +216,7 @@ func _make_entry(species: Dictionary, weight: float, grade: String, hand_caught:
 		"rarity": SpeciesDB.rarity_of(species),
 		"released": bool(species.get("release_only", false)),
 		"alive": false,
+		"clean": 0,
 		"xp": 0,
 	}
 

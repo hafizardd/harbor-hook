@@ -22,6 +22,12 @@ var absent_species: Array[String] = []
 ## Legend Seeker perk: one revealed legendary feeding clue, if any.
 var legend_clue: Dictionary = {}
 
+## Bubbling patches that drift around: fish gather there, notice the lure from
+## farther away and bite faster. {pos, target, life}
+var hot_spots: Array[Dictionary] = []
+var time_of_day: String = "day"
+
+var _hot_rng := RandomNumberGenerator.new() # its own stream, so spawns stay put
 var _db: SpeciesDB
 var _rng: RandomNumberGenerator
 var _pool: Array[Dictionary] = []
@@ -29,6 +35,16 @@ var _respawn_t: float = 0.0
 var _next_school_id: int = 1
 
 const MAX_BIRD_FLOCKS: int = 2
+const HOT_RADIUS: float = 2.4
+const HOT_SPEED: float = 0.4
+const HOT_LIFE := Vector2(28.0, 45.0)
+const HOT_APPEAL: float = 1.35
+const HOT_REACH: float = 1.3
+const HOT_PULL: float = 0.5 # chance that a school heads for a hot spot next
+const LIKED_WEATHER: float = 1.25
+const DISLIKED_WEATHER: float = 0.8
+const RIGHT_TIME: float = 1.35
+const WRONG_TIME: float = 0.6
 const RARITY_SPAWN_WEIGHT := {
 	"common": 3.2,
 	"uncommon": 2.0,
@@ -48,6 +64,7 @@ func setup(db: SpeciesDB, config: Dictionary, rng: RandomNumberGenerator) -> voi
 	notice_radius_mult = maxf(1.0, float(config.get("notice_radius_mult", 1.0)))
 	stealth = clampf(float(config.get("stealth", 0.0)), 0.0, 0.8)
 	weather_state = str(config.get("weather", "clear"))
+	time_of_day = str(config.get("time_of_day", "day"))
 	var raw_wl: Variant = config.get("weather_likes", {})
 	weather_likes = (raw_wl as Dictionary).duplicate(true) if typeof(raw_wl) == TYPE_DICTIONARY else {}
 	var raw_wd: Variant = config.get("weather_dislikes", {})
@@ -74,6 +91,7 @@ func setup(db: SpeciesDB, config: Dictionary, rng: RandomNumberGenerator) -> voi
 			if list.is_empty():
 				list = db.filter(str(b), "", true)
 			_pool.append_array(list)
+	_setup_hot_spots(int(config.get("hot_spots", 2)))
 	agents.clear()
 	schools.clear()
 	var guard := 0
@@ -83,6 +101,102 @@ func setup(db: SpeciesDB, config: Dictionary, rng: RandomNumberGenerator) -> voi
 	var legend_id := str(config.get("spawn_legend_id", config.get("debug_legend_id", "")))
 	if legend_id != "" and _db != null:
 		spawn_legend(legend_id)
+
+
+## Weather this species likes (+1), dislikes (-1) or doesn't mind (0).
+func weather_fit(species_id: String) -> int:
+	var likes: Variant = weather_likes.get(species_id, [])
+	if typeof(likes) == TYPE_ARRAY and (likes as Array).has(weather_state):
+		return 1
+	var dislikes: Variant = weather_dislikes.get(species_id, [])
+	if typeof(dislikes) == TYPE_ARRAY and (dislikes as Array).has(weather_state):
+		return -1
+	return 0
+
+
+## +1 at its hour, -1 outside it, 0 for fish that bite all day.
+func time_fit(sp: Dictionary) -> int:
+	var want := str(sp.get("time_of_day", "any"))
+	if want == "any":
+		return 0
+	return 1 if want == time_of_day else -1
+
+
+func activity_for(sp: Dictionary) -> float:
+	var out := 1.0
+	match weather_fit(str(sp.get("id", ""))):
+		1:
+			out *= LIKED_WEATHER
+		-1:
+			out *= DISLIKED_WEATHER
+	match time_fit(sp):
+		1:
+			out *= RIGHT_TIME
+		-1:
+			out *= WRONG_TIME
+	return out
+
+
+func _setup_hot_spots(count: int) -> void:
+	hot_spots.clear()
+	_hot_rng.seed = hash("%d %s" % [_rng.seed, region])
+	for i in maxi(0, count):
+		hot_spots.append(_new_hot_spot())
+
+
+func _hot_point() -> Vector3:
+	# The near two thirds of the water, so a starter rod reaches it.
+	return Vector3(
+		_hot_rng.randf_range(region.position.x + 2.0, region.end.x - 2.0), 0.0,
+		_hot_rng.randf_range(region.position.y + 1.5, region.position.y + region.size.y * 0.66))
+
+
+func _new_hot_spot() -> Dictionary:
+	return {"pos": _hot_point(), "target": _hot_point(), "life": _hot_rng.randf_range(HOT_LIFE.x, HOT_LIFE.y)}
+
+
+func _move_hot_spots(delta: float) -> void:
+	for i in hot_spots.size():
+		var h := hot_spots[i]
+		h["life"] = float(h["life"]) - delta
+		if float(h["life"]) <= 0.0:
+			hot_spots[i] = _new_hot_spot()
+			continue
+		var pos: Vector3 = h["pos"]
+		var target: Vector3 = h["target"]
+		if pos.distance_to(target) < 0.3:
+			h["target"] = _hot_point()
+		h["pos"] = pos.move_toward(target, HOT_SPEED * delta)
+
+
+func in_hot_spot(at: Vector3) -> bool:
+	for h in hot_spots:
+		var pos: Vector3 = h["pos"]
+		if Vector2(pos.x - at.x, pos.z - at.z).length() <= HOT_RADIUS:
+			return true
+	return false
+
+
+## The keenest fish that has noticed the lure, if any.
+func keenest_follower() -> FishAgent:
+	var best: FishAgent = null
+	for a in agents:
+		if a.is_interested() and (best == null or a.interest > best.interest):
+			best = a
+	return best
+
+
+func nearest_to(at: Vector3, radius: float) -> FishAgent:
+	var best: FishAgent = null
+	var best_d := radius
+	for a in agents:
+		if a.state in [FishAgent.State.HOOKED, FishAgent.State.GONE, FishAgent.State.FLEE]:
+			continue
+		var d := Vector2(a.pos.x - at.x, a.pos.z - at.z).length()
+		if d <= best_d:
+			best = a
+			best_d = d
+	return best
 
 
 ## Spawns one named legendary fish into the pond and binds its golden ripple clue (M15 #86).
@@ -159,12 +273,11 @@ func _spawn_weight(sp: Dictionary) -> float:
 	if rarity in ["rare", "epic"]:
 		weight *= rare_luck * ecology_rare_mult
 	var sp_id := str(sp.get("id", ""))
-	var likes: Variant = weather_likes.get(sp_id, [])
-	if typeof(likes) == TYPE_ARRAY and (likes as Array).has(weather_state):
-		weight *= 1.45
-	var dislikes: Variant = weather_dislikes.get(sp_id, [])
-	if typeof(dislikes) == TYPE_ARRAY and (dislikes as Array).has(weather_state):
-		weight *= 0.55
+	match weather_fit(sp_id):
+		1:
+			weight *= 1.45
+		-1:
+			weight *= 0.55
 	return weight
 
 
@@ -184,6 +297,7 @@ func _spawn_school() -> void:
 		a.length_cm = length
 		a.morph = CatchResult.roll_morph(_rng, rare_luck)
 		a.notice_radius_mult = notice_radius_mult
+		a.activity = activity_for(sp)
 		a.school = school
 		a.offset = Vector3(_rng.randf_range(-0.9, 0.9), 0.0, _rng.randf_range(-0.9, 0.9)) * (1.0 if size > 1 else 0.0)
 		a.home_depth = minf(_rng.randf_range(dr.x, dr.y), maxf(max_depth - 0.2, 0.3))
@@ -192,8 +306,9 @@ func _spawn_school() -> void:
 		agents.append(a)
 
 
-## Returns events: [{type: "nibble" | "bite" | "spit", agent: FishAgent}].
+## Returns events: [{type: "nibble" | "fake" | "bite" | "spit", agent: FishAgent}].
 func update(delta: float, lure: Dictionary) -> Array[Dictionary]:
+	_move_hot_spots(delta)
 	_move_schools(delta)
 	var events: Array[Dictionary] = []
 	var holder := lure_holder()
@@ -353,6 +468,8 @@ func _move_schools(delta: float) -> void:
 			s["target"] = Vector3(
 				clampf(c.x + _rng.randf_range(-4.0, 4.0), region.position.x + 1.0, region.end.x - 1.0), 0.0,
 				clampf(c.z + _rng.randf_range(-4.0, 4.0), region.position.y + 1.0, region.end.y - 1.0))
+			if not hot_spots.is_empty() and _hot_rng.randf() < HOT_PULL:
+				s["target"] = (hot_spots[_hot_rng.randi() % hot_spots.size()] as Dictionary)["pos"]
 		else:
 			s["center"] = c.move_toward(t, 0.45 * delta)
 

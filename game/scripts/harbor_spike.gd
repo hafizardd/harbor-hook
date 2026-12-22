@@ -625,6 +625,10 @@ func _build_fishing() -> void:
 		elif bool(e.get("is_record", false)):
 			_play_stinger("record")
 	)
+	_fishing.sfx_requested.connect(func(sfx_name: String, jitter: float, volume_db: float) -> void:
+		if _audio != null:
+			_audio.play_sfx(sfx_name, jitter, volume_db)
+	)
 	_fishing.controller.cast_released.connect(func(_f: Vector3, _t: Vector3, _p: float) -> void:
 		if _audio != null:
 			_audio.play_sfx("cast", 0.05)
@@ -785,13 +789,14 @@ func fishing_config() -> Dictionary:
 	var legend := {}
 	var spawn_legend_id := ""
 	var legend_phases: Array = []
+	var tod := "dawn" if (_time_of_day != null and _time_of_day.time < 0.08) else ("night" if _is_night else "day")
 	if sim != null:
 		var match_leg := sim.story.matching_legend_for({
 			"ground": ground,
 			"season": sim.get_season(),
 			"weather": weather_tag,
 			"night": _is_night,
-			"time_of_day": "dawn" if (_time_of_day != null and _time_of_day.time < 0.08) else ("night" if _is_night else "day"),
+			"time_of_day": tod,
 		})
 		if not match_leg.is_empty():
 			spawn_legend_id = str(match_leg.get("id", ""))
@@ -835,6 +840,7 @@ func fishing_config() -> Dictionary:
 		"live_well": bool(parts.get("live_well", false)) and boat_parts,
 		"lights": bool(parts.get("lights", false)) and boat_parts,
 		"night": _is_night,
+		"time_of_day": tod,
 		"legend_clue": legend,
 		"spawn_legend_id": spawn_legend_id,
 		"legend_phases": legend_phases,
@@ -1112,11 +1118,12 @@ func _update_audio_loops(delta: float) -> void:
 		var c := _fishing.controller
 		var reeling_now := (c.state == FishingController.State.FIGHT and c.fight != null and c.fight.reeling) \
 			or (c.state == FishingController.State.RETRIEVE and c.lure != null and c.lure.held)
-		if reeling_now:
+		var slipping := c.state == FishingController.State.FIGHT and c.fight != null and c.fight.slipping > 0.05
+		if reeling_now or slipping:
 			_reel_click_timer -= delta
 			if _reel_click_timer <= 0.0:
 				_audio.play_sfx("reel_click", 0.08, -6.0)
-				_reel_click_timer = 0.12 if c.state == FishingController.State.FIGHT else 0.20
+				_reel_click_timer = 0.07 if slipping else (0.12 if c.state == FishingController.State.FIGHT else 0.20)
 		else:
 			_reel_click_timer = 0.0
 	elif sim != null and sim.is_constructing() and sim.is_home_view() and not _world_paused:

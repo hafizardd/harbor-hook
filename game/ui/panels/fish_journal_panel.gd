@@ -723,6 +723,10 @@ func _build_field_notes(sp: Dictionary, page: Dictionary, known: bool) -> void:
 	_add_fact(how, "Best lure", _best_lure(sp, page), "bait" if known else "")
 	_add_fact(how, "Best retrieve", str(sp.get("preferred_retrieve", "steady")).capitalize() if known else "???")
 
+	var weather := _liked_weather(_selected)
+	if known and weather != "":
+		_add_fact(how, "Best weather", weather)
+
 	_add_morph_gallery(notes, page)
 
 	var flavor := str(sp.get("flavor", ""))
@@ -745,6 +749,16 @@ func _build_field_notes(sp: Dictionary, page: Dictionary, known: bool) -> void:
 			_add_clue(notes, hint)
 	elif not known and hint != "":
 		_add_clue(notes, hint)
+
+
+func _liked_weather(species_id: String) -> String:
+	if sim == null or sim.weather == null:
+		return ""
+	var likes: Array = sim.weather.species_likes.get(species_id, [])
+	var names: Array[String] = []
+	for id: Variant in likes.slice(0, 2):
+		names.append(str(id).capitalize())
+	return ", ".join(names)
 
 
 ## A labelled row of options with the fitting ones inked in. No options = any.

@@ -78,12 +78,13 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 				"grade": grade,
 				"qty": 0,
 				"weight_kg": 0.0,
-				"base_price": int(c["base_price"]),
+				"price_sum": 0,
 				"hand_caught": hand,
 				"alive": alive,
 				"morph": morph,
 			}
 		grouped[key]["qty"] = int(grouped[key]["qty"]) + 1
+		grouped[key]["price_sum"] = int(grouped[key]["price_sum"]) + int(c["base_price"])
 		grouped[key]["weight_kg"] = snappedf(float(grouped[key]["weight_kg"]) + float(c["weight_kg"]), 0.01)
 		sellable += 1
 
@@ -102,7 +103,8 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 			"morph": g["morph"],
 			"days_in_store": 0,
 			"days_until_spoil": get_spoil_interval_days(),
-			"base_price": g["base_price"],
+			# Clean fights raise a fish's price, so a crate carries the average.
+			"base_price": int(round(float(g["price_sum"]) / float(maxi(1, int(g["qty"]))))),
 			"hand_caught": g["hand_caught"],
 			"alive": g["alive"],
 			"cost_basis": share_cost,
