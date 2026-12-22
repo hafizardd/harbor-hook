@@ -4,6 +4,7 @@
     {
       "id": "pella",
       "name": "Pella",
+      "short_name": "Pella",
       "role": "Cafe Owner",
       "model": "character-female-b",
       "portrait": "res://assets/crew/character-female-b.png",
@@ -25,6 +26,7 @@
     {
       "id": "gunnar",
       "name": "Gunnar",
+      "short_name": "Gunnar",
       "role": "Shipwright",
       "model": "character-worker",
       "portrait": "res://assets/crew/character-worker.png",
@@ -46,6 +48,7 @@
     {
       "id": "old_ebbe",
       "name": "Old Ebbe",
+      "short_name": "Ebbe",
       "role": "Lighthouse Keeper",
       "model": "character-male-e",
       "portrait": "res://assets/crew/character-male-e.png",
@@ -67,6 +70,7 @@
     {
       "id": "noor_haddad",
       "name": "Dr. Noor Haddad",
+      "short_name": "Noor",
       "role": "Marine Biologist",
       "model": "character-female-a",
       "portrait": "res://assets/crew/character-female-a.png",
@@ -88,6 +92,7 @@
     {
       "id": "mayor_moen",
       "name": "Mayor Ingrid Moen",
+      "short_name": "Ingrid",
       "role": "Town Mayor",
       "model": "character-female-d",
       "portrait": "res://assets/crew/character-female-d.png",
@@ -109,6 +114,7 @@
     {
       "id": "juno_park",
       "name": "Juno Park",
+      "short_name": "Juno",
       "role": "Ferry Captain",
       "model": "character-female-c",
       "portrait": "res://assets/crew/character-female-c.png",
@@ -130,6 +136,7 @@
     {
       "id": "mara_quinn",
       "name": "Mara Quinn",
+      "short_name": "Mara",
       "role": "Festival Rival",
       "model": "character-male-c",
       "portrait": "res://assets/crew/character-male-c.png",
@@ -150,6 +157,7 @@
     {
       "id": "captain_hal",
       "name": "Captain Hal",
+      "short_name": "Hal",
       "role": "Veteran Skipper",
       "model": "character-male-b",
       "portrait": "res://assets/crew/character-male-b.png",
@@ -170,6 +178,7 @@
     {
       "id": "calder_voss",
       "name": "Calder Voss",
+      "short_name": "Calder",
       "role": "Northgate Trawling Co.",
       "model": "character-male-a",
       "portrait": "res://assets/crew/character-male-a.png",
@@ -190,6 +199,7 @@
     {
       "id": "solveig",
       "name": "Aunt Solveig",
+      "short_name": "Solveig",
       "role": "Harbor Logbook",
       "model": "character-female-a",
       "portrait": "res://assets/crew/character-female-a.png",

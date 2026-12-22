@@ -27,6 +27,7 @@ func _run() -> void:
 	_test_focus()
 	_test_contracts()
 	_test_quest_jump_catalog()
+	_test_npc_short_names()
 	_test_sell_all_sim()
 	await _test_ui_panels()
 	if DirAccess.dir_exists_absolute(TEST_DIR):
@@ -476,6 +477,24 @@ func _test_quest_jump_catalog() -> void:
 	_assert(str(stock_j["panel"]) == "chart", "Keep stock jumps to Sea Chart")
 
 
+func _test_npc_short_names() -> void:
+	var sim := _new_game(2092)
+	var bad_prefixes: Array[String] = ["Old", "Dr.", "Mayor", "Captain", "Aunt"]
+	_assert(sim.town.npcs.size() >= 10, "all townsfolk loaded")
+	for npc: Dictionary in sim.town.npcs:
+		var nid := str(npc["id"])
+		var sn := sim.town.short_name(nid)
+		_assert(sn != "" and not bad_prefixes.has(sn), "short_name for %s is a proper name (got '%s')" % [nid, sn])
+		_assert(str(sim.town.get_npc(nid).get("short_name", "")) == sn, "get_npc includes short_name for %s" % nid)
+	_assert(sim.town.short_name("old_ebbe") == "Ebbe", "Old Ebbe short_name is Ebbe")
+	_assert(sim.town.short_name("noor_haddad") == "Noor", "Dr. Noor Haddad short_name is Noor")
+	_assert(sim.town.short_name("mayor_moen") == "Ingrid", "Mayor Ingrid Moen short_name is Ingrid")
+	_assert(sim.town.short_name("captain_hal") == "Hal", "Captain Hal short_name is Hal")
+	_assert(sim.town.short_name("solveig") == "Solveig", "Aunt Solveig short_name is Solveig")
+	var specs := QuestCompleteCard.reward_specs({"hearts": {"old_ebbe": 0.6, "noor_haddad": 1.0}}, sim)
+	_assert(specs.size() == 2 and str(specs[0][2]) == "Ebbe" and str(specs[1][2]) == "Noor", "QuestCompleteCard uses short_name for hearts")
+
+
 # --- #176 ---
 
 func _test_sell_all_sim() -> void:
@@ -521,6 +540,23 @@ func _test_sell_all_sim() -> void:
 	_assert(is_equal_approx(hist_sum, preview_net), "sale history sums to exact preview payout (%.2f vs %.2f)" % [hist_sum, preview_net])
 	_assert(sim.money >= money_before + preview_net - 0.01, "company cash increased by at least payout (delta %.2f vs %.2f)" % [sim.money - money_before, preview_net])
 	_assert(sim.cold_store.size() + sim.smoked_stock.size() == 3, "reserved crates remain in stock")
+
+	# Deliver the remaining crates held for Pella's Café through sim rules.
+	var pella_obj: Dictionary = (sim.quests.get_quest_view("ch1_01_meet_pella")["objectives"] as Array)[0] as Dictionary
+	var need_left := int(round(float(pella_obj["target"]) - float(pella_obj["current"])))
+	var deliv_plan := sim.market.plan_deliver_held()
+	_assert(bool(deliv_plan["ok"]) and str(deliv_plan["buyer_id"]) == "cafe" and int(deliv_plan["total_crates"]) == need_left, "plan_deliver_held targets cafe with exact remaining %d crate(s) (got %s)" % [need_left, deliv_plan.get("total_crates", -1)])
+	var deliv_preview := float(deliv_plan["total_net"])
+	var hist_before_d := sim.market.sale_history.size()
+	var deliv_res := sim.market.deliver_held_crates()
+	_assert(bool(deliv_res["ok"]) and int(deliv_res["sold_count"]) == need_left, "deliver_held_crates delivers all %d held crate(s)" % need_left)
+	_assert(is_equal_approx(float(deliv_res["total_net"]), deliv_preview), "delivery preview matches actual payout (%.2f vs %.2f)" % [float(deliv_res["total_net"]), deliv_preview])
+	var d_sum := 0.0
+	for i in range(hist_before_d, sim.market.sale_history.size()):
+		d_sum = snappedf(d_sum + float(sim.market.sale_history[i]["net"]), 0.01)
+	_assert(is_equal_approx(d_sum, deliv_preview), "delivery sale history sums to exact preview payout")
+	_assert(sim.quests.is_quest_completed("ch1_01_meet_pella"), "delivering held crates completes Lights in the Cafe")
+	_assert(sim.cold_store.size() + sim.smoked_stock.size() == 3 - need_left, "unneeded crates remain in stock")
 
 
 func _test_ui_panels() -> void:
@@ -573,21 +609,46 @@ func _test_ui_panels() -> void:
 	_assert(bookmarks.has("headland"), "Lighthouse jump pans camera to headland")
 	_assert(hud.get_active_panel() == "town" and (hud.get_panel("town") as TownPanel).get_tab() == "town", "Lighthouse jump opens Town Restoration")
 
-	# PlanTripPanel: 3-step flow, Crew button when no skipper free, inline disable reasons.
+	# PlanTripPanel: 3-step flow, real clickable mode buttons, Crew link, no duplicate noise.
 	hud.open_panel("trip")
 	await create_timer(0.2).timeout
 	await process_frame
 	var trip_p := hud.get_panel("trip") as PlanTripPanel
+	var owner_btn := trip_p.find_child("CrewChip_owner", true, false) as Button
+	var skipper_btn := trip_p.find_child("SkipperModeCard", true, false) as Button
+	_assert(owner_btn != null and owner_btn.focus_mode == Control.FOCUS_ALL, "You (hand-fish) is a focusable button")
+	_assert(skipper_btn != null and skipper_btn.disabled, "Hired Skipper button is disabled when nobody is free")
 	_assert(trip_p.find_child("OpenCrewFromTrip", true, false) != null or trip_p.find_child("HireCrewWarning", true, false) != null, "PlanTrip offers direct Crew link when no skipper is free")
+	_assert(not _contains_label_text(trip_p, "Captain & Crew"), "redundant Captain & Crew title removed")
 	_assert(trip_p.find_child("SailReason_outer_shelf", true, false) != null, "Locked ground shows inline SailReason")
+	owner_btn.pressed.emit()
+	await process_frame
+	_assert((trip_p.find_child("CrewChip_owner", true, false) as Button).button_pressed, "clicking You (hand-fish) selects owner mode")
+	sim.company.money = 900.0
+	sim.hire_staff("mira_solis")
+	trip_p.refresh()
+	await process_frame
+	var skipper_btn2 := trip_p.find_child("SkipperModeCard", true, false) as Button
+	_assert(skipper_btn2 != null and not skipper_btn2.disabled, "Hired Skipper enables once a skipper is hired")
+	skipper_btn2.pressed.emit()
+	await process_frame
+	_assert((trip_p.find_child("SkipperModeCard", true, false) as Button).button_pressed, "clicking Hired Skipper selects skipper mode")
 
-	# MarketPanel: Sell All bar & Spoils tomorrow! badge.
+	# MarketPanel: when every crate is held for a single-buyer quest, offer Deliver instead of disabled Sell All.
+	sim.unlocks.open_all()
+	sim.company.reputation = 1.4
+	(sim.cold_store[0] as Dictionary)["grade"] = "A"
+	sim.quests.activate_quest("ch1_01_meet_pella")
 	hud.open_panel("market")
 	await create_timer(0.2).timeout
 	await process_frame
 	var mp := hud.get_panel("market") as MarketPanel
-	_assert(mp.find_child("SellAllBestPriceButton", true, false) != null, "Market has Sell All (Best Price) button")
+	_assert(mp.find_child("DeliverHeldButton", true, false) != null, "Market offers Deliver button when all crates are held for one quest buyer")
 	_assert(_contains_label_text(mp, "Spoils tomorrow!"), "Market shows Spoils tomorrow! badge")
+	sim.quests._complete_quest("ch1_01_meet_pella")
+	mp.refresh()
+	await process_frame
+	_assert(mp.find_child("SellAllBestPriceButton", true, false) != null, "Market shows Sell All (Best Price) button normally")
 
 	# StockPanel (Cold Store tab): Spoils tomorrow! badge & Smoker link to Harbor Board.
 	mp.set_tab("stock")

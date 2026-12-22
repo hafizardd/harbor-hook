@@ -396,9 +396,7 @@ static func _ground_name(sim: HarborSim, ground_id: String) -> String:
 static func _npc_first_name(sim: HarborSim, npc_id: String) -> String:
 	if sim == null or npc_id == "" or sim.town == null:
 		return ""
-	var npc := sim.town.get_npc(npc_id)
-	var full := str(npc.get("name", npc_id.capitalize()))
-	return full.get_slice(" ", 0)
+	return sim.town.short_name(npc_id)
 
 
 static func _project_name(sim: HarborSim, project_id: String) -> String:

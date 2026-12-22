@@ -519,8 +519,7 @@ func _reward_line(parent: Node, rewards: Dictionary) -> void:
 	var hearts: Variant = rewards.get("hearts", {})
 	if typeof(hearts) == TYPE_DICTIONARY:
 		for nid_var: Variant in (hearts as Dictionary):
-			var npc := sim.town.get_npc(str(nid_var))
-			var nname := str(npc.get("name", str(nid_var))).get_slice(" ", 0)
+			var nname := sim.town.short_name(str(nid_var))
 			_inline_metric(parent, "heart", "%s +%.1f" % [nname, float((hearts as Dictionary)[nid_var])], HudIcons.RED)
 
 
