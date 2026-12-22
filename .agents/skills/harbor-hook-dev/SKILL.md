@@ -16,6 +16,7 @@ or any new asset, also read `../harbor-hook-assets/SKILL.md`.
 | `game/` | The Godot 4.8 project (`project.godot`, main scene `scenes/main_menu.tscn`) |
 | `game/autoload/` | `App` (lifecycle, `App.quit()`, `clear_caches()`), `Settings` (`user://settings.cfg`), `SceneRouter` |
 | `game/sim/harbor_sim.gd` + `sim/modules/*.gd` | Management sim: a thin `HarborSim` facade over plain-data `SimModule`s (calendar, company, crew, market, inventory, fleet, events, quests, …) |
+| `game/sim/sim_harbor.gd`, `sim/modules/branches.gd`, `freight.gd`, `branch_layout.gd` | One harbor of the company, and the branch harbors, ferry and branch plots (M16) |
 | `game/sim/save_game.gd` | Save schema v2, the v1 migration, slots and autosave |
 | `game/scripts/harbor_spike.gd` | Harbor scene root: diorama, camera, time of day, HUD and the fishing view |
 | `game/scripts/harbor_hud.gd`, `game/ui/` | Harbor HUD, panels (`ui/panels/*`), modal, theme, icons |
@@ -23,7 +24,7 @@ or any new asset, also read `../harbor-hook-assets/SKILL.md`.
 | `game/scripts/fish_mesh.gd`, `game/shaders/fish_swim.gdshader` | Code-built fish meshes (ten archetypes, 150–600 tris, morph palettes) and the one Compatibility swim shader |
 | `game/scripts/harbor_art.gd`, `harbor_set.gd`, `cutaway_room.gd`, `time_of_day.gd` | Art helpers, code-built harbor, rooms, day cycle |
 | `game/data/*.json` | Species, lures, grounds, buyers, events, staff, boats, crew perks, traits. Gameplay numbers go here, not into code |
-| `game/tests/verify_*.gd` | Headless test scripts, one per milestone (24 scripts including `verify_m12_*`) |
+| `game/tests/verify_*.gd` | Headless test scripts, one per milestone (33 scripts up to `verify_m16_*`) |
 | `game/tools/*.gd` | Dev scripts: screenshots (`capture*.gd`), fish-card & crew-portrait renders, playtest report |
 | `tools/` | Test runner, asset exporter, skill sync |
 | `mock/`, `assets/`, `tools/asset-studio/` | Older HTML mock and the 2D procedural asset pipeline |
@@ -32,6 +33,18 @@ Keep the split: **sim = plain data and rules, no nodes**. Scenes and HUD read th
 sim and listen to its signals (`day_advanced`, `catch_landed`, `sale_completed`, …).
 UI never changes sim fields directly; it calls sim methods such as
 `sim.start_smoking(id)`, which return `{"ok": bool, "reason": String}`.
+
+**More than one harbor (M16).** `sim.inventory`, `sim.crew`, `sim.fleet` and
+`sim.layout` point at the *active* harbor, normally the one on screen. All harbors
+tick every day.
+
+- To touch another harbor, use `sim.with_harbor(id, func(): ...)` or
+  `sim.get_harbor(id)`. Never store `sim.crew` and friends in a field.
+- Per-harbor signals go through `sim.emit_local(...)`, which stays quiet unless
+  that harbor is on screen.
+- Book income and costs with `sim.book(kind, amount)` so weekly reports add up.
+- Check `sim.is_home_view()` before showing anything that only Skarra has (town,
+  net loft, bait station, plot letters past C).
 
 ## 2. Branches, commits, PRs
 
@@ -72,7 +85,8 @@ Logs go to `game/.godot/test-logs/`.
 3. **`-s` scripts compile before autoloads exist.** In tests and tools, reach them
    with `root.get_node("App")` or `get_node_or_null("/root/Settings")`, and
    `load()` scripts that use them. Don't name `Settings`/`SceneRouter` directly in
-   classes those scripts compile early.
+   classes those scripts compile early. This includes scene scripts a test loads:
+   `branch_diorama.gd` looks `Settings` up in the tree for this reason.
 4. **Tool scripts** start from `_initialize()` + `call_deferred("_run")`, not `_init`.
 5. **Exit leaks (#10).** Quit only through `App.quit()`, never
    `get_tree().quit()`. Any `static var` cache of a Resource (material, mesh,
@@ -91,7 +105,17 @@ Logs go to `game/.godot/test-logs/`.
 
 ## 5. See your change (don't trust tests alone for visuals)
 
-Screenshots need a real renderer, so don't use `--headless`:
+Screenshots need a real renderer, so `--headless` can't make them. On the main dev
+machine **never open a visible Godot window**: it steals focus from whatever the
+user is doing. Run capture scripts through the hidden launcher, which renders on a
+separate Windows desktop:
+
+```bash
+powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m16.gd <out_dir> [w h] [name-prefix]
+```
+
+It takes any script below (drop everything up to `--`). Elsewhere, run them
+directly:
 
 ```bash
 godot --path game --rendering-driver opengl3 -s res://tools/capture.gd -- <out_dir> [populated]

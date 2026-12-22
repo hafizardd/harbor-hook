@@ -3,6 +3,7 @@
   "buyers": [
     {
       "id": "auction",
+      "auction": true,
       "name": "Dock Auction",
       "min_reputation": 0.0,
       "price_mult": 0.65,
@@ -75,6 +76,89 @@
       "alive_premium": 0.10,
       "no_smoked": true,
       "description": "The aquarium pays 30% more for healthy hand-caught fish and 10% more for live delivery; it never takes smoked stock."
+    },
+    {
+      "id": "saltbridge_cannery",
+      "harbor": "saltbridge",
+      "name": "Saltbridge Cannery",
+      "min_reputation": 0.0,
+      "price_mult": 0.92,
+      "commission": 0.0,
+      "saturation_k": 0.05,
+      "min_grade": "D",
+      "grade_floor": 0.72,
+      "smoked_bonus": 0.7,
+      "hand_caught_premium": 0.0,
+      "description": "Tins everything. Grades C and D pay the same, and heavy volume barely moves the price."
+    },
+    {
+      "id": "tideway_wholesale",
+      "harbor": "saltbridge",
+      "name": "Tideway Wholesale",
+      "min_reputation": 0.0,
+      "price_mult": 1.3,
+      "commission": 0.1,
+      "saturation_k": 0.16,
+      "min_grade": "B",
+      "smoked_bonus": 1.05,
+      "hand_caught_premium": 0.0,
+      "description": "Mainland wholesaler for Grade A and B by the pallet; takes a 10% broker cut."
+    },
+    {
+      "id": "mainland_auction",
+      "harbor": "saltbridge",
+      "name": "Mainland Auction",
+      "auction": true,
+      "min_reputation": 0.0,
+      "price_mult": 0.74,
+      "commission": 0.0,
+      "saturation_k": 0.12,
+      "min_grade": "D",
+      "smoked_bonus": 1.0,
+      "hand_caught_premium": 0.0,
+      "description": "A busy auction floor. Low prices, but any crate sells today."
+    },
+    {
+      "id": "grand_hotel",
+      "harbor": "saltbridge",
+      "name": "Bridge Street Hotel",
+      "min_reputation": 3.0,
+      "price_mult": 1.58,
+      "commission": 0.0,
+      "saturation_k": 0.45,
+      "min_grade": "A",
+      "smoked_bonus": 1.32,
+      "hand_caught_premium": 0.18,
+      "description": "The hotel dining room buys Grade A and smoked fish only, and pays well for both."
+    },
+    {
+      "id": "keepers_kitchen",
+      "harbor": "kestrel_rock",
+      "name": "Keeper's Kitchen",
+      "auction": true,
+      "min_reputation": 0.0,
+      "price_mult": 0.7,
+      "commission": 0.0,
+      "saturation_k": 0.2,
+      "min_grade": "D",
+      "smoked_bonus": 1.1,
+      "hand_caught_premium": 0.0,
+      "description": "The lightkeeper feeds passing crews and buys any crate, at outpost prices."
+    },
+    {
+      "id": "trophy_broker",
+      "harbor": "kestrel_rock",
+      "name": "Trophy Broker",
+      "min_reputation": 0.0,
+      "price_mult": 1.25,
+      "commission": 0.08,
+      "saturation_k": 0.24,
+      "min_grade": "B",
+      "smoked_bonus": 1.0,
+      "no_smoked": true,
+      "hand_caught_premium": 0.35,
+      "trophy_premium": 0.45,
+      "description": "Buys Grade A and B for collectors: 45% more for fish over their usual size and 35% more for hand-caught."
     }
   ]
 }

@@ -152,15 +152,21 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 		sync_staff_visibility()
 	)
 	sim.catch_landed.connect(func(c: Array[Dictionary]) -> void:
+		if not is_live():
+			return
 		sync_crates()
 		HarborArt.popup(self, _berth_pos + Vector3(0.0, 2.6, -1.0), "+%d crate%s" % [c.size(), "" if c.size() == 1 else "s"], Color(0.62, 0.88, 1.0))
 	)
 	sim.spoil_occurred.connect(func(ev: Array[Dictionary]) -> void:
+		if not is_live():
+			return
 		sync_crates()
 		if not ev.is_empty():
 			HarborArt.popup(self, _cold_popup_pos(), "Spoiling!", Color(1.0, 0.62, 0.32))
 	)
 	sim.sale_completed.connect(func(r: Dictionary) -> void:
+		if not is_live():
+			return
 		sync_crates()
 		HarborArt.popup(self, _cold_popup_pos(), "+$%d" % int(round(float(r.get("net", 0.0)))), Color(1.0, 0.86, 0.36))
 		if _cold_room != null:
@@ -179,6 +185,12 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 		sim.aquarium_updated.connect(sync_aquarium_display)
 
 	sync_all()
+
+
+## False while a branch harbor is on screen: the sim's crew, boats and crates
+## are then the branch's, so nothing here may sync (sync_all on return).
+func is_live() -> bool:
+	return sim != null and sim.is_home_view()
 
 
 func set_weather_wind(wind_vec: Vector2) -> void:
@@ -362,7 +374,7 @@ func sync_all() -> void:
 
 
 func sync_fleet_boats() -> void:
-	if sim == null:
+	if not is_live():
 		return
 	if _fleet_root == null:
 		_fleet_root = Node3D.new()
@@ -421,7 +433,7 @@ func get_fleet_boat_count() -> int:
 
 
 func sync_crates() -> void:
-	if _crates_root == null or sim == null:
+	if _crates_root == null or not is_live():
 		return
 	for c in _crates_root.get_children():
 		_crates_root.remove_child(c)
@@ -437,7 +449,7 @@ func sync_crates() -> void:
 		var row := slot / 3
 		var col_i := slot % 3
 		var pos := Vector3(-0.95 + float(col_i) * 0.62, 0.16 + float(layer) * 0.40, -0.20 + float(row) * 0.78)
-		var crate := _make_fish_crate("LiveCrate_%d" % i, grade)
+		var crate := make_fish_crate("LiveCrate_%d" % i, grade)
 		crate.position = pos
 		crate.rotation.y = randf_range(-0.08, 0.08)
 		_crates_root.add_child(crate)
@@ -446,7 +458,7 @@ func sync_crates() -> void:
 	_last_crate_count = max_crates
 
 
-func _make_fish_crate(node_name: String, grade: String) -> Node3D:
+static func make_fish_crate(node_name: String, grade: String) -> Node3D:
 	var root := Node3D.new()
 	root.name = node_name
 	var crate := HarborArt.model("pirate-kit", "crate", 0.44)
@@ -465,7 +477,7 @@ func _make_fish_crate(node_name: String, grade: String) -> Node3D:
 
 
 func sync_upgrades() -> void:
-	if sim == null:
+	if not is_live():
 		return
 	if _smoker_built_group != null:
 		var was := _smoker_built_group.visible
@@ -487,7 +499,7 @@ func sync_upgrades() -> void:
 
 
 func sync_boat_and_chip() -> void:
-	if sim == null:
+	if not is_live():
 		return
 	var primary_trip := sim.fleet.get_trip_for_boat(SimFleet.DEFAULT_BOAT_ID)
 	var at_sea := (not primary_trip.is_empty()) and (str(primary_trip.get("phase", "")) == "at_sea")
@@ -512,7 +524,7 @@ func sync_boat_and_chip() -> void:
 
 
 func sync_staff() -> void:
-	if _staff_root == null or sim == null:
+	if _staff_root == null or not is_live():
 		return
 	for c in _staff_root.get_children():
 		_staff_root.remove_child(c)
@@ -578,7 +590,7 @@ func _on_staff_velocity_computed(safe_velocity: Vector3, actor: Dictionary) -> v
 
 ## Crew who are out at sea or in training are not wandering the pier.
 func sync_staff_visibility() -> void:
-	if sim == null:
+	if not is_live():
 		return
 	for actor in _staff_actors:
 		var node: Node3D = actor["node"]

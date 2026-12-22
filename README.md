@@ -10,10 +10,11 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
 | --- | --- |
 | `PLAN.md` | Working game design, vertical slice scope, Godot 4 architecture, and decisions log |
 | `game/` | Godot 4.8 (`gl_compatibility`) project — M0 camera spike, M8 3D hand fishing (`scenes/fishing_3d.tscn`, `scripts/fishing/`), M2 management sim (`sim/harbor_sim.gd`, `scenes/sim_debug.tscn`), M11 Skarra Isle diorama with coast plots, 4 harbor tiers and the Harbor Board HUD (`scripts/island_set.gd`, `town_set.gd`, `harbor_diorama.gd`, `scripts/harbor_hud.gd`, `ui/panels/build_panel.gd`), and headless tests (`tests/verify_*.gd`) |
-| `game/sim/harbor_sim.gd` + `game/sim/modules/` | Management sim: a thin `HarborSim` facade over plain-data modules (calendar, company, harbor layout + plots/tiers/buildings, crew, market, inventory, fleet, events, quests/board/contracts/milestones, story/dialogue/cutscenes, town restoration + NPC friendship; stubs for ecology, weather, branches). `game/sim/save_game.gd` holds save schema v2, the v1 migration and the save slots |
+| `game/sim/harbor_sim.gd` + `game/sim/modules/` | Management sim: a thin `HarborSim` facade over plain-data modules (calendar, company, harbor layout + plots/tiers/buildings, crew, market, inventory, fleet, events, quests/board/contracts/milestones, story/dialogue/cutscenes, town restoration + NPC friendship; weather, ecology, aquarium, branch harbors and ferry freight). `game/sim/sim_harbor.gd` is one harbor (stock, crew, boats, plots); the facade ticks all of them. `game/sim/save_game.gd` holds save schema v2, the v1 migration and the save slots |
 | `game/autoload/` | `App` (lifecycle, safe quit), `Settings` (`user://settings.cfg`; web defaults to Low effects), `SceneRouter` (menu / diorama / fishing / later sea chart and cutscenes) |
-| `game/ui/panels/` | HUD management panels, one script each on a shared `HudPanel` base (plan trip, market, cold store, crew, Harbor Board/Build, save & load, Logbook journal + angler, Net Loft, Boat Shed, Quest Journal, Lyngvik Town) |
+| `game/ui/panels/` | HUD management panels, one script each on a shared `HudPanel` base (plan trip, market, cold store, crew, Harbor Board/Build, save & load, Logbook journal + angler, Net Loft, Boat Shed, Quest Journal, Lyngvik Town, Harbors & Freight) |
 | `game/scripts/harbor_set.gd`, `island_set.gd`, `town_set.gd`, `harbor_art.gd`, `time_of_day.gd`, `game/shaders/harbor_water.gdshader`, `game/ui/hud_icons.gd` | World and look: Skarra Isle terrain, beach/rock shelf, Lyngvik town slope with 10 restoration projects, east-headland lighthouse, pier + ambient life, stylized shore-masked water, day→dusk→night cycle, procedural HUD icons. `tools/bake_shore_mask.gd` rebuilds `assets/textures/shore_mask.png`. CC0 Kenney models + Nunito font are credited in `game/assets/CREDITS.md` |
+| `game/scripts/branch_diorama.gd`, `branch_set.gd`, `saltbridge_set.gd`, `kestrel_set.gd` | M16 branch harbors: the shared live diorama and the two scenery sets. Data is in `game/data/branches.json` |
 | `mock/index.html` | Self-contained clickable HTML/JS/Canvas mock implementing the core loop and textured harbor visuals |
 | `assets/harbor-assets.js` | Deterministic Canvas 2D procedural engine for sprites, portraits, fish, props, and seamless textures |
 | `assets/png/` | Exported transparent PNGs (`characters/`, `goods/`, `fish/`, `textures/`, `props/`) |
@@ -47,11 +48,13 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Harbor Board: tiers, plots, buildings | Dock's Harbor button | `H` |
   | Lyngvik Town: townsfolk, notice board, restoration | Dock's Town button | `T` |
   | Quest Journal: story, requests, contracts, awards | Tracker card button | `G` |
+  | Harbors & Freight: manager rules, ferry, weekly reports | Harbor name in the top bar | `B` |
+  | Sail to the next harbor | Sea Chart → harbor → Sail, or Harbors & Freight | `V` |
   | Camera bookmarks: cove / town / headland | Left column's Camera Views buttons | `1` / `2` / `3` |
   | Summary | Buttons | `Space` fish again or next sea day, `Esc` back to the harbor |
 
   Menus and harbor prompts take arrows + `Enter`/`Space`. Assists (auto-strike, wider band, no snap, slower fish, toggle reel, colorblind-safe cues) are under Settings → Fishing assists and apply live.
-- **Run all headless tests (M0–M13 + exit-leak check):**
+- **Run all headless tests (M0–M16 + exit-leak check):**
 
 ```bash
 GODOT=/path/to/godot_console tools/run_godot_tests.sh            # every game/tests/verify_*.gd
@@ -76,6 +79,7 @@ GODOT=/path/to/godot_console tools/run_godot_tests.sh verify_m2_sim  # one scrip
 
 - **Fishing benchmark (#18):** open the web build as `index.html?bench=fishing`, or run desktop with `godot --path game -- --bench=fishing`. The game skips the menu, plays a boat day by itself for 23 s and reports `HARBOR_BENCH {fps_avg, fps_1pct_low, draw_calls_max, ...}` in the console (and `window.harborBench` on web). It never saves. Results so far are in PLAN.md §15.3.
 - **M11 Tier 4 benchmark (#53):** open `index.html?bench=m11` (web) or run desktop with `godot --path game -- --bench=m11`. It builds a Tier 4 port (plots E–H built, 6 town projects open, 2 staff) and prints `HARBOR_BENCH` with `draw_calls_max`, `fps_avg` and `fps_1pct_low` (also `window.harborBench` on web). `godot --path game --rendering-driver opengl3 -s res://tools/capture_m11.gd -- <out_dir>` prints `M11_PERF` (3D and HUD totals) plus screenshots. Results are in PLAN.md §15.3; web builds start on Low effects so integrated GPUs keep their frame rate.
+- **Screenshots without a window (Windows):** `powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m16.gd <out_dir> [width height] [name-prefix]` renders on a separate, invisible desktop, so nothing pops up or takes focus. It works with every `capture_*.gd` script; `capture_m16.gd` also prints `M16_PERF`.
 - **Fishing playtest (#31):** every finished fishing day appends one line to a local play log (`user://playtest/fishing_log.jsonl`; on web also `window.harborPlayLog`). Nothing is sent anywhere. `godot --headless --path game -s res://tools/playtest_report.gd -- [log]` prints the gate numbers. The full protocol is in [docs/playtest-m8.md](docs/playtest-m8.md).
 - **Web export setup:** copy `game/export_presets.example.cfg` to `game/export_presets.cfg`, install Godot 4.8.stable export templates, then export the single-threaded `Web` preset to `exports/web/index.html`.
 - **Playable mock:** open `mock/index.html` directly in a desktop browser (works over `file://` or any static HTTP server).

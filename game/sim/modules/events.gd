@@ -83,18 +83,18 @@ func resolve_event(choice_index: int) -> Dictionary:
 	s.company.know_how += dk
 	if boost > 0.0:
 		s.market.boost_demand(boost)
-	if s.crew != null and not s.crew.hired_staff.is_empty():
+	if s.home.crew != null and not s.home.crew.hired_staff.is_empty():
 		var all_ids: Array[String] = []
-		for m in s.crew.hired_staff:
+		for m in s.home.crew.hired_staff:
 			all_ids.append(str(m["id"]))
 		if not is_zero_approx(morale_d):
-			s.crew.adjust_morale(all_ids, morale_d)
+			s.home.crew.adjust_morale(all_ids, morale_d)
 		if not is_zero_approx(fatigue_d):
-			s.crew.adjust_fatigue(all_ids, fatigue_d)
+			s.home.crew.adjust_fatigue(all_ids, fatigue_d)
 		if xp_bonus > 0:
-			s.crew.grant_xp(all_ids, xp_bonus, "event")
-	if repair_all > 0.0 and s.fleet != null:
-		for b in s.fleet.boats:
+			s.home.crew.grant_xp(all_ids, xp_bonus, "event")
+	if repair_all > 0.0 and s.home.fleet != null:
+		for b in s.home.fleet.boats:
 			b["condition"] = clampf(float(b.get("condition", 100.0)) + repair_all, 0.0, 100.0)
 		s.fleet_changed.emit()
 

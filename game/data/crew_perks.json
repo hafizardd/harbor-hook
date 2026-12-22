@@ -166,7 +166,7 @@
         {
           "id": "harbor_manager",
           "name": "Harbor Manager",
-          "description": "Qualified to manage a branch harbor unattended.",
+          "description": "Runs a branch harbor better: +6% on its sales, 10% off its freight.",
           "effects": { "can_manage_branch": true }
         },
         {

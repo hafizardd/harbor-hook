@@ -57,7 +57,7 @@ func is_open() -> bool:
 	var s := sim()
 	if s == null:
 		return false
-	return s.layout.has_building("aquarium") or s.town.is_open("aquarium")
+	return s.home.layout.has_building("aquarium") or s.town.is_open("aquarium")
 
 
 func _ensure_tank_slots() -> void:
@@ -127,11 +127,11 @@ func filled_tank_count() -> int:
 
 func has_auto_keeper() -> bool:
 	var s := sim()
-	if s == null or s.crew == null:
+	if s == null or s.home.crew == null:
 		return false
-	for m: Dictionary in s.crew.hired_staff:
+	for m: Dictionary in s.home.crew.hired_staff:
 		var role := str(m.get("role", ""))
-		if role in ["processor", "cook"] and not s.crew.is_at_sea(str(m.get("id", ""))):
+		if role in ["processor", "cook"] and not s.home.crew.is_at_sea(str(m.get("id", ""))):
 			return true
 	return false
 
@@ -162,10 +162,10 @@ func stock_tank(tank_index: int, crate_id: int) -> Dictionary:
 	_ensure_tank_slots()
 	if tank_index < 0 or tank_index >= tank_capacity:
 		return {"ok": false, "reason": "Invalid tank slot."}
-	var idx := SimInventory.find_item_index(s.inventory.cold_store, crate_id)
+	var idx := SimInventory.find_item_index(s.home.inventory.cold_store, crate_id)
 	if idx < 0:
 		return {"ok": false, "reason": "Crate not found in Cold Store."}
-	var crate: Dictionary = s.inventory.cold_store[idx]
+	var crate: Dictionary = s.home.inventory.cold_store[idx]
 	if not bool(crate.get("alive", false)):
 		return {"ok": false, "reason": "Fish must arrive alive (install the Live Well boat part)."}
 
@@ -176,7 +176,7 @@ func stock_tank(tank_index: int, crate_id: int) -> Dictionary:
 	var per_w := float(crate.get("weight_kg", 1.0)) / float(maxi(1, qty))
 	var length_cm := CatchResult.length_for_weight(sp, per_w) if not sp.is_empty() else 30.0
 	if qty <= 1:
-		s.inventory.cold_store.remove_at(idx)
+		s.home.inventory.cold_store.remove_at(idx)
 	else:
 		crate["qty"] = qty - 1
 		crate["weight_kg"] = maxf(0.01, snappedf(float(crate.get("weight_kg", per_w)) - per_w, 0.01))
@@ -273,9 +273,9 @@ func forecast_visitors() -> Dictionary:
 func get_live_crates() -> Array[Dictionary]:
 	var s := sim()
 	var out: Array[Dictionary] = []
-	if s == null or s.inventory == null:
+	if s == null or s.home.inventory == null:
 		return out
-	for c: Dictionary in s.inventory.cold_store:
+	for c: Dictionary in s.home.inventory.cold_store:
 		if bool(c.get("alive", false)):
 			out.append(c)
 	return out

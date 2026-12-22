@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "branches": [
+    {
+      "id": "saltbridge",
+      "name": "Saltbridge",
+      "tagline": "Mainland coast town",
+      "description": "A brick-and-timber mainland town with deep water off the bridge and a cannery that never stops buying.",
+      "specialty": "High-volume buyers and a working cannery",
+      "overhead": 5.0,
+      "charter": { "story": true, "hint": "Opens in Chapter 4 with Juno's Saltbridge route." },
+      "grounds": ["saltbridge_waters", "cannery_deeps"],
+      "boat_name": "Bridge Tern",
+      "arrival_dialogue": "saltbridge_arrival",
+      "buildings": ["office", "cold_store", "smoker", "crew_mess", "training_shed"],
+      "plots": [
+        { "id": "a", "label": "A", "name": "Harbor Office", "position": [-4.6, 1.0, -1.7], "rotation": 0, "footprint": [5.2, 4.4], "unlock_tier": 1, "starter_building": "office" },
+        { "id": "b", "label": "B", "name": "Cold Store", "position": [0.1, 1.0, -1.7], "rotation": 0, "footprint": [3.2, 3.1], "unlock_tier": 1, "starter_building": "cold_store" },
+        { "id": "c", "label": "C", "name": "Quay Plot", "position": [4.9, 1.0, -1.7], "rotation": 0, "footprint": [3.4, 3.2], "unlock_tier": 1, "starter_building": "" }
+      ],
+      "tiers": [
+        { "id": "saltbridge_quay", "tier": 1, "name": "Town Quay", "cost": 0, "reputation": 0.0, "chapter": "", "days": 0, "berths": 2, "description": "A leased stretch of brick quay with two berths.", "bonus": "Office, cold store, one free plot and two berths.", "set_pieces": [], "unlocks_plots": [] },
+        { "id": "saltbridge_wharf", "tier": 2, "name": "Cannery Wharf", "cost": 2400, "reputation": 2.5, "chapter": "", "days": 4, "berths": 3, "description": "A long pier beside the cannery with room for a third boat.", "bonus": "Third berth and a longer pier.", "set_pieces": ["berth_3"], "unlocks_plots": [] }
+      ]
+    },
+    {
+      "id": "kestrel_rock",
+      "name": "Kestrel Rock",
+      "tagline": "Outpost in trophy water",
+      "description": "A lighthouse, a handful of sheds and the biggest fish on the chart. Few buyers, but they pay for size.",
+      "specialty": "Trophy fish and buyers who pay for size",
+      "overhead": 6.0,
+      "charter": { "requires": "saltbridge", "reputation": 3.0, "cost": 3200, "hint": "Charter the outpost once Saltbridge is running." },
+      "grounds": ["kestrel_rock_waters", "widows_drop"],
+      "boat_name": "Rock Dove",
+      "arrival_dialogue": "kestrel_rock_arrival",
+      "buildings": ["office", "cold_store", "smoker", "crew_mess", "training_shed"],
+      "plots": [
+        { "id": "a", "label": "A", "name": "Keeper's Office", "position": [-4.6, 1.0, -1.7], "rotation": 0, "footprint": [5.2, 4.4], "unlock_tier": 1, "starter_building": "office" },
+        { "id": "b", "label": "B", "name": "Rock Cellar", "position": [0.1, 1.0, -1.7], "rotation": 0, "footprint": [3.2, 3.1], "unlock_tier": 1, "starter_building": "cold_store" },
+        { "id": "c", "label": "C", "name": "Lee Plot", "position": [4.9, 1.0, -1.7], "rotation": 0, "footprint": [3.4, 3.2], "unlock_tier": 1, "starter_building": "" }
+      ],
+      "tiers": [
+        { "id": "kestrel_landing", "tier": 1, "name": "Rock Landing", "cost": 0, "reputation": 0.0, "chapter": "", "days": 0, "berths": 1, "description": "A short timber landing in the lee of the rock.", "bonus": "Office, cellar, one free plot and one berth.", "set_pieces": [], "unlocks_plots": [] },
+        { "id": "kestrel_haven", "tier": 2, "name": "Kestrel Haven", "cost": 2800, "reputation": 3.2, "chapter": "", "days": 5, "berths": 2, "description": "A longer landing that shelters a second boat.", "bonus": "Second berth and a longer landing.", "set_pieces": ["berth_2"], "unlocks_plots": [] }
+      ]
+    }
+  ],
+  "routes": [
+    { "a": "skarra", "b": "saltbridge", "days": 1, "crate_cost": 4.0, "crew_fare": 12.0 },
+    { "a": "skarra", "b": "kestrel_rock", "days": 2, "crate_cost": 7.0, "crew_fare": 20.0 },
+    { "a": "saltbridge", "b": "kestrel_rock", "days": 2, "crate_cost": 6.0, "crew_fare": 18.0 }
+  ]
+}

@@ -53,9 +53,9 @@ func module_id() -> String:
 
 func ensure_initialized() -> void:
 	var s := sim()
-	if s == null or s.fleet == null or s.species_db == null:
+	if s == null or s.home.fleet == null or s.species_db == null:
 		return
-	for g: Dictionary in s.fleet.grounds:
+	for g: Dictionary in s.home.fleet.grounds:
 		var gid := str(g.get("id", ""))
 		if gid == "":
 			continue
@@ -159,9 +159,9 @@ func is_species_absent(ground_id: String, species_id: String) -> bool:
 func get_sea_health() -> float:
 	ensure_initialized()
 	var s := sim()
-	if s == null or s.fleet == null:
+	if s == null or s.home.fleet == null:
 		return MAX_STOCK
-	var avail := s.fleet.available_grounds()
+	var avail := s.home.fleet.all_available_grounds()
 	if avail.is_empty():
 		return MAX_STOCK
 	var sum := 0.0

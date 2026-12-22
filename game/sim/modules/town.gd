@@ -245,10 +245,10 @@ func gift_fish(npc_id: String, crate_id: int) -> Dictionary:
 		return {"ok": false, "reason": "No harbor."}
 	if is_gifted_today(npc_id):
 		return {"ok": false, "reason": "Already gifted today."}
-	var idx := SimInventory.find_item_index(s.inventory.cold_store, crate_id)
+	var idx := SimInventory.find_item_index(s.home.inventory.cold_store, crate_id)
 	if idx < 0:
 		return {"ok": false, "reason": "Crate not found in Cold Store."}
-	var crate: Dictionary = s.inventory.cold_store[idx]
+	var crate: Dictionary = s.home.inventory.cold_store[idx]
 	var sp_id := str(crate.get("species_id", ""))
 	var sp_name := str(crate.get("species_name", sp_id))
 	var fav := is_favorite_fish(npc_id, sp_id)
@@ -256,7 +256,7 @@ func gift_fish(npc_id: String, crate_id: int) -> Dictionary:
 
 	var qty := int(crate.get("qty", 1))
 	if qty <= 1:
-		s.inventory.cold_store.remove_at(idx)
+		s.home.inventory.cold_store.remove_at(idx)
 	else:
 		var per_fish_w := float(crate.get("weight_kg", 0.0)) / float(qty)
 		crate["qty"] = qty - 1

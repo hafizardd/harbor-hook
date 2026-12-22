@@ -5,6 +5,8 @@ extends RefCounted
 ## never forms a RefCounted cycle (cycles are never freed and leak at exit).
 
 var _sim_ref: WeakRef
+## Harbor this module belongs to. Company-wide modules stay on the home harbor.
+var harbor_id: String = SimHarbor.HOME
 
 
 func _init(p_sim: RefCounted = null) -> void:
@@ -15,6 +17,11 @@ func _init(p_sim: RefCounted = null) -> void:
 ## The owning facade. Modules reach siblings and signals through it.
 func sim() -> HarborSim:
 	return _sim_ref.get_ref() as HarborSim if _sim_ref != null else null
+
+
+## Offset that gives each branch its own hiring board and boat listings.
+func harbor_seed() -> int:
+	return 0 if harbor_id == SimHarbor.HOME else absi(harbor_id.hash()) % 100003
 
 
 ## Save key for this module inside the v2 save's "modules" dictionary.

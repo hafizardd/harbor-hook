@@ -58,6 +58,18 @@ func load_data() -> void:
 	refresh_used_listings(0)
 
 
+## A branch starts with one named skiff; grounds and parts are the company's.
+func load_branch_data(boat_name: String) -> void:
+	SimModule.load_json_list(BOATS_PATH, "hulls", hulls, hulls_by_id)
+	var shared := parts
+	parts = {}
+	load_parts()
+	parts = shared
+	boats[0]["name"] = boat_name
+	_normalize_boats()
+	refresh_used_listings(0)
+
+
 func load_parts() -> void:
 	part_data.clear()
 	for slot in PART_SLOTS:
@@ -155,6 +167,7 @@ func buy_boat(hull_id: String, custom_name: String = "") -> Dictionary:
 	if s == null or s.company.money < price:
 		return {"ok": false, "reason": "Need $%.0f for a %s." % [price, str(hull.get("name", hull_id))]}
 	s.company.add_money(-price)
+	s.book("building", price)
 	var b_id := "boat_%d" % _next_boat_num
 	_next_boat_num += 1
 	var b_name := custom_name.strip_edges() if custom_name.strip_edges() != "" else _generate_boat_name(_next_boat_num)
@@ -172,8 +185,8 @@ func buy_boat(hull_id: String, custom_name: String = "") -> Dictionary:
 		"second_hand": false,
 	}
 	boats.append(boat)
-	s.fleet_changed.emit()
-	s.upgrades_changed.emit()
+	s.emit_local(&"fleet_changed")
+	s.emit_local(&"upgrades_changed")
 	return {"ok": true, "boat": boat}
 
 
@@ -184,7 +197,7 @@ func refresh_used_listings(week_index: int) -> void:
 		return
 	var s := sim()
 	var rng := RandomNumberGenerator.new()
-	rng.seed = (int(s.rng.seed) if s != null else 2026) + week_index * 2311 + 551
+	rng.seed = (int(s.rng.seed) if s != null else 2026) + week_index * 2311 + 551 + harbor_seed()
 	var count := rng.randi_range(1, 2)
 	for i in range(count):
 		var hull: Dictionary = hulls[rng.randi() % mini(3, hulls.size())]
@@ -222,6 +235,7 @@ func buy_used_boat(listing_id: String) -> Dictionary:
 	var hull_id := str(listing.get("hull", "skiff"))
 	var hull: Dictionary = hulls_by_id.get(hull_id, {})
 	s.company.add_money(-price)
+	s.book("building", price)
 	var b_id := "boat_%d" % _next_boat_num
 	_next_boat_num += 1
 	var boat := {
@@ -239,8 +253,8 @@ func buy_used_boat(listing_id: String) -> Dictionary:
 	}
 	boats.append(boat)
 	used_listings.remove_at(idx)
-	s.fleet_changed.emit()
-	s.upgrades_changed.emit()
+	s.emit_local(&"fleet_changed")
+	s.emit_local(&"upgrades_changed")
 	return {"ok": true, "boat": boat}
 
 
@@ -277,8 +291,9 @@ func repair_boat(boat_id: String) -> Dictionary:
 	if s == null or s.company.money < cost:
 		return {"ok": false, "reason": "Need $%.0f to repair %s." % [cost, b["name"]]}
 	s.company.add_money(-cost)
+	s.book("repairs", cost)
 	b["condition"] = 100.0
-	s.fleet_changed.emit()
+	s.emit_local(&"fleet_changed")
 	return {"ok": true, "cost": cost, "boat_id": boat_id}
 
 
@@ -323,7 +338,7 @@ func install_part(slot: String) -> Dictionary:
 		return {"ok": false, "reason": "Need $%d for the %s." % [price, str(entry.get("name", slot))]}
 	s.company.add_money(-float(price))
 	parts[slot] = next
-	s.upgrades_changed.emit()
+	s.emit_local(&"upgrades_changed")
 	if s.quests != null:
 		s.quests.on_upgrade(slot, next)
 	return {"ok": true, "reason": "", "tier": next, "name": str(entry.get("name", slot))}
@@ -503,19 +518,34 @@ func unlock_ground(ground_id: String) -> bool:
 	if not was and s != null:
 		if s.ecology != null:
 			s.ecology.ensure_initialized()
-		s.fleet_changed.emit()
-		s.upgrades_changed.emit()
+		s.emit_local(&"fleet_changed")
+		s.emit_local(&"upgrades_changed")
 	return not was
 
 
 func is_ground_unlocked(ground_id: String) -> bool:
 	var g: Dictionary = grounds_by_id.get(ground_id, {})
-	if g.is_empty() or not bool(g.get("available", true)):
+	if g.is_empty() or not bool(g.get("available", true)) or not is_local_ground(g):
 		return false
 	return sim().company.know_how >= int(g.get("unlock_know_how", 0))
 
 
+## Boats only reach the grounds of their own harbor.
+func is_local_ground(g: Dictionary) -> bool:
+	return str(g.get("harbor", SimHarbor.HOME)) == harbor_id
+
+
+## Open grounds this harbor's boats can sail to.
 func available_grounds() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for g in all_available_grounds():
+		if is_local_ground(g):
+			out.append(g)
+	return out
+
+
+## Open grounds of every harbor.
+func all_available_grounds() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for g in grounds:
 		if bool(g.get("available", true)):
@@ -567,6 +597,10 @@ func can_launch_trip(boat_id: String, skipper_id: String, crew_ids: Array = []) 
 		reasons.append("The boat is already at sea.")
 	var hull := str(boat.get("hull", "skiff"))
 
+	if skipper_id == OWNER:
+		for h in sim().get_harbors():
+			if h.id != harbor_id and not h.fleet._owner_trip().is_empty():
+				reasons.append("You are already sailing from %s." % h.name)
 	if skipper_id == "":
 		reasons.append("Needs a skipper")
 	elif skipper_id != OWNER:
@@ -615,6 +649,8 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 		return _blocked(["A trip is already active on this boat."])
 	if not grounds_by_id.has(ground_id):
 		return _blocked(["Unknown fishing ground."])
+	if not is_local_ground(grounds_by_id[ground_id]):
+		return _blocked(["%s is out of reach from this harbor." % str((grounds_by_id[ground_id] as Dictionary).get("name", ground_id))])
 	if not is_ground_unlocked(ground_id):
 		return _blocked(["Ground locked (need more know-how)."])
 
@@ -664,6 +700,7 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 	var storm_mod := maxf(0.1, 1.0 + float(pfx.get("storm_mult", 0.0)) + float(pair.get("storm_mult", 0.0)))
 	var storm_odds := snappedf(clampf(float(ground.get("storm_odds", 0.1)) * (1.0 - float(p["storm_safety"])) * storm_mod * w_storm_mult, 0.0, 1.0), 0.001)
 	s.company.add_money(-total_cost)
+	s.book("trips", total_cost)
 
 	var trip := {
 		"id": s.next_id(),
@@ -710,7 +747,7 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 	s.crew.set_assignment(sailing, boat_id)
 	trips.append(trip)
 	trips_launched += 1
-	s.trip_updated.emit(trip)
+	s.emit_local(&"trip_updated", [trip])
 	if s.quests != null:
 		s.quests.on_trip(ground_id, false)
 	return {"ok": true, "trip": trip}
@@ -742,7 +779,7 @@ func set_standing_order(boat_id: String, order: Dictionary) -> Dictionary:
 		"paused_reason": "",
 	}
 	b["standing_order"] = normalized
-	sim().fleet_changed.emit()
+	sim().emit_local(&"fleet_changed")
 	return {"ok": true, "order": normalized}
 
 
@@ -750,7 +787,7 @@ func clear_standing_order(boat_id: String) -> void:
 	var b := get_boat(boat_id)
 	if not b.is_empty():
 		b["standing_order"] = {}
-		sim().fleet_changed.emit()
+		sim().emit_local(&"fleet_changed")
 
 
 func get_standing_order(boat_id: String) -> Dictionary:
@@ -793,7 +830,7 @@ func tick_standing_orders() -> void:
 		var res := plan_trip(str(order.get("ground_id", "")), "", str(order.get("skipper_id", "crew")), order.get("budgets", {}), order.get("crew_ids", []), boat_id)
 		if bool(res.get("ok", false)):
 			order["paused_reason"] = ""
-			s.standing_order_triggered.emit(boat_id, res.get("trip", {}))
+			s.emit_local(&"standing_order_triggered", [boat_id, res.get("trip", {})])
 		else:
 			order["paused_reason"] = str(res.get("reason", "Standing order paused."))
 
@@ -810,16 +847,12 @@ func _apply_sell_rule(sell_rule: String, new_crates: Array[Dictionary]) -> void:
 			if s.layout.smoker_unlocked and s.company.money >= SimInventory.SMOKING_FEE:
 				s.inventory.start_smoking(cid)
 		elif sell_rule == "auction":
-			s.market.sell_item(cid, "auction", false)
-		elif sell_rule == "best_buyer":
-			var best_id := ""
-			var best_net := -1.0
 			for b in s.market.buyers:
-				var bid := str(b["id"])
-				var q := s.market.quote_sale(cid, bid, false)
-				if bool(q.get("ok", false)) and float(q.get("net", 0.0)) > best_net:
-					best_net = float(q["net"])
-					best_id = bid
+				if bool(b.get("auction", false)):
+					s.market.sell_item(cid, str(b["id"]), false)
+					break
+		elif sell_rule == "best_buyer":
+			var best_id := str(s.market.best_buyer(cid).get("buyer_id", ""))
 			if best_id != "":
 				s.market.sell_item(cid, best_id, false)
 
@@ -857,13 +890,13 @@ func tick_day() -> void:
 		trip["days_remaining"] = int(trip["days_remaining"]) - 1
 		if int(trip["days_remaining"]) > 0:
 			still_sailing.append(trip)
-			s.trip_updated.emit(trip)
+			s.emit_local(&"trip_updated", [trip])
 			continue
 		if str(trip["phase"]) == "provision":
 			trip["phase"] = "at_sea"
 			trip["days_remaining"] = int(trip["total_sea_days"])
 			still_sailing.append(trip)
-			s.trip_updated.emit(trip)
+			s.emit_local(&"trip_updated", [trip])
 		elif str(trip["phase"]) == "at_sea":
 			finished_trips.append(trip.duplicate(true))
 
@@ -914,6 +947,7 @@ func tick_day() -> void:
 		if bait_gain > 0 and s.tackle != null:
 			s.tackle.bait_cut += bait_gain
 
+		s.book("trip_count", 1.0)
 		var report := _build_trip_report(finished, res, xp_gain, leveled, revealed)
 		var new_crates := s.ingest_catch_result(res, float(finished.get("total_cost", 0.0)))
 		# Standing orders sell rule & counter (#64).
@@ -922,8 +956,8 @@ func tick_day() -> void:
 			order["trips_completed"] = int(order.get("trips_completed", 0)) + 1
 			_apply_sell_rule(str(order.get("sell_rule", "keep")), new_crates)
 			report["standing_order_count"] = int(order["trips_completed"])
-		s.trip_report.emit(report)
-		s.trip_updated.emit(active_trip)
+		s.emit_local(&"trip_report", [report])
+		s.emit_local(&"trip_updated", [active_trip])
 
 
 func _storm_roll(trip: Dictionary) -> bool:
@@ -989,7 +1023,7 @@ func record_owner_sea_day(result: CatchResult) -> bool:
 	var t := _owner_trip()
 	_record_sea_day_on(t, result)
 	t["day_fished"] = true
-	sim().trip_updated.emit(t)
+	sim().emit_local(&"trip_updated", [t])
 	return true
 
 
@@ -999,7 +1033,7 @@ func auto_owner_sea_day() -> bool:
 	var t := _owner_trip()
 	_record_sea_day_on(t, _auto_sea_day(t))
 	t["day_fished"] = true
-	sim().trip_updated.emit(t)
+	sim().emit_local(&"trip_updated", [t])
 	return true
 
 
@@ -1085,6 +1119,7 @@ func _apply_storm_events(trip: Dictionary, boat: Dictionary, crew_ids: Array, pf
 		var wear_perk := maxf(0.4, 1.0 + float(pfx.get("wear_mult", 0.0)))
 		gear_loss = snappedf(maxf(8.0, 32.0 * (1.0 - mitigation) * wear_perk), 1.0)
 		s.company.add_money(-gear_loss)
+		s.book("storms", gear_loss)
 	var injured_name := ""
 	var rest_days := 0
 	if not crew_ids.is_empty() and srng.randf() < (0.45 * (1.0 - mitigation)):
@@ -1271,6 +1306,7 @@ func _build_trip_report(trip: Dictionary, result: CatchResult, xp_gain: int = 0,
 			lines.append("Hand-caught premium: %s +%d%%" % [str(best_buyer.get("name", best_buyer.get("id", ""))), int(round(best_premium * 100.0))])
 	return {
 		"trip_id": int(trip.get("id", 0)),
+		"harbor_id": harbor_id,
 		"boat_id": str(trip.get("boat_id", DEFAULT_BOAT_ID)),
 		"boat_name": str(trip.get("boat_name", DEFAULT_BOAT_ID)),
 		"ground_id": str(trip.get("ground_id", "")),

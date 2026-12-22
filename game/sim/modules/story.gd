@@ -11,6 +11,7 @@ const DIALOGUE_FILES: Array[String] = [
 	"res://data/dialogue/chapter_3.json",
 	"res://data/dialogue/chapter_4.json",
 	"res://data/dialogue/finale.json",
+	"res://data/dialogue/branches.json",
 ]
 const CUTSCENES_PATH := "res://data/cutscenes.json"
 const LEGENDS_PATH := "res://data/legends.json"
@@ -204,7 +205,7 @@ func matching_legend_for(config: Dictionary) -> Dictionary:
 	for leg: Dictionary in legends:
 		var lid := str(leg.get("id", ""))
 		# Skip already caught legends unless debug-forced.
-		if s != null and s.inventory != null and int(s.inventory.journal_entry(lid).get("caught", 0)) > 0:
+		if s != null and s.home.inventory != null and int(s.home.inventory.journal_entry(lid).get("caught", 0)) > 0:
 			continue
 		var grounds: Array = leg.get("grounds", []) as Array
 		if not grounds.is_empty() and not grounds.has(ground_id):
@@ -365,8 +366,8 @@ func apply_effects(effects: Array) -> Array[String]:
 					notes.append("Branch route opened")
 			"unlock_ground":
 				var ugid := str(eff.get("ground_id", ""))
-				if s.fleet != null and ugid != "":
-					s.fleet.unlock_ground(ugid)
+				if s.home.fleet != null and ugid != "":
+					s.home.fleet.unlock_ground(ugid)
 	return notes
 
 
@@ -413,7 +414,7 @@ func evaluate_ending() -> Dictionary:
 	var restored := int(meters["restoration"])
 	var sea_health := float(meters["sea_health"])
 	var s := sim()
-	var king_caught := s != null and s.inventory != null and int(s.inventory.journal_entry("harbor_king").get("caught", 0)) > 0
+	var king_caught := s != null and s.home.inventory != null and int(s.home.inventory.journal_entry("harbor_king").get("caught", 0)) > 0
 
 	var eff_rep := rep
 	var eff_restored := restored

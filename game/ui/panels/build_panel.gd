@@ -57,7 +57,8 @@ func _build(_box: VBoxContainer) -> void:
 	_build_map_card(plots)
 	_build_plot_card(selected)
 	_build_building_shelf()
-	_build_town_ribbon()
+	if sim.is_home_view():
+		_build_town_ribbon()
 
 
 func _plot_or_empty(plots: Array[Dictionary], plot_id: String) -> Dictionary:
@@ -359,7 +360,7 @@ func _build_top_tier_card() -> void:
 	var bonus := str(info.get("bonus", ""))
 	if bonus != "":
 		_label(col, "Bonus: %s" % bonus, 13, HarborHUD.INK_MUTED, false, true)
-	_label(col, "Every plot in the cove is open. Keep the harbor busy.", 12, HarborHUD.INK_MUTED, false, true)
+	_label(col, "Every plot in the cove is open. Keep the harbor busy." if sim.is_home_view() else "%s is fully built out." % sim.view_harbor().name, 12, HarborHUD.INK_MUTED, false, true)
 
 
 # --- 3. Cove chart card ---
@@ -383,6 +384,8 @@ func _build_map_card(plots: Array[Dictionary]) -> void:
 	map.custom_minimum_size = Vector2(0, MAP_HEIGHT)
 	map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_child(map)
+	map.harbor_id = sim.view_harbor().id
+	map.isle_name = sim.view_harbor().name
 	map.configure(plots, _selected_plot, tier_num, str(tier_info.get("name", "")),
 		maxi(sim.get_tiers().size(), tier_num), unlocked, sim.town.is_open("lighthouse"))
 	map.plot_selected.connect(select_plot)
@@ -699,6 +702,8 @@ func _building_state(entry: Dictionary, tier: int) -> String:
 		var unlock_info := sim.get_tier_info(unlock_tier)
 		return "Unlocks at %s" % str(unlock_info.get("name", "Tier %d" % unlock_tier))
 	if bid == "smoker":
+		if not sim.is_home_view():
+			return "Available: choose a free plot"
 		return "Not built: build on plot D"
 	return "Available: choose a free plot"
 
@@ -887,6 +892,8 @@ class CoveMap extends Control:
 	var open_count: int = 0
 	var total_plots: int = 0
 	var lighthouse_lit: bool = false
+	var harbor_id: String = SimHarbor.HOME
+	var isle_name: String = ""
 	var _pins: Dictionary = {}
 
 
@@ -1095,6 +1102,14 @@ class CoveMap extends Control:
 			var sp := Vector2(chart.position.x + sounding.x * chart.size.x, chart.position.y + sounding.y * chart.size.y)
 			_draw_text_center(BODY, str(int(sounding.z)), sp.x, sp.y, 9, HarborHUD.INK_MUTED, false)
 
+		if harbor_id != SimHarbor.HOME:
+			_draw_land(coast_map)
+			_draw_branch()
+			_draw_boat()
+			_draw_compass(chart)
+			_draw_cartouche(chart)
+			_draw_frame(chart)
+			return
 		if tier >= 3:
 			_draw_breakwater(chart)
 		_draw_land(coast_map)
@@ -1108,11 +1123,56 @@ class CoveMap extends Control:
 		if tier >= 2:
 			_draw_crane()
 		_draw_pines()
-		_draw_lighthouse()
+		_draw_lighthouse(world_to_chart(-10.6, -2.2))
 		_draw_boat()
 		_draw_compass(chart)
 		_draw_cartouche(chart)
 		_draw_frame(chart)
+
+
+	## Branch plan: the shared quay and finger pier, one jetty per extra berth,
+	## and the landmark that tells the two harbors apart.
+	func _draw_branch() -> void:
+		var isle := world_to_chart(0.0, -5.4)
+		_draw_text_center(BODY, isle_name.to_upper(), isle.x, isle.y, 9, _ink(0.45), false)
+		var brick := harbor_id == "saltbridge"
+		var d := BranchSet.DECK_RECT
+		var f := BranchSet.FINGER_RECT
+		_draw_planks(_world_rect(f.position.x, f.position.y, f.end.x, f.end.y), HarborArt.TIMBER_LIGHT)
+		_draw_planks(_world_rect(d.position.x, d.position.y, d.end.x, d.end.y), HarborArt.STONE if brick else HarborArt.TIMBER_LIGHT)
+		if tier >= 2:
+			_draw_planks(_world_rect(-10.8, 1.0, -7.6, 2.4) if not brick else _world_rect(6.4, 2.75, 10.8, 3.9), HarborArt.TIMBER_LIGHT)
+		if brick:
+			# Town row and the cannery stack behind the quay.
+			var walls: Array[Color] = [HarborArt.SHED_RED, HarborArt.SHED_OCHRE, HarborArt.CREAM, HarborArt.SHED_SLATE, HarborArt.SHED_RED]
+			for i in walls.size():
+				_draw_house(world_to_chart(-11.6 + float(i) * 2.3, -7.4), walls[i])
+			var stack := world_to_chart(9.6, -7.2)
+			draw_rect(Rect2(stack + Vector2(-13.0, -8.0), Vector2(26.0, 9.0)), HarborArt.SHED_RED, true)
+			draw_rect(Rect2(stack + Vector2(-13.0, -8.0), Vector2(26.0, 9.0)), _ink(0.7), false, 1.2)
+			draw_rect(Rect2(stack + Vector2(5.0, -17.0), Vector2(4.0, 9.0)), _ink(0.8), true)
+		else:
+			for spot: Vector2 in [Vector2(-10.8, -6.6), Vector2(-7.4, -8.3), Vector2(9.8, -6.9), Vector2(11.8, -8.0)]:
+				var c := world_to_chart(spot.x, spot.y)
+				draw_colored_polygon(_ellipse(c, 9.0, 4.2), HarborArt.STONE)
+				draw_colored_polygon(_ellipse(c + Vector2(-1.5, -1.5), 5.5, 2.2), HarborArt.STONE.lightened(0.2))
+			_draw_lighthouse(world_to_chart(3.9, -6.6))
+
+
+	func _draw_planks(r: Rect2, col: Color) -> void:
+		draw_rect(r, Color(col, 0.76), true)
+		var y := r.position.y + 5.0
+		while y < r.end.y - 2.0:
+			draw_line(Vector2(r.position.x + 1.0, y), Vector2(r.end.x - 1.0, y), Color(HarborArt.TIMBER_DARK, 0.26), 1.0)
+			y += 5.0
+		draw_rect(r, _ink(0.75), false, 1.4)
+
+
+	func _draw_house(c: Vector2, wall: Color) -> void:
+		var body := Rect2(c + Vector2(-7.0, -6.0), Vector2(14.0, 7.0))
+		draw_rect(body, wall, true)
+		draw_rect(body, _ink(0.65), false, 1.1)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-8.5, -6.0), c + Vector2(8.5, -6.0), c + Vector2(0.0, -12.0)]), HarborArt.ROOF_DARK)
 
 
 	func _draw_wave(center: Vector2, half_w: float, amp: float, alpha: float = 0.52) -> void:
@@ -1250,8 +1310,7 @@ class CoveMap extends Control:
 		return pts
 
 
-	func _draw_lighthouse() -> void:
-		var c := world_to_chart(-10.6, -2.2)
+	func _draw_lighthouse(c: Vector2) -> void:
 		draw_arc(c + Vector2(0.0, 2.0), 16.0, 0.0, TAU, 24, _sea(0.22), 1.0, true)
 		draw_arc(c + Vector2(0.0, 2.0), 21.0, 0.0, TAU, 28, _sea(0.13), 1.0, true)
 		var rock := _ellipse(c + Vector2(0.0, 2.5), 11.0, 4.6)

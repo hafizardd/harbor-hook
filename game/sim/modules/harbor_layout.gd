@@ -82,7 +82,7 @@ func unlock_smoker() -> bool:
 	s.company.add_money(-SMOKER_COST)
 	smoker_unlocked = true
 	plot_levels["d"] = maxi(int(plot_levels.get("d", 1)), 1)
-	s.upgrades_changed.emit()
+	s.emit_local(&"upgrades_changed")
 	if s.quests != null:
 		s.quests.on_build("smoker")
 	return true
@@ -95,7 +95,7 @@ func upgrade_cold_store() -> bool:
 	s.company.add_money(-COLD_STORE_COST)
 	cold_store_level = 2
 	plot_levels["c"] = 2
-	s.upgrades_changed.emit()
+	s.emit_local(&"upgrades_changed")
 	if s.quests != null:
 		s.quests.on_upgrade("cold_store", 2)
 	return true
@@ -109,7 +109,7 @@ func upgrade_net_loft() -> bool:
 	net_loft_level = 2
 	plot_levels["b"] = 2
 	s.crew.recompute_crew_skill()
-	s.upgrades_changed.emit()
+	s.emit_local(&"upgrades_changed")
 	if s.quests != null:
 		s.quests.on_upgrade("net_loft", 2)
 	return true
@@ -122,7 +122,7 @@ func unlock_bait_station() -> bool:
 		return false
 	s.company.add_money(-BAIT_STATION_COST)
 	bait_station_unlocked = true
-	s.upgrades_changed.emit()
+	s.emit_local(&"upgrades_changed")
 	if s.quests != null:
 		s.quests.on_build("bait_station")
 	return true
@@ -244,8 +244,9 @@ func start_tier_upgrade() -> Dictionary:
 	var days := int(info.get("days", 0))
 	s.company.add_money(-cost)
 	construction = {"to_tier": next_tier, "days_left": days, "days_total": days}
-	s.harbor_tier_started.emit(info)
-	s.upgrades_changed.emit()
+	s.book("building", cost)
+	_on_tier_begun(info)
+	s.emit_local(&"upgrades_changed")
 	return {"ok": true, "reason": "", "tier": next_tier, "info": info}
 
 
@@ -261,10 +262,19 @@ func tick_day() -> void:
 	_ensure_starter_plots()
 	var s := sim()
 	if s != null:
-		s.harbor_tier_completed.emit(get_tier_info(tier))
-		s.upgrades_changed.emit()
-		if s.quests != null:
-			s.quests.on_tier_reached(tier)
+		_on_tier_finished()
+		s.emit_local(&"upgrades_changed")
+
+
+func _on_tier_begun(info: Dictionary) -> void:
+	sim().emit_local(&"harbor_tier_started", [info])
+
+
+func _on_tier_finished() -> void:
+	var s := sim()
+	s.emit_local(&"harbor_tier_completed", [get_tier_info(tier)])
+	if s.quests != null:
+		s.quests.on_tier_reached(tier)
 
 
 func is_constructing() -> bool:
@@ -285,7 +295,7 @@ func debug_set_tier(p_tier: int) -> void:
 	_ensure_starter_plots()
 	var s := sim()
 	if s != null:
-		s.upgrades_changed.emit()
+		s.emit_local(&"upgrades_changed")
 
 
 func get_plots() -> Array[Dictionary]:
@@ -412,9 +422,10 @@ func build_on_plot(plot_id: String, building_id: String) -> Dictionary:
 			result["reason"] = _need_money_reason(building_name, cost, s.company.money)
 			return result
 		s.company.add_money(-cost)
+		s.book("building", cost)
 	plot_buildings[plot_id] = building_id
 	plot_levels[plot_id] = 1
-	s.upgrades_changed.emit()
+	s.emit_local(&"upgrades_changed")
 	if s.quests != null:
 		s.quests.on_build(building_id)
 	result["ok"] = true
