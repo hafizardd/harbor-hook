@@ -36,7 +36,7 @@ attack-*, interact-right/left, wheelchair-*`. For harbor work use `idle`, `walk`
 
 `pier_planks`, `concrete_quay`, `wall_clapboard`, `wall_cold_metal`, `cold_tile`,
 `office_oak`, `loft_timber`, `brick_smoker`, `proc_stone`, `water_day`,
-`water_night`, `water_caustics`. These are seamless tiles. Load them with
+`water_night`, `water_caustics`, `ground_dabs`. These are seamless tiles. Load them with
 `load("res://assets/textures/x.png")` and apply them through `HarborArt.tex_mat()`.
 
 ### Other
@@ -63,7 +63,14 @@ attack-*, interact-right/left, wheelchair-*`. For harbor work use `idle`, `walk`
   ground needs an entry there. Check it with `game/tools/capture_depth.gd`.
 - Skarra terrain: `island_set.gd` (`HILLS`, `island_sdf`). After changing
   `island_sdf`, rebake `shore_mask.png` with `game/tools/bake_shore_mask.gd`, or the
-  foam and shallows no longer follow the coast.
+  foam and shallows no longer follow the coast. `skarra_ground.gd` holds the ground
+  plan (paths, stairs, `walk_height()`), `skarra_works.gd` builds walls, stairs and
+  fences from it, and `skarra_flora.gd` scatters plants clear of both. Ground paint is
+  vertex colour plus `ground_dabs.png`.
+- Boats: `BoatModel.create(hull_id, part_tiers, time_of_day)` for every hull, never a
+  raw watercraft model. It bakes hull and fitted parts into one mesh.
+- Rods: `RodModel` for tiers 1–4, in the fishing view and on the pier angler.
+- Building levels: `UpgradeDressing` adds the level 2 look of Cold Store and Net Loft.
 - Fonts: `game/ui/fonts/Nunito-600.ttf` (body), `Nunito-800.ttf` (headings), OFL.
 - HUD icons are procedural (`game/ui/hud_icons.gd`), so there are no icon files.
   See the HUD skill.
@@ -133,6 +140,12 @@ materials and textures (see `harbor_set.gd`, `cutaway_room.gd`). Rules:
 - Check the result at day, dusk and night (`time_of_day.gd`) and at all 4
   rotations and 3 zoom levels.
 
+**Batch static parts.** Build trim and clutter with `WorldBatch` (`box_at`, `cyl`,
+`rope`, `gable`, `model()` for a Kenney prop, `cloth()` for bunting and laundry) and
+add one node with `batch.node(name)`. In a `CutawayRoom`, use `_p_box`, `_p_model` and
+`_p_shadow`: they all land in the room's single `PropsMesh`. Cloth sways through
+`wind_sway.gdshader` with `uv_swing`.
+
 **Branch harbors (M16).** Scenery extends `BranchSet` (`saltbridge_set.gd`,
 `kestrel_set.gd`); live things (rooms, crates, boats, crew, ferry) belong to
 `BranchDiorama`. Keep the shared ground plan and anchors in `branch_set.gd`, since
@@ -192,6 +205,9 @@ painterly, palette-matched. Check the 2×2 wrap in the Asset Foundry
   Decals or compute.
 - The sun is the only shadow caster. Set `cast_shadow = OFF` on small props,
   water and blob shadows.
+- Contact shadows of a group go in one `HarborArt.blob_shadow_multimesh()`.
+- Measure with the HUD on: it costs about 80 draws. The heaviest M20 view is at 394,
+  so a new always-visible mesh needs a saving somewhere else.
 - Budgets: ≤ 400 draw calls in the diorama, ≤ 20 animated characters on screen,
   60 fps on a mid-range laptop iGPU in the browser.
 - Caching: if you add a `static var` that holds a Resource, also add a clear

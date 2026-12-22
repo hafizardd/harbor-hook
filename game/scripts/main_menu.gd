@@ -707,9 +707,8 @@ func _build_backdrop() -> void:
 	cold.interior_light_color = HarborArt.FROST
 	cold.position = Vector3(3.25, 0.9, 0.45)
 	world.add_child(cold)
-	var boat := HarborArt.model("watercraft-kit", "boat-fishing-small", 1.15)
-	boat.position = Vector3(-3.0, -0.17, 6.2)
-	boat.rotation.y = PI * 0.5
+	var boat := BoatModel.create("skiff", {})
+	boat.position = Vector3(-3.0, 0.15, 6.2)
 	world.add_child(boat)
 
 	# Owner preview standing at the end of the fishing pier (changes with the chosen look)
