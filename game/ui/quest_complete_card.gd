@@ -152,8 +152,7 @@ static func reward_specs(rewards: Dictionary, sim: HarborSim) -> Array[Array]:
 		for npc_id: Variant in (hearts as Dictionary):
 			var amount := float((hearts as Dictionary)[npc_id])
 			if amount > 0.0:
-				var npc := sim.town.get_npc(str(npc_id))
-				out.append(["heart", "+%s" % String.num(amount, 1), str(npc.get("name", str(npc_id).capitalize())).get_slice(" ", 0)])
+				out.append(["heart", "+%s" % String.num(amount, 1), sim.town.short_name(str(npc_id))])
 	return out
 
 

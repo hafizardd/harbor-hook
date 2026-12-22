@@ -189,6 +189,7 @@ func get_npc(npc_id: String) -> Dictionary:
 	var raw: Dictionary = npcs_by_id[npc_id] as Dictionary
 	var entry: Dictionary = raw.duplicate(true)
 	var hearts := get_hearts(npc_id)
+	entry["short_name"] = short_name(npc_id)
 	entry["hearts"] = hearts
 	entry["hearts_int"] = int(floor(hearts))
 	entry["met"] = bool(npc_met.get(npc_id, false))
@@ -197,6 +198,15 @@ func get_npc(npc_id: String) -> Dictionary:
 	entry["talked_today"] = is_talked_today(npc_id)
 	entry["bonus_active"] = get_heart_bonus_summary(npc_id)
 	return entry
+
+
+## Friendly short name for compact heart badges, reward tiles and jump labels.
+func short_name(npc_id: String) -> String:
+	var raw: Dictionary = npcs_by_id.get(npc_id, {}) as Dictionary
+	var sn := str(raw.get("short_name", ""))
+	if sn != "":
+		return sn
+	return str(raw.get("name", npc_id.capitalize())).get_slice(" ", 0)
 
 
 func get_hearts(npc_id: String) -> float:

@@ -459,6 +459,109 @@ func sell_all_best_price(reserve_for_quests: bool = true) -> Dictionary:
 	}
 
 
+## Plans delivering quest-held crates when they all belong to one buyer.
+func plan_deliver_held() -> Dictionary:
+	var plan := plan_sell_all(true)
+	var reserved: Array = plan.get("reserved", []) as Array
+	if reserved.is_empty():
+		return {"ok": false, "blocked_reason": "No crates are held for a quest."}
+	var buyer_id := ""
+	var quest_titles: Array[String] = []
+	for r_var: Variant in reserved:
+		var r: Dictionary = r_var as Dictionary
+		var bid := str(r.get("buyer_id", ""))
+		if bid == "":
+			return {"ok": false, "blocked_reason": "Held crates do not target a single buyer."}
+		if buyer_id == "":
+			buyer_id = bid
+		elif buyer_id != bid:
+			return {"ok": false, "blocked_reason": "Held crates belong to multiple quest buyers."}
+		var qt := str(r.get("quest_title", ""))
+		if qt != "" and not quest_titles.has(qt):
+			quest_titles.append(qt)
+
+	var buyer_name := str((buyers_by_id.get(buyer_id, {}) as Dictionary).get("name", buyer_id))
+	var lock := buyer_lock_reason(buyer_id)
+	if lock != "":
+		return {
+			"ok": false, "buyer_id": buyer_id, "buyer_name": buyer_name,
+			"quest_titles": quest_titles, "blocked_reason": lock,
+		}
+
+	var s := sim()
+	var sim_pressure: Dictionary = buyer_pressure.duplicate(true)
+	var sales: Array[Dictionary] = []
+	var total_net := 0.0
+	var total_fish := 0
+	var last_reason := ""
+	for r_var: Variant in reserved:
+		var r: Dictionary = r_var as Dictionary
+		var is_smoked := bool(r.get("is_smoked", false))
+		var iid := int(r.get("item_id", 0))
+		var list := s.inventory.stock_list(is_smoked)
+		var idx := SimInventory.find_item_index(list, iid)
+		if idx < 0:
+			continue
+		var item: Dictionary = list[idx]
+		var q := _quote_item(item, buyer_id, is_smoked, sim_pressure)
+		if not bool(q.get("ok", false)):
+			last_reason = str(q.get("reason", "Buyer cannot take this crate."))
+			continue
+		var qty := int(q["qty"])
+		var net := float(q["net"])
+		sim_pressure[buyer_id] = snappedf(float(sim_pressure.get(buyer_id, 0.0)) + float(qty) * 0.22, 0.001)
+		total_net = snappedf(total_net + net, 0.01)
+		total_fish += qty
+		sales.append({
+			"item_id": iid,
+			"is_smoked": is_smoked,
+			"species_name": str(q["species_name"]),
+			"qty": qty,
+			"grade": str(q["grade"]),
+			"buyer_id": buyer_id,
+			"buyer_name": buyer_name,
+			"net": net,
+		})
+	return {
+		"ok": not sales.is_empty(),
+		"buyer_id": buyer_id,
+		"buyer_name": buyer_name,
+		"quest_titles": quest_titles,
+		"sales": sales,
+		"total_net": total_net,
+		"total_crates": sales.size(),
+		"total_fish": total_fish,
+		"blocked_reason": last_reason if sales.is_empty() else "",
+	}
+
+
+## Delivers quest-held crates directly to their single quest buyer through sell_item().
+func deliver_held_crates() -> Dictionary:
+	var plan := plan_deliver_held()
+	if not bool(plan.get("ok", false)):
+		return plan
+	var executed: Array[Dictionary] = []
+	var total_net := 0.0
+	var total_fish := 0
+	for entry_var: Variant in (plan["sales"] as Array):
+		var entry: Dictionary = entry_var as Dictionary
+		var res := sell_item(int(entry["item_id"]), str(entry["buyer_id"]), bool(entry["is_smoked"]))
+		if bool(res.get("ok", false)):
+			executed.append(res)
+			total_net = snappedf(total_net + float(res["net"]), 0.01)
+			total_fish += int(res["qty"])
+	return {
+		"ok": not executed.is_empty(),
+		"sold_count": executed.size(),
+		"fish_count": total_fish,
+		"total_net": total_net,
+		"buyer_id": str(plan["buyer_id"]),
+		"buyer_name": str(plan["buyer_name"]),
+		"quest_titles": plan["quest_titles"],
+		"sales": executed,
+	}
+
+
 func _match_delivery_need(item: Dictionary, is_smoked: bool, needs: Array[Dictionary]) -> Dictionary:
 	var sp_id := str(item.get("species_id", ""))
 	var grade := str(item.get("grade", "D"))

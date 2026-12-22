@@ -299,10 +299,12 @@ func _build_sell_all_bar() -> void:
 	var total := float(plan.get("total_net", 0.0))
 	var reserved: Array = plan.get("reserved", []) as Array
 	var by_buyer: Dictionary = plan.get("by_buyer", {}) as Dictionary
+	var deliver_plan := sim.market.plan_deliver_held() if (count == 0 and not reserved.is_empty()) else {}
+	var can_deliver := bool(deliver_plan.get("ok", false))
 
 	var bar := PanelContainer.new()
 	bar.name = "SellAllBar"
-	bar.add_theme_stylebox_override("panel", _plate_style(HarborHUD.ACCENT_ORANGE if count > 0 else Color(0.80, 0.70, 0.55)))
+	bar.add_theme_stylebox_override("panel", _plate_style(HarborHUD.ACCENT_ORANGE if (count > 0 or can_deliver) else Color(0.80, 0.70, 0.55)))
 	content.add_child(bar)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 4)
@@ -317,52 +319,92 @@ func _build_sell_all_bar() -> void:
 	info.add_theme_constant_override("separation", 1)
 	top.add_child(info)
 	var title := _label(info, 12, true)
-	title.text = "Sell All (Best Price)"
 	title.add_theme_color_override("font_color", HudIcons.INK)
 	var sub := _label(info, 10, false, true)
-	if count > 0:
-		sub.text = "Preview: $%.2f across %d buyer%s (%d crate%s)" % [total, by_buyer.size(), "" if by_buyer.size() == 1 else "s", count, "" if count == 1 else "s"]
+	if can_deliver:
+		var d_name := str(deliver_plan["buyer_name"])
+		var d_count := int(deliver_plan["total_crates"])
+		var d_total := float(deliver_plan["total_net"])
+		title.text = "Deliver to %s" % d_name
+		sub.text = "Preview: $%.2f (%d crate%s held for quest)" % [d_total, d_count, "" if d_count == 1 else "s"]
 		sub.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN)
+		var deliv_btn := Button.new()
+		deliv_btn.name = "DeliverHeldButton"
+		deliv_btn.text = "Deliver ($%d)" % int(round(d_total))
+		deliv_btn.custom_minimum_size = Vector2(104, 30)
+		deliv_btn.add_theme_font_size_override("font_size", 11)
+		deliv_btn.tooltip_text = "Delivers the held quest crate%s directly to %s." % ["" if d_count == 1 else "s", d_name]
+		HarborHUD.style_primary(deliv_btn)
+		var dsb := deliv_btn.get_theme_stylebox("normal") as StyleBoxFlat
+		if dsb != null:
+			dsb.content_margin_left = 10.0
+			dsb.content_margin_right = 10.0
+			dsb.content_margin_top = 4.0
+			dsb.content_margin_bottom = 5.0
+			dsb.border_width_bottom = 2
+		deliv_btn.pressed.connect(func() -> void:
+			var res := sim.market.deliver_held_crates()
+			var sold := int(res.get("sold_count", 0))
+			if sold > 0:
+				_last_bulk_summary = "Delivered %d crate%s (%d fish) to %s for $%.2f" % [
+					sold, "" if sold == 1 else "s", int(res.get("fish_count", 0)),
+					str(res.get("buyer_name", d_name)), float(res.get("total_net", 0.0)),
+				]
+				hud.show_toast("Delivered %d crate%s to %s for $%.2f" % [sold, "" if sold == 1 else "s", str(res.get("buyer_name", d_name)), float(res.get("total_net", 0.0))])
+			else:
+				hud.show_toast(str(res.get("blocked_reason", "Could not deliver crates.")))
+			hud.refresh()
+		)
+		top.add_child(deliv_btn)
 	else:
-		sub.text = "Every crate is currently held for an active quest." if not reserved.is_empty() else "Nothing can be sold right now."
-		sub.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
-
-	var sell_all := Button.new()
-	sell_all.name = "SellAllBestPriceButton"
-	sell_all.text = "Sell All ($%d)" % int(round(total)) if count > 0 else "Sell All"
-	sell_all.disabled = count == 0
-	sell_all.custom_minimum_size = Vector2(104, 30)
-	sell_all.add_theme_font_size_override("font_size", 11)
-	sell_all.tooltip_text = "Routes each crate to the buyer paying the most right now, accounting for buyer saturation." if count > 0 else "No eligible crates to sell."
-	if not sell_all.disabled:
-		HarborHUD.style_primary(sell_all)
-		var psb := sell_all.get_theme_stylebox("normal") as StyleBoxFlat
-		if psb != null:
-			psb.content_margin_left = 10.0
-			psb.content_margin_right = 10.0
-			psb.content_margin_top = 4.0
-			psb.content_margin_bottom = 5.0
-			psb.border_width_bottom = 2
-	sell_all.pressed.connect(func() -> void:
-		var res := sim.market.sell_all_best_price(_keep_quest_crates)
-		var sold := int(res.get("sold_count", 0))
-		if sold > 0:
-			var parts: Array[String] = []
-			var bb: Dictionary = res.get("by_buyer", {}) as Dictionary
-			for bid_var: Variant in bb:
-				var st: Dictionary = bb[bid_var] as Dictionary
-				parts.append("%s $%.0f" % [str(st["name"]), float(st["net"])])
-			var msg := "Sold %d crate%s (%d fish) for $%.2f: %s" % [
-				sold, "" if sold == 1 else "s", int(res.get("fish_count", 0)),
-				float(res.get("total_net", 0.0)), ", ".join(parts),
-			]
-			_last_bulk_summary = msg
-			hud.show_toast("Sold %d crates for $%.2f" % [sold, float(res.get("total_net", 0.0))])
+		title.text = "Sell All (Best Price)"
+		if count > 0:
+			sub.text = "Preview: $%.2f across %d buyer%s (%d crate%s)" % [total, by_buyer.size(), "" if by_buyer.size() == 1 else "s", count, "" if count == 1 else "s"]
+			sub.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN)
+		elif not reserved.is_empty():
+			var why_blocked := str(deliver_plan.get("blocked_reason", ""))
+			sub.text = why_blocked if why_blocked != "" else "Every crate is currently held for an active quest."
+			sub.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 		else:
-			hud.show_toast("Nothing sold.")
-		hud.refresh()
-	)
-	top.add_child(sell_all)
+			sub.text = "Nothing can be sold right now."
+			sub.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
+
+		var sell_all := Button.new()
+		sell_all.name = "SellAllBestPriceButton"
+		sell_all.text = "Sell All ($%d)" % int(round(total)) if count > 0 else "Sell All"
+		sell_all.disabled = count == 0
+		sell_all.custom_minimum_size = Vector2(104, 30)
+		sell_all.add_theme_font_size_override("font_size", 11)
+		sell_all.tooltip_text = "Routes each crate to the buyer paying the most right now, accounting for buyer saturation." if count > 0 else "No eligible crates to sell."
+		if not sell_all.disabled:
+			HarborHUD.style_primary(sell_all)
+			var psb := sell_all.get_theme_stylebox("normal") as StyleBoxFlat
+			if psb != null:
+				psb.content_margin_left = 10.0
+				psb.content_margin_right = 10.0
+				psb.content_margin_top = 4.0
+				psb.content_margin_bottom = 5.0
+				psb.border_width_bottom = 2
+		sell_all.pressed.connect(func() -> void:
+			var res := sim.market.sell_all_best_price(_keep_quest_crates)
+			var sold := int(res.get("sold_count", 0))
+			if sold > 0:
+				var parts: Array[String] = []
+				var bb: Dictionary = res.get("by_buyer", {}) as Dictionary
+				for bid_var: Variant in bb:
+					var st: Dictionary = bb[bid_var] as Dictionary
+					parts.append("%s $%.0f" % [str(st["name"]), float(st["net"])])
+				var msg := "Sold %d crate%s (%d fish) for $%.2f: %s" % [
+					sold, "" if sold == 1 else "s", int(res.get("fish_count", 0)),
+					float(res.get("total_net", 0.0)), ", ".join(parts),
+				]
+				_last_bulk_summary = msg
+				hud.show_toast("Sold %d crates for $%.2f" % [sold, float(res.get("total_net", 0.0))])
+			else:
+				hud.show_toast("Nothing sold.")
+			hud.refresh()
+		)
+		top.add_child(sell_all)
 
 	var keep_row := HBoxContainer.new()
 	keep_row.add_theme_constant_override("separation", 6)

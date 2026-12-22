@@ -263,100 +263,120 @@ func _part_cell(icon: String, part_name: String, value: String, tooltip: String)
 func _crew_card(crew: SimCrew, skippers: Array[Dictionary], deckhands: Array[Dictionary], free_skippers: int, reasons: Array, picked_dh: Array) -> PanelContainer:
 	var card := _plate_card(Color(0.84, 0.77, 0.65))
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	col.add_theme_constant_override("separation", 7)
 	card.add_child(col)
 
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 5)
-	col.add_child(head)
-	var staff_icon := TextureRect.new()
-	staff_icon.texture = HudIcons.get_icon("staff", HarborHUD.ACCENT_ORANGE)
-	staff_icon.custom_minimum_size = Vector2(15, 15)
-	staff_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	staff_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	head.add_child(staff_icon)
-	var title := _label(head, 13, true, HarborHUD.ACCENT_ORANGE)
-	title.text = "Captain & Crew"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if free_skippers == 0 and reasons.is_empty():
-		var crew_link := _flat_link("Open Crew" if not skippers.is_empty() else "Hire Skipper", HudIcons.TEAL, func() -> void:
-			hud.open_panel("staff")
-			var cp := hud.get_panel("staff")
-			if cp != null and cp.has_method("set_tab"):
-				cp.call("set_tab", "roster" if not skippers.is_empty() else "hire")
-		)
-		crew_link.name = "OpenCrewFromTrip"
-		crew_link.tooltip_text = "No hired skipper is free right now."
-		head.add_child(crew_link)
+	var avail_sk := crew.get_available("skipper")
+	var skipper_selected := _skipper_id != SimFleet.OWNER and _skipper_id != ""
 
-	# Concise You vs Hired Skipper explainer (fits cleanly inside 452 px)
+	# Real clickable mode choice cards (no dead explainer boxes, no redundant title).
 	var compare := HBoxContainer.new()
 	compare.add_theme_constant_override("separation", 6)
 	col.add_child(compare)
-	compare.add_child(_mode_explainer("You (hand-fish)", "Fish each sea day yourself.", _skipper_id == SimFleet.OWNER))
-	compare.add_child(_mode_explainer("Hired Skipper", "Crew auto-fishes into Cold Store.", _skipper_id != SimFleet.OWNER and _skipper_id != ""))
 
-	var chips := HFlowContainer.new()
-	chips.alignment = FlowContainer.ALIGNMENT_CENTER
-	chips.add_theme_constant_override("h_separation", 5)
-	chips.add_theme_constant_override("v_separation", 5)
-	col.add_child(chips)
-
-	var me := Button.new()
-	me.name = "CrewChip_owner"
-	me.toggle_mode = true
-	me.text = "You (hand-fish)"
-	me.button_pressed = _skipper_id == SimFleet.OWNER
-	me.add_theme_font_size_override("font_size", 11)
-	me.tooltip_text = "Skipper the trip yourself and fish each sea day by hand."
-	me.pressed.connect(func() -> void:
-		_skipper_id = SimFleet.OWNER
-		refresh()
+	var me_btn := _mode_choice_btn(
+		"You (hand-fish)",
+		"Fish each sea day yourself.",
+		_skipper_id == SimFleet.OWNER,
+		false,
+		"Skipper the trip yourself and fish each sea day by hand.",
+		func() -> void:
+			_skipper_id = SimFleet.OWNER
+			refresh()
 	)
-	chips.add_child(me)
+	me_btn.name = "CrewChip_owner"
+	me_btn.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	compare.add_child(me_btn)
 
-	for m in skippers:
-		var mid := str(m["id"])
-		var busy := crew.is_busy(mid)
-		var b := Button.new()
-		b.name = "CrewChip_%s" % mid
-		b.toggle_mode = true
-		var ptex := crew.portrait_texture(m)
-		if ptex != null:
-			b.icon = ptex
+	var sk_col := VBoxContainer.new()
+	sk_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sk_col.add_theme_constant_override("separation", 3)
+	compare.add_child(sk_col)
+
+	var sk_disabled := free_skippers == 0
+	var sk_sub := ("No skipper hired yet." if skippers.is_empty() else "All skippers are busy.") if sk_disabled else "Crew auto-fishes into Cold Store."
+	var sk_btn := _mode_choice_btn(
+		"Hired Skipper",
+		sk_sub,
+		skipper_selected,
+		sk_disabled,
+		sk_sub if sk_disabled else "Assign a hired skipper to fish automatically.",
+		func() -> void:
+			var best := crew.best_skipper_id(avail_sk)
+			if best == "":
+				for m in skippers:
+					if not crew.is_busy(str(m["id"])):
+						best = str(m["id"])
+						break
+			if best != "":
+				_skipper_id = best
+				refresh()
+	)
+	sk_btn.name = "SkipperModeCard"
+	sk_col.add_child(sk_btn)
+
+	if sk_disabled:
+		var crew_link := _flat_link("Hire crew" if skippers.is_empty() else "Open Crew", HarborHUD.ACCENT_ORANGE_HOVER, func() -> void:
+			hud.open_panel("staff")
+			var cp := hud.get_panel("staff")
+			if cp != null and cp.has_method("set_tab"):
+				cp.call("set_tab", "hire" if skippers.is_empty() else "roster")
+		)
+		crew_link.name = "HireCrewWarning" if skippers.is_empty() else "OpenCrewFromTrip"
+		crew_link.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		crew_link.tooltip_text = "Hire a skipper in Crew -> Hiring." if skippers.is_empty() else "Free or rest a skipper in Crew."
+		sk_col.add_child(crew_link)
+
+	# Specific crew chips when skippers or deckhands are on the roster.
+	if not skippers.is_empty() or not deckhands.is_empty():
+		var chips := HFlowContainer.new()
+		chips.alignment = FlowContainer.ALIGNMENT_CENTER
+		chips.add_theme_constant_override("h_separation", 5)
+		chips.add_theme_constant_override("v_separation", 5)
+		col.add_child(chips)
+
+		for m in skippers:
+			var mid := str(m["id"])
+			var busy := crew.is_busy(mid)
+			var b := Button.new()
+			b.name = "CrewChip_%s" % mid
+			b.toggle_mode = true
+			var ptex := crew.portrait_texture(m)
+			if ptex != null:
+				b.icon = ptex
+				b.add_theme_constant_override("icon_max_width", 20)
+			b.text = "%s Lv.%d" % [m["name"], int(m.get("level", 1))]
+			b.add_theme_font_size_override("font_size", 11)
+			b.disabled = busy
+			b.button_pressed = mid == _skipper_id
+			b.tooltip_text = crew.assignment_label(crew.get_assignment(mid)) if busy else "Skill %d%%" % int(round(float(m.get("skill", 0.0)) * 100.0))
+			b.pressed.connect(func() -> void:
+				_skipper_id = mid
+				refresh()
+			)
+			chips.add_child(b)
+
+		for m in deckhands:
+			var mid := str(m["id"])
+			var busy := crew.is_busy(mid)
+			var picked := bool(_deckhands.get(mid, true)) and not busy and mid != _skipper_id
+			var b := Button.new()
+			b.name = "DeckChip_%s" % mid
+			b.set_meta("crew_id", mid)
+			b.toggle_mode = true
+			var ptex := crew.portrait_texture(m)
+			b.icon = ptex if ptex != null else HudIcons.get_icon("check" if picked else "ring")
 			b.add_theme_constant_override("icon_max_width", 20)
-		b.text = "%s Lv.%d" % [m["name"], int(m.get("level", 1))]
-		b.add_theme_font_size_override("font_size", 11)
-		b.disabled = busy
-		b.button_pressed = mid == _skipper_id
-		b.tooltip_text = crew.assignment_label(crew.get_assignment(mid)) if busy else "Skill %d%%" % int(round(float(m.get("skill", 0.0)) * 100.0))
-		b.pressed.connect(func() -> void:
-			_skipper_id = mid
-			refresh()
-		)
-		chips.add_child(b)
-
-	for m in deckhands:
-		var mid := str(m["id"])
-		var busy := crew.is_busy(mid)
-		var picked := bool(_deckhands.get(mid, true)) and not busy and mid != _skipper_id
-		var b := Button.new()
-		b.name = "DeckChip_%s" % mid
-		b.set_meta("crew_id", mid)
-		b.toggle_mode = true
-		var ptex := crew.portrait_texture(m)
-		b.icon = ptex if ptex != null else HudIcons.get_icon("check" if picked else "ring")
-		b.add_theme_constant_override("icon_max_width", 20)
-		b.text = str(m["name"])
-		b.add_theme_font_size_override("font_size", 11)
-		b.button_pressed = picked
-		b.disabled = busy or mid == _skipper_id
-		b.tooltip_text = crew.assignment_label(crew.get_assignment(mid)) if busy else "Deckhand Lv.%d" % int(m.get("level", 1))
-		b.pressed.connect(func() -> void:
-			_deckhands[mid] = not bool(_deckhands.get(mid, true))
-			refresh()
-		)
-		chips.add_child(b)
+			b.text = str(m["name"])
+			b.add_theme_font_size_override("font_size", 11)
+			b.button_pressed = picked
+			b.disabled = busy or mid == _skipper_id
+			b.tooltip_text = crew.assignment_label(crew.get_assignment(mid)) if busy else "Deckhand Lv.%d" % int(m.get("level", 1))
+			b.pressed.connect(func() -> void:
+				_deckhands[mid] = not bool(_deckhands.get(mid, true))
+				refresh()
+			)
+			chips.add_child(b)
 
 	# Pair chemistry banner (#56)
 	var sailing: Array = picked_dh.duplicate()
@@ -369,48 +389,88 @@ func _crew_card(crew: SimCrew, skippers: Array[Dictionary], deckhands: Array[Dic
 		var banner := _banner(Color(0.99, 0.90, 0.82) if is_conflict else Color(0.86, 0.95, 0.88), c, "alert" if is_conflict else "heart", str(eff.get("message", "")))
 		col.add_child(banner)
 
-	if not reasons.is_empty():
+	# Non-skipper blockers only (skipper absence is already shown right in the Hired Skipper box).
+	var other_reasons: Array[String] = []
+	for r_var: Variant in reasons:
+		var r_txt := str(r_var)
+		if sk_disabled and r_txt.to_lower().contains("needs a skipper"):
+			continue
+		other_reasons.append(r_txt)
+	if not other_reasons.is_empty():
 		var warn := PanelContainer.new()
 		warn.add_theme_stylebox_override("panel", _pill_style(Color(0.99, 0.90, 0.84)))
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 6)
-		warn.add_child(h)
-		var reason := _label(h, 11, true, HarborHUD.ACCENT_ORANGE_HOVER)
-		reason.text = str(reasons[0])
-		reason.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if free_skippers == 0:
-			var hire := _flat_link("Hire crew" if skippers.is_empty() else "Crew", HarborHUD.ACCENT_ORANGE_HOVER, func() -> void:
-				hud.open_panel("staff")
-				var cp := hud.get_panel("staff")
-				if cp != null and cp.has_method("set_tab"):
-					cp.call("set_tab", "hire" if skippers.is_empty() else "roster")
-			)
-			hire.name = "HireCrewWarning"
-			h.add_child(hire)
+		var reason := _label(warn, 11, true, HarborHUD.ACCENT_ORANGE_HOVER, true)
+		reason.text = other_reasons[0]
 		col.add_child(warn)
 	return card
 
 
-func _mode_explainer(heading: String, copy: String, active: bool) -> PanelContainer:
-	var pc := PanelContainer.new()
-	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1.0, 0.96, 0.90) if active else Color(0.945, 0.915, 0.855)
-	sb.border_color = HarborHUD.ACCENT_ORANGE if active else Color(0.84, 0.77, 0.65, 0.7)
-	sb.set_border_width_all(1)
-	sb.border_width_bottom = 2 if active else 1
-	sb.set_corner_radius_all(7)
-	sb.content_margin_left = 7.0
-	sb.content_margin_right = 7.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 5.0
-	pc.add_theme_stylebox_override("panel", sb)
+func _mode_choice_btn(heading: String, copy: String, active: bool, is_disabled: bool, tip: String, on_press: Callable) -> Button:
+	var b := Button.new()
+	b.toggle_mode = true
+	b.button_pressed = active
+	b.disabled = is_disabled
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size = Vector2(0, 52)
+	b.tooltip_text = tip
+	b.focus_mode = Control.FOCUS_ALL
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.955, 0.925, 0.865)
+	normal.border_color = Color(0.82, 0.75, 0.63)
+	normal.set_border_width_all(1)
+	normal.border_width_bottom = 2
+	normal.set_corner_radius_all(8)
+	normal.content_margin_left = 8.0
+	normal.content_margin_right = 8.0
+	normal.content_margin_top = 6.0
+	normal.content_margin_bottom = 6.0
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(1.0, 0.975, 0.92)
+	hover.border_color = HarborHUD.ACCENT_ORANGE
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(1.0, 0.945, 0.875)
+	pressed.border_color = HarborHUD.ACCENT_ORANGE
+	pressed.set_border_width_all(2)
+	pressed.border_width_bottom = 3
+	var disabled_sb := normal.duplicate() as StyleBoxFlat
+	disabled_sb.bg_color = Color(0.93, 0.90, 0.85, 0.72)
+	disabled_sb.border_color = Color(0.82, 0.77, 0.68, 0.65)
+	disabled_sb.border_width_bottom = 1
+	var focus_sb := StyleBoxFlat.new()
+	focus_sb.bg_color = Color(0, 0, 0, 0)
+	focus_sb.border_color = Color(0.18, 0.5, 0.54, 0.75)
+	focus_sb.set_border_width_all(2)
+	focus_sb.set_corner_radius_all(8)
+	b.add_theme_stylebox_override("normal", pressed if active else normal)
+	b.add_theme_stylebox_override("hover", pressed if active else hover)
+	b.add_theme_stylebox_override("pressed", pressed)
+	b.add_theme_stylebox_override("hover_pressed", pressed)
+	b.add_theme_stylebox_override("disabled", disabled_sb)
+	b.add_theme_stylebox_override("focus", focus_sb)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_left", 9)
+	margin.add_theme_constant_override("margin_right", 9)
+	margin.add_theme_constant_override("margin_top", 6)
+	margin.add_theme_constant_override("margin_bottom", 6)
+	b.add_child(margin)
 	var vb := VBoxContainer.new()
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_theme_constant_override("separation", 1)
-	pc.add_child(vb)
-	_label(vb, 10, true, HarborHUD.ACCENT_ORANGE if active else HudIcons.INK).text = heading
-	_label(vb, 9, false, HarborHUD.INK_MUTED, true).text = copy
-	return pc
+	margin.add_child(vb)
+	var h_col := HarborHUD.INK_MUTED if is_disabled else (HarborHUD.ACCENT_ORANGE if active else HudIcons.INK)
+	var hl := _label(vb, 11, true, h_col)
+	hl.text = heading
+	var cl := _label(vb, 9, false, HarborHUD.INK_MUTED, true)
+	cl.text = copy
+	if is_disabled:
+		hl.modulate.a = 0.75
+		cl.modulate.a = 0.85
+	b.pressed.connect(on_press)
+	return b
 
 
 func _ground_card(g: Dictionary, gid: String, ground_name: String, skipper_id: String, picked: Array, boat_id: String, forecast: Dictionary, can_sail: bool, reasons: Array) -> PanelContainer:

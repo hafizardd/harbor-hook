@@ -53,6 +53,8 @@ func _run() -> void:
 	if not sim.cold_store.is_empty():
 		(sim.cold_store[0] as Dictionary)["days_until_spoil"] = 1
 		(sim.cold_store[0] as Dictionary)["grade"] = "A"
+	if hud.guide != null:
+		hud.guide.skip()
 	hud.refresh()
 	var cs := hud.get_cutscene_player()
 	if cs != null and cs.is_playing():
@@ -60,7 +62,13 @@ func _run() -> void:
 	var dlg := hud.get_dialogue_box()
 	if dlg != null and dlg.is_active():
 		dlg.skip_dialogue()
+	hud._modal_queue.clear()
+	if hud.get_modal() != null:
+		hud.get_modal().visible = false
 	await _wait_frames(10)
+	if hud.guide != null:
+		hud.guide.skip()
+	await _wait_frames(4)
 
 	# 1. Idle HUD with expanded TrackerCard + Go button
 	await _save("tracker_idle.png")
