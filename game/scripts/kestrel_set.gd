@@ -210,6 +210,7 @@ func build(p_time_of_day: TimeOfDay) -> void:
 	_build_smoke()
 	_commit_batches()
 	_build_jetty()
+	add_child(SeaBackdrop.harbor_ring("kestrel_rock"))
 	apply_tier(1, false)
 
 

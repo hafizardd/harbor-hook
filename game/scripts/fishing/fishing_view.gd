@@ -41,6 +41,7 @@ var _net_prop: Node3D
 var _gaff_prop: Node3D
 var _last_anim_state: String = ""
 var _boat: Node3D
+var _backdrop: SeaBackdrop
 var _line_mesh: ImmediateMesh
 var _line_inst: MeshInstance3D
 var _lure_dot: MeshInstance3D
@@ -196,6 +197,7 @@ func setup(p_controller: FishingController, spot: Dictionary) -> void:
 		_boat.name = "FishingBoat"
 		_boat.rotation.y = angler.rotation.y
 		add_child(_boat)
+	_show_backdrop(p_controller.ground)
 	var base := angler.global_transform
 	var eye := base * Vector3(-1.9, 3.6, -2.4)
 	_cam_focus = base * Vector3(0.4, -0.6, 9.5)
@@ -224,6 +226,21 @@ func setup(p_controller: FishingController, spot: Dictionary) -> void:
 	_next_jump = 3.0
 	_jump_fish.visible = false
 	_connect_controller()
+
+
+## The horizon of the ground being fished.
+func _show_backdrop(ground_id: String) -> void:
+	if _backdrop != null and _backdrop.ground == ground_id and _backdrop.position.is_equal_approx(angler.position * Vector3(1.0, 0.0, 1.0)):
+		return
+	if _backdrop != null:
+		_backdrop.queue_free()
+	_backdrop = SeaBackdrop.fishing_ground(ground_id)
+	add_child(_backdrop)
+	_backdrop.transform = Transform3D(angler.basis, Vector3(angler.position.x, 0.0, angler.position.z))
+
+
+func get_backdrop() -> SeaBackdrop:
+	return _backdrop
 
 
 ## The shot opens a little higher and further back, then eases in.

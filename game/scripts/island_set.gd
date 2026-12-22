@@ -10,8 +10,8 @@ const SHORE_FADE := 12.0
 const QUAY_Y := 1.15
 const LIGHTHOUSE_XZ := Vector2(10.4, -1.6)
 const CELL := 0.55
-const MIN_X := -20.0
-const MAX_X := 20.0
+const MIN_X := -25.25
+const MAX_X := 20.4
 const MIN_Z := -30.25
 const MAX_Z := 6.55
 ## Distant sea stacks / islets (center xz, radius). Kept inside +-34 so mask borders stay open water.
@@ -29,6 +29,20 @@ const ISLETS: Array = [
 
 var _rng := RandomNumberGenerator.new()
 var _islet_pines: Array[Transform3D] = []
+
+## Hills on top of the terraces: center xz, radius, height above the ground.
+## They stay off the town, the plots and the beach (see _hill_room).
+const HILLS: Array = [
+	[Vector2(-10.6, -25.4), 7.6, 6.6],
+	[Vector2(-0.4, -26.8), 5.6, 3.4],
+	[Vector2(9.8, -25.6), 7.0, 5.2],
+	[Vector2(-15.6, -18.6), 5.2, 3.0],
+	[Vector2(15.4, -19.0), 5.0, 3.6],
+	[Vector2(17.0, -12.6), 3.6, 1.7],
+	[Vector2(-20.6, -9.4), 4.2, 3.9],
+	[Vector2(-21.2, -4.2), 4.4, 2.9],
+]
+const LEDGE := 1.05 # height of one rock step
 
 
 # ------------------------------------------------------------ shared shape ----
@@ -66,6 +80,8 @@ static func island_sdf(x: float, z: float) -> float:
 	# West sandy beach curving into the cove
 	d = maxf(d, _sd_capsule(p, Vector2(-15.4, -5.5), Vector2(-16.6, 1.4), 3.25))
 	d = maxf(d, _sd_circle(p, Vector2(-17.2, 3.8), 1.8))
+	# West headland sheltering the beach from the open sea
+	d = maxf(d, _sd_capsule(p, Vector2(-20.2, -10.6), Vector2(-21.2, -1.2), 2.9))
 	# East rock headland (lighthouse) + rock shelf curling into the cove corner
 	d = maxf(d, _sd_capsule(p, Vector2(14.4, -7.0), Vector2(14.9, -2.0), 3.0))
 	d = maxf(d, _sd_circle(p, Vector2(11.8, -2.4), 3.0))
@@ -107,6 +123,25 @@ static func _town_height(x: float, z: float) -> float:
 	return h
 
 
+## Rock hills cut into ledges, 0 where nothing rises.
+static func hill_height(x: float, z: float) -> float:
+	var room := maxf(smoothstep(12.8, 14.6, absf(x)), smoothstep(-21.2, -22.8, z)) # clear of the town
+	if x < -12.0 and z > -9.0:
+		room = smoothstep(-17.4, -18.8, x) # clear of the beach
+	elif x > 12.0 and z > -10.9:
+		room = 0.0 # headland with the lighthouse and the keeper's hut
+	if room <= 0.0:
+		return 0.0
+	var best := 0.0
+	for hill: Array in HILLS:
+		var c: Vector2 = hill[0]
+		var f := clampf(1.0 - Vector2(x, z).distance_to(c) / float(hill[1]), 0.0, 1.0)
+		best = maxf(best, float(hill[2]) * pow(f, 0.72))
+	best *= 0.78 + 0.44 * _vnoise(x * 0.42 + 3.0, z * 0.42 + 9.0)
+	var k := floorf(best / LEDGE)
+	return (k + smoothstep(0.42, 0.86, best / LEDGE - k)) * LEDGE * room
+
+
 ## World-space ground height at (x, z). <= 0.05 sdf returns the submerged skirt height.
 static func height_at(x: float, z: float) -> float:
 	# Flat quay / coast plot pads (plots e-h at y 1.15) — checked before the sdf edge so
@@ -123,15 +158,16 @@ static func height_at(x: float, z: float) -> float:
 		rh += 0.04 * sin(x * 1.9 + 0.5) * sin(z * 1.7) * smoothstep(0.4, 1.6, sd)
 		return maxf(rh, 0.02)
 	# West sandy beach
-	if x <= -11.6 and z >= -8.0:
+	if x <= -12.45 and z >= -9.7 or x <= -11.6 and z >= -8.0:
 		var bh := 0.14 + minf(sd, 3.0) * 0.30
 		bh = minf(bh, 0.95)
 		bh += 0.055 * sin(x * 0.9 + z * 0.5) * smoothstep(0.8, 2.2, sd)
 		bh += (1.0 - smoothstep(-7.6, -4.0, z)) * 0.22
-		return clampf(bh, 0.08, 1.1)
+		bh = lerpf(clampf(bh, 0.08, 1.1), QUAY_Y * smoothstep(0.0, 1.2, sd), 1.0 - smoothstep(-9.6, -7.6, z)) # meets the town slope
+		return bh + hill_height(x, z) * smoothstep(0.0, 1.5, sd)
 	# Town terraces + north ridge/cliffs: full height on the town core, coastal falloff on the flanks
 	if z < -9.7:
-		var town_h := _town_height(x, z)
+		var town_h := _town_height(x, z) + hill_height(x, z)
 		var inside := 1.0 - smoothstep(12.35, 13.1, absf(x))
 		var w := maxf(inside, smoothstep(0.0, 2.4, sd))
 		return lerpf(0.3, town_h, w)
@@ -235,7 +271,7 @@ static func _push_tri(verts: PackedVector3Array, normals: PackedVector3Array, co
 	colors.append(color)
 
 
-func _make_pine_canopy_mesh() -> ArrayMesh:
+static func pine_canopy_mesh() -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
@@ -299,6 +335,7 @@ func build(p_time_of_day: TimeOfDay) -> void:
 	_build_bushes()
 	_build_rocks()
 	_build_focal_props()
+	_build_hill_life()
 	# p_time_of_day kept for symmetry with other set builders (no lanterns live here).
 	if p_time_of_day != null:
 		pass
@@ -369,12 +406,23 @@ func _build_terrain() -> void:
 			if maxf(maxf(sdd[ia], sdd[ib]), maxf(sdd[ic], sdd[id])) <= 0.05:
 				continue
 			# Clockwise from above (Godot front faces): (a, b, c) and (b, d, c)
-			indices.append(ia)
-			indices.append(ib)
-			indices.append(ic)
-			indices.append(ib)
-			indices.append(id)
-			indices.append(ic)
+			for tri: Array in [[ia, ib, ic], [ib, id, ic]]:
+				var p0 := verts[tri[0]]
+				var p1 := verts[tri[1]]
+				var p2 := verts[tri[2]]
+				var face := (p2 - p0).cross(p1 - p0).normalized()
+				# Rock steps are cut facets, meadows stay soft.
+				if face.y < 0.80 and maxf(p0.y, maxf(p1.y, p2.y)) > 0.75:
+					var stone := _cliff_color((p0 + p1 + p2) / 3.0)
+					for p: Vector3 in [p0, p1, p2]:
+						indices.append(verts.size())
+						verts.append(p)
+						normals.append(face)
+						colors.append(stone)
+				else:
+					indices.append(tri[0])
+					indices.append(tri[1])
+					indices.append(tri[2])
 
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -394,6 +442,13 @@ func _build_terrain() -> void:
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+
+## Layered granite: each ledge has its own tone, damp and dark at the foot.
+func _cliff_color(p: Vector3) -> Color:
+	var layer := floorf(p.y / LEDGE)
+	var c := Color(0.44, 0.45, 0.44).lerp(Color(0.63, 0.61, 0.56), _hash(layer * 3.7, 1.3) * 0.6 + _hash(p.x, p.z) * 0.4)
+	return c.darkened(0.16 * (1.0 - smoothstep(0.3, 2.2, p.y)))
 
 
 func _terrain_color(cx: float, cz: float, cy: float, ny: float) -> Color:
@@ -420,7 +475,13 @@ func _terrain_color(cx: float, cz: float, cy: float, ny: float) -> Color:
 	var wet_sand := Color(0.56, 0.50, 0.41)
 	var wetness := maxf(1.0 - smoothstep(0.10, 0.58, cy), (1.0 - smoothstep(0.0, 0.7, sd)) * 0.42)
 	var sand_col := dry_sand.lerp(wet_sand, clampf(wetness, 0.0, 1.0))
+	beach_w *= 1.0 - smoothstep(1.05, 1.5, cy)
 	col = col.lerp(sand_col, clampf(beach_w, 0.0, 1.0))
+	# The hills dry out towards the top: straw grass, lichen and heather.
+	if cz < -20.8 or absf(cx) > 12.6:
+		var high := smoothstep(4.6, 9.0, cy) if cz < -14.0 else smoothstep(1.8, 4.6, cy)
+		col = col.lerp(Color(0.60, 0.60, 0.38), high * 0.55)
+		col = col.lerp(Color(0.53, 0.40, 0.48), high * smoothstep(0.55, 0.80, _vnoise(cx * 0.7 + 31.0, cz * 0.7 + 5.0)) * 0.75)
 
 	# Smooth pale coastal granite headland with soft grass crest.
 	var granite := Color(0.68, 0.67, 0.63).lerp(Color(0.56, 0.56, 0.53), n_macro)
@@ -441,27 +502,50 @@ func _terrain_color(cx: float, cz: float, cy: float, ny: float) -> Color:
 # ----------------------------------------------------------------- islets ----
 
 func _build_islets() -> void:
-	var mesh := faceted_rock_mesh(31)
-	var xforms: Array[Transform3D] = []
-	var colors: Array[Color] = []
+	# Leaning crags with lower shoulders and a grassy crown, one mesh for all of them.
+	var batch := KestrelSet.Batch.new()
 	for islet in ISLETS:
 		var c: Vector2 = islet[0]
 		var r: float = islet[1]
-		var yaw := _hash(c.x, c.y) * TAU
-		var basis := Basis(Vector3.UP, yaw).scaled(Vector3(r * 1.36, r * 0.95, r * 1.36))
-		xforms.append(Transform3D(basis, Vector3(c.x, 0.05, c.y)))
-		var shade := _hash(c.x + 5.0, c.y)
-		colors.append(Color(0.50, 0.55, 0.51).lerp(Color(0.60, 0.60, 0.55), shade))
+		var spin := _hash(c.x, c.y) * TAU
+		# Main crag, then two shoulders of different height leaning against it.
+		var top := _islet_crag(batch, c, r * 0.72, r * 0.95, 3)
+		for k in 2:
+			var angle := spin + float(k) * 2.3
+			var size := r * (0.52 - float(k) * 0.12)
+			_islet_crag(batch, c + Vector2(cos(angle), sin(angle)) * r * 0.66, size, size * (0.95 - float(k) * 0.3), 2)
 		# One or two small pines on top of each islet.
-		var count := 2 if r >= 2.6 else 1
-		for k in range(count):
-			var off := Vector3((_hash(c.x + float(k) * 3.0, c.y) - 0.5) * r * 0.7, r * 0.58, (_hash(c.x, c.y + float(k) * 2.0) - 0.5) * r * 0.7)
-			var s := 0.85 + _hash(c.x + float(k), c.y + 7.0) * 0.55
+		for k in range(2 if r >= 2.6 else 1):
+			var off := Vector3((_hash(c.x + float(k) * 3.0, c.y) - 0.5) * r * 0.5, -0.05, (_hash(c.x, c.y + float(k) * 2.0) - 0.5) * r * 0.5)
+			var s := 0.55 + _hash(c.x + float(k), c.y + 7.0) * 0.3
 			var b := Basis(Vector3.UP, _hash(c.x + 1.0, c.y + float(k)) * TAU).scaled(Vector3(s, s, s))
-			_islet_pines.append(Transform3D(b, Vector3(c.x, 0.05, c.y) + off))
-	var islets := _make_mmi("DistantIslets", mesh, xforms, colors, _vc_mat(0.97))
+			_islet_pines.append(Transform3D(b, top + off))
+	var islets := MeshInstance3D.new()
+	islets.name = "DistantIslets"
+	islets.mesh = batch.mesh()
+	islets.material_override = HarborArt.batch_material(0.95)
 	islets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(islets)
+
+
+## One leaning rock of [param layers] uneven ledges; returns the middle of its grassy top.
+func _islet_crag(batch: KestrelSet.Batch, c: Vector2, radius: float, height: float, layers: int) -> Vector3:
+	var y := -0.6
+	var wide := radius
+	var at := c
+	for k in layers:
+		var salt := _hash(c.x + float(k) * 2.7, c.y)
+		var tall := (height + 0.6) / float(layers) * (0.75 + salt * 0.5)
+		var turn := Basis(Vector3.UP, salt * TAU).scaled(Vector3(1.12, 1.0, 0.74 + salt * 0.22))
+		var stone := Color(0.42, 0.44, 0.43).lerp(Color(0.60, 0.59, 0.54), float(k) / float(layers) * 0.6 + salt * 0.35)
+		batch.frustum(wide, wide * 0.84, tall, Transform3D(turn, Vector3(at.x, y, at.y)), stone, 7)
+		y += tall
+		wide *= 0.80
+		if k == layers - 1:
+			batch.frustum(wide * 1.02, wide * 0.8, 0.14, Transform3D(turn, Vector3(at.x, y, at.y)), Color(0.42, 0.53, 0.32).lerp(Color(0.58, 0.60, 0.40), salt), 7)
+		else:
+			at += Vector2(salt - 0.5, _hash(c.y, c.x + float(k)) - 0.5) * radius * 0.34
+	return Vector3(at.x, y + 0.14, at.y)
 
 
 # ------------------------------------------------------------------ pines ----
@@ -507,7 +591,7 @@ func _build_pines() -> void:
 		trunk_xf.append(Transform3D(Basis.from_scale(Vector3(1.0, trunk_h / 1.3, 1.0)), Vector3(t.origin.x, (base_y + top_y) * 0.5, t.origin.z)))
 	# Main island: grid + deterministic hash, dense on the north ridge and flanks.
 	var step := 1.55
-	var gx := -20.0
+	var gx := -24.6
 	while gx <= 20.0:
 		var gz := -30.2
 		while gz <= 5.0:
@@ -531,7 +615,8 @@ func _build_pines() -> void:
 						wood = true
 					if wood and _hash(px * 1.3 + 7.0, pz * 1.9 + 3.0) < density:
 						var y := height_at(px, pz)
-						if y > 0.4:
+						var steep := absf(height_at(px + 0.45, pz) - y) + absf(height_at(px, pz + 0.45) - y)
+						if y > 0.4 and steep < 0.5 and not (y > 9.0 and h1 < 0.7): # not on cliffs, few on the tops
 							var s := 0.82 + _hash(px + 2.0, pz + 8.0) * 0.62
 							canopy_xf.append(_pine_xform(px, y, pz, s))
 							var shade := _hash(px * 2.1, pz * 1.4)
@@ -540,7 +625,7 @@ func _build_pines() -> void:
 			gz += step
 		gx += step
 	if not canopy_xf.is_empty():
-		add_child(_make_mmi("PineCanopies", _make_pine_canopy_mesh(), canopy_xf, canopy_col, _vc_mat(0.95)))
+		add_child(_make_mmi("PineCanopies", pine_canopy_mesh(), canopy_xf, canopy_col, _vc_mat(0.95)))
 		var trunk := CylinderMesh.new()
 		trunk.top_radius = 0.06
 		trunk.bottom_radius = 0.11
@@ -561,7 +646,7 @@ func _build_bushes() -> void:
 	# Dune grass / shrubs on the west beach back, hills and shore banks
 	var spots: Array[Vector3] = []
 	var step := 2.2
-	var gx := -19.5
+	var gx := -24.1
 	while gx <= 19.0:
 		var gz := -29.5
 		while gz <= 5.0:
@@ -575,7 +660,7 @@ func _build_bushes() -> void:
 				if sd > 0.6:
 					var density := 0.22
 					if px < -12.0 and pz > -8.0:
-						density = 0.36
+						density = 0.36 if px > -18.5 else 0.6
 					if _hash(px * 1.7 + 3.3, pz * 2.9 + 0.6) < density:
 						var y := height_at(px, pz)
 						if y > 0.15:
@@ -611,7 +696,7 @@ func _build_rocks() -> void:
 	var xf: Array[Transform3D] = []
 	var col: Array[Color] = []
 	var step := 1.45
-	var gx := -19.6
+	var gx := -24.6
 	while gx <= 19.0:
 		var gz := -29.5
 		while gz <= 5.8:
@@ -661,6 +746,75 @@ func _append_rock(xf: Array[Transform3D], col: Array[Color], x: float, y: float,
 	var basis := Basis.from_euler(Vector3(tilt_x, shade * TAU, tilt_z)).scaled(Vector3(s * 1.06, s * 0.82, s))
 	xf.append(Transform3D(basis, Vector3(x, y, z)))
 	col.append(Color(0.60, 0.60, 0.56).lerp(Color(0.74, 0.72, 0.66), shade))
+
+
+# -------------------------------------------------------------- hill life ----
+
+## What people left on the hills: a red boathouse on the west headland, a cairn on
+## the summit, sheep, a dry-stone wall and boulders under the ledges.
+func _build_hill_life() -> void:
+	var b := KestrelSet.Batch.new()
+	var stone := Color(0.60, 0.59, 0.55)
+	# Boathouse with its slip, facing the cove
+	var hx := -18.9
+	var hz := 0.1
+	var hut := Transform3D(Basis(Vector3.UP, 0.35), Vector3(hx, maxf(height_at(hx, hz), 0.4) - 0.1, hz))
+	b.box(Vector3(2.3, 0.35, 1.9), hut.translated_local(Vector3(0.0, 0.1, 0.0)), stone)
+	b.box(Vector3(2.1, 1.35, 1.7), hut.translated_local(Vector3(0.0, 0.92, 0.0)), HarborArt.SHED_RED)
+	b.prism(2.5, 2.2, 0.95, hut.translated_local(Vector3(0.0, 1.58, 0.0)), HarborArt.ROOF_DARK)
+	b.box(Vector3(0.06, 1.05, 0.95), hut.translated_local(Vector3(1.07, 0.8, 0.0)), HarborArt.TIMBER_DARK)
+	for wz: float in [-0.52, 0.52]:
+		b.box(Vector3(0.09, 1.15, 0.08), hut.translated_local(Vector3(1.08, 0.82, wz)), HarborArt.CREAM)
+	b.box(Vector3(0.09, 0.09, 1.12), hut.translated_local(Vector3(1.08, 1.38, 0.0)), HarborArt.CREAM)
+	b.box(Vector3(0.5, 0.42, 0.06), hut.translated_local(Vector3(0.0, 1.0, 0.86)), HarborArt.CREAM)
+	b.box(Vector3(0.38, 0.3, 0.08), hut.translated_local(Vector3(0.0, 1.0, 0.87)), Color(0.24, 0.31, 0.35))
+	# Summit cairn
+	var top := Vector3(-10.6, height_at(-10.6, -25.4), -25.4)
+	for i in 5:
+		var r := 0.62 - float(i) * 0.11
+		b.frustum(r, r * 0.86, 0.3, Transform3D(Basis(Vector3.UP, float(i) * 0.7), top + Vector3(0.0, float(i) * 0.28, 0.0)), stone.darkened(_hash(float(i), 2.0) * 0.2), 7)
+	# Wall between the pasture and the wood
+	for i in 15:
+		var wx := -13.3 - float(i) * 0.46
+		var wz := -13.6 + sin(float(i) * 0.5) * 0.3
+		var wy := height_at(wx, wz)
+		if island_sdf(wx, wz) > 0.6:
+			b.box(Vector3(0.44, 0.42 + _hash(wx, 1.0) * 0.12, 0.3), Transform3D(Basis(Vector3.UP, _hash(wx, wz) * 0.5), Vector3(wx, wy + 0.14, wz)), stone.darkened(_hash(wx, 4.0) * 0.22))
+	# Sheep
+	for spec: Array in [[-14.6, -11.6, 0.4], [-15.8, -12.4, 2.2], [-17.0, -11.4, 1.2], [-19.4, -7.0, 3.4], [-20.4, -3.4, 5.0], [15.2, -14.6, 2.6], [16.2, -15.6, 0.9]]:
+		var sx := float(spec[0])
+		var sz := float(spec[1])
+		_sheep(b, Transform3D(Basis(Vector3.UP, float(spec[2])), Vector3(sx, height_at(sx, sz), sz)))
+	# Scree under the ledges
+	var gx := -24.6
+	while gx <= 20.0:
+		var gz := -30.0
+		while gz <= -2.0:
+			var px := gx + (_hash(gx, gz) - 0.5) * 0.9
+			var pz := gz + (_hash(gz, gx) - 0.5) * 0.9
+			var y := height_at(px, pz)
+			var rise := maxf(absf(height_at(px + 0.7, pz) - y), absf(height_at(px, pz + 0.7) - y))
+			if hill_height(px, pz) < 6.0 and rise > 0.55 and _hash(px * 3.1, pz * 1.7) < 0.16 and not _is_town_clear_zone(px, pz):
+				var s := 0.2 + _hash(px, pz) * 0.36
+				b.frustum(s, s * 0.6, s * 1.1, Transform3D(Basis.from_euler(Vector3(0.2, _hash(pz, px) * TAU, 0.15)), Vector3(px, y - 0.1, pz)), stone.darkened(_hash(px, 8.0) * 0.25), 6)
+			gz += 1.1
+		gx += 1.1
+	var mi := MeshInstance3D.new()
+	mi.name = "HillLife"
+	mi.mesh = b.mesh()
+	mi.material_override = HarborArt.batch_material(0.94)
+	add_child(mi)
+
+
+func _sheep(b: KestrelSet.Batch, xf: Transform3D) -> void:
+	var wool := HarborArt.CREAM.darkened(_hash(xf.origin.x, xf.origin.z) * 0.1)
+	var face := Color(0.27, 0.23, 0.22)
+	var lying := Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(-0.3, 0.36, 0.0))
+	b.frustum(0.14, 0.24, 0.18, xf * lying, wool, 7)
+	b.frustum(0.24, 0.13, 0.42, xf * lying.translated_local(Vector3(0.0, 0.18, 0.0)), wool, 7)
+	b.box(Vector3(0.2, 0.14, 0.13), xf * Transform3D(Basis(Vector3.BACK, -0.5), Vector3(0.36, 0.46, 0.0)), face)
+	for x: float in [-0.16, 0.16]:
+		b.box(Vector3(0.05, 0.22, 0.22), xf.translated_local(Vector3(x, 0.1, 0.0)), face)
 
 
 # ----------------------------------------------------------- focal props ----

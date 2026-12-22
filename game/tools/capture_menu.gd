@@ -1,6 +1,10 @@
 extends SceneTree
 ## Dev-only: renders the main menu and the fishing view, saving screenshots.
-func _init() -> void:
+func _initialize() -> void:
+	call_deferred("_run") # autoloads exist only after the first idle
+
+
+func _run() -> void:
 	var out_dir: String = OS.get_cmdline_user_args()[0]
 	var menu: Node = load("res://scenes/main_menu.tscn").instantiate()
 	root.add_child(menu)
@@ -18,4 +22,4 @@ func _init() -> void:
 		await process_frame
 	root.get_texture().get_image().save_png(out_dir + "/shot_fishing.png")
 	print("saved menu+fishing")
-	quit()
+	root.get_node("App").call("quit", 0)
