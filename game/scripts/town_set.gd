@@ -77,6 +77,7 @@ var _m_net: StandardMaterial3D
 var _m_frost: StandardMaterial3D
 var _m_tank: StandardMaterial3D
 var _villagers: Array[Dictionary] = []
+var _villager_shadows: MultiMeshInstance3D
 var _smoke_mm: MultiMesh
 var _smoke_puffs: Array[Dictionary] = []
 var _cloth_mats: Array[ShaderMaterial] = []
@@ -1155,7 +1156,8 @@ func _build_villagers() -> void:
 		vnode.name = "Villager_%d" % i
 		vnode.position = Vector3(start_xz.x, Ground.walk_height(start_xz.x, start_xz.y), start_xz.y)
 		add_child(vnode)
-		vnode.add_child(HarborArt.blob_shadow(0.32))
+		# Nine sun shadows would cost 18 draws; one MultiMesh of contact shadows costs one.
+		HarborArt.set_cast_shadow(vnode, false)
 		HarborArt.play_anim(vnode, "walk", 0.1)
 		_villagers.append({
 			"node": vnode,
@@ -1171,6 +1173,20 @@ func _build_villagers() -> void:
 			"pause": 0.0,
 			"anim": "walk",
 		})
+	var spots: Array[Dictionary] = []
+	for _i in _villagers.size():
+		spots.append({"radius": 0.34, "strength": 0.5})
+	_villager_shadows = HarborArt.blob_shadow_multimesh("VillagerShadows", spots)
+	add_child(_villager_shadows)
+	_sync_villager_shadows()
+
+
+## Contact shadows follow the villagers; the ones at home shrink to nothing.
+func _sync_villager_shadows() -> void:
+	for i in _villagers.size():
+		var vn := _villagers[i]["node"] as Node3D
+		var d := 0.68 if vn.visible else 0.0
+		_villager_shadows.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(d, 1.0, d)), vn.position + Vector3(0.0, 0.015, 0.0)))
 
 
 func _is_villager_active(v: Dictionary, open_count: int) -> bool:
@@ -1192,6 +1208,8 @@ func _refresh_activity() -> void:
 		var vn := v["node"] as Node3D
 		if vn != null:
 			vn.visible = _is_villager_active(v, open_count)
+	if _villager_shadows != null:
+		_sync_villager_shadows()
 	if _life_open1 != null:
 		_life_open1.visible = open_count >= 2
 	if _life_open2 != null:
@@ -1387,6 +1405,7 @@ func _process(delta: float) -> void:
 			if str(v["anim"]) != "walk":
 				v["anim"] = "walk"
 				HarborArt.play_anim(vnode, "walk", 0.2)
+		_sync_villager_shadows()
 
 	# Drifting chimney smoke puffs (single batched MultiMesh)
 	if _smoke_mm != null:

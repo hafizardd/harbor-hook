@@ -86,6 +86,11 @@ static func _style(kind: String) -> Dictionary:
 				"light": Color(1.0, 0.80, 0.55), "floor_tint": Color(0.95, 0.88, 0.78), "door": HarborArt.SHED_SLATE}
 
 
+# Only alive during build_room(): every static prop lands in one PropsMesh.
+var _props: WorldBatch
+var _prop_shadows: Array[Dictionary] = []
+
+
 func _ready() -> void:
 	if _walls.is_empty():
 		build_room()
@@ -119,6 +124,8 @@ func build_room() -> void:
 	for child in get_children():
 		child.queue_free()
 	_walls.clear()
+	_props = WorldBatch.new()
+	_prop_shadows.clear()
 
 	var w := room_size.x
 	var h := room_size.y
@@ -134,7 +141,6 @@ func build_room() -> void:
 	add_child(HarborArt.box("Skirting", Vector3(w + 0.16, 0.08, d + 0.16), Vector3(0.0, 0.02, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
 
 	var outer := HarborArt.tex_mat(wall_texture, wall_tint, Vector3(2.0, 1.5, 1.0), 0.9)
-	var cap_mat := HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)
 	var accent: Color = _accent_color(room_kind)
 	var wall_defs := [
 		["North", Vector3(w, h, t), Vector3(0.0, 0.0, -d * 0.5 + t * 0.5), Vector3(0.0, 0.0, -1.0)],
@@ -189,7 +195,7 @@ func build_room() -> void:
 		_add_exterior_job_details(tb, gb, wall_name, along_x, normal, h, t, span, accent)
 		_add_wall_art(wall, wall_name, along_x, normal, h, t)
 		# Merge interior wall art primitives + TrimMesh batch cleanly (0 extra meshes!)
-		HarborArt.merge_static(wall, "InteriorArtMesh")
+		tb.absorb(HarborArt.merge_static(wall, "InteriorArtMesh"))
 		var trim_node := tb.node("TrimMesh", HarborArt.batch_material(0.88), false)
 		wall.add_child(trim_node)
 		# Keep one glass mesh per wall (windows + exterior wall lantern share night-glow material)
@@ -209,9 +215,8 @@ func build_room() -> void:
 		var stub_body := HarborArt.box("StubBody", Vector3(size.x, stub_h, size.z), Vector3(0.0, stub_h * 0.5 + 0.16, 0.0), outer)
 		stub_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		stub.add_child(stub_body)
-		var stub_cap := HarborArt.box("StubCap", Vector3(cap_size.x, 0.08, cap_size.z), Vector3(0.0, stub_h + 0.2, 0.0), cap_mat)
-		stub_cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		stub.add_child(stub_cap)
+		# The cap lives in PropsMesh: a full wall swallows it, a cut wall reveals it. No extra draw.
+		_props.box_at(Vector3(size.x - 0.02, 0.08, size.z - 0.02), pos + Vector3(0.0, stub_h + 0.2, 0.0), HarborArt.TIMBER_DARK)
 
 		_walls[wall_name] = {"node": wall, "stub": stub, "normal": normal}
 
@@ -245,7 +250,11 @@ func build_room() -> void:
 		"cannery":
 			_add_cannery_props()
 	# Skirting + every solid matte prop -> one vertex-coloured mesh per room.
-	HarborArt.merge_static(self, "PropsMesh")
+	_props.absorb(HarborArt.merge_static(self, "PropsMesh"))
+	add_child(_props.node("PropsMesh", HarborArt.batch_material()))
+	if not _prop_shadows.is_empty():
+		add_child(HarborArt.blob_shadow_multimesh("PropShadows", _prop_shadows))
+	_props = null
 
 
 static func _accent_color(kind: String) -> Color:
@@ -568,12 +577,8 @@ func _add_office_props() -> void:
 	# Potted plant & barrel stool
 	var pot := HarborArt.cylinder("Pot", 0.2, 0.32, Vector3(-2.1, 0.32, 1.5), HarborArt.mat(Color(0.72, 0.40, 0.26), 0.9), 10)
 	add_child(pot)
-	var plant := HarborArt.model("nature-kit", "plant_bush", 1.6)
-	plant.position = Vector3(-2.1, 0.46, 1.5)
-	add_child(plant)
-	var barrel := HarborArt.model("pirate-kit", "barrel", 0.38)
-	barrel.position = Vector3(1.9, 0.16, 1.4)
-	add_child(barrel)
+	_p_model("nature-kit", "plant_bush", 1.6, Vector3(-2.1, 0.46, 1.5))
+	_p_model("pirate-kit", "barrel", 0.38, Vector3(1.9, 0.16, 1.4), 0.0, 0.4)
 	# Pendant lamp over the desk
 	add_child(HarborArt.box("PendantCord", Vector3(0.02, 0.9, 0.02), Vector3(0.6, room_size.y - 0.3, -0.4), dark))
 	var pendant := MeshInstance3D.new()
@@ -586,10 +591,8 @@ func _add_office_props() -> void:
 	pendant.material_override = HarborArt.mat(Color(0.20, 0.36, 0.30), 0.6, Color(0.5, 0.35, 0.15))
 	pendant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pendant)
-	for n in [desk, chair, cab]:
-		var sh := HarborArt.blob_shadow(0.7, 0.3)
-		sh.position = (n as Node3D).position + Vector3(0.0, 0.01, 0.0)
-		add_child(sh)
+	for n: Node3D in [desk, chair, cab]:
+		_p_shadow(0.7, n.position)
 
 
 func _add_cold_props() -> void:
@@ -705,19 +708,11 @@ func _p_cyl(node_name: String, radius: float, height: float, pos: Vector3, mat: 
 
 
 func _p_shadow(radius: float, pos: Vector3, strength: float = 0.3) -> void:
-	var sh := HarborArt.blob_shadow(radius, strength)
-	sh.position = Vector3(pos.x, 0.17, pos.z)
-	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(sh)
+	_prop_shadows.append({"pos": Vector3(pos.x, 0.17, pos.z), "radius": radius, "strength": strength})
 
 
 func _p_model(kit: String, model_name: String, scale_f: float, pos: Vector3, rot_y: float = 0.0, shadow_radius: float = 0.0) -> void:
-	var m := HarborArt.model(kit, model_name, scale_f)
-	m.position = pos
-	m.rotation.y = rot_y
-	add_child(m)
-	for gi in m.find_children("*", "GeometryInstance3D", true, false):
-		(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_props.model(kit, model_name, scale_f, pos, rot_y)
 	if shadow_radius > 0.0:
 		_p_shadow(shadow_radius, pos)
 

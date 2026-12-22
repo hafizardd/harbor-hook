@@ -1854,6 +1854,7 @@ func _build_rooms() -> void:
 	for fish_root in _hanging_fish:
 		HarborArt.set_cast_shadow(fish_root, false)
 	HarborArt.merge_static(_smoker_built_group, "SmokerTrim", true)
+	(_smoker_built_group.get_node("FireGlow") as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	# 3. Net Loft (plot B): open timber shelter with ochre roof, draped nets and floats
 	var plot_b: Dictionary = sim.get_plot("b")

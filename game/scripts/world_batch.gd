@@ -243,6 +243,20 @@ func model_xf(kit: String, model_name: String, xf: Transform3D, recolor := Calla
 		uvs.append(_uv)
 
 
+## Moves a HarborArt.merge_static() result into this batch and drops its node.
+func absorb(merged: MeshInstance3D) -> void:
+	if merged == null:
+		return
+	var arrays := merged.mesh.surface_get_arrays(0)
+	verts.append_array(arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+	normals.append_array(arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array)
+	colors.append_array(arrays[Mesh.ARRAY_COLOR] as PackedColorArray)
+	while uvs.size() < verts.size():
+		uvs.append(_uv)
+	merged.get_parent().remove_child(merged)
+	merged.queue_free()
+
+
 static func clear_cache() -> void:
 	_baked = {}
 
