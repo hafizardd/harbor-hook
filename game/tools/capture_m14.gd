@@ -23,6 +23,7 @@ func _run() -> void:
 		await process_frame
 
 	var sim: HarborSim = scene.sim
+	sim.unlocks.open_all()
 	var hud: HarborHUD = scene.get_node("HUD/HarborHUD") as HarborHUD
 	var diorama: HarborDiorama = scene.get_node("HarborWorld/HarborDiorama") as HarborDiorama
 

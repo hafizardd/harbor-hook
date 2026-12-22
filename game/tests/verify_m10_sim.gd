@@ -27,6 +27,7 @@ func _run_checks() -> void:
 
 func _check_gear() -> void:
 	var sim := HarborSim.new(1001)
+	sim.unlocks.open_all()
 	sim.company.money = 5000.0
 	_assert(sim.gear.tier("rod") == 1 and sim.gear.tier("reel") == 1 and sim.gear.tier("line") == 1, "gear starts at tier 1")
 	_assert(sim.gear.next_tier("rod") == 2 and sim.gear.cost("rod") == 150, "rod tier 2 costs $150")
@@ -84,12 +85,14 @@ func _check_gear() -> void:
 
 	# Save round-trip.
 	var loaded := HarborSim.new(1002)
+	loaded.unlocks.open_all()
 	_assert(loaded.from_dict(sim.to_dict()), "gear save loads")
 	_assert(loaded.gear.tier("rod") == 4 and loaded.gear.tier("reel") == 1, "gear tiers survive save/load")
 
 
 func _check_master_rod() -> void:
 	var sim := HarborSim.new(1010)
+	sim.unlocks.open_all()
 	_assert(not sim.quests.master_rod_ready(), "a fresh journal has no master rod")
 	var goal := _goal(sim, "master_rod")
 	_assert(not goal.is_empty() and not bool(goal.get("done", true)), "the master rod goal starts open")
@@ -109,12 +112,14 @@ func _check_master_rod() -> void:
 	_assert(bool(sim.to_dict()["modules"]["quests"].get("master_rod", false)), "the master rod flag is saved")
 
 	var loaded := HarborSim.new(1011)
+	loaded.unlocks.open_all()
 	_assert(loaded.from_dict(sim.to_dict()), "master rod save loads")
 	_assert(loaded.quests.master_rod_ready(), "the master rod flag survives save/load")
 
 
 func _check_tackle() -> void:
 	var sim := HarborSim.new(1020)
+	sim.unlocks.open_all()
 	sim.company.money = 1000.0
 	_assert(int(sim.tackle.stock.get("spoon", 0)) >= 3, "starter spoons are seeded")
 	_assert(sim.tackle.lure_available("spoon") and sim.tackle.lure_available("jig") and sim.tackle.lure_available("shad"), "starter lures are available")
@@ -173,17 +178,20 @@ func _check_tackle() -> void:
 
 	# Old saves: bait_rig unlocks and stock become the popper.
 	var old := HarborSim.new(1021)
+	old.unlocks.open_all()
 	_assert(old.from_dict({"version": 2, "modules": {"company": {"unlocked_lures": ["bait_rig"]}}}), "old bail-rig save loads")
 	_assert(old.company.unlocked_lures.has("popper") and not old.company.unlocked_lures.has("bait_rig"), "bait_rig unlocks alias to popper")
 	_assert(int(old.tackle.stock.get("popper", 0)) >= 1, "the old unlock pays one popper into the box")
 
 	var loaded := HarborSim.new(1022)
+	loaded.unlocks.open_all()
 	_assert(loaded.from_dict(sim.to_dict()), "tackle save loads")
 	_assert(int(loaded.tackle.stock.get("jig", -1)) == int(sim.tackle.stock.get("jig", -2)), "stock survives save/load")
 	_assert(is_equal_approx(float(loaded.tackle.wear.get("spoon", 0.0)), float(sim.tackle.wear.get("spoon", 0.0))), "wear survives save/load")
 
 	# A saved empty box is a real state, not a reason to re-seed starters.
 	var empty_box := HarborSim.new(1023)
+	empty_box.unlocks.open_all()
 	empty_box.tackle.unlocked_applied["popper"] = true
 	var empty_data := empty_box.to_dict()
 	empty_data["modules"]["tackle"]["stock"] = {}
@@ -199,6 +207,7 @@ func _check_angler() -> void:
 	_assert(SimAngler.xp_for_level(20) == 6080, "level 20 needs 6,080 XP")
 
 	var sim := HarborSim.new(1030)
+	sim.unlocks.open_all()
 	sim.company.money = 2000.0
 	_assert(sim.angler.level() == 1 and sim.angler.perk_points() == 1, "a fresh owner has one point at level 1")
 	sim.company.owner_xp = 49
@@ -266,12 +275,14 @@ func _check_angler() -> void:
 	sim.company.money = 2000.0
 	sim.angler.buy_perk("quick_set")
 	var loaded := HarborSim.new(1031)
+	loaded.unlocks.open_all()
 	_assert(loaded.from_dict(sim.to_dict()), "angler save loads")
 	_assert(loaded.angler.perk_rank("quick_set") == 1 and loaded.angler.respec_count == 1, "perks and respec count survive save/load")
 
 
 func _check_parts() -> void:
 	var sim := HarborSim.new(1040)
+	sim.unlocks.open_all()
 	sim.company.money = 5000.0
 	var base := sim.fleet.part_stats()
 	_assert(int(base["engine_travel_days"]) == 1 and int(base["sonar_tier"]) == 1, "parts start at tier 1")
@@ -317,6 +328,7 @@ func _check_parts() -> void:
 
 	# Night trips: the flag is on the trip and the bonus only applies at night.
 	var light_sim := HarborSim.new(1047)
+	light_sim.unlocks.open_all()
 	light_sim.company.money = 1500.0
 	light_sim.know_how = 20
 	light_sim.hire_staff("mira_solis")
@@ -347,6 +359,7 @@ func _check_parts() -> void:
 	# The winch gates deep water: The Deep is blocked without it, mixed
 	# grounds fish only their non-deep bands.
 	var gate_sim := HarborSim.new(1043)
+	gate_sim.unlocks.open_all()
 	gate_sim.company.money = 2000.0
 	gate_sim.know_how = 100
 	gate_sim.hire_staff("mira_solis")
@@ -363,6 +376,7 @@ func _check_parts() -> void:
 	_assert((deep_plan["trip"]["bands"] as Array).has("deep"), "the deep trip carries the deep band")
 
 	var mix_sim := HarborSim.new(1044)
+	mix_sim.unlocks.open_all()
 	mix_sim.company.money = 1000.0
 	mix_sim.know_how = 20
 	mix_sim.hire_staff("mira_solis")
@@ -378,6 +392,7 @@ func _check_parts() -> void:
 
 	# Storms: hull tiers change the odds and soften a forced hit.
 	var hull1 := HarborSim.new(1045)
+	hull1.unlocks.open_all()
 	hull1.company.money = 3000.0
 	hull1.know_how = 20
 	hull1.hire_staff("mira_solis")
@@ -401,6 +416,7 @@ func _check_parts() -> void:
 	_assert("\n".join(storm_reports[0]["lines"]).contains("Storm hit"), "the trip report names the storm")
 
 	var hull3 := HarborSim.new(1046)
+	hull3.unlocks.open_all()
 	hull3.company.money = 3000.0
 	hull3.know_how = 20
 	hull3.hire_staff("mira_solis")
@@ -419,6 +435,7 @@ func _check_parts() -> void:
 
 	# Owner morale +10% and the landing report's lines.
 	var morale_sim := HarborSim.new(1041)
+	morale_sim.unlocks.open_all()
 	morale_sim.company.money = 1000.0
 	morale_sim.company.reputation = 0.9
 	morale_sim.hire_staff("tomas_reed")
@@ -469,12 +486,14 @@ func _check_parts() -> void:
 
 	# Save round-trip.
 	var loaded := HarborSim.new(1042)
+	loaded.unlocks.open_all()
 	_assert(loaded.from_dict(sim.to_dict()), "parts save loads")
 	_assert(loaded.fleet.part_tier("engine") == 3 and bool(loaded.fleet.part_stats()["lights"]), "parts survive save/load")
 
 
 func _check_market_premium() -> void:
 	var sim := HarborSim.new(1050)
+	sim.unlocks.open_all()
 	sim.company.reputation = 2.0
 	var hand_res := CatchResult.new()
 	hand_res.add_hand_catch(_db.get_by_id("cod"), {"weight_kg": 8.0, "handling": 0.95})
@@ -511,6 +530,7 @@ func _check_market_premium() -> void:
 
 	# Smoking keeps the hand-caught tag and still quotes Pella's premium.
 	var smoke_sim := HarborSim.new(1051)
+	smoke_sim.unlocks.open_all()
 	smoke_sim.company.money = 2000.0
 	smoke_sim.company.reputation = 2.0
 	var smoke_res := CatchResult.new()
@@ -529,6 +549,7 @@ func _check_market_premium() -> void:
 
 	# The live well's alive tag earns the aquarium premium.
 	var alive_sim := HarborSim.new(1052)
+	alive_sim.unlocks.open_all()
 	alive_sim.company.money = 2000.0
 	alive_sim.company.reputation = 2.0
 	var alive_res := CatchResult.new()
@@ -547,6 +568,7 @@ func _check_market_premium() -> void:
 
 	# Smoking ends the live-well chain, and old species data no longer names bait_rig.
 	var alive_smoke := HarborSim.new(1053)
+	alive_smoke.unlocks.open_all()
 	alive_smoke.company.money = 2000.0
 	var live_res := CatchResult.new()
 	live_res.add_hand_catch(_db.get_by_id("cod"), {"weight_kg": 8.0, "handling": 0.95, "alive": true})
@@ -561,17 +583,20 @@ func _check_market_premium() -> void:
 
 func _check_layout() -> void:
 	var sim := HarborSim.new(1060)
+	sim.unlocks.open_all()
 	_assert(not sim.layout.bait_station_unlocked, "the Bait Station starts locked")
 	sim.company.money = 100.0
 	_assert(sim.unlock_bait_station(), "the Bait Station unlocks")
 	_assert(sim.layout.bait_station_unlocked and is_equal_approx(sim.company.money, 10.0), "the Bait Station costs $90")
 	_assert(not sim.unlock_bait_station(), "the Bait Station pays once")
 	var loaded := HarborSim.new(1061)
+	loaded.unlocks.open_all()
 	_assert(loaded.from_dict(sim.to_dict()) and loaded.layout.bait_station_unlocked, "the Bait Station survives save/load")
 
 
 func _check_save() -> void:
 	var sim := HarborSim.new(1070)
+	sim.unlocks.open_all()
 	sim.company.money = 9000.0
 	sim.company.owner_xp = 900
 	sim.gear.buy("reel")
@@ -586,6 +611,7 @@ func _check_save() -> void:
 	var data := sim.to_dict()
 	_assert(int(data["version"]) == 2 and not data.has("schema_version"), "the save schema stays v2")
 	var loaded := HarborSim.new(1071)
+	loaded.unlocks.open_all()
 	_assert(loaded.from_dict(data), "full M10 save loads")
 	_assert(loaded.gear.tier("reel") == 2, "gear loads")
 	_assert(int(loaded.tackle.stock.get("popper", 0)) >= 1 and loaded.tackle.bait_cut == 4, "tackle loads")
@@ -596,6 +622,7 @@ func _check_save() -> void:
 
 	# A pre-M10 v2 save: every new module defaults cleanly.
 	var old := HarborSim.new(1072)
+	old.unlocks.open_all()
 	_assert(old.from_dict({"version": 2, "modules": {}}), "an empty v2 save loads")
 	_assert(old.gear.tier("rod") == 1 and old.gear.tier("line") == 1, "old saves get tier-1 gear")
 	_assert(int(old.tackle.stock.get("spoon", 0)) > 0 and old.tackle.bait_cut > 0, "old saves get the starter box")

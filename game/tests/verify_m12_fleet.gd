@@ -24,6 +24,7 @@ func _run_checks() -> void:
 
 func _check_hulls_and_berths() -> void:
 	var sim := HarborSim.new(1211)
+	sim.unlocks.open_all()
 	_assert(sim.fleet.get_hulls().size() == 4, "boats.json defines 4 hull classes")
 	_assert(sim.fleet.get_max_berths() == 1, "Tier 1 Pier Shack has 1 berth")
 	sim.company.money = 10000.0
@@ -45,6 +46,7 @@ func _check_hulls_and_berths() -> void:
 
 func _check_three_concurrent_trips_gate() -> void:
 	var sim := HarborSim.new(1212)
+	sim.unlocks.open_all()
 	sim.company.money = 10000.0
 	sim.debug_set_tier(3)
 	var b2 := str((sim.fleet.buy_boat("skiff", "Sea Wren")["boat"] as Dictionary)["id"])
@@ -83,6 +85,7 @@ func _check_three_concurrent_trips_gate() -> void:
 
 func _check_condition_and_repair() -> void:
 	var sim := HarborSim.new(1213)
+	sim.unlocks.open_all()
 	sim.company.money = 1000.0
 	sim.hire_staff("mira_solis")
 	var start_cond := float(sim.fleet.boats[0]["condition"])
@@ -99,6 +102,7 @@ func _check_condition_and_repair() -> void:
 
 func _check_used_listings() -> void:
 	var sim := HarborSim.new(1214)
+	sim.unlocks.open_all()
 	sim.company.money = 5000.0
 	sim.debug_set_tier(2)
 	_assert(not sim.fleet.used_listings.is_empty(), "weekly second-hand listings exist")
@@ -111,6 +115,7 @@ func _check_used_listings() -> void:
 
 func _check_save_migration() -> void:
 	var sim := HarborSim.new(1215)
+	sim.unlocks.open_all()
 	sim.company.money = 1000.0
 	sim.hire_staff("mira_solis")
 	sim.plan_trip("harbor_shallows", "", "mira_solis", {}, [], SimFleet.DEFAULT_BOAT_ID)
@@ -119,12 +124,14 @@ func _check_save_migration() -> void:
 	var fleet_d: Dictionary = (data["modules"] as Dictionary)["fleet"]
 	fleet_d.erase("trips")
 	var loaded := HarborSim.new(1215)
+	loaded.unlocks.open_all()
 	_assert(loaded.from_dict(data), "legacy active_trip save loads")
 	_assert(loaded.fleet.get_trips_count() == 1, "legacy active_trip migrated into trips[]")
 
 
 func _check_standing_orders_five_trips() -> void:
 	var sim := HarborSim.new(1216)
+	sim.unlocks.open_all()
 	sim.company.money = 3000.0
 	sim.hire_staff("mira_solis")
 	sim.hire_staff("freja_holm") # Cook keeps crew rested across 5 runs

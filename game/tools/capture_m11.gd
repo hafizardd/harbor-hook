@@ -41,6 +41,7 @@ func _run() -> void:
 	scene.pause_freezes_world = false # film the crew at work on a stopped clock
 	await _frames(6)
 	var sim: HarborSim = scene.sim
+	sim.unlocks.open_all()
 	var cam: DioramaCamera = scene.get_node("DioramaCamera") as DioramaCamera
 	var tod: TimeOfDay = scene._time_of_day
 	var hud: HarborHUD = scene.get_node("HUD/HarborHUD") as HarborHUD

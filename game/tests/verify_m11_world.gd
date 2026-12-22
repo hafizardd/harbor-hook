@@ -27,6 +27,7 @@ func _run_checks() -> void:
 	await process_frame
 
 	var sim: HarborSim = scene.sim
+	sim.unlocks.open_all()
 	var diorama: HarborDiorama = scene.get_node("HarborWorld/HarborDiorama") as HarborDiorama
 	var hud: HarborHUD = scene.get_node("HUD/HarborHUD") as HarborHUD
 	var cam: DioramaCamera = scene.get_node("DioramaCamera") as DioramaCamera
@@ -561,6 +562,7 @@ func _check_construction_and_town(packed: PackedScene) -> void:
 	await process_frame
 	await process_frame
 	var sim: HarborSim = scene.sim
+	sim.unlocks.open_all()
 	var diorama: HarborDiorama = scene.get_node("HarborWorld/HarborDiorama") as HarborDiorama
 	var hud: HarborHUD = scene.get_node("HUD/HarborHUD") as HarborHUD
 	var cam: DioramaCamera = scene.get_node("DioramaCamera") as DioramaCamera

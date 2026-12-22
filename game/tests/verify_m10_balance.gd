@@ -70,6 +70,7 @@ func _run_checks() -> void:
 ## A mid-game save: three crew, tier-2/3 gear, most boat parts, Trader perks.
 func _midgame(seed_val: int) -> HarborSim:
 	var sim := HarborSim.new(seed_val)
+	sim.unlocks.open_all()
 	sim.autosave_enabled = false
 	sim.company.money = 1200.0
 	sim.company.reputation = 1.5

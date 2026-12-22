@@ -434,7 +434,7 @@ func _build_ground_inspector(g: Dictionary) -> void:
 		if g.has("harbor"):
 			badges.add_child(_pill("harbor", "From %s" % str(sim.branches.get_def(_ground_harbor(g)).get("name", "")), HudIcons.TEAL))
 	elif not unlocked:
-		badges.add_child(_pill("lock", "%d KH needed" % int(g.get("unlock_know_how", 0)), HarborHUD.ACCENT_ORANGE))
+		badges.add_child(_pill("lock", "Locked", HarborHUD.ACCENT_ORANGE))
 	else:
 		badges.add_child(_pill("check", "Open", HarborHUD.GOOD_GREEN))
 	for b in g.get("bands", []):
@@ -442,6 +442,8 @@ func _build_ground_inspector(g: Dictionary) -> void:
 		var bc: Color = BAND_COLORS.get(bs, HudIcons.TEAL)
 		badges.add_child(_pill("wave", bs.capitalize(), bc))
 
+	if available and not unlocked:
+		HudPanel.add_task_rows(_inspector_box, sim, "ground:" + gid)
 	_inspector_box.add_child(HSeparator.new())
 	var fc := sim.fleet.trip_forecast(gid, "crew", [], SimFleet.DEFAULT_BOAT_ID, {})
 	var grid := GridContainer.new()
@@ -543,7 +545,7 @@ func _build_ground_inspector(g: Dictionary) -> void:
 	plan_btn.text = "Plan Trip Here"
 	plan_btn.icon = HudIcons.get_icon("boat", Color.WHITE)
 	plan_btn.disabled = not (available and unlocked)
-	plan_btn.tooltip_text = "Open Plan Trip drawer" if available and unlocked else "Ground is not yet open"
+	plan_btn.tooltip_text = "Open Plan Trip drawer" if available and unlocked else (sim.fleet.ground_lock_reason(gid) if available else "Ground is not yet open")
 	var base := _ground_harbor(g)
 	var elsewhere := not plan_btn.disabled and base != sim.view_harbor().id
 	if elsewhere:

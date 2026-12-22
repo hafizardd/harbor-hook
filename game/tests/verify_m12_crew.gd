@@ -27,6 +27,7 @@ func _run_checks() -> void:
 
 func _check_levels_xp_wages() -> void:
 	var sim := HarborSim.new(1201)
+	sim.unlocks.open_all()
 	sim.company.money = 2000.0
 	_assert(bool(sim.hire_staff("mira_solis")["ok"]), "hire Mira")
 	var m := sim.crew.get_member("mira_solis")
@@ -50,6 +51,7 @@ func _check_levels_xp_wages() -> void:
 
 func _check_role_perks_and_formulas() -> void:
 	var sim := HarborSim.new(1202)
+	sim.unlocks.open_all()
 	sim.company.money = 5000.0
 	for sid in ["mira_solis", "tomas_reed", "bram_keller", "lin_chen", "henrik_dahl", "freja_holm"]:
 		_assert(bool(sim.hire_staff(sid)["ok"]), "hire %s" % sid)
@@ -106,6 +108,7 @@ func _check_role_perks_and_formulas() -> void:
 
 func _check_traits_and_pairs() -> void:
 	var sim := HarborSim.new(1203)
+	sim.unlocks.open_all()
 	_assert(sim.crew.traits_list.size() >= 16, "traits.json defines at least 16 traits")
 	sim.company.money = 1000.0
 	sim.hire_staff("tomas_reed") # early_riser
@@ -124,6 +127,7 @@ func _check_traits_and_pairs() -> void:
 
 func _check_mechanic_and_cook() -> void:
 	var sim := HarborSim.new(1204)
+	sim.unlocks.open_all()
 	sim.company.money = 2000.0
 	sim.fleet.boats[0]["condition"] = 50.0
 	var repair_no_mech := sim.fleet.get_repair_cost(SimFleet.DEFAULT_BOAT_ID)
@@ -142,6 +146,7 @@ func _check_mechanic_and_cook() -> void:
 
 func _check_assignments() -> void:
 	var sim := HarborSim.new(1205)
+	sim.unlocks.open_all()
 	sim.company.money = 2000.0
 	sim.hire_staff("mira_solis")
 	_assert(bool(sim.crew.assign_to_room("mira_solis", "office")["ok"]), "assign Mira to Office")
@@ -156,6 +161,7 @@ func _check_assignments() -> void:
 
 func _check_hiring_board_and_boat_club() -> void:
 	var sim := HarborSim.new(1206)
+	sim.unlocks.open_all()
 	var board0 := sim.crew.get_hiring_board()
 	_assert(board0.size() >= 3 and board0.size() <= 5, "weekly board generates 3-5 candidates (got %d)" % board0.size())
 	var first_id := str(board0[0]["id"])
@@ -179,6 +185,7 @@ func _check_hiring_board_and_boat_club() -> void:
 
 func _check_training_shed() -> void:
 	var sim := HarborSim.new(1207)
+	sim.unlocks.open_all()
 	sim.company.money = 3000.0
 	sim.hire_staff("tomas_reed")
 	var no_shed := sim.crew.start_training("tomas_reed", "drill")
@@ -198,6 +205,7 @@ func _check_training_shed() -> void:
 
 func _check_crew_events() -> void:
 	var sim := HarborSim.new(1208)
+	sim.unlocks.open_all()
 	var crew_events := 0
 	for ev in sim.events.events_pool:
 		if str(ev.get("category", "")) == "crew":
@@ -214,6 +222,7 @@ func _check_crew_events() -> void:
 
 func _check_save_roundtrip() -> void:
 	var sim := HarborSim.new(1209)
+	sim.unlocks.open_all()
 	sim.company.money = 3000.0
 	sim.hire_staff("mira_solis")
 	sim.crew.grant_xp(["mira_solis"], 260, "test")
@@ -221,6 +230,7 @@ func _check_save_roundtrip() -> void:
 	sim.crew.assign_to_rest("mira_solis")
 	var data := sim.to_dict()
 	var sim2 := HarborSim.new(9999)
+	sim2.unlocks.open_all()
 	_assert(sim2.from_dict(data), "save roundtrip loads")
 	var m2 := sim2.crew.get_member("mira_solis")
 	_assert(int(m2["level"]) == 3 and sim2.crew.has_perk("mira_solis", "weather_eye"), "level and perk survive save")

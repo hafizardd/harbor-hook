@@ -98,6 +98,9 @@ func buy(slot: String) -> Dictionary:
 	if slot == "rod" and next == 4 and (s == null or not s.quests.master_rod_ready()):
 		var found := s.home.inventory.discovered_species.size() if s != null else 0
 		return {"ok": false, "reason": "Gunnar's master rod: catch 10 species (%d/10)." % mini(found, 10)}
+	var task := s.unlocks.reason("%s:%d" % [slot, next]) if s != null else ""
+	if task != "":
+		return {"ok": false, "reason": "%s." % task}
 	var price := cost(slot)
 	if s == null or s.company.money < float(price):
 		return {"ok": false, "reason": "Need $%d for the %s." % [price, tier_name(slot, next)]}

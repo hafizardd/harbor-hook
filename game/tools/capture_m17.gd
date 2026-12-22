@@ -37,6 +37,7 @@ func _run() -> void:
 	await _frames(8)
 
 	var sim: HarborSim = scene.sim
+	sim.unlocks.open_all()
 	var hud := scene.get_node("HUD/HarborHUD") as HarborHUD
 	var world := scene.get_node("HarborWorld") as Node3D
 	var hset := world.get_node("HarborSet") as HarborSet

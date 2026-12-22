@@ -26,6 +26,7 @@ func _run_checks() -> void:
 	await process_frame
 	await process_frame
 	var sim: HarborSim = scene.sim
+	sim.unlocks.open_all()
 	var hud: HarborHUD = scene.get_node("HUD/HarborHUD") as HarborHUD
 	sim.company.money = 5000.0
 	sim.company.owner_xp = 200

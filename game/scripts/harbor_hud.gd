@@ -100,6 +100,7 @@ var _banner_panel: PanelContainer
 var _banner_title: Label
 var _banner_body: Label
 var _banner_timer: float = 0.0
+var _pending_unlocks: Array[Dictionary] = []
 var _clock_lbl: Label
 var _clock_icon: TextureRect
 var _cards: Dictionary = {} # card name -> body Label
@@ -184,6 +185,8 @@ func setup(p_sim: HarborSim) -> void:
 		refresh()
 	)
 	sim.milestone_unlocked.connect(_on_milestone_unlocked)
+	# Shown from _process, once the harbor is on screen and no other banner is up.
+	sim.unlocks_opened.connect(func(defs: Array[Dictionary]) -> void: _pending_unlocks.append_array(defs))
 	sim.npc_hearts_changed.connect(func(_nid: String, _h: int, _d: float) -> void: refresh())
 	sim.board_changed.connect(func() -> void: refresh())
 	sim.contract_changed.connect(func() -> void: refresh())
@@ -237,6 +240,8 @@ func _process(delta: float) -> void:
 		_banner_timer = maxf(0.0, _banner_timer - delta)
 		if _banner_timer <= 0.0 and _banner_panel != null:
 			_banner_panel.visible = false
+	elif visible and not _pending_unlocks.is_empty() and (_modal == null or not _modal.visible):
+		_show_unlocks()
 	# A tier reveal or crew perk choice queued under an event modal waits until it closes.
 	if visible and _modal != null and not _modal.visible:
 		if not _pending_tier_reveals.is_empty():
@@ -1224,6 +1229,16 @@ func show_completion_banner(title_txt: String, body_txt: String) -> void:
 	else:
 		_banner_panel.visible = true
 	_banner_timer = 3.8
+
+
+func _show_unlocks() -> void:
+	var names: Array[String] = []
+	for def in _pending_unlocks:
+		names.append(str(def["name"]))
+	var single := _pending_unlocks.size() == 1
+	var body := str(_pending_unlocks[0]["where"]) if single else ", ".join(names.slice(0, 3)) + ("" if names.size() <= 3 else " and %d more" % (names.size() - 3))
+	show_completion_banner("Unlocked: %s" % names[0] if single else "%d new unlocks" % names.size(), body)
+	_pending_unlocks.clear()
 
 
 func _on_quest_completed(quest: Dictionary, rewards: Dictionary) -> void:

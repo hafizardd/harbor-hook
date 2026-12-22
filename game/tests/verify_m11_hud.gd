@@ -33,6 +33,7 @@ func _run_checks() -> void:
 	await process_frame
 	await process_frame
 	var sim: HarborSim = scene.sim
+	sim.unlocks.open_all()
 	var hud: HarborHUD = scene.get_node("HUD/HarborHUD") as HarborHUD
 	_assert(sim != null and hud != null, "the scene exposes sim and HUD")
 
@@ -607,6 +608,7 @@ func _check_reveal_queue(packed: PackedScene) -> void:
 	await process_frame
 	await process_frame
 	var sim: HarborSim = scene.sim
+	sim.unlocks.open_all()
 	var hud: HarborHUD = scene.get_node("HUD/HarborHUD") as HarborHUD
 	_assert(sim != null and hud != null, "reveal-queue scene exposes sim and HUD")
 	if sim == null or hud == null:

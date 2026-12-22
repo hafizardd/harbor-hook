@@ -620,6 +620,9 @@ func _build_empty_plot_options(col: VBoxContainer, pid: String, plot_label: Stri
 			btn.tooltip_text = "Place the %s here." % building_name
 		else:
 			btn.tooltip_text = "Build the %s on plot %s." % [building_name, plot_label]
+		if not legacy_bait and add_task_rows(info_col, sim, "building:" + bid):
+			btn.disabled = true
+			btn.tooltip_text = "%s to unlock." % sim.unlocks.reason("building:" + bid)
 		btn.pressed.connect(_on_build_on_plot.bind(pid, bid))
 		row.add_child(btn)
 	if not any:
@@ -701,6 +704,8 @@ func _building_state(entry: Dictionary, tier: int) -> String:
 	if unlock_tier > tier:
 		var unlock_info := sim.get_tier_info(unlock_tier)
 		return "Unlocks at %s" % str(unlock_info.get("name", "Tier %d" % unlock_tier))
+	if not sim.unlocks.is_open("building:" + bid):
+		return sim.unlocks.reason("building:" + bid)
 	if bid == "smoker":
 		if not sim.is_home_view():
 			return "Available: choose a free plot"

@@ -25,6 +25,7 @@ func _run() -> void:
 	scene._time_of_day.set_time(0.32)
 
 	var sim: HarborSim = scene.sim
+	sim.unlocks.open_all()
 	var hud: HarborHUD = scene.get_node("HUD/HarborHUD") as HarborHUD
 	hud.set_speed(0)
 	_seed(sim)

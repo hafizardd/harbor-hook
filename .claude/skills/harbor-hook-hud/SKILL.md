@@ -225,6 +225,9 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 - A list that can outgrow 720 px goes in a `ScrollContainer` with
   `follow_focus = true` and a height capped to the viewport (see the Settings
   page in `ui/settings_page.gd`, shared by the main menu and the harbor menu).
+- A thing locked behind a task (`data/unlocks.json`) shows its tasks on its own
+  card with `HudPanel.add_task_rows(parent, sim, key)`; its button is disabled and
+  the tooltip repeats `sim.unlocks.reason(key)`.
 - Retrieve styles are called **Steady, Twitch, Pause** everywhere. Take the names
   and the "Best: …" text from `FishingLure`, never a local copy.
 

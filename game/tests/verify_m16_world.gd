@@ -23,6 +23,7 @@ func _run_checks() -> void:
 	root.add_child(_scene)
 	await _frames(3)
 	_sim = _scene.sim
+	_sim.unlocks.open_all()
 	_hud = _scene.get_node("HUD/HarborHUD") as HarborHUD
 	_cam = _scene.get_node("DioramaCamera") as DioramaCamera
 	_router = root.get_node("SceneRouter")

@@ -2,13 +2,19 @@ class_name QuestPanel
 extends HudPanel
 ## Quest Journal panel (M13 #67, #71) styled as a calm Nordic harbor ledger:
 ## - Hairline-ruled entries instead of filled badge soup
-## - Underline tabs (Active, Story, Requests, Atlas, Contracts, Awards)
+## - Underline tabs (Active, Unlocks, Story, Requests, Atlas, Contracts, Awards)
 ## - Clean inline icon+value reward rows and left-edge bookmark stripes.
 
 const RULE_COLOR := Color(0.82, 0.74, 0.60, 0.75)
 const ACTIVE_BG := Color(0.96, 0.92, 0.84, 0.55)
 const BOOKMARK_STORY := Color(0.949, 0.400, 0.169)
 const BOOKMARK_OTHER := Color(0.20, 0.49, 0.53)
+## Icons by the unlock's kind, or by boat part where that says more.
+const UNLOCK_ICONS := {
+	"ground": "chart", "rod": "rod", "reel": "rod", "line": "rod", "lure": "bait", "hull": "boat",
+	"building": "build", "buyer": "market", "engine": "engine", "sonar": "sonar",
+	"icebox": "icebox", "winch": "winch", "lights": "lights",
+}
 
 var _tab: String = "active"
 
@@ -42,6 +48,8 @@ func _build(_box: VBoxContainer) -> void:
 				_ledger_heading("Completed  (%d)" % done_list.size())
 				for q: Dictionary in done_list:
 					_build_quest_entry(q, true)
+		"unlocks":
+			_build_unlocks_tab()
 		"story":
 			var ch_name := str(sim.story.active_chapter if sim.story.active_chapter != "" else sim.story.chapter)
 			if ch_name == "":
@@ -80,6 +88,7 @@ func _build_tab_bar() -> void:
 	wrap.add_child(row)
 	for spec in [
 		["active", "Active"],
+		["unlocks", "Unlocks"],
 		["story", "Story"],
 		["requests", "Requests"],
 		["atlas", "Atlas"],
@@ -392,6 +401,42 @@ func _build_contracts_tab() -> void:
 			hud.refresh()
 		)
 		foot.add_child(sign_btn)
+		_hairline(content)
+
+
+## Gear, boats, buildings, buyers and grounds the player can work toward now.
+func _build_unlocks_tab() -> void:
+	var defs := sim.unlocks.defs
+	var opened := defs.filter(func(d: Dictionary) -> bool: return sim.unlocks.is_open(str(d["id"]))).size()
+	_kv_banner("Unlocked", "%d of %d" % [opened, defs.size()])
+	var list := sim.unlocks.upcoming()
+	if list.is_empty():
+		add_label("Everything in reach is open.", HarborHUD.INK_MUTED)
+	for entry: Dictionary in list:
+		var key := str(entry["id"])
+		var card := PanelContainer.new()
+		card.name = "Unlock_%s" % key.replace(":", "_")
+		card.add_theme_stylebox_override("panel", _entry_style(BOOKMARK_STORY if float(entry["progress"]) >= 0.5 else RULE_COLOR, false))
+		content.add_child(card)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 3)
+		card.add_child(col)
+		var head := HBoxContainer.new()
+		head.add_theme_constant_override("separation", 7)
+		col.add_child(head)
+		var icon := TextureRect.new()
+		icon.texture = HudIcons.get_icon(str(UNLOCK_ICONS.get(key.get_slice(":", 1), UNLOCK_ICONS.get(key.get_slice(":", 0), "lock"))))
+		icon.custom_minimum_size = Vector2(16, 16)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		head.add_child(icon)
+		var title := Label.new()
+		title.text = str(entry["name"])
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title.add_theme_font_override("font", HEADING_FONT)
+		title.add_theme_font_size_override("font_size", 13)
+		head.add_child(title)
+		add_task_rows(col, sim, key)
 		_hairline(content)
 
 

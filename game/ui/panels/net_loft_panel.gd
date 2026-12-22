@@ -112,6 +112,10 @@ func _gear_card(slot: String) -> PanelContainer:
 	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	buy.disabled = sim.money < float(cost)
 	buy.tooltip_text = ("Need $%d." % cost if buy.disabled else "Buy the %s." % sim.gear.tier_name(slot, next)) + "\nThen: " + ", ".join(delta_parts)
+	var unlock_key := "%s:%d" % [slot, next]
+	if add_task_rows(col, sim, unlock_key):
+		buy.disabled = true
+		buy.tooltip_text = "%s to unlock." % sim.unlocks.reason(unlock_key)
 	buy.pressed.connect(func() -> void:
 		var res := sim.gear.buy(slot)
 		hud.show_toast(("Bought the %s." % str(res.get("name", slot))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot buy")))
@@ -169,9 +173,12 @@ func _lure_card(lure: Dictionary) -> PanelContainer:
 	card.add_theme_stylebox_override("panel", _plate_style(Color(0.80, 0.70, 0.55)))
 	card.tooltip_text = str(lure.get("description", ""))
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 3)
+	card.add_child(stack)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	card.add_child(row)
+	stack.add_child(row)
 
 	var swatch := PanelContainer.new()
 	swatch.custom_minimum_size = Vector2(18, 18)
@@ -206,8 +213,12 @@ func _lure_card(lure: Dictionary) -> PanelContainer:
 	var buy := Button.new()
 	buy.name = "LureBuy_%s" % lure_id
 	buy.text = "Buy ($%d)" % cost
+	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	buy.disabled = sim.money < float(cost)
 	buy.tooltip_text = "Need $%d." % cost if buy.disabled else "Add one to the tackle box."
+	if add_task_rows(stack, sim, "lure:" + lure_id):
+		buy.disabled = true
+		buy.tooltip_text = "%s to unlock." % sim.unlocks.reason("lure:" + lure_id)
 	buy.pressed.connect(func() -> void:
 		var res := sim.tackle.buy_lure(lure_id)
 		hud.show_toast(("Bought a %s." % str(lure.get("name", lure_id))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot buy")))
@@ -244,6 +255,9 @@ func _build_bait_station() -> void:
 			sim.money < SimHarborLayout.BAIT_STATION_COST,
 			"Need $%d." % int(SimHarborLayout.BAIT_STATION_COST) if sim.money < SimHarborLayout.BAIT_STATION_COST else "Turns grade-D and small hand-caught fish into bait.")
 		build.name = "BuildBaitStation"
+		if add_task_rows(content, sim, "building:bait_station"):
+			build.disabled = true
+			build.tooltip_text = "%s to unlock." % sim.unlocks.reason("building:bait_station")
 		return
 
 	var listed := 0

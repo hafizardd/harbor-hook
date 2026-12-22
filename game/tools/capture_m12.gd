@@ -22,6 +22,7 @@ func _run() -> void:
 	await _wait_frames(8)
 
 	var sim: HarborSim = scene.sim
+	sim.unlocks.open_all()
 	var hud: HarborHUD = scene.get_node("HUD/HarborHUD") as HarborHUD
 	sim.company.money = 9500.0
 	sim.company.reputation = 2.6

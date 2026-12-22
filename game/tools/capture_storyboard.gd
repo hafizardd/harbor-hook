@@ -22,6 +22,7 @@ func _run() -> void:
 	await _wait_frames(12)
 
 	var sim: HarborSim = scene.sim
+	sim.unlocks.open_all()
 	var hud: HarborHUD = scene.get_node("HUD/HarborHUD") as HarborHUD
 	var cam: Camera3D = scene.camera_rig.camera
 	var tod: TimeOfDay = scene._time_of_day

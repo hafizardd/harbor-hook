@@ -1,10 +1,10 @@
 extends SceneTree
 ## Dev-only: M19 screenshots, one group per issue: water glare (150), sea chart
 ## button (151), main menu settings (133), harbor menu and pause (136, 134) and
-## the retrieve chips (135).
+## the retrieve chips (135), and the unlock tasks.
 ## Run hidden: powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m19.gd <out_dir> [width height] [groups, e.g. "water,chart"]
 
-const GROUPS: Array[String] = ["water", "chart", "settings", "menu", "retrieve"]
+const GROUPS: Array[String] = ["water", "chart", "settings", "menu", "retrieve", "unlocks"]
 
 var _out: String = "user://"
 var _scene: Node
@@ -23,7 +23,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(_out)
 	if groups.has("settings"):
 		await _settings()
-	if groups.has("water") or groups.has("chart") or groups.has("menu") or groups.has("retrieve"):
+	if groups.has("water") or groups.has("chart") or groups.has("menu") or groups.has("retrieve") or groups.has("unlocks"):
 		if groups.has("water"): # glow makes glare worse, so judge it with glow on
 			root.get_node("Settings").call("set_value", "video/effects_quality", "high", false)
 		_scene = (load("res://scenes/harbor_spike.tscn") as PackedScene).instantiate()
@@ -117,6 +117,39 @@ func _retrieve() -> void:
 	c.assists["toggle_reel"] = true
 	c.select_lure(2)
 	await _shot("retrieve_toggle_reel")
+
+
+## Half-done tasks on every panel that shows them.
+func _unlocks() -> void:
+	var sim: HarborSim = _scene.sim
+	_scene._time_of_day.set_time(0.32)
+	_hud.get_dialogue_box().finish()
+	sim.company.money = 900.0
+	sim.company.reputation = 3.0
+	sim.company.know_how = 9
+	sim.layout.tier = 2
+	var catch_res := CatchResult.new()
+	catch_res.location = "outer_shelf"
+	for i in 3:
+		catch_res.add_hand_catch(sim.species_db.get_by_id("mackerel" if i < 2 else "cod"), {"weight_kg": 0.9, "handling": 0.9, "lure_id": "shad"})
+	sim.ingest_catch_result(catch_res)
+	for i in 3:
+		sim.unlocks.on_trip_finished()
+	await _frames(20)
+	await _shot("unlocks_banner")
+	for spec: Array in [["quests", "unlocks_journal"], ["netloft", "unlocks_net_loft"], ["boatshed", "unlocks_boat_shed"], ["build", "unlocks_build"], ["market", "unlocks_market"], ["trip", "unlocks_trip"]]:
+		_hud.open_panel(spec[0])
+		var panel := _hud.get_panel(spec[0])
+		if panel is QuestPanel:
+			(panel as QuestPanel).set_tab("unlocks")
+		await _shot(spec[1])
+		panel.scroll_box.scroll_vertical = 420
+		await _shot(str(spec[1]) + "_2")
+	_hud.close_panel()
+	_hud.open_sea_chart()
+	_hud._sea_chart._on_ground_clicked("kelp_trench")
+	await _shot("unlocks_chart")
+	_hud.close_sea_chart()
 
 
 func _frames(n: int) -> void:
