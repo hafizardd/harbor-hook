@@ -33,6 +33,7 @@ func _run() -> void:
 	var packed := load("res://scenes/harbor_spike.tscn") as PackedScene
 	var scene := packed.instantiate()
 	root.add_child(scene)
+	scene.pause_freezes_world = false # film the crew at work on a stopped clock
 	await _frames(8)
 
 	var sim: HarborSim = scene.sim

@@ -542,8 +542,6 @@ func _build_ground_inspector(g: Dictionary) -> void:
 	plan_btn.name = "ChartPlanTripButton"
 	plan_btn.text = "Plan Trip Here"
 	plan_btn.icon = HudIcons.get_icon("boat", Color.WHITE)
-	plan_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	plan_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	plan_btn.disabled = not (available and unlocked)
 	plan_btn.tooltip_text = "Open Plan Trip drawer" if available and unlocked else "Ground is not yet open"
 	var base := _ground_harbor(g)

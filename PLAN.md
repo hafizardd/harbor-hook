@@ -1033,6 +1033,7 @@ Log (Windows, Godot 4.8-stable, OpenGL 3.3, RTX 3050):
 | M15 (v4) | Story Ch2–Finale, legends & endings: enriched `town_projects.json` with costs, `restore_project()` API, TownPanel restoration buttons, ending threshold guide & all 10 live project bonuses (including new `market_hall` buyer, `-30%` ice budget, `+15%` hull hold, `-10%` gear / `-15%` lures / daily lure repair, `+50%` festival prizes, daily cafe & ferry income); Ch2 "The Dark Headland" (`S7` buyout, `S8` lighthouse lit, night fishing, Seal Rocks), Ch3 "The Empty Shelf" (scripted Northgate depletion, `S9`, survey 3 grounds, rest-or-fish choice, aquarium, Northern Banks), Ch4 "The Ferry Home" (`S10`, Ferry Pier, `SimBranches` Saltbridge unlock, mainland sales, The Deep); `legends.json` (6 named legendaries, debug spawning, multi-phase `run`/`sulk`/`final_dash` fights, golden ripple clue, `legend` stinger, logbook clue & Aquarium Trophy Wall badges); Finale Council Vote (`S11`, `S12` A/B/C epilogues, buyout confirm dialog, Harbor King swing vote, credits over Fish Journal); Endless Mode (Year 6+), New Game+ (keeps journal, records, XP, perks, titles), bank loan safety net (30d < −$500 + scheduled repayment + Calder repeat offer); 5-year auto-play balance gate (`verify_m15_balance`) reaching Endings A, B and C |
 | M16 (v4) | Branch harbors: Saltbridge and Kestrel Rock as playable dioramas (3 plots, 2 grounds, own buyers, crew, boats and stock), harbor switching from the Sea Chart, ferry freight for crates and crew with the spoil clock running, Clerk 5+ harbor manager with standing rules and weekly reports, M15 save migration, unattended-season gate (`verify_m16_sim`, `verify_m16_world`) |
 | M17 (v4) | Animation + music pass: `CharacterAnimator` `AnimationTree` state machine across all 32 Kenney clips (Idle/Walk/Sprint/Carry/Work/Sit/Celebrate/Sad/Drive/HoldRod, 8–15 s idle variety, 3-tier distance LOD); retargeted `fishing_anims.tres` library (`fish_hold_rod`, `fish_cast`, `fish_reel`, `fish_net`, `fish_gaff`) + live procedural bone blending and bone-attached net/gaff props in `FishingView`; bone-attached crate hauling from berth to Cold Store on landed trips and station work loops in `HarborDiorama` and `BranchDiorama`; world animation pass (boat wakes, mooring rope tension, swinging Tier 2/4 cranes with hanging crates, Tier 3 quay cargo cart, dual lighthouse beam + warm flare, wind-driven laundry line and Net Loft net, perching and fish-stealing gulls, hammering construction builders); `HudMotion` UI motion pass (coin fly-to-counter, crate grade flip, quest banner spring, crew/owner level-up star bursts, interactive 3D `FishMeshBuilder` turntables in catch result card and Fish Journal) with `ui/reduce_motion` in `Settings`; `Music` autoload on `AudioStreamInteractive` (+ dual-player crossfade fallback) covering all 9 states and 5 stingers with web lazy-loading, 5-bus audio layout (`Master`/`Music`/`Ambience`/`SFX`/`UI`), 9 CC-BY 4.0 Nordic folk/coastal tracks (5.07 MB total, ≤ 8 MB budget) + Kenney CC0 stingers/SFX credited in `game/assets/CREDITS.md`; 6-layer `HarborAmbience` (`waves`, `gulls`, `rain`, `wind`, `town_chatter`, `rope_creak`) scaling with zoom/weather/time + sampled SFX and UI-bus procedural ticks |
+| M19 | Pre-release polish: scrolling Settings page, Pause that stops daylight, crew and boats, harbor menu with save-and-leave (`Esc`), retrieve chips that name input, effect and best style, capped water glints at dusk, Sea Chart button icon, demand rolls that survive a save and load |
 
 ---
 
@@ -1173,7 +1174,12 @@ screenshots at 1280×720 and 2560×1440, a day-cycle review video (`capture_m17.
 and the full 35-script test suite + OpenGL exit-leak check.
 
 M19 is the last milestone before release: new bugs and improvement ideas go
-there, and the release tasks in M18 wait for it.
+there, and the release tasks in M18 wait for it. The first seven
+(#133–#136, #150–#152) were fixed on 2026-12-22 on branch
+`fix/m19-prerelease-polish`. Pause freezes the company (clock, daylight, crew,
+boats, villagers) and leaves the sea, flags, gulls and weather moving, so a paused
+harbor still looks alive. Checked by `verify_m19_sim`, `verify_m19_ui` and
+`capture_m19.gd`.
 
 Total ≈ 35 weeks (~8 months at 8–10 h/week). If time runs short, cut in this
 order: branch harbors → aquarium → fleet beyond 2 boats → legendaries beyond 3.

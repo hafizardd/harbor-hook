@@ -38,6 +38,7 @@ func _run() -> void:
 
 	var scene: Node = (load("res://scenes/harbor_spike.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
+	scene.pause_freezes_world = false # film the crew at work on a stopped clock
 	await _frames(6)
 	var sim: HarborSim = scene.sim
 	var cam: DioramaCamera = scene.get_node("DioramaCamera") as DioramaCamera

@@ -34,7 +34,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | --- | --- | --- |
   | Aim | Move the mouse over the water | `A`/`D` turn, `W`/`S` near/far |
   | Cast | Hold left click, let go at the power marker | Hold `Space`/`Enter`, let go |
-  | Retrieve | Hold = steady, tap = twitch, let go = pause/sink | Same with `Space` |
+  | Retrieve | Steady: hold (reels in). Twitch: tap (darts). Pause: let go (sinks). The **Best** tag marks the style most fish that like the lure bite on | Same with `Space` |
   | Change lure (between casts) | Lure button opens the Tackle bag | `Tab` opens the bag, `1`–`7` select |
   | Strike | Click on BITE | `Space` |
   | Fight | Hold to reel, mouse left/right for the rod, wheel for drag | `Space` reel, `A`/`D` rod, `W`/`S` drag |
@@ -52,10 +52,12 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Harbors & Freight: manager rules, ferry, weekly reports | Harbor name in the top bar | `B` |
   | Sail to the next harbor | Sea Chart → harbor → Sail, or Harbors & Freight | `V` |
   | Camera bookmarks: cove / town / headland | Left column's Camera Views buttons | `1` / `2` / `3` |
+  | Pause / resume the harbor (clock, light, crew and boats) | Top bar's Pause button | `Space` |
+  | Harbor menu: save and return to the main menu | Top bar's menu button | `Esc` with nothing open |
   | Summary | Buttons | `Space` fish again or next sea day, `Esc` back to the harbor |
 
   Menus and harbor prompts take arrows + `Enter`/`Space`. Assists (auto-strike, wider band, no snap, slower fish, toggle reel, colorblind-safe cues), 5 audio bus volumes (`Master`/`Music`/`Ambience`/`SFX`/`UI`), and **Reduce UI motion** are under Settings and apply live.
-- **Run all headless tests (M0–M17 + exit-leak check):**
+- **Run all headless tests (M0–M19 + exit-leak check):**
 
 ```bash
 GODOT=/path/to/godot_console tools/run_godot_tests.sh            # every game/tests/verify_*.gd

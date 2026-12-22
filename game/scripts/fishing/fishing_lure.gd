@@ -6,6 +6,8 @@ extends RefCounted
 ## Depth comes from how long the lure sinks; bands are shallow 0-2 m,
 ## mid 2-4 m, deep 4-6 m, and max_depth caps it (seabed, line and winch).
 
+## The one player-facing name per retrieve style (#135).
+const STYLE_NAMES := {"steady": "Steady", "twitch": "Twitch", "pause": "Pause"}
 const DATA_PATH := "res://data/lures.json"
 const TAP_MAX: float = 0.22 # a press shorter than this is a twitch
 const TWITCH_MEMORY: float = 1.1 # a twitch keeps the style "twitch" this long
@@ -60,6 +62,16 @@ func id() -> String:
 
 func is_bait() -> bool:
 	return bool(data.get("bait", false)) or id() == "bait"
+
+
+## The style most fish that like this lure bite on.
+static func best_style(lure_data: Dictionary) -> String:
+	return str(lure_data.get("best_retrieve", "steady"))
+
+
+## "Best: Twitch", as shown on every lure card.
+static func best_label(lure_data: Dictionary) -> String:
+	return "Best: %s" % str(STYLE_NAMES[best_style(lure_data)])
 
 
 func depth() -> float:

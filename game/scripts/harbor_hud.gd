@@ -27,6 +27,8 @@ signal tier_reveal_requested(tier_info: Dictionary)
 signal new_game_plus_requested
 ## The player wants to look at another harbor (M16 #91).
 signal sail_requested(harbor_id: String)
+## The player leaves for the main menu; saving is already done or declined (M19 #136).
+signal main_menu_requested
 
 const ACCENT_ORANGE := Color(0.949, 0.400, 0.169, 1.0)
 const ACCENT_ORANGE_HOVER := Color(0.847, 0.322, 0.114, 1.0)
@@ -44,6 +46,9 @@ const TIER_PIECE_NAMES: Dictionary = {
 	"berth_4": "Berth 4",
 	"big_crane": "Big crane",
 }
+## How long the harbor moves after +1d on a stopped clock, so the day's boats
+## and crew get to where the new day puts them.
+const STEP_BEAT := 2.0
 const DRAWER_LEFT := 14.0
 const DRAWER_TOP := 72.0
 ## Keep the drawer above the bottom dock so the main navigation stays usable.
@@ -57,6 +62,8 @@ var sim: HarborSim
 var _speed_level: int = 0 # 0=paused, 1=1x, 2=2x, 3=3x
 var _last_play_speed: int = 1
 var _day_accum: float = 0.0
+var _step_beat: float = 0.0
+var _speed_before_menu: int = 0
 var _active_panel: String = ""
 
 var _money_lbl: Label
@@ -221,6 +228,7 @@ func setup(p_sim: HarborSim) -> void:
 
 
 func _process(delta: float) -> void:
+	_step_beat = maxf(0.0, _step_beat - delta)
 	if _toast_timer > 0.0:
 		_toast_timer = maxf(0.0, _toast_timer - delta)
 		if _toast_timer <= 0.0 and _toast_panel != null:
@@ -257,6 +265,49 @@ func advance_day() -> void:
 	sim.tick_day()
 
 
+## +1d: one day, also while paused.
+func step_day() -> void:
+	var before := sim.calendar.total_days
+	advance_day()
+	if sim.calendar.total_days != before:
+		_step_beat = STEP_BEAT
+
+
+func toggle_pause() -> void:
+	set_speed(_last_play_speed if _speed_level == 0 else 0)
+
+
+## Paused, and not playing out a +1d step.
+func is_clock_stopped() -> bool:
+	return _speed_level == 0 and _step_beat <= 0.0
+
+
+func is_modal_open() -> bool:
+	return _modal != null and _modal.visible
+
+
+func is_story_playing() -> bool:
+	return (_dialogue_box != null and _dialogue_box.is_active()) or (_cutscene_player != null and _cutscene_player.is_playing())
+
+
+## Esc and the menu button: keep playing, save and leave, or just leave (#136).
+func open_harbor_menu() -> void:
+	if is_modal_open() or is_story_playing():
+		return
+	close_sea_chart()
+	close_panel()
+	_speed_before_menu = _speed_level
+	_modal.show_harbor_menu()
+
+
+## Closes the harbor menu and picks the clock up where it was. Leaves any other
+## modal alone.
+func close_harbor_menu() -> void:
+	if is_modal_open() and _modal.is_harbor_menu():
+		_modal.visible = false
+		set_speed(_speed_before_menu)
+
+
 func set_speed(level: int) -> void:
 	_speed_level = clampi(level, 0, 3)
 	if _speed_level > 0:
@@ -264,7 +315,8 @@ func set_speed(level: int) -> void:
 	_day_accum = 0.0
 	if _pause_btn != null:
 		_pause_btn.button_pressed = (_speed_level == 0)
-		_pause_btn.tooltip_text = "Resume (%d×)" % _last_play_speed if _speed_level == 0 else "Pause"
+		_pause_btn.icon = HudIcons.get_icon("play", Color.WHITE) if _speed_level == 0 else HudIcons.get_icon("pause")
+		_pause_btn.tooltip_text = "The harbor is paused. Resume at %d× (Space)" % _last_play_speed if _speed_level == 0 else "Pause (Space)"
 	if _speed_cycle_btn != null:
 		var shown := _speed_level if _speed_level > 0 else _last_play_speed
 		_speed_cycle_btn.text = "%d×" % shown
@@ -661,14 +713,12 @@ func _build_layout() -> void:
 
 	_speed_btns.clear()
 	_pause_btn = Button.new()
-	_pause_btn.icon = HudIcons.get_icon("pause")
+	_pause_btn.name = "PauseButton"
 	_pause_btn.toggle_mode = true
-	_pause_btn.button_pressed = true
-	_pause_btn.tooltip_text = "Resume (1×)"
 	_pause_btn.custom_minimum_size = Vector2(26, 26)
 	_pause_btn.add_theme_constant_override("icon_max_width", 12)
 	_tighten_button_style(_pause_btn, false, 5.0, 2.0)
-	_pause_btn.pressed.connect(func() -> void: set_speed(_last_play_speed if _speed_level == 0 else 0))
+	_pause_btn.pressed.connect(toggle_pause)
 	tr_box.add_child(_pause_btn)
 
 	_speed_cycle_btn = Button.new()
@@ -694,7 +744,7 @@ func _build_layout() -> void:
 	step_btn.custom_minimum_size = Vector2(0, 26)
 	step_btn.add_theme_font_size_override("font_size", 11)
 	_tighten_button_style(step_btn, false, 6.0, 2.0)
-	step_btn.pressed.connect(advance_day)
+	step_btn.pressed.connect(step_day)
 	tr_box.add_child(step_btn)
 
 	tr_box.add_child(VSeparator.new())
@@ -718,6 +768,18 @@ func _build_layout() -> void:
 	_day_night_btn.tooltip_text = "Skip ahead to night (N)"
 	_day_night_btn.pressed.connect(func() -> void: day_night_toggled.emit())
 	tr_box.add_child(_day_night_btn)
+
+	var menu_btn := Button.new()
+	menu_btn.name = "HarborMenuButton"
+	menu_btn.icon = HudIcons.get_icon("menu")
+	menu_btn.custom_minimum_size = Vector2(26, 26)
+	menu_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_btn.add_theme_constant_override("icon_max_width", 13)
+	_tighten_button_style(menu_btn, false, 5.0, 2.0)
+	menu_btn.tooltip_text = "Harbor menu (Esc): save and return to the main menu"
+	menu_btn.pressed.connect(open_harbor_menu)
+	tr_box.add_child(menu_btn)
+	set_speed(0)
 
 	# --- MIDDLE AREA (collapsed Goals left, contextual alerts right, open 3D hero center) ---
 	var mid_row := HBoxContainer.new()

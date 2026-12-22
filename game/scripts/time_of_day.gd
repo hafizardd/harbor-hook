@@ -14,6 +14,8 @@ const SHORE_BOUNDS := Vector4(-48.0, -48.0, 96.0, 96.0)
 
 @export var cycle_seconds: float = 300.0
 @export var running: bool = true
+## The harbor's Pause (#134): stops the clock and the light, not the weather.
+var paused: bool = false
 
 var time: float = 0.30
 var sun: DirectionalLight3D
@@ -127,7 +129,7 @@ func _process(delta: float) -> void:
 			_lightning_timer = _lightning_rng.randf_range(5.5, 11.5)
 	if _lightning_flash > 0.0:
 		_lightning_flash = maxf(0.0, _lightning_flash - delta * 3.8)
-	if running and cycle_seconds > 0.0:
+	if running and not paused and cycle_seconds > 0.0:
 		time = fposmod(time + delta / cycle_seconds, 1.0)
 	apply()
 

@@ -31,7 +31,6 @@ const ARC_A0: float = -2.4783675 # -142 deg
 const ARC_A1: float = -0.6632251 # -38 deg
 const ARC_MAX_TENSION: float = 1.2
 const DRAG_NAMES: Array[String] = ["Light", "Gentle", "Balanced", "Firm", "Heavy"]
-const STYLE_NAMES := {"steady": "Steady", "twitch": "Twitch", "pause": "Pause / sink"}
 
 var controller: FishingController
 var colorblind: bool = false
@@ -47,6 +46,7 @@ var _lure_swatch: PanelContainer
 var _lure_swatch_box: StyleBoxFlat
 var _lure_name_lbl: Label
 var _lure_count_lbl: Label
+var _lure_best_lbl: Label
 var _lure_pips: Array[PanelContainer] = []
 var _lure_bag: PanelContainer
 var _lure_bag_box: VBoxContainer
@@ -65,7 +65,8 @@ var _lure_ui_sig: String = ""
 var _lure_ui_updates: int = 0
 var _chip_box: StyleBoxFlat
 var _chip_accent_box: StyleBoxFlat
-var _last_controls_state: int = -1
+var _controls_sig: String = ""
+var _controls_hint: Label
 var _banner: Label
 var _banner_t: float = 0.0
 var _auto_btn: Button
@@ -222,6 +223,8 @@ func _ready() -> void:
 	_controls_bar.offset_left = -360
 	_controls_bar.offset_right = 360
 	_controls_bar.offset_top = -52
+	_controls_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_controls_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_controls_bar.offset_bottom = -14
 	_controls_bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	_controls_bar.add_theme_constant_override("separation", 10)
@@ -234,22 +237,50 @@ func _ready() -> void:
 		chip.add_theme_stylebox_override("panel", _chip_box)
 		chip.visible = false
 		_controls_bar.add_child(chip)
+		var chip_col := VBoxContainer.new()
+		chip_col.add_theme_constant_override("separation", 2)
+		chip_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.add_child(chip_col)
 		var ch := HBoxContainer.new()
 		ch.add_theme_constant_override("separation", 7)
 		ch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		chip.add_child(ch)
+		chip_col.add_child(ch)
 		var key_pill := _make_pill(Color(0.965, 0.925, 0.845, 0.96), Color(0.75, 0.65, 0.49), 6, 7, 2, 1, 2)
 		ch.add_child(key_pill)
 		var key_lbl := _label(key_pill, 12, true)
 		key_lbl.add_theme_color_override("font_color", Color(0.11, 0.17, 0.19))
 		var action_lbl := _label(ch, 13, true)
 		action_lbl.add_theme_color_override("font_color", PAPER)
+		var best_pill := _make_pill(Color(1.0, 0.80, 0.30), Color(0.78, 0.54, 0.18), 6, 6, 1)
+		ch.add_child(best_pill)
+		var best_lbl := _label(best_pill, 11, true)
+		best_lbl.text = "Best"
+		best_lbl.add_theme_color_override("font_color", Color(0.11, 0.17, 0.19))
+		var effect_lbl := _label(chip_col, 11, false)
+		effect_lbl.add_theme_color_override("font_color", Color(0.82, 0.86, 0.84))
 		_ctrl_chips.append({
+			"best_pill": best_pill,
+			"effect_lbl": effect_lbl,
 			"panel": chip,
 			"key_pill": key_pill,
 			"key_lbl": key_lbl,
 			"action_lbl": action_lbl,
 		})
+
+	_controls_hint = Label.new()
+	_controls_hint.name = "ControlsHint"
+	_controls_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_controls_hint.offset_left = -360
+	_controls_hint.offset_right = 360
+	_controls_hint.offset_top = -98
+	_controls_hint.offset_bottom = -76
+	_controls_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_controls_hint.add_theme_font_size_override("font_size", 13)
+	_controls_hint.add_theme_color_override("font_color", PAPER)
+	_controls_hint.add_theme_color_override("font_outline_color", OUTLINE)
+	_controls_hint.add_theme_constant_override("outline_size", 6)
+	_controls_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_controls_hint)
 
 	_build_lure_button()
 	_build_lure_bag()
@@ -310,7 +341,7 @@ func reset() -> void:
 	_ring_x_offset = 0.0
 	_crank_angle = 0.0
 	_alert_pulse = 0.0
-	_last_controls_state = -1
+	_controls_sig = ""
 	_lure_flash = 0.0
 	close_lure_bag()
 
@@ -363,8 +394,9 @@ func _process(delta: float) -> void:
 		_lure_button_card.visible = lure_ui_visible
 	if not lure_ui_visible:
 		close_lure_bag()
-	if int(c.state) != _last_controls_state:
-		_last_controls_state = int(c.state)
+	var controls_sig := "%d %s %s %s" % [c.state, c.lure.id(), c.lure.style, c.assists.get("toggle_reel", false)]
+	if controls_sig != _controls_sig:
+		_controls_sig = controls_sig
 		_update_controls_bar(c.state)
 	_banner.offset_top = 14 if in_fight_ui else 92
 	_banner.offset_bottom = 52 if in_fight_ui else 132
@@ -395,14 +427,15 @@ func _update_controls_bar(s: int) -> void:
 				{"key": "Hold LMB / Space", "action": "Cast", "accent": false},
 			]
 		S.RETRIEVE:
-			items = [
-				{"key": "Hold", "action": "Steady", "accent": false},
-				{"key": "Tap", "action": "Twitch", "accent": false},
-				{"key": "Release", "action": "Sink", "accent": false},
-			]
+			items = _retrieve_items()
 		S.STRIKE:
 			items = [{"key": "LMB / Space", "action": "Strike now!", "accent": true}]
 	_controls_bar.visible = not items.is_empty()
+	_controls_hint.visible = s == S.RETRIEVE
+	if _controls_hint.visible:
+		var lure_data := controller.lure.data
+		_controls_hint.text = "Fish bite faster on the style they like. For the %s that is mostly %s." % [
+			str(lure_data.get("name", "lure")), str(FishingLure.STYLE_NAMES[FishingLure.best_style(lure_data)])]
 	for i in _ctrl_chips.size():
 		var chip: Dictionary = _ctrl_chips[i]
 		var panel: PanelContainer = chip["panel"]
@@ -420,6 +453,38 @@ func _update_controls_bar(s: int) -> void:
 		var act_lbl: Label = chip["action_lbl"]
 		act_lbl.text = str(item.get("action", ""))
 		act_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35) if accent else PAPER)
+		(chip["best_pill"] as Control).visible = bool(item.get("best", false))
+		var effect_lbl: Label = chip["effect_lbl"]
+		effect_lbl.text = str(item.get("effect", ""))
+		effect_lbl.visible = effect_lbl.text != ""
+
+
+## One chip per retrieve style: the input, its name and what the lure does. The
+## style being worked lights up and the lure's best one carries a tag (#135).
+func _retrieve_items() -> Array[Dictionary]:
+	var toggle := bool(controller.assists.get("toggle_reel", false))
+	var specs: Array[Array] = [
+		["steady", "Hold LMB / Space", "Reels the lure in, slowly rising"],
+		["twitch", "Tap", "Makes the lure dart"],
+		["pause", "Let go", "Lets the lure sink deeper"],
+	]
+	if toggle:
+		specs = [
+			["steady", "Click LMB / Space", "Keeps reeling the lure in"],
+			["twitch", "Click twice fast", "Makes the lure dart"],
+			["pause", "Click again", "Stops, so the lure sinks"],
+		]
+	var items: Array[Dictionary] = []
+	for spec in specs:
+		var style := str(spec[0])
+		items.append({
+			"key": spec[1],
+			"action": FishingLure.STYLE_NAMES[style],
+			"effect": spec[2],
+			"accent": controller.lure.style == style,
+			"best": FishingLure.best_style(controller.lure.data) == style,
+		})
+	return items
 
 
 # --- Lure selector strip ----------------------------------------------------
@@ -485,9 +550,8 @@ func _build_lure_button() -> void:
 	bag_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	bag_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_child(bag_icon)
-	var bag_lbl := _label(bottom, 10, false)
-	bag_lbl.text = "Bag"
-	bag_lbl.add_theme_color_override("font_color", Color(0.82, 0.86, 0.84))
+	_lure_best_lbl = _label(bottom, 10, false)
+	_lure_best_lbl.add_theme_color_override("font_color", Color(0.82, 0.86, 0.84))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -632,9 +696,8 @@ func _rebuild_lure_bag() -> void:
 		bottom.add_theme_constant_override("separation", 4)
 		bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(bottom)
-		var retrieve := str(lure.get("best_retrieve", "steady"))
 		var meta := _label(bottom, 10, false)
-		meta.text = "%s, %s" % [str(STYLE_NAMES.get(retrieve, retrieve.capitalize())), str(lure.get("depth", "shallow")).capitalize()]
+		meta.text = "%s, %s" % [FishingLure.best_label(lure), str(lure.get("depth", "shallow"))]
 		meta.add_theme_color_override("font_color", INK_MUTED)
 		meta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var pips := HBoxContainer.new()
@@ -716,6 +779,7 @@ func _refresh_lure_ui() -> void:
 		wear = current.wear
 	_lure_name_lbl.text = name_text
 	_lure_count_lbl.text = count_text
+	_lure_best_lbl.text = FishingLure.best_label(current.data) if current != null else ""
 	_lure_swatch_box.bg_color = swatch_col
 	_lure_swatch_box.border_color = swatch_col.darkened(0.4)
 	var filled := int(round(clampf(wear, 0.0, 1.0) * 5.0))

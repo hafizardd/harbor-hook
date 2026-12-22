@@ -67,6 +67,7 @@ var _idle_var_active: String = ""
 var _idle_var_t: float = 0.0
 var _idle_var_dur: float = 1.6
 var idle_variety_count: int = 0
+var _frozen: bool = false
 
 # Procedural additive bone offsets (radians), cleared or updated externally (e.g. FishingView)
 var procedural_bone_offsets: Dictionary = {} # bone_name -> Vector3 euler radians
@@ -405,8 +406,24 @@ func _set_lod_level(level: int) -> void:
 		_apply_tree_state(_desired_state, false)
 
 
+## Holds the current pose while the harbor is paused (#134). Only the animation
+## stops: tweens on the model (pop-ins) still finish.
+func set_frozen(on: bool) -> void:
+	if on == _frozen:
+		return
+	_frozen = on
+	if anim_tree != null and is_instance_valid(anim_tree):
+		if on:
+			anim_tree.advance(0.0) # a figure made while paused still gets a pose
+		anim_tree.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+
+
+func is_frozen() -> bool:
+	return _frozen
+
+
 func _process(delta: float) -> void:
-	if model_root == null or not model_root.is_visible_in_tree():
+	if _frozen or model_root == null or not model_root.is_visible_in_tree():
 		return
 
 	# Auto-update LOD from active 3D camera

@@ -158,6 +158,9 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 		"moon":
 			var dm := maxf(_circle(p, Vector2(0, 0), 0.72), -_circle(p, Vector2(0.38, -0.28), 0.58))
 			c = _over(c, Color(0.42, 0.50, 0.78), _cov(dm))
+		"menu":
+			for y in [-0.5, 0.0, 0.5]:
+				c = _over(c, ink, _cov(_seg(p, Vector2(-0.58, y), Vector2(0.58, y), 0.13)))
 		"save":
 			c = _over(c, ink, _cov(_box(p, Vector2(0, 0), Vector2(0.74, 0.74), 0.12)))
 			c = _over(c, Color(1, 1, 1, 0.9), _cov(_box(p, Vector2(0, -0.42), Vector2(0.4, 0.2), 0.03)))
