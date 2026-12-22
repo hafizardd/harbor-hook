@@ -414,10 +414,17 @@ func _test_quest_complete_and_queue() -> void:
 	await _frames(3)
 	_assert(not _hud.is_modal_open() and _hud._speed_level == 2, "dismissing last quest card restores exact prior speed (2x)")
 
-	# Collection / milestone types use banner only, not modal.
+	# A collection is a side quest the player accepted, so it gets the card too.
 	_hud._on_quest_completed({"id": "col1", "type": "collection", "title": "All Trout"}, {"money": 50.0})
+	await _frames(4)
+	_assert(_hud.is_modal_open() and _all_text(qcard).contains("All Trout"), "accepted collection quest opens the card")
+	await _key(KEY_ESCAPE)
 	await _frames(3)
-	_assert(not _hud.is_modal_open() and _hud._banner_panel.visible, "collection quest uses banner only, no modal")
+
+	# Milestones only pass by on a banner.
+	_hud._on_quest_completed({"id": "m1", "type": "milestone", "title": "First Crate"}, {"money": 50.0})
+	await _frames(3)
+	_assert(not _hud.is_modal_open() and _hud._banner_panel.visible, "milestone uses banner only, no modal")
 	_hud._banner_timer = 0.0
 	_hud._banner_panel.visible = false
 

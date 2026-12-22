@@ -1454,9 +1454,9 @@ func _show_unlocks() -> void:
 
 
 ## Quests you took on get the quest-complete card, one after another once any
-## scene that follows has played. Records and milestones only pass by on a banner.
+## scene that follows has played. Milestones only pass by on a banner.
 func _on_quest_completed(quest: Dictionary, rewards: Dictionary) -> void:
-	if str(quest.get("type", "")) in ["collection", "milestone"]:
+	if str(quest.get("type", "")) == "milestone":
 		var parts: Array[String] = []
 		for spec in QuestCompleteCard.reward_specs(rewards, sim):
 			parts.append("%s %s" % [spec[1], spec[2]])
