@@ -860,11 +860,11 @@ func _build_layout() -> void:
 	left_col.add_theme_constant_override("separation", 6)
 	mid_row.add_child(left_col)
 
-	_tracker_card_lbl = _add_titled_card(left_col, "TrackerCard", "Quests", true)
+	_tracker_card_lbl = _add_titled_card(left_col, "TrackerCard", "Quest", false)
 	_tracker_card_lbl.visible = false
 	_tracker_box = VBoxContainer.new()
-	_tracker_box.visible = false
-	_tracker_box.add_theme_constant_override("separation", 4)
+	_tracker_box.visible = true
+	_tracker_box.add_theme_constant_override("separation", 5)
 	_tracker_card_lbl.get_parent().add_child(_tracker_box)
 
 	var mid_spacer := Control.new()
@@ -1218,56 +1218,90 @@ func _rebuild_tracker_card(focused: Dictionary) -> void:
 	if _tracker_box == null:
 		return
 	_clear_box(_tracker_box)
-	var shown: Array[Dictionary] = []
+	var summary := "None"
 	if not focused.is_empty():
-		shown.append(focused)
-	if shown.is_empty():
+		match str(focused.get("type", "")):
+			"story": summary = "Story"
+			"contract": summary = "Contract"
+			"collection": summary = "Atlas"
+			_: summary = "Side"
+	_set_card_summary("TrackerCard", summary)
+	if focused.is_empty():
 		var empty := Label.new()
-		empty.text = "No active quests."
+		empty.text = "No focused quest."
 		empty.add_theme_font_size_override("font_size", 11)
 		empty.add_theme_color_override("font_color", INK_MUTED)
 		_tracker_box.add_child(empty)
 	else:
-		for q: Dictionary in shown:
-			var vb := VBoxContainer.new()
-			vb.add_theme_constant_override("separation", 1)
-			_tracker_box.add_child(vb)
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 4)
-			vb.add_child(row)
-			var ic := TextureRect.new()
-			ic.texture = HudIcons.get_icon("quest" if str(q.get("type", "")) == "story" else "board")
-			ic.custom_minimum_size = Vector2(13, 13)
-			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(ic)
-			var title := Label.new()
-			title.text = str(q.get("title", "Quest"))
-			title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			title.clip_text = true
-			title.add_theme_font_override("font", HEADING_FONT)
-			title.add_theme_font_size_override("font_size", 11)
-			row.add_child(title)
-			var dleft := int(q.get("days_left", -1))
-			if dleft >= 0:
-				var dl := Label.new()
-				dl.text = "%dd" % dleft
-				dl.add_theme_font_size_override("font_size", 10)
-				dl.add_theme_color_override("font_color", ACCENT_ORANGE if dleft <= 2 else INK_MUTED)
-				row.add_child(dl)
-			var objs: Array = q.get("objectives", []) as Array
-			if not objs.is_empty():
-				var obj: Dictionary = objs[0] as Dictionary
-				for raw_o: Variant in objs:
-					if not bool((raw_o as Dictionary).get("done", false)):
-						obj = raw_o as Dictionary
-						break
-				var cur := float(obj.get("current", 0.0))
-				var tgt := maxf(1.0, float(obj.get("target", 1.0)))
-				var obj_done := bool(obj.get("done", false))
-				_kv_row(vb, str(obj.get("label", "")), "%d/%d" % [int(floor(cur)), int(round(tgt))], GOOD_GREEN if obj_done else HudIcons.TEAL)
-				vb.add_child(QuestPanel.make_progress_bar(cur, tgt, ACCENT_ORANGE, obj_done, 7.0, 3))
+		var qtype := str(focused.get("type", ""))
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 3)
+		_tracker_box.add_child(vb)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 5)
+		vb.add_child(row)
+		var ic := TextureRect.new()
+		ic.texture = HudIcons.get_icon("quest" if qtype == "story" else ("contract" if qtype == "contract" else "board"), ACCENT_ORANGE if qtype == "story" else HudIcons.TEAL)
+		ic.custom_minimum_size = Vector2(14, 14)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(ic)
+		var title := Label.new()
+		title.text = str(focused.get("title", "Quest"))
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title.clip_text = true
+		title.add_theme_font_override("font", HEADING_FONT)
+		title.add_theme_font_size_override("font_size", 12)
+		row.add_child(title)
+		var dleft := int(focused.get("days_left", -1))
+		if dleft >= 0:
+			var dl := Label.new()
+			dl.text = "%dd" % dleft
+			dl.add_theme_font_override("font", HEADING_FONT)
+			dl.add_theme_font_size_override("font_size", 10)
+			dl.add_theme_color_override("font_color", ACCENT_ORANGE if dleft <= 2 else INK_MUTED)
+			row.add_child(dl)
+
+		var open_obj := QuestJump.first_open_objective(focused)
+		if not open_obj.is_empty():
+			var cur := float(open_obj.get("current", 0.0))
+			var tgt := maxf(1.0, float(open_obj.get("target", 1.0)))
+			var obj_done := bool(open_obj.get("done", false))
+			_kv_row(vb, str(open_obj.get("label", "")), "%d/%d" % [int(floor(cur)), int(round(tgt))], GOOD_GREEN if obj_done else HudIcons.TEAL)
+			vb.add_child(QuestPanel.make_progress_bar(cur, tgt, ACCENT_ORANGE if qtype == "story" else HudIcons.TEAL, obj_done, 7.0, 3))
+
+			var acts := HBoxContainer.new()
+			acts.add_theme_constant_override("separation", 4)
+			vb.add_child(acts)
+			var jinfo := QuestJump.resolve(sim, open_obj)
+			var go_btn := Button.new()
+			go_btn.name = "TrackerGoButton"
+			go_btn.text = str(jinfo.get("label", "Go"))
+			go_btn.tooltip_text = str(jinfo.get("tooltip", "Jump to this objective"))
+			go_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			go_btn.custom_minimum_size = Vector2(0, 24)
+			go_btn.add_theme_font_size_override("font_size", 11)
+			style_primary(go_btn)
+			var gsb := go_btn.get_theme_stylebox("normal") as StyleBoxFlat
+			if gsb != null:
+				gsb.content_margin_left = 8.0
+				gsb.content_margin_right = 8.0
+				gsb.content_margin_top = 3.0
+				gsb.content_margin_bottom = 4.0
+				gsb.border_width_bottom = 2
+			go_btn.pressed.connect(func() -> void: QuestJump.perform(self, open_obj))
+			acts.add_child(go_btn)
+
+			var open_btn := Button.new()
+			open_btn.name = "OpenQuestJournalButton"
+			open_btn.text = "Journal"
+			open_btn.tooltip_text = "Open Quest Journal (G)"
+			open_btn.custom_minimum_size = Vector2(0, 24)
+			open_btn.add_theme_font_size_override("font_size", 11)
+			open_btn.pressed.connect(func() -> void: open_panel("quests"))
+			acts.add_child(open_btn)
+			return
 
 	var open_btn := Button.new()
 	open_btn.name = "OpenQuestJournalButton"
