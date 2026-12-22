@@ -536,7 +536,7 @@ func _build_pier_and_props() -> void:
 	var rod_pivot := Node3D.new()
 	rod_pivot.name = "RodPivot"
 	rod_pivot.position = Vector3(0.2, 0.62, 0.18)
-	rod_pivot.rotation_degrees = Vector3(-38.0, 0.0, 0.0)
+	rod_pivot.rotation_degrees = Vector3(40.0, 0.0, 0.0)
 	angler.add_child(rod_pivot)
 	_rod_pivot = rod_pivot
 	var line_mat := StandardMaterial3D.new()

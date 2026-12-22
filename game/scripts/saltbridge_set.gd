@@ -1169,8 +1169,8 @@ func _build_lamps() -> void:
 		_lamp(Vector3(x, height_at(x, -14.9) - 0.03, -14.9))
 	_lamp(Vector3(-7.25, 1.0, 2.25))
 	_light(Vector3(-7.0, 3.1, 2.3), 1.6, 5.5)
-	_lamp(Vector3(5.6, FINGER_Y, 7.2), 2.2, false)
-	_light(Vector3(5.4, 2.9, 7.0), 1.6, 5.5)
+	_lamp(Vector3(5.6, FINGER_Y, 4.7), 2.2, false)
+	_light(Vector3(5.4, 2.9, 4.6), 1.6, 5.5)
 	_lamp(Vector3(7.2, 1.0, -4.1))
 	_lamp(Vector3(12.65, 0.78, -4.0), 2.0)
 

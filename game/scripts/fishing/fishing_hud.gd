@@ -1247,7 +1247,7 @@ func _draw() -> void:
 	if c.sonar_tier > 0 and c.state not in [S.ARRIVE, S.RESULT, S.SUMMARY]:
 		_draw_sonar(Rect2(22, sz.y - 290, 300, 170))
 	if c.state in [S.RETRIEVE, S.STRIKE]:
-		_draw_depth(Rect2(sz.x - 52, sz.y * 0.25, 22, sz.y * 0.44))
+		_draw_depth(Rect2(sz.x - 74, sz.y * 0.25, 22, sz.y * 0.44))
 	if c.state in [S.FIGHT, S.LAND] and c.fight != null:
 		_draw_fight(sz)
 		if c.fight.inked > 0.0:
@@ -1797,7 +1797,7 @@ func _build_card() -> void:
 	_card_rarity_row.add_child(_card_morph_pill)
 
 	var svc := SubViewportContainer.new()
-	svc.custom_minimum_size = Vector2(460, 236)
+	svc.custom_minimum_size = Vector2(460, 284)
 	svc.stretch = true
 	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(svc)

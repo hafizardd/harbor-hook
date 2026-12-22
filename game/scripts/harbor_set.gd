@@ -444,8 +444,9 @@ func _build_lighthouse() -> void:
 
 # ------------------------------------------------------------ lanterns ----
 
+# The finger pier's post stands at the back, out of the pier fishing camera (M20 #169).
 func _build_lanterns() -> void:
-	for p in [Vector3(4.6, DECK_Y, 2.6), Vector3(-5.1, DECK_Y, 4.0), Vector3(0.9, DECK_Y, 4.0), Vector3(5.6, FINGER_Y, 7.2)]:
+	for p in [Vector3(4.6, DECK_Y, 2.6), Vector3(-5.1, DECK_Y, 4.0), Vector3(0.9, DECK_Y, 4.0), Vector3(5.6, FINGER_Y, 4.7)]:
 		_add_lantern_post(p)
 
 
