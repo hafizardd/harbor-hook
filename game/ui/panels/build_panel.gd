@@ -191,22 +191,24 @@ func _build_next_tier() -> void:
 		return
 	var next_name := str(next_info.get("name", "Next tier"))
 	var days := int(next_info.get("days", 0))
-	var card := PanelContainer.new()
+	var cur_tier := sim.get_harbor_tier()
+	var cur_info := sim.get_tier_info(cur_tier)
+	var next_tier := int(next_info.get("tier", cur_tier + 1))
+	var max_tiers := maxi(sim.get_tiers().size(), next_tier)
+	var card := UpgradeCard.make("Next: %s" % next_name, "harbor", cur_tier, max_tiers, "T", PLATE_BORDER)
 	card.name = "NextTierCard"
-	card.add_theme_stylebox_override("panel", _plate_style(PLATE_BORDER))
 	content.add_child(card)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
-	card.add_child(col)
-
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 6)
-	col.add_child(head)
-	var title := _label(head, "Next: %s" % next_name, 15, HarborHUD.ACCENT_ORANGE, true)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.name = "NextTierTitle"
+	var col := card.body
+	card.header.get_child(1).name = "NextTierTitle"
+	card.add_transition_line(str(cur_info.get("name", "Tier %d" % cur_tier)), next_name)
+	var cur_berths := int(cur_info.get("berths", cur_tier))
+	var nxt_berths := int(next_info.get("berths", next_tier))
+	card.add_stat_bar("Berths", float(cur_berths), float(nxt_berths), 4.0, "%d" % cur_berths, "%d" % nxt_berths, "+%d" % (nxt_berths - cur_berths) if nxt_berths > cur_berths else "")
+	var cur_plots := _count_plots_for_tier(cur_tier)
+	var nxt_plots := _count_plots_for_tier(next_tier)
+	card.add_stat_bar("Open plots", float(cur_plots), float(nxt_plots), float(maxi(1, sim.get_plots().size())), "%d" % cur_plots, "%d" % nxt_plots, "+%d" % (nxt_plots - cur_plots) if nxt_plots > cur_plots else "")
 	if days > 0:
-		_chip(head, "%d day%s build" % [days, "" if days == 1 else "s"], "hammer").name = "NextTierDaysChip"
+		_chip(card.header, "%d day%s" % [days, "" if days == 1 else "s"], "hammer").name = "NextTierDaysChip"
 
 	var desc := str(next_info.get("description", ""))
 	if desc != "":
@@ -508,25 +510,43 @@ func _build_built_plot(col: VBoxContainer, pid: String, building_id: String, lev
 		_add_shortcut(col, "Open Net Loft (L)", "netloft")
 
 
+func _count_plots_for_tier(t: int) -> int:
+	var n := 0
+	for p: Dictionary in sim.get_plots():
+		if int(p.get("unlock_tier", 1)) <= t:
+			n += 1
+	return n
+
+
 func _build_upgrade_action(col: VBoxContainer, kind: String, level: int, cost: int, btn_name: String) -> void:
 	var is_loft := kind == "net_loft"
 	var label_name := "Net Loft" if is_loft else "Cold Store"
+	var icon_name := "net" if is_loft else "icebox"
+	var up_card := UpgradeCard.make("%s Upgrade" % label_name, icon_name, level, 2, "Lv.", PLATE_BORDER)
+	up_card.name = "UpgradeCard_%s" % kind
+	col.add_child(up_card)
+	if is_loft:
+		up_card.add_stat_bar("Crew skill bonus", 0.0 if level < 2 else 1.0, 1.0, 1.0, "Base" if level < 2 else "Sharpened", "Sharpened", "Upgrade" if level < 2 else "")
+	else:
+		up_card.add_stat_bar("Fresh shelf life", 2.0 if level < 2 else 3.0, 3.0, 3.0, "2d/grade" if level < 2 else "3d/grade", "3d/grade", "+1d" if level < 2 else "")
 	if level >= 2:
+		up_card.add_transition_line("Lv.2", "", true)
 		var note_text := "Crew skill sharpened (top level)." if is_loft else "3 days per grade (top level)."
-		var note := _label(col, note_text, 12, HarborHUD.GOOD_GREEN, false, true)
+		var note := _label(up_card.body, note_text, 12, HarborHUD.GOOD_GREEN, false, true)
 		note.name = "UpgradeDoneNote"
 		return
+	up_card.add_transition_line("Lv.1", "Lv.2")
 	var disabled := sim.money < float(cost)
 	var btn := Button.new()
 	btn.name = btn_name
-	btn.text = "Upgrade %s to Lv.2 ($%d)" % [label_name, cost]
+	btn.text = "Upgrade to Lv.2"
 	btn.disabled = disabled
 	if disabled:
 		btn.tooltip_text = "Need $%d for the %s upgrade (have $%d)." % [cost, label_name, int(floor(sim.money))]
 	else:
 		btn.tooltip_text = "Upgrade the %s to Lv.2." % label_name
 	btn.pressed.connect(_on_upgrade_building.bind(kind))
-	col.add_child(btn)
+	up_card.add_action_row("$%d" % cost, btn)
 
 
 func _on_upgrade_building(kind: String) -> void:

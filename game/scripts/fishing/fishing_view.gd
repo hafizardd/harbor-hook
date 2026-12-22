@@ -196,6 +196,10 @@ func setup(p_controller: FishingController, spot: Dictionary) -> void:
 		_boat = HarborArt.model("watercraft-kit", "boat-row-small", 1.5)
 		_boat.name = "FishingBoat"
 		_boat.rotation.y = angler.rotation.y
+		var fittings := BoatModel.build_fishing_fittings(spot.get("part_tiers", {}) as Dictionary)
+		if fittings != null:
+			fittings.scale = Vector3.ONE / 1.5
+			_boat.add_child(fittings)
 		add_child(_boat)
 	_show_backdrop(p_controller.ground)
 	var base := angler.global_transform

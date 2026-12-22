@@ -846,6 +846,7 @@ func fishing_config() -> Dictionary:
 		"discovered": discovered,
 		"sonar_tier": int(parts.get("sonar_tier", 1)) if boat_parts else 0,
 		"ice_box_tier": int(parts.get("ice_box_tier", 0)) if boat_parts else 0,
+		"part_tiers": BoatModel.fleet_tiers(sim.fleet) if sim != null and boat_parts else {},
 		"rocking": clampf(float(parts.get("rocking", 1.0)) * weather_rock, 0.2, 2.0) if boat_parts else 1.0,
 		"winch": bool(parts.get("winch", false)) and boat_parts,
 		"landing_bonus": float(parts.get("landing_bonus", 0.0)) if boat_parts else 0.0,
