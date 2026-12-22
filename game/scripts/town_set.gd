@@ -510,22 +510,8 @@ func _build_church() -> void:
 # -------------------------------------------------------------------- lane ---
 
 func _build_lane() -> void:
-	var xf: Array[Transform3D] = []
-	var col: Array[Color] = []
-	var z := -17.75
-	while z <= -5.55:
-		var x := -0.7 + sin(z * 0.65) * 0.28
-		var y := IslandSetScript.height_at(x, z) + 0.035
-		var ang := (fposmod(sin(z * 7.3) * 43758.5453, 1.0) - 0.5) * 0.5
-		xf.append(Transform3D(Basis(Vector3.UP, ang), Vector3(x, y, z)))
-		var shade := 0.62 + fposmod(sin(z * 3.1 + 1.0) * 2173.7, 1.0) * 0.1
-		col.append(Color(shade, shade * 0.95, shade * 0.84))
-		z += 0.55
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.62, 0.07, 0.48)
-	var lane_mmi := _mmi("TownLane", bm, xf, col, _vc_mat())
-	lane_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(lane_mmi)
+	# Paths, kerbs and terrace stairs are built by skarra_works.gd (M20 #171).
+	pass
 
 
 # ------------------------------------------------------------------- lamps ---
@@ -825,15 +811,11 @@ func _build_town_life_props() -> void:
 	add_child(props)
 	var wood_m := HarborArt.mat(HarborArt.TIMBER, 0.90)
 	var dark_m := HarborArt.mat(HarborArt.TIMBER_DARK, 0.92)
-	var stone_m := HarborArt.mat(HarborArt.STONE, 0.95)
 	var cream_m := HarborArt.mat(HarborArt.CREAM, 0.88)
 	var red_m := HarborArt.mat(HarborArt.SHED_RED, 0.88)
 	var leaf_m := HarborArt.mat(Color(0.28, 0.50, 0.30), 0.90)
 
-	# Low dry-stone terrace wall accents flanking the lane
-	for wx in [-6.8, -1.9, 2.2, 6.8]:
-		_sized_box(props, "WallLow", Vector3(3.4, 0.38, 0.32), Vector3(wx, 1.32, -10.3), stone_m)
-	# Notice Board kiosk at the foot of the lane
+	# Notice Board kiosk at the foot of the lane (terrace walls are built by skarra_works.gd).
 	_sized_box(props, "NBPostL", Vector3(0.10, 1.25, 0.10), Vector3(-1.85, 1.75, -9.25), dark_m)
 	_sized_box(props, "NBPostR", Vector3(0.10, 1.25, 0.10), Vector3(-0.95, 1.75, -9.25), dark_m)
 	_sized_box(props, "NBBoard", Vector3(1.02, 0.68, 0.08), Vector3(-1.40, 1.98, -9.25), wood_m)
