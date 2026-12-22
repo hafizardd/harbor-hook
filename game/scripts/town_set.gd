@@ -50,7 +50,7 @@ const PROJECT_SPOTS := {
 	"ice_house": Vector3(3.8, 1.15, -9.3),
 	"ferry_pier": Vector3(-13.2, 1.0, 2.4),
 	"slipway": Vector3(-13.7, 0.38, -1.0),
-	"lighthouse": Vector3(16.0, 0.9, -8.4),
+	"lighthouse": Vector3(15.35, 0.9, -8.55),
 }
 const PROJECT_ROT := {
 	"ferry_pier": 0.0,
@@ -609,8 +609,29 @@ func _build_projects() -> void:
 				_p_boat_club(closed, open)
 			_:
 				_p_generic(closed, open)
-		# Collapse each restoration state to one vertex-coloured mesh; emissive windows/lamps
-		# and the slipway boat stay as their own small meshes.
+		# Collapse each restoration state into 1 matte mesh + (at most) 1 emissive mesh per material.
+		for grp: Node3D in [closed, open]:
+			var by_mat: Dictionary = {}
+			for child in grp.get_children():
+				if child is MeshInstance3D:
+					var mi := child as MeshInstance3D
+					var mat := mi.material_override
+					if (mat == _window_mat or mat == _m_frost) and mi.mesh is BoxMesh:
+						if not by_mat.has(mat):
+							by_mat[mat] = {"batch": WorldBatch.new(), "nodes": []}
+						var entry: Dictionary = by_mat[mat]
+						(entry["batch"] as WorldBatch).box((mi.mesh as BoxMesh).size, mi.transform, Color.WHITE)
+						(entry["nodes"] as Array).append(mi)
+			var g_idx := 0
+			for mat_key in by_mat.keys():
+				var entry: Dictionary = by_mat[mat_key]
+				for gn in entry["nodes"]:
+					(gn as Node).get_parent().remove_child(gn)
+					(gn as Node).queue_free()
+				var batch := entry["batch"] as WorldBatch
+				if not batch.is_empty():
+					grp.add_child(batch.node("GlowMesh_%d" % g_idx, mat_key as Material, false))
+					g_idx += 1
 		HarborArt.merge_static(closed, "ClosedMesh")
 		HarborArt.merge_static(open, "OpenMesh")
 		node.set_meta("open", false)
@@ -618,45 +639,123 @@ func _build_projects() -> void:
 		_open_state[id] = false
 
 
-func _p_pella_cafe(closed: Node3D, open: Node3D) -> void:
-	var dim_wall := HarborArt.mat(Color(0.52, 0.46, 0.38), 0.96)
-	_sized_box(closed, "Walls", Vector3(2.6, 1.65, 2.1), Vector3(0, 0.825, 0), dim_wall)
-	_roof(closed, "Roof", 2.9, 2.4, 0.88, 1.65, 0.0, _m_closed_roof)
-	_sized_box(closed, "Shutter", Vector3(1.5, 0.66, 0.06), Vector3(0.35, 0.98, 1.07), _m_shutter)
-	_sized_box(closed, "Door", Vector3(0.55, 1.06, 0.06), Vector3(-0.82, 0.53, 1.07), _m_board)
-	_sized_box(closed, "Sign", Vector3(0.95, 0.32, 0.07), Vector3(0.3, 1.5, 1.06), _m_weathered)
-	_sized_box(closed, "Step", Vector3(2.7, 0.16, 0.5), Vector3(0, 0.02, 1.2), _m_weathered)
+func _add_boarded_shutter(parent: Node3D, w: float, h: float, pos: Vector3) -> void:
+	_sized_box(parent, "ShRecess", Vector3(w + 0.12, h + 0.12, 0.04), pos, _m_shutter)
+	# Diagonal cross-braced boards so shuttered windows read unmistakably even far away.
+	_sized_box(parent, "ShPlankA", Vector3(w + 0.06, 0.12, 0.06), pos + Vector3(0, h * 0.24, 0.03), _m_board)
+	_sized_box(parent, "ShPlankB", Vector3(w + 0.06, 0.12, 0.06), pos + Vector3(0, -h * 0.24, 0.03), _m_board)
+	_sized_box(parent, "ShDiag", Vector3(sqrt(w * w + h * h) * 0.88, 0.11, 0.07), pos + Vector3(0, 0, 0.045), _m_board, Vector3(0, 0, 22))
 
+
+func _add_corner_trim(parent: Node3D, w: float, h: float, d: float, mat: Material, fascia_mat: Material) -> void:
+	for cx: float in [-w * 0.5, w * 0.5]:
+		for cz: float in [-d * 0.5, d * 0.5]:
+			_sized_box(parent, "CPost", Vector3(0.11, h + 0.02, 0.11), Vector3(cx, h * 0.5, cz), mat)
+	_sized_box(parent, "FasciaF", Vector3(w + 0.22, 0.10, 0.09), Vector3(0, h - 0.02, d * 0.5 + 0.06), fascia_mat)
+	_sized_box(parent, "FasciaB", Vector3(w + 0.22, 0.10, 0.09), Vector3(0, h - 0.02, -d * 0.5 - 0.06), fascia_mat)
+
+
+func _add_striped_awning(parent: Node3D, width: float, depth: float, pos: Vector3, col_a: Color, col_b: Color, stripes: int = 5, tilt_x: float = 18.0) -> void:
+	var sw := width / float(stripes)
+	var ma := HarborArt.mat(col_a, 0.88)
+	var mb := HarborArt.mat(col_b, 0.88)
+	for k in stripes:
+		var ox := -width * 0.5 + sw * (float(k) + 0.5)
+		_sized_box(parent, "Aw_%d" % k, Vector3(sw, 0.07, depth), pos + Vector3(ox, 0, 0), ma if k % 2 == 0 else mb, Vector3(tilt_x, 0, 0))
+	# Scalloped front valance bar
+	_sized_box(parent, "AwVal", Vector3(width + 0.04, 0.10, 0.05), pos + Vector3(0, -depth * 0.17 - 0.04, depth * 0.48), ma)
+
+
+func _add_flower_box(parent: Node3D, width: float, pos: Vector3, bloom: Color = Color(0.88, 0.34, 0.34)) -> void:
+	_sized_box(parent, "FBox", Vector3(width, 0.15, 0.18), pos, HarborArt.mat(HarborArt.TIMBER_DARK, 0.92))
+	_sized_box(parent, "FLeaf", Vector3(width - 0.08, 0.12, 0.15), pos + Vector3(0, 0.11, 0), HarborArt.mat(Color(0.28, 0.49, 0.29), 0.90))
+	var bm := HarborArt.mat(bloom, 0.88)
+	var ym := HarborArt.mat(Color(0.95, 0.80, 0.32), 0.88)
+	var n := maxi(2, int(width / 0.28))
+	for k in n:
+		var ox := lerpf(-width * 0.32, width * 0.32, float(k) / float(maxi(1, n - 1)))
+		_sized_box(parent, "FBloom_%d" % k, Vector3(0.11, 0.09, 0.11), pos + Vector3(ox, 0.18, 0.02), bm if k % 2 == 0 else ym)
+
+
+func _add_project_lantern(parent: Node3D, pos: Vector3) -> void:
+	var iron := HarborArt.mat(HarborArt.IRON, 0.6)
+	_sized_box(parent, "LBra", Vector3(0.05, 0.05, 0.22), pos + Vector3(0, 0.12, -0.06), iron)
+	_sized_box(parent, "LCap", Vector3(0.20, 0.05, 0.20), pos + Vector3(0, 0.09, 0.05), iron)
+	_sized_box(parent, "LBase", Vector3(0.16, 0.04, 0.16), pos + Vector3(0, -0.10, 0.05), iron)
+	_sized_box(parent, "LGlass", Vector3(0.13, 0.16, 0.13), pos + Vector3(0, 0.0, 0.05), _window_mat)
+
+
+func _p_pella_cafe(closed: Node3D, open: Node3D) -> void:
+	var dim_wall := HarborArt.mat(Color(0.50, 0.44, 0.37), 0.96)
+	var brick_m := HarborArt.mat(Color(0.56, 0.28, 0.22), 0.92)
+	var cream_m := HarborArt.mat(HarborArt.CREAM, 0.88)
+	var dark_m := HarborArt.mat(HarborArt.TIMBER_DARK, 0.92)
+	var iron_m := HarborArt.mat(HarborArt.IRON, 0.65)
+	# Shuttered: weathered grey-ochre, boarded cross-braced windows, crooked plank, sagging step
+	_sized_box(closed, "Walls", Vector3(2.6, 1.65, 2.1), Vector3(0, 0.825, 0), dim_wall)
+	_add_corner_trim(closed, 2.6, 1.65, 2.1, _m_board, _m_board)
+	_roof(closed, "Roof", 2.95, 2.45, 0.92, 1.65, 0.0, _m_closed_roof)
+	_sized_box(closed, "Chimney", Vector3(0.32, 0.82, 0.32), Vector3(-0.78, 2.32, -0.35), _m_weathered)
+	_add_boarded_shutter(closed, 1.48, 0.64, Vector3(0.35, 0.98, 1.06))
+	_sized_box(closed, "Door", Vector3(0.55, 1.06, 0.06), Vector3(-0.82, 0.53, 1.06), _m_shutter)
+	_sized_box(closed, "DoorBoard", Vector3(0.68, 0.11, 0.07), Vector3(-0.82, 0.62, 1.10), _m_board, Vector3(0, 0, -14))
+	_sized_box(closed, "Sign", Vector3(0.95, 0.30, 0.07), Vector3(0.35, 1.50, 1.07), _m_board, Vector3(0, 0, -4))
+	_sized_box(closed, "Step", Vector3(2.7, 0.16, 0.52), Vector3(0, 0.04, 1.24), _m_weathered)
+	_sized_box(closed, "OldCrate", Vector3(0.46, 0.38, 0.36), Vector3(1.02, 0.31, 1.28), _m_board, Vector3(0, 18, 0))
+
+	# Restored: vibrant ochre cafe, crisp cream trim, 5-stripe awning, patio deck, tables + chairs + cups, flowers, glowing windows & lantern
 	_sized_box(open, "Walls", Vector3(2.6, 1.65, 2.1), Vector3(0, 0.825, 0), HarborArt.mat(HarborArt.SHED_OCHRE, 0.9))
-	_roof(open, "Roof", 2.9, 2.4, 0.88, 1.65, 0.0, HarborArt.mat(HarborArt.ROOF_DARK, 0.9))
-	_sized_box(open, "Chimney", Vector3(0.32, 0.90, 0.32), Vector3(-0.78, 2.38, -0.35), HarborArt.mat(Color(0.56, 0.28, 0.22), 0.92))
-	_sized_box(open, "Awning", Vector3(2.4, 0.09, 0.78), Vector3(0.25, 1.6, 1.42), HarborArt.mat(HarborArt.SHED_RED, 0.9), Vector3(18, 0, 0))
-	_sized_box(open, "AwningStripe1", Vector3(0.38, 0.095, 0.79), Vector3(-0.35, 1.605, 1.42), HarborArt.mat(HarborArt.CREAM, 0.88), Vector3(18, 0, 0))
-	_sized_box(open, "AwningStripe2", Vector3(0.38, 0.095, 0.79), Vector3(0.45, 1.605, 1.42), HarborArt.mat(HarborArt.CREAM, 0.88), Vector3(18, 0, 0))
-	_sized_box(open, "PatioDeck", Vector3(2.7, 0.14, 1.05), Vector3(0, 0.06, 1.52), HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.9))
-	# Two tiny outdoor cafe tables with round tops + chairs
-	for tx in [-0.45, 0.85]:
-		open.add_child(HarborArt.cylinder("CafeLeg_%s" % tx, 0.04, 0.42, Vector3(tx, 0.32, 1.68), HarborArt.mat(HarborArt.IRON, 0.7), 6))
-		open.add_child(HarborArt.cylinder("CafeTop_%s" % tx, 0.24, 0.05, Vector3(tx, 0.54, 1.68), HarborArt.mat(HarborArt.CREAM, 0.86), 10))
-	_sized_box(open, "FlowerBox", Vector3(1.15, 0.15, 0.18), Vector3(0.35, 0.60, 1.12), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9))
-	_sized_box(open, "FlowerGreen", Vector3(1.06, 0.12, 0.14), Vector3(0.35, 0.71, 1.12), HarborArt.mat(Color(0.28, 0.50, 0.30), 0.9))
-	_sized_box(open, "Window", Vector3(1.45, 0.6, 0.06), Vector3(0.35, 0.98, 1.075), _window_mat)
-	_sized_box(open, "Door", Vector3(0.55, 1.06, 0.06), Vector3(-0.82, 0.53, 1.07), HarborArt.mat(HarborArt.SHED_SLATE, 0.9))
-	_sized_box(open, "Sign", Vector3(1.0, 0.34, 0.07), Vector3(0.35, 1.52, 1.06), HarborArt.mat(HarborArt.CREAM, 0.88))
+	_add_corner_trim(open, 2.6, 1.65, 2.1, cream_m, dark_m)
+	_roof(open, "Roof", 2.98, 2.48, 0.92, 1.65, 0.0, HarborArt.mat(HarborArt.ROOF_DARK, 0.9))
+	_sized_box(open, "Chimney", Vector3(0.34, 0.94, 0.34), Vector3(-0.78, 2.40, -0.35), brick_m)
+	_sized_box(open, "ChimCap", Vector3(0.44, 0.10, 0.44), Vector3(-0.78, 2.90, -0.35), dark_m)
+	_add_striped_awning(open, 2.55, 0.84, Vector3(0.10, 1.56, 1.44), HarborArt.SHED_RED, HarborArt.CREAM, 5, 18.0)
+	_sized_box(open, "PatioDeck", Vector3(2.9, 0.14, 1.15), Vector3(0, 0.06, 1.56), HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.9))
+	_sized_box(open, "PatioTrim", Vector3(2.94, 0.06, 0.08), Vector3(0, 0.12, 2.13), dark_m)
+	for tx: float in [-0.52, 0.82]:
+		open.add_child(HarborArt.cylinder("CafeLeg_%s" % tx, 0.04, 0.44, Vector3(tx, 0.34, 1.72), iron_m, 6))
+		open.add_child(HarborArt.cylinder("CafeTop_%s" % tx, 0.27, 0.05, Vector3(tx, 0.56, 1.72), cream_m, 10))
+		open.add_child(HarborArt.cylinder("CafeCup_%s" % tx, 0.045, 0.07, Vector3(tx + 0.07, 0.62, 1.68), HarborArt.mat(HarborArt.SHED_RED, 0.7), 6))
+		for sx: float in [-0.36, 0.36]:
+			open.add_child(HarborArt.cylinder("CafeStool_%s_%s" % [tx, sx], 0.10, 0.26, Vector3(tx + sx, 0.25, 1.72), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9), 7))
+	_sized_box(open, "WinFrame", Vector3(1.58, 0.72, 0.07), Vector3(0.35, 0.98, 1.05), cream_m)
+	_sized_box(open, "Window", Vector3(1.42, 0.56, 0.06), Vector3(0.35, 0.98, 1.075), _window_mat)
+	_sized_box(open, "WinMul", Vector3(0.06, 0.58, 0.09), Vector3(0.35, 0.98, 1.08), cream_m)
+	_add_flower_box(open, 1.48, Vector3(0.35, 0.60, 1.14), HarborArt.SHED_RED)
+	_sized_box(open, "DoorFrame", Vector3(0.70, 1.16, 0.06), Vector3(-0.82, 0.58, 1.05), cream_m)
+	_sized_box(open, "Door", Vector3(0.55, 1.06, 0.07), Vector3(-0.82, 0.53, 1.07), HarborArt.mat(HarborArt.SHED_SLATE, 0.9))
+	_sized_box(open, "SignBack", Vector3(1.12, 0.36, 0.06), Vector3(0.35, 1.76, 1.08), dark_m)
+	_sized_box(open, "Sign", Vector3(1.00, 0.26, 0.07), Vector3(0.35, 1.76, 1.10), cream_m)
+	_add_project_lantern(open, Vector3(-1.18, 1.24, 1.12))
 
 
 func _p_lighthouse(closed: Node3D, open: Node3D) -> void:
+	var cream_m := HarborArt.mat(HarborArt.CREAM, 0.88)
+	var red_m := HarborArt.mat(HarborArt.SHED_RED, 0.9)
+	var dark_m := HarborArt.mat(HarborArt.TIMBER_DARK, 0.92)
+	var stone_m := HarborArt.mat(HarborArt.STONE, 0.95)
+	# Deep stone plinth anchors the keeper's hut solidly onto the headland rock shelf from every angle.
+	_sized_box(closed, "Plinth", Vector3(1.78, 1.0, 1.58), Vector3(0, -0.35, 0), stone_m)
 	_sized_box(closed, "Walls", Vector3(1.5, 1.3, 1.3), Vector3(0, 0.65, 0), _m_weathered)
-	_roof(closed, "Roof", 1.78, 1.56, 0.55, 1.3, 0.0, _m_closed_roof)
-	_sized_box(closed, "Shutter", Vector3(0.52, 0.42, 0.05), Vector3(0.32, 0.85, 0.68), _m_shutter)
-	_sized_box(closed, "Door", Vector3(0.45, 0.86, 0.05), Vector3(-0.36, 0.43, 0.68), _m_board)
+	_add_corner_trim(closed, 1.5, 1.3, 1.3, _m_board, _m_board)
+	_roof(closed, "Roof", 1.82, 1.60, 0.60, 1.3, 0.0, _m_closed_roof)
+	_sized_box(closed, "Chimney", Vector3(0.28, 0.65, 0.28), Vector3(-0.42, 1.85, -0.25), _m_weathered)
+	_add_boarded_shutter(closed, 0.50, 0.42, Vector3(0.32, 0.85, 0.66))
+	_sized_box(closed, "Door", Vector3(0.45, 0.86, 0.05), Vector3(-0.36, 0.43, 0.68), _m_shutter)
 
-	_sized_box(open, "Walls", Vector3(1.5, 1.3, 1.3), Vector3(0, 0.65, 0), HarborArt.mat(HarborArt.CREAM, 0.88))
-	_roof(open, "Roof", 1.78, 1.56, 0.55, 1.3, 0.0, HarborArt.mat(HarborArt.SHED_RED, 0.9))
+	_sized_box(open, "Plinth", Vector3(1.82, 1.0, 1.62), Vector3(0, -0.35, 0), stone_m)
+	_sized_box(open, "Walls", Vector3(1.5, 1.3, 1.3), Vector3(0, 0.65, 0), cream_m)
+	_add_corner_trim(open, 1.5, 1.3, 1.3, red_m, dark_m)
+	_roof(open, "Roof", 1.86, 1.64, 0.62, 1.3, 0.0, red_m)
+	_sized_box(open, "Chimney", Vector3(0.28, 0.72, 0.28), Vector3(-0.42, 1.88, -0.25), HarborArt.mat(Color(0.56, 0.28, 0.22), 0.92))
+	_sized_box(open, "WinFrame", Vector3(0.62, 0.54, 0.05), Vector3(0.32, 0.85, 0.66), red_m)
 	_sized_box(open, "Window", Vector3(0.5, 0.42, 0.05), Vector3(0.32, 0.85, 0.685), _window_mat)
+	_add_flower_box(open, 0.56, Vector3(0.32, 0.54, 0.74), HarborArt.SHED_OCHRE)
 	_sized_box(open, "Door", Vector3(0.45, 0.86, 0.05), Vector3(-0.36, 0.43, 0.68), HarborArt.mat(HarborArt.SHED_SLATE, 0.9))
-	_sized_box(open, "LampPost", Vector3(0.07, 1.3, 0.07), Vector3(0.82, 0.65, 0.5), HarborArt.mat(HarborArt.IRON, 0.6))
-	_sized_box(open, "LampGlass", Vector3(0.2, 0.24, 0.2), Vector3(0.82, 1.4, 0.5), _window_mat)
+	_sized_box(open, "PorchStep", Vector3(0.75, 0.14, 0.34), Vector3(-0.36, 0.16, 0.82), stone_m)
+	_sized_box(open, "LampPost", Vector3(0.07, 1.3, 0.07), Vector3(0.84, 0.65, 0.52), HarborArt.mat(HarborArt.IRON, 0.6))
+	_sized_box(open, "LampCap", Vector3(0.26, 0.05, 0.26), Vector3(0.84, 1.54, 0.52), HarborArt.mat(HarborArt.IRON, 0.6))
+	_sized_box(open, "LampGlass", Vector3(0.2, 0.24, 0.2), Vector3(0.84, 1.4, 0.52), _window_mat)
 
 
 func _p_slipway(closed: Node3D, open: Node3D) -> void:
@@ -666,17 +765,15 @@ func _p_slipway(closed: Node3D, open: Node3D) -> void:
 	_sized_box(closed, "BrokenPost", Vector3(0.13, 0.8, 0.13), Vector3(0.68, 0.22, 1.65), _m_board, Vector3(0, 0, 26))
 
 	_sized_box(open, "Ramp", Vector3(1.75, 0.1, 2.5), Vector3(0, 0.02, 0.95), HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.9), Vector3(14, 0, 0))
+	for k in 5:
+		var kz := 0.05 + float(k) * 0.44
+		_sized_box(open, "Cleat_%d" % k, Vector3(1.42, 0.06, 0.09), Vector3(0, 0.24 - float(k) * 0.105, kz), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9), Vector3(14, 0, 0))
 	_sized_box(open, "CurbL", Vector3(0.14, 0.22, 2.3), Vector3(-0.8, 0.12, 0.9), HarborArt.mat(HarborArt.CREAM, 0.88), Vector3(14, 0, 0))
 	_sized_box(open, "CurbR", Vector3(0.14, 0.22, 2.3), Vector3(0.8, 0.12, 0.9), HarborArt.mat(HarborArt.CREAM, 0.88), Vector3(14, 0, 0))
-	var frame := MeshInstance3D.new()
-	frame.name = "Frame"
-	frame.mesh = _merge_prims([
-		_box_part(Vector3(0.12, 1.3, 0.12), Vector3(-0.8, 0.65, -0.35)),
-		_box_part(Vector3(0.12, 1.3, 0.12), Vector3(0.8, 0.65, -0.35)),
-		_box_part(Vector3(1.85, 0.14, 0.16), Vector3(0.0, 1.36, -0.35)),
-	])
-	frame.material_override = HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)
-	open.add_child(frame)
+	_sized_box(open, "FrameL", Vector3(0.12, 1.38, 0.12), Vector3(-0.8, 0.69, -0.35), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9))
+	_sized_box(open, "FrameR", Vector3(0.12, 1.38, 0.12), Vector3(0.8, 0.69, -0.35), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9))
+	_sized_box(open, "FrameTop", Vector3(1.92, 0.16, 0.18), Vector3(0.0, 1.40, -0.35), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9))
+	_sized_box(open, "WinchDrum", Vector3(0.55, 0.18, 0.18), Vector3(0.0, 1.24, -0.35), HarborArt.mat(HarborArt.ROPE, 0.95))
 	var boat := HarborArt.model("watercraft-kit", "boat-row-small", 0.55)
 	boat.name = "SlipwayBoat"
 	boat.position = Vector3(0.05, 0.5, 0.9)
@@ -686,44 +783,89 @@ func _p_slipway(closed: Node3D, open: Node3D) -> void:
 
 
 func _p_fish_market_hall(closed: Node3D, open: Node3D) -> void:
+	var cream_m := HarborArt.mat(HarborArt.CREAM, 0.88)
+	var slate_m := HarborArt.mat(HarborArt.SHED_SLATE, 0.9)
+	var dark_m := HarborArt.mat(HarborArt.TIMBER_DARK, 0.92)
+	var timber_m := HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.9)
 	_sized_box(closed, "Walls", Vector3(2.4, 1.5, 1.8), Vector3(0, 0.75, 0), _m_weathered)
-	_roof(closed, "Roof", 2.68, 2.08, 0.66, 1.5, 0.0, _m_closed_roof)
-	_sized_box(closed, "Shutter", Vector3(2.0, 0.86, 0.06), Vector3(0, 0.85, 0.92), _m_shutter)
-	_sized_box(closed, "Sign", Vector3(0.9, 0.3, 0.06), Vector3(0, 1.36, 0.93), _m_board)
+	_add_corner_trim(closed, 2.4, 1.5, 1.8, _m_board, _m_board)
+	_roof(closed, "Roof", 2.72, 2.12, 0.70, 1.5, 0.0, _m_closed_roof)
+	_add_boarded_shutter(closed, 1.92, 0.80, Vector3(0, 0.84, 0.91))
+	_sized_box(closed, "Sign", Vector3(0.95, 0.28, 0.06), Vector3(0, 1.38, 0.93), _m_board, Vector3(0, 0, 4))
 
-	_sized_box(open, "Walls", Vector3(2.4, 1.5, 1.8), Vector3(0, 0.75, 0), HarborArt.mat(HarborArt.CREAM, 0.88))
-	_roof(open, "Roof", 2.68, 2.08, 0.66, 1.5, 0.0, HarborArt.mat(HarborArt.SHED_SLATE, 0.9))
-	_sized_box(open, "Awning", Vector3(2.6, 0.08, 0.72), Vector3(0, 1.42, 1.3), HarborArt.mat(HarborArt.SHED_RED, 0.9), Vector3(16, 0, 0))
-	_sized_box(open, "Counter", Vector3(1.9, 0.62, 0.34), Vector3(0, 0.31, 0.95), HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.9))
-	_sized_box(open, "Window", Vector3(1.9, 0.58, 0.05), Vector3(0, 1.02, 0.92), _window_mat)
-	_sized_box(open, "Sign", Vector3(0.9, 0.28, 0.06), Vector3(0, 1.7, 1.07), HarborArt.mat(HarborArt.CREAM, 0.88))
+	_sized_box(open, "Walls", Vector3(2.4, 1.5, 1.8), Vector3(0, 0.75, 0), cream_m)
+	_add_corner_trim(open, 2.4, 1.5, 1.8, slate_m, dark_m)
+	_roof(open, "Roof", 2.76, 2.18, 0.72, 1.5, 0.0, slate_m)
+	# Cupola vent on roof ridge
+	_sized_box(open, "Cupola", Vector3(0.56, 0.34, 0.48), Vector3(0, 2.26, 0), cream_m)
+	_roof(open, "CupRoof", 0.70, 0.62, 0.24, 2.43, 0.0, HarborArt.mat(HarborArt.SHED_RED, 0.9))
+	_add_striped_awning(open, 2.66, 0.82, Vector3(0, 1.40, 1.32), HarborArt.SHED_RED, HarborArt.CREAM, 6, 16.0)
+	_sized_box(open, "Counter", Vector3(2.08, 0.62, 0.44), Vector3(0, 0.31, 1.02), timber_m)
+	_sized_box(open, "CounterIce", Vector3(1.94, 0.09, 0.34), Vector3(0, 0.64, 1.02), _m_frost)
+	# Baskets of produce/fish on the front stall counter
+	var basket_cols: Array[Color] = [Color(0.86, 0.28, 0.22), Color(0.94, 0.76, 0.26), Color(0.32, 0.56, 0.32)]
+	for k in 3:
+		var bx := -0.62 + float(k) * 0.62
+		_sized_box(open, "Basket_%d" % k, Vector3(0.42, 0.16, 0.28), Vector3(bx, 0.72, 1.02), dark_m)
+		_sized_box(open, "Goods_%d" % k, Vector3(0.36, 0.11, 0.22), Vector3(bx, 0.82, 1.02), HarborArt.mat(basket_cols[k], 0.86))
+	_sized_box(open, "WinFrame", Vector3(2.02, 0.66, 0.06), Vector3(0, 1.02, 0.90), cream_m)
+	_sized_box(open, "Window", Vector3(1.86, 0.54, 0.06), Vector3(0, 1.02, 0.925), _window_mat)
+	_sized_box(open, "SignBack", Vector3(1.10, 0.32, 0.06), Vector3(0, 1.72, 1.08), dark_m)
+	_sized_box(open, "Sign", Vector3(0.98, 0.24, 0.07), Vector3(0, 1.72, 1.10), cream_m)
+	_add_project_lantern(open, Vector3(-1.12, 1.18, 0.98))
+	_add_project_lantern(open, Vector3(1.12, 1.18, 0.98))
 
 
 func _p_ice_house(closed: Node3D, open: Node3D) -> void:
+	var dark_m := HarborArt.mat(HarborArt.TIMBER_DARK, 0.92)
+	var slate_m := HarborArt.mat(HarborArt.SHED_SLATE, 0.9)
 	_sized_box(closed, "Walls", Vector3(2.0, 1.8, 1.8), Vector3(0, 0.9, 0), _m_weathered)
-	_roof(closed, "Roof", 2.28, 2.08, 0.7, 1.8, 0.0, _m_closed_roof)
-	_sized_box(closed, "Shutter", Vector3(0.9, 1.0, 0.06), Vector3(0, 0.9, 0.93), _m_shutter)
+	_add_corner_trim(closed, 2.0, 1.8, 1.8, _m_board, _m_board)
+	_roof(closed, "Roof", 2.32, 2.12, 0.72, 1.8, 0.0, _m_closed_roof)
+	_add_boarded_shutter(closed, 0.90, 0.96, Vector3(0, 0.88, 0.91))
 	_sized_box(closed, "Sign", Vector3(0.7, 0.26, 0.06), Vector3(0, 1.6, 0.94), _m_board)
 
-	_sized_box(open, "Walls", Vector3(2.0, 1.8, 1.8), Vector3(0, 0.9, 0), HarborArt.mat(Color(0.84, 0.87, 0.86), 0.93))
-	_roof(open, "Roof", 2.28, 2.08, 0.7, 1.8, 0.0, HarborArt.mat(HarborArt.SHED_SLATE, 0.9))
-	_sized_box(open, "Door", Vector3(0.62, 1.15, 0.06), Vector3(-0.35, 0.58, 0.93), HarborArt.mat(HarborArt.SHED_SLATE, 0.9))
-	_sized_box(open, "Window", Vector3(0.45, 0.42, 0.05), Vector3(0.55, 1.2, 0.93), _window_mat)
-	_sized_box(open, "IceSign", Vector3(0.7, 0.26, 0.07), Vector3(-0.35, 1.62, 0.935), _m_frost)
+	_sized_box(open, "Walls", Vector3(2.0, 1.8, 1.8), Vector3(0, 0.9, 0), HarborArt.mat(Color(0.84, 0.88, 0.88), 0.93))
+	_add_corner_trim(open, 2.0, 1.8, 1.8, slate_m, dark_m)
+	_roof(open, "Roof", 2.36, 2.16, 0.76, 1.8, 0.0, slate_m)
+	_sized_box(open, "Vent", Vector3(0.46, 0.34, 0.46), Vector3(0.32, 2.54, 0), slate_m)
+	_sized_box(open, "VentCap", Vector3(0.58, 0.08, 0.58), Vector3(0.32, 2.74, 0), dark_m)
+	_sized_box(open, "Door", Vector3(0.66, 1.20, 0.07), Vector3(-0.35, 0.60, 0.93), slate_m)
+	_sized_box(open, "HingeA", Vector3(0.28, 0.07, 0.09), Vector3(-0.52, 0.92, 0.94), HarborArt.mat(HarborArt.IRON, 0.6))
+	_sized_box(open, "HingeB", Vector3(0.28, 0.07, 0.09), Vector3(-0.52, 0.34, 0.94), HarborArt.mat(HarborArt.IRON, 0.6))
+	# Side ice chute & stacked ice blocks
+	_sized_box(open, "IceBlockA", Vector3(0.38, 0.30, 0.38), Vector3(0.68, 0.16, 1.16), _m_frost)
+	_sized_box(open, "IceBlockB", Vector3(0.34, 0.28, 0.34), Vector3(0.70, 0.44, 1.16), _m_frost, Vector3(0, 16, 0))
+	_sized_box(open, "Window", Vector3(0.45, 0.42, 0.05), Vector3(0.55, 1.22, 0.93), _window_mat)
+	_sized_box(open, "IceSign", Vector3(0.78, 0.26, 0.07), Vector3(-0.35, 1.62, 0.94), _m_frost)
 
 
 func _p_net_makers_cottage(closed: Node3D, open: Node3D) -> void:
+	var cream_m := HarborArt.mat(HarborArt.CREAM, 0.88)
+	var dark_m := HarborArt.mat(HarborArt.TIMBER_DARK, 0.92)
 	_sized_box(closed, "Walls", Vector3(2.2, 1.6, 2.0), Vector3(0, 0.8, 0), _m_weathered)
-	_roof(closed, "Roof", 2.48, 2.28, 0.75, 1.6, 0.0, _m_closed_roof)
-	_sized_box(closed, "Shutter", Vector3(0.8, 0.55, 0.06), Vector3(0.42, 0.98, 1.03), _m_shutter)
-	_sized_box(closed, "Door", Vector3(0.5, 1.02, 0.06), Vector3(-0.52, 0.51, 1.03), _m_board)
+	_add_corner_trim(closed, 2.2, 1.6, 2.0, _m_board, _m_board)
+	_roof(closed, "Roof", 2.52, 2.32, 0.78, 1.6, 0.0, _m_closed_roof)
+	_sized_box(closed, "Chimney", Vector3(0.30, 0.75, 0.30), Vector3(-0.62, 2.22, -0.35), _m_weathered)
+	_add_boarded_shutter(closed, 0.78, 0.54, Vector3(0.42, 0.98, 1.01))
+	_sized_box(closed, "Door", Vector3(0.5, 1.02, 0.06), Vector3(-0.52, 0.51, 1.03), _m_shutter)
 
 	_sized_box(open, "Walls", Vector3(2.2, 1.6, 2.0), Vector3(0, 0.8, 0), HarborArt.mat(HarborArt.SHED_SLATE, 0.9))
-	_roof(open, "Roof", 2.48, 2.28, 0.75, 1.6, 0.0, HarborArt.mat(HarborArt.ROOF_DARK, 0.9))
-	_sized_box(open, "Door", Vector3(0.5, 1.02, 0.06), Vector3(-0.52, 0.51, 1.03), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9))
-	_sized_box(open, "Window", Vector3(0.46, 0.5, 0.05), Vector3(0.46, 1.0, 1.035), _window_mat)
-	_sized_box(open, "Net", Vector3(0.85, 0.82, 0.1), Vector3(0.38, 0.62, 1.28), _m_net)
-	_sized_box(open, "NetPost", Vector3(0.07, 1.25, 0.07), Vector3(-0.1, 0.63, 1.28), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9))
+	_add_corner_trim(open, 2.2, 1.6, 2.0, cream_m, dark_m)
+	_roof(open, "Roof", 2.56, 2.36, 0.80, 1.6, 0.0, HarborArt.mat(HarborArt.ROOF_DARK, 0.9))
+	_sized_box(open, "Chimney", Vector3(0.30, 0.82, 0.30), Vector3(-0.62, 2.28, -0.35), HarborArt.mat(Color(0.56, 0.28, 0.22), 0.92))
+	_sized_box(open, "Door", Vector3(0.5, 1.02, 0.06), Vector3(-0.52, 0.51, 1.03), dark_m)
+	_sized_box(open, "WinFrame", Vector3(0.58, 0.62, 0.06), Vector3(0.46, 1.0, 1.01), cream_m)
+	_sized_box(open, "Window", Vector3(0.46, 0.5, 0.06), Vector3(0.46, 1.0, 1.035), _window_mat)
+	_add_flower_box(open, 0.56, Vector3(0.46, 0.66, 1.12), HarborArt.SHED_OCHRE)
+	# Timber drying rack with draped teal fishing net + cork floats + stacked lobster trap
+	_sized_box(open, "NetPostL", Vector3(0.08, 1.32, 0.08), Vector3(-0.08, 0.66, 1.36), dark_m)
+	_sized_box(open, "NetPostR", Vector3(0.08, 1.32, 0.08), Vector3(0.92, 0.66, 1.36), dark_m)
+	_sized_box(open, "NetBar", Vector3(1.12, 0.08, 0.08), Vector3(0.42, 1.28, 1.36), dark_m)
+	_sized_box(open, "Net", Vector3(0.88, 0.82, 0.09), Vector3(0.42, 0.82, 1.36), _m_net)
+	for k in 4:
+		_sized_box(open, "Float_%d" % k, Vector3(0.09, 0.09, 0.12), Vector3(0.06 + float(k) * 0.24, 1.24, 1.38), HarborArt.mat(HarborArt.ROPE, 0.92))
+	_sized_box(open, "Trap", Vector3(0.58, 0.28, 0.40), Vector3(-0.95, 0.14, 1.32), HarborArt.mat(HarborArt.TIMBER_LIGHT.darkened(0.16), 0.92))
 
 
 func _p_ferry_pier(closed: Node3D, open: Node3D) -> void:
@@ -741,57 +883,91 @@ func _p_ferry_pier(closed: Node3D, open: Node3D) -> void:
 	_sized_box(closed, "BrokenBoard", Vector3(1.35, 0.08, 0.48), Vector3(0.12, -1.02, 1.45), _m_board, Vector3(4, 14, 9))
 	_sized_box(closed, "FloatingPlank", Vector3(0.95, 0.06, 0.26), Vector3(-0.35, -1.1, 0.85), _m_weathered, Vector3(0, -12, 3))
 
-	_sized_box(open, "Deck", Vector3(1.7, 0.1, 3.0), Vector3(0, -0.24, 1.55), HarborArt.mat(HarborArt.TIMBER, 0.9), Vector3(11, 0, 0))
-	var post_l := HarborArt.cylinder("PostL", 0.1, 1.2, Vector3(-0.78, -0.25, 2.3), HarborArt.mat(HarborArt.CREAM, 0.88), 7)
-	open.add_child(post_l)
-	var post_r := HarborArt.cylinder("PostR", 0.1, 1.2, Vector3(0.78, -0.25, 2.3), HarborArt.mat(HarborArt.CREAM, 0.88), 7)
-	open.add_child(post_r)
-	_sized_box(open, "Rail", Vector3(0.06, 0.06, 2.5), Vector3(-0.78, 0.32, 1.55), HarborArt.mat(HarborArt.CREAM, 0.88), Vector3(11, 0, 0))
+	var cream_m := HarborArt.mat(HarborArt.CREAM, 0.88)
+	_sized_box(open, "Abutment", Vector3(2.1, 1.35, 1.5), Vector3(0, -0.45, -0.15), HarborArt.mat(HarborArt.STONE, 0.95))
+	_sized_box(open, "Deck", Vector3(1.75, 0.1, 3.0), Vector3(0, -0.24, 1.55), HarborArt.mat(HarborArt.TIMBER, 0.9), Vector3(11, 0, 0))
+	for sx: float in [-0.78, 0.78]:
+		open.add_child(HarborArt.cylinder("Post_%s" % sx, 0.1, 1.24, Vector3(sx, -0.25, 2.3), cream_m, 7))
+		open.add_child(HarborArt.cylinder("Cap_%s" % sx, 0.13, 0.08, Vector3(sx, 0.39, 2.3), HarborArt.mat(HarborArt.SHED_RED, 0.9), 7))
+		_sized_box(open, "Rail_%s" % sx, Vector3(0.06, 0.06, 2.5), Vector3(sx, 0.32, 1.55), cream_m, Vector3(11, 0, 0))
 	_sized_box(open, "LampPost", Vector3(0.08, 0.95, 0.08), Vector3(0.62, 0.22, 0.25), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9))
 	_sized_box(open, "LampGlass", Vector3(0.2, 0.24, 0.2), Vector3(0.62, 0.8, 0.25), _window_mat)
 
 
 func _p_aquarium(closed: Node3D, open: Node3D) -> void:
+	var cream_m := HarborArt.mat(HarborArt.CREAM, 0.88)
+	var dark_m := HarborArt.mat(HarborArt.TIMBER_DARK, 0.92)
 	_sized_box(closed, "Walls", Vector3(2.2, 1.6, 2.0), Vector3(0, 0.8, 0), _m_weathered)
-	_roof(closed, "Roof", 2.48, 2.28, 0.62, 1.6, 0.0, _m_closed_roof)
-	_sized_box(closed, "Shutter", Vector3(1.55, 0.72, 0.06), Vector3(0.2, 0.95, 1.03), _m_shutter)
-	_sized_box(closed, "Door", Vector3(0.48, 1.02, 0.06), Vector3(-0.72, 0.51, 1.03), _m_board)
-	_sized_box(closed, "Sign", Vector3(0.9, 0.28, 0.06), Vector3(0.2, 1.42, 1.035), _m_board)
+	_add_corner_trim(closed, 2.2, 1.6, 2.0, _m_board, _m_board)
+	_roof(closed, "Roof", 2.52, 2.32, 0.65, 1.6, 0.0, _m_closed_roof)
+	_add_boarded_shutter(closed, 1.52, 0.72, Vector3(0.2, 0.95, 1.01))
+	_sized_box(closed, "Door", Vector3(0.48, 1.02, 0.06), Vector3(-0.72, 0.51, 1.03), _m_shutter)
+	_sized_box(closed, "Sign", Vector3(0.9, 0.28, 0.06), Vector3(0.2, 1.42, 1.04), _m_board)
 
 	_sized_box(open, "Walls", Vector3(2.2, 1.6, 2.0), Vector3(0, 0.8, 0), HarborArt.mat(HarborArt.SHED_SLATE, 0.9))
-	_roof(open, "Roof", 2.48, 2.28, 0.62, 1.6, 0.0, HarborArt.mat(HarborArt.ROOF_DARK, 0.9))
-	_sized_box(open, "TankFrame", Vector3(1.14, 0.9, 0.05), Vector3(0.32, 0.95, 1.025), HarborArt.mat(HarborArt.CREAM, 0.88))
-	_sized_box(open, "TankGlass", Vector3(1.0, 0.76, 0.06), Vector3(0.32, 0.95, 1.06), _m_tank)
+	_add_corner_trim(open, 2.2, 1.6, 2.0, cream_m, dark_m)
+	_roof(open, "Roof", 2.56, 2.36, 0.68, 1.6, 0.0, HarborArt.mat(HarborArt.ROOF_DARK, 0.9))
+	_sized_box(open, "TankFrame", Vector3(1.26, 0.98, 0.06), Vector3(0.32, 0.95, 1.02), cream_m)
+	_sized_box(open, "TankGlass", Vector3(1.08, 0.80, 0.06), Vector3(0.32, 0.95, 1.055), _m_tank)
+	_sized_box(open, "TankSill", Vector3(1.36, 0.09, 0.16), Vector3(0.32, 0.44, 1.08), dark_m)
+	# Side filter pipe + planter
+	open.add_child(HarborArt.cylinder("FilterPipe", 0.07, 1.35, Vector3(1.16, 0.68, 0.4), HarborArt.mat(HarborArt.ROPE, 0.88), 7))
+	_add_flower_box(open, 0.52, Vector3(0.32, 0.46, 1.12), HarborArt.SHED_OCHRE)
 	_sized_box(open, "Door", Vector3(0.46, 1.02, 0.06), Vector3(-0.72, 0.51, 1.035), HarborArt.mat(HarborArt.SHED_OCHRE, 0.9))
-	_sized_box(open, "Sign", Vector3(0.95, 0.28, 0.06), Vector3(0.25, 1.72, 1.07), HarborArt.mat(HarborArt.CREAM, 0.88))
+	_sized_box(open, "SignBack", Vector3(1.08, 0.32, 0.06), Vector3(0.25, 1.72, 1.06), dark_m)
+	_sized_box(open, "Sign", Vector3(0.96, 0.24, 0.07), Vector3(0.25, 1.72, 1.08), cream_m)
+	_add_project_lantern(open, Vector3(-1.02, 1.24, 1.06))
 
 
 func _p_festival_stage(closed: Node3D, open: Node3D) -> void:
+	var cream_m := HarborArt.mat(HarborArt.CREAM, 0.88)
+	var red_m := HarborArt.mat(HarborArt.SHED_RED, 0.9)
 	_sized_box(closed, "Platform", Vector3(3.2, 0.28, 1.8), Vector3(0, 0.14, 0), _m_weathered)
 	_sized_box(closed, "PoleL", Vector3(0.1, 1.8, 0.1), Vector3(-1.4, 1.15, -0.75), _m_weathered)
 	_sized_box(closed, "PoleR", Vector3(0.1, 1.8, 0.1), Vector3(1.4, 1.15, -0.75), _m_weathered)
 	_sized_box(closed, "Backdrop", Vector3(2.3, 0.9, 0.06), Vector3(0.1, 0.85, -0.8), _m_board, Vector3(0, 0, 5))
 
-	_sized_box(open, "Platform", Vector3(3.2, 0.34, 1.8), Vector3(0, 0.17, 0), HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.9))
-	_sized_box(open, "Backdrop", Vector3(3.0, 1.5, 0.1), Vector3(0, 1.05, -0.82), HarborArt.mat(HarborArt.SHED_RED, 0.9))
-	_roof(open, "Canopy", 3.5, 2.25, 0.5, 2.05, -0.15, HarborArt.mat(HarborArt.SHED_OCHRE, 0.9))
-	_sized_box(open, "PoleL", Vector3(0.12, 1.9, 0.12), Vector3(-1.45, 1.12, -0.75), HarborArt.mat(HarborArt.CREAM, 0.88))
-	_sized_box(open, "PoleR", Vector3(0.12, 1.9, 0.12), Vector3(1.45, 1.12, -0.75), HarborArt.mat(HarborArt.CREAM, 0.88))
-	_sized_box(open, "Lights", Vector3(2.6, 0.12, 0.08), Vector3(0, 1.82, -0.74), _window_mat)
+	_sized_box(open, "Platform", Vector3(3.3, 0.36, 1.9), Vector3(0, 0.18, 0), HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.9))
+	_sized_box(open, "StepFront", Vector3(1.2, 0.18, 0.38), Vector3(0, 0.09, 1.10), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9))
+	_sized_box(open, "Backdrop", Vector3(3.0, 1.6, 0.10), Vector3(0, 1.12, -0.82), red_m)
+	for sx: float in [-1.45, 1.45]:
+		_sized_box(open, "Wing_%s" % sx, Vector3(0.12, 1.6, 0.72), Vector3(sx, 1.12, -0.48), HarborArt.mat(HarborArt.SHED_OCHRE, 0.9))
+		_sized_box(open, "FrontPost_%s" % sx, Vector3(0.11, 1.82, 0.11), Vector3(sx, 1.24, 0.72), cream_m)
+		_sized_box(open, "BackPost_%s" % sx, Vector3(0.12, 1.92, 0.12), Vector3(sx, 1.22, -0.75), cream_m)
+		_add_flower_box(open, 0.62, Vector3(sx * 0.88, 0.42, 0.98), HarborArt.SHED_RED)
+	_roof(open, "Canopy", 3.56, 2.35, 0.56, 2.08, -0.05, HarborArt.mat(HarborArt.SHED_OCHRE, 0.9))
+	_add_striped_awning(open, 3.36, 0.42, Vector3(0, 2.02, 1.06), HarborArt.SHED_RED, HarborArt.CREAM, 7, 10.0)
+	_sized_box(open, "Lights", Vector3(2.8, 0.12, 0.08), Vector3(0, 1.86, 0.72), _window_mat)
 
 
 func _p_boat_club(closed: Node3D, open: Node3D) -> void:
+	var cream_m := HarborArt.mat(HarborArt.CREAM, 0.88)
+	var red_m := HarborArt.mat(HarborArt.SHED_RED, 0.9)
+	var dark_m := HarborArt.mat(HarborArt.TIMBER_DARK, 0.92)
 	_sized_box(closed, "Walls", Vector3(2.2, 1.6, 1.9), Vector3(0, 0.8, 0), _m_weathered)
-	_roof(closed, "Roof", 2.48, 2.18, 0.78, 1.6, 0.0, _m_closed_roof)
-	_sized_box(closed, "Shutter", Vector3(0.8, 0.55, 0.06), Vector3(0.48, 0.98, 0.98), _m_shutter)
-	_sized_box(closed, "Door", Vector3(0.5, 1.02, 0.06), Vector3(-0.55, 0.51, 0.98), _m_board)
+	_add_corner_trim(closed, 2.2, 1.6, 1.9, _m_board, _m_board)
+	_roof(closed, "Roof", 2.52, 2.22, 0.80, 1.6, 0.0, _m_closed_roof)
+	_add_boarded_shutter(closed, 0.8, 0.55, Vector3(0.48, 0.98, 0.96))
+	_sized_box(closed, "Door", Vector3(0.5, 1.02, 0.06), Vector3(-0.55, 0.51, 0.98), _m_shutter)
 
-	_sized_box(open, "Walls", Vector3(2.2, 1.6, 1.9), Vector3(0, 0.8, 0), HarborArt.mat(HarborArt.CREAM, 0.88))
-	_roof(open, "Roof", 2.48, 2.18, 0.78, 1.6, 0.0, HarborArt.mat(HarborArt.SHED_RED, 0.9))
+	_sized_box(open, "Walls", Vector3(2.2, 1.6, 1.9), Vector3(0, 0.8, 0), cream_m)
+	_add_corner_trim(open, 2.2, 1.6, 1.9, red_m, dark_m)
+	_roof(open, "Roof", 2.56, 2.26, 0.84, 1.6, 0.0, red_m)
+	_sized_box(open, "Deck", Vector3(2.38, 0.14, 0.68), Vector3(0, 0.07, 1.24), HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.9))
+	_sized_box(open, "Rail", Vector3(1.62, 0.07, 0.07), Vector3(0.32, 0.58, 1.54), cream_m)
+	for rx: float in [-0.42, 0.32, 1.06]:
+		_sized_box(open, "RailP_%s" % rx, Vector3(0.08, 0.52, 0.08), Vector3(rx, 0.34, 1.54), cream_m)
 	_sized_box(open, "Door", Vector3(0.5, 1.02, 0.06), Vector3(-0.55, 0.51, 0.98), HarborArt.mat(HarborArt.SHED_SLATE, 0.9))
-	_sized_box(open, "Window", Vector3(0.52, 0.46, 0.05), Vector3(0.5, 0.98, 0.985), _window_mat)
-	_sized_box(open, "Pole", Vector3(0.05, 1.9, 0.05), Vector3(0.92, 1.9, 0.75), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9))
-	_sized_box(open, "Pennant", Vector3(0.55, 0.3, 0.04), Vector3(1.2, 2.6, 0.75), HarborArt.mat(HarborArt.SHED_RED, 0.9))
+	_sized_box(open, "WinFrame", Vector3(0.64, 0.58, 0.06), Vector3(0.5, 0.98, 0.96), HarborArt.mat(HarborArt.SHED_SLATE, 0.9))
+	_sized_box(open, "Window", Vector3(0.52, 0.46, 0.06), Vector3(0.5, 0.98, 0.99), _window_mat)
+	_sized_box(open, "Pole", Vector3(0.06, 2.1, 0.06), Vector3(0.98, 1.95, 0.82), dark_m)
+	_sized_box(open, "Pennant", Vector3(0.62, 0.30, 0.04), Vector3(1.29, 2.75, 0.82), red_m)
+	_sized_box(open, "PennantStripe", Vector3(0.62, 0.09, 0.05), Vector3(1.29, 2.75, 0.82), cream_m)
+	# Wall-mounted life ring accent
+	var buoy := HarborArt.cylinder("Buoy", 0.19, 0.07, Vector3(-0.92, 1.08, 1.00), red_m, 10)
+	buoy.rotation_degrees = Vector3(90, 0, 0)
+	open.add_child(buoy)
+	_add_project_lantern(open, Vector3(-0.92, 1.38, 1.02))
 
 
 func _p_generic(closed: Node3D, open: Node3D) -> void:

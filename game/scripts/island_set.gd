@@ -631,9 +631,9 @@ func _hill_details(b: WorldBatch) -> void:
 			var pz := gz + (_hash(gz, gx) - 0.5) * 0.9
 			var y := Ground.surface_at(px, pz)
 			var rise := maxf(absf(Ground.surface_at(px + 0.7, pz) - y), absf(Ground.surface_at(px, pz + 0.7) - y))
-			if rise > 0.55 and _hash(px * 3.1, pz * 1.7) < 0.16 and _is_clear(px, pz, 0.5):
+			if rise > 0.45 and rise < 1.15 and _hash(px * 3.1, pz * 1.7) < 0.16 and _is_clear(px, pz, 0.5):
 				var s := 0.2 + _hash(px, pz) * 0.36
-				b.cyl(s, s * 0.6, s * 1.1, Transform3D(Basis.from_euler(Vector3(0.2, _hash(pz, px) * TAU, 0.15)), Vector3(px, y - 0.1, pz)), stone.darkened(_hash(px, 8.0) * 0.25), 6)
+				b.cyl(s, s * 0.6, s * 1.0, Transform3D(Basis.from_euler(Vector3(0.15, _hash(pz, px) * TAU, 0.12)), Vector3(px, y - 0.18, pz)), stone.darkened(_hash(px, 8.0) * 0.25), 6)
 			gz += 1.1
 		gx += 1.1
 
