@@ -56,7 +56,12 @@ func init_market() -> void:
 ## Daily demand drift (mean-reverting) and ~10% buyer saturation recovery.
 func tick_day() -> void:
 	var rng := sim().rng
-	for sp_id in demand.keys():
+	# Roll in species order: a loaded save has its demand keys in JSON order, and
+	# the same rolls must reach the same fish either way (#152).
+	for sp in sim().species_db.all_species():
+		var sp_id := str(sp["id"])
+		if not demand.has(sp_id):
+			continue
 		var cur := float(demand[sp_id])
 		var pull := (1.0 - cur) * 0.14
 		var noise := rng.randf_range(-0.07, 0.07)
