@@ -18,86 +18,135 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.145, 0.455, 0.561, 1)
+color = Color(0.11, 0.24, 0.30, 1)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="SafeMargin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 56
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 32
 
-[node name="Card" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(460, 0)
+[node name="MenuLayout" type="HBoxContainer" parent="SafeMargin"]
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
 
-[node name="VBox" type="VBoxContainer" parent="Center/Card"]
+[node name="LeftColumn" type="VBoxContainer" parent="SafeMargin/MenuLayout"]
 layout_mode = 2
-theme_override_constants/separation = 12
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Center/Card/VBox"]
+[node name="TopSpacer" type="Control" parent="SafeMargin/MenuLayout/LeftColumn"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 30
-horizontal_alignment = 1
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.9
+mouse_filter = 2
+
+[node name="TitleBlock" type="VBoxContainer" parent="SafeMargin/MenuLayout/LeftColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Eyebrow" type="HBoxContainer" parent="SafeMargin/MenuLayout/LeftColumn/TitleBlock"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="Title" type="Label" parent="SafeMargin/MenuLayout/LeftColumn/TitleBlock"]
+layout_mode = 2
 text = "Harbor Hook"
 
-[node name="Subtitle" type="Label" parent="Center/Card/VBox"]
+[node name="AccentBar" type="ColorRect" parent="SafeMargin/MenuLayout/LeftColumn/TitleBlock"]
+custom_minimum_size = Vector2(56, 4)
 layout_mode = 2
-horizontal_alignment = 1
+size_flags_horizontal = 0
+mouse_filter = 2
+color = Color(0.949, 0.4, 0.169, 1)
+
+[node name="Subtitle" type="Label" parent="SafeMargin/MenuLayout/LeftColumn/TitleBlock"]
+custom_minimum_size = Vector2(310, 0)
+layout_mode = 2
 autowrap_mode = 3
-text = "Grow a one-rod pier operation into a harbor fishing company. Fish yourself, crew the boats, and beat the spoil clock."
+text = "Fish the cove, crew the fleet, and grow a cozy Nordic harbor."
 
-[node name="NameLabel" type="Label" parent="Center/Card/VBox"]
+[node name="NavColumn" type="VBoxContainer" parent="SafeMargin/MenuLayout/LeftColumn"]
+custom_minimum_size = Vector2(264, 0)
 layout_mode = 2
-text = "Skipper Name"
-
-[node name="NameInput" type="LineEdit" parent="Center/Card/VBox"]
-layout_mode = 2
-text = "Skipper"
-placeholder_text = "Enter skipper name"
-
-[node name="LookLabel" type="Label" parent="Center/Card/VBox"]
-layout_mode = 2
-text = "Choose Your Look"
-
-[node name="LooksRow" type="HBoxContainer" parent="Center/Card/VBox"]
-layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
 theme_override_constants/separation = 8
-alignment = 1
 
-[node name="OilskinBtn" type="Button" parent="Center/Card/VBox/LooksRow"]
+[node name="ContinueBtn" type="Button" parent="SafeMargin/MenuLayout/LeftColumn/NavColumn"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-size_flags_horizontal = 3
-toggle_mode = true
-text = "Yellow Oilskin"
+alignment = 0
+text = "Continue"
 
-[node name="KnitBtn" type="Button" parent="Center/Card/VBox/LooksRow"]
+[node name="ContinueHint" type="Label" parent="SafeMargin/MenuLayout/LeftColumn/NavColumn"]
+visible = false
 layout_mode = 2
-size_flags_horizontal = 3
-toggle_mode = true
-text = "Harbor Knit"
+autowrap_mode = 3
+text = "No saved harbor yet. Start a new harbor below."
 
-[node name="CaptainBtn" type="Button" parent="Center/Card/VBox/LooksRow"]
+[node name="NewBtn" type="Button" parent="SafeMargin/MenuLayout/LeftColumn/NavColumn"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-size_flags_horizontal = 3
-toggle_mode = true
-text = "Captain Coat"
+alignment = 0
+text = "New Harbor"
 
-[node name="ActionsRow" type="HBoxContainer" parent="Center/Card/VBox"]
+[node name="SettingsBtn" type="Button" parent="SafeMargin/MenuLayout/LeftColumn/NavColumn"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+alignment = 0
+text = "Settings"
+
+[node name="HelpBtn" type="Button" parent="SafeMargin/MenuLayout/LeftColumn/NavColumn"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+alignment = 0
+text = "Help"
+
+[node name="QuitBtn" type="Button" parent="SafeMargin/MenuLayout/LeftColumn/NavColumn"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+alignment = 0
+text = "Quit"
+
+[node name="SubViewCard" type="PanelContainer" parent="SafeMargin/MenuLayout/LeftColumn"]
+visible = false
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+
+[node name="SubViewBody" type="VBoxContainer" parent="SafeMargin/MenuLayout/LeftColumn/SubViewCard"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="NewBtn" type="Button" parent="Center/Card/VBox/ActionsRow"]
+[node name="BottomSpacer" type="Control" parent="SafeMargin/MenuLayout/LeftColumn"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.2
+mouse_filter = 2
+
+[node name="FooterRow" type="HBoxContainer" parent="SafeMargin/MenuLayout/LeftColumn"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="MuteBtn" type="Button" parent="SafeMargin/MenuLayout/LeftColumn/FooterRow"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+text = "Sound: On"
+
+[node name="RightSpacer" type="Control" parent="SafeMargin/MenuLayout"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "New Harbor"
-
-[node name="ContinueBtn" type="Button" parent="Center/Card/VBox/ActionsRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Continue Save"
-
-[node name="MuteBtn" type="Button" parent="Center/Card/VBox"]
-layout_mode = 2
-text = "Sound: ON"
+mouse_filter = 2
