@@ -438,9 +438,10 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			c = _over(c, ORANGE if tint.a == 0.0 else Color.WHITE, _cov(_box(p, Vector2(0.0, 0.12), Vector2(0.11, 0.62), 0.02)))
 			c = _over(c, ORANGE if tint.a == 0.0 else Color.WHITE, _cov(absf(_circle(p, Vector2(-0.22, -0.56), 0.18)) - 0.07))
 			c = _over(c, ORANGE if tint.a == 0.0 else Color.WHITE, _cov(absf(_circle(p, Vector2(0.22, -0.56), 0.18)) - 0.07))
-		"chevron_right":
+		"chevron_right", "chevron_left":
+			var cp := p if icon_name == "chevron_right" else Vector2(-p.x, p.y)
 			# Crisp solid play-chevron triangle pointing right for active dialogue choices.
-			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([
+			c = _over(c, ink, _cov(_poly(cp, PackedVector2Array([
 				Vector2(-0.34, -0.54), Vector2(0.46, 0.0), Vector2(-0.34, 0.54),
 			]))))
 		"weather_clear":

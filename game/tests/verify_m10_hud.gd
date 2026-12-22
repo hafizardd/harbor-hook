@@ -40,6 +40,7 @@ func _run_checks() -> void:
 	_assert(hud._perk_badge.visible, "unspent perk points show a badge on the Logbook")
 
 	await _check_drawer(sim, hud)
+	await _check_book(sim, hud)
 	await _check_logbook(sim, hud)
 	await _check_net_loft(sim, hud)
 	await _check_boat_shed(sim, hud)
@@ -55,13 +56,13 @@ func _run_checks() -> void:
 
 
 func _check_drawer(sim: HarborSim, hud: HarborHUD) -> void:
-	hud.open_panel("journal")
+	hud.open_panel("netloft")
 	await create_timer(0.22).timeout
-	var panel := hud.get_panel("journal")
+	var panel := hud.get_panel("netloft")
 	var layer := hud.find_child("DrawerLayer", true, false) as Control
 	var backdrop := hud.find_child("DrawerBackdrop", true, false) as ColorRect
 	_assert(layer != null and layer.visible, "the drawer layer opens")
-	_assert(panel != null and panel.is_open(), "the Logbook opens in the drawer")
+	_assert(panel != null and panel.is_open(), "the Net Loft opens in the drawer")
 	if panel == null:
 		return
 	var rect := panel.get_global_rect()
@@ -72,15 +73,6 @@ func _check_drawer(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(rect.position.y + rect.size.y <= 640.0, "drawer panel ends above the dock")
 	var dock := hud.find_child("BottomDock", true, false) as Control
 	_assert(dock != null and not rect.intersects(dock.get_global_rect()), "drawer does not cover the dock")
-	var grid_scroll := panel.find_child("JournalGridScroll", true, false) as ScrollContainer
-	_assert(grid_scroll != null, "the journal grid has its own scroll container")
-	if grid_scroll != null and grid_scroll.get_child_count() > 0:
-		await process_frame
-		var grid_content := grid_scroll.get_child(0) as Control
-		_assert(grid_content != null and grid_content.size.y > grid_scroll.size.y, "the journal grid content is taller than its viewport")
-		grid_scroll.scroll_vertical = 60
-		await process_frame
-		_assert(grid_scroll.scroll_vertical > 0, "the journal grid scrolls inside the drawer")
 	var top_row := hud.find_child("TopRow", true, false) as Control
 	var right_col := hud.find_child("RightCol", true, false) as Control
 	_assert(top_row != null and not rect.intersects(top_row.get_global_rect()), "the drawer does not cover the top bar")
@@ -102,6 +94,76 @@ func _check_drawer(sim: HarborSim, hud: HarborHUD) -> void:
 		hud.close_panel()
 		await create_timer(0.2).timeout
 		_assert(layer == null or not layer.visible, "closing the drawer hides its layer")
+
+
+## The open book: between the top bar and the dock, two pages, page turning.
+func _check_book(sim: HarborSim, hud: HarborHUD) -> void:
+	var panel := hud.get_panel("journal") as FishJournalPanel
+	hud.open_panel("journal")
+	await create_timer(0.22).timeout
+	var rect := panel.get_global_rect()
+	_assert(rect.position.x >= 0.0 and rect.end.x <= 1280.0, "the book fits the screen (%s)" % rect)
+	for bar: String in ["TopRow", "BottomDock"]:
+		_assert(not rect.intersects((hud.find_child(bar, true, false) as Control).get_global_rect()), "the book leaves %s clear" % bar)
+	var left := panel.find_child("LeftPage", true, false) as Control
+	var right := panel.find_child("RightPage", true, false) as Control
+	_assert(left != null and right != null and absf(left.size.x - right.size.x) < 2.0, "both pages are equally wide")
+	(panel.find_child("Ground_all", true, false) as Button).pressed.emit()
+	await process_frame
+	await process_frame
+	var grid_scroll := panel.find_child("JournalGridScroll", true, false) as ScrollContainer
+	_assert((grid_scroll.get_child(0) as Control).size.y > grid_scroll.size.y, "all grounds together scroll on the right page")
+
+	panel._ground_filter = "outer_shelf"
+	var order := panel.page_order()
+	_assert(order.size() == int(sim.journal_progress("outer_shelf")["total"]) or order.size() > 2, "a ground has its own pages")
+	for sp_id in order: # every page fits, caught or not
+		sim.inventory.journal[sp_id] = _page(1)
+		panel.select_species(sp_id)
+		await process_frame
+		await process_frame
+		var turn := panel.find_child("NextPage", true, false) as Control
+		_assert(panel.get_global_rect().size.is_equal_approx(rect.size) and turn.get_global_rect().end.y < rect.end.y, "%s's spread keeps the book's size" % sp_id)
+		sim.inventory.journal.erase(sp_id)
+	panel.select_species(order[0])
+	_assert((panel.find_child("PrevPage", true, false) as Button).disabled, "the first page has no previous page")
+	(panel.find_child("NextPage", true, false) as Button).pressed.emit()
+	_assert(panel._selected == order[1], "Next turns the page")
+	panel._input(_key_event(KEY_LEFT))
+	_assert(panel._selected == order[0], "the Left arrow turns back")
+	panel._input(_key_event(KEY_LEFT))
+	_assert(panel._selected == order[0], "and stops at the cover")
+	panel.select_species(order[-1])
+	_assert((panel.find_child("NextPage", true, false) as Button).disabled, "the last page has no next page")
+	panel._input(_key_event(KEY_BACKSPACE))
+	_assert(panel._selected == "", "Backspace returns to the list")
+
+	panel._ground_filter = "outer_shelf"
+	panel.select_species("cod")
+	_assert(panel.page_order().has("cod"), "a fish from another ground opens in its own chapter")
+	panel.back_to_journal()
+
+	# Popups stay in the top bar while a panel is open.
+	hud.show_toast("Landed 2 crate(s) in Cold Store!")
+	hud.show_completion_banner("Quest Complete: Three for the Pan", "+$40, +2 KH")
+	await process_frame
+	await process_frame
+	var toast := hud.find_child("ToastPanel", true, false) as Control
+	var banner := hud.find_child("QuestBanner", true, false) as Control
+	_assert(toast.visible and not toast.get_global_rect().intersects(rect), "a toast does not cover the book (%s)" % toast.get_global_rect())
+	_assert(not banner.visible, "the banner waits for the toast")
+	hud._toast_timer = 0.01
+	await create_timer(0.1).timeout
+	_assert(banner.visible and not banner.get_global_rect().intersects(rect), "then it shows in the top bar (%s)" % banner.get_global_rect())
+	hud.show_toast("Old Ebbe says the herring run early this year, so set the nets before the ferry comes in on Thursday morning.")
+	await process_frame
+	await process_frame
+	_assert(not toast.get_global_rect().intersects((hud.find_child("TopRightTimeBar", true, false) as Control).get_global_rect()), "a long toast stays between the bars")
+	_assert(not toast.get_global_rect().intersects(rect), "and above the book (%s)" % toast.get_global_rect())
+	hud._toast_timer = 0.01
+	hud._banner_timer = 0.01
+	hud.close_panel()
+	await create_timer(0.2).timeout
 
 
 func _check_logbook(sim: HarborSim, hud: HarborHUD) -> void:
@@ -180,6 +242,8 @@ func _check_logbook(sim: HarborSim, hud: HarborHUD) -> void:
 	sim.inventory.check_ground_rewards()
 	panel.back_to_journal()
 	panel.refresh()
+	await process_frame
+	(panel.find_child("Ground_harbor_shallows", true, false) as Button).pressed.emit()
 	await process_frame
 	var completed := _text_of(panel)
 	_assert(completed.contains("Complete"), "the Logbook marks a completed set")

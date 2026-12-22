@@ -74,6 +74,10 @@ Ships as separate PRs in this order, with a playtest between them.
 | 5 | Tutorial | **Gunnar guides the first day** step by step, highlighting the real button or place. Skippable. First-time tips for later features, replayable from a Help page. |
 | 6 | Map depth | Terraced, richer Skarra terrain; distant islands and haze behind all three harbors; a backdrop per fishing ground; clear shallows, seabed and darker deep water. Inside the existing draw-call and fps budgets. |
 
+The Logbook is an open book as wide as the screen between the top bar and the
+dock. Popups never cover a panel: while one is open, toasts and banners use the
+gap in the top bar, one at a time.
+
 Unlock tasks live in `game/data/unlocks.json` (45 entries) and `SimUnlocks`.
 Money, tier, chapter and reputation needs still apply on top of a finished task.
 Always open: Harbor Shallows, Outer Shelf and each branch's first waters, the
