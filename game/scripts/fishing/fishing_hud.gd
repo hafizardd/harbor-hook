@@ -93,6 +93,7 @@ var _again_text: String = "Fish another day"
 var _summary_note: String = ""
 var _last_summary: CatchResult
 var _turntable: Node3D
+var _turntable_mesh: MeshInstance3D
 var _summary: PanelContainer
 var _summary_headline: Label
 var _summary_grades_row: HBoxContainer
@@ -377,7 +378,7 @@ func _process(delta: float) -> void:
 		_ring_x_offset = 0.0
 	_auto_btn.disabled = c.state == S.SUMMARY
 	_end_btn.disabled = c.state == S.SUMMARY
-	if _turntable != null and _card.visible:
+	if _turntable != null and _card.visible and not HudMotion.is_reduced(self):
 		_turntable.rotation.y += delta * 1.2
 	queue_redraw()
 
@@ -1305,17 +1306,30 @@ func _build_card() -> void:
 	sv.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	svc.add_child(sv)
 	var cam := Camera3D.new()
-	cam.position = Vector3(0.0, 0.15, 1.0)
+	cam.position = Vector3(0.0, 0.14, 1.35)
 	cam.fov = 35.0
+	cam.look_at_from_position(cam.position, Vector3.ZERO, Vector3.UP)
 	sv.add_child(cam)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-40, 30, 0)
+	light.light_energy = 1.25
 	sv.add_child(light)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(20, -140, 0)
+	fill.light_energy = 0.45
+	sv.add_child(fill)
 	_turntable = Node3D.new()
+	_turntable.rotation.y = 0.45
 	sv.add_child(_turntable)
-	var fish := HarborArt.model("food-kit", "fish", 1.4)
-	fish.rotation.z = PI * 0.5
-	_turntable.add_child(fish)
+	_turntable_mesh = MeshInstance3D.new()
+	_turntable_mesh.name = "TurntableFish"
+	var tmat := StandardMaterial3D.new()
+	tmat.vertex_color_use_as_albedo = true
+	tmat.roughness = 0.86
+	tmat.metallic = 0.0
+	tmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_turntable_mesh.material_override = tmat
+	_turntable.add_child(_turntable_mesh)
 
 	var inset := _make_pill(INSET_BG, INSET_BORDER, 10, 12, 8, 1, 2)
 	v.add_child(inset)
@@ -1420,10 +1434,25 @@ func show_result(e: Dictionary) -> void:
 	_card_handling_lbl.add_theme_color_override("font_color", GRADE_COLORS["A"] if hpct >= 80 else Color(0.11, 0.17, 0.19))
 	_card_xp_lbl.text = "+%d XP" % int(e.get("xp", 0))
 
+	if _turntable_mesh != null and controller != null and controller.db != null:
+		var sp := controller.db.get_by_id(str(e.get("species_id", "")))
+		if not sp.is_empty():
+			var m := FishMeshBuilder.mesh_for(sp, morph)
+			_turntable_mesh.mesh = m
+			var aabb := m.get_aabb()
+			var max_dim := maxf(0.25, maxf(aabb.size.x, maxf(aabb.size.y, aabb.size.z)))
+			var fit := 0.88 / max_dim
+			_turntable_mesh.scale = Vector3.ONE * fit
+			_turntable_mesh.position = -aabb.get_center() * fit
+			_turntable.rotation.y = 0.45
+
 	_card.visible = true
-	_card.scale = Vector2(0.85, 0.85)
-	_card.pivot_offset = _card.size * 0.5
-	create_tween().tween_property(_card, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if HudMotion.is_reduced(self):
+		_card.scale = Vector2.ONE
+	else:
+		_card.scale = Vector2(0.85, 0.85)
+		_card.pivot_offset = _card.size * 0.5
+		create_tween().tween_property(_card, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _build_summary() -> void:

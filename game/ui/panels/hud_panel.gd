@@ -77,6 +77,10 @@ func open() -> void:
 	if scroll_box != null:
 		_restore_scroll.call_deferred(0)
 	_kill_tween()
+	if HudMotion.is_reduced(self):
+		modulate.a = 1.0
+		scale = Vector2.ONE
+		return
 	modulate.a = 0.0
 	scale = Vector2(0.97, 0.97)
 	_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -88,7 +92,7 @@ func close(instant: bool = false) -> void:
 	if not visible:
 		return
 	_kill_tween()
-	if instant:
+	if instant or HudMotion.is_reduced(self):
 		_finish_close()
 		return
 	_closing = true

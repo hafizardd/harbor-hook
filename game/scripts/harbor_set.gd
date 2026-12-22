@@ -5,6 +5,8 @@ extends Node3D
 ## props (barrels, crates, rope, life ring, flag), and ambient life (buoys, gulls, jumping fish,
 ## rowboat). Gameplay positions match HarborDiorama / hitboxes; this is purely visual.
 
+signal gull_stole_fish(world_pos: Vector3)
+
 const DECK_Y := 0.90
 const FINGER_Y := 0.80
 const PIER_RECT := Rect2(-5.5, -4.3, 11.0, 8.6)        # x, z, w, d
@@ -12,6 +14,13 @@ const FINGER_RECT := Rect2(2.6, 3.3, 3.2, 4.2)
 const IslandSetScript := preload("res://scripts/island_set.gd")
 const TownSetScript := preload("res://scripts/town_set.gd")
 const LIGHTHOUSE_POS := Vector3(10.4, 0.0, -1.6)
+const GULL_PERCH_SPOTS: Array[Vector3] = [
+	Vector3(-4.6, 1.38, 3.95),
+	Vector3(2.75, 2.02, 6.6),
+	Vector3(5.6, 1.56, 7.2),
+	Vector3(-1.4, 1.38, 3.95),
+]
+const GULL_STEAL_SPOT := Vector3(0.2, 1.35, 3.6)
 
 var time_of_day: TimeOfDay
 var _island: Node3D
@@ -22,13 +31,17 @@ var _tier: int = 1
 var _lighthouse_light: OmniLight3D
 var _lighthouse_glass: StandardMaterial3D
 var _lighthouse_beam_mat: StandardMaterial3D
+var _lighthouse_flare: MeshInstance3D
+var _lighthouse_flare_mat: StandardMaterial3D
 var _lighthouse_open: bool = false
 var _time: float = 0.0
 var _rng := RandomNumberGenerator.new()
 var _bobbers: Array[Dictionary] = []     # { node, base_y, phase, amp, roll }
-var _gulls: Array[Dictionary] = []       # { node, center, radius, height, speed, phase, wings }
+var _gulls: Array[Dictionary] = []       # { node, center, radius, height, speed, phase, wings, state, ... }
+var _gull_steal_cooldown: float = 34.0
 var _flags: Array[Node3D] = []
 var _flag_mats: Array[ShaderMaterial] = []
+var _cranes: Array[Dictionary] = []      # { jib, hook_pivot, base_yaw, amp, speed, phase }
 var _wind_vec: Vector2 = Vector2(0.45, 0.08)
 var _wave_mult: float = 1.0
 var _beam: Node3D
@@ -38,11 +51,13 @@ var _jump_from: Vector3
 var _jump_to: Vector3
 var _next_jump: float = 3.0
 var _splash: MeshInstance3D
+var _static_blob_shadows: Array[Dictionary] = []
 
 
 func build(p_time_of_day: TimeOfDay) -> void:
 	time_of_day = p_time_of_day
 	_rng.seed = 4242
+	_static_blob_shadows.clear()
 	_build_deck()
 	_build_finger_pier()
 	_build_pilings()
@@ -51,6 +66,7 @@ func build(p_time_of_day: TimeOfDay) -> void:
 	_build_lighthouse()
 	_build_lanterns()
 	_build_props()
+	_build_static_blob_shadows()
 	_build_water_life()
 	_build_gulls()
 	_build_town()
@@ -69,20 +85,8 @@ func _process(delta: float) -> void:
 		n.rotation.z = sin(_time * 1.3 + ph) * float(b["roll"]) * _wave_mult
 		n.rotation.x = cos(_time * 1.1 + ph) * float(b["roll"]) * 0.7 * _wave_mult
 
-	for g in _gulls:
-		var node: Node3D = g["node"]
-		var a := _time * float(g["speed"]) + float(g["phase"])
-		var c: Vector3 = g["center"]
-		var r: float = g["radius"]
-		node.position = c + Vector3(cos(a) * r, float(g["height"]) + sin(a * 2.0) * 0.35, sin(a) * r)
-		node.rotation.y = -a + (PI if float(g["speed"]) < 0.0 else 0.0)
-		node.rotation.z = sin(a) * 0.25 * signf(float(g["speed"]))
-		var flap := sin(_time * 9.0 + float(g["phase"]) * 3.0)
-		var glide := 0.5 + 0.5 * sin(_time * 0.6 + float(g["phase"]))
-		var wing_angle := flap * 0.55 * (1.0 - glide * 0.8)
-		var wings: Array = g["wings"]
-		(wings[0] as Node3D).rotation.z = wing_angle
-		(wings[1] as Node3D).rotation.z = -wing_angle
+	_update_gulls(delta)
+	_update_cranes()
 
 	var wind_spd := clampf(_wind_vec.length(), 0.25, 3.5)
 	var wind_yaw := atan2(-_wind_vec.y, _wind_vec.x) if _wind_vec.length_squared() > 0.001 else 0.0
@@ -91,7 +95,15 @@ func _process(delta: float) -> void:
 
 	if _beam != null:
 		_beam.rotation.y = _time * 0.9
-		_beam.visible = time_of_day != null and time_of_day.is_night()
+		var beam_on := time_of_day != null and (time_of_day.is_night() or time_of_day.time >= 0.70 or time_of_day.get_weather_id() in ["fog", "storm"])
+		_beam.visible = beam_on
+		if _lighthouse_flare != null:
+			_lighthouse_flare.visible = beam_on
+			if beam_on and _lighthouse_flare_mat != null:
+				var sweep := 0.55 + 0.45 * pow(maxf(0.0, cos(_beam.rotation.y - 0.7)), 3.0)
+				var base_a := 0.52 if _lighthouse_open else 0.18
+				_lighthouse_flare_mat.albedo_color.a = base_a * sweep
+				_lighthouse_flare.scale = Vector3.ONE * lerpf(0.85, 1.35, sweep)
 
 	_update_jump_fish(delta)
 
@@ -254,7 +266,7 @@ func _build_pilings() -> void:
 		b.add_child(HarborArt.cylinder("Post", 0.14, 0.42, Vector3(0, 0.21, 0), iron, 10))
 		b.add_child(HarborArt.cylinder("Cap", 0.2, 0.08, Vector3(0, 0.44, 0), iron, 10))
 		b.add_child(HarborArt.cylinder("Wrap", 0.16, 0.12, Vector3(0, 0.25, 0), rope, 10))
-		b.add_child(HarborArt.blob_shadow(0.32, 0.35))
+		_static_blob_shadows.append({"pos": b.position + Vector3(0.0, 0.015, 0.0), "radius": 0.32, "strength": 0.35})
 		add_child(b)
 		HarborArt.merge_static(b, "BollardMesh")
 
@@ -385,7 +397,45 @@ func _build_lighthouse() -> void:
 	beam_mesh.material_override = _lighthouse_beam_mat
 	beam_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_beam.add_child(beam_mesh)
+	# Opposite softer secondary beam cone so the rotating lantern reads from every angle
+	var beam_mesh_b := MeshInstance3D.new()
+	beam_mesh_b.mesh = bm
+	beam_mesh_b.rotation_degrees = Vector3(0.0, 0.0, -90.0)
+	beam_mesh_b.position = Vector3(7.0, 0.0, 0.0)
+	beam_mesh_b.material_override = _lighthouse_beam_mat
+	beam_mesh_b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_beam.add_child(beam_mesh_b)
 	_beam.visible = false
+	# Warm additive billboard lens flare at the lamp center
+	_lighthouse_flare = MeshInstance3D.new()
+	_lighthouse_flare.name = "LampFlare"
+	_lighthouse_flare.position = Vector3(0.0, y + 0.4, 0.0)
+	var fm := QuadMesh.new()
+	fm.size = Vector2(2.2, 2.2)
+	_lighthouse_flare.mesh = fm
+	_lighthouse_flare_mat = StandardMaterial3D.new()
+	_lighthouse_flare_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_lighthouse_flare_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_lighthouse_flare_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_lighthouse_flare_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_lighthouse_flare_mat.albedo_color = Color(1.0, 0.86, 0.56, 0.22)
+	_lighthouse_flare_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var fg := Gradient.new()
+	fg.set_color(0, Color(1.0, 0.94, 0.78, 1.0))
+	fg.add_point(0.35, Color(1.0, 0.82, 0.48, 0.45))
+	fg.set_color(fg.get_point_count() - 1, Color(1.0, 0.75, 0.35, 0.0))
+	var fgt := GradientTexture2D.new()
+	fgt.gradient = fg
+	fgt.fill = GradientTexture2D.FILL_RADIAL
+	fgt.fill_from = Vector2(0.5, 0.5)
+	fgt.fill_to = Vector2(1.0, 0.5)
+	fgt.width = 64
+	fgt.height = 64
+	_lighthouse_flare_mat.albedo_texture = fgt
+	_lighthouse_flare.material_override = _lighthouse_flare_mat
+	_lighthouse_flare.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lighthouse_flare.visible = false
+	lh.add_child(_lighthouse_flare)
 	# Plinth, bands, gallery, cap -> one vertex-coloured tower mesh (keeps its shadow).
 	HarborArt.merge_static(lh, "TowerMesh", true)
 	_set_lighthouse_open(false)
@@ -421,7 +471,7 @@ func _add_lantern_post(base: Vector3) -> void:
 	lamp.add_child(glass_box)
 	lamp.add_child(HarborArt.box("Cap", Vector3(0.32, 0.06, 0.32), Vector3(0, 0.18, 0), iron))
 	lamp.add_child(HarborArt.box("Base", Vector3(0.28, 0.05, 0.28), Vector3(0, -0.17, 0), iron))
-	post.add_child(HarborArt.blob_shadow(0.3, 0.3))
+	_static_blob_shadows.append({"pos": base + Vector3(0.0, 0.015, 0.0), "radius": 0.3, "strength": 0.3})
 	var light := OmniLight3D.new()
 	light.name = "LanternLight"
 	light.light_color = HarborArt.LANTERN
@@ -456,12 +506,13 @@ func _build_props() -> void:
 		m.rotation.y = p[4]
 		add_child(m)
 		HarborArt.set_cast_shadow(m, false) # small set dressing stays off the shadow pass
-		# Only props standing on the deck get a contact shadow. Build it only
-		# then: an unparented node is never freed and leaks at exit (#10).
+		# Only props standing on the deck get a contact shadow (batched into one MultiMesh).
 		if p[3].y <= DECK_Y + 0.01:
-			var shadow := HarborArt.blob_shadow(0.45, 0.32)
-			shadow.position = Vector3(p[3].x, p[3].y + 0.01, p[3].z)
-			add_child(shadow)
+			_static_blob_shadows.append({
+				"pos": Vector3(p[3].x, p[3].y + 0.015, p[3].z),
+				"radius": 0.45,
+				"strength": 0.32,
+			})
 
 	# Coiled rope and life ring
 	var rope := MeshInstance3D.new()
@@ -505,6 +556,9 @@ func _build_props() -> void:
 	flag.position = Vector3(0, 3.7, 0)
 	pole.add_child(flag)
 	var wind_shader := load("res://shaders/wind_sway.gdshader") as Shader
+	var flag_parts := Node3D.new()
+	flag_parts.name = "PennantParts"
+	flag.add_child(flag_parts)
 	var cloth_mesh := BoxMesh.new()
 	cloth_mesh.size = Vector3(1.0, 0.5, 0.03)
 	cloth_mesh.subdivide_width = 8
@@ -513,14 +567,8 @@ func _build_props() -> void:
 	cloth.name = "Pennant"
 	cloth.mesh = cloth_mesh
 	cloth.position = Vector3(0.5, 0.0, 0.0)
-	cloth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var red_fm := ShaderMaterial.new()
-	red_fm.shader = wind_shader
-	red_fm.set_shader_parameter("albedo_color", HarborArt.SHED_RED)
-	red_fm.set_shader_parameter("anchor_x", -0.5)
-	cloth.material_override = red_fm
-	flag.add_child(cloth)
-	_flag_mats.append(red_fm)
+	cloth.material_override = HarborArt.mat(HarborArt.SHED_RED, 0.86)
+	flag_parts.add_child(cloth)
 	var stripe_mesh := BoxMesh.new()
 	stripe_mesh.size = Vector3(1.0, 0.12, 0.035)
 	stripe_mesh.subdivide_width = 8
@@ -528,15 +576,73 @@ func _build_props() -> void:
 	stripe.name = "PennantStripe"
 	stripe.mesh = stripe_mesh
 	stripe.position = Vector3(0.5, 0.0, 0.0)
-	stripe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var cream_fm := ShaderMaterial.new()
-	cream_fm.shader = wind_shader
-	cream_fm.set_shader_parameter("albedo_color", HarborArt.CREAM)
-	cream_fm.set_shader_parameter("anchor_x", -0.5)
-	stripe.material_override = cream_fm
-	flag.add_child(stripe)
-	_flag_mats.append(cream_fm)
+	stripe.material_override = HarborArt.mat(HarborArt.CREAM, 0.86)
+	flag_parts.add_child(stripe)
+	var merged_flag := HarborArt.merge_static(flag_parts, "PennantMerged", false)
+	if merged_flag != null:
+		var fm := ShaderMaterial.new()
+		fm.shader = wind_shader
+		fm.set_shader_parameter("albedo_color", Color.WHITE)
+		fm.set_shader_parameter("use_vertex_color", true)
+		fm.set_shader_parameter("anchor_x", 0.0)
+		merged_flag.material_override = fm
+		_flag_mats.append(fm)
 	_flags.append(flag)
+
+	# Wind-driven coastal laundry line beside the quay lane (2 draw calls total, shadow-free)
+	_build_laundry_line(wind_shader)
+
+
+func _build_static_blob_shadows() -> void:
+	if _static_blob_shadows.is_empty():
+		return
+	add_child(HarborArt.blob_shadow_multimesh("StaticBlobShadows", _static_blob_shadows))
+	_static_blob_shadows.clear()
+
+
+func _build_laundry_line(wind_shader: Shader) -> void:
+	var line_root := Node3D.new()
+	line_root.name = "LaundryLine"
+	line_root.position = Vector3(-5.8, 1.16, -6.2)
+	add_child(line_root)
+	var post_mat := HarborArt.mat(HarborArt.TIMBER_DARK, 0.92)
+	var rope_mat := HarborArt.mat(HarborArt.ROPE, 0.95)
+	line_root.add_child(HarborArt.cylinder("PostL", 0.045, 2.0, Vector3(-1.3, 1.0, 0.0), post_mat, 6))
+	line_root.add_child(HarborArt.cylinder("PostR", 0.045, 2.0, Vector3(1.3, 1.0, 0.0), post_mat, 6))
+	line_root.add_child(HarborArt.box("Rope", Vector3(2.6, 0.025, 0.025), Vector3(0.0, 1.88, 0.0), rope_mat))
+	HarborArt.merge_static(line_root, "LaundryPosts")
+	var cloth_holder := Node3D.new()
+	cloth_holder.name = "LaundryGarments"
+	cloth_holder.set_meta("no_batch", true)
+	line_root.add_child(cloth_holder)
+	var garment_specs := [
+		[Vector3(-0.78, 1.56, 0.0), Vector3(0.42, 0.56, 0.025), HarborArt.SHED_RED],
+		[Vector3(-0.24, 1.60, 0.0), Vector3(0.36, 0.48, 0.025), HarborArt.CREAM],
+		[Vector3(0.28, 1.54, 0.0), Vector3(0.40, 0.58, 0.025), HarborArt.SHED_OCHRE],
+		[Vector3(0.80, 1.62, 0.0), Vector3(0.34, 0.44, 0.025), HarborArt.SHED_SLATE],
+	]
+	for i in range(garment_specs.size()):
+		var gs: Array = garment_specs[i]
+		var bm := BoxMesh.new()
+		bm.size = gs[1] as Vector3
+		bm.subdivide_width = 4
+		bm.subdivide_height = 4
+		var gmi := MeshInstance3D.new()
+		gmi.name = "Garment_%d" % i
+		gmi.mesh = bm
+		gmi.position = gs[0] as Vector3
+		gmi.material_override = HarborArt.mat(gs[2] as Color, 0.88)
+		cloth_holder.add_child(gmi)
+	var merged_cloth := HarborArt.merge_static(cloth_holder, "GarmentsMerged", false)
+	if merged_cloth != null:
+		var gm := ShaderMaterial.new()
+		gm.shader = wind_shader
+		gm.set_shader_parameter("albedo_color", Color.WHITE)
+		gm.set_shader_parameter("use_vertex_color", true)
+		gm.set_shader_parameter("anchor_x", -1.2)
+		gm.set_shader_parameter("flutter_speed", 2.8)
+		merged_cloth.material_override = gm
+		_flag_mats.append(gm)
 
 
 # ---------------------------------------------------------- water life ----
@@ -654,6 +760,13 @@ func _build_gulls() -> void:
 			pivot.add_child(HarborArt.box("WingTip", Vector3(0.18, 0.035, 0.16), Vector3(0.56 * side, 0, 0.04), grey))
 			HarborArt.merge_static(pivot, "WingMesh")
 			wings.append(pivot)
+		var stolen := HarborArt.model("food-kit", "fish", 0.36)
+		stolen.name = "StolenFish"
+		stolen.position = Vector3(0.0, -0.02, -0.34)
+		stolen.rotation_degrees = Vector3(0.0, 90.0, 0.0)
+		stolen.visible = false
+		HarborArt.set_cast_shadow(stolen, false)
+		g.add_child(stolen)
 		HarborArt.merge_static(g, "GullBody")
 		_gulls.append({
 			"node": g,
@@ -663,7 +776,129 @@ func _build_gulls() -> void:
 			"speed": _rng.randf_range(0.25, 0.42) * (1.0 if i % 2 == 0 else -1.0),
 			"phase": _rng.randf_range(0.0, TAU),
 			"wings": wings,
+			"stolen_fish": stolen,
+			"state": "circle", # circle | to_perch | perch | steal_dive | steal_escape
+			"state_t": _rng.randf_range(6.0, 14.0),
+			"perch_idx": i % GULL_PERCH_SPOTS.size(),
+			"from_pos": Vector3.ZERO,
 		})
+
+
+## Triggers the rare gull fish-stealing gag immediately (used by tests & captures).
+func trigger_gull_steal() -> bool:
+	for g in _gulls:
+		if str(g["state"]) == "circle":
+			g["state"] = "steal_dive"
+			g["state_t"] = 0.0
+			g["from_pos"] = (g["node"] as Node3D).position
+			_gull_steal_cooldown = _rng.randf_range(30.0, 48.0)
+			return true
+	return false
+
+
+func get_gull_states() -> PackedStringArray:
+	var out := PackedStringArray()
+	for g in _gulls:
+		out.append(str(g["state"]))
+	return out
+
+
+func get_crane_count() -> int:
+	return _cranes.size()
+
+
+func _update_gulls(delta: float) -> void:
+	_gull_steal_cooldown -= delta
+	if _gull_steal_cooldown <= 0.0:
+		trigger_gull_steal()
+	for g in _gulls:
+		var node: Node3D = g["node"]
+		var wings: Array = g["wings"]
+		var stolen: Node3D = g["stolen_fish"]
+		var st: String = str(g["state"])
+		var a := _time * float(g["speed"]) + float(g["phase"])
+		var c: Vector3 = g["center"]
+		var r: float = g["radius"]
+		var orbit_pos := c + Vector3(cos(a) * r, float(g["height"]) + sin(a * 2.0) * 0.35, sin(a) * r)
+		var wing_angle := 0.0
+		match st:
+			"circle":
+				node.position = orbit_pos
+				node.rotation.y = -a + (PI if float(g["speed"]) < 0.0 else 0.0)
+				node.rotation.z = sin(a) * 0.25 * signf(float(g["speed"]))
+				var flap := sin(_time * 9.0 + float(g["phase"]) * 3.0)
+				var glide := 0.5 + 0.5 * sin(_time * 0.6 + float(g["phase"]))
+				wing_angle = flap * 0.55 * (1.0 - glide * 0.8)
+				g["state_t"] = float(g["state_t"]) - delta
+				if float(g["state_t"]) <= 0.0:
+					g["state"] = "to_perch"
+					g["state_t"] = 0.0
+					g["from_pos"] = node.position
+			"to_perch":
+				g["state_t"] = float(g["state_t"]) + delta / 1.8
+				var p := clampf(float(g["state_t"]), 0.0, 1.0)
+				var dst := GULL_PERCH_SPOTS[int(g["perch_idx"])]
+				node.position = (g["from_pos"] as Vector3).lerp(dst, p * p * (3.0 - 2.0 * p))
+				node.rotation.z = lerpf(node.rotation.z, 0.0, clampf(delta * 5.0, 0.0, 1.0))
+				wing_angle = sin(_time * 12.0) * 0.45 * (1.0 - p)
+				if p >= 1.0:
+					g["state"] = "perch"
+					g["state_t"] = _rng.randf_range(4.0, 8.0)
+			"perch":
+				var dst := GULL_PERCH_SPOTS[int(g["perch_idx"])]
+				node.position = dst + Vector3(0.0, absf(sin(_time * 2.2 + float(g["phase"]))) * 0.02, 0.0)
+				node.rotation.y = sin(_time * 1.1 + float(g["phase"])) * 0.7
+				node.rotation.z = 0.0
+				wing_angle = -0.08
+				g["state_t"] = float(g["state_t"]) - delta
+				if float(g["state_t"]) <= 0.0:
+					g["state"] = "circle"
+					g["state_t"] = _rng.randf_range(10.0, 20.0)
+			"steal_dive":
+				g["state_t"] = float(g["state_t"]) + delta / 1.25
+				var p := clampf(float(g["state_t"]), 0.0, 1.0)
+				var pos := (g["from_pos"] as Vector3).lerp(GULL_STEAL_SPOT, p)
+				pos.y -= sin(p * PI) * 0.4
+				node.position = pos
+				var flat_v := GULL_STEAL_SPOT - (g["from_pos"] as Vector3)
+				if flat_v.length_squared() > 0.01:
+					node.rotation.y = atan2(-flat_v.x, -flat_v.z)
+				wing_angle = -0.35
+				if p >= 1.0:
+					stolen.visible = true
+					g["state"] = "steal_escape"
+					g["state_t"] = 0.0
+					g["from_pos"] = GULL_STEAL_SPOT
+					gull_stole_fish.emit(GULL_STEAL_SPOT)
+			"steal_escape":
+				g["state_t"] = float(g["state_t"]) + delta / 2.2
+				var p := clampf(float(g["state_t"]), 0.0, 1.0)
+				var pos := (g["from_pos"] as Vector3).lerp(orbit_pos, p)
+				pos.y += sin(p * PI) * 2.4
+				node.position = pos
+				wing_angle = sin(_time * 15.0) * 0.65
+				if p >= 1.0:
+					stolen.visible = false
+					g["state"] = "circle"
+					g["state_t"] = _rng.randf_range(12.0, 22.0)
+		(wings[0] as Node3D).rotation.z = wing_angle
+		(wings[1] as Node3D).rotation.z = -wing_angle
+
+
+func _update_cranes() -> void:
+	for cr in _cranes:
+		var jib: Node3D = cr["jib"]
+		var hook: Node3D = cr["hook"]
+		if not is_instance_valid(jib) or not jib.is_visible_in_tree():
+			continue
+		var phase := float(cr["phase"])
+		var spd := float(cr["speed"])
+		var slew := sin(_time * spd + phase) * float(cr["amp"])
+		jib.rotation.y = float(cr["base_yaw"]) + slew
+		if is_instance_valid(hook):
+			# Gentle cable hoist + pendulum swing as the jib slews
+			hook.position.y = float(cr["hook_y"]) + sin(_time * spd * 2.0 + phase) * 0.24
+			hook.rotation.z = cos(_time * spd + phase) * 0.08
 
 
 # ------------------------------------------------------------------ town ----
@@ -692,7 +927,7 @@ func _set_lighthouse_open(open: bool) -> void:
 			else:
 				time_of_day.set_glow_energies(_lighthouse_glass, 0.15, 0.5)
 	if _lighthouse_beam_mat != null:
-		_lighthouse_beam_mat.albedo_color = Color(1.0, 0.85, 0.55, 0.16 if open else 0.045)
+		_lighthouse_beam_mat.albedo_color = Color(1.0, 0.85, 0.55, 0.10 if open else 0.04)
 
 
 func get_island() -> Node3D:
@@ -867,18 +1102,29 @@ func _build_crane_piece() -> void:
 	jib.name = "Jib"
 	jib.position = Vector3(0.0, 2.25, 0.0)
 	jib.rotation.y = -0.65
+	jib.set_meta("no_batch", true)
 	holder.add_child(jib)
 	_tier_box(jib, "JibBeam", Vector3(1.9, 0.1, 0.1), Vector3(0.78, 0.2, 0.0), timber_l, Vector3(0.0, 0.0, 14.0))
 	var pulley := HarborArt.cylinder("Pulley", 0.13, 0.08, Vector3(1.68, 0.41, 0.0), iron, 10)
 	pulley.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 	jib.add_child(pulley)
-	_tier_box(jib, "Cable", Vector3(0.03, 0.9, 0.03), Vector3(1.72, -0.04, 0.0), iron)
-	_tier_box(jib, "Hook", Vector3(0.14, 0.18, 0.14), Vector3(1.72, -0.5, 0.0), iron)
 	_tier_box(jib, "Counterweight", Vector3(0.42, 0.32, 0.34), Vector3(-0.42, 0.0, 0.0), stone)
+	var hook_pivot := Node3D.new()
+	hook_pivot.name = "HookPivot"
+	hook_pivot.position = Vector3(1.72, 0.40, 0.0)
+	hook_pivot.set_meta("no_batch", true)
+	jib.add_child(hook_pivot)
+	_tier_box(hook_pivot, "Cable", Vector3(0.03, 0.9, 0.03), Vector3(0.0, -0.45, 0.0), iron)
+	_tier_box(hook_pivot, "Hook", Vector3(0.14, 0.18, 0.14), Vector3(0.0, -0.92, 0.0), iron)
+	_tier_box(hook_pivot, "SwingingCrate", Vector3(0.46, 0.34, 0.38), Vector3(0.0, -1.16, 0.0), HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.88))
+	_tier_box(hook_pivot, "CrateBand", Vector3(0.48, 0.08, 0.40), Vector3(0.0, -1.16, 0.0), HarborArt.mat(HarborArt.SHED_OCHRE, 0.8))
+	HarborArt.merge_static(hook_pivot, "HookMesh", false)
+	HarborArt.merge_static(jib, "JibMesh", false)
 	var winch := HarborArt.cylinder("Winch", 0.16, 0.5, Vector3(0.28, 0.82, 0.2), timber_l, 10)
 	winch.rotation_degrees = Vector3(0.0, 0.0, 90.0)
 	holder.add_child(winch)
-	HarborArt.merge_static(holder, "TierMesh", true) # big crane keeps its shadow
+	HarborArt.merge_static(holder, "TierMesh", true) # crane tower keeps its shadow
+	_cranes.append({"jib": jib, "hook": hook_pivot, "base_yaw": -0.65, "amp": 0.48, "speed": 0.42, "phase": 0.0, "hook_y": 0.40})
 
 
 func _build_breakwater_piece() -> void:
@@ -1046,11 +1292,22 @@ func _build_big_crane_piece() -> void:
 	jib.name = "Jib"
 	jib.position = Vector3(0.0, 3.75, 0.0)
 	jib.rotation.y = -0.75
+	jib.set_meta("no_batch", true)
 	holder.add_child(jib)
 	_tier_box(jib, "JibBeam", Vector3(2.9, 0.13, 0.16), Vector3(1.25, 0.32, 0.0), iron, Vector3(0.0, 0.0, 17.0))
 	_tier_box(jib, "Tie", Vector3(2.6, 0.06, 0.06), Vector3(1.3, 0.86, 0.0), iron)
 	_tier_box(jib, "CounterJib", Vector3(0.95, 0.11, 0.14), Vector3(-0.45, 0.12, 0.0), iron)
 	_tier_box(jib, "Counterweight", Vector3(0.5, 0.42, 0.4), Vector3(-0.8, -0.05, 0.0), stone)
-	_tier_box(jib, "Cable", Vector3(0.035, 1.5, 0.035), Vector3(2.62, -0.01, 0.0), iron)
-	_tier_box(jib, "Hook", Vector3(0.18, 0.2, 0.18), Vector3(2.62, -0.82, 0.0), iron)
-	HarborArt.merge_static(holder, "TierMesh", true) # big crane keeps its shadow
+	var hook_pivot := Node3D.new()
+	hook_pivot.name = "HookPivot"
+	hook_pivot.position = Vector3(2.62, 0.74, 0.0)
+	hook_pivot.set_meta("no_batch", true)
+	jib.add_child(hook_pivot)
+	_tier_box(hook_pivot, "Cable", Vector3(0.035, 1.5, 0.035), Vector3(0.0, -0.75, 0.0), iron)
+	_tier_box(hook_pivot, "Hook", Vector3(0.18, 0.2, 0.18), Vector3(0.0, -1.56, 0.0), iron)
+	_tier_box(hook_pivot, "SwingingCrate", Vector3(0.58, 0.42, 0.46), Vector3(0.0, -1.86, 0.0), HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.88))
+	_tier_box(hook_pivot, "CrateBand", Vector3(0.60, 0.10, 0.48), Vector3(0.0, -1.86, 0.0), HarborArt.mat(HarborArt.SHED_RED, 0.8))
+	HarborArt.merge_static(hook_pivot, "HookMesh", false)
+	HarborArt.merge_static(jib, "JibMesh", false)
+	HarborArt.merge_static(holder, "TierMesh", true) # big crane tower keeps its shadow
+	_cranes.append({"jib": jib, "hook": hook_pivot, "base_yaw": -0.75, "amp": 0.55, "speed": 0.34, "phase": 1.6, "hook_y": 0.74})

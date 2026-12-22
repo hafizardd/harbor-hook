@@ -1032,6 +1032,7 @@ Log (Windows, Godot 4.8-stable, OpenGL 3.3, RTX 3050):
 | M14 (v4) | Weather, ecology & aquarium: 6 weather states (`weather.json`) with seasonal/ground weights and deterministic 1–3 day forecast (radio / lighthouse / Old Ebbe / clerk Forecaster perk), `WeatherVFX` rain/spray particles, `wind_sway.gdshader` flags & chimney smoke drift, `TimeOfDay` fog/sky/wave/lightning blending, species weather likes, heatwave spoilage, storm events & mitigation in trip reports; `SimEcology` per-ground/species logistic regrowth, overfishing (<40%), resting (30d → 2×), absent (<8%), live `sea_health` ending meter, Sea Chart forecast pills & Dr. Haddad stock overlay; `SimAquarium` (3→12 tanks, live-well gate, boredom freshness, trophy wall auto-mount, Processor/Cook auto-upkeep, ticket visitors/revenue in finances), live 3D swimming tank fish, and `AquariumPanel` |
 | M15 (v4) | Story Ch2–Finale, legends & endings: enriched `town_projects.json` with costs, `restore_project()` API, TownPanel restoration buttons, ending threshold guide & all 10 live project bonuses (including new `market_hall` buyer, `-30%` ice budget, `+15%` hull hold, `-10%` gear / `-15%` lures / daily lure repair, `+50%` festival prizes, daily cafe & ferry income); Ch2 "The Dark Headland" (`S7` buyout, `S8` lighthouse lit, night fishing, Seal Rocks), Ch3 "The Empty Shelf" (scripted Northgate depletion, `S9`, survey 3 grounds, rest-or-fish choice, aquarium, Northern Banks), Ch4 "The Ferry Home" (`S10`, Ferry Pier, `SimBranches` Saltbridge unlock, mainland sales, The Deep); `legends.json` (6 named legendaries, debug spawning, multi-phase `run`/`sulk`/`final_dash` fights, golden ripple clue, `legend` stinger, logbook clue & Aquarium Trophy Wall badges); Finale Council Vote (`S11`, `S12` A/B/C epilogues, buyout confirm dialog, Harbor King swing vote, credits over Fish Journal); Endless Mode (Year 6+), New Game+ (keeps journal, records, XP, perks, titles), bank loan safety net (30d < −$500 + scheduled repayment + Calder repeat offer); 5-year auto-play balance gate (`verify_m15_balance`) reaching Endings A, B and C |
 | M16 (v4) | Branch harbors: Saltbridge and Kestrel Rock as playable dioramas (3 plots, 2 grounds, own buyers, crew, boats and stock), harbor switching from the Sea Chart, ferry freight for crates and crew with the spoil clock running, Clerk 5+ harbor manager with standing rules and weekly reports, M15 save migration, unattended-season gate (`verify_m16_sim`, `verify_m16_world`) |
+| M17 (v4) | Animation + music pass: `CharacterAnimator` `AnimationTree` state machine across all 32 Kenney clips (Idle/Walk/Sprint/Carry/Work/Sit/Celebrate/Sad/Drive/HoldRod, 8–15 s idle variety, 3-tier distance LOD); retargeted `fishing_anims.tres` library (`fish_hold_rod`, `fish_cast`, `fish_reel`, `fish_net`, `fish_gaff`) + live procedural bone blending and bone-attached net/gaff props in `FishingView`; bone-attached crate hauling from berth to Cold Store on landed trips and station work loops in `HarborDiorama` and `BranchDiorama`; world animation pass (boat wakes, mooring rope tension, swinging Tier 2/4 cranes with hanging crates, Tier 3 quay cargo cart, dual lighthouse beam + warm flare, wind-driven laundry line and Net Loft net, perching and fish-stealing gulls, hammering construction builders); `HudMotion` UI motion pass (coin fly-to-counter, crate grade flip, quest banner spring, crew/owner level-up star bursts, interactive 3D `FishMeshBuilder` turntables in catch result card and Fish Journal) with `ui/reduce_motion` in `Settings`; `Music` autoload on `AudioStreamInteractive` (+ dual-player crossfade fallback) covering all 9 states and 5 stingers with web lazy-loading, 5-bus audio layout (`Master`/`Music`/`Ambience`/`SFX`/`UI`), 9 CC-BY 4.0 Nordic folk/coastal tracks (5.07 MB total, ≤ 8 MB budget) + Kenney CC0 stingers/SFX credited in `game/assets/CREDITS.md`; 6-layer `HarborAmbience` (`waves`, `gulls`, `rain`, `wind`, `town_chatter`, `rope_creak`) scaling with zoom/weather/time + sampled SFX and UI-bus procedural ticks |
 
 ---
 
@@ -1138,6 +1139,38 @@ or `KestrelSet`. The HUD adds a harbor chip, the Harbors & Freight panel (`B`),
 Chart. Gate: `verify_m16_sim` runs both branches unattended for a full season and
 a week on two seeds, with every fish accounted for each day and none spoiled;
 `verify_m16_world` covers the scenes and the HUD. All 33 headless scripts pass.
+
+M17 shipped on 2026-12-22 on branch `feat/m17-animation-music`. `CharacterAnimator`
+(`game/scripts/character_animator.gd`) drives every Kenney Mini Character through an
+`AnimationTree` `AnimationNodeStateMachine` (Idle, Walk, Sprint, Carry, Work, Sit,
+Celebrate, Sad, Drive, HoldRod) with 8–15 s idle variety, 3-tier distance LOD,
+and `BoneAttachment3D` prop mounting. `game/tools/build_fishing_anims.gd` generates
+`game/assets/animations/fishing_anims.tres` (`fish_hold_rod`, `fish_cast`, `fish_reel`,
+`fish_net`, `fish_gaff`), auto-retargeted across all three owner looks and layered
+with live fight-state procedural bone bending plus bone-attached net/gaff props in
+`FishingView`. Landing a catch dispatches ashore staff to sprint to the berth,
+attach grade-colored crates to `arm-right`, and haul them to the Cold Store; work
+loops cover desk, smokehouse, net loft, and branch manager stations. The world
+animation pass adds boat wakes, taut mooring ropes, slewing Tier 2/4 cranes with
+hanging crates, a Tier 3+ quay cargo cart, dual lighthouse beam with additive flare,
+wind-driven Net Loft net and quay laundry line (`wind_sway.gdshader` vertex-color
+batched), perching and fish-stealing gulls, and hammering construction crews —
+staying inside all 98 `verify_m11_perf` structural budgets. `HudMotion` adds coin
+fly-to-counter arcs, crate grade flips, quest completion banner springs, crew
+portrait and angler level-up star bursts, and real 3D `FishMeshBuilder` fish card
+turntables in both `FishingHUD` and `FishJournalPanel`, all honoring `Settings`'s
+`ui/reduce_motion` toggle. The `Music` autoload (`game/autoload/music.gd`) uses
+`AudioStreamInteractive` with dual-player crossfade fallback across all 9 states
+and 5 stingers (with `menu` and `harbor_day` eager and the rest lazy-loaded for web)
+over a 5-bus layout (`Master`, `Music`, `Ambience`, `SFX`, `UI`). Nine CC-BY 4.0
+Nordic folk/coastal tracks (5.07 MB total, 96 kbps looping OGG Vorbis, under the
+8 MB budget) and Kenney CC0 stingers/SFX are logged in `game/assets/CREDITS.md`.
+`HarborAmbience` mixes 6 looping coastal layers (`waves`, `gulls`, `rain`, `wind`,
+`town_chatter`, `rope_creak`) by zoom, weather, wind, night, and view, while
+`HarborAudio` plays sampled SFX on `SFX` and procedural UI ticks on `UI`. Verified
+by `verify_m17_anim` (85 checks), `verify_m17_audio` (148 checks), OpenGL
+screenshots at 1280×720 and 2560×1440, a day-cycle review video (`capture_m17.gd`),
+and the full 35-script test suite + OpenGL exit-leak check.
 
 M19 is the last milestone before release: new bugs and improvement ideas go
 there, and the release tasks in M18 wait for it.

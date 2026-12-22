@@ -247,7 +247,7 @@ static func merge_static(parent: Node3D, merged_name: String = "MergedMesh", cas
 
 
 ## Soft radial "contact" shadow quad (no Decals in gl_compatibility).
-static func blob_shadow(radius: float, strength: float = 0.42) -> MeshInstance3D:
+static func _ensure_blob_tex() -> Texture2D:
 	if _blob_tex == null:
 		var g := Gradient.new()
 		g.set_color(0, Color(0, 0, 0, 1))
@@ -261,6 +261,10 @@ static func blob_shadow(radius: float, strength: float = 0.42) -> MeshInstance3D
 		gt.width = 64
 		gt.height = 64
 		_blob_tex = gt
+	return _blob_tex
+
+
+static func blob_shadow(radius: float, strength: float = 0.42) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "BlobShadow"
 	var qm := PlaneMesh.new()
@@ -270,13 +274,45 @@ static func blob_shadow(radius: float, strength: float = 0.42) -> MeshInstance3D
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_texture = _blob_tex
+	m.albedo_texture = _ensure_blob_tex()
 	m.albedo_color = Color(0.05, 0.08, 0.12, strength)
 	m.no_depth_test = false
 	m.render_priority = -1
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
+
+
+## Batches static contact shadows into a single MultiMesh draw call.
+## Each entry is { "pos": Vector3, "radius": float, "strength": float }.
+static func blob_shadow_multimesh(node_name: String, entries: Array[Dictionary]) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var qm := PlaneMesh.new()
+	qm.size = Vector2.ONE
+	mm.mesh = qm
+	mm.instance_count = entries.size()
+	for i in range(entries.size()):
+		var entry: Dictionary = entries[i]
+		var diam := float(entry.get("radius", 0.4)) * 2.0
+		var pos: Vector3 = entry.get("pos", Vector3.ZERO) as Vector3
+		var strength := float(entry.get("strength", 0.35))
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(diam, 1.0, diam)), pos))
+		mm.set_instance_color(i, Color(0.05, 0.08, 0.12, strength))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _ensure_blob_tex()
+	m.no_depth_test = false
+	m.render_priority = -1
+	mmi.material_override = m
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mmi
 
 
 ## Squash-and-stretch pop when something appears.

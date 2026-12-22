@@ -1,24 +1,74 @@
 class_name HarborAudio
 extends Node
-## Procedural cozy SFX synthesizer (pure AudioStreamWAV PCM, zero external audio assets).
-## Works identically on Windows desktop and single-threaded WebGL exports.
+## Hybrid SFX & UI audio engine (M5 + M17 #103, PLAN §14.1):
+## - Procedural UI ticks ("click", "coin") routed to the dedicated UI bus.
+## - Sampled CC0/original SFX ("reel_click", "splash", "net", "gaff", "crowd",
+##   "gull_squawk", "hammer", "coin_bag", "book_flip") + procedural fishing cues
+##   routed to the SFX bus with polyphonic voice pooling so overlapping sounds
+##   never cut each other off.
 
 const SAMPLE_RATE: int = 22050
-const BUS := "SFX"
+const BUS_SFX := "SFX"
+const BUS_UI := "UI"
+const SFX_DIR := "res://assets/audio/sfx/"
+const SFX_POOL_SIZE: int = 6
+const UI_POOL_SIZE: int = 2
+
+const UI_SOUNDS: Array[String] = ["click", "coin", "book_flip"]
+const SAMPLED_SFX: Array[String] = [
+	"reel_click",
+	"splash",
+	"net",
+	"gaff",
+	"crowd",
+	"gull_squawk",
+	"hammer",
+	"coin_bag",
+	"book_flip",
+]
 
 ## Mute and volumes live in the Settings autoload (audio/* keys).
 var muted: bool:
 	get: return Settings.is_muted()
 
 var _streams: Dictionary = {}
-var _player: AudioStreamPlayer
+var _sampled_flags: Dictionary = {}
+var _sfx_pool: Array[AudioStreamPlayer] = []
+var _ui_pool: Array[AudioStreamPlayer] = []
+var _sfx_cursor: int = 0
+var _ui_cursor: int = 0
 
 
 func _ready() -> void:
-	_player = AudioStreamPlayer.new()
-	_player.bus = BUS if AudioServer.get_bus_index(BUS) >= 0 else "Master"
-	add_child(_player)
+	var sfx_bus := BUS_SFX if AudioServer.get_bus_index(BUS_SFX) >= 0 else "Master"
+	var ui_bus := BUS_UI if AudioServer.get_bus_index(BUS_UI) >= 0 else sfx_bus
+	for i in range(SFX_POOL_SIZE):
+		var p := AudioStreamPlayer.new()
+		p.name = "SfxVoice_%d" % i
+		p.bus = sfx_bus
+		add_child(p)
+		_sfx_pool.append(p)
+	for i in range(UI_POOL_SIZE):
+		var p := AudioStreamPlayer.new()
+		p.name = "UiVoice_%d" % i
+		p.bus = ui_bus
+		add_child(p)
+		_ui_pool.append(p)
 	_build_streams()
+	_load_sampled_sfx()
+
+
+func _exit_tree() -> void:
+	for p in _sfx_pool:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+	for p in _ui_pool:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+	_streams.clear()
+	_sampled_flags.clear()
 
 
 func _build_streams() -> void:
@@ -30,13 +80,62 @@ func _build_streams() -> void:
 	_streams["click"] = _synth_tone_sweep(620.0, 440.0, 0.04, 0.22)
 	_streams["legend"] = _synth_arpeggio([392.0, 493.88, 587.33, 783.99, 987.77, 1174.66], 0.09, 0.44)
 	_streams["ending"] = _synth_arpeggio([261.63, 329.63, 392.0, 523.25, 659.25], 0.14, 0.42)
+	# Procedural fallbacks for the M17 sampled SFX in case an OGG is missing
+	_streams["reel_click"] = _synth_tone_sweep(900.0, 620.0, 0.025, 0.22)
+	_streams["splash"] = _synth_tone_sweep(340.0, 95.0, 0.24, 0.35)
+	_streams["net"] = _synth_tone_sweep(420.0, 180.0, 0.18, 0.32)
+	_streams["gaff"] = _synth_tone_sweep(880.0, 260.0, 0.14, 0.38)
+	_streams["crowd"] = _synth_chord([330.0, 440.0, 554.37], 0.45, 0.28)
+	_streams["gull_squawk"] = _synth_tone_sweep(2100.0, 1450.0, 0.22, 0.26)
+	_streams["hammer"] = _synth_tone_sweep(260.0, 90.0, 0.09, 0.34)
 
 
-func play_sfx(sfx_name: String) -> void:
-	if muted or _player == null or not _streams.has(sfx_name):
+func _load_sampled_sfx() -> void:
+	for sfx_name in SAMPLED_SFX:
+		var path := "%s%s.ogg" % [SFX_DIR, sfx_name]
+		if not ResourceLoader.exists(path):
+			continue
+		var stream := load(path) as AudioStream
+		if stream == null:
+			continue
+		if stream is AudioStreamOggVorbis:
+			(stream as AudioStreamOggVorbis).loop = false
+		_streams[sfx_name] = stream
+		_sampled_flags[sfx_name] = true
+
+
+func play_sfx(sfx_name: String, pitch_jitter: float = 0.0, volume_db: float = 0.0) -> void:
+	if muted or not _streams.has(sfx_name):
 		return
-	_player.stream = _streams[sfx_name]
-	_player.play()
+	var is_ui := sfx_name in UI_SOUNDS
+	var pool: Array[AudioStreamPlayer] = _ui_pool if is_ui else _sfx_pool
+	if pool.is_empty():
+		return
+	var player: AudioStreamPlayer = null
+	for p in pool:
+		if not p.playing:
+			player = p
+			break
+	if player == null:
+		if is_ui:
+			player = pool[_ui_cursor % pool.size()]
+			_ui_cursor += 1
+		else:
+			player = pool[_sfx_cursor % pool.size()]
+			_sfx_cursor += 1
+	player.stream = _streams[sfx_name]
+	player.volume_db = volume_db
+	player.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter) if pitch_jitter > 0.0 else 1.0
+	if AudioServer.get_driver_name() != "Dummy":
+		player.play()
+
+
+func get_bus_for(sfx_name: String) -> String:
+	return BUS_UI if sfx_name in UI_SOUNDS else BUS_SFX
+
+
+func is_sampled(sfx_name: String) -> bool:
+	return bool(_sampled_flags.get(sfx_name, false))
 
 
 func set_muted(value: bool, persist: bool = true) -> void:

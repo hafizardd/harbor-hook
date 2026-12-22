@@ -10,15 +10,18 @@ signal changed(key: String, value: Variant)
 const DEFAULT_PATH := "user://settings.cfg"
 ## Pre-M7 HarborAudio settings file; migrated once, then left alone.
 const LEGACY_AUDIO_PATH := "user://harbor_settings.json"
-const BUSES: Array[String] = ["Master", "Music", "SFX"]
+const BUSES: Array[String] = ["Master", "Music", "Ambience", "SFX", "UI"]
 
 const DEFAULTS := {
 	"audio/master_volume": 0.8, # linear 0..1
 	"audio/music_volume": 0.7,
+	"audio/ambience_volume": 0.75,
 	"audio/sfx_volume": 0.8,
+	"audio/ui_volume": 0.8,
 	"audio/muted": false,
 	"video/effects_quality": "high", # low | high
 	"video/window_mode": "windowed", # windowed | fullscreen
+	"ui/reduce_motion": false,
 	"assists/fishing_auto_strike": false,
 	"assists/fishing_slow_fight": false,
 	"assists/colorblind_cues": false,
@@ -69,6 +72,14 @@ func get_effects_quality() -> String:
 
 func is_low_effects() -> bool:
 	return get_effects_quality() == "low"
+
+
+func is_reduce_motion() -> bool:
+	return bool(get_value("ui/reduce_motion"))
+
+
+func set_reduce_motion(value: bool, persist: bool = true) -> void:
+	set_value("ui/reduce_motion", value, persist)
 
 
 func is_cutscene_suppressed(cutscene_id: String) -> bool:
@@ -147,8 +158,12 @@ func _apply(key: String) -> void:
 			_apply_bus("Master", float(get_value("audio/master_volume")), is_muted())
 		"audio/music_volume":
 			_apply_bus("Music", float(get_value(key)), false)
+		"audio/ambience_volume":
+			_apply_bus("Ambience", float(get_value(key)), false)
 		"audio/sfx_volume":
 			_apply_bus("SFX", float(get_value(key)), false)
+		"audio/ui_volume":
+			_apply_bus("UI", float(get_value(key)), false)
 		"video/window_mode":
 			_apply_window_mode(str(get_value(key)))
 

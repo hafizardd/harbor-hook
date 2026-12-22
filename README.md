@@ -11,10 +11,11 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
 | `PLAN.md` | Working game design, vertical slice scope, Godot 4 architecture, and decisions log |
 | `game/` | Godot 4.8 (`gl_compatibility`) project — M0 camera spike, M8 3D hand fishing (`scenes/fishing_3d.tscn`, `scripts/fishing/`), M2 management sim (`sim/harbor_sim.gd`, `scenes/sim_debug.tscn`), M11 Skarra Isle diorama with coast plots, 4 harbor tiers and the Harbor Board HUD (`scripts/island_set.gd`, `town_set.gd`, `harbor_diorama.gd`, `scripts/harbor_hud.gd`, `ui/panels/build_panel.gd`), and headless tests (`tests/verify_*.gd`) |
 | `game/sim/harbor_sim.gd` + `game/sim/modules/` | Management sim: a thin `HarborSim` facade over plain-data modules (calendar, company, harbor layout + plots/tiers/buildings, crew, market, inventory, fleet, events, quests/board/contracts/milestones, story/dialogue/cutscenes, town restoration + NPC friendship; weather, ecology, aquarium, branch harbors and ferry freight). `game/sim/sim_harbor.gd` is one harbor (stock, crew, boats, plots); the facade ticks all of them. `game/sim/save_game.gd` holds save schema v2, the v1 migration and the save slots |
-| `game/autoload/` | `App` (lifecycle, safe quit), `Settings` (`user://settings.cfg`; web defaults to Low effects), `SceneRouter` (menu / diorama / fishing / later sea chart and cutscenes) |
+| `game/autoload/` | `App` (lifecycle, safe quit), `Settings` (`user://settings.cfg`; 5 audio buses, `ui/reduce_motion`, web defaults to Low effects), `SceneRouter` (menu / diorama / fishing / later sea chart and cutscenes), `Music` (adaptive 9-state `AudioStreamInteractive` soundtrack + 5 stingers + web lazy-load) |
 | `game/ui/panels/` | HUD management panels, one script each on a shared `HudPanel` base (plan trip, market, cold store, crew, Harbor Board/Build, save & load, Logbook journal + angler, Net Loft, Boat Shed, Quest Journal, Lyngvik Town, Harbors & Freight) |
 | `game/scripts/harbor_set.gd`, `island_set.gd`, `town_set.gd`, `harbor_art.gd`, `time_of_day.gd`, `game/shaders/harbor_water.gdshader`, `game/ui/hud_icons.gd` | World and look: Skarra Isle terrain, beach/rock shelf, Lyngvik town slope with 10 restoration projects, east-headland lighthouse, pier + ambient life, stylized shore-masked water, day→dusk→night cycle, procedural HUD icons. `tools/bake_shore_mask.gd` rebuilds `assets/textures/shore_mask.png`. CC0 Kenney models + Nunito font are credited in `game/assets/CREDITS.md` |
 | `game/scripts/branch_diorama.gd`, `branch_set.gd`, `saltbridge_set.gd`, `kestrel_set.gd` | M16 branch harbors: the shared live diorama and the two scenery sets. Data is in `game/data/branches.json` |
+| `game/scripts/character_animator.gd`, `harbor_ambience.gd`, `harbor_audio.gd`, `game/ui/hud_motion.gd`, `game/assets/animations/fishing_anims.tres`, `game/assets/audio/` | M17 animation & audio pass: `AnimationTree` character state machine (idle variety, distance LOD, bone attachments), fishing animation library, UI motion layer (`reduce_motion`-aware), 6-layer coastal ambience mixer, sampled SFX + UI-bus synth ticks, and 9-state CC-BY/CC0 soundtrack |
 | `mock/index.html` | Self-contained clickable HTML/JS/Canvas mock implementing the core loop and textured harbor visuals |
 | `assets/harbor-assets.js` | Deterministic Canvas 2D procedural engine for sprites, portraits, fish, props, and seamless textures |
 | `assets/png/` | Exported transparent PNGs (`characters/`, `goods/`, `fish/`, `textures/`, `props/`) |
@@ -53,8 +54,8 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Camera bookmarks: cove / town / headland | Left column's Camera Views buttons | `1` / `2` / `3` |
   | Summary | Buttons | `Space` fish again or next sea day, `Esc` back to the harbor |
 
-  Menus and harbor prompts take arrows + `Enter`/`Space`. Assists (auto-strike, wider band, no snap, slower fish, toggle reel, colorblind-safe cues) are under Settings → Fishing assists and apply live.
-- **Run all headless tests (M0–M16 + exit-leak check):**
+  Menus and harbor prompts take arrows + `Enter`/`Space`. Assists (auto-strike, wider band, no snap, slower fish, toggle reel, colorblind-safe cues), 5 audio bus volumes (`Master`/`Music`/`Ambience`/`SFX`/`UI`), and **Reduce UI motion** are under Settings and apply live.
+- **Run all headless tests (M0–M17 + exit-leak check):**
 
 ```bash
 GODOT=/path/to/godot_console tools/run_godot_tests.sh            # every game/tests/verify_*.gd

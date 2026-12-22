@@ -126,6 +126,11 @@ func _fade(to_alpha: float, duration: float) -> void:
 	if _fade_rect == null:
 		return
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_STOP if to_alpha > 0.0 else Control.MOUSE_FILTER_IGNORE
+	var settings := get_node_or_null("/root/Settings")
+	if settings != null and settings.has_method("is_reduce_motion") and bool(settings.call("is_reduce_motion")):
+		_fade_rect.color.a = to_alpha
+		await get_tree().process_frame
+		return
 	var tw := create_tween()
 	tw.tween_property(_fade_rect, "color:a", to_alpha, duration)
 	await tw.finished

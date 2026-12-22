@@ -1,0 +1,167 @@
+[gd_resource type="AnimationLibrary" format=3]
+
+[sub_resource type="Animation" id="Animation_ix8sm"]
+length = 0.65
+tracks/0/type = "rotation_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("character-worker/Skeleton3D:torso")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, -0.11088136, -0.2272825, -0.0611495, 0.96556145, 0.14, 1, -0.13592026, -0.2797407, -0.09274927, 0.94586915, 0.34, 1, 0.1937042, 0.14688963, 0.004005596, 0.9699928, 0.5, 1, 0.104763694, 0.033795375, 0.0050255926, 0.9939101, 0.65, 1, 0.043577872, -0.043577872, 0.0019026509, 0.99809736)
+tracks/1/type = "rotation_3d"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("character-worker/Skeleton3D:arm-right")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = PackedFloat32Array(0, 1, -0.8807216, 0.09125087, 0.0028338656, 0.46475235, 0.14, 1, -0.9395408, 0.13374919, -0.046245072, 0.31182626, 0.34, 1, -0.23470883, 0.14331762, 0.067181796, 0.9590926, 0.5, 1, -0.39864787, 0.10769133, 0.0988463, 0.90537953, 0.65, 1, -0.43186453, 0.09304871, 0.0930487, 0.89228743)
+tracks/2/type = "rotation_3d"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("character-worker/Skeleton3D:arm-left")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = PackedFloat32Array(0, 1, -0.15935846, -0.109071545, -0.15152436, 0.9694064, 0.14, 1, -0.058267403, -0.15256451, -0.20013994, 0.96606064, 0.34, 1, -0.3354261, -0.24374244, -0.13398673, 0.9000703, 0.65, 1, -0.2675655, -0.22299537, -0.14208227, 0.92654973)
+tracks/3/type = "rotation_3d"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("character-worker/Skeleton3D:head")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = PackedFloat32Array(0, 1, -0.05194586, 0.12170234, 0.00637815, 0.99118596, 0.34, 1, 0.086943425, -0.06949102, 0.0060796756, 0.993768, 0.65, 1, 0.034878235, 0.034878235, -0.0012179748, 0.99878204)
+
+[sub_resource type="Animation" id="Animation_txm1m"]
+length = 0.68
+tracks/0/type = "rotation_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("character-worker/Skeleton3D:torso")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, -0.081416376, 0.14157115, 0.046550687, 0.98547554, 0.22, 1, 0.2970347, -0.079434484, -0.03585629, 0.9508812, 0.46, 1, -0.1448706, 0.17933801, 0.07803365, 0.9699285, 0.68, 1, 0.034851667, -0.052304078, 0.0018264985, 0.9980212)
+tracks/1/type = "rotation_3d"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("character-worker/Skeleton3D:arm-right")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = PackedFloat32Array(0, 1, -0.65103805, 0.15949228, 0.15820056, 0.7250409, 0.22, 1, -0.7122844, 0.20580885, 0.20710057, 0.63828135, 0.46, 1, -0.5792036, 0.10732348, 0.11118451, 0.80040175, 0.68, 1, -0.43186453, 0.09304871, 0.0930487, 0.89228743)
+tracks/2/type = "rotation_3d"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("character-worker/Skeleton3D:arm-left")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = PackedFloat32Array(0, 1, -0.8917409, -0.21131885, -0.19243138, 0.35087442, 0.22, 1, -0.36728263, 0.108245656, -0.040630292, 0.9228952, 0.46, 1, -0.8641758, -0.00832095, -0.1564975, 0.47816268, 0.68, 1, -0.2675655, -0.22299537, -0.14208227, 0.92654973)
+tracks/3/type = "rotation_3d"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("character-worker/Skeleton3D:head")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = PackedFloat32Array(0, 1, 0.034766693, -0.087102644, 0.0030416911, 0.9955879, 0.22, 1, 0.19054753, 0.051374406, -0.009986172, 0.98028195, 0.46, 1, -0.06958655, -0.06958655, -0.0048659653, 0.9951341, 0.68, 1, 0.034878235, 0.034878235, -0.0012179748, 0.99878204)
+
+[sub_resource type="Animation" id="Animation_sy5bn"]
+length = 2.0
+loop_mode = 1
+tracks/0/type = "rotation_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("character-worker/Skeleton3D:torso")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, 0.034851667, -0.052304078, 0.0018264985, 0.9980212, 1, 1, 0.060550157, -0.03563003, 0.015187603, 0.99741346, 2, 1, 0.034851667, -0.052304078, 0.0018264985, 0.9980212)
+tracks/1/type = "rotation_3d"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("character-worker/Skeleton3D:arm-right")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = PackedFloat32Array(0, 1, -0.43186453, 0.09304871, 0.0930487, 0.89228743, 1, 1, -0.4630167, 0.10132523, 0.08689513, 0.87624085, 2, 1, -0.43186453, 0.09304871, 0.0930487, 0.89228743)
+tracks/2/type = "rotation_3d"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("character-worker/Skeleton3D:arm-left")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = PackedFloat32Array(0, 1, -0.2675655, -0.22299537, -0.14208227, 0.92654973, 1, 1, -0.30622303, -0.20226721, -0.12671427, 0.92155254, 2, 1, -0.2675655, -0.22299537, -0.14208227, 0.92654973)
+tracks/3/type = "rotation_3d"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("character-worker/Skeleton3D:head")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = PackedFloat32Array(0, 1, 0.034878235, 0.034878235, -0.0012179748, 0.99878204, 1, 1, 0.017449748, 0.017449748, -0.00030458646, 0.9996954, 2, 1, 0.034878235, 0.034878235, -0.0012179748, 0.99878204)
+
+[sub_resource type="Animation" id="Animation_q6i7x"]
+length = 0.72
+tracks/0/type = "rotation_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("character-worker/Skeleton3D:torso")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, 0.06958655, -0.06958655, 0.0048659653, 0.9951341, 0.26, 1, 0.24805258, 0.13534974, -0.09834261, 0.9541903, 0.52, 1, 0.12916382, -0.16189386, 0.0729302, 0.9755965, 0.72, 1, 0.034851667, -0.052304078, 0.0018264985, 0.9980212)
+tracks/1/type = "rotation_3d"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("character-worker/Skeleton3D:arm-right")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = PackedFloat32Array(0, 1, -0.54864776, 0.12053184, 0.12053184, 0.8184925, 0.26, 1, -0.7748348, 0.21581784, 0.21581784, 0.5536031, 0.52, 1, -0.7012176, 0.15882485, 0.15925558, 0.67653996, 0.72, 1, -0.43186453, 0.09304871, 0.0930487, 0.89228743)
+tracks/2/type = "rotation_3d"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("character-worker/Skeleton3D:arm-left")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = PackedFloat32Array(0, 1, -0.25355762, -0.20630142, -0.13463417, 0.93542606, 0.26, 1, -0.6161538, -0.05465007, -0.11641453, 0.7770557, 0.52, 1, -0.7949938, -0.098785125, -0.19077936, 0.56730014, 0.72, 1, -0.28994185, -0.20218799, -0.123943046, 0.9271957)
+tracks/3/type = "rotation_3d"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("character-worker/Skeleton3D:head")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = PackedFloat32Array(0, 1, 0.087102644, 0.034766693, -0.0030416911, 0.9955879, 0.26, 1, 0.17322518, -0.068696715, 0.012113084, 0.9824088, 0.52, 1, 0.034766693, 0.087102644, -0.0030416911, 0.9955879, 0.72, 1, 0.034878235, 0.034878235, -0.0012179748, 0.99878204)
+
+[sub_resource type="Animation" id="Animation_5opdi"]
+length = 0.56
+loop_mode = 1
+tracks/0/type = "rotation_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("character-worker/Skeleton3D:torso")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, -0.08452154, -0.089067124, -0.033571627, 0.99186504, 0.28, 1, -0.122381106, -0.032508466, 0.013059234, 0.9918647, 0.56, 1, -0.08452154, -0.089067124, -0.033571627, 0.99186504)
+tracks/1/type = "rotation_3d"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("character-worker/Skeleton3D:arm-right")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = PackedFloat32Array(0, 1, -0.54646057, 0.13479814, 0.1300887, 0.81626415, 0.28, 1, -0.58908474, 0.13875967, 0.12845889, 0.7856356, 0.56, 1, -0.54646057, 0.13479814, 0.1300887, 0.81626415)
+tracks/2/type = "rotation_3d"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("character-worker/Skeleton3D:arm-left")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = PackedFloat32Array(0, 1, -0.48653916, -0.25340167, -0.17063312, 0.8185057, 0.14, 1, -0.29736096, -0.33311877, -0.23323417, 0.8638347, 0.28, 1, -0.19689399, -0.25384787, -0.13661289, 0.93708646, 0.42, 1, -0.405104, -0.1602724, -0.046265233, 0.89892334, 0.56, 1, -0.48653916, -0.25340167, -0.17063312, 0.8185057)
+tracks/3/type = "rotation_3d"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("character-worker/Skeleton3D:head")
+tracks/3/interp = 2
+tracks/3/loop_wrap = true
+tracks/3/keys = PackedFloat32Array(0, 1, 0.05226424, 0.05226424, -0.0027390528, 0.99726105, 0.28, 1, 0.069745846, 0.017409893, -0.0012174182, 0.99741215, 0.56, 1, 0.05226424, 0.05226424, -0.0027390528, 0.99726105)
+
+[resource]
+_data = {
+&"fish_cast": SubResource("Animation_ix8sm"),
+&"fish_gaff": SubResource("Animation_txm1m"),
+&"fish_hold_rod": SubResource("Animation_sy5bn"),
+&"fish_net": SubResource("Animation_q6i7x"),
+&"fish_reel": SubResource("Animation_5opdi")
+}

@@ -417,13 +417,16 @@ func sync_staff() -> void:
 		if str(m["id"]) != manager_id and _walkers.size() >= MAX_WALKERS:
 			continue
 		var figure := _make_figure(m, str(m["id"]) == manager_id)
+		var anim: CharacterAnimator = figure["anim"] as CharacterAnimator
 		if str(m["id"]) == manager_id:
 			(figure["root"] as Node3D).position = _plot_pos("a") + MANAGER_SPOT
-			HarborArt.play_anim(figure["model"], "interact-right", 0.6)
+			if anim != null:
+				anim.set_state("Sit", true)
 			continue
 		var at := _walkers.size() % BranchSet.WAYPOINTS.size()
 		(figure["root"] as Node3D).position = BranchSet.WAYPOINTS[at]
-		HarborArt.play_anim(figure["model"], "idle", 1.0)
+		if anim != null:
+			anim.set_state("Idle", true)
 		figure["at"] = at
 		figure["wait"] = 0.6 + float(at) * 0.7
 		figure["step"] = 1 if at % 2 == 0 else -1
@@ -437,11 +440,15 @@ func _make_figure(m: Dictionary, is_manager: bool) -> Dictionary:
 	var model := HarborArt.model("mini-characters", str(m.get("model", "character-worker")), HarborDiorama.STAFF_SCALE)
 	root.add_child(model)
 	root.add_child(HarborArt.blob_shadow(0.4, 0.4))
-	var crate := HarborArt.model("pirate-kit", "crate", 0.26)
-	crate.position = Vector3(0, 0.55, 0.32)
+	var anim := CharacterAnimator.attach(model, absi(hash(str(m["id"]))) % 997 + 1)
+	var crate := HarborArt.model("pirate-kit", "crate", 0.16)
 	crate.visible = false
 	HarborArt.set_cast_shadow(crate, false)
-	root.add_child(crate)
+	if anim != null:
+		anim.attach_prop_to_bone(crate, "arm-right", Transform3D(Basis.IDENTITY, Vector3(-0.08, 0.04, 0.16)))
+	else:
+		crate.position = Vector3(0, 0.55, 0.32)
+		root.add_child(crate)
 	var text := str(m.get("name", "Crew")).split(" ")[0]
 	var tag := HarborArt.world_label("%s\nHarbor manager" % text if is_manager else text, 26, Color(1.0, 0.98, 0.92),
 		Color.html(str(m.get("hat_color", "#f2c14e"))).darkened(0.55))
@@ -449,14 +456,14 @@ func _make_figure(m: Dictionary, is_manager: bool) -> Dictionary:
 	tag.pixel_size = 0.006
 	tag.no_depth_test = is_manager
 	root.add_child(tag)
-	return {"root": root, "model": model, "crate": crate}
+	return {"root": root, "model": model, "anim": anim, "crate": crate}
 
 
 ## Crew stroll along the deck front between neighbouring waypoints, some of
 ## the legs with a crate.
 func _walk(w: Dictionary, delta: float) -> void:
 	var root: Node3D = w["root"]
-	var model: Node3D = w["model"]
+	var anim: CharacterAnimator = w.get("anim", null) as CharacterAnimator
 	if float(w["wait"]) > 0.0:
 		w["wait"] = float(w["wait"]) - delta
 		if float(w["wait"]) <= 0.0:
@@ -467,7 +474,8 @@ func _walk(w: Dictionary, delta: float) -> void:
 			w["at"] = next
 			var carrying := next % 3 == 0
 			(w["crate"] as Node3D).visible = carrying
-			HarborArt.play_anim(model, "holding-both" if carrying else "walk", 1.0)
+			if anim != null:
+				anim.set_state("Carry" if carrying else "Walk")
 		return
 	var to := BranchSet.WAYPOINTS[int(w["at"])] - root.position
 	var reach := WALK_SPEED * delta
@@ -475,7 +483,11 @@ func _walk(w: Dictionary, delta: float) -> void:
 		root.position += to
 		w["wait"] = 1.4 + fmod(_time, 1.7)
 		(w["crate"] as Node3D).visible = false
-		HarborArt.play_anim(model, "pick-up" if int(w["at"]) % 2 == 0 else "idle", 1.0)
+		if anim != null:
+			if int(w["at"]) % 2 == 0:
+				anim.trigger_oneshot("PickUp", "Idle")
+			else:
+				anim.set_state("Work")
 		return
 	root.position += to.normalized() * reach
 	root.rotation.y = lerp_angle(root.rotation.y, atan2(to.x, to.z), 1.0 - exp(-10.0 * delta))

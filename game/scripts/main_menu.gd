@@ -47,6 +47,9 @@ func _ready() -> void:
 	continue_btn.disabled = not SaveGame.has_any_save()
 	select_look("oilskin")
 	_refresh_mute_label()
+	var music := get_node_or_null("/root/Music")
+	if music != null and music.has_method("set_state"):
+		music.call("set_state", "menu")
 
 	var bench := FishingBench.requested()
 	if bench != "":
@@ -120,14 +123,24 @@ func _build_settings_and_quit() -> void:
 	vbox.add_child(_settings_box)
 	settings_btn.toggled.connect(func(on: bool) -> void: _settings_box.visible = on)
 
+	_add_volume_slider("Master", "audio/master_volume")
 	_add_volume_slider("Music", "audio/music_volume")
+	_add_volume_slider("Ambience", "audio/ambience_volume")
 	_add_volume_slider("Sound effects", "audio/sfx_volume")
+	_add_volume_slider("UI sounds", "audio/ui_volume")
 
 	var fx := CheckButton.new()
 	fx.text = "High effects (shadows, glow)"
 	fx.button_pressed = not Settings.is_low_effects()
 	fx.toggled.connect(func(on: bool) -> void: Settings.set_value("video/effects_quality", "high" if on else "low"))
 	_settings_box.add_child(fx)
+
+	var rm := CheckButton.new()
+	rm.name = "ReduceMotionCheck"
+	rm.text = "Reduce UI motion"
+	rm.button_pressed = Settings.is_reduce_motion()
+	rm.toggled.connect(func(on: bool) -> void: Settings.set_reduce_motion(on))
+	_settings_box.add_child(rm)
 
 	if not OS.has_feature("web"):
 		var fs := CheckButton.new()
@@ -302,10 +315,10 @@ func _refresh_preview() -> void:
 			model_name = "character-male-c"
 	_preview_model = HarborArt.model("mini-characters", model_name, 1.75)
 	_preview_root.add_child(_preview_model)
-	HarborArt.play_anim(_preview_model, "emote-yes", 1.0)
-	var ap := HarborArt.find_anim_player(_preview_model)
-	if ap != null:
-		ap.animation_finished.connect(func(_n: StringName) -> void: HarborArt.play_anim(_preview_model, "idle", 1.0), CONNECT_ONE_SHOT)
+	var anim := CharacterAnimator.attach(_preview_model, 7)
+	if anim != null:
+		anim.set_lod_enabled(false)
+		anim.trigger_oneshot("Celebrate", "Idle")
 	HarborArt.pop_in(_preview_model)
 
 
