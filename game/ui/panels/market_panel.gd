@@ -404,6 +404,8 @@ func _offer_card(item: Dictionary, buyer: Dictionary, best: float, best_buyer: S
 	tags.add_theme_constant_override("separation", 4)
 	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(tags)
+	if bool(q.get("locked", false)):
+		HudPanel.add_task_rows(col, sim, "buyer:" + bid)
 	if ok:
 		var hand := float(q.get("hand_caught_premium", 0.0)) + float(q.get("angler_hand_premium", 0.0))
 		if hand > 0.0:

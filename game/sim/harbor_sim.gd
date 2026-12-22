@@ -42,6 +42,8 @@ signal npc_hearts_changed(npc_id: String, hearts: int, delta: float)
 signal board_changed
 signal contract_changed
 signal milestone_unlocked(milestone: Dictionary)
+## Finished unlock tasks: entries of data/unlocks.json.
+signal unlocks_opened(defs: Array[Dictionary])
 signal chapter_changed(chapter_id: String)
 signal story_flag_set(flag: String, value: Variant)
 ## M14 weather, ecology & aquarium.
@@ -95,6 +97,7 @@ var weather: SimWeather
 var aquarium: SimAquarium
 var branches: SimBranches
 var freight: SimFreight
+var unlocks: SimUnlocks
 
 # --- Harbors (M16 #91) ---
 ## The home harbor. Company-wide modules (quests, town, events...) use it.
@@ -135,6 +138,7 @@ func _init(seed_val: int = 2026) -> void:
 	aquarium = SimAquarium.new(self)
 	freight = SimFreight.new(self)
 	branches = SimBranches.new(self)
+	unlocks = SimUnlocks.new(self)
 
 	layout.load_data()
 	town.load_data()
@@ -149,13 +153,14 @@ func _init(seed_val: int = 2026) -> void:
 	story.load_data()
 	weather.load_data()
 	branches.load_data()
+	unlocks.load_data()
 	ecology.ensure_initialized()
 	market.init_market()
 
 
 ## Every module in save / tick order.
 func get_modules() -> Array[SimModule]:
-	return [calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, events, quests, story, town, ecology, weather, aquarium, branches, freight]
+	return [calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, events, quests, story, town, ecology, weather, aquarium, branches, freight, unlocks]
 
 
 # --- Harbors: context and view (M16 #91) ---
@@ -635,6 +640,7 @@ func tick_day() -> Dictionary:
 
 	# Quests, notice board refresh, deadlines and buyer contracts (M13)
 	quests.tick_day()
+	unlocks.check()
 
 	# Year-end review on rollover
 	if rolled_year:
@@ -691,6 +697,7 @@ func create_new_game_plus(new_seed: int = -1) -> HarborSim:
 	ng.inventory.journal_claimed = home.inventory.journal_claimed.duplicate(true)
 	ng.angler.from_dict(angler.to_dict())
 	ng.tackle.sync_unlocks()
+	ng.unlocks.check(true) # the carried journal counts
 	ng.story.ng_plus_count = story.ng_plus_count + 1
 	ng.story.begin_new_game(false)
 	return ng

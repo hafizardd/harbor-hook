@@ -33,6 +33,7 @@ func _run_checks() -> void:
 	await process_frame
 
 	var sim: HarborSim = scene.sim
+	sim.unlocks.open_all()
 	var hud: HarborHUD = scene.get_node("HUD/HarborHUD") as HarborHUD
 	var tod: TimeOfDay = scene.get_node("TimeOfDay") as TimeOfDay
 	var vfx: WeatherVFX = scene.get_node("HarborWorld/WeatherVFX") as WeatherVFX

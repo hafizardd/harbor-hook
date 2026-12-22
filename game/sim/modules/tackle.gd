@@ -110,6 +110,9 @@ func buy_lure(lure_id: String) -> Dictionary:
 		return {"ok": false, "reason": "Craft bait at the Bait Station."}
 	var base_price := int(lure_data(id).get("cost", 10))
 	var s := sim()
+	var task := s.unlocks.reason("lure:" + id) if s != null else ""
+	if task != "":
+		return {"ok": false, "reason": "%s." % task}
 	var price := base_price
 	if s != null and s.town != null:
 		var disc := s.town.get_lure_discount()

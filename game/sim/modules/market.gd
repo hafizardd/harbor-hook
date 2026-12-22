@@ -112,6 +112,10 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 	if req_proj != "" and (s.town == null or not s.town.is_open(req_proj)):
 		return {"ok": false, "reason": "Requires restoring the %s in Town." % req_proj.replace("_", " ").capitalize()}
 
+	var task := s.unlocks.reason("buyer:" + buyer_id)
+	if task != "":
+		return {"ok": false, "locked": true, "reason": "%s." % task}
+
 	if is_smoked and bool(buyer.get("no_smoked", false)):
 		return {"ok": false, "reason": "%s does not take smoked stock." % buyer["name"]}
 	var min_grade := str(buyer.get("min_grade", "D"))
@@ -285,6 +289,7 @@ func sell_item(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dicti
 	s.emit_local(&"sale_completed", [q])
 	if s.quests != null:
 		s.quests.on_sale(q)
+	s.unlocks.on_sale(q)
 	return q
 
 

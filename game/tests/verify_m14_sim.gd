@@ -27,6 +27,7 @@ func _run_checks() -> void:
 
 func _test_weather_states_and_forecast() -> void:
 	var sim := HarborSim.new(2026)
+	sim.unlocks.open_all()
 	_assert(sim.weather.states.size() == 6, "6 weather states loaded")
 	for sid: String in SimWeather.STATE_ORDER:
 		_assert(sim.weather.states_by_id.has(sid), "Weather state '%s' exists" % sid)
@@ -48,6 +49,7 @@ func _test_weather_states_and_forecast() -> void:
 
 	# Clerk Forecaster perk also unlocks 3-day forecast without lighthouse/Ebbe
 	var sim2 := HarborSim.new(404)
+	sim2.unlocks.open_all()
 	_assert(sim2.weather.get_forecast_days() == 1, "Fresh sim2 has 1-day forecast")
 	var clerk_id := ""
 	for c: Dictionary in sim2.crew.staff_pool:
@@ -75,6 +77,7 @@ func _test_weather_states_and_forecast() -> void:
 
 func _test_weather_effects_and_storms() -> void:
 	var sim := HarborSim.new(777)
+	sim.unlocks.open_all()
 	sim.weather.set_override(sim.total_days, "clear")
 	var clear_len := sim.weather.get_day_length_mult()
 	var clear_rock := sim.weather.get_rocking_mult()
@@ -131,6 +134,7 @@ func _test_weather_effects_and_storms() -> void:
 
 	# Summer heatwave speeds spoilage on basic cold store
 	var sim_h := HarborSim.new(909)
+	sim_h.unlocks.open_all()
 	sim_h.calendar.season_index = 1 # summer
 	sim_h.calendar.day_of_season = 1
 	sim_h.calendar.total_days = 30
@@ -144,6 +148,7 @@ func _test_weather_effects_and_storms() -> void:
 
 	# Cold Store Lv2 protects from heatwave penalty
 	var sim_c := HarborSim.new(909)
+	sim_c.unlocks.open_all()
 	sim_c.calendar.season_index = 1
 	sim_c.calendar.day_of_season = 1
 	sim_c.calendar.total_days = 30
@@ -158,6 +163,7 @@ func _test_weather_effects_and_storms() -> void:
 
 func _test_ecology_overfishing_and_recovery() -> void:
 	var sim := HarborSim.new(555)
+	sim.unlocks.open_all()
 	_assert(is_equal_approx(sim.ecology.get_ground_stock_avg("outer_shelf"), 100.0), "Outer Shelf starts at 100% stock")
 	_assert(sim.ecology.regrowth_rate("sardine") > sim.ecology.regrowth_rate("ling"), "Sardine regrows faster than ling")
 
@@ -183,7 +189,9 @@ func _test_ecology_overfishing_and_recovery() -> void:
 
 	# Compare non-resting vs resting (30+ days) recovery speed
 	var sim_a := HarborSim.new(12)
+	sim_a.unlocks.open_all()
 	var sim_b := HarborSim.new(12)
+	sim_b.unlocks.open_all()
 	sim_a.ecology.set_stock("outer_shelf", "cod", 25.0)
 	sim_b.ecology.set_stock("outer_shelf", "cod", 25.0)
 	sim_a.calendar.total_days = 10
@@ -207,6 +215,7 @@ func _test_ecology_overfishing_and_recovery() -> void:
 
 func _test_aquarium_full_loop() -> void:
 	var sim := HarborSim.new(333)
+	sim.unlocks.open_all()
 	sim.company.money = 5000.0
 	sim.debug_set_tier(3)
 	_assert(not sim.aquarium.is_open(), "Aquarium starts closed before building")
@@ -278,6 +287,7 @@ func _test_aquarium_full_loop() -> void:
 
 func _test_m14_save_roundtrip() -> void:
 	var sim := HarborSim.new(888)
+	sim.unlocks.open_all()
 	sim.company.money = 5000.0
 	sim.debug_set_tier(3)
 	sim.build_on_plot("g", "aquarium")
@@ -291,6 +301,7 @@ func _test_m14_save_roundtrip() -> void:
 
 	var saved := sim.to_dict()
 	var loaded := HarborSim.new(1)
+	loaded.unlocks.open_all()
 	_assert(loaded.from_dict(saved), "M14 save loads cleanly")
 	_assert(loaded.weather.state_for_day(loaded.total_days + 2) == "storm", "Weather override round-trips")
 	_assert(is_equal_approx(loaded.ecology.get_stock("outer_shelf", "cod"), 42.5), "Ecology stock round-trips")

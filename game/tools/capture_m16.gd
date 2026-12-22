@@ -26,6 +26,7 @@ func _run() -> void:
 	_scene.pause_freezes_world = false # film the crew at work on a stopped clock
 	await _frames(4)
 	_sim = _scene.sim
+	_sim.unlocks.open_all()
 	_hud = _scene.get_node("HUD/HarborHUD") as HarborHUD
 	_cam = _scene.get_node("DioramaCamera") as DioramaCamera
 	_sim.company.money = 9000.0

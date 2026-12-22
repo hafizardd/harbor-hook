@@ -118,7 +118,7 @@ func upgrade_net_loft() -> bool:
 ## The Bait Station turns grade-D and small hand-caught fish into bait (§8.2).
 func unlock_bait_station() -> bool:
 	var s := sim()
-	if bait_station_unlocked or s.company.money < BAIT_STATION_COST:
+	if bait_station_unlocked or s.company.money < BAIT_STATION_COST or not s.unlocks.is_open("building:bait_station"):
 		return false
 	s.company.add_money(-BAIT_STATION_COST)
 	bait_station_unlocked = true
@@ -408,6 +408,10 @@ func build_on_plot(plot_id: String, building_id: String) -> Dictionary:
 	var s := sim()
 	if s == null:
 		result["reason"] = "No harbor."
+		return result
+	var task := s.unlocks.reason("building:" + building_id)
+	if task != "" and not (building_id == "bait_station" and bait_station_unlocked):
+		result["reason"] = "%s." % task
 		return result
 	if building_id == "bait_station":
 		if not bait_station_unlocked:

@@ -186,3 +186,41 @@ func add_row(text: String, button_text: String, on_pressed: Callable, disabled: 
 	row.add_child(b)
 	content.add_child(row)
 	return b
+
+
+## Unlock tasks for a data/unlocks.json key: lock icon, task, count and bar.
+## Adds nothing and returns false when the thing is already open.
+static func add_task_rows(parent: Node, p_sim: HarborSim, key: String) -> bool:
+	if p_sim.unlocks.is_open(key):
+		return false
+	for task in p_sim.unlocks.tasks_for(key):
+		var done := bool(task["done"])
+		var tint := HarborHUD.GOOD_GREEN if done else HarborHUD.INK_MUTED
+		var row := HBoxContainer.new()
+		row.name = "TaskRow"
+		row.add_theme_constant_override("separation", 5)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(row, true)
+		var icon := TextureRect.new()
+		icon.texture = HudIcons.get_icon("check" if done else "lock", tint)
+		icon.custom_minimum_size = Vector2(13, 13)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(icon)
+		var label := Label.new()
+		label.text = str(task["label"])
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_font_size_override("font_size", 11)
+		label.add_theme_color_override("font_color", tint if done else HudIcons.INK)
+		row.add_child(label)
+		var count := Label.new()
+		count.text = str(task["text"])
+		count.add_theme_font_override("font", HEADING_FONT)
+		count.add_theme_font_size_override("font_size", 11)
+		count.add_theme_color_override("font_color", tint)
+		row.add_child(count)
+		parent.add_child(QuestPanel.make_progress_bar(float(task["current"]), float(task["target"]), HarborHUD.ACCENT_ORANGE, done, 6.0, 3))
+	return true

@@ -82,7 +82,7 @@ func _build(_box: VBoxContainer) -> void:
 		var forecast: Dictionary = sim.fleet.trip_forecast(gid, skipper_id, picked, boat_id, {})
 		var ground_reasons: Array = forecast.get("reasons", reasons)
 		if not unlocked:
-			ground_reasons = ["Needs %d know-how" % int(g["unlock_know_how"])]
+			ground_reasons = [sim.fleet.ground_lock_reason(gid)]
 		var can_sail := unlocked and bool(forecast.get("ok", check["ok"]))
 		content.add_child(_ground_card(g, gid, ground_name, skipper_id, picked, boat_id, forecast, can_sail, ground_reasons))
 

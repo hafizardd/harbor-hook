@@ -25,6 +25,7 @@ func _run_checks() -> void:
 
 func _check_catalog() -> void:
 	var sim := HarborSim.new(1101)
+	sim.unlocks.open_all()
 	var plots := sim.get_plots()
 	_assert(plots.size() == 8, "expected 8 plots, got %d" % plots.size())
 
@@ -168,6 +169,7 @@ func _check_catalog() -> void:
 
 func _check_tier_flow() -> void:
 	var sim := HarborSim.new(1110)
+	sim.unlocks.open_all()
 	_assert(sim.get_harbor_tier() == 1, "a fresh sim starts at tier 1")
 	var reqs := sim.get_tier_requirements()
 	_assert(reqs.size() == 3, "tier 2 has three requirements")
@@ -322,6 +324,7 @@ func _check_tier_flow() -> void:
 
 	# Chapter rank map checks for the tier 2 gate.
 	var ch_sim := HarborSim.new(1111)
+	ch_sim.unlocks.open_all()
 	ch_sim.company.money = 5000.0
 	ch_sim.company.reputation = 2.0
 	ch_sim.story.chapter = "prologue"
@@ -339,6 +342,7 @@ func _check_tier_flow() -> void:
 
 func _check_build_on_plot() -> void:
 	var sim := HarborSim.new(1120)
+	sim.unlocks.open_all()
 	var plot_a := sim.get_plot("a")
 	_assert(bool(plot_a.get("unlocked", false)) and str(plot_a.get("building_id", "")) == "office" and str(plot_a.get("building_name", "")) == "Office" and bool(plot_a.get("built", false)) and int(plot_a.get("level", 0)) == 1 and str(plot_a.get("locked_reason", "?")) == "", "plot A is the built Office")
 	var plot_d := sim.get_plot("d")
@@ -431,6 +435,7 @@ func _check_build_on_plot() -> void:
 
 	# Legacy $90 bait station unlock works at tier 1 with no free plot.
 	var bait_legacy := HarborSim.new(1121)
+	bait_legacy.unlocks.open_all()
 	bait_legacy.company.money = 100.0
 	var legacy_log: Array[String] = []
 	bait_legacy.upgrades_changed.connect(func() -> void: legacy_log.append("u"))
@@ -455,6 +460,7 @@ func _check_build_on_plot() -> void:
 
 	# Fresh tier-2 sim: building the bait station on plot E charges $90 and sets the flag.
 	var bait_plot := HarborSim.new(1122)
+	bait_plot.unlocks.open_all()
 	bait_plot.debug_set_tier(2)
 	bait_plot.company.money = 300.0
 	var bait_plot_log: Array[String] = []
@@ -469,6 +475,7 @@ func _check_build_on_plot() -> void:
 	_assert(not bool(bait_dup.get("ok", true)) and str(bait_dup.get("reason", "")) == "Bait Station is already built.", "plot-built bait station is limited to one")
 
 	var bait_poor := HarborSim.new(1123)
+	bait_poor.unlocks.open_all()
 	bait_poor.debug_set_tier(2)
 	bait_poor.company.money = 50.0
 	var bait_refused := bait_poor.build_on_plot("e", "bait_station")
@@ -477,6 +484,7 @@ func _check_build_on_plot() -> void:
 
 func _check_town() -> void:
 	var sim := HarborSim.new(1130)
+	sim.unlocks.open_all()
 	var expected_ids: Array[String] = ["pella_cafe", "lighthouse", "slipway", "fish_market_hall", "ice_house", "net_makers_cottage", "ferry_pier", "aquarium", "festival_stage", "boat_club"]
 	var expected_names: Array[String] = ["Pella's Cafe", "Lighthouse", "Slipway", "Fish Market Hall", "Ice House", "Net-maker's Cottage", "Ferry Pier", "Aquarium", "Festival Stage", "Boat Club"]
 	var expected_bonuses: Array[String] = [
@@ -533,6 +541,7 @@ func _check_town() -> void:
 	_assert(not (after_toggle.get("restoration", {}) as Dictionary).has("lighthouse") and (after_toggle.get("restoration", {}) as Dictionary).size() == 1, "closed projects are removed from restoration")
 
 	var loaded := HarborSim.new(1131)
+	loaded.unlocks.open_all()
 	_assert(loaded.from_dict(sim.to_dict()), "town save loads")
 	_assert(loaded.town.is_open("pella_cafe") and not loaded.town.is_open("lighthouse") and loaded.town.open_count() == 1, "town restoration survives save/load")
 	_assert((loaded.to_dict()["modules"]["town"]["restoration"] as Dictionary).has("pella_cafe"), "loaded town saves its open project")
@@ -540,6 +549,7 @@ func _check_town() -> void:
 
 func _check_save() -> void:
 	var sim := HarborSim.new(1140)
+	sim.unlocks.open_all()
 	sim.company.money = 50000.0
 	sim.company.reputation = 4.0
 	sim.story.chapter = "ch4"
@@ -567,6 +577,7 @@ func _check_save() -> void:
 	_assert(JSON.stringify(sim.layout.to_dict(), "", true) == JSON.stringify(layout_data, "", true), "layout to_dict is deterministic")
 
 	var loaded := HarborSim.new(1141)
+	loaded.unlocks.open_all()
 	_assert(loaded.from_dict(data), "M11 save loads")
 	_assert(loaded.get_harbor_tier() == 3 and loaded.is_constructing(), "tier and construction survive save/load")
 	var loaded_cons := loaded.get_construction()
@@ -586,6 +597,7 @@ func _check_save() -> void:
 
 	_assert(sim.save_to_file(TEST_SAVE_PATH), "save_to_file writes the scratch M11 save")
 	var from_file := HarborSim.new(1142)
+	from_file.unlocks.open_all()
 	_assert(from_file.load_from_file(TEST_SAVE_PATH), "load_from_file reads the scratch M11 save")
 	_assert(from_file.get_harbor_tier() == 3 and from_file.is_constructing() and int(from_file.get_construction().get("days_left", 0)) == 10, "tier and construction survive file round-trip")
 	_assert(str(from_file.get_plot("e").get("building_id", "")) == "crew_mess" and int(from_file.get_plot_level("c")) == 2, "plots and levels survive file round-trip")
@@ -594,6 +606,7 @@ func _check_save() -> void:
 
 	# A pre-M11 layout dictionary has none of the new fields.
 	var old_sim := HarborSim.new(1143)
+	old_sim.unlocks.open_all()
 	var old_data := old_sim.to_dict()
 	old_data["modules"]["harbor_layout"] = {
 		"cold_store_level": 2,
@@ -611,6 +624,7 @@ func _check_save() -> void:
 	_assert(str(_building(old_sim.get_buildings(), "bait_station").get("placed_plot", "?")) == "", "old bait station flag has no plot placement")
 
 	var old_empty := HarborSim.new(1144)
+	old_empty.unlocks.open_all()
 	_assert(old_empty.from_dict({"version": 2, "modules": {}}), "empty v2 save loads")
 	_assert(old_empty.get_harbor_tier() == 1 and old_empty.cold_store_level == 1 and old_empty.net_loft_level == 1 and not old_empty.smoker_unlocked, "empty save gets tier 1 defaults")
 	_assert(str(old_empty.get_plot("a").get("building_id", "")) == "office" and str(old_empty.get_plot("b").get("building_id", "")) == "net_loft" and str(old_empty.get_plot("c").get("building_id", "")) == "cold_store" and str(old_empty.get_plot("d").get("building_id", "")) == "smoker", "empty save gets all starter plot mappings")
@@ -620,6 +634,7 @@ func _check_save() -> void:
 
 func _check_debug_tier() -> void:
 	var sim := HarborSim.new(1150)
+	sim.unlocks.open_all()
 	var log: Array[String] = []
 	sim.upgrades_changed.connect(func() -> void: log.append("u"))
 	sim.debug_set_tier(4)

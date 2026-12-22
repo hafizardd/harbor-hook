@@ -164,6 +164,9 @@ func buy_boat(hull_id: String, custom_name: String = "") -> Dictionary:
 	var hull: Dictionary = hulls_by_id[hull_id]
 	var price := float(hull.get("price", 220.0))
 	var s := sim()
+	var task := s.unlocks.reason("hull:" + hull_id) if s != null else ""
+	if task != "":
+		return {"ok": false, "reason": "%s." % task}
 	if s == null or s.company.money < price:
 		return {"ok": false, "reason": "Need $%.0f for a %s." % [price, str(hull.get("name", hull_id))]}
 	s.company.add_money(-price)
@@ -230,6 +233,9 @@ func buy_used_boat(listing_id: String) -> Dictionary:
 	var listing: Dictionary = used_listings[idx]
 	var price := float(listing.get("price", 200.0))
 	var s := sim()
+	var task := s.unlocks.reason("hull:" + str(listing.get("hull", "skiff"))) if s != null else ""
+	if task != "":
+		return {"ok": false, "reason": "%s." % task}
 	if s == null or s.company.money < price:
 		return {"ok": false, "reason": "Need $%.0f for %s." % [price, str(listing.get("name", "boat"))]}
 	var hull_id := str(listing.get("hull", "skiff"))
@@ -330,6 +336,9 @@ func install_part(slot: String) -> Dictionary:
 	var entry := part_entry(slot, next)
 	var price := int(entry.get("cost", 0))
 	var s := sim()
+	var task := s.unlocks.reason("part:%s:%d" % [slot, next]) if s != null else ""
+	if task != "":
+		return {"ok": false, "reason": "%s." % task}
 	if s != null and s.town != null:
 		var disc := s.town.get_shop_discount()
 		if disc > 0.0:
@@ -527,7 +536,19 @@ func is_ground_unlocked(ground_id: String) -> bool:
 	var g: Dictionary = grounds_by_id.get(ground_id, {})
 	if g.is_empty() or not bool(g.get("available", true)) or not is_local_ground(g):
 		return false
-	return sim().company.know_how >= int(g.get("unlock_know_how", 0))
+	var s := sim()
+	# Grounds without a task only need know-how; the others list it with their tasks.
+	if s.unlocks.defs_by_id.has("ground:" + ground_id):
+		return s.unlocks.is_open("ground:" + ground_id)
+	return s.company.know_how >= int(g.get("unlock_know_how", 0))
+
+
+## Why a charted ground is still closed, "" when it is open.
+func ground_lock_reason(ground_id: String) -> String:
+	if is_ground_unlocked(ground_id):
+		return ""
+	var task := sim().unlocks.reason("ground:" + ground_id)
+	return task if task != "" else "Reach %d know-how" % int((grounds_by_id.get(ground_id, {}) as Dictionary).get("unlock_know_how", 0))
 
 
 ## Boats only reach the grounds of their own harbor.
@@ -652,7 +673,7 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 	if not is_local_ground(grounds_by_id[ground_id]):
 		return _blocked(["%s is out of reach from this harbor." % str((grounds_by_id[ground_id] as Dictionary).get("name", ground_id))])
 	if not is_ground_unlocked(ground_id):
-		return _blocked(["Ground locked (need more know-how)."])
+		return _blocked(["%s." % ground_lock_reason(ground_id)])
 
 	var ground: Dictionary = grounds_by_id[ground_id]
 	var p := part_stats()
@@ -948,6 +969,7 @@ func tick_day() -> void:
 			s.tackle.bait_cut += bait_gain
 
 		s.book("trip_count", 1.0)
+		s.unlocks.on_trip_finished()
 		var report := _build_trip_report(finished, res, xp_gain, leveled, revealed)
 		var new_crates := s.ingest_catch_result(res, float(finished.get("total_cost", 0.0)))
 		# Standing orders sell rule & counter (#64).

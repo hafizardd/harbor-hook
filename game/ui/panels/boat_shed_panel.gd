@@ -201,6 +201,9 @@ func _build_buy_hulls_section() -> void:
 		buy.text = "Buy ($%.0f)" % price
 		buy.disabled = (not has_berth) or sim.money < price
 		buy.tooltip_text = "No free berth" if not has_berth else ("Need $%.0f" % price if sim.money < price else "Order a new %s" % str(hull["name"]))
+		if HudPanel.add_task_rows(col, sim, "hull:" + hid):
+			buy.disabled = true
+			buy.tooltip_text = "%s to unlock." % sim.unlocks.reason("hull:" + hid)
 		buy.pressed.connect(func() -> void:
 			var r := sim.fleet.buy_boat(hid)
 			hud.show_toast("Bought %s!" % str((r.get("boat", {}) as Dictionary).get("name", hid)) if bool(r.get("ok", false)) else str(r.get("reason", "")))
@@ -240,6 +243,10 @@ func _build_used_section() -> void:
 		buy.name = "BuyUsed_%s" % lid
 		buy.text = "Buy ($%.0f)" % price
 		buy.disabled = (not has_berth) or sim.money < price
+		var hull_key := "hull:" + str(item["hull"])
+		if HudPanel.add_task_rows(col, sim, hull_key):
+			buy.disabled = true
+			buy.tooltip_text = "%s to unlock." % sim.unlocks.reason(hull_key)
 		buy.pressed.connect(func() -> void:
 			var r := sim.fleet.buy_used_boat(lid)
 			hud.show_toast("Bought %s!" % str(item["name"]) if bool(r.get("ok", false)) else str(r.get("reason", "")))
@@ -289,6 +296,8 @@ func _part_card(slot: String) -> PanelContainer:
 	var effect := _label(col, _part_effect(slot, next_entry), HarborHUD.INK_MUTED, true)
 	effect.add_theme_font_size_override("font_size", 11)
 	var cost := int(next_entry.get("cost", 0))
+	var unlock_key := "part:%s:%d" % [slot, next]
+	var locked := HudPanel.add_task_rows(col, sim, unlock_key)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	col.add_child(row)
@@ -300,6 +309,9 @@ func _part_card(slot: String) -> PanelContainer:
 	install.text = "Install"
 	install.disabled = sim.money < float(cost)
 	install.tooltip_text = "Need $%d." % cost if install.disabled else "Install the %s." % str(next_entry.get("name", slot))
+	if locked:
+		install.disabled = true
+		install.tooltip_text = "%s to unlock." % sim.unlocks.reason(unlock_key)
 	install.pressed.connect(func() -> void:
 		var res := sim.fleet.install_part(slot)
 		hud.show_toast(("Installed %s." % str(res.get("name", slot))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot install")))

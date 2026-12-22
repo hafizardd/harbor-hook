@@ -24,6 +24,7 @@ or any new asset, also read `../harbor-hook-assets/SKILL.md`.
 | `game/scripts/fish_mesh.gd`, `game/shaders/fish_swim.gdshader` | Code-built fish meshes (ten archetypes, 150–600 tris, morph palettes) and the one Compatibility swim shader |
 | `game/scripts/harbor_art.gd`, `harbor_set.gd`, `cutaway_room.gd`, `time_of_day.gd` | Art helpers, code-built harbor, rooms, day cycle |
 | `game/data/*.json` | Species, lures, grounds, buyers, events, staff, boats, crew perks, traits. Gameplay numbers go here, not into code |
+| `game/sim/modules/unlocks.gd`, `data/unlocks.json` | Tasks that open gear, boats, parts, buildings, buyers and grounds. Tests that stage late-game things call `sim.unlocks.open_all()` |
 | `game/tests/verify_*.gd` | Headless test scripts, one per milestone (33 scripts up to `verify_m16_*`) |
 | `game/tools/*.gd` | Dev scripts: screenshots (`capture*.gd`), fish-card & crew-portrait renders, playtest report |
 | `tools/` | Test runner, asset exporter, skill sync |

@@ -36,6 +36,7 @@ func _run_checks() -> void:
 	await _frames(4)
 
 	var sim: HarborSim = scene.sim
+	sim.unlocks.open_all()
 	var world := scene.get_node_or_null("HarborWorld") as Node3D
 	var harbor_set := world.get_node_or_null("HarborSet") as HarborSet
 	var diorama := world.get_node_or_null("HarborDiorama") as HarborDiorama

@@ -34,6 +34,7 @@ func _run_checks() -> void:
 
 func _rich_sim(seed_val: int = 11) -> HarborSim:
 	var sim := HarborSim.new(seed_val)
+	sim.unlocks.open_all()
 	sim.company.money = 20000.0
 	sim.company.reputation = 4.0
 	sim.company.know_how = 60
@@ -74,6 +75,7 @@ func _staff_branch(sim: HarborSim, hid: String) -> SimHarbor:
 
 func _test_data() -> void:
 	var sim := HarborSim.new(1)
+	sim.unlocks.open_all()
 	for bid: String in ["saltbridge", "kestrel_rock"]:
 		var def := sim.branches.get_def(bid)
 		_assert((def["plots"] as Array).size() == 3, "%s has 3 plots" % bid)
@@ -124,6 +126,7 @@ func _test_separate_harbors() -> void:
 
 func _test_charter_and_tiers() -> void:
 	var sim := HarborSim.new(3)
+	sim.unlocks.open_all()
 	_assert(not bool(sim.branches.buy_charter("saltbridge")["ok"]), "Saltbridge opens through the story, not by charter")
 	sim.company.money = 9000.0
 	sim.company.reputation = 4.0
@@ -254,6 +257,7 @@ func _test_save_and_migration() -> void:
 		sim.tick_day()
 	var data: Dictionary = JSON.parse_string(JSON.stringify(sim.to_dict()))
 	var copy := HarborSim.new(5)
+	copy.unlocks.open_all()
 	_assert(copy.from_dict(data), "a two-harbor save loads")
 	var ch := copy.get_harbor("saltbridge")
 	_assert(copy.is_home_view(), "loading starts on Skarra")
@@ -274,6 +278,7 @@ func _test_save_and_migration() -> void:
 	var old: Dictionary = JSON.parse_string(JSON.stringify(HarborSim.new(9).to_dict()))
 	(old["modules"] as Dictionary)["branches"] = {"unlocked_branches": {"saltbridge": true}}
 	var migrated := HarborSim.new(9)
+	migrated.unlocks.open_all()
 	_assert(migrated.from_dict(old) and migrated.get_harbor("saltbridge") != null, "an M15 save opens Saltbridge")
 	_assert(migrated.get_harbor("saltbridge").fleet.boats.size() == 1, "with its boat")
 	migrated.tick_day()

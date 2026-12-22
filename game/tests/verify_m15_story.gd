@@ -31,6 +31,7 @@ func _run_checks() -> void:
 
 func _test_town_restoration_bonuses() -> void:
 	var sim := HarborSim.new(1501)
+	sim.unlocks.open_all()
 	_assert(sim.town.projects.size() == 10, "10 town restoration projects exist")
 	sim.company.money = 30000.0
 	sim.company.reputation = 2.0
@@ -117,6 +118,7 @@ func _test_town_restoration_bonuses() -> void:
 
 func _test_ch2_ch3_ch4_full_story() -> void:
 	var sim := HarborSim.new(1502)
+	sim.unlocks.open_all()
 	sim.company.money = 50000.0
 	sim.company.reputation = 2.5
 	sim.company.know_how = 60
@@ -191,6 +193,7 @@ func _test_ch2_ch3_ch4_full_story() -> void:
 
 func _test_legendary_fish_and_phases() -> void:
 	var sim := HarborSim.new(1503)
+	sim.unlocks.open_all()
 	var legends := sim.story.get_legends()
 	_assert(legends.size() == 6, "All 6 legendary fish defined in legends.json")
 
@@ -227,6 +230,7 @@ func _test_legendary_fish_and_phases() -> void:
 
 	# Verify natural spawn matching for Harbor King (Y5, rep >= 4.0)
 	var sim2 := HarborSim.new(1504)
+	sim2.unlocks.open_all()
 	sim2.calendar.year = 5
 	sim2.company.reputation = 4.2
 	var m_king := sim2.story.matching_legend_for({"ground": "harbor_shallows", "season": "autumn", "weather": "clear", "time_of_day": "day"})
@@ -236,6 +240,7 @@ func _test_legendary_fish_and_phases() -> void:
 func _test_endings_and_swing_vote() -> void:
 	# Ending A
 	var s_a := HarborSim.new(1505)
+	s_a.unlocks.open_all()
 	s_a.company.reputation = 4.3
 	for pid in ["pella_cafe", "lighthouse", "slipway", "fish_market_hall", "ice_house", "net_makers_cottage", "ferry_pier", "aquarium"]:
 		s_a.town.set_project_open(pid, true)
@@ -244,6 +249,7 @@ func _test_endings_and_swing_vote() -> void:
 
 	# Ending B
 	var s_b := HarborSim.new(1506)
+	s_b.unlocks.open_all()
 	s_b.company.reputation = 3.0
 	for pid in ["pella_cafe", "lighthouse", "slipway", "ice_house", "boat_club"]:
 		s_b.town.set_project_open(pid, true)
@@ -252,6 +258,7 @@ func _test_endings_and_swing_vote() -> void:
 
 	# Ending C via buyout accept
 	var s_c := HarborSim.new(1507)
+	s_c.unlocks.open_all()
 	var m0 := s_c.money
 	var res_c := s_c.story.accept_buyout(12000.0)
 	_assert(str(res_c.get("ending_id", "")) == "C" and s_c.story.buyout_accepted, "Buyout accept yields Ending C")
@@ -260,6 +267,7 @@ func _test_endings_and_swing_vote() -> void:
 
 	# Harbor King swing vote flips borderline Ending B -> A!
 	var s_sw := HarborSim.new(1508)
+	s_sw.unlocks.open_all()
 	s_sw.company.reputation = 3.8 # slightly below 4.0
 	for pid in ["pella_cafe", "lighthouse", "slipway", "fish_market_hall", "ice_house", "net_makers_cottage", "ferry_pier"]: # 7 (1 below 8)
 		s_sw.town.set_project_open(pid, true)
@@ -274,6 +282,7 @@ func _test_endings_and_swing_vote() -> void:
 
 func _test_endless_and_new_game_plus() -> void:
 	var sim := HarborSim.new(1509)
+	sim.unlocks.open_all()
 	sim.calendar.year = 5
 	sim.calendar.season_index = 3
 	sim.calendar.day_of_season = 30
@@ -284,6 +293,7 @@ func _test_endless_and_new_game_plus() -> void:
 
 	# NG+ after Ending C preserves journal & angler perks
 	var sim_c := HarborSim.new(1510)
+	sim_c.unlocks.open_all()
 	sim_c.company.owner_xp = 500
 	sim_c.company.grant_title("Deep Watcher")
 	sim_c.inventory.record_journal({"species_id": "cod", "morph": "golden", "lure_id": "spoon"})
@@ -299,6 +309,7 @@ func _test_endless_and_new_game_plus() -> void:
 
 func _test_bank_loan_safety_net() -> void:
 	var sim := HarborSim.new(1512)
+	sim.unlocks.open_all()
 	sim.company.money = -600.0
 	var offered := {"hit": false}
 	sim.bank_loan_offered.connect(func(_o: Dictionary) -> void: offered["hit"] = true)
@@ -316,6 +327,7 @@ func _test_bank_loan_safety_net() -> void:
 
 func _test_m15_save_round_trip() -> void:
 	var sim := HarborSim.new(1513)
+	sim.unlocks.open_all()
 	sim.story.ending_reached = "A"
 	sim.story.endless_mode = true
 	sim.story.ng_plus_count = 2
@@ -326,6 +338,7 @@ func _test_m15_save_round_trip() -> void:
 	var data := sim.to_dict()
 
 	var loaded := HarborSim.new(1599)
+	loaded.unlocks.open_all()
 	_assert(loaded.from_dict(data), "M15 save loads cleanly")
 	_assert(loaded.story.ending_reached == "A" and loaded.story.endless_mode, "Ending & endless mode round-trip")
 	_assert(loaded.story.ng_plus_count == 2, "NG+ count round-trips")

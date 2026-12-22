@@ -56,6 +56,8 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 		s.company.owner_xp += int(c.get("xp", 0))
 		if s.quests != null:
 			s.quests.on_catch(c)
+		var loc_ground := "harbor_shallows" if result.location == "pier" else ("outer_shelf" if result.location == "boat" else result.location)
+		s.unlocks.on_catch(c, loc_ground)
 
 		# Catch-and-release fish and legends never reach the cold store.
 		if bool(c.get("is_legendary", false)) and s.aquarium != null:
@@ -64,7 +66,6 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 			continue
 		# Record light ecology pressure for hand-caught fish (crew trips record directly in SimFleet).
 		if hand and s.ecology != null and result.location != "":
-			var loc_ground := "harbor_shallows" if result.location == "pier" else ("outer_shelf" if result.location == "boat" else result.location)
 			s.ecology.record_catch(loc_ground, sp_id, 1, float(c.get("weight_kg", 0.0)), true)
 
 		# Hand-caught fish keep their own crates: some buyers pay a premium for the tag.
