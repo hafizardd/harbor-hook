@@ -308,6 +308,12 @@ func close_harbor_menu() -> void:
 		set_speed(_speed_before_menu)
 
 
+## Esc on an open modal: settings go back to the harbor menu, the menu closes.
+func back_from_modal() -> void:
+	if not _modal.close_settings():
+		close_harbor_menu()
+
+
 func set_speed(level: int) -> void:
 	_speed_level = clampi(level, 0, 3)
 	if _speed_level > 0:

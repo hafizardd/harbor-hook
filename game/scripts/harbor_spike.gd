@@ -312,7 +312,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		and _harbor_takes_keys():
 		# Esc backs out of whatever is open, then opens the harbor menu. The fishing view keeps its own Esc.
 		if _harbor_hud.is_modal_open():
-			_harbor_hud.close_harbor_menu() # other modals wait for their answer
+			_harbor_hud.back_from_modal() # other modals wait for their answer
 		elif _harbor_hud.is_sea_chart_open():
 			_harbor_hud.close_sea_chart()
 		elif _harbor_hud.get_active_panel() != "":
@@ -446,6 +446,11 @@ func _setup_environment() -> void:
 	var on_web := OS.has_feature("web")
 	env.glow_enabled = high_fx
 	sun_light.shadow_enabled = high_fx
+	Settings.changed.connect(func(key: String, _value: Variant) -> void:
+		if key == "video/effects_quality": # changed from the harbor menu
+			env.glow_enabled = not Settings.is_low_effects()
+			sun_light.shadow_enabled = not Settings.is_low_effects()
+	)
 	sun_light.shadow_bias = 0.04
 	sun_light.shadow_normal_bias = 1.2
 	sun_light.shadow_blur = 1.6

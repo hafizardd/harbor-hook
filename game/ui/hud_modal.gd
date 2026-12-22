@@ -17,6 +17,7 @@ var _title: Label
 var _body: Label
 var _stats: GridContainer
 var _buttons: VBoxContainer
+var _settings_page: SettingsPage
 var _is_harbor_menu: bool = false
 
 
@@ -55,6 +56,10 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	_buttons.add_theme_constant_override("separation", 6)
 	mv.add_child(_buttons)
 
+	_settings_page = SettingsPage.new()
+	mv.add_child(_settings_page)
+	_settings_page.back_pressed.connect(close_settings)
+
 	sim.event_triggered.connect(show_event)
 	sim.festival_ready.connect(show_festival_invite)
 	sim.year_completed.connect(show_year_review)
@@ -89,6 +94,7 @@ func show_harbor_menu() -> void:
 	_begin("Harbor Menu", body + " Leaving without saving loses everything since your last save or autosave.")
 	_is_harbor_menu = true
 	_add_button("Keep Playing (Esc)", hud.close_harbor_menu).name = "MenuKeepPlaying"
+	_add_button("Settings", open_settings).name = "MenuSettings"
 	var save_btn := _add_button("Save to %s and Leave" % slot_name, func() -> void:
 		if not sim.save_slot(sim.current_slot):
 			hud.show_toast("Could not save to %s, so you are still here." % slot_name)
@@ -107,6 +113,30 @@ func show_harbor_menu() -> void:
 
 func is_harbor_menu() -> bool:
 	return _is_harbor_menu
+
+
+## The settings page takes the harbor menu's place until Back or Esc.
+func open_settings() -> void:
+	_show_menu_parts(false)
+	_settings_page.open()
+
+
+## Back to the harbor menu. False when the settings are not open.
+func close_settings() -> bool:
+	if not _settings_page.visible:
+		return false
+	_settings_page.close()
+	_show_menu_parts(true)
+	reset_size() # shrink back from the taller list
+	var btn := _buttons.find_child("MenuSettings", false, false) as Button
+	if btn != null:
+		btn.grab_focus()
+	return true
+
+
+func _show_menu_parts(on: bool) -> void:
+	for part: Control in [_title, _body, _buttons]:
+		part.visible = on
 
 
 ## Pier or boat for a day of hand fishing.
@@ -372,6 +402,7 @@ func _has_storm_line(lines: Array) -> bool:
 
 func _begin(title: String, body: String) -> void:
 	_is_harbor_menu = false
+	close_settings()
 	for c in _buttons.get_children():
 		_buttons.remove_child(c)
 		c.queue_free()
