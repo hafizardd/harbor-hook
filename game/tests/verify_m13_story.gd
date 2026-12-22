@@ -315,6 +315,7 @@ func _test_save_load_round_trip() -> void:
 	sim.story.set_flag("rt_flag", "hello")
 	sim.story.mark_cutscene_seen("s1_ferry_arrival")
 	sim.town.add_hearts("pella", 2.5)
+	sim.story.active_chapter = "ch1_active" # contracts open in Chapter 1 (M20 #166)
 	sim.quests.sign_contract("ctr_auction_sardine")
 	sim.quests.on_catch({"species_id": "sardine", "grade": "A", "hand_caught": true, "weight_kg": 0.5, "morph": "normal"})
 	var data := sim.to_dict()

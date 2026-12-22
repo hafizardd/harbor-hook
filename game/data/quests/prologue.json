@@ -73,7 +73,7 @@
       "title": "Pull the Tarp Off",
       "giver": "gunnar",
       "description": "Gunnar helped haul Aunt Solveig's skiff clear of the dust. Talk to Gunnar about the hull and patch her up before leaving the cove.",
-      "tip": "Chat with Gunnar in Town, or upgrade your gear or hull in the Net Loft or Boat Shed.",
+      "tip": "Find Gunnar among the townsfolk in Town (T) and press Talk.",
       "prereqs": ["pro_02_first_sale"],
       "objectives": [
         {
@@ -110,6 +110,7 @@
           "id": "hire_one",
           "kind": "hire",
           "label": "Hire your first crew member",
+          "count_existing": true,
           "target": 1
         }
       ],

@@ -1,17 +1,24 @@
 class_name SimQuests
 extends SimModule
-## Data-driven quest engine (M13 #66, #70, #71):
-## - Story, townsfolk requests, collection, contracts and milestones
+## Data-driven quest engine (M13 #66, #70, #71; M20 #166):
+## - Story quests start on their own, one after the other
+## - Side quests (townsfolk requests, atlases, buyer contracts) are offers: they
+##   open chapter by chapter and count only once the player accepts them
 ## - Objective types: catch, deliver, sell_total, build, upgrade, reach_tier,
-##   hire, trip, keep_stock, festival_place, journal, talk
-## - Pinned tracker (max 3), notice board (2-4 open requests with deadlines),
+##   hire, trip, keep_stock, festival_place, journal, talk, restore_project
+## - One focused quest for the HUD, a notice board (offers with deadlines),
 ##   recurring buyer contracts (with breach penalty), and career milestones
 ## - Preserves legacy get_goals() compatibility for M4/M7/M10 tests.
 
 const MASTER_ROD_SPECIES: int = 10
-const MAX_PINNED: int = 3
+## Story order. A side quest's "chapter" names the one it opens in.
+const CHAPTERS: Array[String] = ["prologue", "ch1", "ch2", "ch3", "ch4", "finale"]
+## Objectives about what the harbor already is or has: earlier work counts on accept.
+const RECORDED_KINDS: Array[String] = ["build", "upgrade", "reach_tier", "keep_stock", "journal", "restore_project"]
 const BOARD_MIN_OFFERS: int = 2
-const BOARD_MAX_OFFERS: int = 4
+const BOARD_TARGET_OFFERS: int = 3
+## A new chapter adds this many requests to what is on the board already.
+const CHAPTER_WAVE_OFFERS: int = 3
 const BOARD_REFRESH_DAYS: int = 7
 const QUEST_FILES: Array[String] = [
 	"res://data/quests/prologue.json",
@@ -39,7 +46,8 @@ var milestone_by_id: Dictionary = {}
 
 ## Live quest state: quest_id -> {id, state, progress: Dictionary, accepted_day: int, deadline_day: int, data: Dictionary}
 var quest_states: Dictionary = {}
-var pinned_ids: Array[String] = []
+## Side quest the player put in focus; "" follows the story.
+var focused_id: String = ""
 
 ## Notice board offers: Array[Dictionary] of {id, title, giver, deadline_days, expires_day, quest_data}
 var board_offers: Array[Dictionary] = []
@@ -50,6 +58,8 @@ var expired_log: Array[Dictionary] = [] # recent expired requests explanation
 var active_contracts: Array[Dictionary] = []
 var contracts_completed: int = 0
 var contracts_breached: int = 0
+## Contracts seen through to the end: contract id -> times.
+var finished_contracts: Dictionary = {}
 
 ## Unlocked milestones: milestone_id -> true
 var unlocked_milestones: Dictionary = {}
@@ -62,6 +72,7 @@ var stats: Dictionary = {
 	"sold_money": 0.0,
 	"clean_trips": 0,
 	"golden_morphs": 0,
+	"best_festival_rank": 0,
 }
 
 ## Legacy Prologue goals completed so far (kept for M4/M7/M10 compatibility).
@@ -133,14 +144,6 @@ func load_data() -> void:
 						if mid != "":
 							milestone_catalog.append(m)
 							milestone_by_id[mid] = m
-
-	# Collection quests start active automatically so progress tracks from day 1.
-	for qid_var: Variant in catalog:
-		var q: Dictionary = catalog[qid_var] as Dictionary
-		if str(q.get("type", "")) == "collection":
-			_ensure_state(str(qid_var), "active", false)
-
-	refresh_board(true)
 
 
 # --- Legacy goals API (kept for M4/M7/M10 test compatibility) ---
@@ -228,8 +231,6 @@ func activate_quest(quest_id: String, custom_def: Dictionary = {}) -> bool:
 		"deadline_day": (today + deadline_days) if deadline_days > 0 else 0,
 		"data": def if not catalog.has(quest_id) else {},
 	}
-	if str(def.get("type", "")) == "story" and pinned_ids.size() < MAX_PINNED:
-		pin_quest(quest_id)
 	_evaluate_passive_objectives(quest_id)
 	if s != null:
 		s.quest_accepted.emit(get_quest_view(quest_id))
@@ -237,68 +238,204 @@ func activate_quest(quest_id: String, custom_def: Dictionary = {}) -> bool:
 	return true
 
 
-func _ensure_state(quest_id: String, default_state: String, emit_sig: bool) -> void:
-	if quest_states.has(quest_id):
-		return
-	var def := get_quest_def(quest_id)
-	if def.is_empty():
-		return
-	var progress: Dictionary = {}
-	for raw_obj: Variant in (def.get("objectives", []) as Array):
-		if typeof(raw_obj) == TYPE_DICTIONARY:
-			progress[str((raw_obj as Dictionary).get("id", "obj"))] = 0.0
-	quest_states[quest_id] = {
-		"id": quest_id,
-		"state": default_state,
-		"progress": progress,
-		"accepted_day": 0,
-		"deadline_day": 0,
-		"data": {},
-	}
-	if emit_sig and sim() != null:
-		sim().quest_accepted.emit(get_quest_view(quest_id))
+# --- Focus: the one quest on the HUD (M20 #175) ---
 
-
-func pin_quest(quest_id: String) -> bool:
-	if quest_id == "" or pinned_ids.has(quest_id):
+## Puts an accepted quest or signed contract in focus. The current story step is
+## the default, so choosing it means following the story again.
+func focus_quest(quest_id: String) -> bool:
+	if not is_tracked(quest_id):
 		return false
-	if not is_quest_active(quest_id):
-		return false
-	if pinned_ids.size() >= MAX_PINNED:
-		return false
-	pinned_ids.append(quest_id)
+	focused_id = "" if quest_id == _current_story_id() else quest_id
 	var s := sim()
 	if s != null:
-		s.quest_updated.emit(get_quest_view(quest_id))
+		s.quest_updated.emit(get_tracked_view(quest_id))
 	return true
 
 
-func unpin_quest(quest_id: String) -> void:
-	var idx := pinned_ids.find(quest_id)
-	if idx >= 0:
-		pinned_ids.remove_at(idx)
-		var s := sim()
-		if s != null:
-			s.quest_updated.emit(get_quest_view(quest_id))
+## Id of the quest in focus: the player's pick, else the story, else any active quest.
+func get_focused_id() -> String:
+	if focused_id != "" and is_tracked(focused_id):
+		return focused_id
+	var story_id := _current_story_id()
+	if story_id != "":
+		return story_id
+	var side := get_side_quests("active")
+	return str(side[0]["id"]) if not side.is_empty() else ""
 
 
-func toggle_pin(quest_id: String) -> bool:
-	if pinned_ids.has(quest_id):
-		unpin_quest(quest_id)
-		return false
-	return pin_quest(quest_id)
+func is_focused(quest_id: String) -> bool:
+	return quest_id != "" and get_focused_id() == quest_id
 
 
-func is_pinned(quest_id: String) -> bool:
-	return pinned_ids.has(quest_id)
+func get_focused_quest() -> Dictionary:
+	return get_tracked_view(get_focused_id())
 
 
-func get_pinned_quests() -> Array[Dictionary]:
+## An accepted quest or a signed contract.
+func is_tracked(quest_id: String) -> bool:
+	return is_quest_active(quest_id) or not _active_contract(quest_id).is_empty()
+
+
+func get_tracked_view(quest_id: String) -> Dictionary:
+	var contract := _active_contract(quest_id)
+	return get_quest_view(quest_id) if contract.is_empty() else get_contract_view(contract)
+
+
+func _current_story_id() -> String:
+	var active := get_quests_by_type("story", "active")
+	return str(active[0]["id"]) if not active.is_empty() else ""
+
+
+# --- Side quests: offers, acceptance and chapter gates (M20 #166) ---
+
+## How far the story has come, as an index in CHAPTERS. Harbors without a story
+## (older saves, freeplay) count as past the last chapter.
+func chapter_rank() -> int:
+	var s := sim()
+	if s == null or s.story == null or (s.story.chapter == "" and s.story.active_chapter == ""):
+		return CHAPTERS.size()
+	var playing := CHAPTERS.find(s.story.active_chapter.trim_suffix("_active"))
+	return maxi(0, maxi(playing, CHAPTERS.find(s.story.chapter)))
+
+
+## A side quest's chapter has been reached.
+func is_chapter_open(def: Dictionary) -> bool:
+	return CHAPTERS.find(str(def.get("chapter", ""))) <= chapter_rank()
+
+
+## Side quests as quest views. state: "available", "active" or "completed".
+func get_side_quests(state: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for qid in pinned_ids:
-		if is_quest_active(qid):
-			out.append(get_quest_view(qid))
+	match state:
+		"available":
+			for offer in get_board_offers():
+				var view := get_offer_view(str(offer["id"]))
+				view["days_left"] = int(offer["days_left"])
+				out.append(view)
+			for qid_var: Variant in catalog:
+				var def: Dictionary = catalog[qid_var] as Dictionary
+				if str(def.get("type", "")) == "collection" and get_quest_state(str(qid_var)) == "locked" and is_chapter_open(def):
+					out.append(get_offer_view(str(qid_var)))
+			for c in get_available_contracts():
+				out.append(get_offer_view(str(c["id"])))
+		"active":
+			for c in active_contracts:
+				out.append(get_contract_view(c))
+			for view in get_quests_by_type("", "active"):
+				if str(view["type"]) != "story":
+					out.append(view)
+			out.sort_custom(_sort_by_deadline)
+		"completed":
+			for view in get_quests_by_type("", "completed"):
+				if str(view["type"]) != "story":
+					out.append(view)
+			for cid_var: Variant in finished_contracts:
+				var done := get_offer_view(str(cid_var))
+				if not done.is_empty():
+					done["state"] = "completed"
+					done["times"] = int(finished_contracts[cid_var])
+					out.append(done)
 	return out
+
+
+## Side quests the player could take that open in later chapters.
+func locked_side_quest_count() -> int:
+	var count := 0
+	for qid in request_pool:
+		count += 0 if is_chapter_open(catalog[qid] as Dictionary) else 1
+	for def in contract_catalog:
+		count += 0 if is_chapter_open(def) else 1
+	for qid_var: Variant in catalog:
+		var def: Dictionary = catalog[qid_var] as Dictionary
+		if str(def.get("type", "")) == "collection" and get_quest_state(str(qid_var)) == "locked" and not is_chapter_open(def):
+			count += 1
+	return count
+
+
+## View of a side quest nobody accepted yet. Progress shows what would count already.
+func get_offer_view(quest_id: String) -> Dictionary:
+	if contract_by_id.has(quest_id):
+		var c := get_contract_view(contract_by_id[quest_id] as Dictionary)
+		c["state"] = "available"
+		c["blocked"] = contract_block_reason(quest_id)
+		return c
+	var def := get_quest_def(quest_id)
+	for offer in board_offers:
+		if str(offer.get("id", "")) == quest_id and not (offer.get("quest_data", {}) as Dictionary).is_empty():
+			def = (offer["quest_data"] as Dictionary).duplicate(true)
+	if def.is_empty():
+		return {}
+	var progress: Dictionary = {}
+	for raw_obj: Variant in (def.get("objectives", []) as Array):
+		var obj: Dictionary = raw_obj as Dictionary
+		progress[str(obj.get("id", "obj"))] = recorded_progress(obj)
+	return _view_from(quest_id, def, {"state": "available", "progress": progress})
+
+
+## Accepts any side quest offer: a board request, an atlas or a buyer contract.
+func accept_side_quest(quest_id: String) -> Dictionary:
+	if contract_by_id.has(quest_id):
+		return sign_contract(quest_id)
+	for offer in board_offers:
+		if str(offer.get("id", "")) == quest_id:
+			return accept_board_offer(quest_id)
+	var def := get_quest_def(quest_id)
+	if str(def.get("type", "")) != "collection":
+		return {"ok": false, "reason": "This quest is no longer on offer."}
+	if not is_chapter_open(def):
+		return {"ok": false, "reason": "Opens later in the story."}
+	if not activate_quest(quest_id):
+		return {"ok": false, "reason": "You already have this quest."}
+	return {"ok": true, "quest_id": quest_id}
+
+
+## One line on what counts when the quest is accepted.
+static func fairness_note(view: Dictionary) -> String:
+	if str(view.get("type", "")) == "contract":
+		return "Deliveries count from the day you sign."
+	var recorded := false
+	var counted := false
+	for raw_obj: Variant in (view.get("objectives", []) as Array):
+		var kind := str((raw_obj as Dictionary).get("kind", ""))
+		recorded = recorded or RECORDED_KINDS.has(kind)
+		counted = counted or not RECORDED_KINDS.has(kind)
+	if recorded and not counted:
+		return "What you have done already counts."
+	return "Counts from the moment you accept."
+
+
+## A new chapter's requests join the board; nothing already on it is taken down.
+func open_chapter_wave() -> void:
+	_fill_board(board_offers.size() + CHAPTER_WAVE_OFFERS, CHAPTERS[mini(chapter_rank(), CHAPTERS.size() - 1)])
+	var s := sim()
+	if s != null:
+		s.board_changed.emit()
+
+
+## Clears the board and posts the current chapter's requests.
+func reset_board() -> void:
+	board_offers.clear()
+	refresh_board(true)
+
+
+## Repairs what an older or half-written save left out: story steps, grounds and
+## routes a finished step should have opened, and progress already on record.
+func after_load() -> void:
+	var s := sim()
+	for qid_var: Variant in quest_states.keys():
+		var qid := str(qid_var)
+		var def := get_quest_def(qid)
+		if str(def.get("type", "")) != "story" or not is_quest_completed(qid):
+			continue
+		var after: Dictionary = def.get("on_complete", {}) as Dictionary
+		_open_places(after)
+		for next: Variant in (after.get("unlock_quests", []) as Array):
+			activate_quest(str(next))
+	for view in get_quests_by_type("story", "active"):
+		_evaluate_passive_objectives(str(view["id"]))
+		_check_completion(str(view["id"]))
+	if board_offers.is_empty() and s != null:
+		refresh_board(true)
 
 
 func get_quests_by_type(qtype: String = "", state_filter: String = "") -> Array[Dictionary]:
@@ -330,10 +467,13 @@ func get_quests_by_type(qtype: String = "", state_filter: String = "") -> Array[
 func get_quest_view(quest_id: String) -> Dictionary:
 	if not quest_states.has(quest_id):
 		return {}
-	var st: Dictionary = quest_states[quest_id] as Dictionary
 	var def := get_quest_def(quest_id)
 	if def.is_empty():
 		return {}
+	return _view_from(quest_id, def, quest_states[quest_id] as Dictionary)
+
+
+func _view_from(quest_id: String, def: Dictionary, st: Dictionary) -> Dictionary:
 	var progress: Dictionary = st.get("progress", {}) as Dictionary
 	var objs_out: Array[Dictionary] = []
 	for raw_obj: Variant in (def.get("objectives", []) as Array):
@@ -363,9 +503,16 @@ func get_quest_view(quest_id: String) -> Dictionary:
 		"objectives": objs_out,
 		"rewards": (def.get("rewards", {}) as Dictionary).duplicate(true),
 		"deadline_day": deadline_day,
+		"deadline_days": int(def.get("deadline_days", 0)),
 		"days_left": maxi(0, deadline_day - today) if deadline_day > 0 else -1,
-		"pinned": pinned_ids.has(quest_id),
+		"accepted_day": int(st.get("accepted_day", 0)),
 	}
+
+
+func _sort_by_deadline(a: Dictionary, b: Dictionary) -> bool:
+	var da := int(a.get("days_left", -1))
+	var db := int(b.get("days_left", -1))
+	return (da if da >= 0 else 9999) < (db if db >= 0 else 9999)
 
 
 func _type_sort_rank(qtype: String) -> int:
@@ -485,6 +632,8 @@ func on_build(building_id: String) -> void:
 				var target_bid := str(obj.get("building_id", ""))
 				if target_bid == "" or target_bid == building_id:
 					changed = _add_progress(qid, str(obj.get("id", "obj")), 1.0) or changed
+			elif str(obj.get("or_building_id", "")) == building_id:
+				changed = _set_progress(qid, str(obj.get("id", "obj")), float(obj.get("target", 1.0))) or changed
 		if changed:
 			_emit_and_check(qid)
 
@@ -595,6 +744,8 @@ func on_stock_checked(ground_id: String, stock_pct: float) -> void:
 
 
 func on_festival_result(rank: int) -> void:
+	var best := int(stats.get("best_festival_rank", 0))
+	stats["best_festival_rank"] = rank if best == 0 else mini(best, rank)
 	for qid in _active_ids():
 		var def := get_quest_def(qid)
 		var changed := false
@@ -670,46 +821,52 @@ func on_town_project_opened(project_id: String) -> void:
 
 
 func _evaluate_passive_objectives(quest_id: String) -> void:
+	if sim() == null:
+		return
+	for raw_obj: Variant in (get_quest_def(quest_id).get("objectives", []) as Array):
+		if typeof(raw_obj) == TYPE_DICTIONARY:
+			var obj: Dictionary = raw_obj as Dictionary
+			_set_progress(quest_id, str(obj.get("id", "obj")), recorded_progress(obj))
+
+
+## Progress the harbor already has on record for an objective, 0 for plain counters.
+## "count_existing" makes a counter look back too, for story steps that would
+## otherwise ask for the same thing twice or never finish.
+func recorded_progress(obj: Dictionary) -> float:
 	var s := sim()
 	if s == null:
-		return
-	var def := get_quest_def(quest_id)
-	for raw_obj: Variant in (def.get("objectives", []) as Array):
-		if typeof(raw_obj) != TYPE_DICTIONARY:
-			continue
-		var obj: Dictionary = raw_obj as Dictionary
-		var kind := str(obj.get("kind", ""))
-		var oid := str(obj.get("id", "obj"))
-		match kind:
-			"build":
-				var bid := str(obj.get("building_id", ""))
-				if bid != "" and s.home.layout.has_building(bid):
-					_set_progress(quest_id, oid, float(obj.get("target", 1.0)))
-			"upgrade":
-				var want := str(obj.get("upgrade_target", ""))
-				var min_lv := int(obj.get("min_level", 2))
-				var lv := _current_upgrade_level(want)
-				if lv >= min_lv:
-					_set_progress(quest_id, oid, float(obj.get("target", 1.0)))
-			"reach_tier":
-				var want_t := int(obj.get("tier", 2))
-				if s.home.layout.tier >= want_t:
-					_set_progress(quest_id, oid, float(obj.get("target", want_t)))
-			"journal":
-				var gid := str(obj.get("ground_id", ""))
-				var count := int(s.home.inventory.journal_progress(gid).get("discovered", 0)) if gid != "" else s.home.inventory.discovered_species.size()
-				_set_progress(quest_id, oid, float(count))
-			"keep_stock":
-				var k_gid := str(obj.get("ground_id", ""))
-				var stock_pct := 100.0
-				if s.ecology != null:
-					stock_pct = s.ecology.get_ground_stock_avg(k_gid)
-				if stock_pct >= float(obj.get("min_pct", 50.0)):
-					_set_progress(quest_id, oid, float(obj.get("target", 1.0)))
-			"restore_project":
-				var p_id := str(obj.get("project_id", ""))
-				if s.town != null and p_id != "" and s.town.is_open(p_id):
-					_set_progress(quest_id, oid, float(obj.get("target", 1.0)))
+		return 0.0
+	var target := float(obj.get("target", 1.0))
+	var met := false
+	match str(obj.get("kind", "")):
+		"build":
+			var bid := str(obj.get("building_id", ""))
+			met = bid != "" and s.home.layout.has_building(bid)
+		"upgrade":
+			met = _current_upgrade_level(str(obj.get("upgrade_target", ""))) >= int(obj.get("min_level", 2))
+		"reach_tier":
+			met = s.home.layout.tier >= int(obj.get("tier", 2))
+		"journal":
+			var gid := str(obj.get("ground_id", ""))
+			return float(s.home.inventory.journal_progress(gid)["discovered"]) if gid != "" else float(s.home.inventory.discovered_species.size())
+		"keep_stock":
+			met = s.ecology == null or s.ecology.get_ground_stock_avg(str(obj.get("ground_id", ""))) >= float(obj.get("min_pct", 50.0))
+		"restore_project":
+			var pid := str(obj.get("project_id", ""))
+			var other := str(obj.get("or_building_id", ""))
+			met = (s.town != null and pid != "" and s.town.is_open(pid)) or (other != "" and s.home.layout.has_building(other))
+		"hire":
+			if bool(obj.get("count_existing", false)):
+				var role := str(obj.get("role", ""))
+				return float(s.home.crew.hired_staff.filter(func(m: Dictionary) -> bool: return role == "" or str(m.get("role", "")) == role).size())
+		"catch":
+			if bool(obj.get("count_existing", false)):
+				return float(s.home.inventory.journal_entry(str(obj.get("species_id", "")))["caught"])
+		"festival_place":
+			if bool(obj.get("count_existing", false)):
+				var best := int(stats.get("best_festival_rank", 0))
+				met = s.events.festival_wins > 0 or (best > 0 and best <= int(obj.get("max_rank", 3)))
+	return target if met else 0.0
 
 
 func _current_upgrade_level(target: String) -> int:
@@ -780,8 +937,14 @@ func _check_completion(quest_id: String) -> void:
 func _complete_quest(quest_id: String) -> void:
 	var st: Dictionary = quest_states[quest_id] as Dictionary
 	st["state"] = "completed"
+	st["completed_day"] = sim().calendar.total_days if sim() != null else 0
 	var def := get_quest_def(quest_id)
 	var rewards: Dictionary = (def.get("rewards", {}) as Dictionary).duplicate(true)
+	rewards["money"] = float(rewards.get("money", 0.0))
+	rewards["know_how"] = int(rewards.get("know_how", 0))
+	rewards["reputation"] = float(rewards.get("reputation", 0.0))
+	if typeof(rewards.get("hearts")) != TYPE_DICTIONARY:
+		rewards["hearts"] = {}
 	var s := sim()
 	if s != null:
 		if float(rewards.get("money", 0.0)) != 0.0:
@@ -798,44 +961,80 @@ func _complete_quest(quest_id: String) -> void:
 		if open_proj != "" and s.town != null:
 			s.town.set_project_open(open_proj, true)
 
-	var pin_idx := pinned_ids.find(quest_id)
-	if pin_idx >= 0:
-		pinned_ids.remove_at(pin_idx)
+	if focused_id == quest_id:
+		focused_id = ""
 
-	var completed_view := get_quest_view(quest_id)
+	var after: Dictionary = def.get("on_complete", {}) as Dictionary
+	rewards.merge(_reward_extras(def))
 	if s != null:
-		s.quest_completed.emit(completed_view, rewards)
+		s.quest_completed.emit(get_quest_view(quest_id), rewards)
+		if not after.is_empty():
+			_run_on_complete(after)
 
-	var on_done: Variant = def.get("on_complete", {})
-	if typeof(on_done) == TYPE_DICTIONARY:
-		var oc: Dictionary = on_done as Dictionary
-		if s != null:
-			var flag_name := str(oc.get("set_flag", ""))
-			if flag_name != "" and s.story != null:
-				s.story.set_flag(flag_name, true)
-			var cc := str(oc.get("complete_chapter", ""))
-			if cc != "" and s.story != null:
-				s.story.complete_chapter(cc)
-			var sc := str(oc.get("start_chapter", ""))
-			if sc != "" and s.story != null:
-				s.story.start_chapter(sc)
-			var raw_unlock: Variant = oc.get("unlock_quests", [])
-			if typeof(raw_unlock) == TYPE_ARRAY:
-				for uq: Variant in (raw_unlock as Array):
-					activate_quest(str(uq))
-			var raw_grounds: Variant = oc.get("unlock_grounds", [])
-			if typeof(raw_grounds) == TYPE_ARRAY and s.home.fleet != null:
-				for ug: Variant in (raw_grounds as Array):
-					s.home.fleet.unlock_ground(str(ug))
-			var unlock_branch_id := str(oc.get("unlock_branch", ""))
-			if unlock_branch_id != "" and s.branches != null:
-				s.branches.unlock_branch(unlock_branch_id)
-			var cid := str(oc.get("cutscene_id", ""))
-			var did := str(oc.get("dialogue_id", ""))
-			if cid != "" and s.story != null:
-				s.story.request_cutscene(cid)
-			elif did != "" and s.story != null:
-				s.story.request_dialogue(did)
+
+## What finishing a quest leads to, for the completion card: the next story
+## step's title and the names of what opens.
+func _reward_extras(def: Dictionary) -> Dictionary:
+	var s := sim()
+	var after: Dictionary = def.get("on_complete", {}) as Dictionary
+	var next_title := ""
+	for next: Variant in (after.get("unlock_quests", []) as Array):
+		if next_title == "" and get_quest_state(str(next)) == "locked":
+			next_title = str(get_quest_def(str(next)).get("title", ""))
+	var opened: Array[String] = []
+	if s != null:
+		var pid := str((def.get("rewards", {}) as Dictionary).get("open_project", ""))
+		if pid != "":
+			opened.append(str((s.town.projects_by_id.get(pid, {}) as Dictionary).get("name", pid)))
+		for gid: Variant in (after.get("unlock_grounds", []) as Array):
+			opened.append("%s on the Sea Chart" % str((s.home.fleet.grounds_by_id.get(str(gid), {}) as Dictionary).get("name", gid)))
+		var bid := str(after.get("unlock_branch", ""))
+		if bid != "":
+			opened.append("%s ferry route" % str(s.branches.get_def(bid).get("name", bid)))
+		var chapter_done := str(after.get("complete_chapter", ""))
+		for info in s.home.layout.get_tiers():
+			if chapter_done != "" and str(info.get("chapter", "")) == chapter_done and int(info["tier"]) > s.home.layout.tier:
+				opened.append("Tier %d %s" % [int(info["tier"]), str(info["name"])])
+		if str(after.get("start_chapter", "")) != "":
+			opened.append("New side quests")
+	return {"next_quest_title": next_title, "unlocks": opened}
+
+
+func _run_on_complete(after: Dictionary) -> void:
+	var s := sim()
+	var chapter_done := str(after.get("complete_chapter", ""))
+	var chapter_next := str(after.get("start_chapter", ""))
+	# One autosave at the end: an earlier one would miss the next story step.
+	var outer_hold := s.story.hold_autosave
+	s.story.hold_autosave = true
+	s.story.set_flag(str(after.get("set_flag", "")), true)
+	s.story.complete_chapter(chapter_done)
+	if chapter_next != "":
+		s.story.start_chapter(chapter_next)
+	_open_places(after)
+	for next: Variant in (after.get("unlock_quests", []) as Array):
+		activate_quest(str(next))
+	if chapter_next != "":
+		open_chapter_wave()
+	s.story.hold_autosave = outer_hold
+	if not outer_hold and (chapter_done != "" or chapter_next != ""):
+		s.autosave("chapter_start")
+	var cutscene := str(after.get("cutscene_id", ""))
+	var dialogue := str(after.get("dialogue_id", ""))
+	if cutscene != "":
+		s.story.request_cutscene(cutscene)
+	elif dialogue != "":
+		s.story.request_dialogue(dialogue)
+
+
+## Grounds and ferry routes a finished story step opens.
+func _open_places(after: Dictionary) -> void:
+	var s := sim()
+	for gid: Variant in (after.get("unlock_grounds", []) as Array):
+		s.home.fleet.unlock_ground(str(gid))
+	var branch := str(after.get("unlock_branch", ""))
+	if branch != "":
+		s.branches.unlock_branch(branch)
 
 
 # --- Notice Board & Townsfolk Requests (M13 #70) ---
@@ -862,6 +1061,17 @@ func refresh_board(force: bool = false) -> void:
 		return
 
 	board_last_refresh_day = today
+	_fill_board(BOARD_TARGET_OFFERS)
+	if s != null:
+		s.board_changed.emit()
+
+
+## Posts requests until the board holds `count`. `first_chapter` picks from that
+## chapter's own requests before older ones.
+func _fill_board(count: int, first_chapter: String = "") -> void:
+	var s := sim()
+	if s == null:
+		return
 	var used: Dictionary = {}
 	for offer: Dictionary in board_offers:
 		used[str(offer.get("id", ""))] = true
@@ -869,76 +1079,147 @@ func refresh_board(force: bool = false) -> void:
 		if str((quest_states[qid_var] as Dictionary).get("state", "")) in ["active", "completed"]:
 			used[str(qid_var)] = true
 
-	var target_count := 3
-	var rng := s.rng if s != null else RandomNumberGenerator.new()
+	# Own dice, seeded from the day: the board never shifts the harbor's other
+	# rolls, and a loaded save posts the same requests.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([s.rng.seed, s.calendar.total_days, _dyn_seq, used.size()])
 
-	var candidates: Array[String] = []
+	var fresh: Array[String] = []
+	var older: Array[String] = []
 	for rid in request_pool:
-		if not used.has(rid):
-			candidates.append(rid)
+		if used.has(rid) or not _can_offer(catalog[rid] as Dictionary):
+			continue
+		if first_chapter != "" and str((catalog[rid] as Dictionary).get("chapter", "")) == first_chapter:
+			fresh.append(rid)
+		else:
+			older.append(rid)
+	for pool: Array[String] in [fresh, older]:
+		while board_offers.size() < count and not pool.is_empty():
+			var idx := rng.randi() % pool.size()
+			_post_offer(pool[idx], catalog[pool[idx]] as Dictionary, {})
+			pool.remove_at(idx)
 
-	while board_offers.size() < target_count and not candidates.is_empty():
-		var idx := rng.randi() % candidates.size()
-		var rid := candidates[idx]
-		candidates.remove_at(idx)
-		var qdef := get_quest_def(rid)
-		var ddays := maxi(5, int(qdef.get("deadline_days", 7)))
-		board_offers.append({
-			"id": rid,
-			"title": str(qdef.get("title", rid)),
-			"giver": str(qdef.get("giver", "")),
-			"description": str(qdef.get("description", "")),
-			"deadline_days": ddays,
-			"expires_day": today + ddays,
-			"rewards": (qdef.get("rewards", {}) as Dictionary).duplicate(true),
-			"quest_data": {},
-		})
-		used[rid] = true
-
-	# Fallback to templated requests once hand-written ones are used up.
-	while board_offers.size() < BOARD_MAX_OFFERS and board_offers.size() < target_count and not request_templates.is_empty():
-		var tpl: Dictionary = request_templates[rng.randi() % request_templates.size()]
-		var dyn_id := "req_dyn_%d" % _dyn_seq
+	# Made-up repeat requests once the written ones run out, one per species.
+	var templates: Array[Dictionary] = []
+	for tpl in request_templates:
+		var def := _template_def(tpl)
+		if _can_offer(def) and not board_offers.any(func(o: Dictionary) -> bool: return str(o.get("title", "")) == str(def["title"])):
+			templates.append(def)
+	while board_offers.size() < count and not templates.is_empty():
+		var idx := rng.randi() % templates.size()
+		var def: Dictionary = templates[idx]
+		templates.remove_at(idx)
+		def["id"] = "req_dyn_%d" % _dyn_seq
 		_dyn_seq += 1
-		var qty := int(tpl.get("qty", 2))
-		var sp_id := str(tpl.get("species_id", "sardine"))
-		var min_grade := str(tpl.get("min_grade", "C"))
-		var ddays := maxi(5, int(tpl.get("deadline_days", 7)))
-		var dyn_def := {
-			"id": dyn_id,
-			"type": "request",
-			"title": str(tpl.get("title", "Harbor Request")),
-			"giver": str(tpl.get("giver", "pella")),
-			"description": "Deliver %d Grade %s+ %s before the deadline." % [qty, min_grade, sp_id.replace("_", " ")],
-			"objectives": [{
-				"id": "obj",
-				"kind": "deliver",
-				"label": "Sell %d Grade %s+ %s" % [qty, min_grade, sp_id.replace("_", " ")],
-				"species_id": sp_id,
-				"min_grade": min_grade,
-				"target": qty,
-				"metric": "count",
-			}],
-			"deadline_days": ddays,
-			"rewards": {
-				"money": int(tpl.get("money", 85)),
-				"know_how": 2,
-				"hearts": {str(tpl.get("giver", "pella")): float(tpl.get("hearts", 0.45))},
-			},
-		}
-		board_offers.append({
-			"id": dyn_id,
-			"title": str(dyn_def["title"]),
-			"giver": str(dyn_def["giver"]),
-			"description": str(dyn_def["description"]),
-			"deadline_days": ddays,
-			"expires_day": today + ddays,
-			"rewards": (dyn_def["rewards"] as Dictionary).duplicate(true),
-			"quest_data": dyn_def,
-		})
+		_post_offer(str(def["id"]), def, def)
 
-	if s != null:
-		s.board_changed.emit()
+
+func _post_offer(quest_id: String, def: Dictionary, quest_data: Dictionary) -> void:
+	var today := sim().calendar.total_days
+	var open_days := maxi(5, int(def.get("deadline_days", 7)))
+	# Taken on its last day, the request still has to fit into the fish's season.
+	open_days = clampi(_season_days(def) - int(def.get("deadline_days", 7)), 2, open_days)
+	board_offers.append({
+		"id": quest_id,
+		"title": str(def.get("title", quest_id)),
+		"giver": str(def.get("giver", "")),
+		"description": str(def.get("description", "")),
+		"deadline_days": int(def.get("deadline_days", 7)),
+		"expires_day": today + open_days,
+		"rewards": (def.get("rewards", {}) as Dictionary).duplicate(true),
+		"quest_data": quest_data,
+	})
+
+
+func _template_def(tpl: Dictionary) -> Dictionary:
+	var qty := int(tpl.get("qty", 2))
+	var species := str(tpl.get("species_id", "sardine"))
+	var grade := str(tpl.get("min_grade", "C"))
+	var fish := species.replace("_", " ")
+	return {
+		"id": "",
+		"type": "request",
+		"chapter": str(tpl.get("chapter", "")),
+		"title": str(tpl.get("title", "Harbor Request")),
+		"giver": str(tpl.get("giver", "pella")),
+		"description": "Deliver %d Grade %s+ %s before the deadline." % [qty, grade, fish],
+		"tip": "Any buyer in the Market will do. Smoked %s counts too." % fish,
+		"objectives": [{
+			"id": "obj",
+			"kind": "deliver",
+			"label": "Sell %d Grade %s+ %s" % [qty, grade, fish],
+			"species_id": species,
+			"min_grade": grade,
+			"target": qty,
+			"metric": "count",
+		}],
+		"deadline_days": maxi(5, int(tpl.get("deadline_days", 7))),
+		"rewards": {
+			"money": int(tpl.get("money", 85)),
+			"know_how": 2,
+			"hearts": {str(tpl.get("giver", "pella")): float(tpl.get("hearts", 0.45))},
+		},
+	}
+
+
+## A request goes on the board only when its chapter is open, it can be done
+## from here before the deadline, and it is not done already.
+func _can_offer(def: Dictionary) -> bool:
+	if not is_chapter_open(def) or _season_days(def) < int(def.get("deadline_days", 7)) + 2:
+		return false
+	var all_done := true
+	for raw_obj: Variant in (def.get("objectives", []) as Array):
+		var obj: Dictionary = raw_obj as Dictionary
+		if not is_objective_reachable(obj):
+			return false
+		all_done = all_done and recorded_progress(obj) >= float(obj.get("target", 1.0))
+	return not all_done
+
+
+## The harbor has what an objective needs: the ground, the buyer, the smoker.
+func is_objective_reachable(obj: Dictionary) -> bool:
+	var s := sim()
+	var species := str(obj.get("species_id", ""))
+	if species != "":
+		var grounds: Array = s.species_db.get_by_id(species).get("grounds", []) as Array
+		if not grounds.any(func(g: Variant) -> bool: return _is_ground_open(str(g))):
+			return false
+	var ground := str(obj.get("ground_id", ""))
+	if ground != "" and not _is_ground_open(ground):
+		return false
+	var buyer := str(obj.get("buyer_id", ""))
+	if buyer != "" and s.market.buyer_lock_reason(buyer) != "":
+		return false
+	return not bool(obj.get("is_smoked", false)) or s.home.layout.smoker_unlocked
+
+
+func _is_ground_open(ground_id: String) -> bool:
+	return sim().get_harbors().any(func(h: SimHarbor) -> bool: return h.fleet.is_ground_unlocked(ground_id))
+
+
+## Days until the first fish a quest asks for leaves the water, 0 when it is gone.
+func _season_days(def: Dictionary) -> int:
+	var days := 9999
+	for raw_obj: Variant in (def.get("objectives", []) as Array):
+		var species := str((raw_obj as Dictionary).get("species_id", ""))
+		if species != "":
+			days = mini(days, species_season_days(species))
+	return days
+
+
+func species_season_days(species_id: String) -> int:
+	var s := sim()
+	var seasons: Array = s.species_db.get_by_id(species_id).get("seasons", SimCalendar.SEASONS) as Array
+	if seasons.size() >= SimCalendar.SEASONS.size():
+		return 9999
+	var index := s.calendar.season_index
+	if not seasons.has(SimCalendar.SEASONS[index]):
+		return 0
+	var days := SimCalendar.DAYS_PER_SEASON - s.calendar.day_of_season + 1
+	while seasons.has(SimCalendar.SEASONS[(index + 1) % SimCalendar.SEASONS.size()]):
+		days += SimCalendar.DAYS_PER_SEASON
+		index += 1
+	return days
 
 
 func get_board_offers() -> Array[Dictionary]:
@@ -977,7 +1258,7 @@ func get_available_contracts() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for c: Dictionary in contract_catalog:
 		var cid := str(c.get("id", ""))
-		if active_ids.has(cid):
+		if active_ids.has(cid) or not is_chapter_open(c):
 			continue
 		out.append(c.duplicate(true))
 	return out
@@ -1000,6 +1281,9 @@ func sign_contract(contract_id: String) -> Dictionary:
 	for existing: Dictionary in active_contracts:
 		if str(existing.get("id", "")) == contract_id:
 			return {"ok": false, "reason": "Contract already active."}
+	var blocked := contract_block_reason(contract_id)
+	if blocked != "":
+		return {"ok": false, "reason": blocked}
 	var def: Dictionary = contract_by_id[contract_id] as Dictionary
 	var s := sim()
 	var today := s.calendar.total_days if s != null else 0
@@ -1014,6 +1298,103 @@ func sign_contract(contract_id: String) -> Dictionary:
 	if s != null:
 		s.contract_changed.emit()
 	return {"ok": true, "contract": contract.duplicate(true)}
+
+
+## Why a contract cannot be signed yet, "" when it can. A contract the harbor
+## could not deliver on would only cost reputation.
+func contract_block_reason(contract_id: String) -> String:
+	var def: Dictionary = contract_by_id.get(contract_id, {}) as Dictionary
+	if not is_chapter_open(def):
+		return "Opens later in the story."
+	var s := sim()
+	var buyer_lock := s.market.buyer_lock_reason(str(def.get("buyer_id", "")))
+	if buyer_lock != "":
+		return buyer_lock
+	if bool(def.get("is_smoked", false)) and not s.home.layout.smoker_unlocked:
+		return "Build the Smoker first."
+	var species := str(def.get("species_id", ""))
+	if species == "":
+		return ""
+	if not is_objective_reachable({"species_id": species}):
+		return "Your boats cannot reach any %s yet." % str(def.get("species_name", species)).to_lower()
+	if species_season_days(species) < int(def.get("interval_days", 7)):
+		return "%s is out of season." % str(def.get("species_name", species))
+	return ""
+
+
+func _active_contract(contract_id: String) -> Dictionary:
+	for c in active_contracts:
+		if str(c.get("id", "")) == contract_id:
+			return c
+	return {}
+
+
+## A contract in the shape of a quest view. Its objective is the current cycle.
+func get_contract_view(c: Dictionary) -> Dictionary:
+	var s := sim()
+	var today := s.calendar.total_days if s != null else 0
+	var signed := c.has("due_day")
+	var need := maxi(1, int(c.get("qty_per_cycle", 1)))
+	var have := mini(int(c.get("delivered", 0)), need)
+	var fish := str(c.get("species_name", "fish")).to_lower()
+	return {
+		"id": str(c.get("id", "")),
+		"type": "contract",
+		"chapter": str(c.get("chapter", "")),
+		"order": 999,
+		"title": str(c.get("title", "Contract")),
+		"giver": str(c.get("buyer_name", "")),
+		"description": str(c.get("description", "")),
+		"tip": str(c.get("tip", "")),
+		"state": "active",
+		"objectives": [{
+			"id": "delivery",
+			"kind": "deliver",
+			"label": "Sell %d %s to %s" % [need, fish, str(c.get("buyer_name", ""))],
+			"buyer_id": str(c.get("buyer_id", "")),
+			"species_id": str(c.get("species_id", "")),
+			"is_smoked": bool(c.get("is_smoked", false)),
+			"count_qty": true,
+			"current": float(have),
+			"target": float(need),
+			"done": have >= need,
+		}] as Array[Dictionary],
+		"rewards": {"money": float(c.get("payout_per_cycle", 0.0)), "reputation": float(c.get("rep_reward", 0.0))},
+		"deadline_day": int(c.get("due_day", 0)),
+		"days_left": maxi(0, int(c["due_day"]) - today) if signed else -1,
+		"accepted_day": int(c.get("signed_day", 0)),
+		"interval_days": int(c.get("interval_days", 7)),
+		"cycle": int(c.get("cycles_done", 0)) + 1,
+		"cycles_total": int(c.get("cycles_total", 1)),
+		"breach_rep_penalty": float(c.get("breach_rep_penalty", 0.2)),
+	}
+
+
+## Deliveries accepted quests and contracts still want from one buyer, so a big
+## sale can leave those crates alone: {title, buyer_id, species_id, is_smoked,
+## min_grade, left, by_qty}.
+func get_delivery_needs() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var views := get_quests_by_type("", "active")
+	for c in active_contracts:
+		views.append(get_contract_view(c))
+	for view in views:
+		for obj: Dictionary in (view["objectives"] as Array):
+			if str(obj.get("kind", "")) != "deliver" or str(obj.get("buyer_id", "")) == "" or bool(obj["done"]):
+				continue
+			out.append({
+				"title": str(view["title"]),
+				"buyer_id": str(obj["buyer_id"]),
+				"species_id": str(obj.get("species_id", "")),
+				"min_grade": str(obj.get("min_grade", "")),
+				"smoked_only": bool(obj.get("is_smoked", false)),
+				"fresh_only": str(view["type"]) != "contract" and obj.has("is_smoked") and not bool(obj["is_smoked"]),
+				"left": float(obj["target"]) - float(obj["current"]),
+				# Requests without a species count sales; everything else counts fish.
+				"by_qty": str(obj.get("species_id", "")) != "" or bool(obj.get("count_qty", false)),
+				"by_weight": str(obj.get("metric", "count")) == "weight_kg",
+			})
+	return out
 
 
 func _apply_sale_to_contracts(report: Dictionary) -> void:
@@ -1059,13 +1440,17 @@ func _tick_contracts(today: int) -> void:
 				s.company.add_reputation(rep * 0.5)
 			if cycles_done >= cycles_total:
 				contracts_completed += 1
+				var cid := str(c.get("id", ""))
+				finished_contracts[cid] = int(finished_contracts.get(cid, 0)) + 1
 				if s != null:
 					s.company.add_reputation(rep)
-					s.quest_completed.emit({
-						"id": str(c.get("id", "")),
-						"type": "contract",
-						"title": str(c.get("title", "Contract")),
-					}, {"money": payout, "reputation": rep * 1.5})
+					var view := get_contract_view(c)
+					view["state"] = "completed"
+					var no_unlocks: Array[String] = []
+					s.quest_completed.emit(view, {
+						"money": payout, "reputation": rep * 1.5, "know_how": 0, "hearts": {},
+						"next_quest_title": "", "unlocks": no_unlocks,
+					})
 			else:
 				c["cycles_done"] = cycles_done
 				c["delivered"] = 0
@@ -1161,9 +1546,6 @@ func tick_day() -> void:
 			var title := str(get_quest_def(qid).get("title", qid))
 			var reason := "Deadline expired on day %d." % dl
 			expired_log.append({"title": title, "reason": reason, "day": today})
-			var pin_idx := pinned_ids.find(qid)
-			if pin_idx >= 0:
-				pinned_ids.remove_at(pin_idx)
 			s.quest_failed.emit(get_quest_view(qid), reason)
 
 	# Re-evaluate keep_stock objectives daily so ecology recovery completes quests cleanly.
@@ -1187,13 +1569,14 @@ func to_dict() -> Dictionary:
 		"prologue_goals_done": done,
 		"master_rod": master_rod_ready(),
 		"quest_states": quest_states.duplicate(true),
-		"pinned_ids": pinned_ids.duplicate(),
+		"focused_id": focused_id,
 		"board_offers": board_offers.duplicate(true),
 		"board_last_refresh_day": board_last_refresh_day,
 		"expired_log": expired_log.duplicate(true),
 		"active_contracts": active_contracts.duplicate(true),
 		"contracts_completed": contracts_completed,
 		"contracts_breached": contracts_breached,
+		"finished_contracts": finished_contracts.duplicate(),
 		"unlocked_milestones": unlocked_milestones.duplicate(),
 		"unique_ground_logs": unique_ground_logs.duplicate(true),
 		"stats": stats.duplicate(true),
@@ -1211,17 +1594,12 @@ func from_dict(data: Dictionary) -> void:
 	var raw_qs: Variant = data.get("quest_states", {})
 	if typeof(raw_qs) == TYPE_DICTIONARY:
 		quest_states = (raw_qs as Dictionary).duplicate(true)
-	for qid_var: Variant in catalog:
-		var q: Dictionary = catalog[qid_var] as Dictionary
-		if str(q.get("type", "")) == "collection":
-			_ensure_state(str(qid_var), "active", false)
-
-	pinned_ids.clear()
-	var raw_pins: Variant = data.get("pinned_ids", [])
-	if typeof(raw_pins) == TYPE_ARRAY:
-		for pid: Variant in (raw_pins as Array):
-			if pinned_ids.size() < MAX_PINNED:
-				pinned_ids.append(str(pid))
+	focused_id = str(data.get("focused_id", ""))
+	# Saves from before M20 held up to three pins: a pinned story quest means
+	# following the story, otherwise the first pin becomes the focus.
+	var pins: Array = data.get("pinned_ids", []) as Array
+	if not pins.is_empty() and not pins.any(func(p: Variant) -> bool: return str(get_quest_def(str(p)).get("type", "")) == "story"):
+		focused_id = str(pins[0])
 
 	board_offers.clear()
 	var raw_board: Variant = data.get("board_offers", [])
@@ -1246,6 +1624,7 @@ func from_dict(data: Dictionary) -> void:
 				active_contracts.append((ac as Dictionary).duplicate(true))
 	contracts_completed = int(data.get("contracts_completed", 0))
 	contracts_breached = int(data.get("contracts_breached", 0))
+	finished_contracts = SimModule.copy_dict(data.get("finished_contracts", {}))
 
 	unlocked_milestones.clear()
 	var raw_ms: Variant = data.get("unlocked_milestones", {})
@@ -1260,5 +1639,3 @@ func from_dict(data: Dictionary) -> void:
 			stats[str(k)] = (raw_stats as Dictionary)[k]
 	unique_ground_logs = SimModule.copy_dict(data.get("unique_ground_logs", {}))
 	_dyn_seq = int(data.get("dyn_seq", 1))
-	if board_offers.is_empty():
-		refresh_board(true)

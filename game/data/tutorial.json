@@ -78,7 +78,7 @@
     {"id": "fight_moves", "group": "Fishing", "title": "Fighting a fish", "text": "Jump: let go of the reel. Dive: hold it. Run: lean the rod the other way with A and D. Head shake: keep the rod still. Clean answers build a streak that raises grade, XP and price."},
     {"id": "netloft", "group": "Fishing", "title": "Net Loft", "panel": "netloft", "text": "Rods, reels, lines, lures and bait. Locked gear shows its task: finish it, then you can buy the piece."},
     {"id": "unlocks", "group": "Company", "title": "Unlock tasks", "event": "unlocks", "text": "You finished a task, so something new is for sale. The Quests card opens the journal, and its Unlocks tab lists what is close."},
-    {"id": "quests", "group": "Company", "title": "Quest Journal", "panel": "quests", "text": "Pin a quest to keep it in the Quests card. The Unlocks tab shows every task and how far along you are."},
+    {"id": "quests", "group": "Company", "title": "Quest Journal", "panel": "quests", "text": "Story quests come to you. Side quests wait until you accept them. Focus keeps one on the Quests card, and Go To takes you where it happens."},
     {"id": "spoil", "group": "Company", "title": "Spoil clock", "event": "spoil", "text": "A crate just lost a grade. Sell the oldest fish first, or build a smoker: smoked fish keeps."},
     {"id": "boatshed", "group": "Company", "title": "Boat Shed", "panel": "boatshed", "text": "Repair a worn hull before a long trip, buy more boats, and fit parts for hold space, speed and safety."},
     {"id": "build", "group": "Company", "title": "Harbor Board", "panel": "build", "text": "Pick a plot on the map to build on it. Raising the harbor tier opens new plots, berths and bigger boats."},

@@ -38,6 +38,27 @@ func set_tab(tab_id: String) -> void:
 		refresh()
 
 
+## Switches to Hiring and briefly pulses the first candidate matching `role`.
+func highlight_role(role: String) -> void:
+	_tab = "hire"
+	if not visible:
+		return
+	refresh()
+	if role != "":
+		_pulse_role.call_deferred(role)
+
+
+func _pulse_role(role: String) -> void:
+	if content == null or not is_inside_tree():
+		return
+	for ch in content.get_children():
+		if ch is Control and str(ch.get_meta("candidate_role", "")) == role:
+			if scroll_box != null:
+				scroll_box.ensure_control_visible(ch as Control)
+			QuestJump.pulse_node(ch as Control)
+			return
+
+
 func _build(_box: VBoxContainer) -> void:
 	_build_tab_bar()
 	_build_meta_bar()
@@ -353,6 +374,8 @@ func _candidate_card(cand: Dictionary) -> PanelContainer:
 	var cost := float(cand.get("hire_cost", 50.0))
 	var is_trainee := bool(cand.get("is_trainee", false))
 	var card := _card(Color(0.84, 0.68, 0.28) if is_trainee else Color(0.84, 0.77, 0.65))
+	card.name = "CandidateCard_%s" % cid
+	card.set_meta("candidate_role", role)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	card.add_child(row)
