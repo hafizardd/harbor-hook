@@ -54,8 +54,8 @@ const CONSTRUCTION_SPOTS := {
 ## Compact footprint (x width, z depth) of the tier works, kept clear of the plots.
 const CONSTRUCTION_FOOTPRINT := Vector2(1.8, 1.86)
 const WORK_ANIM := {
-	0: "idle", 1: "pick-up", 2: "interact-right", 3: "pick-up", 4: "idle",
-	5: "idle", 6: "idle", 7: "idle", 8: "idle", 9: "interact-right",
+	0: "Sit", 1: "PickUp", 2: "Work", 3: "PickUp", 4: "Idle",
+	5: "Idle", 6: "Idle", 7: "Idle", 8: "Idle", 9: "Work",
 }
 const NAV_CELL := 0.25
 const NAV_OBSTACLE_MARGIN := 0.12
@@ -63,6 +63,8 @@ const NAV_PIER_Y := 0.92
 const NAV_FINGER_Y := 0.82
 const NAV_QUAY_Y := 1.16
 const STAFF_SPEED := 1.15
+const STAFF_SPRINT_SPEED := 1.55
+const MOORING_BOLLARD := Vector3(-4.6, 1.15, 3.95)
 
 var sim: HarborSim
 var time_of_day: TimeOfDay
@@ -99,8 +101,15 @@ var _low_fx: bool = false
 var _berth_pos: Vector3 = Vector3(-3.0, 0.15, 6.2)
 var _sea_pos: Vector3 = Vector3(-9.5, 0.15, 13.5)
 var _boat_target_pos: Vector3 = Vector3(-3.0, 0.15, 6.2)
+var _boat_wake: MeshInstance3D
+var _boat_wake_mat: StandardMaterial3D
+var _mooring_rope: MeshInstance3D
+var _net_rack_mat: ShaderMaterial
+var _quay_cart: Node3D
+var _wave_mult: float = 1.0
+var _haul_queue: Array[String] = [] # queued crate grades to haul from berth -> cold store
 var _fleet_root: Node3D
-var _extra_boats: Dictionary = {} # boat_id -> {node, berth_pos, sea_pos, target_pos, phase, hull}
+var _extra_boats: Dictionary = {} # boat_id -> {node, berth_pos, sea_pos, target_pos, phase, hull, wake, wake_mat}
 var _time: float = 0.0
 
 const BERTH_SPOTS: Array[Vector3] = [
@@ -140,6 +149,8 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 	if parent != null:
 		_harbor_set = parent.get_node_or_null("HarborSet") as HarborSet
 	_build_rooms()
+	_build_boat_fx()
+	_build_quay_cart()
 	_build_construction_site()
 	_build_nav_region()
 	_build_berth_chip()
@@ -155,6 +166,7 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 		if not is_live():
 			return
 		sync_crates()
+		_queue_crate_hauls(c)
 		HarborArt.popup(self, _berth_pos + Vector3(0.0, 2.6, -1.0), "+%d crate%s" % [c.size(), "" if c.size() == 1 else "s"], Color(0.62, 0.88, 1.0))
 	)
 	sim.spoil_occurred.connect(func(ev: Array[Dictionary]) -> void:
@@ -162,12 +174,15 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 			return
 		sync_crates()
 		if not ev.is_empty():
+			_emote_ashore_staff("Sad")
 			HarborArt.popup(self, _cold_popup_pos(), "Spoiling!", Color(1.0, 0.62, 0.32))
 	)
 	sim.sale_completed.connect(func(r: Dictionary) -> void:
 		if not is_live():
 			return
 		sync_crates()
+		if float(r.get("net", 0.0)) >= 25.0:
+			_emote_ashore_staff("Celebrate")
 		HarborArt.popup(self, _cold_popup_pos(), "+$%d" % int(round(float(r.get("net", 0.0)))), Color(1.0, 0.86, 0.36))
 		if _cold_room != null:
 			HarborArt.bounce(_cold_room, 0.05)
@@ -193,10 +208,14 @@ func is_live() -> bool:
 	return sim != null and sim.is_home_view()
 
 
-func set_weather_wind(wind_vec: Vector2) -> void:
+func set_weather_wind(wind_vec: Vector2, wave_height: float = 0.07) -> void:
+	_wave_mult = clampf(wave_height / 0.07, 0.65, 2.6)
+	var speed := clampf(wind_vec.length(), 0.2, 3.5)
+	if _net_rack_mat != null:
+		_net_rack_mat.set_shader_parameter("wind_strength", speed)
+		_net_rack_mat.set_shader_parameter("wind_dir", wind_vec.normalized() if wind_vec.length_squared() > 0.001 else Vector2(1.0, 0.0))
 	if _smoke == null:
 		return
-	var speed := clampf(wind_vec.length(), 0.2, 3.5)
 	_smoke.direction = Vector3(0.2 + wind_vec.x * 0.42, 0.92, wind_vec.y * 0.42).normalized()
 	_smoke.gravity = Vector3(wind_vec.x * 0.32, 0.14, wind_vec.y * 0.28)
 	_smoke.initial_velocity_min = 0.5 + speed * 0.18
@@ -255,20 +274,24 @@ func sync_aquarium_display() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 
-	# Boat glides between berth and sea, turning to face its heading, bobbing on the swell.
+	# Boat glides between berth and sea, turning to face its heading, bobbing on the swell,
+	# leaving a wake trail while underway and pulling its mooring rope taut while berthed.
 	if _boat_pivot != null:
 		var target := _boat_target_pos
-		target.y = 0.15 + sin(_time * 1.9) * 0.08
+		target.y = 0.15 + sin(_time * 1.9) * 0.08 * _wave_mult
 		var prev := _boat_pivot.position
 		_boat_pivot.position = _boat_pivot.position.lerp(target, 1.0 - exp(-1.2 * delta))
 		var vel := _boat_pivot.position - prev
 		vel.y = 0.0
+		var speed := vel.length() / maxf(delta, 0.0001)
 		var heading := 0.0
 		if vel.length() > 0.004:
 			heading = atan2(vel.x, vel.z) - PI * 0.5
 		_boat_pivot.rotation.y = lerp_angle(_boat_pivot.rotation.y, heading, 1.0 - exp(-2.0 * delta))
-		_boat_pivot.rotation.z = sin(_time * 1.3) * 0.04
-		_boat_pivot.rotation.x = sin(_time * 1.7 + 0.6) * 0.025
+		_boat_pivot.rotation.z = sin(_time * 1.3) * 0.04 * _wave_mult
+		_boat_pivot.rotation.x = sin(_time * 1.7 + 0.6) * 0.025 * _wave_mult
+		_update_wake(_boat_wake, _boat_wake_mat, speed)
+		_update_mooring_rope()
 
 	# Additional fleet boats (#61/#62) glide independently between their berths and sea.
 	for raw_bid in _extra_boats:
@@ -278,17 +301,27 @@ func _process(delta: float) -> void:
 			continue
 		var ph := float(entry["phase"])
 		var b_tgt: Vector3 = entry["target_pos"]
-		b_tgt.y = 0.15 + sin(_time * 1.7 + ph) * 0.07
+		b_tgt.y = 0.15 + sin(_time * 1.7 + ph) * 0.07 * _wave_mult
 		var b_prev := bnode.position
 		bnode.position = bnode.position.lerp(b_tgt, 1.0 - exp(-1.1 * delta))
 		var b_vel := bnode.position - b_prev
 		b_vel.y = 0.0
+		var b_spd := b_vel.length() / maxf(delta, 0.0001)
 		var b_head := 0.0
 		if b_vel.length() > 0.004:
 			b_head = atan2(b_vel.x, b_vel.z) - PI * 0.5
 		bnode.rotation.y = lerp_angle(bnode.rotation.y, b_head, 1.0 - exp(-2.0 * delta))
-		bnode.rotation.z = sin(_time * 1.2 + ph) * 0.035
-		bnode.rotation.x = sin(_time * 1.6 + ph + 0.5) * 0.02
+		bnode.rotation.z = sin(_time * 1.2 + ph) * 0.035 * _wave_mult
+		bnode.rotation.x = sin(_time * 1.6 + ph + 0.5) * 0.02 * _wave_mult
+		_update_wake(entry.get("wake", null) as MeshInstance3D, entry.get("wake_mat", null) as StandardMaterial3D, b_spd)
+
+	# Tier 3+ quay cargo cart shuttles gently along the quay lane.
+	if _quay_cart != null and _quay_cart.visible:
+		var cart_t := 0.5 + 0.5 * sin(_time * 0.28)
+		var cx := lerpf(-7.8, 7.6, cart_t)
+		var moving_right := cos(_time * 0.28) >= 0.0
+		_quay_cart.position = Vector3(cx, NAV_QUAY_Y, -6.15)
+		_quay_cart.rotation.y = lerp_angle(_quay_cart.rotation.y, 0.0 if moving_right else PI, clampf(6.0 * delta, 0.0, 1.0))
 
 	# Smokehouse: smoke + flickering ember glow while a batch is processing
 	var smoking_now := sim != null and sim.smoker_unlocked and not sim.processing_batches.is_empty()
@@ -305,62 +338,59 @@ func _process(delta: float) -> void:
 	for i in range(_hanging_fish.size()):
 		_hanging_fish[i].rotation.z = sin(_time * 1.6 + float(i)) * 0.12
 
-	# Tier works: builders bob and the dust puff only runs with effects quality high.
+	# Tier works: builders hammer in rhythm and the dust puff runs with high effects.
 	if _construction_particles != null:
 		_construction_particles.emitting = _construction_visible and not _low_fx
 	if _construction_visible:
 		for w in _construction_workers:
 			var wm: Node3D = w["model"]
 			if is_instance_valid(wm):
-				wm.position.y = absf(sin(_time * 5.0 + float(w["phase"]))) * 0.045
+				wm.position.y = absf(sin(_time * 5.0 + float(w["phase"]))) * 0.035
 
-	# Staff walk the navmesh between stations; idle/work when they arrive; carry a crate after the berth.
+	# Staff walk the navmesh between stations; haul landed catch from berth -> cold store
+	# with bone-attached crates; play CharacterAnimator clips (Walk, Sprint, Carry, Work, Sit, Idle).
+	_dispatch_haul_tasks()
 	for actor in _staff_actors:
 		var node: Node3D = actor["node"]
 		var model: Node3D = actor["model"]
+		var anim: CharacterAnimator = actor.get("anim", null) as CharacterAnimator
 		if not is_instance_valid(node) or not is_instance_valid(model):
+			continue
+		if not node.visible:
 			continue
 		var agent: NavigationAgent3D = actor["agent"]
 		var wp_idx: int = int(actor["wp_idx"])
 		var target_wp: Vector3 = _waypoints[wp_idx]
 		var flat_to := target_wp - node.position
 		flat_to.y = 0.0
+		var haul_phase := str(actor.get("haul_phase", "")) # "" | "to_berth" | "to_cold"
+		var move_speed := STAFF_SPRINT_SPEED if haul_phase == "to_berth" else STAFF_SPEED
 		if not bool(actor["arrived"]):
 			var key := str(wp_idx)
 			if str(actor.get("nav_target_key", "")) != key:
 				agent.target_position = target_wp
+				agent.max_speed = move_speed
 				actor["nav_target_key"] = key
 			var dist := flat_to.length()
-			if dist < 0.22:
+			if dist < 0.26:
 				actor["arrived"] = true
 				model.position.y = 0.0
-				HarborArt.play_anim(model, str(WORK_ANIM.get(wp_idx, "idle")), 1.0)
-				actor["carrying"] = wp_idx in [3, 1]
-				(actor["crate"] as Node3D).visible = false
+				_on_staff_arrived(actor, wp_idx, anim)
 			elif dist > 0.001:
 				var next_pt := agent.get_next_path_position()
 				var dir := next_pt - node.position
 				dir.y = 0.0
 				if agent.is_navigation_finished() or dir.length() < 0.02 or next_pt.distance_to(node.position) > 4.0:
-					# Wait for the navmesh instead of cutting straight through buildings.
 					agent.set_velocity(Vector3.ZERO)
 				else:
 					dir = dir.normalized()
 					node.rotation.y = lerp_angle(node.rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-10.0 * delta))
-					model.position.y = absf(sin(_time * 9.0 + float(actor["phase"]))) * 0.04
 					actor["last_delta"] = delta
-					# RVO avoidance runs through velocity_computed and moves the actor safely.
-					agent.set_velocity(dir * STAFF_SPEED)
+					agent.set_velocity(dir * move_speed)
 		else:
 			actor["wait"] = float(actor["wait"]) - delta
 			if float(actor["wait"]) <= 0.0:
-				actor["wp_idx"] = (wp_idx + 1) % _waypoints.size()
-				actor["wait"] = randf_range(1.2, 2.6)
-				actor["arrived"] = false
-				actor["nav_target_key"] = ""
-				var carrying := bool(actor["carrying"])
-				(actor["crate"] as Node3D).visible = carrying
-				HarborArt.play_anim(model, "holding-both" if carrying else "walk", 1.0)
+				_start_next_staff_leg(actor, anim)
 		node.position.y = _floor_y_at(node.position.x, node.position.z)
 
 
@@ -416,6 +446,8 @@ func sync_fleet_boats() -> void:
 		model.rotation.y = PI * 0.5
 		model.position = Vector3(0.0, -0.32, 0.0)
 		pivot.add_child(model)
+		var w_built := _make_wake_mesh("FleetWake_" + bid)
+		pivot.add_child(w_built["mesh"])
 		_fleet_root.add_child(pivot)
 		HarborArt.pop_in(pivot)
 		_extra_boats[bid] = {
@@ -425,6 +457,8 @@ func sync_fleet_boats() -> void:
 			"target_pos": s_pos if at_sea else b_pos,
 			"phase": float(berth_idx) * 1.4,
 			"hull": hull_id,
+			"wake": w_built["mesh"],
+			"wake_mat": w_built["mat"],
 		}
 
 
@@ -552,25 +586,173 @@ func sync_staff() -> void:
 		agent.path_max_distance = 2.0
 		actor_node.add_child(agent)
 		agent.target_position = _waypoints[next_wp]
-		HarborArt.play_anim(built["model"], "walk", 1.0)
+		var anim: CharacterAnimator = built["anim"] as CharacterAnimator
+		if anim != null:
+			anim.set_state("Walk", true)
 		HarborArt.pop_in(actor_node, 0.1 * float(i))
 		var actor := {
 			"id": str(member["id"]),
+			"role": str(member.get("role", "deckhand")),
 			"node": actor_node,
 			"model": built["model"],
+			"anim": anim,
 			"crate": built["crate"],
+			"crate_tag": built["crate_tag"],
 			"agent": agent,
 			"nav_target_key": str(next_wp),
 			"wp_idx": next_wp,
 			"wait": 0.8 + float(i) * 0.5,
 			"arrived": false,
 			"carrying": false,
+			"haul_phase": "",
+			"haul_grade": "B",
 			"phase": float(i) * 1.7,
 			"last_delta": 0.0,
 		}
 		_staff_actors.append(actor)
 		agent.velocity_computed.connect(_on_staff_velocity_computed.bind(actor))
 	sync_staff_visibility()
+
+
+## Enqueues crate-hauling runs when a trip or catch lands (M17 #98).
+func _queue_crate_hauls(crates: Array[Dictionary]) -> void:
+	var count := mini(crates.size(), 6)
+	for i in range(count):
+		_haul_queue.append(str(crates[i].get("grade", "B")))
+	_dispatch_haul_tasks()
+
+
+func _dispatch_haul_tasks() -> void:
+	if _haul_queue.is_empty():
+		return
+	for actor in _staff_actors:
+		if _haul_queue.is_empty():
+			break
+		var node: Node3D = actor["node"]
+		if not is_instance_valid(node) or not node.visible:
+			continue
+		if str(actor.get("haul_phase", "")) != "":
+			continue
+		var grade: String = _haul_queue.pop_front()
+		actor["haul_phase"] = "to_berth"
+		actor["haul_grade"] = grade
+		actor["carrying"] = false
+		(actor["crate"] as Node3D).visible = false
+		actor["wp_idx"] = 3 # Boat berth edge
+		actor["arrived"] = false
+		actor["nav_target_key"] = ""
+		var anim: CharacterAnimator = actor.get("anim", null) as CharacterAnimator
+		if anim != null:
+			anim.set_state("Sprint")
+
+
+func _on_staff_arrived(actor: Dictionary, wp_idx: int, anim: CharacterAnimator) -> void:
+	var haul_phase := str(actor.get("haul_phase", ""))
+	if haul_phase == "to_berth" and wp_idx == 3:
+		# Picked up a landed crate at the berth -> carry it to Cold Store (wp 1)
+		actor["haul_phase"] = "to_cold"
+		actor["carrying"] = true
+		_set_crate_tag_grade(actor.get("crate_tag", null) as MeshInstance3D, str(actor.get("haul_grade", "B")))
+		(actor["crate"] as Node3D).visible = true
+		actor["wait"] = 0.45
+		if anim != null:
+			anim.trigger_oneshot("PickUp", "Carry")
+		return
+	if haul_phase == "to_cold" and wp_idx == 1:
+		# Delivered crate to Cold Store!
+		var was_grade_a := str(actor.get("haul_grade", "B")) == "A"
+		actor["haul_phase"] = ""
+		actor["carrying"] = false
+		(actor["crate"] as Node3D).visible = false
+		actor["wait"] = 1.0
+		if _cold_room != null:
+			HarborArt.bounce(_cold_room, 0.03)
+		if anim != null:
+			anim.trigger_oneshot("Celebrate" if was_grade_a else "PickUp", "Idle")
+		return
+	# Standard station work loop (PLAN §13.1: desk sit, smoker/net-loft interact, berth/cold pick-up)
+	actor["carrying"] = wp_idx == 3 and sim != null and not sim.cold_store.is_empty()
+	(actor["crate"] as Node3D).visible = false
+	var st := str(WORK_ANIM.get(wp_idx, "Idle"))
+	if wp_idx == 2 and (sim == null or not sim.smoker_unlocked):
+		st = "Idle"
+	elif wp_idx == 0 and str(actor.get("role", "")) != "clerk":
+		st = "Work"
+	if anim != null:
+		if st == "PickUp":
+			anim.trigger_oneshot("PickUp", "Idle")
+		else:
+			anim.set_state(st)
+
+
+func _start_next_staff_leg(actor: Dictionary, anim: CharacterAnimator) -> void:
+	var haul_phase := str(actor.get("haul_phase", ""))
+	if haul_phase == "to_cold":
+		actor["wp_idx"] = 1 # Cold Store door
+		actor["wait"] = 0.8
+		actor["arrived"] = false
+		actor["nav_target_key"] = ""
+		(actor["crate"] as Node3D).visible = true
+		if anim != null:
+			anim.set_state("Carry")
+		return
+	var wp_idx: int = int(actor["wp_idx"])
+	var next_wp: int = 1 if bool(actor["carrying"]) else (wp_idx + 1) % _waypoints.size()
+	actor["wp_idx"] = next_wp
+	actor["wait"] = randf_range(1.6, 3.2)
+	actor["arrived"] = false
+	actor["nav_target_key"] = ""
+	var carrying := bool(actor["carrying"])
+	if carrying:
+		_set_crate_tag_grade(actor.get("crate_tag", null) as MeshInstance3D, "A" if sim != null and not sim.cold_store.is_empty() else "B")
+	(actor["crate"] as Node3D).visible = carrying
+	if anim != null:
+		anim.set_state("Carry" if carrying else "Walk")
+
+
+func _emote_ashore_staff(state_name: String) -> void:
+	for actor in _staff_actors:
+		var node: Node3D = actor["node"]
+		if not is_instance_valid(node) or not node.visible:
+			continue
+		if bool(actor.get("carrying", false)) or str(actor.get("haul_phase", "")) != "":
+			continue
+		var anim: CharacterAnimator = actor.get("anim", null) as CharacterAnimator
+		if anim != null:
+			anim.trigger_oneshot(state_name)
+
+
+func _set_crate_tag_grade(tag: MeshInstance3D, grade: String) -> void:
+	if tag == null or not is_instance_valid(tag):
+		return
+	var col: Color = GRADE_COLORS.get(grade, GRADE_COLORS["B"])
+	tag.material_override = HarborArt.mat(col, 0.6)
+
+
+func get_staff_animator(index: int) -> CharacterAnimator:
+	if index < 0 or index >= _staff_actors.size():
+		return null
+	return _staff_actors[index].get("anim", null) as CharacterAnimator
+
+
+func get_hauling_staff_count() -> int:
+	var n := 0
+	for actor in _staff_actors:
+		if str(actor.get("haul_phase", "")) != "" or bool(actor.get("carrying", false)):
+			n += 1
+	return n
+
+
+func get_mooring_rope() -> MeshInstance3D:
+	return _mooring_rope
+
+
+func get_boat_wake() -> MeshInstance3D:
+	return _boat_wake
+
+
+func get_quay_cart() -> Node3D:
+	return _quay_cart
 
 
 ## RVO safe velocity callback: move the actor on the XZ deck by the computed step.
@@ -783,6 +965,8 @@ func _sync_tier() -> void:
 	if sim == null or _harbor_set == null:
 		return
 	var tier := sim.get_harbor_tier()
+	if _quay_cart != null:
+		_quay_cart.visible = tier >= 3
 	if tier == _last_tier:
 		return
 	var first := _last_tier == 0
@@ -838,11 +1022,109 @@ func sync_construction() -> void:
 		_construction_particles.emitting = not _low_fx
 	if _construction_label != null:
 		var info := sim.get_tier_info(target_tier)
+		var days_left := int(cons.get("days_left", 0))
+		var days_total := maxi(1, int(cons.get("days_total", 5)))
+		var progress := clampf(1.0 - float(days_left) / float(days_total), 0.15, 1.0)
+		var scaffold := _construction_site.get_node_or_null("ScaffoldGroup") as Node3D
+		if scaffold != null:
+			scaffold.scale.y = lerpf(0.55, 1.0, progress)
 		_construction_label.text = "%s works\n%d day%s left" % [
 			str(info.get("name", "Harbor")),
-			int(cons.get("days_left", 0)),
-			"" if int(cons.get("days_left", 0)) == 1 else "s",
+			days_left,
+			"" if days_left == 1 else "s",
 		]
+
+
+func _build_boat_fx() -> void:
+	if _boat_pivot != null:
+		var built := _make_wake_mesh("BoatWake")
+		_boat_wake = built["mesh"] as MeshInstance3D
+		_boat_wake_mat = built["mat"] as StandardMaterial3D
+		_boat_pivot.add_child(_boat_wake)
+	# Mooring rope connecting pier bollard to moored boat bow (hidden while at sea)
+	_mooring_rope = HarborArt.box("MooringRope", Vector3(0.032, 0.032, 1.0), Vector3.ZERO, HarborArt.mat(HarborArt.ROPE, 0.95))
+	_mooring_rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_mooring_rope)
+
+
+func _make_wake_mesh(node_name: String) -> Dictionary:
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1.9, 3.6)
+	mi.mesh = pm
+	mi.position = Vector3(-2.3, -0.08, 0.0)
+	mi.rotation.y = PI * 0.5
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.95, 0.99, 1.0, 0.0)
+	var g := Gradient.new()
+	g.set_color(0, Color(1.0, 1.0, 1.0, 0.72))
+	g.add_point(0.55, Color(0.92, 0.98, 1.0, 0.32))
+	g.set_color(g.get_point_count() - 1, Color(0.92, 0.98, 1.0, 0.0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.2)
+	gt.fill_to = Vector2(0.5, 1.0)
+	gt.width = 64
+	gt.height = 64
+	m.albedo_texture = gt
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	return {"mesh": mi, "mat": m}
+
+
+func _update_wake(wake: MeshInstance3D, wake_mat: StandardMaterial3D, speed: float) -> void:
+	if wake == null or wake_mat == null:
+		return
+	var alpha := clampf((speed - 0.15) * 0.45, 0.0, 0.68)
+	wake.visible = alpha > 0.02
+	if wake.visible:
+		wake_mat.albedo_color.a = alpha
+		wake.scale = Vector3(1.0 + alpha * 0.35, 1.0, 0.8 + alpha * 0.7)
+
+
+func _update_mooring_rope() -> void:
+	if _mooring_rope == null or _boat_pivot == null:
+		return
+	var dist_berth := _boat_pivot.position.distance_to(_berth_pos)
+	var moored := dist_berth < 1.35
+	_mooring_rope.visible = moored
+	if not moored:
+		return
+	var bow := _boat_pivot.global_position + _boat_pivot.global_transform.basis * Vector3(-1.15, 0.42, -0.35)
+	var from_pt := MOORING_BOLLARD
+	var delta_v := bow - from_pt
+	var length := maxf(delta_v.length(), 0.05)
+	_mooring_rope.global_position = (from_pt + bow) * 0.5
+	var dir := delta_v / length
+	var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.98 else Vector3.RIGHT
+	_mooring_rope.global_transform.basis = Basis.looking_at(dir, up).scaled(Vector3(1.0, 1.0, length))
+
+
+func _build_quay_cart() -> void:
+	_quay_cart = Node3D.new()
+	_quay_cart.name = "QuayCargoCart"
+	_quay_cart.position = Vector3(-4.0, NAV_QUAY_Y, -6.15)
+	_quay_cart.visible = false
+	add_child(_quay_cart)
+	var wood := HarborArt.mat(HarborArt.TIMBER, 0.9)
+	var iron := HarborArt.mat(HarborArt.IRON, 0.55)
+	var crate_col := HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.88)
+	var accent := HarborArt.mat(HarborArt.SHED_OCHRE, 0.85)
+	_quay_cart.add_child(HarborArt.box("Bed", Vector3(1.05, 0.10, 0.62), Vector3(0.0, 0.24, 0.0), wood))
+	_quay_cart.add_child(HarborArt.box("Handle", Vector3(0.06, 0.55, 0.56), Vector3(-0.52, 0.50, 0.0), iron))
+	for wx: float in [-0.36, 0.36]:
+		for wz: float in [-0.30, 0.30]:
+			var wh := HarborArt.cylinder("Wheel", 0.13, 0.07, Vector3(wx, 0.13, wz), iron, 8)
+			wh.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+			_quay_cart.add_child(wh)
+	_quay_cart.add_child(HarborArt.box("CargoA", Vector3(0.42, 0.30, 0.44), Vector3(-0.18, 0.44, 0.0), crate_col))
+	_quay_cart.add_child(HarborArt.box("CargoB", Vector3(0.36, 0.26, 0.42), Vector3(0.24, 0.42, 0.0), accent))
+	HarborArt.merge_static(_quay_cart, "CartMesh", false)
 
 
 func _build_construction_site() -> void:
@@ -854,29 +1136,32 @@ func _build_construction_site() -> void:
 	var timber := HarborArt.mat(HarborArt.TIMBER, 0.9)
 	var timber_l := HarborArt.mat(HarborArt.TIMBER_LIGHT, 0.88)
 	var dark := HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)
+	var scaffold := Node3D.new()
+	scaffold.name = "ScaffoldGroup"
+	_construction_site.add_child(scaffold)
 	# Scaffold posts, beams and a plank deck (compact 1.34m wide frame for the quay gap)
 	for px in [-0.55, 0.55]:
 		for pz in [-0.42, 0.42]:
-			_construction_site.add_child(HarborArt.box("ScaffoldPost", Vector3(0.1, 1.5, 0.1), Vector3(px, 0.75, pz), dark))
+			scaffold.add_child(HarborArt.box("ScaffoldPost", Vector3(0.1, 1.5, 0.1), Vector3(px, 0.75, pz), dark))
 	for pz in [-0.42, 0.42]:
-		_construction_site.add_child(HarborArt.box("ScaffoldBeam", Vector3(1.24, 0.09, 0.09), Vector3(0.0, 0.72, pz), timber))
-		_construction_site.add_child(HarborArt.box("ScaffoldBeam", Vector3(1.24, 0.09, 0.09), Vector3(0.0, 1.42, pz), timber))
+		scaffold.add_child(HarborArt.box("ScaffoldBeam", Vector3(1.24, 0.09, 0.09), Vector3(0.0, 0.72, pz), timber))
+		scaffold.add_child(HarborArt.box("ScaffoldBeam", Vector3(1.24, 0.09, 0.09), Vector3(0.0, 1.42, pz), timber))
 	for px in [-0.55, 0.55]:
-		_construction_site.add_child(HarborArt.box("ScaffoldBeam", Vector3(0.09, 0.09, 0.94), Vector3(px, 1.42, 0.0), timber))
+		scaffold.add_child(HarborArt.box("ScaffoldBeam", Vector3(0.09, 0.09, 0.94), Vector3(px, 1.42, 0.0), timber))
 	for k in range(3):
-		_construction_site.add_child(HarborArt.box("ScaffoldPlank", Vector3(1.34, 0.05, 0.24), Vector3(0.0, 1.5, -0.28 + float(k) * 0.28), timber_l))
+		scaffold.add_child(HarborArt.box("ScaffoldPlank", Vector3(1.34, 0.05, 0.24), Vector3(0.0, 1.5, -0.28 + float(k) * 0.28), timber_l))
 	var brace := HarborArt.box("ScaffoldBrace", Vector3(0.07, 1.6, 0.07), Vector3(-0.1, 0.69, -0.54), timber)
 	brace.rotation_degrees = Vector3(0.0, 0.0, 38.0)
-	_construction_site.add_child(brace)
+	scaffold.add_child(brace)
 	# Ladder leaning on the front
 	for lx in [0.0, 0.26]:
 		var rail := HarborArt.box("LadderRail", Vector3(0.05, 1.45, 0.05), Vector3(lx, 0.72, 0.56), timber_l)
 		rail.rotation_degrees = Vector3(-13.0, 0.0, 0.0)
-		_construction_site.add_child(rail)
+		scaffold.add_child(rail)
 	for k in range(4):
 		var rung := HarborArt.box("LadderRung", Vector3(0.26, 0.05, 0.05), Vector3(0.13, 0.3 + float(k) * 0.33, 0.60 - float(k) * 0.075), timber_l)
 		rung.rotation_degrees = Vector3(-13.0, 0.0, 0.0)
-		_construction_site.add_child(rung)
+		scaffold.add_child(rung)
 	# Materials pile (stored under the scaffold deck)
 	var planks := HarborArt.model("survival-kit", "resource-planks", 1.25)
 	planks.name = "MaterialPlanks"
@@ -892,11 +1177,11 @@ func _build_construction_site() -> void:
 	barrel.name = "MaterialBarrel"
 	barrel.position = Vector3(-0.68, 0.02, -0.68)
 	_construction_site.add_child(barrel)
-	# Builders working the scaffold (Kenney mini characters, looping work clips + bob in _process)
+	# Builders hammering the scaffold (CharacterAnimator Work/PickUp + bone-attached hammer props)
 	var worker_specs := [
-		["character-worker", Vector3(-0.52, 0.0, 0.68), 0.0, "interact-right"],
-		["character-male-b", Vector3(0.56, 0.0, 0.68), 1.1, "pick-up"],
-		["character-female-c", Vector3(0.0, 0.0, -0.68), 2.3, "interact-right"],
+		["character-worker", Vector3(-0.52, 0.0, 0.68), 0.0, "Work"],
+		["character-male-b", Vector3(0.56, 0.0, 0.68), 1.1, "PickUp"],
+		["character-female-c", Vector3(0.0, 0.0, -0.68), 2.3, "Work"],
 	]
 	for i in range(worker_specs.size()):
 		var spec: Array = worker_specs[i]
@@ -909,8 +1194,13 @@ func _build_construction_site() -> void:
 		var wmodel := HarborArt.model("mini-characters", str(spec[0]), 1.5)
 		wmodel.name = "Model"
 		wroot.add_child(wmodel)
-		HarborArt.play_anim(wmodel, str(spec[3]), 0.9)
-		_construction_workers.append({"root": wroot, "model": wmodel, "phase": float(spec[2])})
+		var wanim := CharacterAnimator.attach(wmodel, 400 + i)
+		if wanim != null:
+			wanim.set_state(str(spec[3]), true, 0.9)
+			if str(spec[3]) == "Work":
+				var hammer := _make_hammer_prop()
+				wanim.attach_prop_to_bone(hammer, "arm-right", Transform3D(Basis.IDENTITY, Vector3(0.0, -0.05, 0.14)))
+		_construction_workers.append({"root": wroot, "model": wmodel, "anim": wanim, "phase": float(spec[2])})
 	# Wood-chip / dust puff, off when effects quality is low
 	_construction_particles = CPUParticles3D.new()
 	_construction_particles.name = "DustPuff"
@@ -1354,13 +1644,22 @@ func _build_rooms() -> void:
 	roof.rotation_degrees = Vector3(0.0, 0.0, 0.0)
 	roof.rotation.y = b_rot
 	loft_frame.add_child(roof)
-	var net_mat := StandardMaterial3D.new()
-	net_mat.albedo_color = Color(0.22, 0.40, 0.36, 0.85)
-	net_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	net_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	net_mat.roughness = 1.0
-	var net_rack := HarborArt.box("NetRack", Vector3(0.06, 1.5, 2.4), b_xf * Vector3(-1.05, 1.20, 0.0), net_mat)
+	var wind_shader := load("res://shaders/wind_sway.gdshader") as Shader
+	var net_bm := BoxMesh.new()
+	net_bm.size = Vector3(0.06, 1.5, 2.4)
+	net_bm.subdivide_height = 6
+	net_bm.subdivide_depth = 6
+	var net_rack := MeshInstance3D.new()
+	net_rack.name = "NetRack"
+	net_rack.mesh = net_bm
+	net_rack.position = b_xf * Vector3(-1.05, 1.20, 0.0)
 	net_rack.rotation.y = b_rot
+	_net_rack_mat = ShaderMaterial.new()
+	_net_rack_mat.shader = wind_shader
+	_net_rack_mat.set_shader_parameter("albedo_color", Color(0.22, 0.40, 0.36, 0.92))
+	_net_rack_mat.set_shader_parameter("anchor_x", -0.03)
+	_net_rack_mat.set_shader_parameter("flutter_speed", 2.2)
+	net_rack.material_override = _net_rack_mat
 	net_rack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(net_rack)
 	var float_mat := HarborArt.mat(Color(0.95, 0.50, 0.18), 0.6)
@@ -1496,26 +1795,45 @@ func _build_click_hitboxes() -> void:
 		_hitboxes[b[0]] = sb
 
 
-func _build_staff_figure(member: Dictionary, _index: int) -> Dictionary:
+func _make_hammer_prop() -> Node3D:
+	var root := Node3D.new()
+	root.name = "BuilderHammer"
+	root.add_child(HarborArt.cylinder("Handle", 0.014, 0.22, Vector3(0.0, 0.11, 0.0), HarborArt.mat(HarborArt.TIMBER, 0.9), 6))
+	root.add_child(HarborArt.box("Head", Vector3(0.045, 0.045, 0.11), Vector3(0.0, 0.22, 0.0), HarborArt.mat(HarborArt.IRON, 0.5)))
+	HarborArt.set_cast_shadow(root, false)
+	HarborArt.merge_static(root, "HammerMesh", false)
+	return root
+
+
+func _build_staff_figure(member: Dictionary, index: int) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "Staff_" + str(member["id"])
-	var model_name: String = STAFF_MODELS[absi(hash(str(member["id"]))) % STAFF_MODELS.size()]
+	var model_name: String = str(member.get("model", STAFF_MODELS[absi(hash(str(member["id"]))) % STAFF_MODELS.size()]))
 	var model := HarborArt.model("mini-characters", model_name, STAFF_SCALE)
 	root.add_child(model)
 	root.add_child(HarborArt.blob_shadow(0.4, 0.4))
-	# Carried crate (shown while hauling catch)
-	var crate := HarborArt.model("pirate-kit", "crate", 0.26)
-	crate.position = Vector3(0.0, 0.55, 0.32)
+	var anim := CharacterAnimator.attach(model, 200 + index)
+	# Carried crate attached to the hand bone via BoneAttachment3D (M17 #98)
+	var crate := Node3D.new()
+	crate.name = "CarriedCrate"
+	var crate_mesh := HarborArt.model("pirate-kit", "crate", 0.16)
+	crate.add_child(crate_mesh)
+	var tag := HarborArt.box("CarryGradeTag", Vector3(0.11, 0.07, 0.015), Vector3(0.0, 0.08, 0.11), HarborArt.mat(GRADE_COLORS["B"], 0.6))
+	crate.add_child(tag)
 	crate.visible = false
-	root.add_child(crate)
 	HarborArt.set_cast_shadow(crate, false)
+	if anim != null:
+		anim.attach_prop_to_bone(crate, "arm-right", Transform3D(Basis.IDENTITY, Vector3(-0.08, 0.04, 0.16)))
+	else:
+		crate.position = Vector3(0.0, 0.55, 0.32)
+		root.add_child(crate)
 	var role_col := Color.html(str(member.get("hat_color", "#f2c14e")))
-	var tag := HarborArt.world_label(str(member.get("name", "Crew")).split(" ")[0], 26, Color(1.0, 0.98, 0.92), role_col.darkened(0.55))
-	tag.position = Vector3(0.0, 1.62, 0.0)
-	tag.pixel_size = 0.006
-	tag.no_depth_test = false
-	root.add_child(tag)
-	return {"root": root, "model": model, "crate": crate}
+	var lbl := HarborArt.world_label(str(member.get("name", "Crew")).split(" ")[0], 26, Color(1.0, 0.98, 0.92), role_col.darkened(0.55))
+	lbl.position = Vector3(0.0, 1.62, 0.0)
+	lbl.pixel_size = 0.006
+	lbl.no_depth_test = false
+	root.add_child(lbl)
+	return {"root": root, "model": model, "anim": anim, "crate": crate, "crate_tag": tag}
 
 
 func _load_tex(filename: String) -> Texture2D:

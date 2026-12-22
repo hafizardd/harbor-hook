@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
 
 uniform vec4 albedo_color : source_color = vec4(0.66, 0.20, 0.16, 1.0);
+uniform bool use_vertex_color = false;
 uniform float roughness_val = 0.86;
 uniform float wind_strength = 0.45;
 uniform vec2 wind_dir = vec2(1.0, 0.25);
@@ -21,7 +22,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = albedo_color.rgb;
+	ALBEDO = use_vertex_color ? (COLOR.rgb * albedo_color.rgb) : albedo_color.rgb;
 	ROUGHNESS = roughness_val;
 	SPECULAR = 0.22;
 }
