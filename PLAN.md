@@ -72,7 +72,7 @@ Ships as separate PRs in this order, with a playtest between them.
 | 3 | Logbook | **Open two-page book** in the parchment style. Left: large 3D fish, name, stamp, record. Right: where and when to catch it, morphs, notes. Previous/next page arrows. |
 | 4 | Fishing | Casting: moving hot spots, a perfect cast, fish that visibly react to the lure rhythm (with fake nibbles), and lure/depth/weather/time matching with Logbook clues. Fight: telegraphed species moves with a matching answer, last-stand phases for big and rare fish, a clean-play streak that raises grade, XP and price but risks a snap, and stronger impact. Common fish stay relaxed; rare, big and legendary fish can be lost. HUD: tension, reel, drag and line out in **one bottom-center cluster**, only warnings near the fish. |
 | 5 | Tutorial | **Gunnar guides the first day** step by step, highlighting the real button or place. Skippable. First-time tips for later features, replayable from a Help page. |
-| 6 | Map depth | Terraced, richer Skarra terrain; distant islands and haze behind all three harbors; a backdrop per fishing ground; clear shallows, seabed and darker deep water. Inside the existing draw-call and fps budgets. |
+| 6 | Map depth | Terraced, richer Skarra terrain; distant islands and haze behind all three harbors; a backdrop per fishing ground; clear shallows, seabed and darker deep water. Inside the existing draw-call and fps budgets. Built in `sea_backdrop.gd`; the farthest zoom tilts up (-44° to -29°) so the islands are in frame. |
 
 The Logbook is an open book as wide as the screen between the top bar and the
 dock. Popups never cover a panel: while one is open, toasts and banners use the

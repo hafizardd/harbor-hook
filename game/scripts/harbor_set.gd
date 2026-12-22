@@ -71,6 +71,7 @@ func build(p_time_of_day: TimeOfDay) -> void:
 	_build_gulls()
 	_build_town()
 	_build_tier_pieces()
+	add_child(SeaBackdrop.harbor_ring("skarra"))
 	apply_tier(1, false)
 
 

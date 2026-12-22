@@ -57,6 +57,13 @@ attack-*, interact-right/left, wheelchair-*`. For harbor work use `idle`, `walk`
   and domain-warped rotated fBM — never `sin(x) * sin(y)` grid ripples; its own `light()` caps the sun glints, so
   never switch it back to a full specular model, which blows out to white at dusk),
   `fish_shadow`, `fish_swim`, `rod_bend`.
+- Distant land: `game/scripts/sea_backdrop.gd` (`SeaBackdrop`) builds the islands
+  around each harbor (`RINGS`) and the backdrop of each fishing ground
+  (`GROUNDS`, with the ground's `water_tint` and `water_depth`). A new harbor or
+  ground needs an entry there. Check it with `game/tools/capture_depth.gd`.
+- Skarra terrain: `island_set.gd` (`HILLS`, `island_sdf`). After changing
+  `island_sdf`, rebake `shore_mask.png` with `game/tools/bake_shore_mask.gd`, or the
+  foam and shallows no longer follow the coast.
 - Fonts: `game/ui/fonts/Nunito-600.ttf` (body), `Nunito-800.ttf` (headings), OFL.
 - HUD icons are procedural (`game/ui/hud_icons.gd`), so there are no icon files.
   See the HUD skill.

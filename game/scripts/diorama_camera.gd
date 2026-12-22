@@ -17,7 +17,7 @@ enum ViewMode {
 @export var fov_degrees: float = 30.0
 ## Pitch used at the closest / farthest zoom step (zoom-coupled tilt).
 @export var pitch_near_degrees: float = -31.0
-@export var pitch_far_degrees: float = -44.0
+@export var pitch_far_degrees: float = -29.0
 @export var base_yaw_degrees: float = 45.0
 ## Framed view height (world units) at the focus point for each zoom step.
 @export var zoom_steps: Array[float] = [10.0, 16.5, 25.0]

@@ -32,6 +32,12 @@ uniform float shore_foam_width = 0.085;
 // Most light one source can add as a reflection, and how tight the reflected path is.
 uniform float glint_strength : hint_range(0.0, 1.0) = 0.42;
 uniform float glint_focus : hint_range(4.0, 256.0) = 260.0;
+// Seabed seen through the shallows, and how the fishing ground colours the water.
+uniform vec3 bed_color : source_color = vec3(0.74, 0.70, 0.52);
+uniform vec3 weed_color : source_color = vec3(0.20, 0.36, 0.28);
+uniform vec3 water_tint = vec3(1.0);
+uniform float water_depth = 1.0; // darkness of the open water, 1 = harbor
+uniform float open_bed = 0.0; // bed visible away from the shore too (shallow grounds)
 
 varying vec3 world_pos;
 varying float glint_mask; // set in fragment(), read in light()
@@ -110,6 +116,29 @@ void fragment() {
 		depth_mix = mix(smoothstep(0.10, 0.95, shore_r), analytic_mix, 0.2);
 	}
 	vec3 col = mix(shallow_color, deep_color, depth_mix);
+
+	// Open water sinks into the dark.
+	col *= water_tint * (1.0 - 0.24 * water_depth * smoothstep(0.35, 1.0, depth_mix));
+
+	// Clear shallows: sand, stones and weed on the bed, shifted by the view angle so
+	// they sit below the surface, with a net of light moving over them.
+	float bed_see = masked ? 1.0 - smoothstep(0.03, 0.42, shore_r) : 0.0;
+	bed_see = max(bed_see, open_bed * smoothstep(0.30, 0.62, noise(p * 0.085 + vec2(4.0, 9.0))));
+	if (bed_see > 0.01) {
+		vec3 to_eye = normalize(CAMERA_POSITION_WORLD - world_pos);
+		float sink = 0.25 + min(shore_r, 0.42) * 3.6;
+		vec2 bp = p - to_eye.xz / max(to_eye.y, 0.25) * sink;
+		bp += vec2(noise(p * 1.1 + t * 0.35), noise(p * 1.1 - t * 0.31)) * 0.22;
+		float weed = smoothstep(0.52, 0.70, noise(rot2(bp) * 0.62 + vec2(7.0, 2.0)));
+		float stones = smoothstep(0.62, 0.74, noise(bp * 2.3)) * (1.0 - weed);
+		vec3 bed = mix(bed_color, weed_color, weed * 0.85);
+		bed = mix(bed, vec3(0.42, 0.45, 0.43), stones * 0.7);
+		float net = 1.0 - abs(noise(bp * 1.5 + vec2(t * 0.22, t * 0.13)) - noise(rot2(bp) * 1.7 - vec2(t * 0.17, t * 0.2))) * 5.0;
+		bed += vec3(0.14, 0.17, 0.13) * smoothstep(0.35, 1.0, net);
+		// The deeper the bed, the more water colour lies over it; night keeps it dark.
+		bed *= mix(shallow_color * 1.35, vec3(1.0), 0.35) * clamp(dot(shallow_color, vec3(0.55)), 0.15, 1.0);
+		col = mix(col, bed, bed_see * mix(0.62, 0.34, smoothstep(0.0, 0.42, shore_r)));
+	}
 
 	// soft contact shadow near the shore and right under the pier edge
 	if (masked) {

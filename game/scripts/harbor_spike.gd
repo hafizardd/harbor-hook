@@ -900,6 +900,7 @@ func _start_fishing() -> void:
 		return
 	_fishing.hud.set_summary_options("Fish another day", "")
 	_fishing.begin(fishing_config())
+	apply_ground_water(_fishing.view.get_backdrop())
 
 
 func _on_fishing_completed(result: CatchResult) -> void:
@@ -951,6 +952,15 @@ func _connect_signals() -> void:
 	day_night_btn.pressed.connect(func() -> void: _apply_day_night(not _is_night))
 
 
+## The fishing ground colors the sea; null goes back to the harbor's own water.
+func apply_ground_water(backdrop: SeaBackdrop) -> void:
+	var tint := backdrop.water_tint() if backdrop != null else Color.WHITE
+	var depth := backdrop.water_depth() if backdrop != null else 1.0
+	_sea_mat.set_shader_parameter("water_tint", Vector3(tint.r, tint.g, tint.b))
+	_sea_mat.set_shader_parameter("water_depth", depth)
+	_sea_mat.set_shader_parameter("open_bed", clampf((1.0 - depth) * 1.6, 0.0, 0.8))
+
+
 func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 	var in_fishing := new_mode == DioramaCamera.ViewMode.FISHING
 	SceneRouter.notify_view("fishing" if in_fishing else "diorama")
@@ -959,6 +969,7 @@ func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 			_start_fishing()
 		else:
 			_fishing.end()
+			apply_ground_water(null)
 			camera_rig.camera.current = true
 	# The owner fishes in the fishing scene; hide the harbor's posed angler meanwhile.
 	for n in [_angler_root, _fishing_line, _bobber]:
