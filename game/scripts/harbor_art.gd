@@ -319,9 +319,10 @@ static func blob_shadow_multimesh(node_name: String, entries: Array[Dictionary])
 static func pop_in(node: Node3D, delay: float = 0.0) -> void:
 	if node == null or not node.is_inside_tree():
 		return
-	var base := node.scale
+	var base := _reset_scale_tween(node)
 	node.scale = Vector3(base.x * 1.25, base.y * 0.2, base.z * 1.25)
 	var tw := node.create_tween()
+	node.set_meta("_art_scale_tw", tw)
 	if delay > 0.0:
 		tw.tween_interval(delay)
 	tw.tween_property(node, "scale", Vector3(base.x * 0.86, base.y * 1.18, base.z * 0.86), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -332,10 +333,24 @@ static func pop_in(node: Node3D, delay: float = 0.0) -> void:
 static func bounce(node: Node3D, amount: float = 0.12) -> void:
 	if node == null or not node.is_inside_tree():
 		return
-	var base := node.scale
+	var base := _reset_scale_tween(node)
 	var tw := node.create_tween()
+	node.set_meta("_art_scale_tw", tw)
 	tw.tween_property(node, "scale", Vector3(base.x * (1.0 + amount), base.y * (1.0 - amount), base.z * (1.0 + amount)), 0.08)
 	tw.tween_property(node, "scale", base, 0.3).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+static func _reset_scale_tween(node: Node3D) -> Vector3:
+	if node.has_meta("_art_scale_tw"):
+		var prev := node.get_meta("_art_scale_tw") as Tween
+		if prev != null and prev.is_valid():
+			prev.kill()
+	if node.has_meta("_art_base_scale"):
+		var base := node.get_meta("_art_base_scale") as Vector3
+		node.scale = base
+		return base
+	node.set_meta("_art_base_scale", node.scale)
+	return node.scale
 
 
 ## Billboard world label used for floating popups / badges.

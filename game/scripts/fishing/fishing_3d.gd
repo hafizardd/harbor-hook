@@ -105,6 +105,7 @@ func begin(config: Dictionary) -> void:
 	var spot_id := str(config.get("spot", "boat" if str(config.get("mode", "pier")) == "boat" else "pier"))
 	var spot: Dictionary = SPOTS.get(spot_id, SPOTS["pier"]).duplicate()
 	spot["look"] = config.get("look", "character-worker")
+	spot["part_tiers"] = config.get("part_tiers", {})
 	var cfg := config.duplicate()
 	if not cfg.has("origin"):
 		cfg["origin"] = spot["origin"]
