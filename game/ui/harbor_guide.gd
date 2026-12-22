@@ -1,0 +1,581 @@
+class_name HarborGuide
+extends Control
+## Gunnar's guide (PLAN §0d, PR 5): walks a new harbor through its first day,
+## one step at a time, with a ring around the real button and a marker on the
+## real place. Afterwards it shows each first-time tip once.
+##
+## Steps and tips are data (data/tutorial.json). A step ends when its quest is
+## done, when its event happens, or when its button is pressed. The step index
+## is a story flag, so it is saved with the harbor. Seen tips are a setting, so
+## a second harbor does not repeat them.
+
+const DATA_PATH := "res://data/tutorial.json"
+const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
+const FINISHED := -1
+const CARD_WIDTH := 336.0
+## Looking up the target again is a tree search, so not every frame.
+const SCAN_TIME := 0.15
+## The first fish give a learner this much more time to strike.
+const LEARNER_BITE_PATIENCE := 2.5
+## These panels fill the screen, so the card moves up into the top bar.
+const WIDE_PANELS: Array[String] = ["journal", "chart"]
+const FISHING_KEYS := {
+	FishingController.State.READ: "cast",
+	FishingController.State.CAST: "cast",
+	FishingController.State.RETRIEVE: "reel",
+	FishingController.State.STRIKE: "strike",
+	FishingController.State.FIGHT: "fight",
+	FishingController.State.LAND: "land",
+	FishingController.State.RESULT: "result",
+}
+
+var sim: HarborSim
+var hud: HarborHUD
+var fishing: Fishing3D
+var camera_rig: DioramaCamera
+var diorama: HarborDiorama
+
+var _steps: Array = []
+var _tips: Array = []
+## Replayed on request: the quests are long done, so every step has a Next.
+var _replay: bool = false
+var _tip: Dictionary = {}
+var _tip_queue: Array[Dictionary] = []
+var _shown_tips: Dictionary = {} # once per visit, also when not confirmed
+var _last_panel: String = ""
+var _target: Control
+var _scan_t: float = 0.0
+var _time: float = 0.0
+var _sig: String = ""
+
+var _wrap: MarginContainer
+var _card: PanelContainer
+var _portrait_frame: PanelContainer
+var _row: HBoxContainer
+var _col: VBoxContainer
+var _head: HBoxContainer
+var _count_lbl: Label
+var _text_lbl: Label
+var _buttons: HBoxContainer
+var _next_btn: Button
+var _skip_btn: Button
+
+
+static func load_data() -> Dictionary:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("HarborGuide: invalid JSON in %s" % DATA_PATH)
+		return {}
+	return parsed as Dictionary
+
+
+func setup(p_sim: HarborSim, p_hud: HarborHUD, p_fishing: Fishing3D, p_rig: DioramaCamera, p_diorama: HarborDiorama) -> void:
+	sim = p_sim
+	hud = p_hud
+	fishing = p_fishing
+	camera_rig = p_rig
+	diorama = p_diorama
+	name = "HarborGuide"
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var data := load_data()
+	_steps = data.get("steps", []) as Array
+	_tips = data.get("tips", []) as Array
+	_build_card(str(data.get("speaker", "Gunnar")), str(data.get("portrait", "")))
+	hud.guide = self
+	# "Show all tips again" on the Help page also counts for this visit.
+	get_node("/root/Settings").connect("changed", func(key: String, value: Variant) -> void:
+		if key == "help/seen_tips" and str(value) == "":
+			_shown_tips.clear()
+	)
+
+	sim.day_advanced.connect(func(_i: Dictionary) -> void:
+		on_event("day")
+		if sim.needs_owner_sea_day():
+			on_event("sea_day")
+	)
+	sim.spoil_occurred.connect(func(ev: Array[Dictionary]) -> void:
+		if not ev.is_empty():
+			on_event("spoil")
+	)
+	sim.unlocks_opened.connect(func(_d: Array[Dictionary]) -> void: on_event("unlocks"))
+	sim.crew_level_up.connect(func(_i: Dictionary) -> void: on_event("crew_level"))
+	sim.weather_changed.connect(func(_i: Dictionary) -> void:
+		if sim.weather.current_state == "storm":
+			on_event("storm")
+	)
+
+
+# --- First day ---
+
+func step_index() -> int:
+	return int(sim.story.get_flag(SimStory.TUTORIAL_FLAG, FINISHED))
+
+
+func is_running() -> bool:
+	var i := step_index()
+	return i >= 0 and i < _steps.size()
+
+
+func current_step() -> Dictionary:
+	return _steps[step_index()] as Dictionary if is_running() else {}
+
+
+func is_replay() -> bool:
+	return _replay
+
+
+## Starts the first day from the top. `replay`: on request, in a harbor that is
+## past it, so steps no longer wait for their quests.
+func start(replay: bool = false) -> void:
+	_replay = replay
+	_drop_tip()
+	sim.story.set_flag(SimStory.TUTORIAL_FLAG, 0)
+
+
+func skip() -> void:
+	if not is_running():
+		return
+	_finish()
+	hud.show_toast("Gunnar's notes are in the harbor menu (Esc) under Help.")
+
+
+func next_step() -> void:
+	if not is_running():
+		return
+	var i := step_index() + 1
+	if i >= _steps.size():
+		_finish()
+	else:
+		sim.story.set_flag(SimStory.TUTORIAL_FLAG, i)
+	_scan_t = 0.0
+
+
+func _finish() -> void:
+	_replay = false
+	sim.story.set_flag(SimStory.TUTORIAL_FLAG, FINISHED)
+
+
+## Something happened in the harbor: it may end a step or call for a tip.
+func on_event(event: String) -> void:
+	if is_running():
+		if str(current_step().get("event", "")) == event:
+			next_step()
+		return
+	for tip: Dictionary in _tips:
+		if str(tip.get("event", "")) == event:
+			_offer(tip)
+
+
+func _advance_done_quests() -> void:
+	while is_running() and not _replay:
+		var quest := str(current_step().get("quest", ""))
+		if quest == "" or not sim.quests.is_quest_completed(quest):
+			return
+		next_step()
+
+
+# --- First-time tips ---
+
+func current_tip() -> Dictionary:
+	return _tip
+
+
+func _offer(tip: Dictionary) -> void:
+	var id := str(tip["id"])
+	if _shown_tips.has(id) or not bool(_setting("help/tips")) or _seen_tips().has(id):
+		return
+	_shown_tips[id] = true
+	_tip_queue.append(tip)
+
+
+func _seen_tips() -> PackedStringArray:
+	return str(_setting("help/seen_tips")).split(",", false)
+
+
+## The player read it: never again, unless they ask on the Help page.
+func confirm_tip() -> void:
+	if _tip.is_empty():
+		return
+	var seen := _seen_tips()
+	var id := str(_tip["id"])
+	if not seen.has(id):
+		seen.append(id)
+		get_node("/root/Settings").call("set_value", "help/seen_tips", ",".join(seen))
+	_drop_tip()
+
+
+func _drop_tip() -> void:
+	_tip = {}
+
+
+func _watch_places() -> void:
+	if is_running():
+		_last_panel = "" # a tip for the open panel waits until the tour is over
+		return
+	var here := _open_place()
+	if here == _last_panel:
+		return
+	# A tip about a panel leaves with the panel.
+	if not _tip.is_empty() and _place_of(_tip) != "" and _place_of(_tip) == _last_panel:
+		if _tip.has("fishing"):
+			confirm_tip() # it was there the whole day
+		_drop_tip()
+	_last_panel = here
+	for tip: Dictionary in _tips:
+		if here != "" and _place_of(tip) == here:
+			_offer(tip)
+
+
+func _place_of(tip: Dictionary) -> String:
+	if tip.has("fishing"):
+		return "fishing_" + str(tip["fishing"])
+	return str(tip.get("panel", ""))
+
+
+func _open_place() -> String:
+	if _in_fishing():
+		return "fishing_" + str(fishing.controller.mode)
+	if hud.is_sea_chart_open():
+		return "chart"
+	return hud.get_active_panel()
+
+
+# --- Frame ---
+
+func _process(delta: float) -> void:
+	if sim == null:
+		return
+	_time += delta
+	_advance_done_quests()
+	_watch_places()
+	_teach_fishing()
+	if not is_running() and _tip.is_empty() and not _tip_queue.is_empty() and not _is_busy():
+		_tip = _tip_queue.pop_front()
+		# The panel it was about is gone again: offer it next time instead.
+		if _place_of(_tip) != "" and _place_of(_tip) != _open_place():
+			_shown_tips.erase(str(_tip["id"]))
+			_drop_tip()
+	_scan_t -= delta
+	if _scan_t <= 0.0:
+		_scan_t = SCAN_TIME
+		_target = _find_target()
+	_card.visible = _wants_card()
+	if _card.visible:
+		_fill_card()
+		_place_card()
+	queue_redraw()
+
+
+func _in_fishing() -> bool:
+	return fishing != null and fishing.active
+
+
+## Something else has the player's attention.
+func _is_busy() -> bool:
+	if hud.is_story_playing() or _router_busy():
+		return true
+	return not _in_fishing() and hud.is_modal_open()
+
+
+func _router_busy() -> bool:
+	var router := get_node_or_null("/root/SceneRouter")
+	return router != null and bool(router.call("is_busy"))
+
+
+func _wants_card() -> bool:
+	if hud.is_story_playing() or _router_busy():
+		return false
+	if _in_fishing():
+		if is_running():
+			return _fishing_text() != ""
+		return not _tip.is_empty() and fishing.controller.is_running()
+	if _is_wide_open() and hud.is_popup_showing():
+		return false # they share the gap in the top bar
+	if is_running():
+		return not hud.is_modal_open() or _is_in_modal(_target)
+	return not _tip.is_empty() and not hud.is_modal_open()
+
+
+func _is_in_modal(c: Control) -> bool:
+	return is_instance_valid(c) and hud.get_modal().is_ancestor_of(c)
+
+
+func _is_wide_open() -> bool:
+	return not _in_fishing() and WIDE_PANELS.has(_open_place())
+
+
+## A learner's first bites wait longer.
+func _teach_fishing() -> void:
+	if fishing != null:
+		fishing.controller.bite_patience = LEARNER_BITE_PATIENCE if is_running() and current_step().has("fishing") else 1.0
+
+
+func _fishing_text() -> String:
+	var lines: Dictionary = current_step().get("fishing", {}) as Dictionary
+	var c := fishing.controller
+	var key := str(FISHING_KEYS.get(c.state, ""))
+	if key == "" or lines.is_empty():
+		return ""
+	if key == "cast" and c.result != null and c.result.catches.size() >= 3:
+		key = "enough"
+	return str(lines.get(key, ""))
+
+
+# --- Card ---
+
+func _build_card(speaker: String, portrait: String) -> void:
+	_wrap = MarginContainer.new()
+	_wrap.name = "GuideWrap"
+	_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_wrap)
+
+	_card = PanelContainer.new()
+	_card.name = "GuideCard"
+	_card.visible = false
+	_wrap.add_child(_card)
+	_row = HBoxContainer.new()
+	_row.add_theme_constant_override("separation", 10)
+	_card.add_child(_row)
+
+	_portrait_frame = PanelContainer.new()
+	_portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_portrait_frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var ring := StyleBoxFlat.new()
+	ring.bg_color = Color(0.92, 0.87, 0.78)
+	ring.set_corner_radius_all(26)
+	_portrait_frame.add_theme_stylebox_override("panel", ring)
+	_row.add_child(_portrait_frame)
+	var face := TextureRect.new()
+	face.texture = load(portrait) as Texture2D
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_portrait_frame.add_child(face)
+
+	_col = VBoxContainer.new()
+	_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_col.add_theme_constant_override("separation", 4)
+	_row.add_child(_col)
+	_head = HBoxContainer.new()
+	_col.add_child(_head)
+	var name_lbl := Label.new()
+	name_lbl.text = speaker
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_lbl.add_theme_font_override("font", HEADING_FONT)
+	name_lbl.add_theme_font_size_override("font_size", 13)
+	name_lbl.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
+	_head.add_child(name_lbl)
+	_count_lbl = Label.new()
+	_count_lbl.name = "GuideCount"
+	_count_lbl.add_theme_font_size_override("font_size", 11)
+	_count_lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
+	_head.add_child(_count_lbl)
+	_text_lbl = Label.new()
+	_text_lbl.name = "GuideText"
+	_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_text_lbl.add_theme_font_size_override("font_size", 13)
+	_col.add_child(_text_lbl)
+	_buttons = HBoxContainer.new()
+	_buttons.alignment = BoxContainer.ALIGNMENT_END
+	_buttons.add_theme_constant_override("separation", 6)
+	_col.add_child(_buttons)
+	_skip_btn = _card_button("GuideSkip", "Skip the tour", skip)
+	_next_btn = _card_button("GuideNext", "Next", press_next)
+	hud._style_primary_button(_next_btn)
+
+
+## No focus: Space stays the pause and cast key. Enter presses the main button.
+func _card_button(node_name: String, text: String, on_press: Callable) -> Button:
+	var b := Button.new()
+	b.name = node_name
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(0, 28)
+	b.add_theme_font_size_override("font_size", 12)
+	b.pressed.connect(on_press)
+	_buttons.add_child(b)
+	return b
+
+
+func press_next() -> void:
+	if is_running():
+		next_step()
+	else:
+		confirm_tip()
+
+
+func _fill_card() -> void:
+	var text := ""
+	var next_text := ""
+	var count := ""
+	if is_running():
+		var step := current_step()
+		text = _fishing_text() if _in_fishing() else str(step["text"]).replace("{name}", sim.player_name)
+		count = "Step %d of %d" % [step_index() + 1, _steps.size()]
+		next_text = str(step.get("next", "Next" if _replay else ""))
+	else:
+		text = str(_tip["text"])
+		count = str(_tip["title"])
+		next_text = "Got it"
+	if next_text != "" and not _in_fishing():
+		next_text += " (Enter)"
+	var wide := _is_wide_open()
+	var sig := "%s|%s|%s|%s|%s" % [text, count, next_text, wide, size]
+	if sig == _sig:
+		return
+	_sig = sig
+	_text_lbl.text = text
+	_count_lbl.text = count
+	_next_btn.text = next_text
+	_next_btn.visible = next_text != ""
+	# The last step has nothing left to skip.
+	_skip_btn.visible = is_running() and step_index() < _steps.size() - 1
+	_buttons.visible = _next_btn.visible or _skip_btn.visible
+	var face := 34.0 if wide else 52.0
+	_portrait_frame.custom_minimum_size = Vector2(face, face)
+	_text_lbl.add_theme_font_size_override("font_size", 11 if wide else 13)
+	# One flat row in the top bar: face, text, button.
+	_head.visible = not wide
+	_buttons.size_flags_vertical = Control.SIZE_SHRINK_CENTER if wide else Control.SIZE_FILL
+	var home: Node = _row if wide else _col
+	if _buttons.get_parent() != home:
+		_buttons.reparent(home, false)
+
+
+## Bottom right above the camera pill; under the day buttons while fishing; in
+## the top bar's gap while a panel fills the screen.
+func _place_card() -> void:
+	var gap := hud.top_bar_gap()
+	var wide := _is_wide_open()
+	var low := not wide and not _in_fishing()
+	_card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if wide else Control.SIZE_SHRINK_END
+	_card.size_flags_vertical = Control.SIZE_SHRINK_END if low else Control.SIZE_SHRINK_BEGIN
+	_card.custom_minimum_size.x = gap.y - gap.x if wide else CARD_WIDTH
+	_wrap.add_theme_constant_override("margin_left", int(gap.x) if wide else 0)
+	_wrap.add_theme_constant_override("margin_top", 4 if wide else 126) # fishing: below the event banner
+	_wrap.add_theme_constant_override("margin_bottom", 62)
+	_wrap.add_theme_constant_override("margin_right", 84 if _in_fishing() else 12) # clear of the depth bar
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo or not key.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		return
+	if _card.visible and _next_btn.visible and not _in_fishing():
+		press_next()
+		get_viewport().set_input_as_handled()
+
+
+# --- Pointing at the real thing ---
+
+func get_target() -> Control:
+	return _target if is_instance_valid(_target) else null
+
+
+## The first of the step's targets that is on screen and can be used. Names may
+## end in "*"; of several matches, one marked "guide_pick" wins. Fishing points at End day once there is enough fish.
+func _find_target() -> Control:
+	if not is_running():
+		return null
+	var step := current_step()
+	var root_node: Node = hud
+	var names: Array = step.get("targets", []) as Array
+	if _in_fishing():
+		root_node = fishing.hud
+		var lines: Dictionary = step.get("fishing", {}) as Dictionary
+		names = ["EndDayButton"] if not lines.is_empty() and _fishing_text() == str(lines.get("enough", "")) else []
+	for pattern: String in names:
+		if pattern == "Dock_" + hud.get_active_panel():
+			continue # pressing it again would close the panel
+		var pick: Control = null
+		for node in root_node.find_children(pattern, "Control", true, false):
+			var c := node as Control
+			if not c.is_visible_in_tree() or (c is BaseButton and (c as BaseButton).disabled):
+				continue
+			if hud.is_modal_open() and not _in_fishing() and not _is_in_modal(c):
+				continue
+			if pick == null or bool(c.get_meta("guide_pick", false)):
+				pick = c
+		if pick != null:
+			if pick != _target:
+				_scroll_to(pick)
+			return pick
+	return null
+
+
+func _scroll_to(c: Control) -> void:
+	var p := c.get_parent()
+	while p != null and p != hud:
+		if p is ScrollContainer:
+			(p as ScrollContainer).ensure_control_visible(c)
+			return
+		p = p.get_parent()
+
+
+## On screen, cut to the list it scrolls in. Empty when scrolled away.
+func _target_rect() -> Rect2:
+	var c := get_target()
+	if c == null or not c.is_visible_in_tree():
+		return Rect2()
+	var r := c.get_global_rect()
+	var p := c.get_parent()
+	while p is Control:
+		if p is ScrollContainer:
+			r = r.intersection((p as Control).get_global_rect())
+		p = p.get_parent()
+	return r
+
+
+## The spot in the 3D harbor the step is about, or null.
+func _place_point() -> Variant:
+	var place := str(current_step().get("place", ""))
+	if place == "" or _in_fishing() or hud.is_modal_open() or hud.is_sea_chart_open() or hud.get_active_panel() != "" or not sim.is_home_view():
+		return null
+	var at: Variant = diorama.hitbox_top(place)
+	var cam := camera_rig.camera
+	if at == null or cam == null or cam.is_position_behind(at as Vector3):
+		return null
+	var p := cam.unproject_position(at as Vector3)
+	return p if get_viewport_rect().grow(-40.0).has_point(p) else null
+
+
+func _draw() -> void:
+	if not is_running() or not _card.visible:
+		return
+	var still := HudMotion.is_reduced(self)
+	var beat := 0.5 if still else 0.5 + 0.5 * sin(_time * 4.2)
+	var r := _target_rect()
+	if r.has_area():
+		var box := StyleBoxFlat.new()
+		box.draw_center = false
+		box.set_corner_radius_all(12)
+		box.set_border_width_all(3)
+		box.border_color = HarborHUD.ACCENT_ORANGE
+		box.shadow_color = Color(HarborHUD.ACCENT_ORANGE, 0.16 + 0.16 * beat)
+		box.shadow_size = 5
+		draw_style_box(box, r.grow(3.0 + 3.0 * beat))
+	var at: Variant = _place_point()
+	if at != null:
+		_draw_pointer(at as Vector2 - Vector2(0.0, 6.0 + 8.0 * beat))
+
+
+## A chunky arrow over a place in the harbor.
+func _draw_pointer(tip: Vector2) -> void:
+	for pass_i in 2:
+		var g := 3.0 if pass_i == 0 else 0.0
+		var col := Color(0.99, 0.96, 0.90) if pass_i == 0 else HarborHUD.ACCENT_ORANGE
+		draw_colored_polygon(PackedVector2Array([
+			tip + Vector2(0.0, g * 1.5),
+			tip + Vector2(-13.0 - g * 1.4, -15.0 - g * 0.6),
+			tip + Vector2(-5.0 - g, -15.0 - g * 0.6),
+			tip + Vector2(-5.0 - g, -30.0 - g),
+			tip + Vector2(5.0 + g, -30.0 - g),
+			tip + Vector2(5.0 + g, -15.0 - g * 0.6),
+			tip + Vector2(13.0 + g * 1.4, -15.0 - g * 0.6),
+		]), col)
+
+
+func _setting(key: String) -> Variant:
+	return get_node("/root/Settings").call("get_value", key)

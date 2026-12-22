@@ -434,6 +434,7 @@ func _offer_card(item: Dictionary, buyer: Dictionary, best: float, best_buyer: S
 	sell.name = "Sell_%d_%s" % [iid, bid]
 	sell.text = "Sell"
 	sell.disabled = not ok
+	sell.set_meta("guide_pick", ok and bid == best_buyer)
 	sell.custom_minimum_size = Vector2(58, 30)
 	sell.tooltip_text = "\n".join(why) + "\n" + str(buyer.get("description", "")) if ok else str(q.get("reason", "Locked"))
 	sell.pressed.connect(func() -> void:

@@ -26,8 +26,10 @@ var _backdrop_t: float = 0.0
 var _preview_root: Node3D
 var _preview_model: Node3D
 var _settings_page: SettingsPage
+var _help_page: HelpPage
 var quit_btn: Button
 var settings_btn: Button
+var help_btn: Button
 
 
 func _ready() -> void:
@@ -108,6 +110,13 @@ func _build_settings_and_quit() -> void:
 	settings_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(settings_btn)
 
+	help_btn = Button.new()
+	help_btn.name = "HelpBtn"
+	help_btn.text = "Help"
+	help_btn.toggle_mode = true
+	help_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(help_btn)
+
 	quit_btn = Button.new()
 	quit_btn.name = "QuitBtn"
 	quit_btn.text = "Quit"
@@ -119,24 +128,29 @@ func _build_settings_and_quit() -> void:
 	_settings_page = SettingsPage.new()
 	vbox.add_child(_settings_page)
 	_settings_page.back_pressed.connect(func() -> void: settings_btn.button_pressed = false)
-	settings_btn.toggled.connect(_show_settings)
+	settings_btn.toggled.connect(func(on: bool) -> void: _show_page(_settings_page, settings_btn, on))
+	_help_page = HelpPage.new()
+	vbox.add_child(_help_page)
+	_help_page.back_pressed.connect(func() -> void: help_btn.button_pressed = false)
+	help_btn.toggled.connect(func(on: bool) -> void: _show_page(_help_page, help_btn, on))
 
 
-## Swaps the card between the main page and the settings page.
-func _show_settings(on: bool) -> void:
-	for child in _settings_page.get_parent().get_children():
-		(child as Control).visible = (child == _settings_page) == on
+## Swaps the card between the main page and the settings or help page.
+func _show_page(page: Control, btn: Button, on: bool) -> void:
+	for child in page.get_parent().get_children():
+		(child as Control).visible = (child == page) == on and (on or not child in [_settings_page, _help_page])
 	if on:
-		_settings_page.open()
+		page.call("open")
 	else:
-		_settings_page.close()
+		page.call("close")
 		_refresh_mute_label()
-		settings_btn.grab_focus()
+		btn.grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _settings_page.visible and event.is_action_pressed("ui_cancel"):
+	if (_settings_page.visible or _help_page.visible) and event.is_action_pressed("ui_cancel"):
 		settings_btn.button_pressed = false
+		help_btn.button_pressed = false
 		get_viewport().set_input_as_handled()
 
 

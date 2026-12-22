@@ -222,6 +222,7 @@ func _ready() -> void:
 	_auto_btn.pressed.connect(func() -> void: auto_fish_pressed.emit())
 	right.add_child(_auto_btn)
 	_end_btn = Button.new()
+	_end_btn.name = "EndDayButton"
 	_end_btn.text = "End day (Esc)"
 	_end_btn.focus_mode = Control.FOCUS_NONE
 	_end_btn.pressed.connect(func() -> void: end_day_pressed.emit())

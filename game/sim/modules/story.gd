@@ -16,6 +16,8 @@ const DIALOGUE_FILES: Array[String] = [
 const CUTSCENES_PATH := "res://data/cutscenes.json"
 const LEGENDS_PATH := "res://data/legends.json"
 const DEFAULT_BUYOUT_AMOUNT: float = 12000.0
+## Step of the first-day guide (HarborGuide); -1 or missing means it is over.
+const TUTORIAL_FLAG := "tutorial_step"
 
 ## Legacy / highest completed chapter ("" keeps M11 freeplay tests unlocked;
 ## "prologue" blocks Dock; "ch1" / "ch2" / "ch4" unlock higher tiers).
@@ -92,6 +94,7 @@ func begin_new_game(play_intro_cutscene: bool = true) -> void:
 	var s := sim()
 	active_chapter = "prologue"
 	chapter = "prologue"
+	set_flag(TUTORIAL_FLAG, 0) # Gunnar walks a new harbor through day one
 	if s != null:
 		if s.quests != null:
 			s.quests.activate_quest("pro_01_catch_three")

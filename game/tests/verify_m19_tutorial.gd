@@ -1,0 +1,310 @@
+extends SceneTree
+## M19 tutorial (PLAN §0d, PR 5): Gunnar's first day, first-time tips and the
+## Help page.
+## Run: godot --headless --path game -s res://tests/verify_m19_tutorial.gd
+
+const TEST_DIR := "user://test_m19_tutorial_saves"
+const TEST_SETTINGS := "user://test_m19_tutorial.cfg"
+
+var _checks: int = 0
+var _failures: Array[String] = []
+var _scene: Node
+var _hud: HarborHUD
+var _guide: HarborGuide
+var _sim: HarborSim
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	SaveGame.save_dir = TEST_DIR
+	var settings := root.get_node("Settings")
+	settings.set("path", TEST_SETTINGS) # never the player's own settings
+	settings.call("reset_to_defaults")
+	_test_data()
+	_scene = (load("res://scenes/harbor_spike.tscn") as PackedScene).instantiate()
+	root.add_child(_scene)
+	await _frames(4)
+	_hud = _scene.get_node("HUD/HarborHUD") as HarborHUD
+	_guide = _hud.guide
+	_sim = _scene.sim
+	_assert(not _guide.is_running() and not _card().visible, "a harbor that did not start new has no tour")
+	await _test_first_day()
+	await _test_fishing_hints()
+	await _test_skip_and_save()
+	await _test_tips()
+	await _test_help()
+	_scene.queue_free()
+	await _frames(3)
+	await _test_menu_help()
+	for f in ([TEST_SETTINGS] as Array[String]):
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(f)
+	if DirAccess.dir_exists_absolute(TEST_DIR):
+		for f in DirAccess.get_files_at(TEST_DIR):
+			DirAccess.remove_absolute(TEST_DIR.path_join(f))
+		DirAccess.remove_absolute(TEST_DIR)
+	if _failures.is_empty():
+		print("M19_TUTORIAL_OK: all %d checks passed" % _checks)
+	else:
+		for f in _failures:
+			printerr("FAIL: ", f)
+		print("M19_TUTORIAL_FAILED: %d of %d" % [_failures.size(), _checks])
+	root.get_node("App").call("quit", 0 if _failures.is_empty() else 1)
+
+
+func _assert(ok: bool, what: String) -> void:
+	_checks += 1
+	if not ok:
+		_failures.append(what)
+
+
+func _frames(n: int) -> void:
+	for _i in n:
+		await process_frame
+
+
+## Long enough for the guide to look for its target again.
+func _settle() -> void:
+	_guide._scan_t = 0.0
+	await _frames(3)
+	_guide._scan_t = 0.0
+	await _frames(2)
+
+
+func _key(code: Key) -> void:
+	for down: bool in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = code
+		ev.physical_keycode = code
+		ev.pressed = down
+		root.push_input(ev)
+	await _frames(2)
+
+
+func _card() -> Control:
+	return _guide.find_child("GuideCard", true, false) as Control
+
+
+func _text() -> String:
+	return (_guide.find_child("GuideText", true, false) as Label).text
+
+
+func _target_name() -> String:
+	var t := _guide.get_target()
+	return str(t.name) if t != null else ""
+
+
+func _step() -> String:
+	return str(_guide.current_step().get("id", ""))
+
+
+func _test_data() -> void:
+	var data := HarborGuide.load_data()
+	var quests: Dictionary = {}
+	var file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/quests/prologue.json"))
+	for q: Dictionary in file["quests"]:
+		quests[str(q["id"])] = true
+	var ids: Dictionary = {}
+	var banned: Array[String] = ["|", "•", "—", "·", "★", "✓"]
+	for entry: Dictionary in (data["steps"] as Array) + (data["tips"] as Array):
+		var id := str(entry["id"])
+		_assert(not ids.has(id), "%s is listed once" % id)
+		ids[id] = true
+		_assert(str(entry.get("title", "")) != "" and str(entry.get("text", "")) != "", "%s has a title and a text" % id)
+		_assert(not entry.has("quest") or quests.has(str(entry["quest"])), "%s waits for a real quest" % id)
+		for b in banned:
+			_assert(not str(entry["text"]).contains(b), "%s has no '%s'" % [id, b])
+	for step: Dictionary in data["steps"]:
+		_assert(step.has("quest") or step.has("event") or step.has("next"), "%s can end" % step["id"])
+
+
+func _finish_quest(id: String) -> void:
+	if not _sim.quests.is_quest_active(id):
+		_sim.quests.activate_quest(id)
+	_sim.quests._complete_quest(id)
+	_hud.get_dialogue_box().finish()
+	await _frames(2)
+	if _hud.get_cutscene_player().is_playing():
+		_hud.get_cutscene_player().skip()
+	_hud.get_dialogue_box().finish()
+	await _settle()
+
+
+func _test_first_day() -> void:
+	_sim.story.begin_new_game(false)
+	await _settle()
+	_assert(_step() == "welcome" and _card().visible, "a new harbor starts with Gunnar")
+	_assert(_text().contains(_sim.player_name), "he greets the player by name")
+	await _key(KEY_ENTER)
+	await _settle()
+	_assert(_step() == "catch", "Enter goes on")
+	_assert(_target_name() == "Dock_fish", "the Fish button is ringed (%s)" % _target_name())
+	_assert(_guide._place_point() != null, "the pier is marked in the harbor")
+	_hud.open_panel("fish")
+	await _settle()
+	_assert(_target_name() == "FishSpot_pier" and _card().visible, "then the pier choice (%s)" % _target_name())
+	_hud.get_modal().visible = false
+	_hud.open_harbor_menu()
+	await _settle()
+	_assert(not _card().visible, "the card leaves for the harbor menu")
+	_hud.close_harbor_menu()
+	await _finish_quest("pro_01_catch_three")
+	_assert(_step() == "sell" and _target_name() == "Dock_market", "three fish lead to the market (%s, %s)" % [_step(), _target_name()])
+	var catch_res := CatchResult.new()
+	for _i in 3:
+		catch_res.add_hand_catch(_sim.species_db.get_by_id("sardine"), {"weight_kg": 0.2, "handling": 0.9, "lure_id": "spoon"})
+	_sim.ingest_catch_result(catch_res)
+	_hud.open_panel("market")
+	await _settle()
+	_assert(_target_name().begins_with("Sell_"), "with the market open a Sell button is ringed (%s)" % _target_name())
+	_assert(_guide.get_target() != null and bool(_guide.get_target().get_meta("guide_pick", false)), "it is the best offer")
+	_assert(not _card().get_global_rect().intersects(_hud.get_panel("market").get_global_rect()), "the card stays off the panel")
+	_hud.close_panel()
+	await _finish_quest("pro_02_first_sale")
+	_assert(_step() == "talk", "a sale leads to the town")
+	_hud.open_panel("town")
+	await _settle()
+	_assert(_target_name() == "TalkBtn_gunnar", "Gunnar's Talk button is ringed (%s)" % _target_name())
+	_hud.close_panel()
+	await _finish_quest("pro_03_fix_boat")
+	_sim.company.money = 500.0
+	_hud.open_panel("staff")
+	await _settle()
+	_assert(_step() == "hire" and (_target_name() == "CrewTab_hire" or _target_name().begins_with("Hire_")), "hiring is ringed (%s)" % _target_name())
+	_hud.close_panel()
+	await _finish_quest("pro_04_hire_deckhand")
+	_assert(_step() == "sail" and _target_name() == "Dock_trip", "then the boat (%s)" % _target_name())
+	await _finish_quest("pro_05_first_trip")
+	_assert(_step() == "day" and _target_name() == "StepDayButton", "then time (%s, %s)" % [_step(), _target_name()])
+	_sim.tick_day()
+	await _settle()
+	_assert(_step() == "done", "a day later the tour ends")
+	(_guide.find_child("GuideNext", true, false) as Button).pressed.emit()
+	await _settle()
+	_assert(not _guide.is_running(), "the last button ends the tour")
+
+
+func _test_fishing_hints() -> void:
+	_hud.get_modal().visible = false
+	_guide.start(true)
+	_guide.next_step()
+	_scene.enter_view("fishing", {"mode": "pier"})
+	var c: FishingController = (_scene.get_node("HarborWorld/Fishing3D") as Fishing3D).controller
+	while c.state != FishingController.State.READ:
+		await process_frame
+	await _settle()
+	_assert(_card().visible and _text().contains("aim"), "the cast is explained")
+	_assert(c.bite_patience > 1.0, "a learner's bites wait longer")
+	c.release_cast(0.7)
+	while c.state != FishingController.State.RETRIEVE:
+		await process_frame
+	await _settle()
+	_assert(_text().contains("reel"), "then the retrieve")
+	c.finish()
+	_scene.enter_view("diorama")
+	await _settle()
+	_guide.skip()
+	await _settle()
+	_assert(is_equal_approx(c.bite_patience, 1.0), "after the tour bites are normal")
+
+
+func _test_skip_and_save() -> void:
+	_guide.start(true)
+	_guide.next_step()
+	_guide.next_step()
+	var copy := HarborSim.new(5)
+	copy.from_dict(JSON.parse_string(JSON.stringify(_sim.to_dict())))
+	_assert(int(copy.story.get_flag(SimStory.TUTORIAL_FLAG, -1)) == 2, "the step is saved with the harbor")
+	_guide.skip()
+	await _settle()
+	_assert(not _guide.is_running() and not _card().visible, "skipping ends the tour")
+
+
+func _test_tips() -> void:
+	_guide._shown_tips.clear()
+	_guide._tip_queue.clear()
+	_guide._drop_tip()
+	_hud.open_panel("netloft")
+	await _settle()
+	_assert(str(_guide.current_tip().get("id", "")) == "netloft" and _card().visible, "the first visit brings a tip (%s)" % _guide.current_tip())
+	_hud.close_panel()
+	await _settle()
+	_assert(_guide.current_tip().is_empty(), "the tip leaves with its panel")
+	_guide._shown_tips.clear() # a later visit
+	_hud.open_panel("netloft")
+	await _settle()
+	await _key(KEY_ENTER)
+	_assert(_guide.current_tip().is_empty(), "Enter confirms a tip")
+	_hud.close_panel()
+	await _settle()
+	_guide._shown_tips.clear()
+	_hud.open_panel("netloft")
+	await _settle()
+	_assert(_guide.current_tip().is_empty(), "a confirmed tip does not come back")
+	_hud.close_panel()
+	await _settle()
+	# The Logbook fills the screen, so its tip uses the top bar.
+	_hud._toast_panel.visible = false
+	_hud._banner_panel.visible = false
+	_hud._banner_timer = 0.0
+	_hud.show_journal()
+	await _settle()
+	await _frames(20)
+	_assert(_card().visible and not _card().get_global_rect().intersects(_hud.get_panel("journal").get_global_rect().grow(-1.0)),
+		"the Logbook tip stays off the book (%s, %s)" % [_card().get_global_rect(), _hud.get_panel("journal").get_global_rect()])
+	_guide.confirm_tip()
+	_hud.close_panel()
+	await _settle()
+	root.get_node("Settings").call("set_value", "help/tips", false)
+	_hud.open_panel("build")
+	await _settle()
+	_assert(_guide.current_tip().is_empty(), "tips can be turned off")
+	root.get_node("Settings").call("set_value", "help/tips", true)
+	_hud.close_panel()
+	await _settle()
+
+
+func _test_help() -> void:
+	_hud.get_modal().visible = false
+	_hud.open_harbor_menu()
+	_hud.get_modal().open_help()
+	await _frames(4)
+	var page := _hud.get_modal().find_child("HelpPage", true, false) as HelpPage
+	_assert(page.visible, "Help opens from the harbor menu")
+	var data := HarborGuide.load_data()
+	for tip: Dictionary in data["tips"]:
+		_assert(page.find_child("Topic_%s" % tip["id"], true, false) != null, "Help lists %s" % tip["id"])
+	(page.find_child("Topic_fight_moves", true, false) as Button).button_pressed = true
+	await _frames(2)
+	_assert((page.find_child("TopicText_fight_moves", true, false) as Control).is_visible_in_tree(), "a topic folds out")
+	(page.find_child("HelpTipsAgainBtn", true, false) as Button).pressed.emit()
+	_assert(str(root.get_node("Settings").call("get_value", "help/seen_tips")) == "", "all tips can come back")
+	await _key(KEY_ESCAPE)
+	_assert(not page.visible and _hud.is_modal_open(), "Esc returns to the harbor menu")
+	_hud.get_modal().open_help()
+	(page.find_child("HelpReplayBtn", true, false) as Button).pressed.emit()
+	await _settle()
+	_assert(not _hud.is_modal_open() and _step() == "welcome" and _card().visible, "the first day can be replayed")
+	_guide.next_step()
+	await _settle()
+	_assert(_step() == "catch" and (_guide.find_child("GuideNext", true, false) as Button).visible, "a replay has Next on every step")
+	_guide.skip()
+
+
+func _test_menu_help() -> void:
+	var menu: Node = (load("res://scenes/main_menu.tscn") as PackedScene).instantiate()
+	root.add_child(menu)
+	await _frames(3)
+	(menu.find_child("HelpBtn", true, false) as Button).button_pressed = true
+	await _frames(4)
+	var card := menu.get_node("Center/Card") as Control
+	_assert(menu.get_viewport().get_visible_rect().encloses(card.get_global_rect()), "the help card fits the window")
+	_assert(not (menu.find_child("HelpReplayBtn", true, false) as Control).visible, "no replay without a harbor")
+	await _key(KEY_ESCAPE)
+	_assert((menu.find_child("HelpBtn", true, false) as Control).is_visible_in_tree()
+		and not (menu.find_child("SettingsPage", true, false) as Control).visible, "Esc returns to the main page")
+	menu.queue_free()
+	await _frames(3)

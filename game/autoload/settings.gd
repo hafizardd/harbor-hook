@@ -30,6 +30,8 @@ const DEFAULTS := {
 	"assists/fishing_toggle_reel": false,
 	"story/skip_cutscenes": false,
 	"story/suppressed_cutscenes": "",
+	"help/tips": true,
+	"help/seen_tips": "", # tip ids from data/tutorial.json, comma separated
 }
 
 var path: String = DEFAULT_PATH

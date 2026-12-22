@@ -95,7 +95,7 @@ func _menu() -> void:
 	await _shot("menu_open")
 	_hud._modal.open_settings()
 	await _shot("menu_settings")
-	_hud._modal.close_settings()
+	_hud._modal.close_pages()
 	_hud.call("close_harbor_menu")
 
 

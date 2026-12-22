@@ -18,6 +18,7 @@ var _body: Label
 var _stats: GridContainer
 var _buttons: VBoxContainer
 var _settings_page: SettingsPage
+var _help_page: HelpPage
 var _is_harbor_menu: bool = false
 
 
@@ -58,7 +59,15 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 
 	_settings_page = SettingsPage.new()
 	mv.add_child(_settings_page)
-	_settings_page.back_pressed.connect(close_settings)
+	_settings_page.back_pressed.connect(close_pages)
+	_help_page = HelpPage.new()
+	_help_page.can_replay = true
+	mv.add_child(_help_page)
+	_help_page.back_pressed.connect(close_pages)
+	_help_page.replay_pressed.connect(func() -> void:
+		hud.close_harbor_menu()
+		hud.guide.start(true)
+	)
 
 	sim.event_triggered.connect(show_event)
 	sim.festival_ready.connect(show_festival_invite)
@@ -95,6 +104,7 @@ func show_harbor_menu() -> void:
 	_is_harbor_menu = true
 	_add_button("Keep Playing (Esc)", hud.close_harbor_menu).name = "MenuKeepPlaying"
 	_add_button("Settings", open_settings).name = "MenuSettings"
+	_add_button("Help", open_help).name = "MenuHelp"
 	var save_btn := _add_button("Save to %s and Leave" % slot_name, func() -> void:
 		if not sim.save_slot(sim.current_slot):
 			hud.show_toast("Could not save to %s, so you are still here." % slot_name)
@@ -121,14 +131,24 @@ func open_settings() -> void:
 	_settings_page.open()
 
 
-## Back to the harbor menu. False when the settings are not open.
-func close_settings() -> bool:
-	if not _settings_page.visible:
+## Gunnar's notes, in the same place.
+func open_help() -> void:
+	_show_menu_parts(false)
+	_help_page.open()
+
+
+## Back to the harbor menu. False when neither settings nor help are open.
+func close_pages() -> bool:
+	var from := "MenuSettings" if _settings_page.visible else "MenuHelp"
+	if _settings_page.visible:
+		_settings_page.close()
+	elif _help_page.visible:
+		_help_page.close()
+	else:
 		return false
-	_settings_page.close()
 	_show_menu_parts(true)
 	reset_size() # shrink back from the taller list
-	var btn := _buttons.find_child("MenuSettings", false, false) as Button
+	var btn := _buttons.find_child(from, false, false) as Button
 	if btn != null:
 		btn.grab_focus()
 	return true
@@ -160,7 +180,7 @@ func show_fishing_choice() -> void:
 	_add_button(pier_text, func() -> void:
 		visible = false
 		fishing_spot_chosen.emit("pier")
-	)
+	).name = "FishSpot_pier"
 	var boat_btn := _add_button(boat_text, func() -> void:
 		visible = false
 		fishing_spot_chosen.emit("boat")
@@ -402,7 +422,7 @@ func _has_storm_line(lines: Array) -> bool:
 
 func _begin(title: String, body: String) -> void:
 	_is_harbor_menu = false
-	close_settings()
+	close_pages()
 	for c in _buttons.get_children():
 		_buttons.remove_child(c)
 		c.queue_free()

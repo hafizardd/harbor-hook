@@ -126,6 +126,8 @@ var _drawer_box: VBoxContainer
 var _drawer_tween: Tween
 var _drawer_open: bool = false
 var _motion: HudMotion
+## Set by HarborGuide itself; null in scenes without one.
+var guide: HarborGuide
 var _last_angler_level: int = 1
 var _recent_crew_level_ups: Dictionary = {} # staff_id -> level
 
@@ -297,6 +299,20 @@ func is_modal_open() -> bool:
 	return _modal != null and _modal.visible
 
 
+func get_modal() -> HudModal:
+	return _modal
+
+
+## A toast or banner is on screen.
+func is_popup_showing() -> bool:
+	return _toast_panel.visible or _banner_panel.visible
+
+
+## Left and right edge of the free space in the top bar.
+func top_bar_gap() -> Vector2:
+	return Vector2(_stats_panel.get_global_rect().end.x + 10.0, _time_panel.get_global_rect().position.x - 10.0)
+
+
 func is_story_playing() -> bool:
 	return (_dialogue_box != null and _dialogue_box.is_active()) or (_cutscene_player != null and _cutscene_player.is_playing())
 
@@ -319,9 +335,9 @@ func close_harbor_menu() -> void:
 		set_speed(_speed_before_menu)
 
 
-## Esc on an open modal: settings go back to the harbor menu, the menu closes.
+## Esc on an open modal: settings and help go back to the harbor menu, the menu closes.
 func back_from_modal() -> void:
-	if not _modal.close_settings():
+	if not _modal.close_pages():
 		close_harbor_menu()
 
 
@@ -525,8 +541,9 @@ func _place_popups() -> void:
 	var left := 0.0
 	var right := 0.0
 	if busy:
-		left = _stats_panel.get_global_rect().end.x + 10.0
-		right = _time_panel.get_global_rect().position.x - size.x - 10.0
+		var gap := top_bar_gap()
+		left = gap.x
+		right = gap.y - size.x
 	for wrap: HBoxContainer in [_toast_wrap, _banner_wrap]:
 		wrap.offset_left = left
 		wrap.offset_right = right
@@ -788,6 +805,7 @@ func _build_layout() -> void:
 	tr_box.add_child(_speed_cycle_btn)
 
 	var step_btn := Button.new()
+	step_btn.name = "StepDayButton"
 	step_btn.text = "+1d"
 	step_btn.tooltip_text = "Advance one day"
 	step_btn.custom_minimum_size = Vector2(0, 26)
@@ -910,6 +928,7 @@ func _build_layout() -> void:
 		["Book", "journal", false, "book", "Logbook (J): fish journal and angler perks"],
 	]:
 		var btn := Button.new()
+		btn.name = "Dock_%s" % str(spec[1])
 		btn.text = str(spec[0])
 		btn.icon = HudIcons.get_icon(str(spec[3]), Color.WHITE if bool(spec[2]) else Color(0, 0, 0, 0))
 		btn.tooltip_text = str(spec[4])
