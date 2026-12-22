@@ -181,7 +181,12 @@ func _member_card(m: Dictionary) -> PanelContainer:
 	main_col.add_child(top)
 
 	# Real 3D clay-toy portrait with tucked Level badge.
-	top.add_child(_portrait_frame(m, 56, lv, role))
+	var portrait := _portrait_frame(m, 56, lv, role)
+	portrait.name = "Portrait_" + sid
+	top.add_child(portrait)
+	var burst_lv := hud.consume_recent_crew_level_up(sid) if hud != null else 0
+	if burst_lv > 0 and hud != null and hud.get_motion() != null:
+		hud.get_motion().play_level_up_burst.call_deferred(portrait, "Lv.%d!" % burst_lv)
 
 	# Center identity + XP + Skill/Wage columns.
 	var body := VBoxContainer.new()

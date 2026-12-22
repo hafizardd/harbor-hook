@@ -24,6 +24,10 @@ const BRANCH_ICONS := {
 }
 
 var _selected: String = ""
+var _detail_morph: String = "normal"
+var _turntable: Node3D
+var _turntable_dragging: bool = false
+var _turntable_last_x: float = 0.0
 var _tab: String = "journal" # journal | angler
 var _ground_filter: String = "" # "" = all, a ground id, or "legends"
 var _card_filter: String = "all" # all | caught | missing
@@ -85,9 +89,20 @@ func show_journal() -> void:
 func select_species(sp_id: String) -> void:
 	_tab = "journal"
 	_selected = sp_id
+	_detail_morph = "normal"
 	refresh()
 	if scroll_box != null:
 		scroll_box.scroll_vertical = 0
+
+
+func _process(delta: float) -> void:
+	if _turntable != null and is_instance_valid(_turntable) and visible and _selected != "" and not _turntable_dragging:
+		if not HudMotion.is_reduced(self):
+			_turntable.rotation.y += delta * 0.9
+
+
+func get_detail_turntable() -> Node3D:
+	return _turntable
 
 
 func back_to_journal() -> void:
@@ -546,13 +561,16 @@ func _build_detail() -> void:
 	plate.add_theme_stylebox_override("panel", _plate_style(
 		SpeciesDB.RARITY_COLOR.get(SpeciesDB.rarity_of(sp), HarborHUD.INK_MUTED), known))
 	body.add_child(plate)
-	var big := _species_texture(_selected, "normal")
-	big.custom_minimum_size = BIG_CARD_SIZE
-	big.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	big.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	if not known:
+	_turntable = null
+	if known:
+		plate.add_child(_build_species_turntable(sp, _detail_morph))
+	else:
+		var big := _species_texture(_selected, "normal")
+		big.custom_minimum_size = BIG_CARD_SIZE
+		big.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		big.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		big.modulate = CARD_DIM
-	plate.add_child(big)
+		plate.add_child(big)
 
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -750,8 +768,73 @@ func _add_new_page_banner(parent: Node, sp: Dictionary) -> void:
 	_pop_new_page.call_deferred(banner)
 
 
+func _build_species_turntable(sp: Dictionary, morph: String) -> VBoxContainer:
+	var wrap := VBoxContainer.new()
+	wrap.add_theme_constant_override("separation", 2)
+	var svc := SubViewportContainer.new()
+	svc.name = "FishCardTurntable"
+	svc.custom_minimum_size = BIG_CARD_SIZE
+	svc.stretch = true
+	svc.tooltip_text = "Drag to spin the 3D fish model"
+	svc.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton:
+			var mb := ev as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				_turntable_dragging = mb.pressed
+				_turntable_last_x = mb.position.x
+		elif ev is InputEventMouseMotion and _turntable_dragging and _turntable != null:
+			var mm := ev as InputEventMouseMotion
+			_turntable.rotation.y += (mm.position.x - _turntable_last_x) * 0.02
+			_turntable_last_x = mm.position.x
+	)
+	wrap.add_child(svc)
+	var sv := SubViewport.new()
+	sv.own_world_3d = true
+	sv.transparent_bg = true
+	sv.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	svc.add_child(sv)
+	var cam := Camera3D.new()
+	cam.position = Vector3(0.0, 0.14, 1.45)
+	cam.fov = 34.0
+	cam.look_at_from_position(cam.position, Vector3.ZERO, Vector3.UP)
+	sv.add_child(cam)
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-35.0, 28.0, 0.0)
+	key.light_energy = 1.25
+	sv.add_child(key)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(20.0, -140.0, 0.0)
+	fill.light_energy = 0.45
+	sv.add_child(fill)
+	_turntable = Node3D.new()
+	_turntable.name = "TurntablePivot"
+	_turntable.rotation.y = 0.48
+	sv.add_child(_turntable)
+	var mi := MeshInstance3D.new()
+	mi.mesh = FishMeshBuilder.mesh_for(sp, morph)
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.86
+	mat.metallic = 0.0
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	var aabb := mi.mesh.get_aabb() if mi.mesh != null else AABB(Vector3(-0.5, -0.2, -0.2), Vector3(1.0, 0.4, 0.4))
+	var max_dim := maxf(0.25, maxf(aabb.size.x, maxf(aabb.size.y, aabb.size.z)))
+	var fit := 0.86 / max_dim
+	mi.scale = Vector3.ONE * fit
+	mi.position = -aabb.get_center() * fit
+	_turntable.add_child(mi)
+	var hint := _make_label(wrap, "Drag to rotate" if not HudMotion.is_reduced(self) else "3D view (drag to turn)", HarborHUD.INK_MUTED)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 10)
+	return wrap
+
+
 func _pop_new_page(banner: PanelContainer) -> void:
 	if not is_instance_valid(banner) or not banner.is_inside_tree():
+		return
+	if HudMotion.is_reduced(self):
+		banner.scale = Vector2.ONE
 		return
 	banner.pivot_offset = banner.size * 0.5
 	var tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

@@ -112,6 +112,9 @@ var _drawer_backdrop: ColorRect
 var _drawer_box: VBoxContainer
 var _drawer_tween: Tween
 var _drawer_open: bool = false
+var _motion: HudMotion
+var _last_angler_level: int = 1
+var _recent_crew_level_ups: Dictionary = {} # staff_id -> level
 
 
 func setup(p_sim: HarborSim) -> void:
@@ -129,10 +132,16 @@ func setup(p_sim: HarborSim) -> void:
 	sim.spoil_occurred.connect(func(ev: Array[Dictionary]) -> void:
 		if not ev.is_empty():
 			show_toast("Spoil clock: %s dropped to %s" % [ev[0]["species"], ev[0]["to"]])
+			if _motion != null:
+				var anchor := _stock_card_lbl.get_parent().get_parent() as Control if _stock_card_lbl != null else null
+				_motion.play_grade_flip(str(ev[0].get("from", "A")), str(ev[0].get("to", "B")), str(ev[0].get("species", "Crate")), anchor)
 		refresh()
 	)
 	sim.sale_completed.connect(func(rep: Dictionary) -> void:
 		show_toast("Sold %dx %s for $%.2f (%s)" % [int(rep["qty"]), rep["species_name"], float(rep["net"]), rep["buyer_name"]])
+		if _motion != null and _money_lbl != null:
+			var origin := Vector2(260.0, 280.0) if _drawer_open else get_viewport_rect().size * 0.5
+			_motion.play_coin_fly(origin, _money_lbl.get_parent() as Control, float(rep.get("net", 10.0)))
 		refresh()
 	)
 	sim.staff_changed.connect(func(_h: Array[Dictionary]) -> void: refresh())
@@ -367,6 +376,11 @@ func _open_drawer() -> void:
 	if left_col != null:
 		left_col.visible = false
 	_kill_drawer_tween()
+	if HudMotion.is_reduced(self):
+		_drawer_box.position.x = DRAWER_LEFT
+		_drawer_box.modulate.a = 1.0
+		_drawer_backdrop.modulate.a = 1.0
+		return
 	_drawer_box.position.x = DRAWER_LEFT - DRAWER_SLIDE
 	_drawer_box.modulate.a = 0.0
 	_drawer_backdrop.modulate.a = 0.0
@@ -379,6 +393,9 @@ func _open_drawer() -> void:
 func _close_drawer() -> void:
 	_drawer_open = false
 	_kill_drawer_tween()
+	if HudMotion.is_reduced(self):
+		_finish_drawer_close()
+		return
 	_drawer_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	_drawer_tween.tween_property(_drawer_box, "position:x", DRAWER_LEFT - DRAWER_SLIDE, DRAWER_OUT_TIME)
 	_drawer_tween.tween_property(_drawer_box, "modulate:a", 0.0, DRAWER_OUT_TIME)
@@ -451,6 +468,9 @@ func refresh() -> void:
 		_date_lbl.tooltip_text = _weather_icon.tooltip_text
 
 	var level := sim.angler.level()
+	if level > _last_angler_level and _motion != null and _level_lbl != null:
+		_motion.play_level_up_burst(_level_lbl.get_parent() as Control, "Lv.%d!" % level)
+	_last_angler_level = level
 	var xp_now := sim.angler.xp_in_level()
 	var xp_span := SimAngler.xp_for_level(level + 1) - SimAngler.xp_for_level(level) if level < SimAngler.MAX_LEVEL else 0
 	_level_lbl.text = "Lv.%d" % level
@@ -965,6 +985,22 @@ func _build_layout() -> void:
 	_dialogue_box.setup(self, sim)
 	_cutscene_player.setup(self, sim, null, _dialogue_box)
 
+	# --- UI MOTION OVERLAY (M17 #100: coins, grade flips, level-up bursts) ---
+	_motion = HudMotion.new()
+	add_child(_motion)
+
+
+func get_motion() -> HudMotion:
+	return _motion
+
+
+func consume_recent_crew_level_up(staff_id: String) -> int:
+	if not _recent_crew_level_ups.has(staff_id):
+		return 0
+	var lv: int = int(_recent_crew_level_ups[staff_id])
+	_recent_crew_level_ups.erase(staff_id)
+	return lv
+
 
 ## Compact translucent icon-only camera pill in the bottom-right corner.
 func _build_views_card(parent: HBoxContainer) -> void:
@@ -1115,11 +1151,10 @@ func show_completion_banner(title_txt: String, body_txt: String) -> void:
 		return
 	_banner_title.text = title_txt
 	_banner_body.text = body_txt
-	_banner_panel.visible = true
-	_banner_panel.pivot_offset = _banner_panel.size * 0.5
-	_banner_panel.scale = Vector2(0.88, 0.88)
-	var tw := _banner_panel.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_banner_panel, "scale", Vector2.ONE, 0.25)
+	if _motion != null:
+		_motion.animate_banner_in(_banner_panel)
+	else:
+		_banner_panel.visible = true
 	_banner_timer = 3.8
 
 
@@ -1419,12 +1454,15 @@ func show_crew_perk_choice(staff_id: String, level: int) -> void:
 
 
 func _on_crew_level_up(info: Dictionary) -> void:
+	var sid := str(info.get("staff_id", ""))
 	var m_name := str(info.get("name", "Crew"))
 	var new_lv := int(info.get("new_level", 1))
+	if sid != "":
+		_recent_crew_level_ups[sid] = new_lv
 	show_toast("%s reached Level %d!" % [m_name, new_lv])
 	var choices: Array = info.get("perk_choices", [])
 	if not choices.is_empty():
-		var payload := {"staff_id": str(info.get("staff_id", "")), "level": new_lv}
+		var payload := {"staff_id": sid, "level": new_lv}
 		if _modal != null and _modal.visible:
 			_pending_crew_perks.append(payload)
 		elif _modal != null:
