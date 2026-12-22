@@ -18,6 +18,12 @@ const BUYER_ICONS := {
 	"cafe": "coin",
 	"restaurant": "staff",
 	"aquarium": "fish",
+	"saltbridge_cannery": "crate",
+	"tideway_wholesale": "boat",
+	"mainland_auction": "market",
+	"grand_hotel": "star",
+	"keepers_kitchen": "galley",
+	"trophy_broker": "trophy",
 }
 const PLATE_BG := Color(0.97, 0.95, 0.91, 1.0)
 const PLATE_SELECTED := Color(1.0, 0.97, 0.90, 1.0)

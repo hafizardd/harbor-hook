@@ -109,8 +109,9 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 		cold_store.append(crate)
 		new_crates.append(crate)
 
+	s.book("landed", float(sellable))
 	if not new_crates.is_empty():
-		s.catch_landed.emit(new_crates)
+		s.emit_local(&"catch_landed", [new_crates])
 	return new_crates
 
 
@@ -253,6 +254,8 @@ func start_smoking(crate_id: int) -> Dictionary:
 	var crate: Dictionary = cold_store[idx]
 	cold_store.remove_at(idx)
 	s.company.add_money(-SMOKING_FEE)
+	s.book("smoking", SMOKING_FEE)
+	s.book("smoked", float(crate.get("qty", 0)))
 	var batch := crate.duplicate(true)
 	var days_needed := 1
 	var proc_fx := s.crew.harbor_perk_effects() if s.crew != null else {}
@@ -284,30 +287,39 @@ func tick_spoil_clock() -> Array[Dictionary]:
 		and s.layout.cold_store_level < 2
 		and not (s.town != null and s.town.is_open("ice_house"))
 	)
-	var step := 2 if heat_penalty else 1
-	var kept: Array[Dictionary] = []
-	var grades := SimMarket.GRADE_ORDER
+	var aged := age_crates(cold_store, 2 if heat_penalty else 1, interval, heat_penalty)
+	cold_store = aged["kept"]
+	events = aged["events"]
+	s.book("spoiled", float(aged["spoiled_fish"]))
+	if not events.is_empty():
+		s.emit_local(&"spoil_occurred", [events])
+	return events
 
-	for crate in cold_store:
+
+## One day of the spoil clock for a list of crates: {kept, events, spoiled_fish}.
+## Shared by the cold stores and the ferry hold.
+static func age_crates(list: Array[Dictionary], step: int, interval: int, heat: bool = false) -> Dictionary:
+	var kept: Array[Dictionary] = []
+	var events: Array[Dictionary] = []
+	var spoiled_fish := 0
+	var grades := SimMarket.GRADE_ORDER
+	for crate in list:
 		crate["days_in_store"] = int(crate["days_in_store"]) + 1
 		crate["days_until_spoil"] = int(crate["days_until_spoil"]) - step
-		if int(crate["days_until_spoil"]) <= 0:
-			var g_idx := grades.find(str(crate["grade"]))
-			if g_idx >= 0 and g_idx < grades.size() - 1:
-				var old_g := str(crate["grade"])
-				crate["grade"] = grades[g_idx + 1]
-				crate["days_until_spoil"] = interval
-				events.append({"id": crate["id"], "species": crate["species_name"], "from": old_g, "to": crate["grade"], "heatwave": heat_penalty})
-				kept.append(crate)
-			else:
-				events.append({"id": crate["id"], "species": crate["species_name"], "from": "D", "to": "spoiled", "heatwave": heat_penalty})
-		else:
+		if int(crate["days_until_spoil"]) > 0:
 			kept.append(crate)
-
-	cold_store = kept
-	if not events.is_empty():
-		s.spoil_occurred.emit(events)
-	return events
+			continue
+		var g_idx := grades.find(str(crate["grade"]))
+		if g_idx >= 0 and g_idx < grades.size() - 1:
+			var old_g := str(crate["grade"])
+			crate["grade"] = grades[g_idx + 1]
+			crate["days_until_spoil"] = interval
+			events.append({"id": crate["id"], "species": crate["species_name"], "from": old_g, "to": crate["grade"], "heatwave": heat})
+			kept.append(crate)
+		else:
+			spoiled_fish += int(crate.get("qty", 0))
+			events.append({"id": crate["id"], "species": crate["species_name"], "from": "D", "to": "spoiled", "heatwave": heat})
+	return {"kept": kept, "events": events, "spoiled_fish": spoiled_fish}
 
 
 func tick_processing() -> void:

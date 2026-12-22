@@ -25,6 +25,8 @@ signal bookmark_requested(bookmark_name: String)
 signal tier_reveal_requested(tier_info: Dictionary)
 ## Player chose New Game+ after Ending C (M15 #88).
 signal new_game_plus_requested
+## The player wants to look at another harbor (M16 #91).
+signal sail_requested(harbor_id: String)
 
 const ACCENT_ORANGE := Color(0.949, 0.400, 0.169, 1.0)
 const ACCENT_ORANGE_HOVER := Color(0.847, 0.322, 0.114, 1.0)
@@ -65,6 +67,8 @@ var _angler_card_lbl: Label
 var _perk_badge: PanelContainer
 var _perk_badge_lbl: Label
 var _date_lbl: Label
+var _harbor_chip: Button
+var _view_btns: Dictionary = {} # bookmark name -> Button
 var _weather_icon: TextureRect
 var _day_night_btn: Button
 var _pause_btn: Button
@@ -172,12 +176,32 @@ func setup(p_sim: HarborSim) -> void:
 	sim.legend_spotted.connect(func(leg: Dictionary) -> void:
 		show_toast("A legend stirs nearby: %s" % str(leg.get("name", "Legend")))
 	)
+	sim.branch_opened.connect(func(hid: String) -> void:
+		show_completion_banner("%s is open" % sim.get_harbor(hid).name, "Sail there from the Sea Chart (M) or Harbors (B)")
+		refresh()
+	)
+	sim.branch_changed.connect(func(_hid: String) -> void: refresh())
+	sim.branch_tier_completed.connect(func(hid: String, info: Dictionary) -> void:
+		show_completion_banner("%s: %s" % [sim.get_harbor(hid).name, str(info.get("name", ""))], str(info.get("bonus", "")))
+		refresh()
+	)
+	sim.branch_report.connect(func(r: Dictionary) -> void:
+		var net := float(r["net"])
+		show_toast("%s this week: %s$%.0f. Full report in Harbors (B)." % [str(r["harbor_name"]), "-" if net < 0.0 else "+", absf(net)])
+	)
+	sim.freight_departed.connect(func(_sh: Dictionary) -> void: refresh())
+	sim.freight_arrived.connect(func(sh: Dictionary) -> void:
+		show_toast("Ferry in at %s: %s." % [sim.get_harbor(str(sh["to"])).name, BranchPanel.describe_load(sh)])
+	)
+	sim.harbor_switched.connect(_on_harbor_switched)
+	sim.remote_event.connect(_on_remote_event)
 	sim.dialogue_requested.connect(func(dialogue_id: String) -> void:
 		if _dialogue_box != null and not _dialogue_box.is_active():
 			_dialogue_box.start_dialogue(dialogue_id)
 	)
 	sim.cutscene_requested.connect(func(cutscene_id: String) -> void:
 		if _cutscene_player != null and not _cutscene_player.is_playing():
+			sim.set_view_harbor(SimHarbor.HOME) # story scenes are staged on Skarra
 			if not _cutscene_player.play_cutscene(cutscene_id):
 				var cs := sim.story.get_cutscene(cutscene_id)
 				var did := str(cs.get("dialogue_id", ""))
@@ -246,6 +270,52 @@ func set_night_label(is_night: bool) -> void:
 		_day_night_btn.text = ""
 		_day_night_btn.icon = HudIcons.get_icon("sun" if is_night else "moon")
 		_day_night_btn.tooltip_text = "Skip ahead to morning (N)" if is_night else "Skip ahead to night (N)"
+
+
+## V: the next open harbor, round and round.
+func sail_to_next_harbor() -> void:
+	var all := sim.get_harbors()
+	if all.size() < 2:
+		show_toast("Skarra is your only harbor so far.")
+		return
+	sail_requested.emit(all[(all.find(sim.view_harbor()) + 1) % all.size()].id)
+
+
+func _on_harbor_switched(harbor_id: String) -> void:
+	close_panel()
+	close_sea_chart()
+	refresh()
+	var h := sim.get_harbor(harbor_id)
+	for p in h.crew.pending_perks:
+		_pending_crew_perks.append({"staff_id": str(p["staff_id"]), "level": int(p["level"])})
+	if h.is_home() or h.visited:
+		return
+	h.visited = true
+	if _dialogue_box != null and not _dialogue_box.is_active():
+		_dialogue_box.start_dialogue(str(sim.branches.get_def(harbor_id).get("arrival_dialogue", "")))
+
+
+## News from a harbor that is not on screen: only what needs the player.
+func _on_remote_event(harbor_id: String, event: StringName, args: Array) -> void:
+	var where := sim.get_harbor(harbor_id).name
+	match event:
+		&"crew_level_up":
+			var info: Dictionary = args[0]
+			if not (info.get("perk_choices", []) as Array).is_empty():
+				show_toast("%s at %s reached level %d and can pick a perk." % [str(info["name"]), where, int(info["new_level"])])
+		&"harbor_tier_completed":
+			show_toast("%s: %s is finished." % [where, str((args[0] as Dictionary).get("name", "the works"))])
+		&"branch_tier_completed":
+			show_toast("%s: %s is finished." % [where, str((args[1] as Dictionary).get("name", "the works"))])
+
+
+## Camera view buttons follow the harbor on screen: [name, icon] per bookmark.
+func set_view_names(names: Dictionary) -> void:
+	for bookmark: String in _view_btns:
+		var spec: Array = names[bookmark]
+		var btn: Button = _view_btns[bookmark]
+		btn.icon = HudIcons.get_icon(str(spec[1]))
+		btn.tooltip_text = "Camera view: %s (%s)" % [str(spec[0]), str(btn.get_meta("key"))]
 
 
 func open_panel(panel_id: String) -> void:
@@ -367,6 +437,8 @@ func refresh() -> void:
 		(_money_lbl.get_parent() as Control).tooltip_text = "Cash"
 	_rep_lbl.text = "%.1f" % sim.reputation
 	_kh_lbl.text = "%d KH" % sim.know_how
+	_harbor_chip.visible = sim.get_harbors().size() > 1
+	_harbor_chip.text = sim.view_harbor().name
 	_date_lbl.text = "Y%d %s D%d" % [sim.year, sim.get_season().capitalize(), sim.day_of_season]
 	if _weather_icon != null and sim.weather != null:
 		var w_info := sim.weather.get_state_info()
@@ -513,6 +585,19 @@ func _build_layout() -> void:
 	_rep_lbl = _make_stat_pill(stats_hbox, "0.6", "star", "Reputation")
 	_kh_lbl = _make_stat_pill(stats_hbox, "0 KH", "book", "Know-how")
 	_level_lbl = _make_stat_pill(stats_hbox, "Lv.1", "perk", "Angler level 1. Logbook (J).")
+
+	_harbor_chip = Button.new()
+	_harbor_chip.name = "HarborChip"
+	_harbor_chip.icon = HudIcons.get_icon("harbor")
+	_harbor_chip.tooltip_text = "Harbors & Freight (B). V sails to the next harbor."
+	_harbor_chip.custom_minimum_size = Vector2(0, 24)
+	_harbor_chip.add_theme_font_override("font", HEADING_FONT)
+	_harbor_chip.add_theme_font_size_override("font_size", 12)
+	_harbor_chip.add_theme_constant_override("icon_max_width", 13)
+	_harbor_chip.visible = false
+	_tighten_button_style(_harbor_chip, false, 8.0, 1.0)
+	_harbor_chip.pressed.connect(func() -> void: open_panel("branch"))
+	stats_hbox.add_child(_harbor_chip)
 
 	var top_spacer := Control.new()
 	top_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -689,7 +774,7 @@ func _build_layout() -> void:
 		["Market", "market", false, "market", "Market & Cold Store"],
 		["Crew", "staff", false, "staff", "Crew & Roster"],
 		["Gear", "netloft", false, "net", "Net Loft (L): gear, lures and bait"],
-		["Harbor", "build", false, "harbor", "Harbor (H): harbor tiers, plots and buildings"],
+		["Harbor", "build", false, "harbor", "Harbor (H): harbor tiers, plots and buildings. B: harbors and freight"],
 		["Town", "town", false, "town", "Lyngvik Town (T): townsfolk, notice board and restoration"],
 		["Book", "journal", false, "book", "Logbook (J): fish journal and angler perks"],
 	]:
@@ -763,7 +848,7 @@ func _build_layout() -> void:
 	_drawer_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_drawer_layer.add_child(_drawer_box)
 
-	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), FishJournalPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new(), NetLoftPanel.new(), BoatShedPanel.new(), QuestPanel.new(), TownPanel.new(), AquariumPanel.new()]:
+	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), FishJournalPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new(), NetLoftPanel.new(), BoatShedPanel.new(), QuestPanel.new(), TownPanel.new(), AquariumPanel.new(), BranchPanel.new()]:
 		_drawer_box.add_child(panel)
 		panel.setup(self, sim)
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -908,6 +993,8 @@ func _build_views_card(parent: HBoxContainer) -> void:
 		btn.add_theme_constant_override("icon_max_width", 13)
 		_tighten_button_style(btn, false, 4.0, 2.0)
 		btn.tooltip_text = "Camera view: %s (%s)" % [str(spec[1]), str(spec[3])]
+		btn.set_meta("key", spec[3])
+		_view_btns[bookmark] = btn
 		btn.mouse_entered.connect(func() -> void: pc.modulate.a = 1.0)
 		btn.mouse_exited.connect(func() -> void: pc.modulate.a = 0.72)
 		btn.pressed.connect(func() -> void: bookmark_requested.emit(bookmark))
@@ -1230,6 +1317,11 @@ func _tighten_button_style(btn: Button, primary: bool, pad_x: float = 8.0, pad_y
 
 
 func _style_primary_button(btn: Button) -> void:
+	style_primary(btn)
+
+
+## The one orange button of a bar or card.
+static func style_primary(btn: Button) -> void:
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = ACCENT_ORANGE
 	normal.set_corner_radius_all(10)

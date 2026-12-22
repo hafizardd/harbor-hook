@@ -53,6 +53,16 @@ signal council_vote_ready(result: Dictionary)
 signal ending_triggered(result: Dictionary)
 signal bank_loan_offered(offer: Dictionary)
 signal legend_spotted(legend: Dictionary)
+## M16 branch harbors, ferry freight and managers.
+signal branch_opened(harbor_id: String)
+signal branch_changed(harbor_id: String)
+signal branch_tier_completed(harbor_id: String, tier_info: Dictionary)
+signal branch_report(report: Dictionary)
+signal harbor_switched(harbor_id: String)
+signal freight_departed(shipment: Dictionary)
+signal freight_arrived(shipment: Dictionary)
+## A per-harbor signal fired at a harbor the player is not looking at.
+signal remote_event(harbor_id: String, event: StringName, args: Array)
 
 const SCHEMA_VERSION: int = SaveGame.VERSION
 ## Manual slot 1 in the default save folder (see SaveGame for slots).
@@ -72,14 +82,10 @@ var _next_id: int = 1
 # --- Modules (tick order is fixed in tick_day) ---
 var calendar: SimCalendar
 var company: SimCompany
-var layout: SimHarborLayout
 var gear: SimGear
 var tackle: SimTackle
 var angler: SimAngler
-var crew: SimCrew
 var market: SimMarket
-var inventory: SimInventory
-var fleet: SimFleet
 var events: SimEvents
 var quests: SimQuests
 var story: SimStory
@@ -88,6 +94,24 @@ var ecology: SimEcology
 var weather: SimWeather
 var aquarium: SimAquarium
 var branches: SimBranches
+var freight: SimFreight
+
+# --- Harbors (M16 #91) ---
+## The home harbor. Company-wide modules (quests, town, events...) use it.
+var home: SimHarbor
+## Harbor whose modules are active right now, and the one on screen. They only
+## differ while a day ticks or inside with_harbor().
+var _active: SimHarbor
+var _view: SimHarbor
+
+var layout: SimHarborLayout:
+	get: return _active.layout
+var crew: SimCrew:
+	get: return _active.crew
+var inventory: SimInventory:
+	get: return _active.inventory
+var fleet: SimFleet:
+	get: return _active.fleet
 
 
 func _init(seed_val: int = 2026) -> void:
@@ -95,14 +119,13 @@ func _init(seed_val: int = 2026) -> void:
 	species_db = SpeciesDB.new()
 	calendar = SimCalendar.new(self)
 	company = SimCompany.new(self)
-	layout = SimHarborLayout.new(self)
+	home = SimHarbor.new(self)
+	_active = home
+	_view = home
 	gear = SimGear.new(self)
 	tackle = SimTackle.new(self)
 	angler = SimAngler.new(self)
-	crew = SimCrew.new(self)
 	market = SimMarket.new(self)
-	inventory = SimInventory.new(self)
-	fleet = SimFleet.new(self)
 	events = SimEvents.new(self)
 	quests = SimQuests.new(self)
 	story = SimStory.new(self)
@@ -110,6 +133,7 @@ func _init(seed_val: int = 2026) -> void:
 	ecology = SimEcology.new(self)
 	weather = SimWeather.new(self)
 	aquarium = SimAquarium.new(self)
+	freight = SimFreight.new(self)
 	branches = SimBranches.new(self)
 
 	layout.load_data()
@@ -124,13 +148,105 @@ func _init(seed_val: int = 2026) -> void:
 	quests.load_data()
 	story.load_data()
 	weather.load_data()
+	branches.load_data()
 	ecology.ensure_initialized()
 	market.init_market()
 
 
 ## Every module in save / tick order.
 func get_modules() -> Array[SimModule]:
-	return [calendar, company, layout, gear, tackle, angler, crew, market, inventory, fleet, events, quests, story, town, ecology, weather, aquarium, branches]
+	return [calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, events, quests, story, town, ecology, weather, aquarium, branches, freight]
+
+
+# --- Harbors: context and view (M16 #91) ---
+
+## Home first, then branches in the order they opened.
+func get_harbors() -> Array[SimHarbor]:
+	var out: Array[SimHarbor] = [home]
+	for h: SimHarbor in branches.harbors.values():
+		out.append(h)
+	return out
+
+
+## null when that branch is not open.
+func get_harbor(id: String) -> SimHarbor:
+	return home if id == SimHarbor.HOME else branches.harbors.get(id) as SimHarbor
+
+
+func active_harbor() -> SimHarbor:
+	return _active
+
+
+func view_harbor() -> SimHarbor:
+	return _view
+
+
+func is_home_view() -> bool:
+	return _view == home
+
+
+## Runs `action` with that harbor's inventory, crew, fleet and layout active,
+## then switches back. Returns what the action returned.
+func with_harbor(id: String, action: Callable) -> Variant:
+	var h := get_harbor(id)
+	if h == null:
+		return null
+	var before := _active
+	_enter(h)
+	var result: Variant = action.call()
+	_enter(before)
+	return result
+
+
+## Shows another harbor. The one left behind keeps ticking.
+func set_view_harbor(id: String) -> bool:
+	var h := get_harbor(id)
+	if h == null:
+		return false
+	if h == _view:
+		return true
+	_view = h
+	_enter(h)
+	harbor_switched.emit(id)
+	return true
+
+
+func _enter(h: SimHarbor) -> void:
+	_active = h
+	if h != home:
+		h.share_from(home)
+
+
+## Emits a per-harbor signal, but only when that harbor is on screen, so the
+## HUD and diorama never show another harbor's crates or crew.
+func emit_local(signal_name: StringName, args: Array = []) -> void:
+	if _active == _view:
+		callv("emit_signal", [signal_name] + args)
+	else:
+		remote_event.emit(_active.id, signal_name, args)
+
+
+## Books money or fish against the active harbor's ledger (see SimHarbor).
+func book(kind: String, amount: float) -> void:
+	_active.book(kind, amount)
+
+
+## Every hired person at any harbor or on a ferry, by id.
+func all_staff_ids() -> Dictionary:
+	var ids := {}
+	for h in get_harbors():
+		for m in h.crew.hired_staff:
+			ids[str(m["id"])] = h.id
+	for m in freight.staff_in_transit():
+		ids[str(m["id"])] = "ferry"
+	return ids
+
+
+func get_total_daily_wages() -> float:
+	var total := 0.0
+	for h in get_harbors():
+		total += h.crew.get_daily_wages()
+	return total
 
 
 ## Shared id counter for crates, batches, stock and trips.
@@ -384,20 +500,36 @@ func can_launch_trip(boat_id: String, skipper_id: String, crew_ids: Array = []) 
 
 
 ## Owner-skippered trips: one hand-fishing session per sea day (#28).
+## The owner may be sailing from any harbor, whichever one is on screen.
+func owner_harbor() -> SimHarbor:
+	for h in get_harbors():
+		if h.fleet.is_owner_at_sea():
+			return h
+	return null
+
+
+func is_owner_at_sea() -> bool:
+	return owner_harbor() != null
+
+
 func needs_owner_sea_day() -> bool:
-	return fleet.needs_owner_sea_day()
+	var h := owner_harbor()
+	return h != null and h.fleet.needs_owner_sea_day()
 
 
 func owner_sea_day_info() -> Dictionary:
-	return fleet.owner_sea_day_info()
+	var h := owner_harbor()
+	return h.fleet.owner_sea_day_info() if h != null else {}
 
 
 func record_owner_sea_day(result: CatchResult) -> bool:
-	return fleet.record_owner_sea_day(result)
+	var h := owner_harbor()
+	return h != null and bool(with_harbor(h.id, func() -> bool: return h.fleet.record_owner_sea_day(result)))
 
 
 func auto_owner_sea_day() -> bool:
-	return fleet.auto_owner_sea_day()
+	var h := owner_harbor()
+	return h != null and bool(with_harbor(h.id, func() -> bool: return h.fleet.auto_owner_sea_day()))
 
 
 func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[Dictionary]:
@@ -452,6 +584,8 @@ func get_goals() -> Array[Dictionary]:
 # --- Day loop ---
 
 func tick_day() -> Dictionary:
+	# The company day runs from the home harbor; branches tick right after it.
+	_enter(home)
 	var rolled_year := calendar.advance()
 
 	# Daily weather rolls deterministically so forecasts stay accurate (M14 #76)
@@ -459,6 +593,8 @@ func tick_day() -> Dictionary:
 
 	# Daily fixed overhead + staff wages
 	company.add_money(-(company.daily_overhead + crew.get_daily_wages()))
+	book("wages", crew.get_daily_wages())
+	book("overhead", company.daily_overhead)
 
 	# Loan repayment & bank loan safety net (M15 #89)
 	company.tick_day()
@@ -494,6 +630,9 @@ func tick_day() -> Dictionary:
 	# Harbor construction: tier upgrades finish before the day closes
 	layout.tick_day()
 
+	# Branch harbors, their managers and the ferries (M16)
+	branches.tick_day()
+
 	# Quests, notice board refresh, deadlines and buyer contracts (M13)
 	quests.tick_day()
 
@@ -507,6 +646,7 @@ func tick_day() -> Dictionary:
 
 	var info := _day_info()
 	info["spoil_events"] = spoil_events
+	_enter(_view)
 	day_advanced.emit(info)
 	return info
 
@@ -529,9 +669,9 @@ func get_year_summary(finished_year: int) -> Dictionary:
 		"reputation": company.reputation,
 		"know_how": company.know_how,
 		"sales_count": market.sale_history.size(),
-		"discovered_species": inventory.discovered_species.size(),
+		"discovered_species": home.inventory.discovered_species.size(),
 		"festival_wins": events.festival_wins,
-		"hired_staff": crew.hired_staff.size(),
+		"hired_staff": all_staff_ids().size(),
 	}
 
 
@@ -545,10 +685,10 @@ func create_new_game_plus(new_seed: int = -1) -> HarborSim:
 	ng.company.unlocked_lures = company.unlocked_lures.duplicate()
 	ng.company.titles = company.titles.duplicate()
 	ng.company.active_title = company.active_title
-	ng.inventory.journal = inventory.journal.duplicate(true)
-	ng.inventory.discovered_species = inventory.discovered_species.duplicate(true)
-	ng.inventory.species_records = inventory.species_records.duplicate(true)
-	ng.inventory.journal_claimed = inventory.journal_claimed.duplicate(true)
+	ng.inventory.journal = home.inventory.journal.duplicate(true)
+	ng.inventory.discovered_species = home.inventory.discovered_species.duplicate(true)
+	ng.inventory.species_records = home.inventory.species_records.duplicate(true)
+	ng.inventory.journal_claimed = home.inventory.journal_claimed.duplicate(true)
 	ng.angler.from_dict(angler.to_dict())
 	ng.tackle.sync_unlocks()
 	ng.story.ng_plus_count = story.ng_plus_count + 1
@@ -591,6 +731,11 @@ func from_dict(data: Dictionary) -> bool:
 		rng.seed = str(rng_data["seed"]).to_int()
 		if rng_data.has("state"):
 			rng.state = str(rng_data["state"]).to_int()
+	var was_away := _view != home
+	_view = home
+	_enter(home)
+	if was_away:
+		harbor_switched.emit(SimHarbor.HOME)
 	var modules: Dictionary = v2["modules"]
 	for m in get_modules():
 		var md: Variant = modules.get(m.module_id(), {})

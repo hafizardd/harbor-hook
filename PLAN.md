@@ -292,6 +292,14 @@ room like today's `cutaway_room.gd`.
 - A **harbor manager** (clerk role, level 5+) runs the branch when you are
   away: sells by your standing rules (e.g. "sell A/B at wholesaler, smoke C").
 - Ferry routes move stock between harbors (1–2 days; spoil clock keeps running).
+- **As built (M16):** Saltbridge opens with Juno's Chapter 4 route; Kestrel Rock
+  is chartered after it (rep 3.0, $3,200). Each has 3 plots (office and cold
+  store prebuilt, one free), 2 grounds, its own buyers and a second berth tier.
+  Skarra to Saltbridge takes 1 day at $4 a crate, Skarra to Kestrel Rock 2 days
+  at $7; Juno's hearts take 5% off per heart. Standing rules per grade are sell
+  (best price or a named buyer), smoke, ship to Skarra or keep, and a crate on
+  its last day is always sold. The manager also sends boats out, repairs hulls
+  and keeps a cash floor. A weekly report shows net, costs, fish and tips.
 
 ---
 
@@ -890,6 +898,12 @@ remains selectable in Settings. M11 web export (2026-12-15): `index.wasm`
 30.5 MiB + `index.pck` 4.38 MiB = 34.9 MiB uncompressed (about 35.2 MiB with
 the 0.27 MiB `index.js` and loader), well under the 35 MB budget after Brotli.
 
+**Branch harbor check (#92, #93, measured 2026-12-22).** `tools/capture_m16.gd`
+prints `M16_PERF` with the full HUD, vsync off, Low effects, 1280×720, RTX 3050
+laptop: Saltbridge 216 draws / 177 fps, Kestrel Rock 194 draws / 210 fps. The
+home diorama sleeps while a branch is on screen. High effects, the iGPU and the
+web build were not measured for branches; they belong to the M18 release gate.
+
 ### 15.4 Save
 
 - Schema **v2** with a migration from v1 (`user://harbor_save_v1.json` →
@@ -897,6 +911,8 @@ the 0.27 MiB `index.js` and loader), well under the 35 MB budget after Brotli.
   boat #1, Goals map to Prologue quests, missing fields get defaults.
 - Several save slots + autosave slot; chapter-start autosave.
 - Save test: round-trip every module (`to_dict` → `from_dict` → equal).
+- M16 keeps schema v2: branch harbors and shipments are extra keys, and an M15
+  save that already opened Saltbridge gets its harbor on load.
 
 ### 15.5 Tests
 
@@ -1015,6 +1031,7 @@ Log (Windows, Godot 4.8-stable, OpenGL 3.3, RTX 3050):
 | M12 (v4) | Crew 2.0 + fleet + sea chart: levels 1–10 with XP/fatigue/morale/wages, role perks at 3/6/9 for all 6 roles (`crew_perks.json`) wired into trip/processing/sales formulas, 16 traits + pair conflicts/synergies (`traits.json`, 1 revealed before hire), Mechanic & Cook support roles, single-place assignments (free/room/rest/training/sea), weekly hiring board + Boat Club trainees, Training Shed courses, 4 hull classes + second-hand listings + condition/wear/repair (`boats.json`), concurrent trips (`trips[]` keyed by `boat_id`, 3+ parallel verified) + save migration, standing orders (5 unattended trips verified), 7 crew events (`events.json`), bespoke nautical parchment Sea Chart overlay (`M`) with live animated boat chips, and multi-boat diorama berths |
 | M14 (v4) | Weather, ecology & aquarium: 6 weather states (`weather.json`) with seasonal/ground weights and deterministic 1–3 day forecast (radio / lighthouse / Old Ebbe / clerk Forecaster perk), `WeatherVFX` rain/spray particles, `wind_sway.gdshader` flags & chimney smoke drift, `TimeOfDay` fog/sky/wave/lightning blending, species weather likes, heatwave spoilage, storm events & mitigation in trip reports; `SimEcology` per-ground/species logistic regrowth, overfishing (<40%), resting (30d → 2×), absent (<8%), live `sea_health` ending meter, Sea Chart forecast pills & Dr. Haddad stock overlay; `SimAquarium` (3→12 tanks, live-well gate, boredom freshness, trophy wall auto-mount, Processor/Cook auto-upkeep, ticket visitors/revenue in finances), live 3D swimming tank fish, and `AquariumPanel` |
 | M15 (v4) | Story Ch2–Finale, legends & endings: enriched `town_projects.json` with costs, `restore_project()` API, TownPanel restoration buttons, ending threshold guide & all 10 live project bonuses (including new `market_hall` buyer, `-30%` ice budget, `+15%` hull hold, `-10%` gear / `-15%` lures / daily lure repair, `+50%` festival prizes, daily cafe & ferry income); Ch2 "The Dark Headland" (`S7` buyout, `S8` lighthouse lit, night fishing, Seal Rocks), Ch3 "The Empty Shelf" (scripted Northgate depletion, `S9`, survey 3 grounds, rest-or-fish choice, aquarium, Northern Banks), Ch4 "The Ferry Home" (`S10`, Ferry Pier, `SimBranches` Saltbridge unlock, mainland sales, The Deep); `legends.json` (6 named legendaries, debug spawning, multi-phase `run`/`sulk`/`final_dash` fights, golden ripple clue, `legend` stinger, logbook clue & Aquarium Trophy Wall badges); Finale Council Vote (`S11`, `S12` A/B/C epilogues, buyout confirm dialog, Harbor King swing vote, credits over Fish Journal); Endless Mode (Year 6+), New Game+ (keeps journal, records, XP, perks, titles), bank loan safety net (30d < −$500 + scheduled repayment + Calder repeat offer); 5-year auto-play balance gate (`verify_m15_balance`) reaching Endings A, B and C |
+| M16 (v4) | Branch harbors: Saltbridge and Kestrel Rock as playable dioramas (3 plots, 2 grounds, own buyers, crew, boats and stock), harbor switching from the Sea Chart, ferry freight for crates and crew with the spoil clock running, Clerk 5+ harbor manager with standing rules and weekly reports, M15 save migration, unattended-season gate (`verify_m16_sim`, `verify_m16_world`) |
 
 ---
 
@@ -1109,6 +1126,18 @@ High selectable. All 21 headless scripts pass: `verify_m11_sim` (472),
 `verify_m11_perf` (98), plus the OpenGL exit-leak check.
 
 M14 shipped on 2026-12-21 on branch `feat/m14-weather-ecology-aquarium`. Weather (`game/data/weather.json`, `SimWeather`) simulates six deterministic states (`clear`, `cloudy`, `fog`, `rain`, `windy`, `storm`) with seasonal weights, ground bias, 1–3 day forecast accuracy (radio 1, lighthouse/Old Ebbe 2, clerk `forecaster` perk 3), species activity likes, wind drift, rocking, fishing day length, summer heatwave spoilage on basic cold stores, and hull/skipper-mitigated storm events explicitly reported in trip reports. Visuals add `WeatherVFX` (`GPUParticles3D` rain/spray within web budgets), `wind_sway.gdshader` on pier pennants, wind-bent smokehouse smoke, and `TimeOfDay` fog/sky/wave/lightning blending plus 7 new procedural `HudIcons` (`weather_*`, `aquarium`). Ecology (`SimEcology`) tracks per-ground, per-species stock with logistic regrowth, species-specific `r`, heavy crew vs light hand pressure, resting 30 days (`2×` regrowth), absent species below 8%, and live `sea_health` fed into `SimStory.get_ending_meters()`. The Sea Chart adds header weather/forecast pills and a Dr. Haddad/Ch2-unlocked Stock overlay with chart health rings and per-species inspector bars. The Trophy Aquarium (`SimAquarium`, `AquariumPanel`) unlocks 3→12 tanks, live-well fish stocking/swapping, boredom decay, legendary Trophy Wall auto-mounting, manual/crew (Processor or Cook) upkeep, weather/season/restoration/care visitor revenue, live 3D swimming fish inside the diorama cutaway tank, and finance reporting in the Aquarium ledger, Cash tooltip, and Market panel. All 28 headless tests pass (`verify_m14_sim` 64 checks, `verify_m14_hud` 3,301 checks, `verify_m11_perf` 98 checks) alongside clean OpenGL screenshots.
+
+M16 shipped on 2026-12-22 on branch `feat/m16-branch-harbors`. `SimHarbor` holds
+one harbor's cold store, crew, boats and layout; `HarborSim.with_harbor()` points
+the existing rules at it, so every harbor ticks each day and every panel works at
+a branch. `SimBranches` (charters, manager rules, weekly reports), `SimFreight`
+(routes, crates and crew on the ferry) and `SimBranchLayout` read
+`data/branches.json`. `BranchDiorama` draws the live parts over `SaltbridgeSet`
+or `KestrelSet`. The HUD adds a harbor chip, the Harbors & Freight panel (`B`),
+`V` for the next harbor, and ports, ferry lanes and remote boats on the Sea
+Chart. Gate: `verify_m16_sim` runs both branches unattended for a full season and
+a week on two seeds, with every fish accounted for each day and none spoiled;
+`verify_m16_world` covers the scenes and the HUD. All 33 headless scripts pass.
 
 M19 is the last milestone before release: new bugs and improvement ideas go
 there, and the release tasks in M18 wait for it.

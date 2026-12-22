@@ -162,12 +162,12 @@ func _craft(crate_id: int, live: bool) -> Dictionary:
 	var s := sim()
 	if s == null:
 		return {"ok": false, "reason": "No harbor."}
-	if not s.layout.bait_station_unlocked:
+	if not s.home.layout.bait_station_unlocked:
 		return {"ok": false, "reason": "Build the Bait Station ($%d)." % int(SimHarborLayout.BAIT_STATION_COST)}
-	var idx := SimInventory.find_item_index(s.inventory.cold_store, crate_id)
+	var idx := SimInventory.find_item_index(s.home.inventory.cold_store, crate_id)
 	if idx < 0:
 		return {"ok": false, "reason": "Crate not found in cold store."}
-	var crate: Dictionary = s.inventory.cold_store[idx]
+	var crate: Dictionary = s.home.inventory.cold_store[idx]
 	var qty := maxi(1, int(crate.get("qty", 1)))
 	var weight_each := float(crate.get("weight_kg", 0.0)) / float(qty)
 	var ok := false
@@ -181,7 +181,7 @@ func _craft(crate_id: int, live: bool) -> Dictionary:
 			"ok": false,
 			"reason": "Live bait needs small hand-caught fish; cut bait needs Grade D or bycatch.",
 		}
-	s.inventory.cold_store.remove_at(idx)
+	s.home.inventory.cold_store.remove_at(idx)
 	if live:
 		bait_live += qty
 	else:

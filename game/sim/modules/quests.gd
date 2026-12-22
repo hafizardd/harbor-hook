@@ -148,7 +148,7 @@ func load_data() -> void:
 func master_rod_ready() -> bool:
 	if not master_rod:
 		var s := sim()
-		master_rod = s != null and s.inventory.discovered_species.size() >= MASTER_ROD_SPECIES
+		master_rod = s != null and s.home.inventory.discovered_species.size() >= MASTER_ROD_SPECIES
 	return master_rod
 
 
@@ -165,13 +165,13 @@ func get_goals() -> Array[Dictionary]:
 
 func _live_goals() -> Array[Dictionary]:
 	var s := sim()
-	var found := s.inventory.discovered_species.size()
+	var found := s.home.inventory.discovered_species.size()
 	return [
-		{"id": "catch_first", "label": "Catch your first fish (F)", "done": not s.inventory.discovered_species.is_empty()},
+		{"id": "catch_first", "label": "Catch your first fish (F)", "done": not s.home.inventory.discovered_species.is_empty()},
 		{"id": "first_sale", "label": "Sell catch in Market", "done": not s.market.sale_history.is_empty()},
-		{"id": "hire_crew", "label": "Hire a skipper (Staff)", "done": s.crew.has_role("skipper")},
-		{"id": "launch_trip", "label": "Send the boat on a crew trip", "done": s.fleet.trips_launched > 0},
-		{"id": "build_smoker", "label": "Build Smoker & smoke a crate", "done": s.layout.smoker_unlocked and s.inventory.crates_smoked > 0},
+		{"id": "hire_crew", "label": "Hire a skipper (Staff)", "done": s.home.crew.has_role("skipper")},
+		{"id": "launch_trip", "label": "Send the boat on a crew trip", "done": s.home.fleet.trips_launched > 0},
+		{"id": "build_smoker", "label": "Build Smoker & smoke a crate", "done": s.home.layout.smoker_unlocked and s.home.inventory.crates_smoked > 0},
 		{"id": "enter_festival", "label": "Enter the Harbor Festival", "done": s.events.festival_entries > 0},
 		{
 			"id": "master_rod",
@@ -626,7 +626,7 @@ func on_journal_updated() -> void:
 			if str(obj.get("kind", "")) != "journal":
 				continue
 			var gid := str(obj.get("ground_id", ""))
-			var count := int(s.inventory.journal_progress(gid).get("discovered", 0)) if gid != "" else s.inventory.discovered_species.size()
+			var count := int(s.home.inventory.journal_progress(gid).get("discovered", 0)) if gid != "" else s.home.inventory.discovered_species.size()
 			changed = _set_progress(qid, str(obj.get("id", "obj")), float(count)) or changed
 		if changed:
 			_emit_and_check(qid)
@@ -683,7 +683,7 @@ func _evaluate_passive_objectives(quest_id: String) -> void:
 		match kind:
 			"build":
 				var bid := str(obj.get("building_id", ""))
-				if bid != "" and s.layout.has_building(bid):
+				if bid != "" and s.home.layout.has_building(bid):
 					_set_progress(quest_id, oid, float(obj.get("target", 1.0)))
 			"upgrade":
 				var want := str(obj.get("upgrade_target", ""))
@@ -693,11 +693,11 @@ func _evaluate_passive_objectives(quest_id: String) -> void:
 					_set_progress(quest_id, oid, float(obj.get("target", 1.0)))
 			"reach_tier":
 				var want_t := int(obj.get("tier", 2))
-				if s.layout.tier >= want_t:
+				if s.home.layout.tier >= want_t:
 					_set_progress(quest_id, oid, float(obj.get("target", want_t)))
 			"journal":
 				var gid := str(obj.get("ground_id", ""))
-				var count := int(s.inventory.journal_progress(gid).get("discovered", 0)) if gid != "" else s.inventory.discovered_species.size()
+				var count := int(s.home.inventory.journal_progress(gid).get("discovered", 0)) if gid != "" else s.home.inventory.discovered_species.size()
 				_set_progress(quest_id, oid, float(count))
 			"keep_stock":
 				var k_gid := str(obj.get("ground_id", ""))
@@ -717,10 +717,10 @@ func _current_upgrade_level(target: String) -> int:
 	if s == null:
 		return 0
 	match target:
-		"cold_store": return s.layout.cold_store_level
-		"net_loft": return s.layout.net_loft_level
+		"cold_store": return s.home.layout.cold_store_level
+		"net_loft": return s.home.layout.net_loft_level
 		"rod", "reel", "line": return s.gear.tier(target)
-		_: return s.layout.get_plot_level(target)
+		_: return s.home.layout.get_plot_level(target)
 
 
 func _active_ids() -> Array[String]:
@@ -824,9 +824,9 @@ func _complete_quest(quest_id: String) -> void:
 				for uq: Variant in (raw_unlock as Array):
 					activate_quest(str(uq))
 			var raw_grounds: Variant = oc.get("unlock_grounds", [])
-			if typeof(raw_grounds) == TYPE_ARRAY and s.fleet != null:
+			if typeof(raw_grounds) == TYPE_ARRAY and s.home.fleet != null:
 				for ug: Variant in (raw_grounds as Array):
-					s.fleet.unlock_ground(str(ug))
+					s.home.fleet.unlock_ground(str(ug))
 			var unlock_branch_id := str(oc.get("unlock_branch", ""))
 			if unlock_branch_id != "" and s.branches != null:
 				s.branches.unlock_branch(unlock_branch_id)
@@ -1136,11 +1136,11 @@ func _milestone_value(metric: String) -> float:
 		"sold_money": return float(stats.get("sold_money", 0.0))
 		"clean_trips": return float(stats.get("clean_trips", 0))
 		"golden_morphs": return float(stats.get("golden_morphs", 0))
-		"species_count": return float(s.inventory.discovered_species.size()) if s != null else 0.0
+		"species_count": return float(s.home.inventory.discovered_species.size()) if s != null else 0.0
 		"festival_wins": return float(s.events.festival_wins) if s != null else 0.0
 		"contracts_completed": return float(contracts_completed)
 		"town_projects": return float(s.town.open_count()) if s != null and s.town != null else 0.0
-		"harbor_tier": return float(s.layout.tier) if s != null and s.layout != null else 1.0
+		"harbor_tier": return float(s.home.layout.tier) if s != null and s.home.layout != null else 1.0
 		_: return 0.0
 
 
@@ -1168,7 +1168,7 @@ func tick_day() -> void:
 
 	# Re-evaluate keep_stock objectives daily so ecology recovery completes quests cleanly.
 	if s.ecology != null:
-		for g: Dictionary in s.fleet.grounds:
+		for g: Dictionary in s.home.fleet.grounds:
 			var gid := str(g.get("id", ""))
 			if gid != "":
 				on_stock_checked(gid, s.ecology.get_ground_stock_avg(gid))

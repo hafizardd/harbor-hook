@@ -110,7 +110,7 @@
       "id": "harbor_king",
       "name": "The Harbor King",
       "ground_id": "",
-      "grounds": ["harbor_shallows", "outer_shelf", "kelp_trench", "seal_rocks", "northern_banks", "the_deep", "saltbridge_waters", "kestrel_rock_waters"],
+      "grounds": ["harbor_shallows", "outer_shelf", "kelp_trench", "seal_rocks", "northern_banks", "the_deep", "saltbridge_waters", "kestrel_rock_waters", "cannery_deeps", "widows_drop"],
       "seasons": ["spring", "summer", "autumn", "winter"],
       "weather": [],
       "time_of_day": "any",

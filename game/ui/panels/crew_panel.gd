@@ -278,9 +278,12 @@ func _member_card(m: Dictionary) -> PanelContainer:
 			["rest", "Resting"],
 			["room:office", "Office"],
 			["room:cold_store", "Cold Store"],
-			["room:smoker", "Smoker"],
-			["room:net_loft", "Net Loft"],
 		]
+		# Skarra always lists its smoker and net loft; a branch only what it built.
+		if sim.is_home_view() or sim.layout.has_building("smoker"):
+			choices.append(["room:smoker", "Smoker"])
+		if sim.is_home_view():
+			choices.append(["room:net_loft", "Net Loft"])
 		for bid in ["boat_shed", "crew_mess", "sales_counter", "bait_station", "aquarium", "cannery"]:
 			if sim.layout.has_building(bid):
 				choices.append(["room:" + bid, bid.replace("_", " ").capitalize()])
@@ -349,7 +352,7 @@ func _candidate_card(cand: Dictionary) -> PanelContainer:
 	row.add_theme_constant_override("separation", 10)
 	card.add_child(row)
 
-	row.add_child(_portrait_frame(cand, 48, 0, role))
+	row.add_child(_portrait_frame(cand, 48, int(cand.get("level", 1)) if int(cand.get("level", 1)) > 1 else 0, role))
 
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL

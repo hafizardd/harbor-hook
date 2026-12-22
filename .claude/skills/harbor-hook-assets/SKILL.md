@@ -125,6 +125,13 @@ materials and textures (see `harbor_set.gd`, `cutaway_room.gd`). Rules:
 - Check the result at day, dusk and night (`time_of_day.gd`) and at all 4
   rotations and 3 zoom levels.
 
+**Branch harbors (M16).** Scenery extends `BranchSet` (`saltbridge_set.gd`,
+`kestrel_set.gd`); live things (rooms, crates, boats, crew, ferry) belong to
+`BranchDiorama`. Keep the shared ground plan and anchors in `branch_set.gd`, since
+fishing spots and crew paths depend on them. Each set has its own baked shore mask
+(`tools/bake_<name>_mask.gd`); rebake it when the coastline changes. Preview a set
+with `tools/preview_branch_set.gd`.
+
 ## 5. Motion (juice)
 
 - Things appearing: `HarborArt.pop_in(node, delay)`.

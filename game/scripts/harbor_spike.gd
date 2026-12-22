@@ -24,6 +24,9 @@ var sim: HarborSim
 var _audio: HarborAudio
 var _office_room: CutawayRoom
 var _diorama: HarborDiorama
+## Branch harbors visited this session (kept built), and the one on screen.
+var _branch_dioramas: Dictionary = {}
+var _branch: BranchDiorama
 var _harbor_hud: HarborHUD
 var _fishing: Fishing3D
 var _angler_root: Node3D
@@ -146,9 +149,90 @@ func enter_view(view: String, params: Dictionary = {}) -> void:
 		"fishing":
 			_fishing_is_festival = bool(params.get("festival", false))
 			_fishing_mode = "festival" if _fishing_is_festival else str(params.get("mode", "pier"))
+			if _fishing_is_festival:
+				sim.set_view_harbor(SimHarbor.HOME) # the contest is held in Skarra Cove
 			camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING)
 		"diorama":
+			if params.has("harbor"):
+				sim.set_view_harbor(str(params["harbor"]))
 			camera_rig.set_view_mode(DioramaCamera.ViewMode.DIORAMA)
+
+
+# --- Harbor switching (M16 #91) ---
+
+## Sails to another harbor behind a short fade. False when that harbor is not
+## open, is already on screen, or a transition is running.
+func sail_to(harbor_id: String) -> bool:
+	if sim.get_harbor(harbor_id) == null or sim.view_harbor().id == harbor_id:
+		return false
+	return SceneRouter.go_to("diorama", {"harbor": harbor_id})
+
+
+func get_branch_diorama() -> BranchDiorama:
+	return _branch
+
+
+## Puts the harbor the sim now shows on screen and the others to sleep.
+func _on_harbor_switched(harbor_id: String) -> void:
+	_diorama.clear_hover()
+	if _branch != null:
+		_branch.clear_hover()
+		_set_awake(_branch, false)
+		_branch = null
+	var at_home := harbor_id == SimHarbor.HOME
+	if not at_home:
+		if not _branch_dioramas.has(harbor_id):
+			var fresh := BranchDiorama.new()
+			fresh.name = "Branch_" + harbor_id
+			harbor_world.add_child(fresh)
+			fresh.setup(sim, harbor_id, _time_of_day)
+			fresh.object_clicked.connect(func(action: String) -> void: _harbor_hud.open_panel(action))
+			_branch_dioramas[harbor_id] = fresh
+		_branch = _branch_dioramas[harbor_id]
+		_set_awake(_branch, true)
+		_branch.sync_all(false)
+	for n: Node3D in [_set, _boat_pivot, _office_room, _diorama]:
+		_set_awake(n, at_home)
+	if at_home:
+		_apply_shore(TimeOfDay.SHORE_MASK_PATH, TimeOfDay.SHORE_BOUNDS, null, null)
+		camera_rig.enter_home(sim.get_harbor_tier())
+		_harbor_hud.set_view_names({"cove": ["Cove", "wave"], "town": ["Town", "town"], "headland": ["Headland", "lighthouse"]})
+		_diorama.sync_all()
+	else:
+		var scenery := _branch.scenery
+		_apply_shore(scenery.shore_mask_path, scenery.shore_bounds, scenery.foam_rect_a, scenery.foam_rect_b)
+		camera_rig.enter_branch(scenery.pan_bounds, scenery.landmark, scenery.landmark_zoom, Vector2(BranchSet.FERRY_DOCK.x - 3.0, BranchSet.FERRY_DOCK.z))
+		_harbor_hud.set_view_names({"cove": ["Quay", "wave"], "town": [scenery.landmark_name, scenery.landmark_icon], "headland": ["Ferry stage", "boat"]})
+	_apply_weather_visuals(true)
+
+
+static func _set_awake(node: Node3D, awake: bool) -> void:
+	node.visible = awake
+	node.process_mode = Node.PROCESS_MODE_INHERIT if awake else Node.PROCESS_MODE_DISABLED
+
+
+## Shoreline mask and pier foam of the harbor on screen (null = shader default).
+func _apply_shore(mask_path: String, bounds: Vector4, rect_a: Variant, rect_b: Variant) -> void:
+	var mask := load(mask_path) as Texture2D if ResourceLoader.exists(mask_path) else null
+	_sea_mat.set_shader_parameter("shore_mask", mask)
+	_sea_mat.set_shader_parameter("shore_bounds", bounds)
+	_sea_mat.set_shader_parameter("use_shore_mask", 1.0 if mask != null else 0.0)
+	_sea_mat.set_shader_parameter("rect_a", rect_a)
+	_sea_mat.set_shader_parameter("rect_b", rect_b)
+
+
+func _pick_at(screen_pos: Vector2) -> void:
+	if _branch != null:
+		_branch.try_pick_at_screen_pos(camera_rig.camera, screen_pos)
+	elif _diorama != null:
+		_diorama.try_pick_at_screen_pos(camera_rig.camera, screen_pos)
+
+
+func _hover_at(screen_pos: Vector2) -> void:
+	if _branch != null:
+		_branch.update_hover(camera_rig.camera, screen_pos)
+	elif _diorama != null:
+		_diorama.update_hover(camera_rig.camera, screen_pos)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -181,7 +265,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_day_night"):
 		_apply_day_night(not _is_night)
 	elif event is InputEventKey:
-		# J / P / H / M / G / T: harbor shortcuts, only while not in a cutscene or dialogue.
+		# J / P / H / M / G / T / B / V: harbor shortcuts, only while not in a cutscene or dialogue.
 		var key := event as InputEventKey
 		var story_busy := _harbor_hud != null and (
 			(_harbor_hud.get_dialogue_box() != null and _harbor_hud.get_dialogue_box().is_active())
@@ -206,19 +290,28 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif key.physical_keycode == KEY_T:
 				_harbor_hud.open_panel("town")
 				get_viewport().set_input_as_handled()
+			elif key.physical_keycode == KEY_B:
+				_harbor_hud.open_panel("branch")
+				get_viewport().set_input_as_handled()
+			elif key.physical_keycode == KEY_V:
+				_harbor_hud.sail_to_next_harbor()
+				get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA:
 		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and _diorama != null:
-			_diorama.try_pick_at_screen_pos(camera_rig.camera, mb.position)
-	elif event is InputEventMouseMotion and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _diorama != null:
-		_diorama.update_hover(camera_rig.camera, (event as InputEventMouseMotion).position)
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			_pick_at(mb.position)
+	elif event is InputEventMouseMotion and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA:
+		_hover_at((event as InputEventMouseMotion).position)
 
 
 func _process(delta: float) -> void:
 	_time += delta
 
 	# Keep the water foam wrapped around the (moving) boat hull
-	if _sea_mat != null and _boat_pivot != null:
+	if _branch != null:
+		var hull := _branch.get_foam_boat_position()
+		_sea_mat.set_shader_parameter("boat", Vector4(hull.x, hull.z, 1.7, 1.0))
+	elif _sea_mat != null and _boat_pivot != null:
 		_sea_mat.set_shader_parameter("boat", Vector4(_boat_pivot.position.x, _boat_pivot.position.z, 1.7, 1.0))
 	_update_fishing_line()
 	if _harbor_hud != null and _time_of_day != null:
@@ -232,8 +325,11 @@ func _process(delta: float) -> void:
 	# Keep cut-away room walls synced with camera facing
 	if _office_room != null:
 		var in_fishing := camera_rig.mode == DioramaCamera.ViewMode.FISHING
-		_office_room.update_for_camera(camera_rig.camera, in_fishing)
-		if _diorama != null:
+		if _branch != null:
+			_branch.update_cutaways(camera_rig.camera, in_fishing)
+		else:
+			_office_room.update_for_camera(camera_rig.camera, in_fishing)
+		if _diorama != null and _branch == null:
 			_diorama.update_cutaways(camera_rig.camera, in_fishing)
 
 	_update_perf_label()
@@ -418,6 +514,9 @@ func _build_diorama_and_hud() -> void:
 	camera_rig.set_tier(sim.get_harbor_tier(), true)
 	sim.upgrades_changed.connect(_sync_camera_tier)
 	sim.harbor_tier_completed.connect(_on_harbor_tier_completed)
+	sim.harbor_switched.connect(_on_harbor_switched)
+	sim.branch_tier_completed.connect(func(_id: String, _info: Dictionary) -> void: camera_rig.jump_to_bookmark("cove"))
+	_harbor_hud.sail_requested.connect(sail_to)
 	_harbor_hud.tier_reveal_requested.connect(_on_tier_reveal_requested)
 	_harbor_hud.new_game_plus_requested.connect(_on_new_game_plus_requested)
 
@@ -496,6 +595,20 @@ func fishing_config() -> Dictionary:
 	if mode == "boat":
 		ground = "outer_shelf"
 		bands = ["shallow", "mid"]
+	var at_branch := sim != null and not sim.is_home_view() and mode in ["pier", "boat"]
+	if at_branch:
+		# Branch waters: the pier fishes the near ground's top band, the boat
+		# reaches the outer ground once it is charted.
+		var local := sim.fleet.available_grounds()
+		var spot_ground: Dictionary = local[0]
+		if mode == "boat":
+			for g in local:
+				if sim.is_ground_unlocked(str(g["id"])):
+					spot_ground = g
+		ground = str(spot_ground["id"])
+		bands = (spot_ground["bands"] as Array).duplicate()
+		if mode == "pier":
+			bands = [bands[0]]
 	if bool(parts.get("winch", false)) and not bands.has("deep") and mode == "boat":
 		bands.append("deep")
 	# The winch opens the deep band; without it, a deep ground fishes its mid water.
@@ -588,6 +701,9 @@ func fishing_config() -> Dictionary:
 		"legend_phases": legend_phases,
 		"look": LOOK_MODELS.get(sim.player_look if sim != null else "oilskin", "character-worker"),
 	}
+	if at_branch:
+		cfg["title"] = "%s: %s" % [sim.view_harbor().name, str((sim.fleet.grounds_by_id[ground] as Dictionary)["name"])]
+		cfg["location"] = ground
 	if not trip_info.is_empty():
 		cfg["title"] = "%s (sea day %d/%d)" % [trip_info["ground_name"], int(trip_info["day"]), int(trip_info["total_days"])]
 		cfg["location"] = trip_info["ground_id"]
@@ -700,7 +816,7 @@ func _sync_camera_tier() -> void:
 	if sim == null or camera_rig == null:
 		return
 	var tier := sim.get_harbor_tier()
-	if camera_rig.get_tier() != tier:
+	if sim.is_home_view() and camera_rig.get_tier() != tier:
 		camera_rig.set_tier(tier, false)
 
 
@@ -765,6 +881,8 @@ func _apply_weather_visuals(instant: bool = false) -> void:
 		_set.set_weather_wind(wind, float(info.get("wave_height", 0.07)))
 	if _diorama != null:
 		_diorama.set_weather_wind(wind)
+	if _branch != null:
+		_branch.set_weather_wind(wind, float(info.get("wave_height", 0.07)))
 
 
 func _apply_day_night(night: bool) -> void:

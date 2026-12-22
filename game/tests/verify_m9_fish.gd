@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless M9 fish-catalogue checks (#34 #35 #37): 40 species, 8 grounds,
+## Headless M9 fish-catalogue checks (#34 #35 #37): 40 species, 10 grounds,
 ## size/morph variants, catch-and-release, journal progress and rewards.
 ## Run with: godot --headless --path game -s res://tests/verify_m9_fish.gd
 
@@ -19,6 +19,7 @@ const TIMES: Array[String] = ["any", "night", "dawn"]
 const GROUND_IDS: Array[String] = [
 	"harbor_shallows", "outer_shelf", "kelp_trench", "seal_rocks",
 	"northern_banks", "the_deep", "saltbridge_waters", "kestrel_rock_waters",
+	"cannery_deeps", "widows_drop",
 ]
 
 var _failures: PackedStringArray = PackedStringArray()
@@ -130,7 +131,7 @@ func _check_grounds() -> void:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
 	var grounds: Array = parsed.get("grounds", [])
-	_assert(grounds.size() == 8, "8 grounds, got %d" % grounds.size())
+	_assert(grounds.size() == 10, "10 grounds, got %d" % grounds.size())
 	var available: Array[String] = []
 	var rewarded := 0
 	for raw in grounds:
@@ -149,7 +150,7 @@ func _check_grounds() -> void:
 		if lure != "":
 			_assert(_has_lure(lure), "%s reward lure %s exists" % [gid, lure])
 		rewarded += 1
-	_assert(rewarded == 8, "every ground has a journal reward")
+	_assert(rewarded == 10, "every ground has a journal reward")
 	_assert(available.size() == 3, "3 grounds are available now, got %d" % available.size())
 	_assert(available.has("harbor_shallows") and available.has("outer_shelf") and available.has("kelp_trench"), "the three starter grounds are open")
 
@@ -160,7 +161,7 @@ func _check_grounds() -> void:
 		var total := int(progress["total"])
 		_assert(total > 0, "%s has catchable species" % gid)
 		tagged += total
-	_assert(tagged == 33, "each catchable roster fish is tagged to one ground (%d)" % tagged)
+	_assert(tagged == 44, "33 catchable roster fish, 11 of them on a branch's outer ground too (%d)" % tagged)
 	_assert(sim.is_ground_unlocked("harbor_shallows") and not sim.is_ground_unlocked("seal_rocks"), "availability gates the unlock check")
 	_assert(sim.fleet.available_grounds().size() == 3, "fleet lists only available grounds")
 	_assert(not bool(sim.plan_trip("seal_rocks", "", "crew").get("ok", true)), "planning a locked ground is refused")
@@ -413,8 +414,8 @@ func _check_all_catchable() -> void:
 			_assert(crates.is_empty(), "%s is never crated" % sp_id)
 		else:
 			_assert(not crates.is_empty(), "%s lands in a crate" % sp_id)
-	_assert(sim.inventory.journal_claimed.size() == 8, "every ground's journal reward was paid (%d)" % sim.inventory.journal_claimed.size())
-	_assert(sim.company.titles.size() == 8, "every ground grants a title")
+	_assert(sim.inventory.journal_claimed.size() == 10, "every ground's journal reward was paid (%d)" % sim.inventory.journal_claimed.size())
+	_assert(sim.company.titles.size() == 10, "every ground grants a title")
 	_assert(sim.company.unlocked_lures.has("squid_jig") and sim.company.unlocked_lures.has("popper") and sim.company.unlocked_lures.has("deep_jig"), "all three reward lures are unlocked")
 
 

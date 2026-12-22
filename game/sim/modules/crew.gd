@@ -53,6 +53,7 @@ var staff_by_id: Dictionary = {}
 var hired_staff: Array[Dictionary] = []
 var hiring_pool: Array[Dictionary] = [] # weekly rotating candidates (#59)
 var hiring_week: int = -1
+var hiring_pool_count: int = 0 # boards posted at a branch so far
 var days_until_refresh: int = HIRING_REFRESH_DAYS
 var training_sessions: Array[Dictionary] = [] # {staff_id, course_id, days_left, days_total, xp}
 var pending_perks: Array[Dictionary] = [] # {staff_id, level}
@@ -119,12 +120,16 @@ func refresh_hiring_pool(week_index: int) -> void:
 	var s := sim()
 	var rng := RandomNumberGenerator.new()
 	var base_seed := int(s.rng.seed) if s != null else 2026
-	rng.seed = base_seed + week_index * 1009 + 7717
+	rng.seed = base_seed + week_index * 1009 + 7717 + harbor_seed()
 
 	var count := rng.randi_range(3, 5)
 	var used_names: Dictionary = {}
 	for m in hired_staff:
 		used_names[str(m.get("name", ""))] = true
+
+	if harbor_id != SimHarbor.HOME:
+		_fill_branch_board(rng, week_index, used_names)
+		return
 
 	var guaranteed_roles: Array[String] = ["skipper", "deckhand", "mechanic", "cook"]
 	for i in range(count):
@@ -142,6 +147,40 @@ func refresh_hiring_pool(week_index: int) -> void:
 		for j in range(t_count):
 			var trainee := _generate_candidate(rng, week_index, 10 + j, "deckhand", true, used_names)
 			hiring_pool.append(trainee)
+
+
+## A branch board always has a skipper, a deckhand and a clerk to start a crew
+## with. Every fourth week the clerk is a veteran who can manage the harbor.
+func _fill_branch_board(rng: RandomNumberGenerator, week_index: int, used_names: Dictionary) -> void:
+	var roles: Array[String] = ["skipper", "deckhand", "clerk", "deckhand", "processor"]
+	for i in range(rng.randi_range(4, 5)):
+		var cand := _generate_candidate(rng, week_index, i, roles[i], false, used_names)
+		cand["id"] = "%s_%s" % [str(cand["id"]), harbor_id]
+		if roles[i] == "clerk" and (hiring_pool_count % 4) == 0:
+			cand["level"] = 5
+			cand["xp"] = XP_TABLE[5]
+			cand["hire_cost"] = int(cand["hire_cost"]) + 260
+			cand["daily_wage"] = int(cand["daily_wage"]) + 2
+		hiring_pool.append(cand)
+	hiring_pool_count += 1
+
+
+## Takes a member off this harbor's books for a ferry trip, with any perk
+## choices still waiting.
+func release_member(staff_id: String, perks_out: Array) -> Dictionary:
+	var m := get_member(staff_id)
+	hired_staff.erase(m)
+	m["assignment"] = ""
+	for i in range(pending_perks.size() - 1, -1, -1):
+		if str(pending_perks[i].get("staff_id", "")) == staff_id:
+			perks_out.append(pending_perks[i])
+			pending_perks.remove_at(i)
+	recompute_crew_skill()
+	return m
+
+
+func receive_member(m: Dictionary) -> void:
+	hired_staff.append(_normalize_member(m))
 
 
 func _generate_candidate(rng: RandomNumberGenerator, week_index: int, idx: int, role: String, is_trainee: bool, used_names: Dictionary) -> Dictionary:
@@ -219,10 +258,7 @@ func _find_candidate(staff_id: String) -> Dictionary:
 
 
 func _hired_id_set() -> Dictionary:
-	var ids: Dictionary = {}
-	for m in hired_staff:
-		ids[str(m["id"])] = true
-	return ids
+	return sim().all_staff_ids()
 
 
 func hire_staff(staff_id: String) -> Dictionary:
@@ -230,9 +266,8 @@ func hire_staff(staff_id: String) -> Dictionary:
 	var cand := _find_candidate(staff_id)
 	if cand.is_empty():
 		return {"ok": false, "reason": "Unknown candidate."}
-	for m in hired_staff:
-		if str(m["id"]) == staff_id:
-			return {"ok": false, "reason": "Already hired."}
+	if _hired_id_set().has(staff_id):
+		return {"ok": false, "reason": "Already hired."}
 	var cost := float(cand.get("hire_cost", 50))
 	if s.company.money < cost:
 		return {"ok": false, "reason": "Need $%.0f to hire %s." % [cost, cand["name"]]}
@@ -240,8 +275,12 @@ func hire_staff(staff_id: String) -> Dictionary:
 	var member := _normalize_member(cand.duplicate(true))
 	member["traits_revealed"] = 1 # reveal 1 before hire; rest revealed after first trip
 	hired_staff.append(member)
+	s.book("hiring", cost)
+	for lv in PERK_LEVELS:
+		if int(member["level"]) >= lv:
+			_queue_perk_choice(staff_id, lv)
 	recompute_crew_skill()
-	s.staff_changed.emit(hired_staff)
+	s.emit_local(&"staff_changed", [hired_staff])
 	if s.quests != null:
 		s.quests.on_hire(member)
 	return {"ok": true, "member": member}
@@ -359,11 +398,11 @@ func grant_xp(staff_ids: Array, amount: int, reason: String = "") -> Array[Dicti
 			}
 			leveled.append(info)
 			if s != null:
-				s.crew_level_up.emit(info)
+				s.emit_local(&"crew_level_up", [info])
 	if changed:
 		recompute_crew_skill()
 		if s != null:
-			s.staff_changed.emit(hired_staff)
+			s.emit_local(&"staff_changed", [hired_staff])
 	return leveled
 
 
@@ -418,7 +457,7 @@ func choose_perk(staff_id: String, level: int, perk_id: String) -> Dictionary:
 	recompute_crew_skill()
 	var s := sim()
 	if s != null:
-		s.staff_changed.emit(hired_staff)
+		s.emit_local(&"staff_changed", [hired_staff])
 	return {"ok": true, "perk": picked}
 
 
@@ -737,7 +776,7 @@ func assign_to_room(staff_id: String, room_id: String) -> Dictionary:
 	m["assignment"] = ("room:" + room_id) if room_id != "" else ""
 	var s := sim()
 	if s != null:
-		s.staff_changed.emit(hired_staff)
+		s.emit_local(&"staff_changed", [hired_staff])
 	return {"ok": true, "assignment": str(m["assignment"])}
 
 
@@ -752,7 +791,7 @@ func assign_to_rest(staff_id: String) -> Dictionary:
 	m["assignment"] = "rest"
 	var s := sim()
 	if s != null:
-		s.staff_changed.emit(hired_staff)
+		s.emit_local(&"staff_changed", [hired_staff])
 	return {"ok": true, "assignment": "rest"}
 
 
@@ -767,7 +806,7 @@ func clear_assignment(staff_id: String) -> Dictionary:
 	m["assignment"] = ""
 	var s := sim()
 	if s != null:
-		s.staff_changed.emit(hired_staff)
+		s.emit_local(&"staff_changed", [hired_staff])
 	return {"ok": true, "assignment": ""}
 
 
@@ -801,7 +840,7 @@ func start_training(staff_id: String, course_id: String = "drill") -> Dictionary
 	}
 	training_sessions.append(session)
 	if s != null:
-		s.staff_changed.emit(hired_staff)
+		s.emit_local(&"staff_changed", [hired_staff])
 	return {"ok": true, "session": session}
 
 
@@ -869,7 +908,7 @@ func tick_day() -> void:
 					var xp := int(ts.get("xp", 80))
 					grant_xp([sid], xp, "training")
 					if s != null:
-						s.training_completed.emit({"staff_id": sid, "name": str(m["name"]), "xp": xp, "course": str(ts.get("course_label", ""))})
+						s.emit_local(&"training_completed", [{"staff_id": sid, "name": str(m["name"]), "xp": xp, "course": str(ts.get("course_label", ""))}])
 		training_sessions = kept
 
 	# Weekly hiring board refresh (#59).
@@ -989,6 +1028,7 @@ func to_dict() -> Dictionary:
 		"hired_staff": hired_staff.duplicate(true),
 		"hiring_pool": hiring_pool.duplicate(true),
 		"hiring_week": hiring_week,
+		"hiring_pool_count": hiring_pool_count,
 		"days_until_refresh": days_until_refresh,
 		"training_sessions": training_sessions.duplicate(true),
 		"pending_perks": pending_perks.duplicate(true),
@@ -1003,6 +1043,7 @@ func from_dict(data: Dictionary) -> void:
 	if not saved_pool.is_empty():
 		hiring_pool = saved_pool
 	hiring_week = int(data.get("hiring_week", 0))
+	hiring_pool_count = int(data.get("hiring_pool_count", 1))
 	days_until_refresh = int(data.get("days_until_refresh", HIRING_REFRESH_DAYS))
 	training_sessions = SimModule.copy_dict_array(data.get("training_sessions", []))
 	pending_perks = SimModule.copy_dict_array(data.get("pending_perks", []))

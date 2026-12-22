@@ -26,8 +26,14 @@ const BAND_COLORS := {
 	"deep": Color(0.12, 0.26, 0.40),
 }
 
-## Normalized (0..1) chart coordinates for Skarra Cove and all 8 grounds.
+## Normalized (0..1) chart coordinates for Skarra Cove, the branch ports and
+## all grounds.
 const COVE_UV := Vector2(0.46, 0.24)
+const PORT_UV := {
+	"skarra": COVE_UV,
+	"saltbridge": Vector2(0.075, 0.33),
+	"kestrel_rock": Vector2(0.90, 0.17),
+}
 const GROUND_UV := {
 	"harbor_shallows": Vector2(0.33, 0.42),
 	"outer_shelf": Vector2(0.56, 0.46),
@@ -36,7 +42,9 @@ const GROUND_UV := {
 	"northern_banks": Vector2(0.64, 0.82),
 	"the_deep": Vector2(0.32, 0.86),
 	"saltbridge_waters": Vector2(0.16, 0.56),
-	"kestrel_rock_waters": Vector2(0.84, 0.36),
+	"kestrel_rock_waters": Vector2(0.88, 0.42),
+	"cannery_deeps": Vector2(0.21, 0.33),
+	"widows_drop": Vector2(0.74, 0.27),
 }
 
 var sim: HarborSim
@@ -48,7 +56,8 @@ var _fleet_ribbon: HBoxContainer
 var _header_pills: HBoxContainer
 var _selected_ground: String = "harbor_shallows"
 var _selected_boat: String = ""
-var _inspector_mode: String = "ground" # "ground" | "trip"
+var _selected_port: String = SimHarbor.HOME
+var _inspector_mode: String = "ground" # "ground" | "trip" | "port"
 var _show_stock_overlay: bool = true
 var _time: float = 0.0
 
@@ -64,6 +73,13 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 
 func open() -> void:
 	visible = true
+	var here := sim.view_harbor()
+	if here.id != _selected_port:
+		# Arrive at the chart looking at the harbor on screen.
+		_selected_port = here.id
+		_selected_boat = ""
+		_inspector_mode = "ground"
+		_selected_ground = str(sim.fleet.available_grounds()[0]["id"])
 	if _selected_ground == "" and sim != null:
 		var avail := sim.fleet.available_grounds()
 		if not avail.is_empty():
@@ -100,6 +116,7 @@ func refresh() -> void:
 	if _canvas != null:
 		_canvas.selected_ground = _selected_ground
 		_canvas.selected_boat = _selected_boat
+		_canvas.selected_port = _selected_port if _inspector_mode == "port" else ""
 		_canvas.show_stock_overlay = _is_stock_overlay_active()
 		_canvas.queue_redraw()
 
@@ -152,7 +169,7 @@ func _build_ui() -> void:
 	header.add_child(ic)
 
 	var title := Label.new()
-	title.text = "Skarra Sea Chart"
+	title.text = "Sea Chart"
 	title.add_theme_font_override("font", HEADING_FONT)
 	title.add_theme_font_size_override("font_size", 21)
 	title.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
@@ -201,6 +218,7 @@ func _build_ui() -> void:
 	_canvas.clip_contents = true
 	_canvas.ground_clicked.connect(_on_ground_clicked)
 	_canvas.boat_clicked.connect(_on_boat_clicked)
+	_canvas.port_clicked.connect(select_port)
 	map_frame.add_child(_canvas)
 
 	var insp_frame := PanelContainer.new()
@@ -260,6 +278,13 @@ func _on_boat_clicked(boat_id: String) -> void:
 	refresh()
 
 
+## Shows a harbor's port card: who runs it, how it does, and Sail or Charter.
+func select_port(harbor_id: String) -> void:
+	_selected_port = harbor_id
+	_inspector_mode = "port"
+	refresh()
+
+
 func _rebuild_header_pills() -> void:
 	for c in _header_pills.get_children():
 		_header_pills.remove_child(c)
@@ -310,6 +335,9 @@ func _rebuild_inspector() -> void:
 	for c in _inspector_box.get_children():
 		_inspector_box.remove_child(c)
 		c.queue_free()
+	if _inspector_mode == "port":
+		_build_port_inspector(_selected_port)
+		return
 	if _inspector_mode == "trip" and _selected_boat != "":
 		var boat := sim.fleet.get_boat(_selected_boat)
 		if not boat.is_empty():
@@ -320,6 +348,70 @@ func _rebuild_inspector() -> void:
 		_label(_inspector_box, "Select a ground node or boat chip on the chart.", 13, false, HarborHUD.INK_MUTED, true)
 		return
 	_build_ground_inspector(g)
+
+
+func _build_port_inspector(harbor_id: String) -> void:
+	var h := sim.get_harbor(harbor_id)
+	var def := sim.branches.get_def(harbor_id)
+	_label(_inspector_box, "HARBOR", 10, true, HarborHUD.INK_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_inspector_box, str(def.get("name", SimHarbor.HOME_NAME)), 18, true, HarborHUD.ACCENT_ORANGE, false, HORIZONTAL_ALIGNMENT_CENTER)
+	_label(_inspector_box, str(def.get("description", "Home. The cove, the town of Lyngvik and the lighthouse on the headland.")), 12, false, HarborHUD.INK_MUTED, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_inspector_box.add_child(HSeparator.new())
+	if h == null:
+		var info := sim.branches.charter_info(harbor_id)
+		for reason: Variant in info["reasons"]:
+			_label(_inspector_box, str(reason), 12, true, HarborHUD.ACCENT_ORANGE_HOVER, true, HORIZONTAL_ALIGNMENT_CENTER)
+		if bool(info["buyable"]):
+			var charter := BranchPanel.make_charter_button(hud, sim, harbor_id)
+			if not charter.disabled:
+				_style_primary_btn(charter)
+			_inspector_box.add_child(charter)
+		return
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	_inspector_box.add_child(grid)
+	_stat_kv(grid, "Boats out", "%d/%d" % [h.fleet.trips.size(), h.fleet.boats.size()])
+	_stat_kv(grid, "Crew", str(h.crew.hired_staff.size()))
+	_stat_kv(grid, "Fish in stock", str(h.fish_in_stock()))
+	if not h.is_home():
+		var net := SimHarbor.ledger_net(h.week)
+		_stat_kv(grid, "This week", "%s$%.0f" % ["-" if net < 0.0 else "+", absf(net)])
+		var mgr := sim.branches.get_manager(h)
+		_label(_inspector_box, "%s runs the office." % str(mgr["name"]) if not mgr.is_empty() else "No manager yet.", 12, true, HarborHUD.GOOD_GREEN if not mgr.is_empty() else HarborHUD.ACCENT_ORANGE_HOVER, false, HORIZONTAL_ALIGNMENT_CENTER)
+	else:
+		_stat_kv(grid, "Harbor tier", str(h.layout.tier))
+	for sh in sim.freight.shipments:
+		if str(sh["to"]) == harbor_id:
+			_label(_inspector_box, "Ferry in %d day%s: %s" % [int(sh["days_left"]), "" if int(sh["days_left"]) == 1 else "s", BranchPanel.describe_load(sh)], 11, false, HudIcons.TEAL, true, HORIZONTAL_ALIGNMENT_CENTER)
+	_inspector_box.add_child(HSeparator.new())
+	var here := h == sim.view_harbor()
+	var sail := Button.new()
+	sail.name = "ChartSailButton"
+	sail.text = "You are here" if here else "Sail to %s" % h.name
+	sail.disabled = here
+	sail.tooltip_text = "This harbor is on screen" if here else "Switch to %s. V sails to the next harbor." % h.name
+	if not here:
+		sail.icon = HudIcons.get_icon("boat", Color.WHITE)
+		_style_primary_btn(sail)
+	sail.pressed.connect(func() -> void: hud.sail_requested.emit(harbor_id))
+	_inspector_box.add_child(sail)
+	var office := Button.new()
+	office.name = "ChartHarborsButton"
+	office.text = "Harbors & Freight (B)"
+	office.icon = HudIcons.get_icon("crate")
+	office.pressed.connect(func() -> void:
+		close()
+		hud.open_panel("branch"))
+	_inspector_box.add_child(office)
+
+
+## "" when the ground is fished from the harbor on screen, else that harbor.
+func _ground_harbor(g: Dictionary) -> String:
+	return str(g.get("harbor", SimHarbor.HOME))
 
 
 func _build_ground_inspector(g: Dictionary) -> void:
@@ -339,6 +431,8 @@ func _build_ground_inspector(g: Dictionary) -> void:
 	_inspector_box.add_child(badges)
 	if not available:
 		badges.add_child(_pill("lock", "Uncharted", HarborHUD.INK_MUTED))
+		if g.has("harbor"):
+			badges.add_child(_pill("harbor", "From %s" % str(sim.branches.get_def(_ground_harbor(g)).get("name", "")), HudIcons.TEAL))
 	elif not unlocked:
 		badges.add_child(_pill("lock", "%d KH needed" % int(g.get("unlock_know_how", 0)), HarborHUD.ACCENT_ORANGE))
 	else:
@@ -452,9 +546,17 @@ func _build_ground_inspector(g: Dictionary) -> void:
 	plan_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	plan_btn.disabled = not (available and unlocked)
 	plan_btn.tooltip_text = "Open Plan Trip drawer" if available and unlocked else "Ground is not yet open"
+	var base := _ground_harbor(g)
+	var elsewhere := not plan_btn.disabled and base != sim.view_harbor().id
+	if elsewhere:
+		plan_btn.text = "Sail to %s" % sim.get_harbor(base).name
+		plan_btn.tooltip_text = "Boats reach this ground from %s" % sim.get_harbor(base).name
 	if not plan_btn.disabled:
 		_style_primary_btn(plan_btn)
 	plan_btn.pressed.connect(func() -> void:
+		if elsewhere:
+			hud.sail_requested.emit(base)
+			return
 		close()
 		hud.open_panel("trip")
 	)
@@ -747,7 +849,15 @@ func _style_primary_btn(btn: Button) -> void:
 class _SeaChartCanvas extends Control:
 	signal ground_clicked(ground_id: String)
 	signal boat_clicked(boat_id: String)
+	signal port_clicked(harbor_id: String)
 
+	const PORT_LAND := {
+		"saltbridge": Color(0.60, 0.60, 0.46),
+		"kestrel_rock": Color(0.50, 0.54, 0.53),
+	}
+
+	var selected_port: String = ""
+	var hovered_port: String = ""
 	var sim: HarborSim
 	var selected_ground: String = "harbor_shallows"
 	var selected_boat: String = ""
@@ -761,7 +871,8 @@ class _SeaChartCanvas extends Control:
 			var pos := (event as InputEventMouseMotion).position
 			hovered_boat = _hit_boat(pos)
 			hovered_ground = "" if hovered_boat != "" else _hit_ground(pos)
-			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if (hovered_boat != "" or hovered_ground != "") else Control.CURSOR_ARROW
+			hovered_port = "" if hovered_boat != "" or hovered_ground != "" else _hit_port(pos)
+			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if (hovered_boat + hovered_ground + hovered_port) != "" else Control.CURSOR_ARROW
 		elif event is InputEventMouseButton:
 			var mb := event as InputEventMouseButton
 			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
@@ -773,6 +884,11 @@ class _SeaChartCanvas extends Control:
 				var gid := _hit_ground(mb.position)
 				if gid != "":
 					ground_clicked.emit(gid)
+					accept_event()
+					return
+				var port := _hit_port(mb.position)
+				if port != "":
+					port_clicked.emit(port)
 					accept_event()
 
 	func _uv(uv: Vector2) -> Vector2:
@@ -786,8 +902,21 @@ class _SeaChartCanvas extends Control:
 	func _bezier(a: Vector2, c: Vector2, b: Vector2, t: float) -> Vector2:
 		return a.lerp(c, t).lerp(c.lerp(b, t), t)
 
-	func _boat_pos(trip: Dictionary) -> Vector2:
-		var a := _uv(SeaChartPanel.COVE_UV)
+	func _port_pos(harbor_id: String) -> Vector2:
+		return _uv(SeaChartPanel.PORT_UV.get(harbor_id, SeaChartPanel.COVE_UV))
+
+	func _hit_port(pos: Vector2) -> String:
+		for hid: String in SeaChartPanel.PORT_UV:
+			if pos.distance_to(_port_pos(hid) + (Vector2(0, -30) if hid == SimHarbor.HOME else Vector2.ZERO)) <= (52.0 if hid == SimHarbor.HOME else 34.0):
+				return hid
+		return ""
+
+	## Ferries bow the other way than fishing trips, so the lanes stay apart.
+	func _ferry_mid(a: Vector2, b: Vector2) -> Vector2:
+		return (a + b) * 0.5 + Vector2(0, -size.y * 0.13)
+
+	func _boat_pos(trip: Dictionary, harbor_id: String = "") -> Vector2:
+		var a := _port_pos(harbor_id if harbor_id != "" else sim.view_harbor().id)
 		var b_uv: Vector2 = SeaChartPanel.GROUND_UV.get(str(trip.get("ground_id", "")), Vector2(0.5, 0.5))
 		var b := _uv(b_uv)
 		var c := _route_mid(a, b)
@@ -851,7 +980,11 @@ class _SeaChartCanvas extends Control:
 		# 4. Skarra Isle silhouette + cove pier + lighthouse star
 		_draw_skarra_isle(cove)
 
-		# 5. Curved dashed routes from Skarra Cove to every ground
+		if sim != null:
+			_draw_branch_ports()
+			_draw_ferry_lanes()
+
+		# 5. Curved dashed routes from each harbor to its grounds
 		if sim != null:
 			for g in sim.fleet.grounds:
 				var gid := str(g["id"])
@@ -859,15 +992,16 @@ class _SeaChartCanvas extends Control:
 				if uv.x < 0.0:
 					continue
 				var dst := _uv(uv)
-				var mid := _route_mid(cove, dst)
+				var start := _port_pos(str(g.get("harbor", SimHarbor.HOME)))
+				var mid := _route_mid(start, dst)
 				var active := gid == selected_ground or gid == hovered_ground
 				var avail := bool(g.get("available", true))
 				var r_col := HarborHUD.ACCENT_ORANGE if active else (Color(0.98, 0.93, 0.78, 0.55) if avail else Color(0.75, 0.82, 0.84, 0.24))
 				var r_w := 2.8 if active else 1.5
 				var steps := 18
 				for s in range(0, steps, 2):
-					var p0 := _bezier(cove, mid, dst, float(s) / float(steps))
-					var p1 := _bezier(cove, mid, dst, float(s + 1) / float(steps))
+					var p0 := _bezier(start, mid, dst, float(s) / float(steps))
+					var p1 := _bezier(start, mid, dst, float(s + 1) / float(steps))
 					draw_line(p0, p1, r_col, r_w)
 
 			# 6. Ground node pins with species-seen progress ring
@@ -875,12 +1009,100 @@ class _SeaChartCanvas extends Control:
 				_draw_ground_node(g)
 
 			# 7. Animated live boat chips gliding along routes
+			for h in sim.get_harbors():
+				if h == sim.view_harbor():
+					continue
+				for trip in h.fleet.trips:
+					_draw_remote_boat(_boat_pos(trip, h.id))
 			for trip in sim.fleet.trips:
 				_draw_boat_chip(trip)
 
 		# 8. Brass chart border inset + scale bar
 		draw_rect(Rect2(Vector2(6, 6), size - Vector2(12, 12)), Color(0.95, 0.88, 0.70, 0.35), false, 1.5)
 		_draw_scale_bar(Vector2(size.x - 122, size.y - 26))
+
+	func _land(pts: PackedVector2Array, center: Vector2, fill: Color) -> void:
+		draw_colored_polygon(pts, SeaChartPanel.LAND_EDGE)
+		var inner := PackedVector2Array()
+		for p in pts:
+			inner.append(p.lerp(center, 0.12))
+		draw_colored_polygon(inner, fill)
+		draw_polyline(pts, Color(0.28, 0.36, 0.24, 0.75), 1.6)
+
+	func _draw_branch_ports() -> void:
+		# Saltbridge: the mainland coast runs down the left edge.
+		var salt := _port_pos("saltbridge")
+		draw_circle(salt, size.y * 0.17, Color(SeaChartPanel.SEA_SHALLOW, 0.35))
+		var coast := PackedVector2Array([Vector2(0, 0), Vector2(size.x * 0.10, 0)])
+		for off: Vector2 in [Vector2(6, -92), Vector2(-14, -56), Vector2(4, -24), Vector2(-6, 6), Vector2(-26, 24), Vector2(-14, 58), Vector2(-34, 96)]:
+			coast.append(salt + off)
+		coast.append(Vector2(0, salt.y + 128))
+		_land(coast, Vector2(0, salt.y * 0.5), PORT_LAND["saltbridge"])
+		for off: Vector2 in [Vector2(-34, -20), Vector2(-24, -26), Vector2(-14, -18), Vector2(-30, -8), Vector2(-18, -6)]:
+			draw_rect(Rect2(salt + off, Vector2(8, 7)), Color(0.66, 0.28, 0.20))
+		draw_rect(Rect2(salt + Vector2(-40, -32), Vector2(4, 14)), Color(0.52, 0.24, 0.18)) # cannery stack
+		# Kestrel Rock: a bare rock with its lighthouse.
+		var rock := _port_pos("kestrel_rock")
+		draw_circle(rock, size.y * 0.14, Color(SeaChartPanel.SEA_SHALLOW, 0.35))
+		var isle := PackedVector2Array()
+		for off: Vector2 in [Vector2(-34, 6), Vector2(-28, -14), Vector2(-10, -26), Vector2(14, -24), Vector2(32, -8), Vector2(28, 12), Vector2(6, 18), Vector2(-16, 16)]:
+			isle.append(rock + off)
+		_land(isle, rock, PORT_LAND["kestrel_rock"])
+		draw_rect(Rect2(rock + Vector2(-3, -34), Vector2(7, 20)), Color(0.93, 0.90, 0.84))
+		draw_rect(Rect2(rock + Vector2(-3, -28), Vector2(7, 5)), Color(0.70, 0.22, 0.17))
+		var glow := 0.5 + 0.5 * sin(anim_time * 2.2 + 1.0)
+		draw_circle(rock + Vector2(0.5, -36), 4.0 + glow * 3.0, Color(1.0, 0.85, 0.45, 0.45))
+		for hid: String in SeaChartPanel.PORT_UV:
+			_draw_port_tag(hid)
+
+	func _draw_port_tag(hid: String) -> void:
+		var home := hid == SimHarbor.HOME
+		var pos := _port_pos(hid) + (Vector2(0, 14) if home else Vector2(0, 32))
+		var open := sim.get_harbor(hid) != null
+		var here := sim.view_harbor().id == hid
+		var font := SeaChartPanel.HEADING_FONT
+		var text := "Skarra Cove" if home else str(sim.branches.get_def(hid)["name"])
+		var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		pos.x = clampf(pos.x, tw * 0.5 + 24.0, size.x - tw * 0.5 - 24.0)
+		var box := Rect2(pos + Vector2(-tw * 0.5 - 18, -11), Vector2(tw + 26, 20))
+		var active := hid == selected_port or hid == hovered_port
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = HarborHUD.ACCENT_ORANGE if active else (SeaChartPanel.CHART_PAPER if open else Color(0.76, 0.80, 0.80, 0.85))
+		sb.border_color = SeaChartPanel.INK_DARK if open else HarborHUD.INK_MUTED
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(6)
+		draw_style_box(sb, box)
+		var ink := Color.WHITE if active else (SeaChartPanel.INK_DARK if open else HarborHUD.INK_MUTED)
+		draw_texture_rect(HudIcons.get_icon("pin" if here else ("harbor" if open else "lock"), ink), Rect2(box.position + Vector2(4, 4), Vector2(12, 12)), false)
+		draw_string(font, box.position + Vector2(18, 14), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
+
+	func _draw_ferry_lanes() -> void:
+		for r in sim.freight.routes:
+			var a := _port_pos(str(r["a"]))
+			var b := _port_pos(str(r["b"]))
+			if sim.get_harbor(str(r["a"])) == null or sim.get_harbor(str(r["b"])) == null:
+				continue
+			var mid := _ferry_mid(a, b)
+			# One batched call for the whole dotted lane.
+			var dots := PackedVector2Array()
+			for i in 40:
+				dots.append(_bezier(a, mid, b, float(i) / 40.0))
+				dots.append(_bezier(a, mid, b, (float(i) + 0.35) / 40.0))
+			draw_multiline(dots, Color(1.0, 0.98, 0.90, 0.6), 2.2)
+		for sh in sim.freight.shipments:
+			var a := _port_pos(str(sh["from"]))
+			var b := _port_pos(str(sh["to"]))
+			var total := maxf(1.0, float(sh["days_total"]))
+			var t := clampf((total - float(sh["days_left"]) + 0.5) / total, 0.1, 0.9)
+			var pos := _bezier(a, _ferry_mid(a, b), b, t) + Vector2(0, sin(anim_time * 2.0 + float(sh["id"])) * 2.0)
+			draw_circle(pos, 13.0, HudIcons.TEAL)
+			draw_arc(pos, 13.0, 0.0, TAU, 24, SeaChartPanel.CHART_PAPER, 2.0)
+			draw_texture_rect(HudIcons.get_icon("crate", Color.WHITE), Rect2(pos - Vector2(8, 8), Vector2(16, 16)), false)
+
+	## Boats of a harbor that is not on screen: small and quiet.
+	func _draw_remote_boat(pos: Vector2) -> void:
+		draw_circle(pos, 8.0, Color(0.98, 0.95, 0.88, 0.85))
+		draw_texture_rect(HudIcons.get_icon("boat"), Rect2(pos - Vector2(6, 6), Vector2(12, 12)), false)
 
 	func _draw_skarra_isle(cove: Vector2) -> void:
 		var pts := PackedVector2Array([

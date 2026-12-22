@@ -75,18 +75,20 @@
     },
     {
       "id": "saltbridge_waters",
+      "harbor": "saltbridge",
       "name": "Saltbridge waters",
       "bands": ["shallow", "mid"],
       "available": false,
       "sea_days": 3,
       "fuel_cost": 40,
-      "base_yield": 6,
+      "base_yield": 8,
       "unlock_know_how": 16,
       "storm_odds": 0.12,
       "journal": {"title": "Saltbridge Hand", "know_how": 7, "reputation": 0.12, "lure": ""}
     },
     {
       "id": "kestrel_rock_waters",
+      "harbor": "kestrel_rock",
       "name": "Kestrel Rock waters",
       "bands": ["mid", "deep"],
       "available": false,
@@ -96,6 +98,32 @@
       "unlock_know_how": 26,
       "storm_odds": 0.20,
       "journal": {"title": "Kestrel Hand", "know_how": 9, "reputation": 0.16, "lure": ""}
+    },
+    {
+      "id": "cannery_deeps",
+      "harbor": "saltbridge",
+      "name": "Cannery Deeps",
+      "bands": ["mid", "deep"],
+      "available": false,
+      "sea_days": 4,
+      "fuel_cost": 62,
+      "base_yield": 12,
+      "unlock_know_how": 24,
+      "storm_odds": 0.18,
+      "journal": {"title": "Deeps Supplier", "know_how": 8, "reputation": 0.15, "lure": ""}
+    },
+    {
+      "id": "widows_drop",
+      "harbor": "kestrel_rock",
+      "name": "Widow's Drop",
+      "bands": ["mid", "deep"],
+      "available": false,
+      "sea_days": 5,
+      "fuel_cost": 92,
+      "base_yield": 7,
+      "unlock_know_how": 38,
+      "storm_odds": 0.26,
+      "journal": {"title": "Trophy Keeper", "know_how": 10, "reputation": 0.20, "lure": ""}
     }
   ]
 }

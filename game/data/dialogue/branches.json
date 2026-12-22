@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "dialogues": {
+    "saltbridge_arrival": {
+      "id": "saltbridge_arrival",
+      "title": "Saltbridge Quay",
+      "lines": [
+        { "speaker": "Juno Park", "npc_id": "juno_park", "portrait": "res://assets/crew/character-female-c.png", "text": "Mind the step. Saltbridge smells of brick dust and boiled mackerel, but the cannery pays on the day." },
+        { "speaker": "Juno Park", "npc_id": "juno_park", "portrait": "res://assets/crew/character-female-c.png", "text": "The office, the cold store and one boat are yours. Hire a skipper here, or ship someone over with me." },
+        { "speaker": "Juno Park", "npc_id": "juno_park", "portrait": "res://assets/crew/character-female-c.png", "text": "Put a Clerk of level 5 behind that desk and the quay runs itself. My ferry sails home every day with whatever you load." }
+      ]
+    },
+    "kestrel_rock_arrival": {
+      "id": "kestrel_rock_arrival",
+      "title": "The Rock Landing",
+      "lines": [
+        { "speaker": "Juno Park", "npc_id": "juno_park", "portrait": "res://assets/crew/character-female-c.png", "text": "Two days out, one lighthouse, four sheep. Nobody comes to Kestrel Rock by accident." },
+        { "speaker": "Juno Park", "npc_id": "juno_park", "portrait": "res://assets/crew/character-female-c.png", "text": "They come for the fish. The trophy broker pays for size, not for numbers, and the big ones cruise Widow's Drop." },
+        { "speaker": "Juno Park", "npc_id": "juno_park", "portrait": "res://assets/crew/character-female-c.png", "text": "There is little to sell small fish to out here. Smoke them, or send them back with me before the ice gives up." }
+      ]
+    }
+  }
+}

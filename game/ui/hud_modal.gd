@@ -82,17 +82,24 @@ func show_fishing_choice() -> void:
 	if sim.needs_owner_sea_day():
 		show_sea_day(sim.owner_sea_day_info())
 		return
-	if sim.fleet.is_owner_at_sea():
+	if sim.is_owner_at_sea():
 		_begin("Go fishing", "You are at sea and today's fishing is done. Advance the day (+1d) to sail on.")
 		_add_button("OK", func() -> void: visible = false)
 		return
 	var boat_free := not sim.fleet.is_boat_at_sea(SimFleet.DEFAULT_BOAT_ID)
 	_begin("Go fishing", "Fish a day by hand. The harbor clock waits while you fish, and the day ends when you come back.")
-	_add_button("Pier: free, shallow water (sardine, herring, flounder)", func() -> void:
+	var pier_text := "Pier: free, shallow water (sardine, herring, flounder)"
+	var boat_text := "Boat: open water, shallow and mid"
+	if not sim.is_home_view():
+		var local := sim.fleet.available_grounds().filter(func(g: Dictionary) -> bool: return sim.is_ground_unlocked(str(g["id"])))
+		pier_text = "Pier: free, %s" % str(sim.fleet.available_grounds()[0]["name"])
+		if not local.is_empty():
+			boat_text = "Boat: %s" % str((local.back() as Dictionary)["name"])
+	_add_button(pier_text, func() -> void:
 		visible = false
 		fishing_spot_chosen.emit("pier")
 	)
-	var boat_btn := _add_button("Boat: open water, shallow and mid", func() -> void:
+	var boat_btn := _add_button(boat_text, func() -> void:
 		visible = false
 		fishing_spot_chosen.emit("boat")
 	)

@@ -192,8 +192,8 @@ func get_forecast_days() -> int:
 	if s != null:
 		if s.town != null:
 			days = maxi(days, s.town.get_forecast_days())
-		if s.crew != null:
-			var fx := s.crew.harbor_perk_effects()
+		if s.home.crew != null:
+			var fx := s.home.crew.harbor_perk_effects()
 			var perk_days := int(fx.get("forecast_days", 0))
 			if perk_days > 0:
 				days = maxi(days, perk_days)

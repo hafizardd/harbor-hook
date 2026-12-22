@@ -49,6 +49,8 @@ var mode: ViewMode = ViewMode.DIORAMA
 var zoom_index: int = 1
 var yaw_step: int = 0
 var _tier: int = 1
+## Bookmarks of the branch harbor on screen (same three names); empty at home.
+var _branch_bookmarks: Dictionary = {}
 
 var _target_pan: Vector3 = Vector3.ZERO
 var _current_pan: Vector3 = Vector3.ZERO
@@ -224,6 +226,41 @@ func set_tier(tier: int, instant: bool = false) -> void:
 		_apply_diorama_transform()
 
 
+## Frames a branch harbor: its own pan bounds, and keys 1-3 go to the quay,
+## its landmark and the ferry stage.
+func enter_branch(bounds: Rect2, landmark: Vector2, landmark_zoom: int, ferry: Vector2) -> void:
+	_branch_bookmarks = {
+		"cove": {"center": Vector2.ZERO, "yaw": 45.0, "zoom": 1},
+		"town": {"center": landmark, "yaw": 45.0, "zoom": landmark_zoom},
+		"headland": {"center": ferry, "yaw": 45.0, "zoom": 1},
+	}
+	pan_bounds = bounds
+	_snap_to_bookmark("cove")
+
+
+## Back to Skarra Cove at its current tier.
+func enter_home(tier: int) -> void:
+	_branch_bookmarks = {}
+	set_tier(tier, true)
+	_snap_to_bookmark("cove")
+
+
+## Harbors change behind the fade, so the camera must not glide across.
+func _snap_to_bookmark(bookmark_name: String) -> void:
+	jump_to_bookmark(bookmark_name)
+	_current_pan = _target_pan
+	_current_yaw_deg = _target_yaw_deg
+	_current_pitch_deg = _target_pitch_deg
+	_current_view_height = _target_view_height
+	if mode == ViewMode.DIORAMA:
+		_apply_diorama_transform()
+
+
+func _bookmark_data(bookmark_name: String) -> Dictionary:
+	var all: Dictionary = BOOKMARKS if _branch_bookmarks.is_empty() else _branch_bookmarks
+	return all.get(bookmark_name, {})
+
+
 func get_tier() -> int:
 	return _tier
 
@@ -245,9 +282,9 @@ func get_bookmark_names() -> Array[String]:
 
 
 func get_bookmark(bookmark_name: String) -> Dictionary:
-	if not BOOKMARKS.has(bookmark_name):
+	var data := _bookmark_data(bookmark_name)
+	if data.is_empty():
 		return {}
-	var data: Dictionary = BOOKMARKS[bookmark_name]
 	var center: Vector2 = data["center"]
 	return {
 		"name": bookmark_name,
@@ -260,9 +297,9 @@ func get_bookmark(bookmark_name: String) -> Dictionary:
 
 ## Smoothly pans, turns and zooms to a named bookmark; pan stays inside the tier bounds.
 func jump_to_bookmark(bookmark_name: String) -> bool:
-	if not BOOKMARKS.has(bookmark_name):
+	var data := _bookmark_data(bookmark_name)
+	if data.is_empty():
 		return false
-	var data: Dictionary = BOOKMARKS[bookmark_name]
 	var center: Vector2 = data["center"]
 	_target_pan = _clamp_pan(Vector3(center.x, 0.0, center.y))
 	var target_yaw := float(data["yaw"])

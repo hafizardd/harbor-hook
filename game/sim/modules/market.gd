@@ -5,7 +5,12 @@ extends SimModule
 const GRADE_ORDER: Array[String] = ["A", "B", "C", "D"]
 const GRADE_MULT := {"A": 1.25, "B": 1.00, "C": 0.72, "D": 0.45}
 
-var buyers: Array[Dictionary] = []
+## Buyers of the active harbor; `all_buyers` holds every harbor's.
+var buyers: Array[Dictionary]:
+	get:
+		var s := sim()
+		return buyers_at(s.active_harbor().id if s != null else SimHarbor.HOME)
+var all_buyers: Array[Dictionary] = []
 var buyers_by_id: Dictionary = {}
 var demand: Dictionary = {} # species_id -> float
 var buyer_pressure: Dictionary = {} # buyer_id -> float
@@ -17,7 +22,25 @@ func module_id() -> String:
 
 
 func load_data() -> void:
-	SimModule.load_json_list("res://data/buyers.json", "buyers", buyers, buyers_by_id)
+	SimModule.load_json_list("res://data/buyers.json", "buyers", all_buyers, buyers_by_id)
+
+
+func buyers_at(harbor: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for b in all_buyers:
+		if str(b.get("harbor", SimHarbor.HOME)) == harbor:
+			out.append(b)
+	return out
+
+
+## The buyer here paying the most for this item: {buyer_id, net}, or {}.
+func best_buyer(item_id: int, is_smoked: bool = false) -> Dictionary:
+	var best := {}
+	for b in buyers:
+		var q := quote_sale(item_id, str(b["id"]), is_smoked)
+		if bool(q.get("ok", false)) and float(q["net"]) > float(best.get("net", -1.0)):
+			best = {"buyer_id": str(b["id"]), "net": float(q["net"])}
+	return best
 
 
 func init_market() -> void:
@@ -26,7 +49,7 @@ func init_market() -> void:
 	for sp in s.species_db.all_species():
 		demand[str(sp["id"])] = snappedf(s.rng.randf_range(0.92, 1.12), 0.01)
 	buyer_pressure.clear()
-	for b in buyers:
+	for b in all_buyers:
 		buyer_pressure[str(b["id"])] = 0.0
 
 
@@ -39,14 +62,14 @@ func tick_day() -> void:
 		var noise := rng.randf_range(-0.07, 0.07)
 		demand[sp_id] = snappedf(clampf(cur + pull + noise, 0.72, 1.38), 0.01)
 
-	var sat_rec := 0.90
-	if sim() != null and sim().crew != null:
-		var cfx := sim().crew.harbor_perk_effects()
-		var rec_bonus := float(cfx.get("saturation_recovery", 0.0))
-		if rec_bonus > 0.0:
-			sat_rec = maxf(0.55, 1.0 - 0.10 * (1.0 + rec_bonus))
+	# Each harbor's clerks speed up recovery for their own buyers.
+	var recovery := {}
+	for h in sim().get_harbors():
+		var bonus := float(h.crew.harbor_perk_effects().get("saturation_recovery", 0.0))
+		recovery[h.id] = maxf(0.55, 1.0 - 0.10 * (1.0 + bonus)) if bonus > 0.0 else 0.90
 	for b_id in buyer_pressure.keys():
-		var next_p := float(buyer_pressure[b_id]) * sat_rec
+		var where := str((buyers_by_id.get(b_id, {}) as Dictionary).get("harbor", SimHarbor.HOME))
+		var next_p := float(buyer_pressure[b_id]) * float(recovery.get(where, 0.90))
 		buyer_pressure[b_id] = 0.0 if next_p < 0.01 else snappedf(next_p, 0.001)
 
 
@@ -75,6 +98,8 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 
 	var item: Dictionary = list[idx]
 	var buyer: Dictionary = buyers_by_id[buyer_id]
+	if str(buyer.get("harbor", SimHarbor.HOME)) != s.active_harbor().id:
+		return {"ok": false, "reason": "%s does not buy at this harbor." % buyer["name"]}
 	var min_rep := float(buyer.get("min_reputation", 0.0))
 	if s.company.reputation < min_rep:
 		return {"ok": false, "reason": "Requires %.1f★ reputation." % min_rep}
@@ -93,6 +118,9 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 	var d_mult := float(demand.get(sp_id, 1.0))
 	var s_mult := get_buyer_saturation_mult(buyer_id)
 	var g_mult := 1.60 if is_smoked else float(GRADE_MULT.get(str(item["grade"]), 1.0))
+	var floor_mult := float(buyer.get("grade_floor", 0.0))
+	if not is_smoked:
+		g_mult = maxf(g_mult, floor_mult)
 	var b_mult := float(buyer.get("price_mult", 1.0)) * (float(buyer.get("smoked_bonus", 1.0)) if is_smoked else 1.0)
 	if buyer_id == "cafe" and s.town != null and s.town.is_open("pella_cafe"):
 		b_mult *= 1.0 + s.town.get_cafe_bonus_mult()
@@ -117,6 +145,8 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 		crew_sale_bonus = float(cfx.get("sale_price", 0.0))
 		crew_smoked_bonus = float(cfx.get("smoked_value", 0.0)) if is_smoked else 0.0
 	var qty := int(item["qty"])
+	var trophy := float(buyer.get("trophy_premium", 0.0)) if _is_trophy_crate(item) else 0.0
+	var manager_bonus := s.branches.sale_bonus(s.active_harbor())
 	var unit_gross := base_p * d_mult * s_mult * g_mult * b_mult
 	if buyer_premium > 0.0:
 		unit_gross *= 1.0 + buyer_premium
@@ -130,6 +160,7 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 		unit_gross *= 1.0 + crew_sale_bonus
 	if crew_smoked_bonus > 0.0:
 		unit_gross *= 1.0 + crew_smoked_bonus
+	unit_gross *= (1.0 + trophy) * (1.0 + manager_bonus)
 	var gross := snappedf(unit_gross * float(qty), 0.01)
 	var commission := snappedf(gross * comm_rate, 0.01)
 	var net := snappedf(gross - commission, 0.01)
@@ -141,6 +172,12 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 		why.append("Smoked stock: +45% base value & no spoilage")
 	else:
 		why.append("Grade %s: ×%.2f" % [item["grade"], g_mult])
+		if floor_mult > float(GRADE_MULT.get(str(item["grade"]), 1.0)):
+			why.append("Tins any grade: pays at least the Grade C rate")
+	if trophy > 0.0:
+		why.append("Trophy size: +%d%%" % int(round(trophy * 100.0)))
+	if manager_bonus > 0.0:
+		why.append("Harbor manager: +%d%%" % int(round(manager_bonus * 100.0)))
 	if d_mult >= 1.08:
 		why.append("High %s demand (+%d%%)" % [item["species_name"], int(round((d_mult - 1.0) * 100))])
 	elif d_mult <= 0.92:
@@ -193,6 +230,12 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 	}
 
 
+## Fish well over their species' usual weight.
+func _is_trophy_crate(item: Dictionary) -> bool:
+	var usual := float(sim().species_db.get_by_id(str(item["species_id"])).get("base_weight_kg", 0.0))
+	return usual > 0.0 and float(item.get("weight_kg", 0.0)) / maxf(1.0, float(item["qty"])) >= usual * 1.1
+
+
 func sell_item(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dictionary:
 	var q := quote_sale(item_id, buyer_id, is_smoked)
 	if not bool(q.get("ok", false)):
@@ -208,7 +251,11 @@ func sell_item(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dicti
 	s.company.add_money(float(q["net"]))
 	buyer_pressure[buyer_id] = snappedf(float(buyer_pressure.get(buyer_id, 0.0)) + float(q["qty"]) * 0.22, 0.001)
 
-	if buyer_id != "auction":
+	s.book("sales", float(q["net"]))
+	s.book("sold", float(q["qty"]))
+	q["harbor_id"] = s.active_harbor().id
+
+	if not bool((buyers_by_id[buyer_id] as Dictionary).get("auction", false)):
 		if is_smoked or str(q["grade"]) == "A":
 			s.company.add_reputation(0.08)
 		elif str(q["grade"]) == "B":
@@ -230,7 +277,7 @@ func sell_item(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dicti
 	q["day"] = s.calendar.total_days
 	q["date"] = s.calendar.get_date_string()
 	sale_history.append(q)
-	s.sale_completed.emit(q)
+	s.emit_local(&"sale_completed", [q])
 	if s.quests != null:
 		s.quests.on_sale(q)
 	return q
