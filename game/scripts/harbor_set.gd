@@ -51,11 +51,13 @@ var _jump_from: Vector3
 var _jump_to: Vector3
 var _next_jump: float = 3.0
 var _splash: MeshInstance3D
+var _static_blob_shadows: Array[Dictionary] = []
 
 
 func build(p_time_of_day: TimeOfDay) -> void:
 	time_of_day = p_time_of_day
 	_rng.seed = 4242
+	_static_blob_shadows.clear()
 	_build_deck()
 	_build_finger_pier()
 	_build_pilings()
@@ -64,6 +66,7 @@ func build(p_time_of_day: TimeOfDay) -> void:
 	_build_lighthouse()
 	_build_lanterns()
 	_build_props()
+	_build_static_blob_shadows()
 	_build_water_life()
 	_build_gulls()
 	_build_town()
@@ -263,7 +266,7 @@ func _build_pilings() -> void:
 		b.add_child(HarborArt.cylinder("Post", 0.14, 0.42, Vector3(0, 0.21, 0), iron, 10))
 		b.add_child(HarborArt.cylinder("Cap", 0.2, 0.08, Vector3(0, 0.44, 0), iron, 10))
 		b.add_child(HarborArt.cylinder("Wrap", 0.16, 0.12, Vector3(0, 0.25, 0), rope, 10))
-		b.add_child(HarborArt.blob_shadow(0.32, 0.35))
+		_static_blob_shadows.append({"pos": b.position + Vector3(0.0, 0.015, 0.0), "radius": 0.32, "strength": 0.35})
 		add_child(b)
 		HarborArt.merge_static(b, "BollardMesh")
 
@@ -468,7 +471,7 @@ func _add_lantern_post(base: Vector3) -> void:
 	lamp.add_child(glass_box)
 	lamp.add_child(HarborArt.box("Cap", Vector3(0.32, 0.06, 0.32), Vector3(0, 0.18, 0), iron))
 	lamp.add_child(HarborArt.box("Base", Vector3(0.28, 0.05, 0.28), Vector3(0, -0.17, 0), iron))
-	post.add_child(HarborArt.blob_shadow(0.3, 0.3))
+	_static_blob_shadows.append({"pos": base + Vector3(0.0, 0.015, 0.0), "radius": 0.3, "strength": 0.3})
 	var light := OmniLight3D.new()
 	light.name = "LanternLight"
 	light.light_color = HarborArt.LANTERN
@@ -503,12 +506,13 @@ func _build_props() -> void:
 		m.rotation.y = p[4]
 		add_child(m)
 		HarborArt.set_cast_shadow(m, false) # small set dressing stays off the shadow pass
-		# Only props standing on the deck get a contact shadow. Build it only
-		# then: an unparented node is never freed and leaks at exit (#10).
+		# Only props standing on the deck get a contact shadow (batched into one MultiMesh).
 		if p[3].y <= DECK_Y + 0.01:
-			var shadow := HarborArt.blob_shadow(0.45, 0.32)
-			shadow.position = Vector3(p[3].x, p[3].y + 0.01, p[3].z)
-			add_child(shadow)
+			_static_blob_shadows.append({
+				"pos": Vector3(p[3].x, p[3].y + 0.015, p[3].z),
+				"radius": 0.45,
+				"strength": 0.32,
+			})
 
 	# Coiled rope and life ring
 	var rope := MeshInstance3D.new()
@@ -587,6 +591,13 @@ func _build_props() -> void:
 
 	# Wind-driven coastal laundry line beside the quay lane (2 draw calls total, shadow-free)
 	_build_laundry_line(wind_shader)
+
+
+func _build_static_blob_shadows() -> void:
+	if _static_blob_shadows.is_empty():
+		return
+	add_child(HarborArt.blob_shadow_multimesh("StaticBlobShadows", _static_blob_shadows))
+	_static_blob_shadows.clear()
 
 
 func _build_laundry_line(wind_shader: Shader) -> void:
