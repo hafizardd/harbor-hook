@@ -54,7 +54,8 @@ attack-*, interact-right/left, wheelchair-*`. For harbor work use `idle`, `walk`
   baked pattern. No imported fish model ships; the Quaternius pack is a shape
   reference only.
 - Shaders: `game/shaders/harbor_water` (uses non-orthogonal directional swells
-  and domain-warped rotated fBM — never `sin(x) * sin(y)` grid ripples),
+  and domain-warped rotated fBM — never `sin(x) * sin(y)` grid ripples; its own `light()` caps the sun glints, so
+  never switch it back to a full specular model, which blows out to white at dusk),
   `fish_shadow`, `fish_swim`, `rod_bend`.
 - Fonts: `game/ui/fonts/Nunito-600.ttf` (body), `Nunito-800.ttf` (headings), OFL.
 - HUD icons are procedural (`game/ui/hud_icons.gd`), so there are no icon files.

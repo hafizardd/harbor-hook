@@ -112,7 +112,12 @@ separate Windows desktop:
 
 ```bash
 powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m16.gd <out_dir> [w h] [name-prefix]
+powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m19.gd <out_dir> [w h] [water,chart,settings,menu,retrieve]
 ```
+
+The harbor starts paused, so crew and boats hold still. A test or capture that
+waits for them to move sets `scene.pause_freezes_world = false`. A test that saves
+points `SaveGame.save_dir` at a scratch folder first.
 
 It takes any script below (drop everything up to `--`). Elsewhere, run them
 directly:

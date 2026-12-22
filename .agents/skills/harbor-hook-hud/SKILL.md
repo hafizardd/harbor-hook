@@ -50,7 +50,7 @@ and unobstructed so the 3D harbor, boats and lighthouse stay the hero.
 | Zone | Content | Notes |
 | --- | --- | --- |
 | Top-left pill (`TopLeftStats`) | Stat pills only (cash, reputation, know-how, angler level) — no static brand label in-game | Slim chrome: 15 px icon + 13 px heading value, separation 12 |
-| Top-right pill (`TopRightTimeBar`) | Short date (`Y1 Spring D1`), clock icon + time, `VSeparator`, Pause toggle, cycling speed button (`1×`/`2×`/`3×`), `+1d`, `VSeparator`, Save icon, icon-only Night/Day toggle | Height 26 px, tooltips carry every shortcut |
+| Top-right pill (`TopRightTimeBar`) | Short date (`Y1 Spring D1`), clock icon + time, `VSeparator`, Pause toggle, cycling speed button (`1×`/`2×`/`3×`), `+1d`, `VSeparator`, Save icon, icon-only Night/Day toggle, harbor menu (`Esc`) | Height 26 px, tooltips carry every shortcut |
 | Left column (`LeftCol`, min width 180) | Collapsed `Goals` pill showing `done/total` count + chevron | Click to expand check/ring checklist |
 | Center | Empty, showing the diorama | Never put permanent widgets here |
 | Right column (`RightCol`, min width 186) | **Contextual-only** live cards: `Fleet` (only when a boat is at sea or owner sea day is ready), `Harbor` (only while constructing or upgrade-ready), `Spoil Alert` (only when any crate has `≤ 1d` left) | Justify-between headers (title left, summary + chevron right). Keep hidden backing nodes only for legacy tests |
@@ -167,7 +167,7 @@ compact live summary + chevron icon right). Clicking it collapses the card body.
 
 - All icons come from `HudIcons`: 64 px SDF shapes rasterized at runtime and
   cached. Existing names: `coin star book check ring boat fish market staff build
-  pause play sun moon save load rot_left rot_right zoom_in zoom_out close
+  pause play sun moon menu save load rot_left rot_right zoom_in zoom_out close
   chevron_down chevron_up crate clock chart compass wrench galley heart bolt
   repeat alert train lock perk rod winch net bait harbor wave town lighthouse`.
 - **Never use emoji, Unicode symbols (★ ✓ ⚓ ○ ▶), or text-separator slop (`|`, `•`, `—`, `·`) in UI text.**
@@ -216,6 +216,17 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 - Assists (Settings → Fishing assists) apply live. Read them from `Settings`; don't
   copy them.
 - Opening a modal pauses the sim clock.
+- **Pause stops the company, not the sea.** Clock, daylight, crew, boats, ferry,
+  builders and villagers hold still; water, flags, gulls and weather keep moving.
+  Anything new that walks or works gets a `set_paused()` called from
+  `harbor_spike.gd` `_sync_world_pause()`. `+1d` lets the world run for 2 s.
+- `Esc` backs out one layer at a time (sea chart, panel), then opens the harbor
+  menu. `Space` toggles pause unless a button shows its focus ring.
+- A list that can outgrow 720 px goes in a `ScrollContainer` with
+  `follow_focus = true` and a height capped to the viewport (see the Settings
+  page in `main_menu.gd`).
+- Retrieve styles are called **Steady, Twitch, Pause** everywhere. Take the names
+  and the "Best: …" text from `FishingLure`, never a local copy.
 
 ## 9. Don't
 
