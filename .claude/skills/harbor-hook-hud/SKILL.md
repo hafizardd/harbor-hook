@@ -63,8 +63,12 @@ and unobstructed so the 3D harbor, boats and lighthouse stay the hero.
 Fishing HUD zones: title, clock and catch at top-left; Auto-fish / End day
 buttons at top-right; lure panel at bottom-left; hint line at bottom center (16 px,
 paper, 6 px outline); event banner at top center (22 px heading, 8 px outline,
-fades after 2.6 s); gauges on the right edge (depth, tension, stamina, drag) and
-the sonar at bottom-left; cast power and the net/gaff meter at center-bottom.
+fades after 2.6 s); Logbook clue panel under the top-left card; depth bar on the
+right edge while retrieving; sonar at bottom-left; cast power at center-bottom.
+**A fight has one cluster, bottom center** (`_draw_fight`): tension arc, stamina
+ring, clean streak, then drag, reel and line out, with the net/gaff meter right
+above it. Only the warning pill (`_draw_callout`) sits by the fish: what it is
+doing, the answer, and a time bar.
 Result card and summary are centered.
 
 ## 3. Tokens

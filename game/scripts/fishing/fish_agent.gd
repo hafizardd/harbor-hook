@@ -2,6 +2,8 @@ class_name FishAgent
 extends RefCounted
 ## One fish in view: a small state machine (no nodes).
 ## Wander -> Notice -> Follow -> Nibble -> Bite, or Flee when spooked.
+## A nibble can hold a few fake taps before the real bite, and a following fish
+## shows what it thinks of the lure (`mood`).
 ## The pond moves Hooked fish itself and removes Gone ones.
 
 enum State { WANDER, NOTICE, FOLLOW, NIBBLE, BITE, FLEE, HOOKED, GONE }
@@ -14,6 +16,9 @@ const DEPTH_RANGE := {
 const INTEREST_DECAY: float = 0.07
 const FLEE_TIME: float = 2.2
 const FLEE_COOLDOWN: float = 5.0
+const FAKE_TIME: float = 0.42 # each fake tap delays the bite this long
+const MOOD_LIKES: float = 0.45 # interest rate from which it likes the lure
+const MOOD_BORED: float = 0.2
 
 var species: Dictionary
 var pos: Vector3 = Vector3.ZERO # y = -depth
@@ -33,6 +38,12 @@ var nibble_time: float = 0.6
 var bite_window: float = 0.7
 ## Instinct perks: fish notice the lure from farther away.
 var notice_radius_mult: float = 1.0
+## Weather and time of day: how hungry this species is right now.
+var activity: float = 1.0
+## What it thinks of the lure as it is being worked: 1 likes it, 0 unsure, -1 bored.
+var mood: int = 0
+var fakes_left: int = 0
+var _next_fake: float = 0.0
 var _flee_dir: Vector3 = Vector3.FORWARD
 
 
@@ -102,7 +113,8 @@ func interest_rate(lure_id: String, lure_style: String, lure_band: String, wear:
 
 ## lure: {active: bool, pos: Vector3, id: String, style: String, band: String}
 ## can_bite: false while another fish holds the lure.
-## Returns "" or an event: "nibble", "bite", "spit".
+## `appeal` (cast quality, hot spot) and `reach` (hot spot) are optional multipliers.
+## Returns "" or an event: "nibble", "fake", "bite", "spit".
 func update(delta: float, lure: Dictionary, can_bite: bool, rng: RandomNumberGenerator) -> String:
 	state_time += delta
 	cooldown = maxf(0.0, cooldown - delta)
@@ -110,7 +122,7 @@ func update(delta: float, lure: Dictionary, can_bite: bool, rng: RandomNumberGen
 	var lure_active := bool(lure.get("active", false))
 	var lure_pos: Vector3 = lure.get("pos", Vector3.ZERO)
 	var d := _lure_distance(lure_pos) if lure_active else 999.0
-	var radius := float(species.get("notice_radius", 3.0)) * notice_radius_mult
+	var radius := float(species.get("notice_radius", 3.0)) * notice_radius_mult * float(lure.get("reach", 1.0))
 	var swim := float(species.get("swim_speed", 0.8))
 
 	match state:
@@ -125,14 +137,18 @@ func update(delta: float, lure: Dictionary, can_bite: bool, rng: RandomNumberGen
 			else:
 				if state == State.NOTICE and state_time > 0.4:
 					set_state(State.FOLLOW)
-				var behind := lure_pos - heading * 0.35
-				_swim_toward(behind, swim * (1.0 + interest), delta)
 				var rate := interest_rate(
 					str(lure.get("id", "")),
 					str(lure.get("style", "")),
 					str(lure.get("band", "")),
 					float(lure.get("wear", 0.0)),
 					str(lure.get("bait_quality", "")))
+				mood = 1 if rate >= MOOD_LIKES else (-1 if rate < MOOD_BORED else 0)
+				# A keen fish closes in with short darts; a bored one hangs back.
+				var gap := lerpf(1.3 if mood >= 0 else 2.0, 0.35, interest)
+				var dart := 1.0 + (0.9 * maxf(0.0, sin(state_time * 5.0)) if mood > 0 else 0.0)
+				_swim_toward(lure_pos - heading * gap, swim * (1.0 + interest) * dart, delta)
+				rate *= activity * float(lure.get("appeal", 1.0))
 				rate *= clampf(1.15 - d / maxf(radius * 1.6, 0.1), 0.15, 1.0)
 				interest = clampf(interest + (rate - INTEREST_DECAY) * delta, 0.0, 1.0)
 				if d > radius * 1.7 or (interest <= 0.0 and state_time > 3.0):
@@ -141,6 +157,9 @@ func update(delta: float, lure: Dictionary, can_bite: bool, rng: RandomNumberGen
 					set_state(State.WANDER)
 				elif interest >= 1.0 and can_bite and d < 0.9:
 					nibble_time = rng.randf_range(0.35, lerpf(1.1, 0.5, difficulty()))
+					fakes_left = rng.randi_range(0, max_fakes())
+					nibble_time += float(fakes_left) * FAKE_TIME
+					_next_fake = FAKE_TIME
 					set_state(State.NIBBLE)
 					event = "nibble"
 		State.NIBBLE:
@@ -151,6 +170,10 @@ func update(delta: float, lure: Dictionary, can_bite: bool, rng: RandomNumberGen
 				bite_window = lerpf(0.95, 0.45, difficulty())
 				set_state(State.BITE)
 				event = "bite"
+			elif fakes_left > 0 and state_time >= _next_fake:
+				fakes_left -= 1
+				_next_fake += FAKE_TIME
+				event = "fake"
 		State.BITE:
 			_swim_toward(lure_pos, swim, delta)
 			if state_time >= bite_window:
@@ -165,6 +188,13 @@ func update(delta: float, lure: Dictionary, can_bite: bool, rng: RandomNumberGen
 		State.HOOKED, State.GONE:
 			pass
 	return event
+
+
+## Easy fish tap once at most; wary ones test the lure up to three times.
+func max_fakes() -> int:
+	if difficulty() < 0.4:
+		return 1
+	return 2 if difficulty() < 0.6 else 3
 
 
 ## Too-early strike or lost lure: back off without fleeing hard.

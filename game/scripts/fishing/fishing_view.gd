@@ -20,6 +20,11 @@ const ROD_LENGTH: float = 2.2
 const HAND_OFFSET := Vector3(0.2, 0.62, 0.18)
 const CHARACTER_SCALE: float = 1.75
 const BOAT_DECK_Y: float = 0.25
+const FOV: float = 48.0
+const FOV_FIGHT: float = 45.0
+const FOV_LAST_STAND: float = 41.0
+const SPRAY_POOL: int = 3
+const FOAM := Color(0.95, 0.99, 1.0)
 
 static var _fishing_lib_cache: AnimationLibrary = null
 
@@ -63,12 +68,20 @@ var _rod_pitch: float = -38.0
 var _rod_roll: float = 0.0
 var _rod_bend: float = 0.0
 var _cast_kick: float = 0.0
+var _hot_marks: Array[Dictionary] = [] # {ring, bubbles, t}
+var _sprays: Array[CPUParticles3D] = []
+var _spray_i: int = 0
+var _punch: float = 0.0 # quick zoom on impacts, decays
+var _shake: float = 0.0
+var _rod_kick: float = 0.0
+var _tell_splash_t: float = 0.0
+var _calm: bool = false # reduce motion: no zoom punches, no shake
 
 
 func _ready() -> void:
 	camera = Camera3D.new()
 	camera.name = "FishingCamera"
-	camera.fov = 48.0
+	camera.fov = FOV
 	camera.near = 0.3
 	camera.far = 220.0
 	add_child(camera)
@@ -136,6 +149,17 @@ func _ready() -> void:
 		add_child(s)
 		_splashes.append(s)
 
+	for i in SPRAY_POOL:
+		var sp := _particles("Spray%d" % i, 26, 0.75)
+		sp.one_shot = true
+		sp.explosiveness = 0.95
+		sp.emitting = false
+		sp.direction = Vector3.UP
+		sp.spread = 38.0
+		sp.gravity = Vector3(0.0, -9.0, 0.0)
+		add_child(sp)
+		_sprays.append(sp)
+
 	_fish_model = MeshInstance3D.new()
 	_fish_model.name = "FishModel"
 	_fish_model.material_override = _fish_surface_mat()
@@ -187,6 +211,15 @@ func setup(p_controller: FishingController, spot: Dictionary) -> void:
 	for r in _ripples:
 		(r["mesh"] as Node).queue_free()
 	_ripples.clear()
+	for h in _hot_marks:
+		(h["ring"] as Node).queue_free()
+		(h["bubbles"] as Node).queue_free()
+	_hot_marks.clear()
+	_punch = 0.0
+	_shake = 0.0
+	_rod_kick = 0.0
+	_calm = HudMotion.is_reduced(self)
+	camera.fov = FOV
 	_jump_t = -1.0
 	_next_jump = 3.0
 	_jump_fish.visible = false
@@ -210,6 +243,21 @@ func _connect_controller() -> void:
 		if _owner_anim != null:
 			_owner_anim.trigger_oneshot("FishCast", "FishHoldRod")
 	)
+	controller.fake_nibble.connect(func(a: FishAgent) -> void:
+		_rod_kick = 0.5
+		_splash(Vector3(a.pos.x, 0.0, a.pos.z), 0.25)
+	)
+	controller.fish_hooked.connect(func(a: FishAgent, _f: FishFight) -> void:
+		_impact(1.0)
+		_spray(a.pos, 0.8)
+		_splash(Vector3(a.pos.x, 0.0, a.pos.z), 1.0)
+	)
+	controller.fight_event.connect(_on_fight_event)
+	controller.land_hit.connect(func(_left: int) -> void:
+		_impact(0.7)
+		if controller.biter != null:
+			_spray(controller.biter.pos, 0.7)
+	)
 	controller.landing_started.connect(func(kind: String) -> void:
 		if _owner_anim != null:
 			if kind == "gaff":
@@ -218,11 +266,16 @@ func _connect_controller() -> void:
 				_owner_anim.trigger_oneshot("FishNet", "FishHoldRod")
 	)
 	controller.fish_landed.connect(func(_e: Dictionary) -> void:
+		_impact(0.8)
 		_splash(_tip() * Vector3(1, 0, 1) + Vector3(0, 0, 0.6), 0.8)
+		_spray(_tip() + Vector3(0, 0, 0.6), 0.8)
 		if _owner_anim != null:
 			_owner_anim.trigger_oneshot("Celebrate", "FishHoldRod")
 	)
-	controller.fish_lost.connect(func(_reason: String) -> void:
+	controller.fish_lost.connect(func(reason: String) -> void:
+		if reason in ["snap", "thrown", "fouled"]:
+			_rod_kick = -1.0
+			_impact(0.6)
 		if _owner_anim != null:
 			_owner_anim.trigger_oneshot("Sad", "FishHoldRod")
 	)
@@ -345,7 +398,46 @@ func _update_angler_anim() -> void:
 
 
 func _on_cast_landed(at: Vector3, _spooked: int) -> void:
-	_splash(at, 1.0)
+	var hard := float(FishingCast.SPLASH[controller.cast_quality])
+	_splash(at, hard)
+	if controller.cast_quality != "perfect":
+		_spray(at, 0.45 * hard)
+
+
+func _impact(strength: float) -> void:
+	if _calm:
+		return
+	_punch = maxf(_punch, strength)
+	_shake = maxf(_shake, strength)
+
+
+func _on_fight_event(ev: Dictionary) -> void:
+	var a := controller.biter
+	if a == null:
+		return
+	match str(ev["kind"]):
+		"move":
+			_rod_kick = 0.8
+			_impact(0.5)
+			if str(ev["move"]) in ["jump", "run"]:
+				_spray(a.pos, 1.0)
+		"answered":
+			_rod_kick = 0.3
+		"missed":
+			_rod_kick = 1.0
+			_impact(0.9)
+		"last_stand":
+			_impact(1.0)
+			_spray(a.pos, 1.2)
+			_splash(Vector3(a.pos.x, 0.0, a.pos.z), 1.6)
+
+
+## Where the HUD pins its warnings: just above the hooked or biting fish.
+func fish_anchor() -> Vector3:
+	var a := controller.biter if controller != null else null
+	if a == null:
+		return Vector3(_look.x, 0.0, _look.z)
+	return Vector3(a.pos.x, 0.9, a.pos.z)
 
 
 func rod_tip() -> Vector3:
@@ -362,6 +454,7 @@ func _tip() -> Vector3:
 func _process(delta: float) -> void:
 	if controller == null or not visible:
 		return
+	delta *= controller.time_scale
 	_time += delta
 	var c := controller
 	var S := FishingController.State
@@ -417,6 +510,7 @@ func _process(delta: float) -> void:
 	_update_line(tip, lure_end)
 	_update_fish(delta)
 	_update_ripples(delta)
+	_update_hot_spots(delta)
 	_update_camera(delta)
 
 
@@ -444,11 +538,16 @@ func _update_rod(delta: float) -> void:
 				bend = clampf(c.fight.tension, 0.0, 1.2) * 0.85
 			pitch = -18.0
 			roll = -c.rod_input * 32.0
+			if c.fight != null and c.fight.move == "shake":
+				roll += sin(_time * 34.0) * 7.0
 		S.RESULT:
 			pitch = -10.0
 			bend = 0.3
 	_cast_kick = maxf(0.0, _cast_kick - delta * 3.0)
 	pitch -= _cast_kick * 25.0
+	_rod_kick = move_toward(_rod_kick, 0.0, delta * 2.5)
+	bend = clampf(bend + _rod_kick * 0.35, 0.0, 1.15)
+	pitch += _rod_kick * 8.0
 	var k := clampf(10.0 * delta, 0.0, 1.0)
 	_rod_pitch = lerpf(_rod_pitch, pitch, k)
 	_rod_roll = lerpf(_rod_roll, roll, k)
@@ -536,6 +635,7 @@ func _update_fish(delta: float) -> void:
 		var icon: Label3D = s["icon"]
 		var which := a.interest_icon()
 		icon.visible = which > 0
+		icon.scale = Vector3.ONE * (lerpf(0.75, 1.25, a.interest) if which == 1 else 1.1)
 		if which > 0:
 			match which:
 				3:
@@ -547,8 +647,9 @@ func _update_fish(delta: float) -> void:
 					icon.modulate = Color(0.99, 0.96, 0.90)
 					icon.position = Vector3(a.pos.x, 0.75 + 0.05 * sin(_time * 8.0), a.pos.z)
 				_:
+					# Grows with interest; pale and small means it is losing interest.
 					icon.text = "?"
-					icon.modulate = Color(0.88, 0.95, 1.0)
+					icon.modulate = Color(1.0, 0.88, 0.45) if a.mood > 0 else (Color(0.70, 0.78, 0.84) if a.mood < 0 else Color(0.88, 0.95, 1.0))
 					icon.position = Vector3(a.pos.x, 0.72 + 0.04 * sin(_time * 5.0), a.pos.z)
 	for k in _shadows.keys():
 		if not live.has(k):
@@ -557,12 +658,18 @@ func _update_fish(delta: float) -> void:
 
 	# Jumping hooked fish and the landed fish on the line.
 	var S := FishingController.State
+	# A move announces itself on the water before it starts.
+	if c.state == S.FIGHT and c.fight != null and c.fight.tell != "" and c.biter != null:
+		_tell_splash_t -= delta
+		if _tell_splash_t <= 0.0:
+			_tell_splash_t = 0.22
+			_splash(Vector3(c.biter.pos.x, 0.0, c.biter.pos.z), 0.7)
 	_fish_model.visible = false
 	if c.state == S.FIGHT and c.fight != null and c.fight.jumping and c.biter != null:
 		var ph := 1.0 - c.fight._jump_t / FishFight.JUMP_TIME
 		_set_model_fish(_fish_model, c.biter.species, c.biter.morph, c.biter.length_cm, 1.0)
 		_fish_model.visible = true
-		_fish_model.position = Vector3(c.biter.pos.x, sin(ph * PI) * 0.9 - 0.1, c.biter.pos.z)
+		_fish_model.position = Vector3(c.biter.pos.x, sin(ph * PI) * 1.35 - 0.1, c.biter.pos.z)
 		_fish_model.rotation = Vector3(cos(ph * PI) * 0.9, _time * 0.5, 0.0)
 		if ph < 0.05 or ph > 0.95:
 			_splash(Vector3(c.biter.pos.x, 0.0, c.biter.pos.z), 0.6)
@@ -676,6 +783,44 @@ func _update_ripples(delta: float) -> void:
 			mi.position = Vector3(p.x, 0.0, p.z)
 			mi.scale = Vector3.ONE * lerpf(0.4, 1.8, ph) * (0.7 + 0.15 * float(clue["size"]))
 			(mi.material_override as ShaderMaterial).set_shader_parameter("opacity", (1.0 - ph) * 0.28)
+
+
+## Bubbling patches the pond moves around: fish bite faster inside them.
+func _update_hot_spots(delta: float) -> void:
+	var spots := controller.pond.hot_spots
+	while _hot_marks.size() < spots.size():
+		var ring := _flat_quad("HotSpotRing", 1.0, true)
+		(ring.material_override as ShaderMaterial).set_shader_parameter("tint", FOAM)
+		add_child(ring)
+		var bubbles := _particles("HotSpotBubbles", 22, 1.3)
+		bubbles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE_SURFACE
+		bubbles.emission_sphere_radius = FishPond.HOT_RADIUS * 0.6
+		bubbles.direction = Vector3.UP
+		bubbles.spread = 20.0
+		bubbles.initial_velocity_min = 0.25
+		bubbles.initial_velocity_max = 0.7
+		bubbles.gravity = Vector3(0.0, -0.9, 0.0)
+		bubbles.scale_amount_min = 0.6
+		bubbles.scale_amount_max = 1.5
+		add_child(bubbles)
+		_hot_marks.append({"ring": ring, "bubbles": bubbles, "t": float(_hot_marks.size()) * 0.9})
+	var hide := controller.state in [FishingController.State.RESULT, FishingController.State.SUMMARY]
+	for i in _hot_marks.size():
+		var m := _hot_marks[i]
+		var ring: MeshInstance3D = m["ring"]
+		var bubbles: CPUParticles3D = m["bubbles"]
+		var on := i < spots.size() and not hide
+		ring.visible = on
+		bubbles.visible = on
+		if not on:
+			continue
+		m["t"] = fmod(float(m["t"]) + delta, 2.4)
+		var ph := float(m["t"]) / 2.4
+		var p: Vector3 = spots[i]["pos"]
+		ring.position = Vector3(p.x, 0.16, p.z) # above the wave crests
+		ring.scale = Vector3.ONE * lerpf(1.4, FishPond.HOT_RADIUS * 2.0, ph)
+		(ring.material_override as ShaderMaterial).set_shader_parameter("opacity", sin(ph * PI) * 0.2)
+		bubbles.position = Vector3(p.x, 0.0, p.z)
 
 
 # --- Jumping fish (water-reading clue) ---------------------------------------
@@ -847,12 +992,50 @@ func _update_camera(delta: float) -> void:
 		target = _cam_focus.lerp(Vector3(c.biter.pos.x, 0.0, c.biter.pos.z), 0.25)
 	elif c.state == S.READ:
 		target = _cam_focus.lerp(c.aim_target, 0.15)
+	_punch = move_toward(_punch, 0.0, delta * 2.6)
+	_shake = move_toward(_shake, 0.0, delta * 3.2)
+	var fov := FOV
+	if c.state in [S.FIGHT, S.LAND] and not _calm:
+		fov = FOV_LAST_STAND if c.fight != null and c.fight.last_stand else FOV_FIGHT
+	camera.fov = lerpf(camera.fov, fov - _punch * 3.0, clampf(5.0 * delta, 0.0, 1.0))
 	_look = _look.lerp(target, clampf(2.5 * delta, 0.0, 1.0))
 	if camera.global_position.distance_to(_cam_base.origin) < 0.05:
 		var shake := Vector3.ZERO
-		if c.state == S.FIGHT and c.fight != null and c.fight.tension > 0.9:
-			shake = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0.0) * 0.015
+		var jolt := _shake * 0.035
+		if c.state == S.FIGHT and c.fight != null and c.fight.tension > 0.9 and not _calm:
+			jolt = maxf(jolt, 0.015)
+		if jolt > 0.0:
+			shake = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0.0) * jolt
 		camera.global_transform = Transform3D(Basis.IDENTITY, _cam_base.origin + shake).looking_at(_look, Vector3.UP)
+
+
+## Droplets thrown up at a spot on the water.
+func _spray(at: Vector3, strength: float) -> void:
+	var p := _sprays[_spray_i]
+	_spray_i = (_spray_i + 1) % _sprays.size()
+	p.position = Vector3(at.x, 0.05, at.z)
+	p.initial_velocity_min = 1.6 * strength
+	p.initial_velocity_max = 4.2 * strength
+	p.restart()
+
+
+func _particles(node_name: String, amount: int, life: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.name = node_name
+	p.amount = amount
+	p.lifetime = life
+	var sm := SphereMesh.new()
+	sm.radius = 0.035
+	sm.height = 0.07
+	sm.radial_segments = 6
+	sm.rings = 3
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = FOAM
+	sm.material = m
+	p.mesh = sm
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
 
 
 func _splash(at: Vector3, strength: float) -> void:

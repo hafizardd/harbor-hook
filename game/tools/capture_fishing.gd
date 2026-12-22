@@ -25,8 +25,13 @@ func _run() -> void:
 	for i in range(80):
 		await process_frame
 	# Read: aim at a school and start charging.
+	for sp: Dictionary in c.db.all_species():
+		c.discovered[str(sp["id"])] = true
 	var fish := c.pond.agents[0]
 	c.set_aim_target(fish.pos + Vector3(1.4, 0, 0.6))
+	for i in range(20):
+		await process_frame
+	_save(out_dir, mode + "_aim")
 	c.primary_pressed()
 	while c.power < c.sweet_power() * 0.7:
 		await process_frame
@@ -61,6 +66,30 @@ func _run() -> void:
 	_save(out_dir, mode + "_bite")
 	c.primary_pressed()
 	c.primary_released()
+	# Every announced move, staged so each callout is on screen.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	for move: String in FishFight.MOVES:
+		if c.fight == null:
+			break
+		c.fight.stamina = 0.8
+		c.fight.streak = 3
+		c.fight.move = ""
+		c.fight._begin_tell(move, rng)
+		for i in range(18):
+			await process_frame
+		_save(out_dir, "%s_tell_%s" % [mode, move])
+		if c.fight == null:
+			break
+		c.fight.tell_t = 0.0
+		c.reel_held = move == "dive"
+		for i in range(24):
+			await process_frame
+		_save(out_dir, "%s_move_%s" % [mode, move])
+		if c.fight != null:
+			c.fight.move_t = 0.0
+			for i in range(3):
+				await process_frame
 	var frames := 0
 	var saved_fight := false
 	var t0 := Time.get_ticks_usec()

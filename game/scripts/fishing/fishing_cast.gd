@@ -8,6 +8,25 @@ const MIN_DISTANCE: float = 2.0
 const WIND_DRIFT: float = 0.35
 ## Power meter speed (full charge in 1 / CHARGE_RATE seconds, then it falls back).
 const CHARGE_RATE: float = 0.9
+## Release this close to the marker for a perfect cast; past POOR_ERROR it slaps.
+const PERFECT_ERROR: float = 0.035
+const PERFECT_STEADY: float = 0.02 # extra window from a steady rod (aim_steady 1.0)
+const POOR_ERROR: float = 0.18
+## How hard each cast hits the water, and how fast fish warm to the lure after it.
+const SPLASH := {"perfect": 0.35, "good": 1.0, "poor": 1.5}
+const APPEAL := {"perfect": 1.25, "good": 1.0, "poor": 0.9}
+
+
+static func perfect_window(aim_steady: float = 0.0) -> float:
+	return PERFECT_ERROR + PERFECT_STEADY * clampf(aim_steady, 0.0, 1.0)
+
+
+## "perfect" | "good" | "poor" for a release at `power` against the marker.
+static func quality(power: float, sweet: float, aim_steady: float = 0.0) -> String:
+	var miss := absf(power - sweet)
+	if miss <= perfect_window(aim_steady):
+		return "perfect"
+	return "good" if miss <= POOR_ERROR else "poor"
 
 
 static func flight_time(power: float) -> float:

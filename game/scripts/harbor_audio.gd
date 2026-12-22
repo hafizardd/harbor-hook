@@ -75,6 +75,12 @@ func _build_streams() -> void:
 	_streams["cast"] = _synth_tone_sweep(520.0, 210.0, 0.16, 0.35)
 	_streams["bite"] = _synth_chord([784.0, 1046.5], 0.14, 0.42)
 	_streams["catch"] = _synth_arpeggio([523.25, 659.25, 783.99, 1046.5], 0.08, 0.40)
+	_streams["nibble"] = _synth_tone_sweep(300.0, 240.0, 0.05, 0.34)
+	_streams["tell"] = _synth_arpeggio([587.33, 440.0], 0.06, 0.40)
+	_streams["missed"] = _synth_tone_sweep(260.0, 120.0, 0.16, 0.40)
+	for i in 5:
+		var root := 523.25 * pow(2.0, float([0, 2, 4, 7, 9][i]) / 12.0)
+		_streams["streak_%d" % (i + 1)] = _synth_arpeggio([root, root * 1.5], 0.06, 0.36)
 	_streams["snap"] = _synth_tone_sweep(190.0, 72.0, 0.18, 0.45)
 	_streams["coin"] = _synth_arpeggio([987.77, 1318.51], 0.07, 0.36)
 	_streams["click"] = _synth_tone_sweep(620.0, 440.0, 0.04, 0.22)

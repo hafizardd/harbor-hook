@@ -12,6 +12,8 @@ signal session_completed(result: CatchResult)
 signal fish_landed(entry: Dictionary)
 signal again_requested
 signal exit_requested
+## Sound cues the harbor's audio plays: name, pitch jitter, volume (dB).
+signal sfx_requested(sfx_name: String, jitter: float, volume_db: float)
 
 ## Where the angler stands for each spot (harbor coordinates).
 const SPOTS := {
@@ -53,6 +55,7 @@ func _ready() -> void:
 	hud.name = "FishingHUD"
 	hud_layer.add_child(hud)
 	hud.setup(controller)
+	hud.fish_point = _fish_screen_point
 	hud.auto_fish_pressed.connect(func() -> void: controller.auto_fish_rest())
 	hud.end_day_pressed.connect(func() -> void: controller.finish())
 	hud.again_pressed.connect(func() -> void: again_requested.emit())
@@ -62,7 +65,34 @@ func _ready() -> void:
 			FishingPlayLog.append(controller.play_log.to_dict(), play_log_path)
 		session_completed.emit(r))
 	controller.fish_landed.connect(func(e: Dictionary) -> void: fish_landed.emit(e))
+	controller.fake_nibble.connect(func(_a: FishAgent) -> void: sfx_requested.emit("nibble", 0.1, -8.0))
+	controller.land_hit.connect(func(_left: int) -> void: sfx_requested.emit("net", 0.05, 0.0))
+	controller.fight_event.connect(_on_fight_event)
 	_set_active(false)
+
+
+func _on_fight_event(ev: Dictionary) -> void:
+	match str(ev["kind"]):
+		"tell":
+			sfx_requested.emit("tell", 0.0, -4.0)
+		"move":
+			if str(ev["move"]) in ["jump", "run"]:
+				sfx_requested.emit("splash", 0.1, -3.0)
+		"missed":
+			sfx_requested.emit("missed", 0.0, -4.0)
+		"streak":
+			sfx_requested.emit("streak_%d" % clampi(int(ev["level"]), 1, FishFight.STREAK_MAX), 0.0, -7.0)
+		"last_stand":
+			sfx_requested.emit("splash", 0.0, 2.0)
+
+
+## The hooked fish on screen, for the HUD's warnings; null when it is off camera.
+func _fish_screen_point() -> Variant:
+	var cam := view.camera
+	if cam == null or not cam.current:
+		return null
+	var at := view.fish_anchor()
+	return null if cam.is_position_behind(at) else cam.unproject_position(at)
 
 
 ## config: everything FishingController.start() takes, plus
@@ -80,6 +110,7 @@ func begin(config: Dictionary) -> void:
 	var colorblind := bool(_setting("assists/colorblind_cues"))
 	view.colorblind = colorblind
 	hud.colorblind = colorblind
+	controller.allow_slow_mo = not HudMotion.is_reduced(self)
 	controller.start(cfg)
 	_extra_assists = config.get("assists", {})
 	var settings := get_node_or_null("/root/Settings")
