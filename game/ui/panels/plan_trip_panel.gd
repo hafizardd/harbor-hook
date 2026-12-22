@@ -36,6 +36,12 @@ func get_title() -> String:
 	return "Plan Trip"
 
 
+## Scrolls to one ground card and pulses it briefly (used by QuestJump).
+func highlight_ground(ground_id: String) -> void:
+	if ground_id != "" and visible:
+		QuestJump.scroll_and_pulse.call_deferred(self, "GroundCard_%s" % ground_id)
+
+
 func _build(_box: VBoxContainer) -> void:
 	var crew := sim.crew
 	if sim.fleet.get_boat(_boat_id).is_empty():
@@ -45,10 +51,13 @@ func _build(_box: VBoxContainer) -> void:
 
 	var skippers: Array[Dictionary] = []
 	var deckhands: Array[Dictionary] = []
+	var free_skippers: int = 0
 	for m in sim.hired_staff:
 		var role := str(m.get("role", ""))
 		if role == "skipper" or (role == "deckhand" and crew.can_skipper_hull(str(m["id"]), boat_hull)):
 			skippers.append(m)
+			if not crew.is_busy(str(m["id"])):
+				free_skippers += 1
 		if role == "deckhand":
 			deckhands.append(m)
 
@@ -56,12 +65,16 @@ func _build(_box: VBoxContainer) -> void:
 		var avail_sk := crew.get_available("skipper")
 		_skipper_id = crew.best_skipper_id(avail_sk)
 
+	# Step 1: Pick Boat
+	content.add_child(_step_header(1, "Pick Boat", "Choose a ready boat for this voyage."))
 	if sim.fleet.boats.size() > 1:
 		_build_boat_selector()
 
 	var min_dh := sim.fleet.get_min_deckhands(boat_id)
 	content.add_child(_boat_card(boat_id, min_dh))
 
+	# Step 2: Skipper & Crew
+	content.add_child(_step_header(2, "Skipper & Crew", "Pick who captains the trip and who sails along."))
 	var picked: Array = []
 	for m in deckhands:
 		var mid := str(m["id"])
@@ -71,9 +84,10 @@ func _build(_box: VBoxContainer) -> void:
 			picked.append(mid)
 	var check := sim.can_launch_trip(boat_id, _skipper_id, picked)
 	var reasons: Array = check.get("reasons", [])
-	content.add_child(_crew_card(crew, skippers, deckhands, reasons, picked))
+	content.add_child(_crew_card(crew, skippers, deckhands, free_skippers, reasons, picked))
 
-	add_section("Grounds")
+	# Step 3: Ground & Set Sail
+	content.add_child(_step_header(3, "Ground & Set Sail", "Check the forecast, then send the boat out."))
 	for g in sim.fleet.available_grounds():
 		var gid := str(g["id"])
 		var unlocked := sim.is_ground_unlocked(gid)
@@ -87,6 +101,34 @@ func _build(_box: VBoxContainer) -> void:
 		content.add_child(_ground_card(g, gid, ground_name, skipper_id, picked, boat_id, forecast, can_sail, ground_reasons))
 
 	_build_standing_orders_card(boat_id)
+
+
+func _step_header(step_num: int, title_txt: String, hint_txt: String) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var badge := PanelContainer.new()
+	badge.custom_minimum_size = Vector2(22, 22)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = HarborHUD.ACCENT_ORANGE
+	bsb.border_color = HarborHUD.ACCENT_ORANGE_HOVER
+	bsb.set_border_width_all(1)
+	bsb.border_width_bottom = 2
+	bsb.set_corner_radius_all(11)
+	badge.add_theme_stylebox_override("panel", bsb)
+	var num := _label(badge, 11, true, Color.WHITE)
+	num.text = str(step_num)
+	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(badge)
+
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 0)
+	row.add_child(v)
+	_label(v, 13, true, HarborHUD.ACCENT_ORANGE).text = title_txt
+	_label(v, 10, false, HarborHUD.INK_MUTED, true).text = hint_txt
+	return row
 
 
 func _build_boat_selector() -> void:
@@ -218,7 +260,7 @@ func _part_cell(icon: String, part_name: String, value: String, tooltip: String)
 	return row
 
 
-func _crew_card(crew: SimCrew, skippers: Array[Dictionary], deckhands: Array[Dictionary], reasons: Array, picked_dh: Array) -> PanelContainer:
+func _crew_card(crew: SimCrew, skippers: Array[Dictionary], deckhands: Array[Dictionary], free_skippers: int, reasons: Array, picked_dh: Array) -> PanelContainer:
 	var card := _plate_card(Color(0.84, 0.77, 0.65))
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
@@ -234,7 +276,25 @@ func _crew_card(crew: SimCrew, skippers: Array[Dictionary], deckhands: Array[Dic
 	staff_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	head.add_child(staff_icon)
 	var title := _label(head, 13, true, HarborHUD.ACCENT_ORANGE)
-	title.text = "Crew"
+	title.text = "Captain & Crew"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if free_skippers == 0 and reasons.is_empty():
+		var crew_link := _flat_link("Open Crew" if not skippers.is_empty() else "Hire Skipper", HudIcons.TEAL, func() -> void:
+			hud.open_panel("staff")
+			var cp := hud.get_panel("staff")
+			if cp != null and cp.has_method("set_tab"):
+				cp.call("set_tab", "roster" if not skippers.is_empty() else "hire")
+		)
+		crew_link.name = "OpenCrewFromTrip"
+		crew_link.tooltip_text = "No hired skipper is free right now."
+		head.add_child(crew_link)
+
+	# Concise You vs Hired Skipper explainer (fits cleanly inside 452 px)
+	var compare := HBoxContainer.new()
+	compare.add_theme_constant_override("separation", 6)
+	col.add_child(compare)
+	compare.add_child(_mode_explainer("You (hand-fish)", "Fish each sea day yourself.", _skipper_id == SimFleet.OWNER))
+	compare.add_child(_mode_explainer("Hired Skipper", "Crew auto-fishes into Cold Store.", _skipper_id != SimFleet.OWNER and _skipper_id != ""))
 
 	var chips := HFlowContainer.new()
 	chips.alignment = FlowContainer.ALIGNMENT_CENTER
@@ -318,12 +378,39 @@ func _crew_card(crew: SimCrew, skippers: Array[Dictionary], deckhands: Array[Dic
 		var reason := _label(h, 11, true, HarborHUD.ACCENT_ORANGE_HOVER)
 		reason.text = str(reasons[0])
 		reason.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if skippers.is_empty():
-			var hire := _flat_link("Hire crew", HarborHUD.ACCENT_ORANGE_HOVER, func() -> void: hud.open_panel("staff"))
+		if free_skippers == 0:
+			var hire := _flat_link("Hire crew" if skippers.is_empty() else "Crew", HarborHUD.ACCENT_ORANGE_HOVER, func() -> void:
+				hud.open_panel("staff")
+				var cp := hud.get_panel("staff")
+				if cp != null and cp.has_method("set_tab"):
+					cp.call("set_tab", "hire" if skippers.is_empty() else "roster")
+			)
 			hire.name = "HireCrewWarning"
 			h.add_child(hire)
 		col.add_child(warn)
 	return card
+
+
+func _mode_explainer(heading: String, copy: String, active: bool) -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(1.0, 0.96, 0.90) if active else Color(0.945, 0.915, 0.855)
+	sb.border_color = HarborHUD.ACCENT_ORANGE if active else Color(0.84, 0.77, 0.65, 0.7)
+	sb.set_border_width_all(1)
+	sb.border_width_bottom = 2 if active else 1
+	sb.set_corner_radius_all(7)
+	sb.content_margin_left = 7.0
+	sb.content_margin_right = 7.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 5.0
+	pc.add_theme_stylebox_override("panel", sb)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 1)
+	pc.add_child(vb)
+	_label(vb, 10, true, HarborHUD.ACCENT_ORANGE if active else HudIcons.INK).text = heading
+	_label(vb, 9, false, HarborHUD.INK_MUTED, true).text = copy
+	return pc
 
 
 func _ground_card(g: Dictionary, gid: String, ground_name: String, skipper_id: String, picked: Array, boat_id: String, forecast: Dictionary, can_sail: bool, reasons: Array) -> PanelContainer:
@@ -382,13 +469,20 @@ func _ground_card(g: Dictionary, gid: String, ground_name: String, skipper_id: S
 	_metric(stats, "Est. Catch", "%d-%d" % [ymin, ymax])
 	stats.add_child(VSeparator.new())
 	_metric(stats, "Weather", "%d%% storm" % int(round(float(forecast.get("storm_odds", 0.0)) * 100.0)))
+
+	if not can_sail and not reasons.is_empty():
+		var reason_row := _banner(Color(0.99, 0.92, 0.86), HarborHUD.ACCENT_ORANGE_HOVER, "lock" if not sim.is_ground_unlocked(gid) else "alert", str(reasons[0]))
+		reason_row.name = "SailReason_%s" % gid
+		col.add_child(reason_row)
 	return card
 
 
 # --- Standing Orders ---
 
 func _build_standing_orders_card(boat_id: String) -> void:
-	add_section("Auto-Repeat")
+	add_section("Standing Orders (Auto-Repeat)")
+	var cap := _label(content, 10, false, HarborHUD.INK_MUTED, true)
+	cap.text = "Sends this boat out automatically after each return while crew are rested and hull condition stays above 30%."
 	var card := _plate_card(HudIcons.TEAL)
 	card.name = "StandingOrderCard"
 	content.add_child(card)

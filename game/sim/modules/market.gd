@@ -114,10 +114,16 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 	var idx := SimInventory.find_item_index(list, item_id)
 	if idx < 0:
 		return {"ok": false, "reason": "Item not found."}
+	return _quote_item(list[idx], buyer_id, is_smoked, buyer_pressure)
+
+
+## Shared pricing logic so bulk sell-all previews match real sale payouts exactly.
+func _quote_item(item: Dictionary, buyer_id: String, is_smoked: bool, pressure_map: Dictionary) -> Dictionary:
+	var s := sim()
+	var item_id := int(item.get("id", 0))
 	if not buyers_by_id.has(buyer_id):
 		return {"ok": false, "reason": "Unknown buyer."}
 
-	var item: Dictionary = list[idx]
 	var buyer: Dictionary = buyers_by_id[buyer_id]
 	if str(buyer.get("harbor", SimHarbor.HOME)) != s.active_harbor().id:
 		return {"ok": false, "reason": "%s does not buy at this harbor." % buyer["name"]}
@@ -134,7 +140,9 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 	var sp_id := str(item["species_id"])
 	var base_p := float(item["base_price"])
 	var d_mult := float(demand.get(sp_id, 1.0))
-	var s_mult := get_buyer_saturation_mult(buyer_id)
+	var k := float(buyer.get("saturation_k", 0.25))
+	var p := float(pressure_map.get(buyer_id, 0.0))
+	var s_mult := 1.0 / (1.0 + k * p)
 	var g_mult := 1.60 if is_smoked else float(GRADE_MULT.get(str(item["grade"]), 1.0))
 	var floor_mult := float(buyer.get("grade_floor", 0.0))
 	if not is_smoked:
@@ -300,6 +308,183 @@ func sell_item(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dicti
 		s.quests.on_sale(q)
 	s.unlocks.on_sale(q)
 	return q
+
+
+## Plans selling every crate (fresh and smoked) at the active harbor to whichever
+## buyer pays the most, simulating buyer saturation step-by-step as crates sell.
+## When `reserve_for_quests` is true, crates matching active quest or contract
+## delivery needs are held back instead of sold off.
+func plan_sell_all(reserve_for_quests: bool = true) -> Dictionary:
+	var s := sim()
+	var pool: Array[Dictionary] = []
+	for crate: Dictionary in s.inventory.cold_store:
+		var entry: Dictionary = crate.duplicate(true)
+		entry["_is_smoked"] = false
+		pool.append(entry)
+	for smoked: Dictionary in s.inventory.smoked_stock:
+		var sentry: Dictionary = smoked.duplicate(true)
+		sentry["_is_smoked"] = true
+		pool.append(sentry)
+
+	# Highest base value first claims fresh buyer saturation for top-dollar crates.
+	pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var va := float(a.get("base_price", 0.0)) * float(a.get("qty", 1)) * (1.6 if bool(a.get("_is_smoked", false)) else float(GRADE_MULT.get(str(a.get("grade", "C")), 1.0)))
+		var vb := float(b.get("base_price", 0.0)) * float(b.get("qty", 1)) * (1.6 if bool(b.get("_is_smoked", false)) else float(GRADE_MULT.get(str(b.get("grade", "C")), 1.0)))
+		if not is_equal_approx(va, vb):
+			return va > vb
+		return int(a.get("id", 0)) < int(b.get("id", 0))
+	)
+
+	var needs: Array[Dictionary] = []
+	if reserve_for_quests and s.quests != null:
+		for n: Dictionary in s.quests.get_delivery_needs():
+			needs.append(n.duplicate(true))
+
+	var sim_pressure: Dictionary = buyer_pressure.duplicate(true)
+	var sales: Array[Dictionary] = []
+	var reserved: Array[Dictionary] = []
+	var skipped: Array[Dictionary] = []
+	var by_buyer: Dictionary = {}
+	var total_net := 0.0
+	var total_fish := 0
+
+	for item: Dictionary in pool:
+		var is_smoked := bool(item.get("_is_smoked", false))
+		var iid := int(item.get("id", 0))
+		var qty := int(item.get("qty", 1))
+		var sp_name := str(item.get("species_name", "Fish"))
+		var matched_need := _match_delivery_need(item, is_smoked, needs)
+		if not matched_need.is_empty():
+			var by_weight := bool(matched_need.get("by_weight", false))
+			var by_qty := bool(matched_need.get("by_qty", false))
+			var used := float(item.get("weight_kg", 0.0)) if by_weight else (float(qty) if by_qty else 1.0)
+			matched_need["left"] = maxf(0.0, float(matched_need.get("left", 0.0)) - used)
+			reserved.append({
+				"item_id": iid,
+				"is_smoked": is_smoked,
+				"species_name": sp_name,
+				"qty": qty,
+				"quest_title": str(matched_need.get("title", "Quest")),
+				"buyer_id": str(matched_need.get("buyer_id", "")),
+			})
+			continue
+
+		var best_q: Dictionary = {}
+		var best_net := -1.0
+		for b: Dictionary in buyers:
+			var bid := str(b["id"])
+			var q := _quote_item(item, bid, is_smoked, sim_pressure)
+			if bool(q.get("ok", false)) and float(q["net"]) > best_net:
+				best_net = float(q["net"])
+				best_q = q
+		if best_q.is_empty():
+			skipped.append({
+				"item_id": iid,
+				"is_smoked": is_smoked,
+				"species_name": sp_name,
+				"reason": "No buyer accepts this crate right now.",
+			})
+			continue
+
+		var winner := str(best_q["buyer_id"])
+		var winner_name := str(best_q["buyer_name"])
+		var net := float(best_q["net"])
+		sim_pressure[winner] = snappedf(float(sim_pressure.get(winner, 0.0)) + float(qty) * 0.22, 0.001)
+		sales.append({
+			"item_id": iid,
+			"is_smoked": is_smoked,
+			"species_name": sp_name,
+			"qty": qty,
+			"grade": str(item.get("grade", "C")),
+			"buyer_id": winner,
+			"buyer_name": winner_name,
+			"net": net,
+			"days_until_spoil": int(item.get("days_until_spoil", 99)),
+		})
+		total_net = snappedf(total_net + net, 0.01)
+		total_fish += qty
+		if not by_buyer.has(winner):
+			by_buyer[winner] = {"name": winner_name, "count": 0, "net": 0.0}
+		var bstat: Dictionary = by_buyer[winner] as Dictionary
+		bstat["count"] = int(bstat["count"]) + 1
+		bstat["net"] = snappedf(float(bstat["net"]) + net, 0.01)
+		by_buyer[winner] = bstat
+
+	return {
+		"sales": sales,
+		"reserved": reserved,
+		"skipped": skipped,
+		"total_net": total_net,
+		"total_crates": sales.size(),
+		"total_fish": total_fish,
+		"by_buyer": by_buyer,
+	}
+
+
+## Executes the planned bulk sale through sell_item() so every signal, quest,
+## unlock, reputation and XP hook fires normally.
+func sell_all_best_price(reserve_for_quests: bool = true) -> Dictionary:
+	var plan := plan_sell_all(reserve_for_quests)
+	var planned_sales: Array = plan.get("sales", []) as Array
+	var executed: Array[Dictionary] = []
+	var by_buyer: Dictionary = {}
+	var total_net := 0.0
+	var total_fish := 0
+	for entry_var: Variant in planned_sales:
+		var entry: Dictionary = entry_var as Dictionary
+		var res := sell_item(int(entry["item_id"]), str(entry["buyer_id"]), bool(entry["is_smoked"]))
+		if bool(res.get("ok", false)):
+			var bid := str(res["buyer_id"])
+			var bname := str(res["buyer_name"])
+			var net := float(res["net"])
+			var qty := int(res["qty"])
+			total_net = snappedf(total_net + net, 0.01)
+			total_fish += qty
+			executed.append(res)
+			if not by_buyer.has(bid):
+				by_buyer[bid] = {"name": bname, "count": 0, "net": 0.0}
+			var bstat: Dictionary = by_buyer[bid] as Dictionary
+			bstat["count"] = int(bstat["count"]) + 1
+			bstat["net"] = snappedf(float(bstat["net"]) + net, 0.01)
+			by_buyer[bid] = bstat
+	return {
+		"ok": not executed.is_empty(),
+		"sold_count": executed.size(),
+		"fish_count": total_fish,
+		"total_net": total_net,
+		"by_buyer": by_buyer,
+		"reserved": plan.get("reserved", []),
+		"skipped": plan.get("skipped", []),
+		"sales": executed,
+	}
+
+
+func _match_delivery_need(item: Dictionary, is_smoked: bool, needs: Array[Dictionary]) -> Dictionary:
+	var sp_id := str(item.get("species_id", ""))
+	var grade := str(item.get("grade", "D"))
+	for need: Dictionary in needs:
+		if float(need.get("left", 0.0)) <= 0.001:
+			continue
+		if str(need.get("species_id", "")) != "" and str(need.get("species_id", "")) != sp_id:
+			continue
+		if bool(need.get("smoked_only", false)) and not is_smoked:
+			continue
+		if bool(need.get("fresh_only", false)) and is_smoked:
+			continue
+		var min_grade := str(need.get("min_grade", ""))
+		if min_grade != "" and not is_smoked and GRADE_ORDER.find(grade) > GRADE_ORDER.find(min_grade):
+			continue
+		# Only hold the crate back if the buyer actually accepts this item rule.
+		var bid := str(need.get("buyer_id", ""))
+		if bid != "" and buyers_by_id.has(bid):
+			var buyer: Dictionary = buyers_by_id[bid] as Dictionary
+			if is_smoked and bool(buyer.get("no_smoked", false)):
+				continue
+			var bmin := str(buyer.get("min_grade", "D"))
+			if not is_smoked and GRADE_ORDER.find(grade) > GRADE_ORDER.find(bmin):
+				continue
+		return need
+	return {}
 
 
 func to_dict() -> Dictionary:

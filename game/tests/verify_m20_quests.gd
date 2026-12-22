@@ -26,6 +26,9 @@ func _run() -> void:
 	_test_old_saves()
 	_test_focus()
 	_test_contracts()
+	_test_quest_jump_catalog()
+	_test_sell_all_sim()
+	await _test_ui_panels()
 	if DirAccess.dir_exists_absolute(TEST_DIR):
 		for f in DirAccess.get_files_at(TEST_DIR):
 			DirAccess.remove_absolute(TEST_DIR.path_join(f))
@@ -417,3 +420,191 @@ func _test_contracts() -> void:
 			_assert(done[0].has(key), "the finished contract looks like a quest (%s)" % key)
 		_assert(rewards[0].has("next_quest_title") and rewards[0].has("unlocks"), "with the same reward keys")
 	_assert(_ids(sim.quests.get_side_quests("completed")).has("ctr_auction_sardine"), "it is listed as completed")
+
+
+# --- #175 ---
+
+func _test_quest_jump_catalog() -> void:
+	var sim := _new_game(2090)
+	var valid_panels: Array[String] = ["fish", "market", "staff", "town", "build", "netloft", "boatshed", "journal", "trip", "chart"]
+	var total_objs := 0
+	for qid_var: Variant in sim.quests.catalog:
+		var q: Dictionary = sim.quests.catalog[qid_var] as Dictionary
+		for raw_obj: Variant in (q.get("objectives", []) as Array):
+			var obj: Dictionary = raw_obj as Dictionary
+			total_objs += 1
+			var r := QuestJump.resolve(sim, obj)
+			_assert(bool(r.get("ok", false)), "QuestJump resolves %s.%s (%s)" % [qid_var, obj.get("id", ""), obj.get("kind", "")])
+			_assert(str(r.get("label", "")) != "", "QuestJump label non-empty for %s.%s" % [qid_var, obj.get("id", "")])
+			_assert(valid_panels.has(str(r.get("panel", ""))), "QuestJump panel valid for %s.%s (%s)" % [qid_var, obj.get("id", ""), r.get("panel", "")])
+	for c: Dictionary in sim.quests.contract_catalog:
+		var view := sim.quests.get_contract_view(c)
+		for obj: Dictionary in (view["objectives"] as Array):
+			total_objs += 1
+			var r := QuestJump.resolve(sim, obj)
+			var want_panel := "build" if (bool(obj.get("is_smoked", false)) and not sim.smoker_unlocked) else "market"
+			_assert(bool(r.get("ok", false)) and str(r.get("panel", "")) == want_panel, "QuestJump resolves contract %s to %s (got %s)" % [c["id"], want_panel, r.get("panel", "")])
+	_assert(total_objs >= 60, "QuestJump checked every objective (%d)" % total_objs)
+
+	# Specific issue #175 examples
+	var pella_q: Dictionary = sim.quests.catalog["ch1_01_meet_pella"] as Dictionary
+	var pella_j := QuestJump.resolve(sim, (pella_q["objectives"] as Array)[0] as Dictionary)
+	_assert(str(pella_j["panel"]) == "market" and str(pella_j["target_id"]) == "cafe", "Lights in the Cafe jumps to Market + cafe")
+
+	var fish_q: Dictionary = sim.quests.catalog["pro_01_catch_three"] as Dictionary
+	var fish_j := QuestJump.resolve(sim, (fish_q["objectives"] as Array)[0] as Dictionary)
+	_assert(str(fish_j["panel"]) == "fish", "Catch fish jumps to Go Fishing")
+
+	var hire_q: Dictionary = sim.quests.catalog["pro_04_hire_deckhand"] as Dictionary
+	var hire_j := QuestJump.resolve(sim, (hire_q["objectives"] as Array)[0] as Dictionary)
+	_assert(str(hire_j["panel"]) == "staff" and str(hire_j["tab"]) == "hire", "Hire crew jumps to Crew -> Hiring")
+
+	var talk_q: Dictionary = sim.quests.catalog["pro_03_fix_boat"] as Dictionary
+	var talk_j := QuestJump.resolve(sim, (talk_q["objectives"] as Array)[0] as Dictionary)
+	_assert(str(talk_j["panel"]) == "town" and str(talk_j["tab"]) == "npcs" and str(talk_j["target_id"]) == "gunnar", "Talk jumps to Town focused on Gunnar")
+
+	var lh_q: Dictionary = sim.quests.catalog["ch2_01_fund_lighthouse"] as Dictionary
+	var lh_j := QuestJump.resolve(sim, (lh_q["objectives"] as Array)[0] as Dictionary)
+	_assert(str(lh_j["panel"]) == "town" and str(lh_j["tab"]) == "town" and str(lh_j["bookmark"]) == "headland", "Lighthouse jumps to Town Restoration and pans to headland")
+
+	var rod_q: Dictionary = sim.quests.catalog["req_gunnar_upgrade_1"] as Dictionary
+	var rod_j := QuestJump.resolve(sim, (rod_q["objectives"] as Array)[0] as Dictionary)
+	_assert(str(rod_j["panel"]) == "netloft", "Rod upgrade jumps to Net Loft")
+
+	var stock_q: Dictionary = sim.quests.catalog["ch3_04_recover_shelf"] as Dictionary
+	var stock_j := QuestJump.resolve(sim, (stock_q["objectives"] as Array)[0] as Dictionary)
+	_assert(str(stock_j["panel"]) == "chart", "Keep stock jumps to Sea Chart")
+
+
+# --- #176 ---
+
+func _test_sell_all_sim() -> void:
+	var sim := _new_game(2095)
+	sim.unlocks.open_all()
+	sim.company.reputation = 2.0
+	for _i in 4:
+		_land(sim, "mackerel", 3)
+	_land(sim, "cod", 2)
+	for c: Dictionary in sim.cold_store:
+		c["grade"] = "A"
+	var smoked_id := 9001
+	sim.smoked_stock.append({
+		"id": smoked_id, "species_id": "herring", "species_name": "Herring",
+		"grade": "A", "qty": 3, "weight_kg": 1.2, "base_price": 12.0,
+		"hand_caught": false, "alive": false, "cost_basis": 0.0,
+	})
+	# Active quest asking Pella's Café for deliveries holds back a matching crate.
+	sim.quests.activate_quest("ch1_01_meet_pella")
+	var plan_keep := sim.market.plan_sell_all(true)
+	var reserved_list: Array = plan_keep["reserved"] as Array
+	_assert(reserved_list.size() == 3, "Sell All holds back 3 crates for Pella's Café (%d)" % reserved_list.size())
+	_assert(int(plan_keep["total_crates"]) == 3, "remaining 3 crates are planned")
+
+	var plan_all := sim.market.plan_sell_all(false)
+	_assert(int(plan_all["total_crates"]) == 6 and (plan_all["reserved"] as Array).is_empty(), "without reservation all 6 crates plan")
+	_assert(float(plan_all["total_net"]) > float(plan_keep["total_net"]), "selling all pays more than holding quest crates")
+	# Check smoked crate never went to a no_smoked buyer.
+	for entry: Dictionary in (plan_all["sales"] as Array):
+		if bool(entry["is_smoked"]):
+			var buyer: Dictionary = sim.market.buyers_by_id[str(entry["buyer_id"])] as Dictionary
+			_assert(not bool(buyer.get("no_smoked", false)), "smoked crate routed away from no_smoked buyer")
+
+	var money_before := sim.money
+	var hist_before := sim.market.sale_history.size()
+	var preview_net := float(plan_keep["total_net"])
+	var res := sim.market.sell_all_best_price(true)
+	_assert(bool(res["ok"]), "sell_all_best_price succeeds")
+	_assert(is_equal_approx(float(res["total_net"]), preview_net), "preview total matches actual payout (%.2f vs %.2f)" % [float(res["total_net"]), preview_net])
+	var hist_sum := 0.0
+	for i in range(hist_before, sim.market.sale_history.size()):
+		hist_sum = snappedf(hist_sum + float(sim.market.sale_history[i]["net"]), 0.01)
+	_assert(is_equal_approx(hist_sum, preview_net), "sale history sums to exact preview payout (%.2f vs %.2f)" % [hist_sum, preview_net])
+	_assert(sim.money >= money_before + preview_net - 0.01, "company cash increased by at least payout (delta %.2f vs %.2f)" % [sim.money - money_before, preview_net])
+	_assert(sim.cold_store.size() + sim.smoked_stock.size() == 3, "reserved crates remain in stock")
+
+
+func _test_ui_panels() -> void:
+	root.size = Vector2i(1280, 720)
+	var packed := load("res://scenes/harbor_spike.tscn") as PackedScene
+	var scene := packed.instantiate()
+	root.add_child(scene)
+	await process_frame
+	await process_frame
+
+	var sim: HarborSim = scene.sim
+	var hud: HarborHUD = scene.get_node("HUD/HarborHUD") as HarborHUD
+	sim.story.begin_new_game(false)
+	_land(sim, "sardine", 2)
+	(sim.cold_store[0] as Dictionary)["days_until_spoil"] = 1
+	hud.refresh()
+	await process_frame
+
+	# TrackerCard expanded by default with story summary and Go button.
+	var tracker_box := hud.find_child("TrackerCard", true, false)
+	_assert(tracker_box != null, "TrackerCard exists")
+	var go_btn := hud.find_child("TrackerGoButton", true, false) as Button
+	_assert(go_btn != null and go_btn.is_visible_in_tree(), "TrackerCard expanded with Go button while story active")
+	_assert(hud.find_child("OpenQuestJournalButton", true, false) != null, "TrackerCard keeps OpenQuestJournalButton")
+
+	# QuestPanel new 4-tab structure + side filters + legacy aliases.
+	hud.open_panel("quests")
+	await create_timer(0.2).timeout
+	await process_frame
+	var qp := hud.get_panel("quests") as QuestPanel
+	for tab_id: String in ["story", "side", "unlocks", "awards"]:
+		qp.set_tab(tab_id)
+		await process_frame
+		_assert(qp.find_child("QuestTab_%s" % tab_id, true, false) != null, "QuestPanel has %s tab" % tab_id)
+	qp.set_tab("side")
+	for fid: String in ["available", "active", "completed"]:
+		qp.set_side_filter(fid)
+		await process_frame
+		_assert(qp.find_child("SideFilter_%s" % fid, true, false) != null, "Side Quests has %s filter" % fid)
+	qp.set_tab("requests")
+	_assert(qp.get_tab() == "side" and qp.get_side_filter() == "available", "legacy requests tab maps cleanly")
+
+	# QuestJump pans camera to headland for lighthouse and opens Town Restoration.
+	var bookmarks: Array[String] = []
+	hud.bookmark_requested.connect(func(bm: String) -> void: bookmarks.append(bm))
+	var lh_obj: Dictionary = ((sim.quests.catalog["ch2_01_fund_lighthouse"] as Dictionary)["objectives"] as Array)[0] as Dictionary
+	QuestJump.perform(hud, lh_obj)
+	await create_timer(0.2).timeout
+	await process_frame
+	_assert(bookmarks.has("headland"), "Lighthouse jump pans camera to headland")
+	_assert(hud.get_active_panel() == "town" and (hud.get_panel("town") as TownPanel).get_tab() == "town", "Lighthouse jump opens Town Restoration")
+
+	# PlanTripPanel: 3-step flow, Crew button when no skipper free, inline disable reasons.
+	hud.open_panel("trip")
+	await create_timer(0.2).timeout
+	await process_frame
+	var trip_p := hud.get_panel("trip") as PlanTripPanel
+	_assert(trip_p.find_child("OpenCrewFromTrip", true, false) != null or trip_p.find_child("HireCrewWarning", true, false) != null, "PlanTrip offers direct Crew link when no skipper is free")
+	_assert(trip_p.find_child("SailReason_outer_shelf", true, false) != null, "Locked ground shows inline SailReason")
+
+	# MarketPanel: Sell All bar & Spoils tomorrow! badge.
+	hud.open_panel("market")
+	await create_timer(0.2).timeout
+	await process_frame
+	var mp := hud.get_panel("market") as MarketPanel
+	_assert(mp.find_child("SellAllBestPriceButton", true, false) != null, "Market has Sell All (Best Price) button")
+	_assert(_contains_label_text(mp, "Spoils tomorrow!"), "Market shows Spoils tomorrow! badge")
+
+	# StockPanel (Cold Store tab): Spoils tomorrow! badge & Smoker link to Harbor Board.
+	mp.set_tab("stock")
+	await process_frame
+	_assert(_contains_label_text(mp, "Spoils tomorrow!"), "Cold Store shows Spoils tomorrow! badge")
+	_assert(mp.find_child("OpenHarborBoardSmokerBtn", true, false) != null, "Cold Store links to Harbor Board when Smoker is unbuilt")
+
+	hud.close_panel()
+	scene.queue_free()
+	await process_frame
+	await process_frame
+
+
+func _contains_label_text(node: Node, needle: String) -> bool:
+	if node is Label and (node as Label).text.contains(needle):
+		return true
+	for ch in node.get_children():
+		if _contains_label_text(ch, needle):
+			return true
+	return false
