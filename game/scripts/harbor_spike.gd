@@ -46,6 +46,7 @@ var _reel_click_timer: float = 0.0
 var _hammer_timer: float = 1.4
 var _bench: String = ""
 var _is_new_game: bool = false
+var _is_loaded_game: bool = false
 var _last_catch_summary: String = ""
 var _sea_mat: ShaderMaterial
 var _boat_pivot: Node3D
@@ -132,6 +133,10 @@ func _apply_launch_params(cfg: Dictionary) -> void:
 			var slot := SaveGame.slot_for_path(path)
 			# Autosave and the legacy v1 file keep saving to a manual slot.
 			sim.current_slot = slot if slot in SaveGame.SLOTS else SaveGame.first_free_slot()
+			var home := SaveGame.home_slot(slot)
+			if home != "":
+				sim.current_slot = home # the autosave knows whose it is
+			_is_loaded_game = true
 	else:
 		sim.player_name = str(cfg.get("player_name", "Skipper"))
 		sim.player_look = str(cfg.get("player_look", "oilskin"))
@@ -307,7 +312,17 @@ func _hover_at(screen_pos: Vector2) -> void:
 		_diorama.update_hover(camera_rig.camera, screen_pos)
 
 
+func _clear_hover() -> void:
+	if _branch != null:
+		_branch.clear_hover()
+	_diorama.clear_hover()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	# Behind a modal only Esc does anything (#164).
+	if _harbor_hud != null and _harbor_hud.visible and _harbor_hud.is_modal_open() and not event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo \
 		and (event as InputEventKey).physical_keycode == KEY_ESCAPE \
 		and _harbor_takes_keys():
@@ -608,6 +623,33 @@ func _build_diorama_and_hud() -> void:
 	_harbor_hud.main_menu_requested.connect(_on_main_menu_requested)
 	_harbor_hud.tier_reveal_requested.connect(_on_tier_reveal_requested)
 	_harbor_hud.new_game_plus_requested.connect(_on_new_game_plus_requested)
+	_harbor_hud.modal_open_changed.connect(func(open: bool) -> void:
+		camera_rig.set_input_locked(open)
+		_clear_hover()
+	)
+	_harbor_hud.quest_celebrated.connect(_on_quest_celebrated)
+	_harbor_hud.harbor_loaded.connect(_on_harbor_loaded)
+	if _is_loaded_game:
+		_harbor_hud.mark_saved()
+
+
+func _on_quest_celebrated(quest: Dictionary) -> void:
+	if str(quest.get("type", "")) == "story":
+		_play_stinger("chapter_complete")
+	else:
+		_audio.play_sfx("coin_bag")
+
+
+## A save loaded from the pause menu: what _ready does after the main menu.
+func _on_harbor_loaded() -> void:
+	_apply_owner_look()
+	_last_angler_level = sim.angler.level()
+	_festival_active = false
+	_ending_active = false
+	_apply_weather_visuals(true)
+	_sync_camera_tier()
+	_sync_music_state()
+	_sync_world_pause(true)
 
 
 ## Gunnar's first day and tips, above both the harbor and the fishing HUD.

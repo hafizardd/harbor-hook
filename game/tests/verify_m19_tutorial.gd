@@ -130,6 +130,11 @@ func _finish_quest(id: String) -> void:
 	if _hud.get_cutscene_player().is_playing():
 		_hud.get_cutscene_player().skip()
 	_hud.get_dialogue_box().finish()
+	await _frames(3)
+	# Dismiss the quest-complete modal (and any modal queued right behind it).
+	while _hud.is_modal_open():
+		_hud.back_from_modal()
+		await _frames(3)
 	await _settle()
 
 
@@ -298,9 +303,9 @@ func _test_menu_help() -> void:
 	var menu: Node = (load("res://scenes/main_menu.tscn") as PackedScene).instantiate()
 	root.add_child(menu)
 	await _frames(3)
-	(menu.find_child("HelpBtn", true, false) as Button).button_pressed = true
+	(menu.find_child("HelpBtn", true, false) as Button).pressed.emit()
 	await _frames(4)
-	var card := menu.get_node("Center/Card") as Control
+	var card := menu.find_child("SubViewCard", true, false) as Control
 	_assert(menu.get_viewport().get_visible_rect().encloses(card.get_global_rect()), "the help card fits the window")
 	_assert(not (menu.find_child("HelpReplayBtn", true, false) as Control).visible, "no replay without a harbor")
 	await _key(KEY_ESCAPE)

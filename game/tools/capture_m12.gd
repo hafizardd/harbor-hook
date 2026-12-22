@@ -52,7 +52,7 @@ func _run() -> void:
 	await _wait_frames(3)
 	if modal != null:
 		modal.visible = false
-	hud._pending_crew_perks.clear()
+	hud._modal_queue.clear()
 	hud._toast_timer = 0.0
 	if hud._toast_panel != null:
 		hud._toast_panel.visible = false

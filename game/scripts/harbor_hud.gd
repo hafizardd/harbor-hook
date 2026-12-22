@@ -29,6 +29,12 @@ signal new_game_plus_requested
 signal sail_requested(harbor_id: String)
 ## The player leaves for the main menu; saving is already done or declined (M19 #136).
 signal main_menu_requested
+## A modal opened over the harbor, or the last one closed (M20 #164).
+signal modal_open_changed(open: bool)
+## The quest-complete card is on screen, not just due.
+signal quest_celebrated(quest: Dictionary)
+## A save was loaded from inside the harbor.
+signal harbor_loaded
 
 const ACCENT_ORANGE := Color(0.949, 0.400, 0.169, 1.0)
 const ACCENT_ORANGE_HOVER := Color(0.847, 0.322, 0.114, 1.0)
@@ -49,6 +55,7 @@ const TIER_PIECE_NAMES: Dictionary = {
 ## How long the harbor moves after +1d on a stopped clock, so the day's boats
 ## and crew get to where the new day puts them.
 const STEP_BEAT := 2.0
+const BUTTON_STATES: Array[String] = ["normal", "hover", "pressed", "hover_pressed"]
 const DRAWER_LEFT := 14.0
 const DRAWER_TOP := 72.0
 ## Keep the drawer above the bottom dock so the main navigation stays usable.
@@ -63,7 +70,12 @@ var _speed_level: int = 0 # 0=paused, 1=1x, 2=2x, 3=3x
 var _last_play_speed: int = 1
 var _day_accum: float = 0.0
 var _step_beat: float = 0.0
-var _speed_before_menu: int = 0
+## The clock's speed when the modal on screen opened.
+var _resume_speed: int = 0
+var _modal_up: bool = false
+## Modals waiting for a quiet moment, oldest first.
+var _modal_queue: Array[Callable] = []
+var _saved_state: int = 0 # fingerprint of the last save; 0 = never saved
 var _active_panel: String = ""
 
 var _money_lbl: Label
@@ -115,8 +127,8 @@ var _modal: HudModal
 var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_timer: float = 0.0
-var _pending_tier_reveals: Array[Dictionary] = []
-var _pending_crew_perks: Array[Dictionary] = []
+var _modal_backdrop: ColorRect
+var _backdrop_tween: Tween
 var _sea_chart: SeaChartPanel
 var _sea_chart_backdrop: ColorRect
 var _root_margin: MarginContainer
@@ -174,10 +186,11 @@ func setup(p_sim: HarborSim) -> void:
 	sim.harbor_tier_completed.connect(_on_harbor_tier_completed)
 	sim.town_changed.connect(func(_project_id: String, _open: bool) -> void: refresh())
 	sim.trip_report.connect(func(report: Dictionary) -> void:
-		_modal.show_trip_report(report)
+		present_modal(_modal.show_trip_report.bind(report))
 		refresh()
 	)
 	sim.game_saved.connect(func(_slot: String, reason: String) -> void:
+		mark_saved()
 		if reason == "weekly":
 			show_toast("Autosaved.")
 		elif reason == "chapter_start":
@@ -248,18 +261,14 @@ func _process(delta: float) -> void:
 		_banner_timer = maxf(0.0, _banner_timer - delta)
 		if _banner_timer <= 0.0 and _banner_panel != null:
 			_banner_panel.visible = false
-	elif _banner_timer <= 0.0 and visible and not _pending_unlocks.is_empty() and (_modal == null or not _modal.visible):
+	elif _banner_timer <= 0.0 and visible and not _pending_unlocks.is_empty() and not is_modal_open() and _modal_queue.is_empty():
 		_show_unlocks()
-	# A tier reveal or crew perk choice queued under an event modal waits until it closes.
-	if visible and _modal != null and not _modal.visible:
-		if not _pending_tier_reveals.is_empty():
-			var queued: Dictionary = _pending_tier_reveals.pop_front()
-			_modal.show_tier_reveal(queued.get("info", {}) as Dictionary, queued.get("plots", []) as Array)
-		elif not _pending_crew_perks.is_empty():
-			var p: Dictionary = _pending_crew_perks.pop_front()
-			_modal.show_crew_perk_choice(str(p.get("staff_id", "")), int(p.get("level", 3)))
+	_pump_modals()
 
 	if not visible or sim == null or _speed_level <= 0:
+		return
+	# No day passes behind a modal or a story, or while one is still waiting.
+	if is_modal_open() or is_story_playing() or not _modal_queue.is_empty():
 		return
 
 	var interval := 3.6 if _speed_level == 1 else (1.8 if _speed_level == 2 else 0.9)
@@ -273,7 +282,7 @@ func _process(delta: float) -> void:
 ## has not been fished: then the clock pauses and asks first (#28).
 func advance_day() -> void:
 	if sim.needs_owner_sea_day():
-		_modal.show_sea_day(sim.owner_sea_day_info())
+		present_modal(_modal.show_sea_day.bind(sim.owner_sea_day_info()))
 		return
 	sim.tick_day()
 
@@ -317,28 +326,156 @@ func is_story_playing() -> bool:
 	return (_dialogue_box != null and _dialogue_box.is_active()) or (_cutscene_player != null and _cutscene_player.is_playing())
 
 
-## Esc and the menu button: keep playing, save and leave, or just leave (#136).
+# --- Modals: one at a time, the harbor holds still behind them (M20 #164, #167) ---
+
+## Runs `show` when no modal, dialogue or cutscene is up, in the order asked.
+## `show` opens a modal, or does nothing when its news has gone stale.
+func queue_modal(show_modal: Callable) -> void:
+	_modal_queue.append(show_modal)
+
+
+## The same, but right now when nothing is in the way: for what the harbor
+## itself wants to say.
+func present_modal(show_modal: Callable) -> void:
+	if _modal_queue.is_empty() and _can_open_modal():
+		show_modal.call()
+	else:
+		queue_modal(show_modal)
+
+
+func _can_open_modal() -> bool:
+	return visible and not is_modal_open() and not is_story_playing()
+
+
+func _pump_modals() -> void:
+	if _modal_queue.is_empty() or not _can_open_modal() or not is_inside_tree():
+		return
+	var router := get_node_or_null("/root/SceneRouter")
+	if (router != null and bool(router.call("is_busy"))) or (guide != null and guide.is_speaking()):
+		return
+	while not _modal_queue.is_empty() and not is_modal_open():
+		var show_modal: Callable = _modal_queue.pop_front()
+		show_modal.call()
+
+
+func _on_modal_opened() -> void:
+	if _modal_up:
+		return
+	_modal_up = true
+	_resume_speed = _speed_level
+	_step_beat = 0.0
+	set_speed(0)
+	_set_reachable(false)
+	_fade_backdrop(true)
+	modal_open_changed.emit(true)
+
+
+## Closing gives the clock back the speed it had, paused included.
+func _on_modal_visibility_changed() -> void:
+	if _modal.visible or not _modal_up:
+		return
+	_modal_up = false
+	_set_reachable(true)
+	_fade_backdrop(false)
+	set_speed(_resume_speed)
+	modal_open_changed.emit(false)
+
+
+## The dimmed bars and panels behind a modal take no keyboard focus either.
+func _set_reachable(on: bool) -> void:
+	for layer: Control in [_root_margin, _drawer_layer, _sea_chart.get_parent() as Control]:
+		layer.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if on else Control.FOCUS_BEHAVIOR_DISABLED
+
+
+func _fade_backdrop(on: bool) -> void:
+	if _backdrop_tween != null:
+		_backdrop_tween.kill()
+	# It stops the mouse from the first frame and lets go on the last.
+	_modal_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP if on else Control.MOUSE_FILTER_IGNORE
+	if HudMotion.is_reduced(self):
+		_modal_backdrop.visible = on
+		_modal_backdrop.modulate.a = 1.0
+		return
+	if not _modal_backdrop.visible:
+		_modal_backdrop.modulate.a = 0.0
+	_modal_backdrop.visible = true
+	_backdrop_tween = create_tween()
+	_backdrop_tween.tween_property(_modal_backdrop, "modulate:a", 1.0 if on else 0.0, DRAWER_IN_TIME if on else DRAWER_OUT_TIME)
+	if not on:
+		_backdrop_tween.tween_callback(_modal_backdrop.hide)
+
+
+## Esc and the menu button: the pause menu (#136, #164).
 func open_harbor_menu() -> void:
 	if is_modal_open() or is_story_playing():
 		return
 	close_sea_chart()
 	close_panel()
-	_speed_before_menu = _speed_level
 	_modal.show_harbor_menu()
 
 
-## Closes the harbor menu and picks the clock up where it was. Leaves any other
-## modal alone.
+## Closes the pause menu; the clock goes on as it was. Leaves any other modal
+## alone.
 func close_harbor_menu() -> void:
 	if is_modal_open() and _modal.is_harbor_menu():
 		_modal.visible = false
-		set_speed(_speed_before_menu)
 
 
-## Esc on an open modal: settings and help go back to the harbor menu, the menu closes.
+## Esc on an open modal: a step back in the pause menu, or "read it, thanks".
+## A modal that asks something waits for its answer.
 func back_from_modal() -> void:
-	if not _modal.close_pages():
+	if not _modal.go_back():
 		close_harbor_menu()
+
+
+# --- Saving (the slot picker is the same in every place) ---
+
+func save_to_slot(slot: String) -> bool:
+	var ok := sim.save_slot(slot)
+	if not ok:
+		show_toast("Could not save to %s. Your harbor is still here." % SaveGame.slot_label(slot))
+	return ok
+
+
+## Loads a slot in place. The harbor starts paused, as after the main menu.
+func load_from_slot(slot: String) -> bool:
+	if not sim.load_slot(slot):
+		show_toast("Could not load %s." % SaveGame.slot_label(slot))
+		return false
+	var home := SaveGame.home_slot(slot)
+	if home != "":
+		sim.current_slot = home
+	_modal_queue.clear() # news from the harbor that was left behind
+	_pending_unlocks.clear()
+	_banner_timer = 0.0
+	_banner_panel.visible = false
+	_last_angler_level = sim.angler.level()
+	_level_burst_pending = false
+	close_panel()
+	close_sea_chart()
+	_modal.visible = false
+	set_speed(0)
+	mark_saved()
+	refresh()
+	harbor_loaded.emit()
+	show_toast("Loaded %s: %s, %s" % [SaveGame.slot_label(slot), sim.player_name, sim.calendar.get_date_string()])
+	return true
+
+
+## The harbor is on disk as it is now.
+func mark_saved() -> void:
+	_saved_state = _fingerprint()
+
+
+func has_unsaved_progress() -> bool:
+	return _saved_state == 0 or _saved_state != _fingerprint()
+
+
+func _fingerprint() -> int:
+	var data := sim.to_dict()
+	data.erase("saved_at")
+	data.erase("meta")
+	return JSON.stringify(data).hash()
 
 
 func set_speed(level: int) -> void:
@@ -381,7 +518,7 @@ func _on_harbor_switched(harbor_id: String) -> void:
 	refresh()
 	var h := sim.get_harbor(harbor_id)
 	for p in h.crew.pending_perks:
-		_pending_crew_perks.append({"staff_id": str(p["staff_id"]), "level": int(p["level"])})
+		queue_modal(_modal.show_crew_perk_choice.bind(str(p["staff_id"]), int(p["level"])))
 	if h.is_home() or h.visited:
 		return
 	h.visited = true
@@ -537,7 +674,8 @@ func _place_popups() -> void:
 		if pill.get_global_rect().position.x > 40.0:
 			_level_burst_pending = false
 			_motion.play_level_up_burst(pill, "Lv.%d!" % sim.angler.level())
-	var busy := _drawer_open or (_sea_chart != null and _sea_chart.visible)
+	var modal := is_modal_open()
+	var busy := modal or _drawer_open or (_sea_chart != null and _sea_chart.visible)
 	var left := 0.0
 	var right := 0.0
 	if busy:
@@ -557,7 +695,7 @@ func _place_popups() -> void:
 	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if text_w > room else TextServer.AUTOWRAP_OFF
 	_toast_label.custom_minimum_size.x = minf(text_w, room) if text_w > room else 0.0
 	if _banner_timer > 0.0:
-		_banner_panel.visible = not (busy and _toast_panel.visible)
+		_banner_panel.visible = not modal and not (busy and _toast_panel.visible)
 
 
 func refresh() -> void:
@@ -725,6 +863,7 @@ func _build_layout() -> void:
 
 	_harbor_chip = Button.new()
 	_harbor_chip.name = "HarborChip"
+	_harbor_chip.text = "Skarra"
 	_harbor_chip.icon = HudIcons.get_icon("harbor")
 	_harbor_chip.tooltip_text = "Harbors & Freight (B). V sails to the next harbor."
 	_harbor_chip.custom_minimum_size = Vector2(0, 24)
@@ -843,7 +982,7 @@ func _build_layout() -> void:
 	menu_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_btn.add_theme_constant_override("icon_max_width", 13)
 	_tighten_button_style(menu_btn, false, 5.0, 2.0)
-	menu_btn.tooltip_text = "Harbor menu (Esc): save and return to the main menu"
+	menu_btn.tooltip_text = "Harbor menu (Esc): save, settings, help and the title screen"
 	menu_btn.pressed.connect(open_harbor_menu)
 	tr_box.add_child(menu_btn)
 	set_speed(0)
@@ -1037,7 +1176,15 @@ func _build_layout() -> void:
 			_sea_chart_backdrop.visible = false
 	)
 
-	# --- CENTERED MODAL (above the drawer & chart) ---
+	# --- CENTERED MODAL (above the drawer & chart, over a dimmed harbor) ---
+	_modal_backdrop = ColorRect.new()
+	_modal_backdrop.name = "ModalBackdrop"
+	_modal_backdrop.color = Color(0.05, 0.11, 0.15, 0.55)
+	_modal_backdrop.mouse_force_pass_scroll_events = false # the wheel stops here too
+	_modal_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_modal_backdrop.visible = false
+	add_child(_modal_backdrop)
+
 	var center_layer := CenterContainer.new()
 	center_layer.name = "CenterOverlays"
 	center_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1047,8 +1194,13 @@ func _build_layout() -> void:
 	_modal = HudModal.new()
 	center_layer.add_child(_modal)
 	_modal.setup(self, sim)
-	_modal.opened.connect(func() -> void: set_speed(0))
-	_modal.festival_entry_chosen.connect(func() -> void: festival_fishing_requested.emit())
+	_modal.mouse_force_pass_scroll_events = false
+	_modal.opened.connect(_on_modal_opened)
+	_modal.visibility_changed.connect(_on_modal_visibility_changed)
+	_modal.festival_entry_chosen.connect(func() -> void:
+		set_speed(0)
+		festival_fishing_requested.emit()
+	)
 	_modal.fishing_spot_chosen.connect(choose_fishing)
 	_modal.new_game_plus_chosen.connect(func() -> void: new_game_plus_requested.emit())
 
@@ -1301,23 +1453,24 @@ func _show_unlocks() -> void:
 	_pending_unlocks.clear()
 
 
+## Quests you took on get the quest-complete card, one after another once any
+## scene that follows has played. Records and milestones only pass by on a banner.
 func _on_quest_completed(quest: Dictionary, rewards: Dictionary) -> void:
-	var parts: Array[String] = []
-	if float(rewards.get("money", 0.0)) > 0.0:
-		parts.append("+$%.0f" % float(rewards["money"]))
-	if int(rewards.get("know_how", 0)) > 0:
-		parts.append("+%d KH" % int(rewards["know_how"]))
-	if float(rewards.get("reputation", 0.0)) > 0.0:
-		parts.append("+%.2f Rep" % float(rewards["reputation"]))
-	var detail := ", ".join(parts) if not parts.is_empty() else "Rewards claimed"
-	show_completion_banner("Quest Complete: %s" % str(quest.get("title", "Quest")), detail)
-	show_toast("Completed: %s" % str(quest.get("title", "Quest")))
+	if str(quest.get("type", "")) in ["collection", "milestone"]:
+		var parts: Array[String] = []
+		for spec in QuestCompleteCard.reward_specs(rewards, sim):
+			parts.append("%s %s" % [spec[1], spec[2]])
+		show_completion_banner("Complete: %s" % str(quest.get("title", "Quest")), ", ".join(parts))
+	else:
+		queue_modal(func() -> void:
+			_modal.show_quest_complete(quest, rewards)
+			quest_celebrated.emit(quest)
+		)
 	refresh()
 
 
 func _on_milestone_unlocked(milestone: Dictionary) -> void:
 	show_completion_banner("Milestone Unlocked!", str(milestone.get("title", "Achievement")))
-	show_toast("Milestone: %s" % str(milestone.get("title", "")))
 	refresh()
 
 
@@ -1465,9 +1618,13 @@ func _slim_chrome_style(pad_x: float = 9.0, pad_y: float = 5.0) -> StyleBoxFlat:
 
 
 func _tighten_button_style(btn: Button, primary: bool, pad_x: float = 8.0, pad_y: float = -1.0) -> void:
+	# Every state keeps the same margins, so nothing moves under the pointer. An
+	# icon alone sits in the middle of its button, not at the left edge.
+	if btn.text == "":
+		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if primary:
 		_style_primary_button(btn)
-		for st in ["normal", "hover", "pressed"]:
+		for st in BUTTON_STATES:
 			var psb := btn.get_theme_stylebox(st) as StyleBoxFlat
 			if psb != null:
 				psb.content_margin_left = pad_x + 2.0
@@ -1475,13 +1632,14 @@ func _tighten_button_style(btn: Button, primary: bool, pad_x: float = 8.0, pad_y
 				if pad_y >= 0.0:
 					psb.content_margin_top = pad_y + 1.0
 					psb.content_margin_bottom = pad_y + 2.0
-					psb.border_width_bottom = 2 if st != "pressed" else 1
+					psb.border_width_bottom = 1 if st.ends_with("pressed") else 2
 		return
 	var base := get_theme_stylebox("normal", "Button") as StyleBoxFlat
 	if base == null:
 		return
-	for st in ["normal", "hover", "pressed"]:
-		var src := get_theme_stylebox(st, "Button") as StyleBoxFlat
+	for st in BUTTON_STATES + ["disabled"]:
+		# The toggled-on look has no hover of its own in the theme.
+		var src := get_theme_stylebox("pressed" if st == "hover_pressed" else st, "Button") as StyleBoxFlat
 		if src == null:
 			continue
 		var dup := src.duplicate() as StyleBoxFlat
@@ -1490,7 +1648,7 @@ func _tighten_button_style(btn: Button, primary: bool, pad_x: float = 8.0, pad_y
 		if pad_y >= 0.0:
 			dup.content_margin_top = pad_y
 			dup.content_margin_bottom = pad_y + 1.0
-			dup.border_width_bottom = 2 if st != "pressed" else 1
+			dup.border_width_bottom = 1 if st.ends_with("pressed") else 2
 		btn.add_theme_stylebox_override(st, dup)
 
 
@@ -1515,18 +1673,18 @@ static func style_primary(btn: Button) -> void:
 	var pressed := normal.duplicate() as StyleBoxFlat
 	pressed.bg_color = ACCENT_ORANGE_HOVER
 	pressed.border_width_bottom = 1
-	pressed.content_margin_top = 10.0
-	pressed.content_margin_bottom = 5.0
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("pressed", pressed)
-	btn.add_theme_color_override("font_color", Color.WHITE)
-	btn.add_theme_color_override("font_hover_color", Color.WHITE)
-	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
+	btn.add_theme_stylebox_override("hover_pressed", pressed)
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		btn.add_theme_color_override(state, Color.WHITE)
+	btn.add_theme_color_override("font_disabled_color", Color(0.36, 0.39, 0.40, 0.88))
 
 
 ## Starts hand fishing at a spot ("pier" or "boat"); the spot modal calls this.
 func choose_fishing(mode: String) -> void:
+	set_speed(0) # the harbor clock waits while you fish
 	go_fishing_requested.emit(mode)
 
 
@@ -1558,7 +1716,7 @@ func _open_logbook(angler: bool) -> void:
 
 
 func show_festival_outcome(outcome: Dictionary) -> void:
-	_modal.show_festival_outcome(outcome)
+	present_modal(_modal.show_festival_outcome.bind(outcome))
 
 
 func open_sea_chart() -> void:
@@ -1605,11 +1763,7 @@ func _on_crew_level_up(info: Dictionary) -> void:
 	show_toast("%s reached Level %d!" % [m_name, new_lv])
 	var choices: Array = info.get("perk_choices", [])
 	if not choices.is_empty():
-		var payload := {"staff_id": sid, "level": new_lv}
-		if _modal != null and _modal.visible:
-			_pending_crew_perks.append(payload)
-		elif _modal != null:
-			_modal.show_crew_perk_choice(payload["staff_id"], payload["level"])
+		present_modal(_modal.show_crew_perk_choice.bind(sid, new_lv))
 	refresh()
 
 
@@ -1624,11 +1778,7 @@ func _on_harbor_tier_completed(tier_info: Dictionary) -> void:
 			var plot := sim.get_plot(str(raw_id))
 			if not plot.is_empty():
 				opened_plots.append("Plot %s (%s)" % [str(plot.get("label", "")), str(plot.get("name", ""))])
-	if _modal != null and _modal.visible:
-		# Do not clobber an event/festival/trip modal that opened earlier in the same day.
-		_pending_tier_reveals.append({"info": tier_info.duplicate(true), "plots": opened_plots})
-	else:
-		_modal.show_tier_reveal(tier_info, opened_plots)
+	present_modal(_modal.show_tier_reveal.bind(tier_info.duplicate(true), opened_plots))
 	show_toast("Harbor upgraded to %s!" % str(tier_info.get("name", "the next tier")))
 	refresh()
 
