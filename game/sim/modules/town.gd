@@ -8,6 +8,7 @@ const NPCS_PATH := "res://data/npcs.json"
 const MAX_HEARTS: float = 5.0
 const FAVORITE_GIFT_HEARTS: float = 1.0
 const NORMAL_GIFT_HEARTS: float = 0.35
+const TALK_HEARTS: float = 0.05
 
 var projects: Array[Dictionary] = []
 var projects_by_id: Dictionary = {}
@@ -20,6 +21,8 @@ var npcs_by_id: Dictionary = {}
 var npc_hearts: Dictionary = {}
 ## NPC id -> last total_days when gifted (-1 = never)
 var npc_gifted_day: Dictionary = {}
+## NPC id -> last total_days when a chat gave hearts (-1 = never)
+var npc_talked_day: Dictionary = {}
 ## NPC id -> true once met/talked to
 var npc_met: Dictionary = {}
 ## NPC id -> int count of talks
@@ -191,6 +194,7 @@ func get_npc(npc_id: String) -> Dictionary:
 	entry["met"] = bool(npc_met.get(npc_id, false))
 	entry["talk_count"] = int(npc_talk_count.get(npc_id, 0))
 	entry["gifted_today"] = is_gifted_today(npc_id)
+	entry["talked_today"] = is_talked_today(npc_id)
 	entry["bonus_active"] = get_heart_bonus_summary(npc_id)
 	return entry
 
@@ -221,6 +225,21 @@ func is_gifted_today(npc_id: String) -> bool:
 		return false
 	var last_day := int(npc_gifted_day.get(npc_id, -1))
 	return last_day == s.calendar.total_days
+
+
+func is_talked_today(npc_id: String) -> bool:
+	var s := sim()
+	return s != null and int(npc_talked_day.get(npc_id, -1)) == s.calendar.total_days
+
+
+## Hearts for an everyday chat, once per day per person. Returns what was gained.
+func gain_talk_hearts(npc_id: String) -> float:
+	var s := sim()
+	if s == null or not npcs_by_id.has(npc_id) or is_talked_today(npc_id):
+		return 0.0
+	npc_talked_day[npc_id] = s.calendar.total_days
+	var before := get_hearts(npc_id)
+	return add_hearts(npc_id, TALK_HEARTS) - before
 
 
 func is_favorite_fish(npc_id: String, species_id: String) -> bool:
@@ -356,6 +375,7 @@ func to_dict() -> Dictionary:
 		"restoration": restoration.duplicate(),
 		"npc_hearts": npc_hearts.duplicate(),
 		"npc_gifted_day": npc_gifted_day.duplicate(),
+		"npc_talked_day": npc_talked_day.duplicate(),
 		"npc_met": npc_met.duplicate(),
 		"npc_talk_count": npc_talk_count.duplicate(),
 	}
@@ -365,6 +385,7 @@ func from_dict(data: Dictionary) -> void:
 	restoration.clear()
 	npc_hearts.clear()
 	npc_gifted_day.clear()
+	npc_talked_day.clear()
 	npc_met.clear()
 	npc_talk_count.clear()
 
@@ -387,6 +408,11 @@ func from_dict(data: Dictionary) -> void:
 	if typeof(raw_gift) == TYPE_DICTIONARY:
 		for key: Variant in (raw_gift as Dictionary):
 			npc_gifted_day[str(key)] = int((raw_gift as Dictionary)[key])
+
+	var raw_talked: Variant = data.get("npc_talked_day", {})
+	if typeof(raw_talked) == TYPE_DICTIONARY:
+		for key: Variant in (raw_talked as Dictionary):
+			npc_talked_day[str(key)] = int((raw_talked as Dictionary)[key])
 
 	var raw_met: Variant = data.get("npc_met", {})
 	if typeof(raw_met) == TYPE_DICTIONARY:

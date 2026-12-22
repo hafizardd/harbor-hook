@@ -87,7 +87,7 @@
           "choices": [
             {
               "label": "Ask about her favorite catch",
-              "effects": [{ "type": "change_hearts", "npc_id": "pella", "delta": 0.25 }],
+              "effects": [{ "type": "talk_hearts", "npc_id": "pella" }],
               "next_line": 1
             },
             {
@@ -126,7 +126,7 @@
             {
               "label": "Ask for a quick hull inspection",
               "effects": [
-                { "type": "change_hearts", "npc_id": "gunnar", "delta": 0.35 },
+                { "type": "talk_hearts", "npc_id": "gunnar" },
                 { "type": "set_flag", "flag": "talked_gunnar", "value": true }
               ],
               "next_line": 1
@@ -169,7 +169,7 @@
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/character-male-e.png",
           "text": "Keep an eye on the gulls. Low circling means rain; quiet water before sunset means a squall is hiding past the horizon.",
-          "effects": [{ "type": "change_hearts", "npc_id": "old_ebbe", "delta": 0.25 }]
+          "effects": [{ "type": "talk_hearts", "npc_id": "old_ebbe" }]
         }
       ]
     },
@@ -188,7 +188,7 @@
           "npc_id": "noor_haddad",
           "portrait": "res://assets/crew/character-female-a.png",
           "text": "Bring me squid or kelp wrasse when you can, and I will gladly share my stock survey notes with your Sea Chart.",
-          "effects": [{ "type": "change_hearts", "npc_id": "noor_haddad", "delta": 0.25 }]
+          "effects": [{ "type": "talk_hearts", "npc_id": "noor_haddad" }]
         }
       ]
     },
@@ -207,7 +207,7 @@
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/character-female-d.png",
           "text": "Keep the harbor thriving and Northgate Trawling will have a hard time convincing anyone to sell.",
-          "effects": [{ "type": "change_hearts", "npc_id": "mayor_moen", "delta": 0.25 }]
+          "effects": [{ "type": "talk_hearts", "npc_id": "mayor_moen" }]
         }
       ]
     },
@@ -226,7 +226,7 @@
           "npc_id": "juno_park",
           "portrait": "res://assets/crew/character-female-c.png",
           "text": "I have a soft spot for pollock and whiting on long crossings.",
-          "effects": [{ "type": "change_hearts", "npc_id": "juno_park", "delta": 0.25 }]
+          "effects": [{ "type": "talk_hearts", "npc_id": "juno_park" }]
         }
       ]
     },
@@ -245,7 +245,7 @@
           "npc_id": "mara_quinn",
           "portrait": "res://assets/crew/character-male-c.png",
           "text": "Keep your rod ready for Autumn Day 15. I am not handing over the Harbor Cup for free.",
-          "effects": [{ "type": "change_hearts", "npc_id": "mara_quinn", "delta": 0.25 }]
+          "effects": [{ "type": "talk_hearts", "npc_id": "mara_quinn" }]
         }
       ]
     },
@@ -264,7 +264,7 @@
           "npc_id": "captain_hal",
           "portrait": "res://assets/crew/character-male-b.png",
           "text": "Respect the fish, keep ice tight, and your crew will stick with you through winter.",
-          "effects": [{ "type": "change_hearts", "npc_id": "captain_hal", "delta": 0.25 }]
+          "effects": [{ "type": "talk_hearts", "npc_id": "captain_hal" }]
         }
       ]
     },
@@ -283,7 +283,7 @@
           "npc_id": "calder_voss",
           "portrait": "res://assets/crew/character-male-a.png",
           "text": "Prove me wrong if you like. I am patient, and the bay stays valuable either way.",
-          "effects": [{ "type": "change_hearts", "npc_id": "calder_voss", "delta": 0.15 }]
+          "effects": [{ "type": "talk_hearts", "npc_id": "calder_voss" }]
         }
       ]
     }

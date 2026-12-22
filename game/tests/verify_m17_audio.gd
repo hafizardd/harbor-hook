@@ -63,7 +63,7 @@ func _test_audio_buses_and_settings() -> void:
 	settings.call("load_settings")
 
 
-# --- #101: Adaptive Music autoload (AudioStreamInteractive + 9 states + 5 stingers) ---
+# --- #101: Adaptive Music autoload (9 states + 5 stingers) ---
 
 func _test_music_autoload() -> void:
 	var music := root.get_node_or_null("Music")
@@ -76,18 +76,15 @@ func _test_music_autoload() -> void:
 	_assert(bool(music.call("is_state_loaded", "harbor_day")), "Harbor Day track loads eagerly")
 
 	music.call("ensure_all_loaded")
-	var interactive: AudioStreamInteractive = music.call("get_interactive_stream") as AudioStreamInteractive
-	_assert(interactive != null, "Music autoload builds an AudioStreamInteractive")
-	if interactive != null:
-		_assert(interactive.clip_count == EXPECTED_STATES.size(),
-			"AudioStreamInteractive has all %d state clips (got %d)" % [EXPECTED_STATES.size(), interactive.clip_count])
-
+	var players: Array[AudioStreamPlayer] = [music.get_node("CrossfadePlayerA"), music.get_node("CrossfadePlayerB")]
 	var seen_states: Array[String] = []
 	music.connect("state_changed", func(st: String) -> void: seen_states.append(st))
 	for st in EXPECTED_STATES:
 		_assert(bool(music.call("is_state_loaded", st)), "Music state '%s' track loaded" % st)
 		_assert(bool(music.call("set_state", st)), "Music.set_state('%s') succeeds" % st)
 		_assert(str(music.get("current_state")) == st, "Music.current_state updates to '%s'" % st)
+		var live: AudioStreamPlayer = players[int(music.get("_active_player"))]
+		_assert(live.stream != null and live.stream.resource_path.get_file() == st + ".ogg", "the live player holds the '%s' track" % st)
 	_assert(seen_states.size() == EXPECTED_STATES.size(), "All 9 state_changed signals emitted")
 
 	var seen_stingers: Array[String] = []

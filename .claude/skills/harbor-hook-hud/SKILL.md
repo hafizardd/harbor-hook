@@ -224,7 +224,7 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
   menu. `Space` toggles pause unless a button shows its focus ring.
 - A list that can outgrow 720 px goes in a `ScrollContainer` with
   `follow_focus = true` and a height capped to the viewport (see the Settings
-  page in `main_menu.gd`).
+  page in `ui/settings_page.gd`, shared by the main menu and the harbor menu).
 - Retrieve styles are called **Steady, Twitch, Pause** everywhere. Take the names
   and the "Best: …" text from `FishingLure`, never a local copy.
 

@@ -318,6 +318,12 @@ func apply_effects(effects: Array) -> Array[String]:
 				if s.town != null and nid != "" and not is_zero_approx(delta):
 					s.town.add_hearts(nid, delta)
 					notes.append("%s%.2f hearts" % ["+" if delta >= 0.0 else "", delta])
+			"talk_hearts":
+				# Everyday chats: a small gain, once a day per person.
+				if s.town != null:
+					var gain := s.town.gain_talk_hearts(str(eff.get("npc_id", "")))
+					if gain > 0.0:
+						notes.append("+%.2f hearts" % gain)
 			"money":
 				var amt := float(eff.get("amount", 0.0))
 				if not is_zero_approx(amt):

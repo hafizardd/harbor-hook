@@ -16,9 +16,28 @@ func _initialize() -> void:
 
 func _run_checks() -> void:
 	_check_demand_order()
+	_check_talk_hearts()
 	for day in SAVE_DAYS:
 		_check_same_future(day)
 	_finish()
+
+
+## Everyday chats give hearts once a day per person, also across a save.
+func _check_talk_hearts() -> void:
+	var sim := HarborSim.new(11)
+	for npc: Dictionary in sim.town.get_npcs(true):
+		var chat := JSON.stringify(sim.story.get_dialogue(str(npc["default_dialogue"])))
+		_assert(not chat.contains("change_hearts"), "%s's everyday chat has no unlimited hearts" % npc["id"])
+	var effects: Array = [{"type": "talk_hearts", "npc_id": "gunnar"}]
+	for _i in 20:
+		sim.story.apply_effects(effects)
+	_assert(is_equal_approx(sim.town.get_hearts("gunnar"), SimTown.TALK_HEARTS), "20 chats in a day count once")
+	var again := HarborSim.new(11)
+	again.town.from_dict(sim.town.to_dict())
+	_assert(again.story.apply_effects(effects).is_empty(), "loading a save does not reset the daily chat")
+	sim.calendar.total_days += 1
+	sim.story.apply_effects(effects)
+	_assert(is_equal_approx(sim.town.get_hearts("gunnar"), SimTown.TALK_HEARTS * 2.0), "the next day counts again")
 
 
 ## The rolls must not depend on the order the demand dictionary happens to have.

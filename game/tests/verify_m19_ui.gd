@@ -147,6 +147,27 @@ func _test_harbor_menu() -> void:
 	_assert(root.gui_get_focus_owner() != null and root.gui_get_focus_owner().name == "MenuKeepPlaying", "the safe choice has focus")
 	await _key(KEY_ESCAPE)
 	_assert(not _hud.is_modal_open() and not _hud.is_clock_stopped(), "Esc closes it and the clock runs on")
+
+	# Settings inside the pause menu.
+	await _key(KEY_ESCAPE)
+	(_hud.find_child("MenuSettings", true, false) as Button).pressed.emit()
+	await _frames(3)
+	var page := _hud.find_child("SettingsPage", true, false) as SettingsPage
+	var modal := _hud._modal as Control
+	_assert(page.is_visible_in_tree() and _hud.is_clock_stopped(), "the harbor menu opens the settings, still paused")
+	_assert(_hud.get_viewport_rect().encloses(modal.get_global_rect()), "the settings fit the window (%s)" % modal.get_global_rect())
+	var store := root.get_node("Settings")
+	var quality: Variant = store.call("get_value", "video/effects_quality")
+	for level: String in ["low", "high"]:
+		store.call("set_value", "video/effects_quality", level, false)
+		_assert(_scene.sun_light.shadow_enabled == (level == "high"), "%s effects apply live in the harbor" % level)
+	store.call("set_value", "video/effects_quality", quality, false)
+	await _key(KEY_ESCAPE)
+	_assert(not page.visible and _hud.is_modal_open(), "Esc goes back to the harbor menu")
+	_assert(root.gui_get_focus_owner().name == "MenuSettings", "focus returns to its Settings button")
+	await _key(KEY_ESCAPE)
+	_assert(not _hud.is_modal_open() and not _hud.is_clock_stopped(), "a second Esc plays on")
+
 	_hud.set_speed(0)
 	(_hud.find_child("HarborMenuButton", true, false) as Button).pressed.emit()
 	await _frames(2)
