@@ -203,6 +203,8 @@ func _build_npc_entry(npc: Dictionary) -> void:
 	talk_btn.icon = HudIcons.get_icon("talk")
 	talk_btn.custom_minimum_size = Vector2(96, 28)
 	talk_btn.add_theme_constant_override("icon_max_width", 13)
+	talk_btn.tooltip_text = "You already chatted today. Gifts and requests build friendship faster." \
+		if bool(npc.get("talked_today", false)) else "The first chat of the day brings you a little closer."
 	talk_btn.pressed.connect(func() -> void:
 		var did := str(npc.get("default_dialogue", ""))
 		sim.story.record_talk(nid, did)
