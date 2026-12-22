@@ -22,6 +22,7 @@ func _run_checks() -> void:
 
 	var scene := packed.instantiate()
 	root.add_child(scene)
+	scene.pause_freezes_world = false # the staff walk while the clock stands still
 	await process_frame
 	await process_frame
 

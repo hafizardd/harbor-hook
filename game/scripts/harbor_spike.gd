@@ -54,6 +54,9 @@ var _time_of_day: TimeOfDay
 var _weather_vfx: WeatherVFX
 var _is_night: bool = false
 var _time: float = 0.0
+## Benches and tests turn this off to watch a paused harbor's crew at work.
+var pause_freezes_world: bool = true
+var _world_paused: bool = false
 
 const CHARACTER_SCALE := 1.75
 ## Main-menu look -> Kenney Mini Character model for the owner.
@@ -218,6 +221,7 @@ func _on_harbor_switched(harbor_id: String) -> void:
 		_apply_shore(scenery.shore_mask_path, scenery.shore_bounds, scenery.foam_rect_a, scenery.foam_rect_b)
 		camera_rig.enter_branch(scenery.pan_bounds, scenery.landmark, scenery.landmark_zoom, Vector2(BranchSet.FERRY_DOCK.x - 3.0, BranchSet.FERRY_DOCK.z))
 		_harbor_hud.set_view_names({"cove": ["Quay", "wave"], "town": [scenery.landmark_name, scenery.landmark_icon], "headland": ["Ferry stage", "boat"]})
+	_sync_world_pause(true)
 	_apply_weather_visuals(true)
 
 
@@ -234,6 +238,58 @@ func _apply_shore(mask_path: String, bounds: Vector4, rect_a: Variant, rect_b: V
 	_sea_mat.set_shader_parameter("use_shore_mask", 1.0 if mask != null else 0.0)
 	_sea_mat.set_shader_parameter("rect_a", rect_a)
 	_sea_mat.set_shader_parameter("rect_b", rect_b)
+
+
+# --- Pause and the harbor menu (M19 #134, #136) ---
+
+## True while Pause holds the harbor still. Cutscenes and the fishing view run
+## on their own time.
+func is_world_paused() -> bool:
+	return pause_freezes_world and _harbor_hud != null and _harbor_hud.visible \
+		and _harbor_hud.is_clock_stopped() and not _harbor_hud.get_cutscene_player().is_playing()
+
+
+## Pause stops the clock, the light, the crew and the boats. The sea, flags,
+## gulls and weather keep moving.
+func _sync_world_pause(force: bool = false) -> void:
+	var paused := is_world_paused()
+	if paused == _world_paused and not force:
+		return
+	_world_paused = paused
+	_time_of_day.paused = paused
+	_set.set_paused(paused)
+	_diorama.set_paused(paused)
+	if _branch != null:
+		_branch.set_paused(paused)
+	if _owner_anim != null:
+		_owner_anim.set_frozen(paused)
+
+
+## Dialogue, cutscenes and decisions take the keys first.
+func _harbor_takes_keys() -> bool:
+	return _harbor_hud != null and _harbor_hud.visible and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA \
+		and not _harbor_hud.is_story_playing() and not SceneRouter.is_busy()
+
+
+## Space pauses. It has to look before the GUI does: the last button clicked
+## with the mouse still holds an invisible focus and would swallow the key. A
+## button reached with Tab shows its focus ring and keeps Space for itself.
+func _input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo or key.physical_keycode != KEY_SPACE:
+		return
+	if not _harbor_takes_keys() or _harbor_hud.is_modal_open():
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus != null and (focus is LineEdit or focus.has_focus(true)):
+		return
+	_harbor_hud.toggle_pause()
+	get_viewport().set_input_as_handled()
+
+
+func _on_main_menu_requested() -> void:
+	if not SceneRouter.go_to("menu"):
+		_harbor_hud.show_toast("Hold on, the harbor is still busy. Try again.")
 
 
 func _pick_at(screen_pos: Vector2) -> void:
@@ -253,13 +309,16 @@ func _hover_at(screen_pos: Vector2) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo \
 		and (event as InputEventKey).physical_keycode == KEY_ESCAPE \
-		and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null \
-		and (_harbor_hud.get_active_panel() != "" or _harbor_hud.is_sea_chart_open()):
-		# Esc closes the left drawer or sea chart; the fishing view keeps its own Esc.
-		if _harbor_hud.is_sea_chart_open():
+		and _harbor_takes_keys():
+		# Esc backs out of whatever is open, then opens the harbor menu. The fishing view keeps its own Esc.
+		if _harbor_hud.is_modal_open():
+			_harbor_hud.close_harbor_menu() # other modals wait for their answer
+		elif _harbor_hud.is_sea_chart_open():
 			_harbor_hud.close_sea_chart()
-		else:
+		elif _harbor_hud.get_active_panel() != "":
 			_harbor_hud.close_panel()
+		else:
+			_harbor_hud.open_harbor_menu()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_fishing_view"):
 		# F: pick a fishing spot from the harbor; in the fishing view, end the day or go back.
@@ -282,10 +341,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey:
 		# J / P / H / M / G / T / B / V: harbor shortcuts, only while not in a cutscene or dialogue.
 		var key := event as InputEventKey
-		var story_busy := _harbor_hud != null and (
-			(_harbor_hud.get_dialogue_box() != null and _harbor_hud.get_dialogue_box().is_active())
-			or (_harbor_hud.get_cutscene_player() != null and _harbor_hud.get_cutscene_player().is_playing())
-		)
+		var story_busy := _harbor_hud != null and _harbor_hud.is_story_playing()
 		if key.pressed and not key.echo and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null and not story_busy:
 			if key.physical_keycode == KEY_J:
 				_harbor_hud.show_journal()
@@ -321,6 +377,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_sync_world_pause()
 
 	# Keep the water foam wrapped around the (moving) boat hull
 	if _branch != null:
@@ -542,6 +599,7 @@ func _build_diorama_and_hud() -> void:
 	sim.harbor_switched.connect(_on_harbor_switched)
 	sim.branch_tier_completed.connect(func(_id: String, _info: Dictionary) -> void: camera_rig.jump_to_bookmark("cove"))
 	_harbor_hud.sail_requested.connect(sail_to)
+	_harbor_hud.main_menu_requested.connect(_on_main_menu_requested)
 	_harbor_hud.tier_reveal_requested.connect(_on_tier_reveal_requested)
 	_harbor_hud.new_game_plus_requested.connect(_on_new_game_plus_requested)
 
@@ -1056,7 +1114,7 @@ func _update_audio_loops(delta: float) -> void:
 				_reel_click_timer = 0.12 if c.state == FishingController.State.FIGHT else 0.20
 		else:
 			_reel_click_timer = 0.0
-	elif sim != null and sim.is_constructing() and sim.is_home_view():
+	elif sim != null and sim.is_constructing() and sim.is_home_view() and not _world_paused:
 		_hammer_timer -= delta
 		if _hammer_timer <= 0.0:
 			_audio.play_sfx("hammer", 0.14, -9.0)

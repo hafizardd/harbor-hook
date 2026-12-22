@@ -111,6 +111,8 @@ var _haul_queue: Array[String] = [] # queued crate grades to haul from berth -> 
 var _fleet_root: Node3D
 var _extra_boats: Dictionary = {} # boat_id -> {node, berth_pos, sea_pos, target_pos, phase, hull, wake, wake_mat}
 var _time: float = 0.0
+var _work_time: float = 0.0 # like _time, but stops while the harbor is paused
+var _paused: bool = false
 
 const BERTH_SPOTS: Array[Vector3] = [
 	Vector3(-3.0, 0.15, 6.2),
@@ -271,8 +273,22 @@ func sync_aquarium_display() -> void:
 		shown += 1
 
 
+## Pause (#134): crew, boats, the cart and the builders hold still. The sea and
+## everything floating on it keep moving, so a paused harbor still looks alive.
+func set_paused(on: bool) -> void:
+	_paused = on
+	for figure in _staff_actors + _construction_workers:
+		var anim := figure["anim"] as CharacterAnimator
+		if anim != null:
+			anim.set_frozen(on)
+	if _construction_particles != null:
+		_construction_particles.speed_scale = 0.0 if on else 1.0
+
+
 func _process(delta: float) -> void:
 	_time += delta
+	var work_delta := 0.0 if _paused else delta
+	_work_time += work_delta
 
 	# Boat glides between berth and sea, turning to face its heading, bobbing on the swell,
 	# leaving a wake trail while underway and pulling its mooring rope taut while berthed.
@@ -280,17 +296,18 @@ func _process(delta: float) -> void:
 		var target := _boat_target_pos
 		target.y = 0.15 + sin(_time * 1.9) * 0.08 * _wave_mult
 		var prev := _boat_pivot.position
-		_boat_pivot.position = _boat_pivot.position.lerp(target, 1.0 - exp(-1.2 * delta))
+		_boat_pivot.position = _glide(prev, target, 1.2, delta, work_delta)
 		var vel := _boat_pivot.position - prev
 		vel.y = 0.0
 		var speed := vel.length() / maxf(delta, 0.0001)
 		var heading := 0.0
 		if vel.length() > 0.004:
 			heading = atan2(vel.x, vel.z) - PI * 0.5
-		_boat_pivot.rotation.y = lerp_angle(_boat_pivot.rotation.y, heading, 1.0 - exp(-2.0 * delta))
+		_boat_pivot.rotation.y = lerp_angle(_boat_pivot.rotation.y, heading, 1.0 - exp(-2.0 * work_delta))
 		_boat_pivot.rotation.z = sin(_time * 1.3) * 0.04 * _wave_mult
 		_boat_pivot.rotation.x = sin(_time * 1.7 + 0.6) * 0.025 * _wave_mult
-		_update_wake(_boat_wake, _boat_wake_mat, speed)
+		if not _paused:
+			_update_wake(_boat_wake, _boat_wake_mat, speed)
 		_update_mooring_rope()
 
 	# Additional fleet boats (#61/#62) glide independently between their berths and sea.
@@ -303,25 +320,26 @@ func _process(delta: float) -> void:
 		var b_tgt: Vector3 = entry["target_pos"]
 		b_tgt.y = 0.15 + sin(_time * 1.7 + ph) * 0.07 * _wave_mult
 		var b_prev := bnode.position
-		bnode.position = bnode.position.lerp(b_tgt, 1.0 - exp(-1.1 * delta))
+		bnode.position = _glide(b_prev, b_tgt, 1.1, delta, work_delta)
 		var b_vel := bnode.position - b_prev
 		b_vel.y = 0.0
 		var b_spd := b_vel.length() / maxf(delta, 0.0001)
 		var b_head := 0.0
 		if b_vel.length() > 0.004:
 			b_head = atan2(b_vel.x, b_vel.z) - PI * 0.5
-		bnode.rotation.y = lerp_angle(bnode.rotation.y, b_head, 1.0 - exp(-2.0 * delta))
+		bnode.rotation.y = lerp_angle(bnode.rotation.y, b_head, 1.0 - exp(-2.0 * work_delta))
 		bnode.rotation.z = sin(_time * 1.2 + ph) * 0.035 * _wave_mult
 		bnode.rotation.x = sin(_time * 1.6 + ph + 0.5) * 0.02 * _wave_mult
-		_update_wake(entry.get("wake", null) as MeshInstance3D, entry.get("wake_mat", null) as StandardMaterial3D, b_spd)
+		if not _paused:
+			_update_wake(entry.get("wake", null) as MeshInstance3D, entry.get("wake_mat", null) as StandardMaterial3D, b_spd)
 
 	# Tier 3+ quay cargo cart shuttles gently along the quay lane.
 	if _quay_cart != null and _quay_cart.visible:
-		var cart_t := 0.5 + 0.5 * sin(_time * 0.28)
+		var cart_t := 0.5 + 0.5 * sin(_work_time * 0.28)
 		var cx := lerpf(-7.8, 7.6, cart_t)
-		var moving_right := cos(_time * 0.28) >= 0.0
+		var moving_right := cos(_work_time * 0.28) >= 0.0
 		_quay_cart.position = Vector3(cx, NAV_QUAY_Y, -6.15)
-		_quay_cart.rotation.y = lerp_angle(_quay_cart.rotation.y, 0.0 if moving_right else PI, clampf(6.0 * delta, 0.0, 1.0))
+		_quay_cart.rotation.y = lerp_angle(_quay_cart.rotation.y, 0.0 if moving_right else PI, clampf(6.0 * work_delta, 0.0, 1.0))
 
 	# Smokehouse: smoke + flickering ember glow while a batch is processing
 	var smoking_now := sim != null and sim.smoker_unlocked and not sim.processing_batches.is_empty()
@@ -345,10 +363,12 @@ func _process(delta: float) -> void:
 		for w in _construction_workers:
 			var wm: Node3D = w["model"]
 			if is_instance_valid(wm):
-				wm.position.y = absf(sin(_time * 5.0 + float(w["phase"]))) * 0.035
+				wm.position.y = absf(sin(_work_time * 5.0 + float(w["phase"]))) * 0.035
 
 	# Staff walk the navmesh between stations; haul landed catch from berth -> cold store
 	# with bone-attached crates; play CharacterAnimator clips (Walk, Sprint, Carry, Work, Sit, Idle).
+	if _paused:
+		return
 	_dispatch_haul_tasks()
 	for actor in _staff_actors:
 		var node: Node3D = actor["node"]
@@ -392,6 +412,13 @@ func _process(delta: float) -> void:
 			if float(actor["wait"]) <= 0.0:
 				_start_next_staff_leg(actor, anim)
 		node.position.y = _floor_y_at(node.position.x, node.position.z)
+
+
+## Boats travel on the harbor's time but bob on the sea's.
+static func _glide(from: Vector3, to: Vector3, rate: float, delta: float, work_delta: float) -> Vector3:
+	var out := from.lerp(to, 1.0 - exp(-rate * work_delta))
+	out.y = lerpf(from.y, to.y, 1.0 - exp(-rate * delta))
+	return out
 
 
 func sync_all() -> void:
@@ -611,6 +638,8 @@ func sync_staff() -> void:
 		}
 		_staff_actors.append(actor)
 		agent.velocity_computed.connect(_on_staff_velocity_computed.bind(actor))
+	if _paused:
+		set_paused(true) # new hires hold still too
 	sync_staff_visibility()
 
 
@@ -757,7 +786,7 @@ func get_quay_cart() -> Node3D:
 
 ## RVO safe velocity callback: move the actor on the XZ deck by the computed step.
 func _on_staff_velocity_computed(safe_velocity: Vector3, actor: Dictionary) -> void:
-	if bool(actor.get("arrived", false)):
+	if _paused or bool(actor.get("arrived", false)):
 		return
 	var node: Variant = actor.get("node", null)
 	if not (node is Node3D) or not is_instance_valid(node):

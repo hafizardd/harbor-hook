@@ -80,6 +80,7 @@ var _smoke_mm: MultiMesh
 var _smoke_puffs: Array[Dictionary] = []
 var _bunting_nodes: Array[Node3D] = []
 var _life_time: float = 0.0
+var _paused: bool = false
 
 
 func build(p_time_of_day: TimeOfDay) -> void:
@@ -979,10 +980,21 @@ func _build_bunting() -> void:
 		_bunting_nodes.append(line_root)
 
 
+## Villagers stop mid-step while the harbor is paused; smoke and bunting do not.
+func set_paused(on: bool) -> void:
+	_paused = on
+	for v: Dictionary in _villagers:
+		var player := HarborArt.find_anim_player(v["node"] as Node)
+		if player != null:
+			player.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+
+
 func _process(delta: float) -> void:
 	_life_time += delta
 	# Gentle strolling villagers
 	for v: Dictionary in _villagers:
+		if _paused:
+			break
 		var vnode := v["node"] as Node3D
 		if vnode == null:
 			continue

@@ -934,6 +934,11 @@ func get_island() -> Node3D:
 	return _island
 
 
+func set_paused(on: bool) -> void:
+	if _town != null:
+		_town.call("set_paused", on)
+
+
 func get_town_set() -> Node3D:
 	return _town
 

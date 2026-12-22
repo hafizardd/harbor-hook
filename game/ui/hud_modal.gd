@@ -17,6 +17,7 @@ var _title: Label
 var _body: Label
 var _stats: GridContainer
 var _buttons: VBoxContainer
+var _is_harbor_menu: bool = false
 
 
 func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
@@ -75,6 +76,37 @@ func show_event(ev: Dictionary) -> void:
 				hud.show_toast("%s: %s" % [r["title"], r["choice_label"]])
 			hud.refresh()
 		)
+
+
+## The way back to the main menu, with the save step in front of it (M19 #136).
+func show_harbor_menu() -> void:
+	var slot := SaveGame.slot_info(sim.current_slot)
+	var slot_name := str(slot["label"])
+	var body := "The harbor is paused. %s is empty." % slot_name
+	if bool(slot["exists"]):
+		body = "The harbor is paused. Saving replaces %s: %s, %s, $%.0f." % [
+			slot_name, str(slot.get("player_name", "")), str(slot.get("date", "")), float(slot.get("money", 0.0))]
+	_begin("Harbor Menu", body + " Leaving without saving loses everything since your last save or autosave.")
+	_is_harbor_menu = true
+	_add_button("Keep Playing (Esc)", hud.close_harbor_menu).name = "MenuKeepPlaying"
+	var save_btn := _add_button("Save to %s and Leave" % slot_name, func() -> void:
+		if not sim.save_slot(sim.current_slot):
+			hud.show_toast("Could not save to %s, so you are still here." % slot_name)
+			return
+		visible = false
+		hud.main_menu_requested.emit()
+	)
+	save_btn.name = "MenuSaveAndLeave"
+	hud._style_primary_button(save_btn)
+	var leave_btn := _add_button("Leave Without Saving", func() -> void:
+		visible = false
+		hud.main_menu_requested.emit()
+	)
+	leave_btn.name = "MenuLeave"
+
+
+func is_harbor_menu() -> bool:
+	return _is_harbor_menu
 
 
 ## Pier or boat for a day of hand fishing.
@@ -339,6 +371,7 @@ func _has_storm_line(lines: Array) -> bool:
 
 
 func _begin(title: String, body: String) -> void:
+	_is_harbor_menu = false
 	for c in _buttons.get_children():
 		_buttons.remove_child(c)
 		c.queue_free()

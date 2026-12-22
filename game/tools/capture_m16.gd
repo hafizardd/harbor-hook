@@ -23,6 +23,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(_out)
 	_scene = (load("res://scenes/harbor_spike.tscn") as PackedScene).instantiate()
 	root.add_child(_scene)
+	_scene.pause_freezes_world = false # film the crew at work on a stopped clock
 	await _frames(4)
 	_sim = _scene.sim
 	_hud = _scene.get_node("HUD/HarborHUD") as HarborHUD

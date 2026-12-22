@@ -33,6 +33,7 @@ var _crate_count: int = 0
 var _boats: Dictionary = {} # boat id -> {node, chip, berth, phase}
 var _staff_root: Node3D
 var _walkers: Array[Dictionary] = []
+var _figures: Array[Dictionary] = [] # the walkers and the manager
 var _staff_signature: String = ""
 var _ferry: Node3D
 var _ferry_cargo: Node3D
@@ -42,6 +43,7 @@ var _hitboxes: Dictionary = {} # name -> StaticBody3D
 var _hover_label: Label3D
 var _hovered: String = ""
 var _time: float = 0.0
+var _paused: bool = false
 
 
 func setup(p_sim: HarborSim, p_harbor_id: String, p_time_of_day: TimeOfDay) -> void:
@@ -413,10 +415,12 @@ func sync_staff() -> void:
 		_staff_root.remove_child(c)
 		c.queue_free()
 	_walkers.clear()
+	_figures.clear()
 	for m in shown:
 		if str(m["id"]) != manager_id and _walkers.size() >= MAX_WALKERS:
 			continue
 		var figure := _make_figure(m, str(m["id"]) == manager_id)
+		_figures.append(figure)
 		var anim: CharacterAnimator = figure["anim"] as CharacterAnimator
 		if str(m["id"]) == manager_id:
 			(figure["root"] as Node3D).position = _plot_pos("a") + MANAGER_SPOT
@@ -431,6 +435,8 @@ func sync_staff() -> void:
 		figure["wait"] = 0.6 + float(at) * 0.7
 		figure["step"] = 1 if at % 2 == 0 else -1
 		_walkers.append(figure)
+	if _paused:
+		set_paused(true) # new hires hold still too
 
 
 func _make_figure(m: Dictionary, is_manager: bool) -> Dictionary:
@@ -556,8 +562,18 @@ func _move_ferry(delta: float) -> void:
 
 # --- Frame ---
 
+## Pause (#134): crew, boats and the ferry hold still; the swell does not.
+func set_paused(on: bool) -> void:
+	_paused = on
+	for figure in _figures:
+		var anim := figure["anim"] as CharacterAnimator
+		if anim != null:
+			anim.set_frozen(on)
+
+
 func _process(delta: float) -> void:
 	_time += delta
+	var work_delta := 0.0 if _paused else delta
 	for raw: Variant in _boats:
 		var entry: Dictionary = _boats[raw]
 		var node: Node3D = entry["node"]
@@ -565,15 +581,16 @@ func _process(delta: float) -> void:
 		var target: Vector3 = entry["target"]
 		target.y = 0.15 + sin(_time * 1.8 + phase) * 0.07
 		var before := node.position
-		node.position = node.position.lerp(target, 1.0 - exp(-1.2 * delta))
+		node.position = HarborDiorama._glide(before, target, 1.2, delta, work_delta)
 		var move := node.position - before
 		move.y = 0.0
 		var heading := atan2(move.x, move.z) - PI * 0.5 if move.length() > 0.004 else 0.0
-		node.rotation.y = lerp_angle(node.rotation.y, heading, 1.0 - exp(-2.0 * delta))
+		node.rotation.y = lerp_angle(node.rotation.y, heading, 1.0 - exp(-2.0 * work_delta))
 		node.rotation.z = sin(_time * 1.25 + phase) * 0.035
-	for w in _walkers:
-		_walk(w, delta)
-	_move_ferry(delta)
+	if not _paused:
+		for w in _walkers:
+			_walk(w, delta)
+	_move_ferry(work_delta)
 	if _smoke != null and is_live():
 		var busy := not sim.processing_batches.is_empty()
 		_smoke.speed_scale = 1.0 if busy else 0.4
