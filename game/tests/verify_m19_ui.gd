@@ -75,9 +75,9 @@ func _test_settings_page() -> void:
 	root.add_child(menu)
 	await _frames(3)
 	var settings := menu.find_child("SettingsBtn", true, false) as Button
-	settings.button_pressed = true
+	settings.pressed.emit()
 	await _frames(4)
-	var card := menu.get_node("Center/Card") as Control
+	var card := menu.find_child("SubViewCard", true, false) as Control
 	var scroll := menu.find_child("SettingsScroll", true, false) as ScrollContainer
 	var view := menu.get_viewport().get_visible_rect()
 	_assert(view.encloses(card.get_global_rect()), "the settings card fits the window (%s in %s)" % [card.get_global_rect(), view])
@@ -182,10 +182,12 @@ func _test_harbor_menu() -> void:
 	var sim: HarborSim = _scene.sim
 	sim.current_slot = TEST_SLOT
 	_hud.open_harbor_menu()
+	(_hud.find_child("MenuReturnToTitle", true, false) as Button).pressed.emit()
 	(_hud.find_child("MenuLeave", true, false) as Button).pressed.emit()
 	_assert(asked[0] == 1 and not bool(SaveGame.slot_info(TEST_SLOT)["exists"]), "Leave Without Saving leaves and writes nothing")
 	await _frames(2)
 	_hud.open_harbor_menu()
+	(_hud.find_child("MenuReturnToTitle", true, false) as Button).pressed.emit()
 	(_hud.find_child("MenuSaveAndLeave", true, false) as Button).pressed.emit()
 	_assert(asked[0] == 2 and bool(SaveGame.slot_info(TEST_SLOT)["exists"]), "Save and Leave writes the slot, then leaves")
 	await _frames(2)

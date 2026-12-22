@@ -76,7 +76,7 @@ func _settings() -> void:
 	root.add_child(menu)
 	await _frames(70)
 	await _shot("settings_menu")
-	(menu.find_child("SettingsBtn", true, false) as Button).button_pressed = true
+	(menu.find_child("SettingsBtn", true, false) as Button).pressed.emit()
 	await _shot("settings_top")
 	var scroll := menu.find_child("SettingsScroll", true, false) as ScrollContainer
 	if scroll != null:
