@@ -3,6 +3,9 @@ extends Control
 ## Main Menu: player name, 3 looks (oilskin/knit/captain), New Harbor / Continue,
 ## settings (sound, effects, window) and Quit. Scene changes go through SceneRouter.
 
+const ACCENT_ORANGE := Color(0.949, 0.400, 0.169)
+## Screen height kept free around the settings list: page header, card and margins.
+const SETTINGS_CHROME := 150.0
 const LOOK_COAT_COLORS := {
 	"oilskin": Color(0.95, 0.72, 0.18),
 	"knit": Color(0.86, 0.82, 0.74),
@@ -25,6 +28,8 @@ var _backdrop_pivot: Node3D
 var _backdrop_t: float = 0.0
 var _preview_root: Node3D
 var _preview_model: Node3D
+var _settings_page: VBoxContainer
+var _settings_scroll: ScrollContainer
 var _settings_box: VBoxContainer
 var quit_btn: Button
 var settings_btn: Button
@@ -90,7 +95,7 @@ func _refresh_mute_label() -> void:
 	mute_btn.text = "Sound: MUTED" if Settings.is_muted() else "Sound: ON"
 
 
-## Settings toggle (volumes, effects, window mode) and Quit, below the Sound button.
+## Settings and Quit, beside the Sound button.
 func _build_settings_and_quit() -> void:
 	var vbox := mute_btn.get_parent() as VBoxContainer
 	var row := HBoxContainer.new()
@@ -116,42 +121,63 @@ func _build_settings_and_quit() -> void:
 	quit_btn.pressed.connect(func() -> void: App.quit())
 	row.add_child(quit_btn)
 
+	_build_settings_page(vbox)
+	settings_btn.toggled.connect(_show_settings)
+	get_viewport().size_changed.connect(_fit_settings)
+
+
+## Settings take over the card as their own page. The list scrolls, so every
+## setting stays reachable however short the window is (#133).
+func _build_settings_page(card_box: VBoxContainer) -> void:
+	_settings_page = VBoxContainer.new()
+	_settings_page.name = "SettingsPage"
+	_settings_page.visible = false
+	_settings_page.add_theme_constant_override("separation", 10)
+	card_box.add_child(_settings_page)
+
+	var header := HBoxContainer.new()
+	_settings_page.add_child(header)
+	var title := _heading(header, "Settings", 24)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var back := Button.new()
+	back.name = "SettingsBackBtn"
+	back.text = "Back (Esc)"
+	back.pressed.connect(func() -> void: settings_btn.button_pressed = false)
+	header.add_child(back)
+
+	_settings_scroll = ScrollContainer.new()
+	_settings_scroll.name = "SettingsScroll"
+	_settings_scroll.follow_focus = true # Tab and arrow keys scroll the list along
+	_settings_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_settings_page.add_child(_settings_scroll)
+	var pad := MarginContainer.new() # keeps the rows clear of the scrollbar
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad.add_theme_constant_override("margin_left", 4)
+	pad.add_theme_constant_override("margin_right", 14)
+	_settings_scroll.add_child(pad)
 	_settings_box = VBoxContainer.new()
 	_settings_box.name = "SettingsBox"
-	_settings_box.visible = false
 	_settings_box.add_theme_constant_override("separation", 6)
-	vbox.add_child(_settings_box)
-	settings_btn.toggled.connect(func(on: bool) -> void: _settings_box.visible = on)
+	pad.add_child(_settings_box)
 
+	_heading(_settings_box, "Sound", 16)
 	_add_volume_slider("Master", "audio/master_volume")
 	_add_volume_slider("Music", "audio/music_volume")
 	_add_volume_slider("Ambience", "audio/ambience_volume")
 	_add_volume_slider("Sound effects", "audio/sfx_volume")
 	_add_volume_slider("UI sounds", "audio/ui_volume")
 
-	var fx := CheckButton.new()
-	fx.text = "High effects (shadows, glow)"
-	fx.button_pressed = not Settings.is_low_effects()
-	fx.toggled.connect(func(on: bool) -> void: Settings.set_value("video/effects_quality", "high" if on else "low"))
-	_settings_box.add_child(fx)
-
-	var rm := CheckButton.new()
-	rm.name = "ReduceMotionCheck"
-	rm.text = "Reduce UI motion"
-	rm.button_pressed = Settings.is_reduce_motion()
-	rm.toggled.connect(func(on: bool) -> void: Settings.set_reduce_motion(on))
-	_settings_box.add_child(rm)
+	_heading(_settings_box, "Display", 16)
+	_add_check("High effects (shadows, glow)", not Settings.is_low_effects(),
+		func(on: bool) -> void: Settings.set_value("video/effects_quality", "high" if on else "low"))
+	_add_check("Reduce UI motion", Settings.is_reduce_motion(),
+		func(on: bool) -> void: Settings.set_reduce_motion(on)).name = "ReduceMotionCheck"
 
 	if not OS.has_feature("web"):
-		var fs := CheckButton.new()
-		fs.text = "Fullscreen"
-		fs.button_pressed = str(Settings.get_value("video/window_mode")) == "fullscreen"
-		fs.toggled.connect(func(on: bool) -> void: Settings.set_value("video/window_mode", "fullscreen" if on else "windowed"))
-		_settings_box.add_child(fs)
+		_add_check("Fullscreen", str(Settings.get_value("video/window_mode")) == "fullscreen",
+			func(on: bool) -> void: Settings.set_value("video/window_mode", "fullscreen" if on else "windowed"))
 
-	var assists := Label.new()
-	assists.text = "Fishing assists"
-	_settings_box.add_child(assists)
+	_heading(_settings_box, "Fishing assists", 16)
 	for spec in [
 		["Auto-strike on bites", "assists/fishing_auto_strike"],
 		["Wider tension band and net window", "assists/fishing_wide_band"],
@@ -160,12 +186,53 @@ func _build_settings_and_quit() -> void:
 		["Click to toggle reel (no holding)", "assists/fishing_toggle_reel"],
 		["Colorblind-safe colors", "assists/colorblind_cues"],
 	]:
-		var cb := CheckButton.new()
-		cb.text = spec[0]
 		var key: String = spec[1]
-		cb.button_pressed = bool(Settings.get_value(key))
-		cb.toggled.connect(func(on: bool) -> void: Settings.set_value(key, on))
-		_settings_box.add_child(cb)
+		_add_check(str(spec[0]), bool(Settings.get_value(key)), func(on: bool) -> void: Settings.set_value(key, on))
+
+
+## Swaps the card between the main page and the settings page.
+func _show_settings(on: bool) -> void:
+	for child in _settings_page.get_parent().get_children():
+		(child as Control).visible = (child == _settings_page) == on
+	if on:
+		_settings_scroll.scroll_vertical = 0
+		_fit_settings()
+		(_settings_page.find_child("SettingsBackBtn", true, false) as Button).grab_focus()
+	else:
+		Settings.save_settings() # keyboard changes to a slider have no drag to end
+		settings_btn.grab_focus()
+
+
+## The list is as tall as its content, up to what the window can show.
+func _fit_settings() -> void:
+	var room := get_viewport_rect().size.y - SETTINGS_CHROME
+	var content := (_settings_scroll.get_child(0) as Control).get_combined_minimum_size().y
+	_settings_scroll.custom_minimum_size.y = minf(content, room)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _settings_page.visible and event.is_action_pressed("ui_cancel"):
+		settings_btn.button_pressed = false
+		get_viewport().set_input_as_handled()
+
+
+func _heading(parent: Node, text: String, font_size: int) -> Label:
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.add_theme_font_override("font", load("res://ui/fonts/Nunito-800.ttf"))
+	lbl.add_theme_font_size_override("font_size", font_size)
+	lbl.add_theme_color_override("font_color", ACCENT_ORANGE)
+	parent.add_child(lbl)
+	return lbl
+
+
+func _add_check(text: String, on: bool, apply: Callable) -> CheckButton:
+	var cb := CheckButton.new()
+	cb.text = text
+	cb.button_pressed = on
+	cb.toggled.connect(apply)
+	_settings_box.add_child(cb)
+	return cb
 
 
 func _add_volume_slider(label: String, key: String) -> void:
@@ -178,6 +245,7 @@ func _add_volume_slider(label: String, key: String) -> void:
 	slider.min_value = 0.0
 	slider.max_value = 1.0
 	slider.step = 0.05
+	slider.scrollable = false # the wheel scrolls the list, not the volume
 	slider.value = float(Settings.get_value(key))
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
