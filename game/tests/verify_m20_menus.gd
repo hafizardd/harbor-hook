@@ -134,9 +134,8 @@ func _test_main_menu_empty_and_layout() -> void:
 	_assert(picker.selected == "slot_1", "first free slot is pre-selected")
 	var confirmed: Array[String] = []
 	picker.write_confirmed.connect(func(s: String) -> void: confirmed.append(s))
-	# Prevent scene change when testing write_confirmed emission.
-	var sb := menu.get("start_btn") as Button
-	sb.pressed.disconnect(Callable(menu, "_on_start_harbor_pressed"))
+	# The signal would really start a harbor, whose dialogue then steals focus in later checks.
+	picker.write_confirmed.disconnect(Callable(menu, "_launch_new_harbor"))
 	picker.request_write("slot_1")
 	_assert(confirmed == ["slot_1"] and not picker.is_asking(), "empty slot writes immediately without prompt")
 	await _key(KEY_ESCAPE)
@@ -171,7 +170,7 @@ func _test_main_menu_flows() -> void:
 	var s3_btn := load_picker.find_child("SlotPick_slot_3", true, false) as Button
 	_assert(s3_btn != null and s3_btn.disabled, "empty slot is disabled in Load picker")
 	await _key(KEY_ESCAPE)
-	_assert(str(menu.get("current_view")) == "home" and root.gui_get_focus_owner() == cont_btn, "Esc returns to home and restores Continue focus")
+	_assert(str(menu.get("current_view")) == "home" and root.gui_get_focus_owner() == cont_btn, "Esc returns to home and restores Continue focus (view %s, focus %s, continue disabled %s)" % [menu.get("current_view"), root.gui_get_focus_owner(), cont_btn.disabled])
 
 	# Overwrite confirmation on occupied slot in Skipper Setup.
 	new_b.pressed.emit()
