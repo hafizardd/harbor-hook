@@ -101,6 +101,11 @@ var _banner_title: Label
 var _banner_body: Label
 var _banner_timer: float = 0.0
 var _pending_unlocks: Array[Dictionary] = []
+var _toast_wrap: HBoxContainer
+var _stats_panel: PanelContainer
+var _time_panel: PanelContainer
+var _banner_wrap: HBoxContainer
+var _level_burst_pending: bool = false
 var _clock_lbl: Label
 var _clock_icon: TextureRect
 var _cards: Dictionary = {} # card name -> body Label
@@ -232,15 +237,16 @@ func setup(p_sim: HarborSim) -> void:
 
 func _process(delta: float) -> void:
 	_step_beat = maxf(0.0, _step_beat - delta)
+	_place_popups()
 	if _toast_timer > 0.0:
 		_toast_timer = maxf(0.0, _toast_timer - delta)
 		if _toast_timer <= 0.0 and _toast_panel != null:
 			_toast_panel.visible = false
-	if _banner_timer > 0.0:
+	if _banner_timer > 0.0 and _banner_panel.visible:
 		_banner_timer = maxf(0.0, _banner_timer - delta)
 		if _banner_timer <= 0.0 and _banner_panel != null:
 			_banner_panel.visible = false
-	elif visible and not _pending_unlocks.is_empty() and (_modal == null or not _modal.visible):
+	elif _banner_timer <= 0.0 and visible and not _pending_unlocks.is_empty() and (_modal == null or not _modal.visible):
 		_show_unlocks()
 	# A tier reveal or crew perk choice queued under an event modal waits until it closes.
 	if visible and _modal != null and not _modal.visible:
@@ -507,6 +513,36 @@ func show_toast(msg: String) -> void:
 	_toast_timer = 3.2
 
 
+## Popups never cover a panel's buttons: while a panel or the Sea Chart is open
+## they use the gap in the top bar, one at a time.
+func _place_popups() -> void:
+	if _level_burst_pending and is_visible_in_tree() and _motion != null:
+		var pill := _level_lbl.get_parent() as Control
+		if pill.get_global_rect().position.x > 40.0:
+			_level_burst_pending = false
+			_motion.play_level_up_burst(pill, "Lv.%d!" % sim.angler.level())
+	var busy := _drawer_open or (_sea_chart != null and _sea_chart.visible)
+	var left := 0.0
+	var right := 0.0
+	if busy:
+		left = _stats_panel.get_global_rect().end.x + 10.0
+		right = _time_panel.get_global_rect().position.x - size.x - 10.0
+	for wrap: HBoxContainer in [_toast_wrap, _banner_wrap]:
+		wrap.offset_left = left
+		wrap.offset_right = right
+	_toast_wrap.offset_top = 4.0 if busy else 72.0
+	_banner_wrap.offset_top = 4.0 if busy else 112.0
+	if not _toast_panel.visible and _banner_timer <= 0.0:
+		return
+	# Long messages wrap instead of running over the bar.
+	var text_w := HEADING_FONT.get_string_size(_toast_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _toast_label.get_theme_font_size("font_size")).x + 2.0
+	var room := size.x + right - left - 40.0
+	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if text_w > room else TextServer.AUTOWRAP_OFF
+	_toast_label.custom_minimum_size.x = minf(text_w, room) if text_w > room else 0.0
+	if _banner_timer > 0.0:
+		_banner_panel.visible = not (busy and _toast_panel.visible)
+
+
 func refresh() -> void:
 	if sim == null or _money_lbl == null:
 		return
@@ -531,8 +567,8 @@ func refresh() -> void:
 		_date_lbl.tooltip_text = _weather_icon.tooltip_text
 
 	var level := sim.angler.level()
-	if level > _last_angler_level and _motion != null and _level_lbl != null:
-		_motion.play_level_up_burst(_level_lbl.get_parent() as Control, "Lv.%d!" % level)
+	if level > _last_angler_level:
+		_level_burst_pending = true # played once the pill is laid out on screen
 	_last_angler_level = level
 	var xp_now := sim.angler.xp_in_level()
 	var xp_span := SimAngler.xp_for_level(level + 1) - SimAngler.xp_for_level(level) if level < SimAngler.MAX_LEVEL else 0
@@ -658,6 +694,7 @@ func _build_layout() -> void:
 
 	var stats_panel := PanelContainer.new()
 	stats_panel.name = "TopLeftStats"
+	_stats_panel = stats_panel
 	stats_panel.add_theme_stylebox_override("panel", _slim_chrome_style(12.0, 5.0))
 	top_row.add_child(stats_panel)
 	var stats_hbox := HBoxContainer.new()
@@ -689,6 +726,7 @@ func _build_layout() -> void:
 
 	var time_panel := PanelContainer.new()
 	time_panel.name = "TopRightTimeBar"
+	_time_panel = time_panel
 	time_panel.add_theme_stylebox_override("panel", _slim_chrome_style(10.0, 4.0))
 	top_row.add_child(time_panel)
 	var tr_box := HBoxContainer.new()
@@ -997,6 +1035,7 @@ func _build_layout() -> void:
 
 	# Toast centered near top
 	var toast_wrap := HBoxContainer.new()
+	_toast_wrap = toast_wrap
 	toast_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
 	toast_wrap.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -1019,12 +1058,14 @@ func _build_layout() -> void:
 	_toast_panel.add_theme_stylebox_override("panel", toast_style)
 	toast_wrap.add_child(_toast_panel)
 	_toast_label = Label.new()
+	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_label.add_theme_color_override("font_color", Color(0.99, 0.96, 0.90))
 	_toast_label.add_theme_font_override("font", HEADING_FONT)
 	_toast_panel.add_child(_toast_label)
 
 	# --- QUEST / MILESTONE COMPLETION BANNER (M13 #67) ---
 	var banner_wrap := HBoxContainer.new()
+	_banner_wrap = banner_wrap
 	banner_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
 	banner_wrap.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)

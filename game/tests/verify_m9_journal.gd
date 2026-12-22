@@ -33,7 +33,7 @@ func _run_checks() -> void:
 		await process_frame
 		_finish()
 		return
-	_assert(panel.custom_minimum_size == Vector2(560, 0), "HudPanel.setup keeps the logbook's compact drawer size")
+	_assert(panel.custom_minimum_size == Vector2(FishJournalPanel.BOOK_W, 0), "HudPanel.setup keeps the Logbook's book size")
 
 	hud.open_panel("journal")
 	await process_frame
@@ -94,6 +94,8 @@ func _run_checks() -> void:
 	_assert(again.is_empty() and sim.company.titles.size() == titles_before, "A set reward is never granted twice")
 	panel.back_to_journal()
 	hud.refresh()
+	await process_frame
+	(panel.find_child("Ground_harbor_shallows", true, false) as Button).pressed.emit()
 	await process_frame
 	var completed := _text_of(panel)
 	_assert(completed.contains("Complete"), "Overview marks the completed set")

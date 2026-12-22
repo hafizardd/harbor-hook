@@ -43,6 +43,23 @@ func _run() -> void:
 		await process_frame
 	_save(out_dir, "journal_silhouette_%s" % res_str)
 
+	panel.back_to_journal()
+	(panel.find_child("Ground_all", true, false) as Button).pressed.emit()
+	for _i in range(20):
+		await process_frame
+	_save(out_dir, "journal_all_%s" % res_str)
+	panel.select_species("harbor_king")
+	hud.show_completion_banner("Quest Complete: Three for the Pan", "+$40, +2 KH")
+	for _i in range(20):
+		await process_frame
+	_save(out_dir, "journal_legend_%s" % res_str)
+	sim.company.owner_xp = 900
+	hud.refresh()
+	panel.show_angler()
+	for _i in range(20):
+		await process_frame
+	_save(out_dir, "journal_angler_%s" % res_str)
+
 	var app := root.get_node_or_null("App")
 	if app != null and app.has_method("quit"):
 		app.call("quit")

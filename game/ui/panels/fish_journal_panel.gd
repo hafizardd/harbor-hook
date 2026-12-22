@@ -1,13 +1,15 @@
 class_name FishJournalPanel
 extends HudPanel
-## The Logbook (#37, #40): the fish journal with its ground rail, completion
-## hero, filterable card grid and species pages, plus the angler perk tree.
-## Undiscovered pages stay as silhouettes with a hint.
+## The Logbook (#37, #40): an open two-page book (PLAN §0d). The fish journal
+## lists the grounds on the left page and their fish on the right; a species
+## spread shows the fish on the left and when, where and how to catch it on the
+## right. The Angler tab holds the perk tree. Undiscovered pages stay as
+## silhouettes with a hint.
 
 const CARD_SIZE := Vector2(76, 76)
 const CARD_W := 100.0
 const CARD_H := 120.0
-const BIG_CARD_SIZE := Vector2(200, 200)
+const PLATE_H := 240.0
 const MORPH_CARD_SIZE := Vector2(48, 48)
 const CARD_DIR := "res://assets/fish/"
 const MORPHS: Array[String] = ["normal", "golden", "albino", "spotted", "dusk"]
@@ -15,7 +17,12 @@ const MORPHS: Array[String] = ["normal", "golden", "albino", "spotted", "dusk"]
 const CARD_DIM := Color(0.11, 0.17, 0.19, 0.55)
 const PLATE_BG := Color(1.0, 0.99, 0.96, 1.0)
 const PLATE_MUTED := Color(0.95, 0.93, 0.88, 0.92)
-const RAIL_W := 180.0
+## Both screen margins stay equal to the drawer's at 1280 wide.
+const BOOK_W := 1252.0
+const GRID_COLUMNS := 5
+const TURN_TIME := 0.16
+const INK := Color(0.11, 0.17, 0.19)
+const GOLD_INK := Color(0.66, 0.43, 0.06)
 const BRANCH_ICONS := {
 	"finesse": "ring",
 	"strength": "rod",
@@ -35,11 +42,29 @@ var _celebrated: Dictionary = {}
 var _lure_names: Dictionary = {}
 var _confirm_respec: bool = false
 var _angler_branch: String = "finesse"
+var _tab_row: HBoxContainer
+var _left: VBoxContainer
+var _right: VBoxContainer
 
 
 func _init() -> void:
 	panel_id = "journal"
-	custom_minimum_size = Vector2(560, 0)
+	custom_minimum_size = Vector2(BOOK_W, 0)
+
+
+func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
+	super.setup(p_hud, p_sim)
+	# The tabs sit in the title row, so both pages get the full height.
+	_tab_row = HBoxContainer.new()
+	_tab_row.name = "LogbookTabs"
+	_tab_row.add_theme_constant_override("separation", 6)
+	_tab_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_lbl.size_flags_horizontal = Control.SIZE_FILL
+	var header := _title_lbl.get_parent()
+	header.add_theme_constant_override("separation", 14)
+	header.add_child(_tab_row)
+	header.move_child(_tab_row, 1)
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 
 func get_title() -> String:
@@ -70,19 +95,13 @@ func show_angler() -> void:
 	_tab = "angler"
 	_selected = ""
 	_confirm_respec = false
-	if visible:
-		refresh()
-		if scroll_box != null:
-			scroll_box.scroll_vertical = 0
+	refresh()
 
 
 func show_journal() -> void:
 	_tab = "journal"
 	_selected = ""
-	if visible:
-		refresh()
-		if scroll_box != null:
-			scroll_box.scroll_vertical = 0
+	refresh()
 
 
 ## Opens one species page; an empty id goes back to the journal tab.
@@ -90,9 +109,13 @@ func select_species(sp_id: String) -> void:
 	_tab = "journal"
 	_selected = sp_id
 	_detail_morph = "normal"
+	# A fresh catch may live outside the open ground: open its own chapter.
+	if sp_id != "" and not page_order().has(sp_id):
+		var sp := sim.species_db.get_by_id(sp_id)
+		var homes := sim.species_db.grounds_for(sp)
+		_ground_filter = "legends" if SpeciesDB.is_legendary(sp) else (str(homes[0]) if not homes.is_empty() else "")
 	refresh()
-	if scroll_box != null:
-		scroll_box.scroll_vertical = 0
+	_turn_page()
 
 
 func _process(delta: float) -> void:
@@ -111,10 +134,10 @@ func back_to_journal() -> void:
 
 func _build(_box: VBoxContainer) -> void:
 	_lure_names = _load_lure_names()
-	var split_view := _tab == "journal" and _selected == ""
-	scroll_box.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	content.size_flags_vertical = Control.SIZE_EXPAND_FILL if split_view else Control.SIZE_FILL
+	_turntable = null
+	_turntable_dragging = false
 	_add_tabs()
+	_add_book()
 	if _tab == "angler":
 		_build_angler()
 	elif _selected == "":
@@ -123,126 +146,175 @@ func _build(_box: VBoxContainer) -> void:
 		_build_detail()
 
 
+## The open book: two paper pages in a leather cover. Fills _left and _right.
+func _add_book() -> void:
+	var cover := PanelContainer.new()
+	cover.name = "Book"
+	cover.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cover.add_theme_stylebox_override("panel", LogbookArt.cover_style())
+	content.add_child(cover)
+	var pages := HBoxContainer.new()
+	pages.add_theme_constant_override("separation", 0)
+	cover.add_child(pages)
+	var columns: Array[VBoxContainer] = []
+	for left: bool in [true, false]:
+		var page := PanelContainer.new()
+		page.name = "LeftPage" if left else "RightPage"
+		page.custom_minimum_size = Vector2(300, 0)
+		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		page.add_theme_stylebox_override("panel", LogbookArt.page_style(left))
+		pages.add_child(page)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 7)
+		page.add_child(col)
+		columns.append(col)
+	_left = columns[0]
+	_right = columns[1]
+	cover.add_child(LogbookArt.Fold.new())
+
+
+## The new spread fades in, like a page settling.
+func _turn_page() -> void:
+	if not visible or HudMotion.is_reduced(self):
+		return
+	for col in [_left, _right]:
+		var page := col as VBoxContainer
+		page.modulate.a = 0.0
+		page.create_tween().tween_property(page, "modulate:a", 1.0, TURN_TIME)
+
+
+## Left and Right turn species pages, Backspace returns to the list.
+func _input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or _selected == "" or not is_open() or not is_visible_in_tree() or hud.is_modal_open():
+		return
+	match key.keycode:
+		KEY_LEFT:
+			turn_to(-1)
+		KEY_RIGHT:
+			turn_to(1)
+		KEY_BACKSPACE:
+			back_to_journal()
+		_:
+			return
+	get_viewport().set_input_as_handled()
+
+
+## Species in reading order: the open ground's pages, or the whole book.
+func page_order() -> Array[String]:
+	var out: Array[String] = []
+	var legends: Array[String] = []
+	for sp in sim.species_db.all_species():
+		var sp_id := str(sp.get("id", ""))
+		if SpeciesDB.is_legendary(sp):
+			legends.append(sp_id)
+		elif _ground_filter == "" or sim.species_db.grounds_for(sp).has(_ground_filter):
+			out.append(sp_id)
+	if _ground_filter == "legends":
+		return legends
+	if _ground_filter == "":
+		out.append_array(legends)
+	return out
+
+
+## Turns to the next (1) or previous (-1) species page; stops at the covers.
+func turn_to(step: int) -> void:
+	var order := page_order()
+	var next := order.find(_selected) + step
+	if next >= 0 and next < order.size():
+		select_species(order[next])
+
+
 # --- Tabs ---
 
 func _add_tabs() -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	content.add_child(row)
-	for spec in [["Fish Journal", "journal"], ["Angler", "angler"]]:
+	for c in _tab_row.get_children():
+		_tab_row.remove_child(c)
+		c.queue_free()
+	for spec: Array in [["Fish Journal", "journal", "fish"], ["Angler", "angler", "rod"]]:
 		var tab_id: String = spec[1]
 		var tab := Button.new()
 		tab.text = spec[0]
 		tab.toggle_mode = true
 		tab.button_pressed = _tab == tab_id
+		tab.icon = HudIcons.get_icon(str(spec[2]), Color.WHITE if _tab == tab_id else INK)
+		tab.add_theme_constant_override("icon_max_width", 16)
 		tab.name = "JournalTab" if tab_id == "journal" else "AnglerTab"
-		tab.pressed.connect(func() -> void:
-			_tab = tab_id
-			_selected = ""
-			_confirm_respec = false
-			refresh()
-			if scroll_box != null:
-				scroll_box.scroll_vertical = 0
-		)
-		row.add_child(tab)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(spacer)
+		tab.tooltip_text = "Fish you have caught and where to find the rest (J)" if tab_id == "journal" else "Angler level and perks (P)"
+		tab.pressed.connect(show_journal if tab_id == "journal" else show_angler)
+		_tab_row.add_child(tab)
 
 
 # --- Journal overview ---
 
 func _build_journal() -> void:
-	var split_margin := MarginContainer.new()
-	split_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	split_margin.add_theme_constant_override("margin_bottom", 6)
-	content.add_child(split_margin)
-	var split := HBoxContainer.new()
-	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	split.add_theme_constant_override("separation", 8)
-	split_margin.add_child(split)
-	_build_ground_rail(split)
+	_build_hero(_left)
+	_build_ground_index(_left)
 
-	var right_scroll := ScrollContainer.new()
-	right_scroll.name = "JournalGridScroll"
-	right_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	right_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
-	right_scroll.follow_focus = true
-	split.add_child(right_scroll)
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 6)
-	right_scroll.add_child(right)
-
-	_build_hero(right)
-	_build_filter_chips(right)
-	if _ground_filter == "legends":
-		_build_legends(right)
-	elif _ground_filter == "":
-		for ground in sim.grounds:
-			_build_ground_section(right, ground)
-		_build_legends(right)
-	else:
-		for ground in sim.grounds:
-			if str(ground.get("id", "")) == _ground_filter:
-				_build_ground_section(right, ground)
-				break
-	var tail := Control.new()
-	tail.custom_minimum_size = Vector2(0, 8)
-	tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right.add_child(tail)
-
-
-func _build_ground_rail(parent: HBoxContainer) -> void:
+	_build_filter_chips(_right)
 	var scroll := ScrollContainer.new()
-	scroll.name = "JournalRailScroll"
-	scroll.custom_minimum_size = Vector2(RAIL_W, 0)
+	scroll.name = "JournalGridScroll"
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	scroll.follow_focus = true
-	parent.add_child(scroll)
-	var rail := VBoxContainer.new()
-	rail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rail.add_theme_constant_override("separation", 3)
-	scroll.add_child(rail)
+	_right.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 7)
+	scroll.add_child(list)
+	if _ground_filter != "legends":
+		for ground in sim.grounds:
+			if _ground_filter == "" or str(ground.get("id", "")) == _ground_filter:
+				_build_ground_section(list, ground)
+	if _ground_filter in ["", "legends"]:
+		_build_legends(list)
 
-	var header := _make_label(rail, "Fishing grounds", HarborHUD.ACCENT_ORANGE)
-	header.add_theme_font_override("font", HEADING_FONT)
-	header.add_theme_font_size_override("font_size", 13)
+
+## The left page's contents list: every ground with its progress.
+func _build_ground_index(parent: VBoxContainer) -> void:
+	_add_heading(parent, "Fishing grounds")
+	var index := GridContainer.new()
+	index.name = "GroundIndex"
+	index.columns = 2
+	index.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	index.add_theme_constant_override("h_separation", 8)
+	index.add_theme_constant_override("v_separation", 5)
+	parent.add_child(index)
 	var all_species: Array[Dictionary] = sim.species_db.all_species()
 	var filled := 0
+	var legend_total := 0
+	var legend_found := 0
 	for sp in all_species:
-		if int(sim.journal_entry(str(sp.get("id", "")))["caught"]) > 0:
-			filled += 1
-	_add_rail_entry(rail, "All grounds", "", all_species.size() - filled, filled, false)
+		var caught := int(sim.journal_entry(str(sp.get("id", "")))["caught"]) > 0
+		filled += int(caught)
+		if SpeciesDB.is_legendary(sp):
+			legend_total += 1
+			legend_found += int(caught)
+	_add_rail_entry(index, "All grounds", "", all_species.size() - filled, filled, false)
 	for ground in sim.grounds:
 		var gid := str(ground.get("id", ""))
 		var progress: Dictionary = sim.journal_progress(gid)
-		_add_rail_entry(rail, str(ground.get("name", gid)), gid,
+		_add_rail_entry(index, str(ground.get("name", gid)), gid,
 			int(progress["total"]) - int(progress["discovered"]), int(progress["discovered"]), bool(progress["complete"]))
-	var legend_total := 0
-	var legend_found := 0
-	for sp in sim.species_db.all_species():
-		if SpeciesDB.is_legendary(sp):
-			legend_total += 1
-			if int(sim.journal_entry(str(sp.get("id", "")))["caught"]) > 0:
-				legend_found += 1
-	_add_rail_entry(rail, "Legends", "legends", legend_total - legend_found, legend_found, legend_found >= legend_total and legend_total > 0)
-	var tail := Control.new()
-	tail.custom_minimum_size = Vector2(0, 8)
-	tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rail.add_child(tail)
+	_add_rail_entry(index, "Legends", "legends", legend_total - legend_found, legend_found, legend_found >= legend_total and legend_total > 0)
 
 
-func _add_rail_entry(parent: VBoxContainer, label_text: String, filter_id: String, missing: int, found: int, complete: bool) -> void:
+func _add_heading(parent: Node, text: String) -> void:
+	var lbl := _make_label(parent, text, HarborHUD.ACCENT_ORANGE)
+	lbl.add_theme_font_override("font", HEADING_FONT)
+	lbl.add_theme_font_size_override("font_size", 15)
+	var rule := ColorRect.new()
+	rule.color = LogbookArt.RULE
+	rule.custom_minimum_size = Vector2(0, 1)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(rule)
+
+
+func _add_rail_entry(parent: GridContainer, label_text: String, filter_id: String, missing: int, found: int, complete: bool) -> void:
 	var selected := _ground_filter == filter_id
 	var plate := PanelContainer.new()
-	plate.custom_minimum_size = Vector2(RAIL_W - 20, 38)
+	plate.custom_minimum_size = Vector2(0, 38)
+	plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var style := _plate_style(HarborHUD.ACCENT_ORANGE if selected else Color(0.80, 0.70, 0.55), selected)
 	plate.add_theme_stylebox_override("panel", style)
 	parent.add_child(plate)
@@ -283,6 +355,7 @@ func _add_rail_entry(parent: VBoxContainer, label_text: String, filter_id: Strin
 	var overlay := Button.new()
 	overlay.flat = true
 	overlay.text = ""
+	overlay.name = "Ground_%s" % (filter_id if filter_id != "" else "all")
 	overlay.tooltip_text = "Show %s" % label_text
 	overlay.pressed.connect(func() -> void:
 		_ground_filter = filter_id
@@ -303,7 +376,7 @@ func _build_hero(parent: VBoxContainer) -> void:
 			completed += 1
 
 	var hero := PanelContainer.new()
-	hero.add_theme_stylebox_override("panel", _plate_style(Color(0.93, 0.90, 0.82), false))
+	hero.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	parent.add_child(hero)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -321,14 +394,15 @@ func _build_hero(parent: VBoxContainer) -> void:
 	var line := _make_label(stats, "%d of %d pages. %d of %d sets complete." % [
 		filled, all_species.size(), completed, sim.grounds.size(),
 	], HarborHUD.INK_MUTED, true)
-	line.add_theme_font_size_override("font_size", 12)
+	line.add_theme_font_size_override("font_size", 14)
+	stats.alignment = BoxContainer.ALIGNMENT_CENTER
 	var title := str(sim.company.active_title)
 	if title == "" and not sim.company.titles.is_empty():
 		title = str(sim.company.titles[0])
 	if title != "":
 		var title_lbl := _make_label(stats, "Title: %s" % title, HarborHUD.INK_MUTED, true)
 		title_lbl.name = "ActiveTitle"
-		title_lbl.add_theme_font_size_override("font_size", 10)
+		title_lbl.add_theme_font_size_override("font_size", 12)
 
 
 func _build_filter_chips(parent: VBoxContainer) -> void:
@@ -373,7 +447,7 @@ func _build_ground_section(parent: VBoxContainer, ground: Dictionary) -> void:
 		locked.add_theme_font_size_override("font_size", 10)
 
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = GRID_COLUMNS
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	parent.add_child(grid)
@@ -389,6 +463,16 @@ func _build_ground_section(parent: VBoxContainer, ground: Dictionary) -> void:
 		_add_species_card(grid, sp, available)
 	if listed == 0:
 		_make_label(parent, "No pages." if not _card_filter == "all" else "No species here yet.", HarborHUD.INK_MUTED)
+	var reward: Dictionary = ground.get("journal", {})
+	if _ground_filter == gid and not reward.is_empty():
+		var parts: Array[String] = ["Title \"%s\"" % reward.get("title", ""), "+%d know-how" % int(reward.get("know_how", 0))]
+		if float(reward.get("reputation", 0.0)) > 0.0:
+			parts.append("+%.2f reputation" % float(reward["reputation"]))
+		if str(reward.get("lure", "")) != "":
+			parts.append(_lure_name(str(reward["lure"])))
+		_add_heading(parent, "Set reward earned" if bool(progress["claimed"]) else "Reward for the full set")
+		var line := _make_label(parent, ", ".join(parts), HarborHUD.INK_MUTED, true)
+		line.name = "SetReward"
 
 
 func _matches_filter(sp: Dictionary, available: bool) -> bool:
@@ -519,7 +603,7 @@ func _build_legends(parent: VBoxContainer) -> void:
 	heading.add_theme_font_size_override("font_size", 16)
 	_make_label(parent, "Six old stories. They are not part of any set.", HarborHUD.INK_MUTED, true)
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = GRID_COLUMNS
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	parent.add_child(grid)
@@ -532,122 +616,199 @@ func _build_legends(parent: VBoxContainer) -> void:
 
 func _build_detail() -> void:
 	var sp: Dictionary = sim.species_db.get_by_id(_selected)
-
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 8)
-	content.add_child(top)
+	_left.add_child(top)
 	var back := Button.new()
-	back.text = "Back to the journal"
+	back.name = "BackToJournal"
+	back.text = "All fish"
+	back.icon = HudIcons.get_icon("chevron_left")
+	back.add_theme_constant_override("icon_max_width", 14)
+	back.tooltip_text = "Back to the list (Backspace)"
 	back.pressed.connect(back_to_journal)
 	top.add_child(back)
 	if sp.is_empty():
-		_make_label(content, "This page is missing from the catalogue.", HarborHUD.INK_MUTED)
+		_make_label(_left, "This page is missing from the catalogue.", HarborHUD.INK_MUTED)
 		return
-
 	var page: Dictionary = sim.journal_entry(_selected)
-	var caught := int(page["caught"])
-	var known := caught > 0
-	var legendary := SpeciesDB.is_legendary(sp)
+	var known := int(page["caught"]) > 0
 	if bool(page["first"]) and not _celebrated.has(_selected):
 		_celebrated[_selected] = true
 		_add_new_page_banner(top, sp)
+	_build_fish_page(sp, page, known)
+	_build_field_notes(sp, page, known)
+	_add_page_turner(-1)
+	_add_page_turner(1)
 
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 14)
-	content.add_child(body)
 
-	var plate := PanelContainer.new()
-	plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	plate.add_theme_stylebox_override("panel", _plate_style(
-		SpeciesDB.RARITY_COLOR.get(SpeciesDB.rarity_of(sp), HarborHUD.INK_MUTED), known))
-	body.add_child(plate)
-	_turntable = null
+## Left page: the fish in its water, its name, and your best one.
+func _build_fish_page(sp: Dictionary, page: Dictionary, known: bool) -> void:
+	var plate := LogbookArt.WaterPlate.new(str(sp.get("depth_band", "shallow")), LogbookArt.LEATHER)
+	plate.name = "FishPlate"
+	plate.custom_minimum_size = Vector2(0, PLATE_H)
+	_left.add_child(plate)
 	if known:
-		plate.add_child(_build_species_turntable(sp, _detail_morph))
+		_add_turntable(plate, sp, _detail_morph)
 	else:
 		var big := _species_texture(_selected, "normal")
-		big.custom_minimum_size = BIG_CARD_SIZE
 		big.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		big.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		big.modulate = CARD_DIM
+		big.modulate = Color(0.05, 0.13, 0.18, 0.75)
+		big.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		big.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		plate.add_child(big)
+	var status := _status_text(sp, known, SpeciesDB.is_legendary(sp))
+	var stamp := LogbookArt.stamp(status, _status_color(status))
+	plate.add_child(stamp)
+	stamp.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 18)
 
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 6)
-	body.add_child(right)
 	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 8)
-	right.add_child(name_row)
-	var name_lbl := _make_label(name_row, str(sp.get("name", _selected)) if known else "???")
+	name_row.add_theme_constant_override("separation", 10)
+	_left.add_child(name_row)
+	var name_lbl := _make_label(name_row, str(sp.get("name", _selected)) if known else "???", INK)
+	name_lbl.name = "SpeciesName"
 	name_lbl.add_theme_font_override("font", HEADING_FONT)
-	name_lbl.add_theme_font_size_override("font_size", 24)
+	name_lbl.add_theme_font_size_override("font_size", 28)
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_add_rarity_row(name_row, SpeciesDB.rarity_of(sp))
-	_add_status_badge(right, _status_text(sp, known, legendary))
 
-	var chips := GridContainer.new()
-	chips.columns = 2
-	chips.add_theme_constant_override("h_separation", 6)
-	chips.add_theme_constant_override("v_separation", 6)
-	right.add_child(chips)
-	_add_fact_chip(chips, "Grounds", _ground_names(sp))
-	_add_fact_chip(chips, "Seasons", _season_names(sp))
-	_add_fact_chip(chips, "Depth", str(sp.get("depth_band", "shallow")).capitalize())
-	_add_fact_chip(chips, "Time of day", _time_label(str(sp.get("time_of_day", "any"))))
-	_add_fact_chip(chips, "Best lure", _best_lure(sp, page))
-	_add_fact_chip(chips, "Times caught", str(caught))
+	var record: Dictionary = sim.inventory.species_records.get(_selected, {})
+	var weight := float(record.get("weight_kg", 0.0))
+	var length := float(record.get("length_cm", 0.0))
+	var facts := HBoxContainer.new()
+	facts.add_theme_constant_override("separation", 8)
+	_left.add_child(facts)
+	_add_fact(facts, "Record weight", "%.2f kg" % weight if weight > 0.0 else "No record yet", "star" if weight > 0.0 else "")
+	_add_fact(facts, "Record length", "%.1f cm" % length if length > 0.0 else "No record yet")
+	_add_fact(facts, "Times caught", str(int(page["caught"])))
+	var filler := Control.new()
+	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	filler.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_left.add_child(filler)
 
-	var record := _record_of(_selected)
-	var record_row := HBoxContainer.new()
-	record_row.add_theme_constant_override("separation", 5)
-	right.add_child(record_row)
-	var star := TextureRect.new()
-	star.texture = HudIcons.get_icon("star", Color(0.84, 0.58, 0.12))
-	star.custom_minimum_size = Vector2(16, 16)
-	star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	record_row.add_child(star)
-	var record_lbl := _make_label(record_row, ("Record: %s" % record) if record != "" else "No record yet.",
-		Color(0.11, 0.17, 0.19) if record != "" else HarborHUD.INK_MUTED)
-	record_lbl.add_theme_font_override("font", HEADING_FONT)
-	record_lbl.add_theme_font_size_override("font_size", 13)
 
-	_add_morph_gallery(right, page)
+## Right page: where, when and how to catch it, morphs, and Solveig's note.
+func _build_field_notes(sp: Dictionary, page: Dictionary, known: bool) -> void:
+	var scroll := ScrollContainer.new()
+	scroll.name = "FieldNotes"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	_right.add_child(scroll)
+	var notes := VBoxContainer.new()
+	notes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	notes.add_theme_constant_override("separation", 7)
+	scroll.add_child(notes)
 
-	if known:
-		var flavor := str(sp.get("flavor", ""))
-		if flavor != "":
-			var note := PanelContainer.new()
-			note.add_theme_stylebox_override("panel", _plate_style(Color(0.80, 0.70, 0.55), false))
-			right.add_child(note)
-			var note_lbl := _make_label(note, "\"%s\" — Solveig" % flavor, HarborHUD.INK_MUTED, true)
-			note_lbl.add_theme_font_size_override("font_size", 13)
+	_add_heading(notes, "Where and when")
+	var where := HBoxContainer.new()
+	where.add_theme_constant_override("separation", 8)
+	notes.add_child(where)
+	var caption := _make_label(where, "Grounds", HarborHUD.INK_MUTED)
+	caption.custom_minimum_size = Vector2(70, 0)
+	caption.add_theme_font_size_override("font_size", 12)
+	var names := _make_label(where, _ground_names(sp), INK, true)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.add_theme_font_override("font", HEADING_FONT)
+	names.add_theme_font_size_override("font_size", 13)
+	var seasons: Array = sp.get("seasons", [])
+	_add_strip(notes, "Season", ["spring", "summer", "autumn", "winter"], seasons)
+	var tod := str(sp.get("time_of_day", "any"))
+	_add_strip(notes, "Time", ["dawn", "day", "dusk", "night"], [] if tod == "any" else [tod])
+	_add_strip(notes, "Depth", ["shallow", "mid", "deep"], [str(sp.get("depth_band", "shallow"))])
+
+	var how := HBoxContainer.new()
+	how.add_theme_constant_override("separation", 8)
+	notes.add_child(how)
+	_add_fact(how, "Best lure", _best_lure(sp, page), "bait" if known else "")
+	_add_fact(how, "Best retrieve", str(sp.get("preferred_retrieve", "steady")).capitalize() if known else "???")
+
+	_add_morph_gallery(notes, page)
+
+	var flavor := str(sp.get("flavor", ""))
+	if known and flavor != "":
+		var note_lbl := _make_label(notes, "\"%s\" — Solveig" % flavor, HarborHUD.INK_MUTED, true)
+		note_lbl.name = "SolveigNote"
+		note_lbl.add_theme_font_size_override("font_size", 13)
 
 	var hint := str(sp.get("hint", ""))
-	if legendary:
-		var leg_data := sim.story.get_legend(_selected) if sim != null and sim.story != null else {}
+	if SpeciesDB.is_legendary(sp):
+		var leg_data := sim.story.get_legend(_selected) if sim.story != null else {}
 		if not leg_data.is_empty():
 			var clue_txt := str(leg_data.get("clue", hint))
 			var cond_txt := str(leg_data.get("condition_summary", ""))
-			var display := "%s (%s)" % [clue_txt, cond_txt] if cond_txt != "" else clue_txt
-			_add_clue(right, display)
-			var mounted := false
-			if sim.aquarium != null:
-				for t: Dictionary in sim.aquarium.trophies:
-					if str(t.get("species_id", "")) == _selected:
-						mounted = true
-						break
-			if mounted:
-				_add_status_badge(right, "Mounted on Aquarium Trophy Wall")
+			_add_clue(notes, "%s (%s)" % [clue_txt, cond_txt] if cond_txt != "" else clue_txt)
+			if sim.aquarium != null and sim.aquarium.trophies.any(func(t: Dictionary) -> bool: return str(t.get("species_id", "")) == _selected):
+				var mounted := _make_label(notes, "Mounted on the Aquarium Trophy Wall", HarborHUD.GOOD_GREEN)
+				mounted.add_theme_font_size_override("font_size", 12)
 		elif sim.angler.reveals_legends() or hint != "":
-			_add_clue(right, hint)
+			_add_clue(notes, hint)
 	elif not known and hint != "":
-		_make_label(right, "Hint: %s" % hint, HarborHUD.INK_MUTED, true)
+		_add_clue(notes, hint)
+
+
+## A labelled row of options with the fitting ones inked in. No options = any.
+func _add_strip(parent: Node, label_text: String, options: Array[String], active: Array) -> void:
+	var row := HBoxContainer.new()
+	row.name = "Strip%s" % label_text
+	row.add_theme_constant_override("separation", 6)
+	parent.add_child(row)
+	var caption := _make_label(row, label_text, HarborHUD.INK_MUTED)
+	caption.custom_minimum_size = Vector2(72, 0)
+	caption.add_theme_font_size_override("font_size", 12)
+	for option in options:
+		var on := active.is_empty() or active.has(option)
+		var pill := PanelContainer.new()
+		pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pill.add_theme_stylebox_override("panel", _pill_style(HudIcons.TEAL if on else Color(0.90, 0.85, 0.75, 0.55), 1 if on else 0))
+		row.add_child(pill)
+		var lbl := _make_label(pill, option.capitalize(), Color.WHITE if on else Color(HarborHUD.INK_MUTED, 0.6))
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_size_override("font_size", 12)
+		if on:
+			lbl.add_theme_font_override("font", HEADING_FONT)
+
+
+## Previous sits at the foot of the left page, Next at the foot of the right.
+func _add_page_turner(step: int) -> void:
+	var order := page_order()
+	var at := order.find(_selected)
+	var target := at + step
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	(_left if step < 0 else _right).add_child(row)
+	var btn := Button.new()
+	btn.name = "PrevPage" if step < 0 else "NextPage"
+	btn.icon = HudIcons.get_icon("chevron_left" if step < 0 else "chevron_right")
+	btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if step < 0 else HORIZONTAL_ALIGNMENT_RIGHT
+	btn.add_theme_constant_override("icon_max_width", 14)
+	btn.disabled = at < 0 or target < 0 or target >= order.size()
+	if btn.disabled:
+		btn.text = "First page" if step < 0 else "Last page"
+	else:
+		var caught := int(sim.journal_entry(order[target])["caught"]) > 0
+		btn.text = str(sim.species_db.get_by_id(order[target]).get("name", "")) if caught else "???"
+		btn.tooltip_text = "Previous page (Left arrow)" if step < 0 else "Next page (Right arrow)"
+	btn.pressed.connect(turn_to.bind(step))
+	var number := _make_label(row, "Page %d of %d" % [at + 1, order.size()] if step < 0 else _filter_name(), HarborHUD.INK_MUTED)
+	number.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if step < 0 else HORIZONTAL_ALIGNMENT_LEFT
+	number.add_theme_font_size_override("font_size", 12)
+	row.add_child(btn)
+	if step < 0:
+		row.move_child(btn, 0)
+
+
+func _filter_name() -> String:
+	for ground in sim.grounds:
+		if str(ground.get("id", "")) == _ground_filter:
+			return str(ground.get("name", ""))
+	return "Legends" if _ground_filter == "legends" else "All grounds"
 
 
 func _add_clue(parent: Node, hint: String) -> void:
 	var clue := PanelContainer.new()
-	clue.add_theme_stylebox_override("panel", _plate_style(Color(0.84, 0.58, 0.12), true))
+	clue.add_theme_stylebox_override("panel", _plate_style(GOLD_INK, true))
 	parent.add_child(clue)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -663,33 +824,22 @@ func _add_clue(parent: Node, hint: String) -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 2)
 	row.add_child(col)
-	var title := _make_label(col, "Solveig's clue", Color(0.84, 0.58, 0.12))
+	var title := _make_label(col, "Solveig's clue", GOLD_INK)
 	title.add_theme_font_override("font", HEADING_FONT)
 	title.add_theme_font_size_override("font_size", 14)
 	var body := _make_label(col, hint if hint != "" else "A legend is close. Watch the deep water.", HarborHUD.INK_MUTED, true)
 	body.add_theme_font_size_override("font_size", 12)
 
 
-func _add_status_badge(parent: Node, status: String) -> void:
-	if status == "":
-		return
-	var col := HarborHUD.INK_MUTED
-	var text_col := Color.WHITE
+func _status_color(status: String) -> Color:
 	match status:
 		"Legend":
-			col = Color(0.84, 0.58, 0.12)
-			text_col = Color(0.20, 0.15, 0.05)
+			return GOLD_INK
 		"Catch & release":
-			col = Color(0.18, 0.50, 0.54)
+			return HudIcons.TEAL.darkened(0.2)
 		"Caught":
-			col = HarborHUD.GOOD_GREEN
-	var pill := PanelContainer.new()
-	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	pill.add_theme_stylebox_override("panel", _pill_style(col, 1))
-	parent.add_child(pill)
-	var lbl := _make_label(pill, status, text_col)
-	lbl.add_theme_font_override("font", HEADING_FONT)
-	lbl.add_theme_font_size_override("font_size", 12)
+			return HarborHUD.GOOD_GREEN
+	return HarborHUD.INK_MUTED
 
 
 func _add_rarity_row(parent: Node, rarity: String) -> void:
@@ -707,27 +857,34 @@ func _add_rarity_row(parent: Node, rarity: String) -> void:
 		row.add_child(star)
 
 
-func _add_fact_chip(parent: Node, key: String, value: String) -> void:
+func _add_fact(parent: Node, key: String, value: String, icon_name: String = "") -> void:
 	var chip := PanelContainer.new()
-	chip.custom_minimum_size = Vector2(150, 0)
 	chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	chip.add_theme_stylebox_override("panel", _plate_style(Color(0.80, 0.70, 0.55), false))
 	parent.add_child(chip)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 7)
+	chip.add_child(row)
+	if icon_name != "":
+		var icon := TextureRect.new()
+		icon.texture = HudIcons.get_icon(icon_name)
+		icon.custom_minimum_size = Vector2(20, 20)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(icon)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 1)
-	chip.add_child(col)
+	col.add_theme_constant_override("separation", 0)
+	row.add_child(col)
 	var key_lbl := _make_label(col, key, HarborHUD.INK_MUTED)
 	key_lbl.add_theme_font_size_override("font_size", 11)
-	var value_lbl := _make_label(col, value)
-	value_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var value_lbl := _make_label(col, value, INK)
 	value_lbl.add_theme_font_override("font", HEADING_FONT)
-	value_lbl.add_theme_font_size_override("font_size", 13)
+	value_lbl.add_theme_font_size_override("font_size", 14)
 
 
 func _add_morph_gallery(parent: Node, page: Dictionary) -> void:
-	var title := _make_label(parent, "Morphs seen", HarborHUD.ACCENT_ORANGE)
-	title.add_theme_font_override("font", HEADING_FONT)
-	title.add_theme_font_size_override("font_size", 14)
+	_add_heading(parent, "Morphs seen")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	parent.add_child(row)
@@ -736,7 +893,8 @@ func _add_morph_gallery(parent: Node, page: Dictionary) -> void:
 		var count := int(morphs.get(morph, 0))
 		var seen := count > 0
 		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 2)
+		col.add_theme_constant_override("separation", 0)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(col)
 		var tex := _species_texture(_selected, morph)
 		tex.custom_minimum_size = MORPH_CARD_SIZE
@@ -754,28 +912,24 @@ func _add_morph_gallery(parent: Node, page: Dictionary) -> void:
 
 
 func _add_new_page_banner(parent: Node, sp: Dictionary) -> void:
-	var banner := PanelContainer.new()
-	banner.name = "NewPage"
-	banner.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	banner.scale = Vector2(0.85, 0.85)
-	var lbl := Label.new()
-	lbl.text = "New page: %s" % str(sp.get("name", "Fish"))
+	var ribbon := PanelContainer.new()
+	ribbon.name = "NewPage"
+	ribbon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ribbon.add_theme_stylebox_override("panel", _pill_style(HarborHUD.ACCENT_ORANGE_HOVER, 1))
+	var lbl := _make_label(ribbon, "New page: %s" % str(sp.get("name", "Fish")), Color.WHITE)
 	lbl.add_theme_font_override("font", HEADING_FONT)
-	lbl.add_theme_font_size_override("font_size", 16)
-	lbl.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
-	banner.add_child(lbl)
-	parent.add_child(banner)
-	_pop_new_page.call_deferred(banner)
+	lbl.add_theme_font_size_override("font_size", 14)
+	parent.add_child(ribbon)
+	_pop_new_page.call_deferred(ribbon)
 
 
-func _build_species_turntable(sp: Dictionary, morph: String) -> VBoxContainer:
-	var wrap := VBoxContainer.new()
-	wrap.add_theme_constant_override("separation", 2)
+## The 3D fish over its water plate; drag to turn it.
+func _add_turntable(plate: Control, sp: Dictionary, morph: String) -> void:
 	var svc := SubViewportContainer.new()
 	svc.name = "FishCardTurntable"
-	svc.custom_minimum_size = BIG_CARD_SIZE
 	svc.stretch = true
-	svc.tooltip_text = "Drag to spin the 3D fish model"
+	svc.tooltip_text = "Drag to turn the fish"
+	svc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	svc.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton:
 			var mb := ev as InputEventMouseButton
@@ -787,16 +941,16 @@ func _build_species_turntable(sp: Dictionary, morph: String) -> VBoxContainer:
 			_turntable.rotation.y += (mm.position.x - _turntable_last_x) * 0.02
 			_turntable_last_x = mm.position.x
 	)
-	wrap.add_child(svc)
+	plate.add_child(svc)
 	var sv := SubViewport.new()
 	sv.own_world_3d = true
 	sv.transparent_bg = true
+	sv.msaa_3d = Viewport.MSAA_4X
 	sv.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	svc.add_child(sv)
 	var cam := Camera3D.new()
-	cam.position = Vector3(0.0, 0.14, 1.45)
-	cam.fov = 34.0
-	cam.look_at_from_position(cam.position, Vector3.ZERO, Vector3.UP)
+	cam.fov = 28.0
+	cam.look_at_from_position(Vector3(0.0, 0.16, 1.45), Vector3.ZERO, Vector3.UP)
 	sv.add_child(cam)
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-35.0, 28.0, 0.0)
@@ -808,7 +962,7 @@ func _build_species_turntable(sp: Dictionary, morph: String) -> VBoxContainer:
 	sv.add_child(fill)
 	_turntable = Node3D.new()
 	_turntable.name = "TurntablePivot"
-	_turntable.rotation.y = 0.48
+	_turntable.rotation.y = 0.3
 	sv.add_child(_turntable)
 	var mi := MeshInstance3D.new()
 	mi.mesh = FishMeshBuilder.mesh_for(sp, morph)
@@ -819,15 +973,11 @@ func _build_species_turntable(sp: Dictionary, morph: String) -> VBoxContainer:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = mat
 	var aabb := mi.mesh.get_aabb() if mi.mesh != null else AABB(Vector3(-0.5, -0.2, -0.2), Vector3(1.0, 0.4, 0.4))
-	var max_dim := maxf(0.25, maxf(aabb.size.x, maxf(aabb.size.y, aabb.size.z)))
-	var fit := 0.86 / max_dim
+	# The plate is wide: fit long fish by length and tall ones by height.
+	var fit := minf(1.15 / maxf(0.25, maxf(aabb.size.x, aabb.size.z)), 0.56 / maxf(0.1, aabb.size.y))
 	mi.scale = Vector3.ONE * fit
 	mi.position = -aabb.get_center() * fit
 	_turntable.add_child(mi)
-	var hint := _make_label(wrap, "Drag to rotate" if not HudMotion.is_reduced(self) else "3D view (drag to turn)", HarborHUD.INK_MUTED)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 10)
-	return wrap
 
 
 func _pop_new_page(banner: PanelContainer) -> void:
@@ -853,8 +1003,8 @@ func _build_angler() -> void:
 	var ratio := 1.0 if level >= SimAngler.MAX_LEVEL else float(in_level) / float(span)
 
 	var hero := PanelContainer.new()
-	hero.add_theme_stylebox_override("panel", _plate_style(Color(0.93, 0.90, 0.82), false))
-	content.add_child(hero)
+	hero.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_left.add_child(hero)
 	var hero_row := HBoxContainer.new()
 	hero_row.add_theme_constant_override("separation", 12)
 	hero.add_child(hero_row)
@@ -903,31 +1053,37 @@ func _build_angler() -> void:
 		)
 		respec_row.add_child(cancel)
 
-	# One branch at a time keeps the compact drawer readable; the four tabs
-	# replace a 2x2 grid that ran past the bottom of the drawer.
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 6)
-	content.add_child(tabs)
+	# The left page picks a branch, the right page lists its perks.
+	_add_heading(_left, "Perk branches")
 	for branch in SimAngler.BRANCHES:
+		var spent := sim.angler.branch_spent(branch)
 		var tab := Button.new()
-		tab.text = branch.capitalize()
+		tab.text = "%s: %d point%s" % [branch.capitalize(), spent, "" if spent == 1 else "s"]
 		tab.toggle_mode = true
 		tab.button_pressed = _angler_branch == branch
+		tab.icon = HudIcons.get_icon(str(BRANCH_ICONS.get(branch, "perk")), Color.WHITE if _angler_branch == branch else INK)
+		tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		tab.add_theme_constant_override("icon_max_width", 18)
 		tab.name = "BranchTab_%s" % branch
-		tab.tooltip_text = "%d point%s spent." % [
-			sim.angler.branch_spent(branch), "" if sim.angler.branch_spent(branch) == 1 else "s"]
+		tab.tooltip_text = "Show the %s perks" % branch.capitalize()
 		tab.pressed.connect(func() -> void:
 			_angler_branch = branch
 			refresh()
 		)
-		tabs.add_child(tab)
-	content.add_child(_build_branch_card(_angler_branch))
+		_left.add_child(tab)
+	var scroll := ScrollContainer.new()
+	scroll.name = "PerkScroll"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	_right.add_child(scroll)
+	scroll.add_child(_build_branch_card(_angler_branch))
 
 
 func _build_branch_card(branch: String) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _plate_style(Color(0.93, 0.90, 0.82), false))
+	card.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 4)
 	card.add_child(col)
@@ -996,7 +1152,8 @@ func _build_perk_row(perk: Dictionary) -> PanelContainer:
 		pip.custom_minimum_size = Vector2(9, 9)
 		pip.add_theme_stylebox_override("panel", _bar_style(HarborHUD.ACCENT_ORANGE if i < rank else Color(0.80, 0.70, 0.55, 0.5)))
 		pips.add_child(pip)
-	row.tooltip_text = str(perk.get("description", ""))
+	var about := _make_label(col, str(perk.get("description", "")), HarborHUD.INK_MUTED, true)
+	about.add_theme_font_size_override("font_size", 11)
 	var buy := Button.new()
 	buy.name = "PerkBuy_%s" % perk_id
 	buy.text = "Buy"
@@ -1058,8 +1215,8 @@ func _plate_style(border: Color, known: bool) -> StyleBoxFlat:
 	sb.border_width_right = 2
 	sb.border_width_bottom = 4
 	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 4.0
-	sb.content_margin_right = 4.0
+	sb.content_margin_left = 8.0
+	sb.content_margin_right = 8.0
 	sb.content_margin_top = 4.0
 	sb.content_margin_bottom = 5.0
 	sb.anti_aliasing_size = 1.2
@@ -1133,32 +1290,6 @@ func _ground_names(sp: Dictionary) -> String:
 	return ", ".join(names)
 
 
-func _season_names(sp: Dictionary) -> String:
-	var seasons: Array = sp.get("seasons", [])
-	if seasons.size() >= 4:
-		return "All year"
-	var names: Array[String] = []
-	for season in seasons:
-		names.append(str(season).capitalize())
-	return ", ".join(names) if not names.is_empty() else "All year"
-
-
-func _time_label(tod: String) -> String:
-	match tod:
-		"any":
-			return "Any time of day"
-		"dawn":
-			return "Dawn"
-		"day":
-			return "Day"
-		"dusk":
-			return "Dusk"
-		"night":
-			return "Night"
-		_:
-			return tod.capitalize()
-
-
 func _best_lure(sp: Dictionary, page: Dictionary) -> String:
 	# A lure is part of the page's reward: hide it until the species is caught.
 	if int(page.get("caught", 0)) <= 0:
@@ -1196,5 +1327,5 @@ func _status_text(sp: Dictionary, known: bool, legendary: bool) -> String:
 	if legendary:
 		return "Legend"
 	if not known:
-		return "Not yet caught."
+		return "Not yet caught"
 	return "Caught"

@@ -150,7 +150,7 @@ numbers are `Nunito-800.ttf`, which is `HEADING_FONT` in each script.
 Panel behavior: open fades from alpha 0 and scale 0.97 to full in 0.16 s
 (cubic ease-out), close fades in 0.12 s, and the content rebuilds on `refresh()`.
 Standard management panels use `custom_minimum_size = Vector2(452, 0)` inside the
-`472 px` left drawer (exception: `FishJournalPanel` stays `560 px`). Panels have
+`472 px` left drawer (exception: the Logbook book, `1252 px`). Panels have
 a close (`close` icon) button and scroll vertically only. Use **centered**,
 **evenly expanded**, or **justify-between** layouts — avoid left-clumped grids
 that leave empty space on the right.
@@ -228,6 +228,11 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 - A thing locked behind a task (`data/unlocks.json`) shows its tasks on its own
   card with `HudPanel.add_task_rows(parent, sim, key)`; its button is disabled and
   the tooltip repeats `sim.unlocks.reason(key)`.
+- The Logbook (`fish_journal_panel.gd`) is the one wide panel: an open book with a
+  left and a right page. Its paper, fold, water plate and stamp are in
+  `ui/logbook_art.gd`. Everything must fit both pages at 1280x720.
+- `HarborHUD._place_popups()` keeps toasts and banners off open panels. Don't
+  position them anywhere else.
 - Retrieve styles are called **Steady, Twitch, Pause** everywhere. Take the names
   and the "Best: …" text from `FishingLure`, never a local copy.
 

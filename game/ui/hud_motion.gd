@@ -241,9 +241,12 @@ func play_level_up_burst(target_ctrl: Control, tag_text: String = "") -> void:
 		lbl.add_theme_color_override("font_outline_color", Color(0.99, 0.97, 0.92))
 		lbl.add_theme_constant_override("outline_size", 5)
 		add_child(lbl)
-		lbl.global_position = center + Vector2(-28.0, -24.0)
+		# In the top bar the tag goes beside the pill: above is off screen and
+		# below would cover an open panel.
+		var in_bar := center.y < 60.0
+		lbl.global_position = Vector2(target_ctrl.get_global_rect().end.x + 18.0, center.y - 6.0) if in_bar else center + Vector2(-28.0, -24.0)
 		var ltw := lbl.create_tween().set_parallel(true)
-		ltw.tween_property(lbl, "global_position:y", center.y - 54.0, 0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		ltw.tween_property(lbl, "global_position:y", center.y - (14.0 if in_bar else 54.0), 0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		ltw.tween_property(lbl, "modulate:a", 0.0, 0.30).set_delay(0.45)
 		ltw.chain().tween_callback(lbl.queue_free)
 
