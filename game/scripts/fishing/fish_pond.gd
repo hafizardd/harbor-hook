@@ -6,6 +6,11 @@ extends RefCounted
 var agents: Array[FishAgent] = []
 var schools: Array[Dictionary] = []
 var region: Rect2 = Rect2(-5.0, 9.5, 19.0, 14.0) # x, z, w, d of open water
+## Keep-out volume (boat hull / pier end) and rod-tip zone that non-hooked fish
+## (including fleeing fish and their body length) never enter (#169).
+var exclusion_rect: Rect2 = Rect2()
+var rod_keepout_center: Vector2 = Vector2.ZERO
+var rod_keepout_radius: float = 0.0
 var target_count: int = 18
 var max_depth: float = 2.0
 ## Instinct perks (M10): rare spawn/morph luck, notice range, line stealth.
@@ -46,21 +51,34 @@ const DISLIKED_WEATHER: float = 0.8
 const RIGHT_TIME: float = 1.35
 const WRONG_TIME: float = 0.6
 const RARITY_SPAWN_WEIGHT := {
-	"common": 3.2,
-	"uncommon": 2.0,
-	"rare": 1.3,
-	"epic": 0.85,
-	"legendary": 0.35,
+	"common": 6.2,
+	"uncommon": 2.6,
+	"rare": 0.72,
+	"epic": 0.35,
+	"legendary": 0.15,
 }
+## Occasional surprise visitors from outside a ground's checklist (Year-1 rare/uncommon odds).
+const VISITOR_WEIGHT: float = 0.55
+## Multiplier when the player's equipped lure matches a non-common species' favorite lures.
+const LURE_MATCH_WEIGHT: float = 1.25
+## How strongly rare_luck also boosts uncommon fish (rare/epic get the full multiplier).
+const UNCOMMON_LUCK_SHARE: float = 0.35
+
+var active_lure_id: String = ""
+var _visitor_ids: Dictionary = {}
 
 
 func setup(db: SpeciesDB, config: Dictionary, rng: RandomNumberGenerator) -> void:
 	_db = db
 	_rng = rng
 	region = config.get("region", region)
+	exclusion_rect = config.get("exclusion_rect", Rect2())
+	rod_keepout_center = config.get("rod_keepout_center", Vector2.ZERO)
+	rod_keepout_radius = float(config.get("rod_keepout_radius", 0.0))
 	target_count = int(config.get("fish_count", target_count))
 	max_depth = float(config.get("max_depth", max_depth))
 	rare_luck = maxf(1.0, float(config.get("rare_luck", 1.0)))
+	active_lure_id = str(config.get("active_lure_id", ""))
 	notice_radius_mult = maxf(1.0, float(config.get("notice_radius_mult", 1.0)))
 	stealth = clampf(float(config.get("stealth", 0.0)), 0.0, 0.8)
 	weather_state = str(config.get("weather", "clear"))
@@ -236,12 +254,16 @@ func spawn_legend(legend_id: String) -> FishAgent:
 	return a
 
 
-## The ground's catchable species in the session's bands and season. Legends
-## and the locked lobster stay out; porbeagle is in (catch and release).
+## The ground's catchable species in the session's bands and season, plus any
+## species tagged with `visitor_grounds` for surprise encounters (#168) without
+## altering the ground's Logbook checklist. Legends and locked lobster stay out.
 func _ground_pool(ground_id: String, bands: Array, season: String) -> Array[Dictionary]:
+	_visitor_ids.clear()
 	var out: Array[Dictionary] = []
+	var seen: Dictionary = {}
 	for sp in _db.catchable_species(ground_id):
-		if absent_species.has(str(sp.get("id", ""))):
+		var sp_id := str(sp.get("id", ""))
+		if absent_species.has(sp_id):
 			continue
 		if not bands.is_empty() and not bands.has(str(sp.get("depth_band", ""))):
 			continue
@@ -249,8 +271,22 @@ func _ground_pool(ground_id: String, bands: Array, season: String) -> Array[Dict
 		if season != "" and not seasons.is_empty() and not seasons.has(season):
 			continue
 		out.append(sp)
+		seen[sp_id] = true
 	if out.is_empty():
 		out = _db.catchable_species(ground_id)
+		for sp in out:
+			seen[str(sp.get("id", ""))] = true
+	for sp in _db.all_species():
+		if not SpeciesDB.is_catchable(sp) or SpeciesDB.is_legendary(sp):
+			continue
+		var sp_id := str(sp.get("id", ""))
+		if seen.has(sp_id) or absent_species.has(sp_id):
+			continue
+		var vgrounds: Variant = sp.get("visitor_grounds", [])
+		if typeof(vgrounds) == TYPE_ARRAY and (vgrounds as Array).has(ground_id):
+			out.append(sp)
+			seen[sp_id] = true
+			_visitor_ids[sp_id] = true
 	return out
 
 
@@ -269,10 +305,18 @@ func _pick_species() -> Dictionary:
 
 func _spawn_weight(sp: Dictionary) -> float:
 	var rarity := SpeciesDB.rarity_of(sp)
-	var weight := float(RARITY_SPAWN_WEIGHT.get(rarity, 1.0))
-	if rarity in ["rare", "epic"]:
-		weight *= rare_luck * ecology_rare_mult
 	var sp_id := str(sp.get("id", ""))
+	var weight := float(RARITY_SPAWN_WEIGHT.get(rarity, 1.0))
+	if _visitor_ids.has(sp_id):
+		weight *= VISITOR_WEIGHT
+	if rarity == "uncommon":
+		weight *= 1.0 + (rare_luck - 1.0) * UNCOMMON_LUCK_SHARE
+	elif rarity in ["rare", "epic"]:
+		weight *= rare_luck * ecology_rare_mult
+	if active_lure_id != "" and rarity in ["uncommon", "rare", "epic"]:
+		var likes: Array = sp.get("lure_likes", [])
+		if likes.has(active_lure_id) or (active_lure_id == "bait" and likes.has("bait_rig")):
+			weight *= LURE_MATCH_WEIGHT
 	match weather_fit(sp_id):
 		1:
 			weight *= 1.45
@@ -284,9 +328,9 @@ func _spawn_weight(sp: Dictionary) -> float:
 func _spawn_school() -> void:
 	var sp := _pick_species()
 	var size := clampi(int(sp.get("school_size", 1)), 1, maxi(1, target_count - agents.size()))
-	var center := Vector3(
+	var center := _safe_water_point(Vector3(
 		_rng.randf_range(region.position.x + 1.0, region.end.x - 1.0), 0.0,
-		_rng.randf_range(region.position.y + 1.0, region.end.y - 1.0))
+		_rng.randf_range(region.position.y + 1.0, region.end.y - 1.0)), 1.0)
 	var school := {"id": _next_school_id, "center": center, "target": center, "members": size, "species_id": str(sp["id"])}
 	_next_school_id += 1
 	schools.append(school)
@@ -302,6 +346,7 @@ func _spawn_school() -> void:
 		a.offset = Vector3(_rng.randf_range(-0.9, 0.9), 0.0, _rng.randf_range(-0.9, 0.9)) * (1.0 if size > 1 else 0.0)
 		a.home_depth = minf(_rng.randf_range(dr.x, dr.y), maxf(max_depth - 0.2, 0.3))
 		a.pos = Vector3(center.x + a.offset.x, -a.home_depth, center.z + a.offset.z)
+		_keep_in_region(a)
 		a.heading = Vector3(_rng.randf_range(-1.0, 1.0), 0.0, _rng.randf_range(-1.0, 1.0)).normalized()
 		agents.append(a)
 
@@ -465,24 +510,70 @@ func _move_schools(delta: float) -> void:
 		var c: Vector3 = s["center"]
 		var t: Vector3 = s["target"]
 		if c.distance_to(t) < 0.5:
-			s["target"] = Vector3(
+			var next := Vector3(
 				clampf(c.x + _rng.randf_range(-4.0, 4.0), region.position.x + 1.0, region.end.x - 1.0), 0.0,
 				clampf(c.z + _rng.randf_range(-4.0, 4.0), region.position.y + 1.0, region.end.y - 1.0))
 			if not hot_spots.is_empty() and _hot_rng.randf() < HOT_PULL:
-				s["target"] = (hot_spots[_hot_rng.randi() % hot_spots.size()] as Dictionary)["pos"]
+				next = (hot_spots[_hot_rng.randi() % hot_spots.size()] as Dictionary)["pos"]
+			s["target"] = _safe_water_point(next, 1.0)
 		else:
-			s["center"] = c.move_toward(t, 0.45 * delta)
+			s["center"] = _safe_water_point(c.move_toward(t, 0.45 * delta), 1.0)
+
+
+## Conservative visual half-length of a fish in metres (matches FishingView scaling).
+static func body_half_length(a: FishAgent) -> float:
+	return clampf(a.length_cm / 100.0 * 1.65, 0.38, 2.4) * 0.55
+
+
+## True when a point (with body margin) overlaps the boat/pier hull or rod-tip keepout.
+func is_in_keepout(at: Vector3, margin: float = 0.0) -> bool:
+	var p := Vector2(at.x, at.z)
+	if exclusion_rect.has_area() and exclusion_rect.grow(margin).has_point(p):
+		return true
+	if rod_keepout_radius > 0.0 and p.distance_to(rod_keepout_center) < rod_keepout_radius + margin:
+		return true
+	return false
+
+
+func _safe_water_point(p: Vector3, margin: float) -> Vector3:
+	var out := p
+	var min_z := region.position.y + margin
+	out.x = clampf(out.x, region.position.x + margin, region.end.x - margin)
+	out.z = clampf(out.z, min_z, region.end.y - margin)
+	if exclusion_rect.has_area():
+		var ex := exclusion_rect.grow(margin)
+		if ex.has_point(Vector2(out.x, out.z)):
+			# Always clear forward toward open water (+Z) unless outside on the side.
+			out.z = maxf(out.z, ex.end.y)
+	if rod_keepout_radius > 0.0:
+		var r := rod_keepout_radius + margin
+		var delta := Vector2(out.x, out.z) - rod_keepout_center
+		if delta.length() < r:
+			var push := Vector2(0.0, 1.0) if delta.length_squared() < 0.0001 else delta.normalized()
+			if push.y < 0.0:
+				push.y = -push.y
+			var moved := rod_keepout_center + push.normalized() * r
+			out.x = moved.x
+			out.z = maxf(moved.y, min_z)
+	return out
 
 
 func _keep_in_region(a: FishAgent) -> void:
+	var half := body_half_length(a)
+	var near_z := region.position.y + half
 	if a.state == FishAgent.State.FLEE:
-		var out := a.pos.x < region.position.x - 3.0 or a.pos.x > region.end.x + 3.0 or a.pos.z > region.end.y + 3.0 or a.pos.z < region.position.y - 1.0
-		if out:
-			a.pos.x = clampf(a.pos.x, region.position.x - 3.0, region.end.x + 3.0)
-			a.pos.z = clampf(a.pos.z, region.position.y - 1.0, region.end.y + 3.0)
-		return
-	a.pos.x = clampf(a.pos.x, region.position.x, region.end.x)
-	a.pos.z = clampf(a.pos.z, region.position.y, region.end.y)
+		a.pos.x = clampf(a.pos.x, region.position.x - 3.0, region.end.x + 3.0)
+		a.pos.z = clampf(a.pos.z, near_z, region.end.y + 3.0)
+	else:
+		a.pos.x = clampf(a.pos.x, region.position.x + half, region.end.x - half)
+		a.pos.z = clampf(a.pos.z, near_z, region.end.y - half)
+	var safe := _safe_water_point(Vector3(a.pos.x, 0.0, a.pos.z), half)
+	if a.state == FishAgent.State.FLEE:
+		a.pos.x = clampf(safe.x, region.position.x - 3.0, region.end.x + 3.0)
+		a.pos.z = clampf(safe.z, near_z, region.end.y + 3.0)
+	else:
+		a.pos.x = safe.x
+		a.pos.z = safe.z
 
 
 func _cull_and_respawn() -> void:
