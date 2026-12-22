@@ -24,6 +24,8 @@ func _run() -> void:
 	if groups.has("settings"):
 		await _settings()
 	if groups.has("water") or groups.has("chart") or groups.has("menu") or groups.has("retrieve"):
+		if groups.has("water"): # glow makes glare worse, so judge it with glow on
+			root.get_node("Settings").call("set_value", "video/effects_quality", "high", false)
 		_scene = (load("res://scenes/harbor_spike.tscn") as PackedScene).instantiate()
 		root.add_child(_scene)
 		await _frames(4)
