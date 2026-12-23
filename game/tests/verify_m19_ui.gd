@@ -1,6 +1,6 @@
 extends SceneTree
 ## M19 pre-release fixes, UI and world: pause (#134), harbor menu (#136),
-## settings page (#133), retrieve chips (#135) and the capped water glints (#150).
+## settings page (#133), a clean retrieve view and the capped water glints (#150).
 ## Run: godot --headless --path game -s res://tests/verify_m19_ui.gd
 
 const TEST_SLOT := "slot_3"
@@ -28,7 +28,8 @@ func _run() -> void:
 	await _frames(2)
 	await _test_pause()
 	await _test_harbor_menu()
-	await _test_retrieve_chips()
+	await _test_popups()
+	await _test_retrieve_is_clean()
 	_test_water()
 	_scene.queue_free()
 	await _frames(3)
@@ -136,6 +137,42 @@ func _test_pause() -> void:
 	_assert(not _scene.is_world_paused() and not owner_anim.is_frozen(), "Space resumes")
 
 
+## Popups are pictures and tiles: they fit 1280x720, the keyboard reaches every
+## choice, and an event card shows what the choice does.
+func _test_popups() -> void:
+	var sim: HarborSim = _scene.sim
+	var modal := _hud.get_modal()
+	var view := _hud.get_viewport_rect()
+	modal.show_fishing_choice()
+	await _frames(3)
+	var pier := modal.find_child("FishSpot_pier", true, false) as ChoiceCard
+	var boat := modal.find_child("FishSpot_boat", true, false) as ChoiceCard
+	_assert(pier != null and boat != null and root.gui_get_focus_owner() == pier, "Go fishing offers two cards, the pier in focus")
+	_assert(is_equal_approx(pier.size.x, boat.size.x) and is_equal_approx(pier.size.y, boat.size.y), "both cards are the same size")
+	await _key(KEY_RIGHT)
+	_assert(root.gui_get_focus_owner() == boat, "the arrow keys reach the boat")
+	for card: ChoiceCard in [pier, boat]:
+		for node in card.find_children("*", "Label", true, false):
+			_assert(card.get_global_rect().encloses((node as Label).get_global_rect()), "card text stays inside its card (%s)" % (node as Label).text)
+	await _key(KEY_ESCAPE)
+	_assert(not modal.visible, "Esc closes it")
+	modal.show_ending_modal({"title": "Northgate Bay", "epilogue": "The bay goes quiet. ".repeat(10), "swing_applied": true, "offers_ng_plus": true})
+	await _frames(3)
+	_assert(view.encloses(modal.get_global_rect()), "the longest popup fits the window (%s)" % modal.get_global_rect())
+	modal.visible = false
+	for ev: Dictionary in sim.events.events_pool:
+		modal.show_event(ev)
+		await _frames(2)
+		_assert(view.encloses(modal.get_global_rect()), "event %s fits" % ev["id"])
+		_assert(HudModal.EVENT_ICONS.has(str(ev["id"])), "event %s has its own icon" % ev["id"])
+	modal.visible = false
+	var fx := HudModal.event_effects({"money": -15, "know_how": 3, "morale_delta": -0.08, "fatigue_delta": -8}, true)
+	_assert(fx == [["coin", "-$15", false], ["book", "+3 know-how", true], ["heart", "-8% morale", false], ["bolt", "-8 fatigue", true]], "event rows say what is good and bad (%s)" % [fx])
+	_assert(HudModal.event_effects({"morale_delta": 0.1}, false).is_empty(), "no crew, no crew effects")
+	var home := sim.fleet.hand_waters("boat")
+	_assert(home["ground"] == "outer_shelf" and (home["bands"] as Array).has("mid"), "the boat card names the waters the boat fishes")
+
+
 func _test_harbor_menu() -> void:
 	_hud.get_dialogue_box().finish()
 	_hud.set_speed(1)
@@ -193,7 +230,7 @@ func _test_harbor_menu() -> void:
 	await _frames(2)
 
 
-func _test_retrieve_chips() -> void:
+func _test_retrieve_is_clean() -> void:
 	_scene.enter_view("fishing", {"mode": "pier"})
 	var c: FishingController = (_scene.get_node("HarborWorld/Fishing3D") as Fishing3D).controller
 	var fhud := _scene.find_children("*", "FishingHUD", true, false)[0] as FishingHUD
@@ -208,21 +245,11 @@ func _test_retrieve_chips() -> void:
 			break
 		await process_frame
 	await _frames(3)
-	var names: Array[String] = []
-	var best: Array[String] = []
-	for chip in fhud._ctrl_chips:
-		_assert((chip["key_lbl"] as Label).text != "" and (chip["effect_lbl"] as Label).text != "", "each chip names its input and effect")
-		names.append((chip["action_lbl"] as Label).text)
-		if (chip["best_pill"] as Control).visible:
-			best.append((chip["action_lbl"] as Label).text)
-	_assert(names == ["Steady", "Twitch", "Pause"], "one name per style: %s" % [names])
-	_assert(best.size() == 1 and "Best: %s" % best[0] == fhud._lure_best_lbl.text, "the Best tag matches the lure card (%s, %s)" % [best, fhud._lure_best_lbl.text])
-	_assert((fhud._ctrl_chips[0]["key_lbl"] as Label).text.contains("LMB / Space"), "the first chip names the button")
-	c.assists["toggle_reel"] = true
-	await _frames(3)
-	_assert((fhud._ctrl_chips[0]["key_lbl"] as Label).text.begins_with("Click"), "the click-to-reel assist gets its own wording")
-	_assert(not fhud._controls_bar.get_global_rect().intersects(fhud._lure_button_card.get_global_rect()), "the chips clear the lure card")
-	c.assists["toggle_reel"] = false
+	_assert(not fhud._controls_bar.visible, "no rhythm chips while the lure is out")
+	c.primary_pressed()
+	_assert(c.lure.held, "holding reels the lure")
+	c.primary_released()
+	_assert(not c.lure.held, "letting go sinks it")
 
 
 ## The glare itself needs a renderer (tools/capture_m19.gd); this guards the cap.

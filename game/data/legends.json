@@ -19,7 +19,7 @@
       "phases": [
         { "id": "run", "label": "Bronze Run", "min_stamina": 0.62, "banner": "Old Copperjaw bolts for the reef!" },
         { "id": "sulk", "label": "Iron Sulk", "min_stamina": 0.28, "banner": "He wedges deep against the boulders!" },
-        { "id": "final_dash", "label": "Final Dash", "min_stamina": 0.0, "banner": "Final Dash! Hold the line steady!" }
+        { "id": "final_dash", "label": "Final Dash", "min_stamina": 0.0, "banner": "Final Dash! Hold on!" }
       ]
     },
     {
@@ -40,7 +40,7 @@
       "phases": [
         { "id": "run", "label": "Silver Flash", "min_stamina": 0.60, "banner": "The Silver Widow cuts across the shoal!" },
         { "id": "sulk", "label": "Still Tide", "min_stamina": 0.28, "banner": "She circles tight beneath the bow!" },
-        { "id": "final_dash", "label": "Final Dash", "min_stamina": 0.0, "banner": "One last shimmer! Keep tension true!" }
+        { "id": "final_dash", "label": "Final Dash", "min_stamina": 0.0, "banner": "One last shimmer! Stay in the green!" }
       ]
     },
     {
@@ -82,7 +82,7 @@
       "phases": [
         { "id": "run", "label": "Slow Surge", "min_stamina": 0.64, "banner": "Greywall lifts off the sand shelf!" },
         { "id": "sulk", "label": "Stone Floor", "min_stamina": 0.28, "banner": "Flat as a barn door! Pump her up!" },
-        { "id": "final_dash", "label": "Final Dash", "min_stamina": 0.0, "banner": "She sweeps wide! Brace for the gaff!" }
+        { "id": "final_dash", "label": "Final Dash", "min_stamina": 0.0, "banner": "She sweeps wide! Stay with her!" }
       ]
     },
     {
@@ -103,7 +103,7 @@
       "phases": [
         { "id": "run", "label": "Squall Run", "min_stamina": 0.60, "banner": "The reel screams under Storm Tuna!" },
         { "id": "sulk", "label": "Deep Sounding", "min_stamina": 0.26, "banner": "He sounds straight down in the chop!" },
-        { "id": "final_dash", "label": "Final Dash", "min_stamina": 0.0, "banner": "Leaping clear! Watch the slack!" }
+        { "id": "final_dash", "label": "Final Dash", "min_stamina": 0.0, "banner": "Leaping clear! Do not let him go!" }
       ]
     },
     {

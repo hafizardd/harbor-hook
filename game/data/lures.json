@@ -4,79 +4,72 @@
     {
       "id": "spoon",
       "name": "Silver spoon",
-      "best_retrieve": "steady",
       "depth": "shallow",
       "sink_rate": 0.9,
       "rise_rate": 0.35,
       "color": "#d9dee2",
       "starter": true,
       "cost": 8,
-      "description": "Flashes on a steady retrieve. Mackerel and herring love it."
+      "description": "Flashes near the surface. Mackerel and herring love it."
     },
     {
       "id": "jig",
       "name": "Lead jig",
-      "best_retrieve": "pause",
       "depth": "mid",
       "sink_rate": 1.6,
       "rise_rate": 0.5,
       "color": "#e0a33a",
       "starter": true,
       "cost": 10,
-      "description": "Let it sink, then pause. For cod, pollock and ling."
+      "description": "Sinks fast to mid water. For cod, pollock and ling."
     },
     {
       "id": "shad",
       "name": "Soft shad",
-      "best_retrieve": "twitch",
       "depth": "shallow",
       "sink_rate": 0.7,
       "rise_rate": 0.25,
       "color": "#7fb07a",
       "starter": true,
       "cost": 9,
-      "description": "Twitch it with short taps for sea bass and bream."
+      "description": "Swims slowly in the shallows for sea bass and bream."
     },
     {
       "id": "popper",
       "name": "Surface popper",
-      "best_retrieve": "twitch",
       "depth": "shallow",
       "sink_rate": 0.5,
       "rise_rate": 0.6,
       "color": "#e86f45",
       "starter": false,
       "cost": 14,
-      "description": "Twitch it across the surface for garfish and summer tuna."
+      "description": "Splashes across the surface for garfish and summer tuna."
     },
     {
       "id": "squid_jig",
       "name": "Squid jig",
-      "best_retrieve": "pause",
       "depth": "mid",
       "sink_rate": 0.8,
       "rise_rate": 0.3,
       "color": "#e98aa8",
       "starter": false,
       "cost": 16,
-      "description": "Slow pauses for squid and cuttlefish, best at night."
+      "description": "Sinks slowly for squid and cuttlefish, best at night."
     },
     {
       "id": "deep_jig",
       "name": "Deep rig",
-      "best_retrieve": "pause",
       "depth": "deep",
       "sink_rate": 2.2,
       "rise_rate": 0.45,
       "color": "#b06a3c",
       "starter": false,
       "cost": 22,
-      "description": "A heavy copper rig for the deep. Let it hit bottom, then pause."
+      "description": "A heavy copper rig for the deep. Let it sink to the bottom."
     },
     {
       "id": "bait",
       "name": "Live/cut bait",
-      "best_retrieve": "pause",
       "depth": "shallow",
       "sink_rate": 0.6,
       "rise_rate": 0.2,

@@ -89,7 +89,7 @@ func _fill() -> void:
 
 	_heading(_box, "Fishing assists", 16)
 	_add_setting_check("Auto-strike on bites", "assists/fishing_auto_strike")
-	_add_setting_check("Wider tension band and net window", "assists/fishing_wide_band")
+	_add_setting_check("Wider green zone", "assists/fishing_wide_band")
 	_add_setting_check("Line never snaps (it slips)", "assists/fishing_no_snap")
 	_add_setting_check("Slower fish", "assists/fishing_slow_fight")
 	_add_setting_check("Click to toggle reel (no holding)", "assists/fishing_toggle_reel")

@@ -39,7 +39,7 @@ const GRIP_COLORS: Array[Color] = [
 const REEL_COLORS: Array[Color] = [
 	Color(0.36, 0.39, 0.42), # T1 weathered iron
 	Color(0.26, 0.44, 0.50), # T2 smooth slate-teal
-	Color(0.20, 0.23, 0.27), # T3 heavy-drag graphite
+	Color(0.20, 0.23, 0.27), # T3 heavy-duty graphite
 	Color(0.30, 0.22, 0.14), # T4 dark bronze big-game
 ]
 const SPOOL_COLORS: Array[Color] = [

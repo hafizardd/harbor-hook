@@ -95,8 +95,7 @@ func _run() -> void:
 	var t0 := Time.get_ticks_usec()
 	while c.state == FishingController.State.FIGHT and frames < 1500:
 		var f := c.fight
-		c.reel_held = f.tension < (f.safe_band.x + f.safe_band.y) * 0.5 and not f.jumping
-		c.set_rod_input(1.0 if f.direction == FishFight.Dir.LEFT else (-1.0 if f.direction == FishFight.Dir.RIGHT else 0.0))
+		c.reel_held = f.tension < (f.safe_band.x + f.safe_band.y) * 0.5
 		await process_frame
 		frames += 1
 		if not saved_fight and ((frames >= 60 and c.fight != null and c.fight.is_side_run()) or frames == 95):
@@ -105,11 +104,6 @@ func _run() -> void:
 	var fps := float(frames) / maxf(float(Time.get_ticks_usec() - t0) / 1000000.0, 0.001)
 	print("fight frames=%d fps=%.1f fish=%d draw_calls=%d" % [frames, fps, c.pond.agents.size(),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
-	if c.state == FishingController.State.LAND:
-		while absf(c.land_marker() - 0.5) > c.land_window() * 0.5:
-			await process_frame
-		_save(out_dir, mode + "_land")
-		c.primary_pressed()
 	for i in range(30):
 		await process_frame
 	_save(out_dir, mode + "_result")

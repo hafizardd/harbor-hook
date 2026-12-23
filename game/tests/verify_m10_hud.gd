@@ -538,8 +538,8 @@ func _check_trip_report(sim: HarborSim, hud: HarborHUD) -> void:
 	if modal != null:
 		var text := _text_of(modal)
 		_assert(text.contains("Trip report: Harbor Shallows"), "the modal title names the ground")
-		_assert(text.contains("Landed 3 fish"), "the modal shows the report lines")
-		_assert(text.contains("Fish Landed") and text.contains("3") and text.contains("4.20 kg"), "the modal shows fish and weight")
+		_assert(text.contains("Pella's Café +15%") and not text.contains("Landed 3 fish"), "the modal keeps the news and leaves out what the tiles show")
+		_assert(text.contains("Fish landed") and text.contains("3") and text.contains("4.20 kg"), "the modal shows fish and weight")
 		_assert(text.contains("Alive") and text.contains("2"), "the modal shows alive fish")
 		_assert(text.contains("Storm hit"), "the modal adds a missing storm line")
 	_assert(hud._speed_level == 0, "opening the trip report pauses the clock")

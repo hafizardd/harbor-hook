@@ -41,7 +41,7 @@ Last updated: 2026-12-15
 | --- | --- | --- |
 | 1 | Harbor expansion | **Grow, then branch.** The home cove grows through 4 tiers (Pier Shack → Dock → Harbor → Port) on coastal plots. Late game opens 2 branch harbors on other islands, reached on the sea chart. |
 | 2 | Animation | **Rigged CC0 characters** (the Kenney Mini Characters we already ship have 30+ clips) plus procedural animation for boats, rods, fish, cranes, flags and UI. |
-| 3 | Fishing | **Full redesign: hybrid 3D + fight.** Fish in the 3D world from the pier or boat: read the water, aim and cast, work a lure, strike, fight with tension, rod angle and drag, then land with a net or gaff. Replaces the 2D side cut-away. |
+| 3 | Fishing | **Full redesign: hybrid 3D + fight.** Fish in the 3D world from the pier or boat: read the water, aim and cast, work a lure, strike, then fight with one button (§0e). Replaces the 2D side cut-away. |
 | 4 | Music | **CC0/CC-BY tracks now, originals before Steam**, played through an adaptive music system. |
 | 5 | Fish | **Low-poly 3D fish** (CC0 base meshes recolored to our palette) with a swim shader, plus 2D card renders made from the same models. Size variants and rare color morphs. |
 | 6 | Map | **Island diorama**: the harbor sits in a sheltered cove on the island's south coast, the town on the slope behind, a lighthouse on the headland. Fishing grounds and branch harbors are on a separate **sea chart**. |
@@ -78,11 +78,9 @@ The Logbook is an open book as wide as the screen between the top bar and the
 dock. Popups never cover a panel: while one is open, toasts and banners use the
 gap in the top bar, one at a time.
 
-Fishing (PR 4): every species has 1-4 announced moves (`moves` in
-`species.json`), each with one answer: jump, let go of the reel; dive, hold it;
-run, lean the rod the other way; head shake, keep the rod still. Rarity sets the
-pull, stamina, warning time and snap time (`FishFight.RARITY_RULES`). Rare, epic
-and 8 kg+ fish make a last stand and need two net or gaff taps, legends three.
+Fishing (PR 4, fight reworked in §0e): every species has 1-4 announced moves
+(`moves` in `species.json`). Rarity sets gauge speed, HP, pull, warning time and
+snap time (`FishFight.RARITY_RULES`). Rare, epic and 8 kg+ fish make a last stand.
 The clean streak (0-5) pays +10% XP and +4% price a level and one grade from
 level 4; it shortens the snap time. A cast let go at the marker is perfect: a soft
 splash and keener fish. Two bubbling hot spots drift around the water. Weather and
@@ -105,6 +103,19 @@ café, auctions, wholesaler, cannery, keeper's kitchen and market hall, the skif
 smoker, cold store and starter lures. Players see tasks on the locked card and in
 the Quest Journal's Unlocks tab, closest first. Saves from before the tasks keep
 what they own and count recorded progress.
+
+### 0e. Simpler fishing, calmer screens (interview, 2026-12-23)
+
+These replace the older rules where they differ.
+
+| Topic | Decision |
+| --- | --- |
+| Lure rhythm | **Removed.** Hold reels in, letting go sinks the lure. No Steady, Twitch or Pause anywhere. |
+| Fight | **One button and one gauge.** The gauge starts at zero and fills while you hold. Green drains the fish's HP and brings it closer; red snaps the line. No drag, no rod leaning. |
+| Fish moves | **Stay, on the same button.** A jump lowers the green, a dive raises it, a run or a head shake kicks the gauge. |
+| Losing a fish | Below green the distance grows. It escapes when the distance reaches the line's length. The player sees it coming and can recover; the fish gets no HP back. |
+| Landing | **Automatic** when the distance is nearly zero. No net or gaff timing. Less HP means the fish comes in faster and fights lighter. |
+| Popups and panels | Wider, more room, icons and picture cards in place of sentences. Popups first, then the Fleet, Market, Crew, Gear and Harbor panels in a second PR. |
 
 ---
 
@@ -378,18 +389,15 @@ skill, so upgrades, lures, perks and weather all have a place to act.
 3. **Cast.** Aim with the mouse (reticle on the water), hold to charge power,
    release. Wind (from weather) drifts the lure; the reticle shows the drift.
    Distance is limited by rod tier.
-4. **Work the lure** (retrieve). Each lure has retrieve styles: **steady**
-   (hold reel), **twitch** (taps), **pause** (let it sink). Nearby fish show an
-   **interest meter** (a small "?" → "!" over the fish shadow). The right style
-   for the species fills it faster. Depth = how long you let it sink
+4. **Work the lure.** Hold to reel in, let go to sink. Nearby fish show an
+   **interest meter** (a small "?" → "!" over the fish shadow). A lure the species
+   likes, at its depth, fills it faster. Depth = how long you let it sink
    (shallow / mid / deep, gated by line and winch).
 5. **Strike.** On a bite the rod tip dips, the line twitches and a sound plays.
    Click within the strike window. Too early pulls the lure away; too late and
    the fish spits it.
-6. **Fight.** The core skill (see 7.3). Ends when the fish's stamina is 0 and
-   it is near the boat.
-7. **Land.** Small fish: auto. Medium: a **net** timing tap. Large/trophy: a
-   **gaff** timing tap with a narrow window; missing gives one more run.
+6. **Fight.** The core skill (see 7.3): keep the gauge in the green.
+7. **Land.** Automatic once the distance is nearly zero.
 8. **Result card.** 3D fish turntable, species, **length (cm) and weight (kg)**,
    grade, "New record!" or "First catch!", color morph, and XP gained.
 
@@ -398,28 +406,18 @@ paused game clock (as now). "Auto-fish the rest" stays.
 
 ### 7.3 Fight model
 
-State per hooked fish: `stamina`, `pull` (current force), `direction` (left,
-right, down, toward the boat), `behavior` (from fight pattern).
+State per hooked fish: `tension` (the gauge), `stamina` (share of HP left) and
+`line_out` (distance).
 
-- **Line tension** (0–100%) = fish pull − give from drag + reel input.
-  Above 100% for ~0.5 s → snap. Below 5% for 1.5 s → slack, fish may throw
-  the hook.
-- **Reel** (hold left mouse / Space): gains line, raises tension.
-- **Rod angle** (move mouse left/right or A/D): pull **against** the fish's
-  direction to drain its stamina faster and lower tension. Wrong side raises
-  tension.
-- **Drag** (mouse wheel or W/S, 5 steps): high drag = more stamina drain and
-  more tension; low drag = safer but the fish takes line. Line out over the
-  reel's capacity also snaps.
-- **Fight patterns** (extends v1's steady / darting / heavy):
-  - **Steady**: constant pull, slow direction changes (sardine, mackerel).
-  - **Darting**: fast side switches (bream, sea bass).
-  - **Heavy**: long downward runs, high pull (cod, halibut, ling).
-  - **Jumper**: leaps; drop the rod (stop reeling) during a jump or it
-    throws the hook (garfish, sea trout, tuna).
-  - **Diver**: heads for rocks/kelp; keep tension high or the line fouls
-    (conger, wolffish).
-  - **Inker**: squid/cuttlefish blind the view briefly with ink.
+- **Gauge:** starts at zero, fills while you hold (left mouse or `Space`), falls
+  when you let go. How fast depends on the fish's rarity.
+- **Green:** drains HP and shortens the distance. The less HP, the faster it comes.
+- **Red:** the line snaps after a short grace (`snap_time()`).
+- **Below green:** the fish swims off. When the distance reaches the line's length
+  it escapes. HP never comes back.
+- **Moves**, announced first and answered with the same button: **jump** (green
+  drops: let go), **dive** (green rises: hold), **run** and **head shake** (kick the
+  gauge: correct it).
 - **Handling score** = time in the good tension band, few spikes, quick
   landing. Feeds grade (7.6).
 
@@ -428,7 +426,7 @@ right, down, toward the boat), `behavior` (from fight pattern).
 Each fish in view is a lightweight state machine: **Wander → Notice (lure in
 range) → Follow → Strike** or **Flee** (spooked by a bad cast near it,
 too-visible line, or noise). Parameters per species in `species.json`:
-`notice_radius`, `preferred_retrieve`, `lure_likes`, `spook`, `school_size`,
+`notice_radius`, `lure_likes`, `spook`, `school_size`,
 `time_of_day`, `weather_likes`. Schools move together; legendaries spawn alone
 with a special ripple and music cue.
 
@@ -466,7 +464,7 @@ session.
 
 ### 7.8 Controls and assists
 
-- Mouse: aim/cast, hold to reel, move for rod angle, wheel for drag.
+- Mouse: aim/cast, hold to reel.
 - Keyboard: arrows/WASD + Space, fully playable.
 - Assists (settings): auto-strike, wider tension band, no snap (line only
   slips), slower fish, hold-to-toggle reel, colorblind-safe tension colors.
@@ -502,20 +500,20 @@ All costs are first-pass; tune with the balance script.
 | Part | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Stat |
 | --- | --- | --- | --- | --- | --- |
 | **Rod** | Aunt's bamboo | Fiberglass ($150) | Carbon ($600) | Master-built (quest from Gunnar) | Cast distance, aim steadiness, tension buffer |
-| **Reel** | Old spinning | Smooth ($120) | Heavy-drag ($500) | Big-game ($1,500) | Reel speed, drag steps, line capacity |
+| **Reel** | Old spinning | Smooth ($120) | Heavy-duty ($500) | Big-game ($1,500) | Reel power, line length |
 | **Line** | Mono 6 kg | Mono 12 kg ($60) | Braid 25 kg ($250) | Fluoro leader ($400) | Max tension; fluoro lowers spook (stealth) |
 
 ### 8.2 Lures and bait (Bait Station)
 
-| Item | Best for | Retrieve |
-| --- | --- | --- |
-| Spoon | Mackerel, herring, sea trout | Steady |
-| Jig | Cod, pollock, ling | Pause (vertical) |
-| Soft shad | Sea bass, bream | Twitch |
-| Popper | Garfish, tuna (summer) | Twitch on surface |
-| Squid lure | Squid, cuttlefish (night) | Slow pause |
-| Deep rig | Halibut, monkfish, The Deep | Pause, heavy weight |
-| Live/cut bait | Everything; more bites, less selective | Pause |
+| Item | Best for |
+| --- | --- |
+| Spoon | Mackerel, herring, sea trout |
+| Jig | Cod, pollock, ling |
+| Soft shad | Sea bass, bream |
+| Popper | Garfish, tuna (summer) |
+| Squid lure | Squid, cuttlefish (night) |
+| Deep rig | Halibut, monkfish, The Deep |
+| Live/cut bait | Everything; more bites, less selective |
 
 - Lures wear and can be lost on snags or snaps. Bought, or crafted in the Bait
   Station.
@@ -540,7 +538,7 @@ Owner level 1–20, one perk point per level, four short branches (5 perks each)
 
 - **Finesse:** wider strike window; +tension band; "Perfect Hook" chance (fish
   starts at 70% stamina).
-- **Strength:** faster reel; heavy fish drain faster; gaff window +30%.
+- **Strength:** faster reel; heavy fish drain faster; lands fish from farther out.
 - **Instinct:** see interest meters from farther; rare spawn chance +; legend
   clue reveals.
 - **Trader:** haggle +5–10% at sale; "Hand-caught" premium +; contract slots +1.
@@ -1243,8 +1241,7 @@ harbor still looks alive. Checked by `verify_m19_sim`, `verify_m19_ui` and
 - **Selling.** Sell All sends each crate to its best buyer as prices drop, and holds
   crates an active quest needs. When only held crates are left, the same bar delivers
   them.
-- **Fights.** Safe bands are narrower, surges spike faster, and rarer fish recover
-  more when a counter is missed. High drag tires a fish faster but snaps sooner.
+- **Fights.** Reworked in §0e: one button, one gauge, HP and distance.
   `tools/fight_bench.gd` measures landing rates by gear tier.
 - **Year 1 rare fish.** `visitor_grounds` lets uncommon and rare species visit Harbor
   Shallows and the Outer Shelf at low odds; rod, reel, line and lure add `rare_luck`.

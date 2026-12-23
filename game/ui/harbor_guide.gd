@@ -27,7 +27,6 @@ const FISHING_KEYS := {
 	FishingController.State.RETRIEVE: "reel",
 	FishingController.State.STRIKE: "strike",
 	FishingController.State.FIGHT: "fight",
-	FishingController.State.LAND: "land",
 	FishingController.State.RESULT: "result",
 }
 

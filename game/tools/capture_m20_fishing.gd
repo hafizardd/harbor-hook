@@ -128,7 +128,7 @@ func _states() -> void:
 	await _shot("boat_fight_tip")
 
 	# Active callout clears earlier move warning.
-	f.hud.show_message("The hook is working loose. Keep the rod still!", "warn")
+	f.hud.show_message("It bolts away with some line!", "warn")
 	c.fight._begin_tell("jump", RandomNumberGenerator.new())
 	await _frames(12)
 	await _shot("boat_fight_callout")
@@ -136,9 +136,6 @@ func _states() -> void:
 	# Land -> Result (must show NO stale land banner, and large 3D fish turntable).
 	c.fight.outcome = "ready"
 	c._step_fight(0.0)
-	f.hud.show_message("Tap when the marker is in the window to net it!", "info")
-	await _frames(6)
-	c._land_success()
 	await _frames(20)
 	await _shot("boat_result_trophy")
 	_scene.enter_view("diorama")

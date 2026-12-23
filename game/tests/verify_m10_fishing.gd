@@ -52,44 +52,30 @@ func _check_gear_fight() -> void:
 	bonus_band.setup(_db.get_by_id("cod"), 3.4, 12.0, {"band_bonus": 0.2})
 	_assert(bonus_band.safe_band.y - bonus_band.safe_band.x > (base_band.safe_band.y - base_band.safe_band.x) * 1.15, "the rod band bonus widens the fight band")
 
-	# A stronger line lowers tension at the same pull.
+	# A stronger line calms the gauge and survives the red longer.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
 	var mono := FishFight.new()
 	mono.setup(_db.get_by_id("cod"), 3.4, 12.0, {"line_strength": 1.0})
 	var braid := FishFight.new()
 	braid.setup(_db.get_by_id("cod"), 3.4, 12.0, {"line_strength": 1.6})
-	mono.step(0.1, rng)
-	rng.seed = 4
-	braid.step(0.1, rng)
-	_assert(braid.tension < mono.tension, "a stronger line runs at lower tension (%.2f < %.2f)" % [braid.tension, mono.tension])
+	_assert(braid.gauge_speed() < mono.gauge_speed() and braid.snap_time() > mono.snap_time(), "a stronger line is calmer and snaps later")
 
-	# A better drag holds more pull before it slips.
-	var light_drag := FishFight.new()
-	light_drag.setup(_db.get_by_id("cod"), 3.4, 12.0, {"drag": 1.0})
-	var big_drag := FishFight.new()
-	big_drag.setup(_db.get_by_id("cod"), 3.4, 12.0, {"drag": 1.3})
-	_assert(big_drag.drag_hold() > light_drag.drag_hold(), "a big-game drag holds more pull")
+	# A better reel wears the fish down faster and brings it in faster.
+	var hurt := {}
+	var pulled := {}
+	for tier: int in [1, 4]:
+		var f := FishFight.new()
+		f.setup(_db.get_by_id("cod"), 3.4, 12.0, FishAngler.gear_set(1, tier, 1))
+		f.tension = (f.safe_band.x + f.safe_band.y) * 0.5
+		f._step_distance(1.0)
+		f._step_hp(1.0)
+		hurt[tier] = 1.0 - f.stamina
+		pulled[tier] = 12.0 - f.line_out
+	_assert(float(hurt[4]) > float(hurt[1]) * 1.2, "a big-game reel drains HP faster (%s)" % hurt)
+	_assert(float(pulled[4]) > float(pulled[1]) * 1.2, "and brings line in sooner (%s)" % pulled)
 
-	# Reel speed pulls line in faster.
-	var slow := FishFight.new()
-	slow.setup(_db.get_by_id("cod"), 3.4, 12.0, {"reel_speed": 1.2})
-	var fast := FishFight.new()
-	fast.setup(_db.get_by_id("cod"), 3.4, 12.0, {"reel_speed": 2.6})
-	for f in [slow, fast]:
-		f.pull = 0.0
-		f.tension = 0.3
-		f.reeling = true
-	for i in 30:
-		slow.direction = FishFight.Dir.AWAY
-		slow._dir_t = 99.0
-		fast.direction = FishFight.Dir.AWAY
-		fast._dir_t = 99.0
-		slow.step(1.0 / 30.0, rng)
-		fast.step(1.0 / 30.0, rng)
-	_assert(fast.line_out < slow.line_out, "a faster reel brings line in sooner (%.2f < %.2f)" % [fast.line_out, slow.line_out])
-
-	# Line capacity: a spooled fish snaps the old reel, not the big-game one.
+	# Line capacity decides how far a fish may swim.
 	var small := FishFight.new()
 	small.setup(_db.get_by_id("cod"), 3.4, 12.0, {"capacity": 5.0})
 	small.line_out = 6.0
@@ -98,7 +84,7 @@ func _check_gear_fight() -> void:
 	big.setup(_db.get_by_id("cod"), 3.4, 12.0, {"capacity": 100.0})
 	big.line_out = 6.0
 	big.step(0.1, rng)
-	_assert(small.outcome == "snap" and big.outcome == "", "capacity decides a spooling snap")
+	_assert(small.outcome == "escaped" and big.outcome == "", "a fish past the line's capacity is gone")
 
 	# Stealth lowers splash spooking.
 	var rng_noisy := RandomNumberGenerator.new()
@@ -131,20 +117,20 @@ func _check_lure_roster() -> void:
 
 	var mackerel := _db.get_by_id("mackerel")
 	var a := FishAgent.new(mackerel, 1.0)
-	var plain := a.interest_rate("bait", "pause", "shallow", 0.0, "")
-	var cut := a.interest_rate("bait", "pause", "shallow", 0.0, "cut")
-	var live := a.interest_rate("bait", "pause", "shallow", 0.0, "live")
+	var plain := a.interest_rate("bait", "shallow", 0.0, "")
+	var cut := a.interest_rate("bait", "shallow", 0.0, "cut")
+	var live := a.interest_rate("bait", "shallow", 0.0, "live")
 	_assert(live > cut and cut > plain, "live bait out-fishes cut bait and bare bait (%.2f > %.2f > %.2f)" % [live, cut, plain])
 	# Species that already like bait must still get the quality bonus.
 	var cod := FishAgent.new(_db.get_by_id("cod"), 1.0)
-	var cod_cut := cod.interest_rate("bait", "pause", "mid", 0.0, "cut")
-	var cod_live := cod.interest_rate("bait", "pause", "mid", 0.0, "live")
+	var cod_cut := cod.interest_rate("bait", "mid", 0.0, "cut")
+	var cod_live := cod.interest_rate("bait", "mid", 0.0, "live")
 	_assert(cod_live > cod_cut, "cod that likes bait still prefers live bait (%.2f > %.2f)" % [cod_live, cod_cut])
-	var bait_deep := a.interest_rate("bait", "pause", "deep", 0.0, "live")
-	var spoon_deep := a.interest_rate("spoon", "pause", "deep", 0.0, "")
+	var bait_deep := a.interest_rate("bait", "deep", 0.0, "live")
+	var spoon_deep := a.interest_rate("spoon", "deep", 0.0, "")
 	_assert(bait_deep > spoon_deep, "bait draws fish outside its depth band better than a lure (%.2f > %.2f)" % [bait_deep, spoon_deep])
-	var worn := a.interest_rate("spoon", "steady", "shallow", 0.8, "")
-	var fresh := a.interest_rate("spoon", "steady", "shallow", 0.0, "")
+	var worn := a.interest_rate("spoon", "shallow", 0.8, "")
+	var fresh := a.interest_rate("spoon", "shallow", 0.0, "")
 	_assert(worn < fresh, "a worn lure draws fewer bites")
 
 
@@ -164,14 +150,14 @@ func _check_tackle_session() -> void:
 	c.power = 0.5
 	c.primary_released()
 	_assert(int(c.result.lure_uses.get("spoon", 0)) == 1, "a cast records its lure for wear")
-	c._lose_lure("snap")
+	c._lose_lure()
 	_assert(c.result.lures_lost == 1 and c.result.lost_lure_ids.has("spoon"), "a snap loses the lure")
 	_assert(c.lure_count("spoon") == 1, "the lost lure leaves the box mid-session")
-	c._lose_lure("fouled")
+	c._lose_lure()
 	_assert(c.lure_count("spoon") == 0, "a second loss empties the spoon box")
 	c._ensure_lure_available()
 	_assert(c.lure.id() == "jig", "the session falls back to the next stocked lure")
-	c._lose_lure("fouled")
+	c._lose_lure()
 	c._ensure_lure_available()
 	_assert(c.lure.id() == "spoon" and c.available_lures().is_empty(), "an empty box falls back to the bare spoon")
 	_assert(c.result.summary_text().contains("lure"), "the summary mentions the lost lures (%s)" % c.result.summary_text())
@@ -249,11 +235,11 @@ func _check_perk_behaviour() -> void:
 	normal.queue_free()
 	perk.queue_free()
 
-	# Perfect Hook starts the fish at 70% stamina.
+	# Perfect Hook starts the fish at 70% HP.
 	var hook := _bite_controller({"perfect_hook": 1.0})
 	hook.primary_pressed()
 	_assert(hook.state == FishingController.State.FIGHT, "the perfect-hook strike connects")
-	_assert(is_equal_approx(hook.fight.stamina, 0.7), "Perfect Hook starts the fish at 70% stamina")
+	_assert(is_equal_approx(hook.fight.stamina, 0.7), "Perfect Hook starts the fish at 70% HP")
 	hook.queue_free()
 
 	# Finesse band perks widen the real fight's safe band.
@@ -279,22 +265,18 @@ func _check_perk_behaviour() -> void:
 	plain.setup(_db.get_by_id("wolffish"), 5.5, 12.0)
 	var strong := FishFight.new()
 	strong.setup(_db.get_by_id("wolffish"), 5.5, 12.0, {"heavy_drain": 1.3})
-	for i in 120:
-		for f in [plain, strong]:
-			f.direction = FishFight.Dir.AWAY
-			f._dir_t = 99.0
-			f.reeling = true
-			f.step(1.0 / 30.0, rng)
+	for f: FishFight in [plain, strong]:
+		f.tension = (f.safe_band.x + f.safe_band.y) * 0.5
+		f._step_hp(2.0)
 	_assert(strong.stamina < plain.stamina, "Heavy Hauler tires a heavy fish faster")
 
-	# Landing window.
+	# Landing reach.
 	var land := _controller({"mode": "pier", "seed": 6, "perks": {"land_window": 1.3}})
-	land.land_kind = "gaff"
-	var land_base := _controller({"mode": "pier", "seed": 6})
-	land_base.land_kind = "gaff"
-	_assert(land.land_window() > land_base.land_window() * 1.25, "Sure Gaff widens the landing window")
+	_assert(is_equal_approx(land.land_distance(5.0), FishFight.LAND_DISTANCE + 1.5), "Sure Gaff lands fish from 1.5 m farther out")
 	land.queue_free()
-	land_base.queue_free()
+	var winch := _controller({"mode": "boat", "seed": 6, "winch": true, "landing_bonus": 0.3})
+	_assert(winch.land_distance(5.0) > winch.land_distance(1.0), "the winch reaches for heavy fish only")
+	winch.queue_free()
 
 	# Notice radius.
 	var near := FishAgent.new(_db.get_by_id("mackerel"), 1.0)
@@ -304,7 +286,7 @@ func _check_perk_behaviour() -> void:
 	far.pos = Vector3(0.0, -1.0, 4.0)
 	far.home_depth = 1.0
 	far.notice_radius_mult = 1.3
-	var lure := {"active": true, "pos": Vector3(0.0, -1.0, 8.0), "id": "spoon", "style": "steady", "band": "shallow"}
+	var lure := {"active": true, "pos": Vector3(0.0, -1.0, 8.0), "id": "spoon", "band": "shallow"}
 	near.update(0.1, lure, true, rng)
 	far.update(0.1, lure, true, rng)
 	_assert(near.state == FishAgent.State.WANDER and far.state == FishAgent.State.NOTICE, "Far Sight notices the lure from farther away")

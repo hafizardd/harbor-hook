@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless checks for the fishing rework (PLAN §0d, PR 4): perfect casts, hot
 ## spots, fake nibbles, Logbook clues, species moves and their answers, last
-## stands, the clean streak and its pay, multi-tap landings and the HUD callout.
+## stands, the clean streak and its pay and the HUD callout.
 ## Run with: godot --headless --path game -s res://tests/verify_m19_fishing.gd
 
 const DT := 1.0 / 60.0
@@ -25,7 +25,6 @@ func _run_checks() -> void:
 	_check_last_stand()
 	_check_streak()
 	_check_clean_pay()
-	_check_landing_taps()
 	_check_clues()
 	_check_hud()
 	_check_difficulty()
@@ -98,7 +97,7 @@ func _check_hot_spots() -> void:
 		a.home_depth = 1.0
 		a.school = {"center": Vector3(0, 0, 12), "members": 1}
 		for i in 60:
-			a.update(DT, {"active": true, "pos": Vector3(0.4, -1, 12), "id": "spoon", "style": "steady", "band": "shallow",
+			a.update(DT, {"active": true, "pos": Vector3(0.4, -1, 12), "id": "spoon", "band": "shallow",
 				"appeal": FishPond.HOT_APPEAL if hot else 1.0}, true, rng)
 		gain[hot] = a.interest
 	_assert(float(gain[true]) > float(gain[false]) * 1.15, "fish in a hot spot bite faster (%s)" % str(gain))
@@ -135,37 +134,34 @@ func _check_fakes_and_mood() -> void:
 		if ev == "bite":
 			break
 	_assert(seen == ["fake", "fake", "bite"], "fake taps come before the real bite (%s)" % str(seen))
-	# Mood shows whether the rhythm works.
+	# Mood shows whether the lure works.
 	var m := FishAgent.new(_db.get_by_id("mackerel"), 1.0)
 	m.pos = Vector3(0, -1, 12)
 	m.set_state(FishAgent.State.FOLLOW)
-	var lure := {"active": true, "pos": Vector3(0.5, -1, 12), "id": "spoon", "style": "steady", "band": "shallow"}
+	var lure := {"active": true, "pos": Vector3(0.5, -1, 12), "id": "spoon", "band": "shallow"}
 	m.update(DT, lure, true, rng)
-	_assert(m.mood == 1, "the right lure and rhythm please it")
-	lure["style"] = "pause"
+	_assert(m.mood == 1, "the right lure and depth please it")
+	lure["band"] = "mid"
 	lure["id"] = "jig"
 	m.update(DT, lure, true, rng)
 	_assert(m.mood == -1, "the wrong ones bore it")
 
 
-## Plays one move with the right or wrong answer and returns the fight.
+## Plays one move well (steering for the green) or badly and returns the fight.
 func _play_move(species_id: String, move: String, right: bool) -> FishFight:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8
 	var f := _fight(species_id)
-	f._surge_wait = 99.0
+	f.time = 5.0
+	f.tension = (f.safe_band.x + f.safe_band.y) * 0.5
 	f._begin_tell(move, rng)
 	_assert(f.current_move() == move and f.move == "", "%s is announced before it starts" % move)
-	for i in 240:
-		match move:
-			"jump":
-				f.reeling = (not right) and f.tell == ""
-			"dive":
-				f.reeling = right
-			"run":
-				f.rod = float(-f.move_side) if right else float(f.move_side)
-			"shake":
-				f.rod = 0.0 if right else 0.9
+	for i in 400:
+		if right:
+			f.reeling = f.tension < (f.safe_band.x + f.safe_band.y) * 0.5
+		else:
+			# The opposite answer: hold through a jump, let go on the rest.
+			f.reeling = move == "jump" and f.tension < 0.95
 		f.step(DT, rng)
 		if f.move_result != "" or f.outcome != "":
 			break
@@ -176,15 +172,19 @@ func _check_move_answers() -> void:
 	var with := {"jump": "sea_trout", "run": "mackerel", "dive": "cod", "shake": "cod"}
 	for move: String in with:
 		var good := _play_move(with[move], move, true)
-		_assert(good.move_result == "good" and good.moves_answered == 1, "%s: the right answer counts" % move)
+		_assert(good.move_result == "good" and good.moves_answered == 1, "%s: staying in the green counts" % move)
 		var bad := _play_move(with[move], move, false)
-		_assert(bad.move_result == "bad" or bad.outcome == "thrown", "%s: the wrong answer is a miss" % move)
-	var loose := _play_move("cod", "shake", false)
-	_assert(is_equal_approx(loose.hook_loose, 0.5), "a missed head shake works a rare fish's hook loose")
-	loose.move_result = ""
-	loose.hook_loose = 1.0
-	loose.step(DT, RandomNumberGenerator.new())
-	_assert(loose.outcome == "thrown", "a loose hook comes out")
+		_assert(bad.move_result == "bad" and bad.moves_missed == 1, "%s: the wrong answer is a miss" % move)
+		_assert(bad.line_out > good.line_out + 1.0, "%s: a miss costs line (%.1f vs %.1f m)" % [move, bad.line_out, good.line_out])
+	# A jump asks for less, a dive for more.
+	var centers := {}
+	for move: String in ["jump", "dive"]:
+		var f := _fight("cod")
+		var rng := RandomNumberGenerator.new()
+		f._begin_tell(move, rng)
+		f._update_band(2.0)
+		centers[move] = (f.safe_band.x + f.safe_band.y) * 0.5
+	_assert(float(centers["jump"]) < 0.4 and float(centers["dive"]) > 0.7, "the green drops for a jump and rises for a dive (%s)" % centers)
 
 
 func _check_last_stand() -> void:
@@ -192,10 +192,12 @@ func _check_last_stand() -> void:
 	var cod := _fight("cod")
 	cod.stamina = 0.29
 	cod.step(DT, rng)
-	_assert(cod.last_stand and cod.stamina > 0.4 and _kinds(cod).has("last_stand"), "a rare fish makes a last stand")
+	_assert(cod.last_stand and _kinds(cod).has("last_stand"), "a rare fish makes a last stand")
+	_assert(cod.stamina <= 0.29, "without getting HP back")
+	cod.events.clear()
 	cod.stamina = 0.2
 	cod.step(DT, rng)
-	_assert(cod.stamina < 0.21, "but only once")
+	_assert(not _kinds(cod).has("last_stand"), "and only once")
 	var sardine := _fight("sardine")
 	sardine.stamina = 0.2
 	sardine.step(DT, rng)
@@ -256,24 +258,6 @@ func _hook(c: FishingController, species_id: String) -> void:
 	c._strike()
 
 
-func _check_landing_taps() -> void:
-	_assert(_fight("mackerel").land_taps() == 1 and _fight("cod").land_taps() == 2 and _fight("harbor_king").land_taps() == 3, "bigger prizes need more taps")
-	var c := _controller()
-	_hook(c, "cod")
-	c.fight.outcome = "ready"
-	c._step_fight(0.0)
-	_assert(c.state == FishingController.State.LAND, "a tired cod goes to the net")
-	_assert(absf(c.land_marker() - 0.5) > c.land_window(), "the marker starts outside the window, so mashing misses")
-	var wide := c.land_window()
-	c.land_t = PI * 0.5 / float(FishingController.LAND_SPEED[c.land_kind])
-	c.primary_pressed()
-	_assert(c.state == FishingController.State.LAND and c.land_taps_left() == 1 and c.land_window() < wide, "the first tap holds it; the next window is smaller")
-	c.land_t = PI * 0.5 / (float(FishingController.LAND_SPEED[c.land_kind]) * (1.0 + FishingController.LAND_TAP_SPEED))
-	c.primary_pressed()
-	_assert(c.state == FishingController.State.RESULT, "the second tap lands it")
-	c.queue_free()
-
-
 func _check_clues() -> void:
 	var c := _controller({"weather": "clear", "weather_likes": {"mackerel": ["clear"]}})
 	var fish := FishAgent.new(_db.get_by_id("mackerel"), 1.0)
@@ -283,7 +267,7 @@ func _check_clues() -> void:
 	var ids: Array[String] = []
 	for cl in clues:
 		ids.append(str(cl["id"]))
-	_assert(ids == ["lure", "style", "depth", "weather"], "a known one shows lure, rhythm, depth and weather (%s)" % str(ids))
+	_assert(ids == ["lure", "depth", "weather"], "a known one shows lure, depth and weather (%s)" % str(ids))
 	_assert(bool(clues[0]["ok"]) and str(clues[0]["text"]).contains("spoon"), "the spoon matches a mackerel")
 	c.queue_free()
 
@@ -299,11 +283,20 @@ func _check_hud() -> void:
 		c.fight.tell = ""
 		c.fight.move = ""
 		c.fight._begin_tell(move, rng)
+		c.fight.tension = 0.0
 		c.fight.reeling = true
-		c.fight.rod = 0.9 * float(c.fight.move_side)
 		var info := hud.fight_callout()
 		_assert(str(info["answer"]) != "" and str(info["title"]) != "", "%s has a callout" % move)
-		_assert((str(info["state"]) == "good") == (move == "dive"), "%s: the callout reacts to what you do" % move)
+		_assert((str(info["state"]) == "good") == (move in ["dive", "jump"]), "%s: the callout reacts to what you do" % move)
+		if move in ["jump", "dive"]:
+			_assert(info["answer"] == "Hold", "%s with an empty gauge asks for the reel" % move)
+			c.fight.tension = c.fight.safe_band.y + 0.05
+			_assert(hud.fight_callout()["answer"] == "Let go", "%s above the green asks to let go" % move)
+	c.fight.tell = ""
+	c.fight.tension = 1.1
+	_assert(str(hud.fight_status()["kind"]) == "bad", "the gauge warns in the red")
+	c.fight.tension = (c.fight.safe_band.x + c.fight.safe_band.y) * 0.5
+	_assert(str(hud.fight_status()["kind"]) == "good", "and is happy in the green")
 	hud.show_result({"species_id": "cod", "grade": "A", "clean": 3})
 	_assert(hud._badge_clean.visible and hud._badge_clean_lbl.text.contains("12%"), "the result card shows what the clean fight paid")
 	hud.show_result({"species_id": "cod", "grade": "A"})
@@ -312,22 +305,14 @@ func _check_hud() -> void:
 	c.queue_free()
 
 
-## Easy start, hard late: mashing the reel lands common fish and loses big ones.
+## Easy start, hard late: the same average hands land common fish on starter
+## gear and lose legends.
 func _check_difficulty() -> void:
-	var landed := {"common": 0, "legendary": 0}
-	for pair: Array in [["mackerel", "common"], ["herring", "common"], ["old_copperjaw", "legendary"], ["greywall", "legendary"]]:
-		for trial in 8:
-			var rng := RandomNumberGenerator.new()
-			rng.seed = 40 + trial
-			var f := _fight(str(pair[0]))
-			for i in 60 * 90:
-				f.reeling = not f.jumping
-				f.step(DT, rng)
-				if f.outcome != "":
-					break
-			landed[pair[1]] += 1 if f.outcome == "ready" else 0
-	_assert(int(landed["common"]) >= 14, "holding the reel lands common fish (%d/16)" % int(landed["common"]))
-	_assert(int(landed["legendary"]) == 0, "but never a legend (%d/16)" % int(landed["legendary"]))
+	var gear := FishAngler.gear_for(1)
+	var easy := FishAngler.run_species(_db.get_by_id("mackerel"), "average", gear, 8)
+	var hard := FishAngler.run_species(_db.get_by_id("old_copperjaw"), "average", gear, 8)
+	_assert(float(easy["landed"]) >= 0.9, "common fish are landed (%s)" % easy)
+	_assert(float(hard["landed"]) <= 0.3, "a legend is not (%s)" % hard)
 
 
 func _assert(cond: bool, msg: String) -> void:

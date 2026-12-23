@@ -10,15 +10,36 @@ signal fishing_spot_chosen(mode: String)
 signal new_game_plus_chosen
 
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
-const WIDTH := 420.0
+const WIDTH := 420.0 # settings, help and the pause menu
+const POPUP_WIDTH := 580.0
+const PAGE_MARGIN := 16
+const TILE_GAP := 8
+## Under each event's title, so the kind of news is clear before reading.
+const EVENT_ICONS := {
+	"storm_front": "storm", "engine_sputter": "engine", "record_shoal": "fish",
+	"harbor_inspector": "board", "tourist_rush": "town", "crew_raise_request": "coin",
+	"crew_bad_trip_mood": "galley", "crew_personal_letter": "gift", "crew_galley_feast": "galley",
+	"crew_net_wager": "net", "crew_tool_repair": "winch", "crew_old_song": "talk",
+}
+const PERK_ICONS := {
+	"storm_mult": "storm", "extra_fish": "fish", "grade_acc": "star", "sea_days_delta": "calendar",
+	"legend_clues": "compass", "fleet_haul_bonus": "boat", "hold_bonus": "crate",
+	"wear_mult": "hull", "night_bonus": "moon",
+}
+const PIECE_ICONS := {
+	"quay_wall": "hammer", "crane": "winch", "big_crane": "winch", "breakwater": "wave", "ferry_pier": "harbor",
+	"berth_2": "boat", "berth_3": "boat", "berth_4": "boat",
+}
 
 var sim: HarborSim
 var hud: HarborHUD
 
-var _title: Label
-var _body: Label
-var _stats: GridContainer
-var _buttons: VBoxContainer
+var _page: MarginContainer # everything below, hidden while a menu page shows
+var _hero: CenterContainer
+var _head: VBoxContainer
+var _content: VBoxContainer
+var _buttons: BoxContainer
+var _footer: HBoxContainer
 var _settings_page: SettingsPage
 var _help_page: HelpPage
 var _menu: HarborMenu
@@ -33,35 +54,41 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	sim = p_sim
 	name = "EventModal"
 	visible = false
-	custom_minimum_size = Vector2(WIDTH, 0)
+	custom_minimum_size = Vector2(POPUP_WIDTH, 0)
 
 	var mv := VBoxContainer.new()
-	mv.add_theme_constant_override("separation", 10)
 	add_child(mv)
+	_page = MarginContainer.new()
+	for side: String in ["left", "right"]:
+		_page.add_theme_constant_override("margin_" + side, PAGE_MARGIN)
+	for side: String in ["top", "bottom"]:
+		_page.add_theme_constant_override("margin_" + side, 10)
+	mv.add_child(_page)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 16)
+	_page.add_child(col)
 
-	_title = Label.new()
-	_title.add_theme_font_override("font", HEADING_FONT)
-	_title.add_theme_font_size_override("font_size", 20)
-	_title.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mv.add_child(_title)
+	_hero = CenterContainer.new()
+	_hero.name = "ModalHero"
+	col.add_child(_hero)
 
-	_body = Label.new()
-	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_body.add_theme_font_size_override("font_size", 13)
-	mv.add_child(_body)
+	_head = VBoxContainer.new()
+	_head.add_theme_constant_override("separation", 6)
+	col.add_child(_head)
 
-	_stats = GridContainer.new()
-	_stats.columns = 3
-	_stats.visible = false
-	_stats.add_theme_constant_override("h_separation", 6)
-	_stats.add_theme_constant_override("v_separation", 6)
-	mv.add_child(_stats)
+	_content = VBoxContainer.new()
+	_content.name = "ModalContent"
+	_content.add_theme_constant_override("separation", 10)
+	col.add_child(_content)
 
-	_buttons = VBoxContainer.new()
-	_buttons.add_theme_constant_override("separation", 6)
-	mv.add_child(_buttons)
+	_buttons = BoxContainer.new()
+	_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	_buttons.add_theme_constant_override("separation", 12)
+	col.add_child(_buttons)
+
+	_footer = HBoxContainer.new()
+	_footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(_footer)
 
 	_menu = HarborMenu.new()
 	mv.add_child(_menu)
@@ -99,17 +126,57 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 
 func show_event(ev: Dictionary) -> void:
 	_begin(str(ev.get("title", "Harbor Event")), str(ev.get("description", "")))
+	_hero_icon(str(EVENT_ICONS.get(str(ev.get("id", "")), "alert")))
 	var choices: Array = ev.get("choices", [])
 	for i in range(choices.size()):
 		var c: Dictionary = choices[i]
 		var idx := i
-		_add_button(str(c.get("label", "Option %d" % (i + 1))), func() -> void:
+		# The label keeps its numbers in brackets; the card shows them as rows.
+		var choice_name := str(c.get("label", "Option %d" % (i + 1))).get_slice(" (", 0)
+		var card := _add_card(choice_name, "", func() -> void:
 			var r := sim.resolve_event(idx)
 			visible = false
 			if bool(r.get("ok", false)):
-				hud.show_toast("%s: %s" % [r["title"], r["choice_label"]])
+				hud.show_toast("%s: %s" % [r["title"], choice_name])
 			hud.refresh()
 		)
+		var effects := event_effects(c, sim.home.crew != null and not sim.home.crew.hired_staff.is_empty())
+		for e in effects:
+			card.add_fact(str(e[0]), str(e[1]), HarborHUD.GOOD_GREEN if bool(e[2]) else HudIcons.RED.darkened(0.2))
+		if effects.is_empty():
+			card.add_text("Nothing changes")
+
+
+## What an event choice really does, as [icon, text, is it good]. Crew effects
+## only count with a crew to feel them.
+static func event_effects(choice: Dictionary, has_crew: bool) -> Array[Array]:
+	var out: Array[Array] = []
+	var money := float(choice.get("money", 0.0))
+	if not is_zero_approx(money):
+		out.append(["coin", "%s$%.0f" % ["+" if money > 0.0 else "-", absf(money)], money > 0.0])
+	var rep := float(choice.get("reputation", 0.0))
+	if not is_zero_approx(rep):
+		out.append(["star", "%+.2f reputation" % rep, rep > 0.0])
+	var know_how := int(choice.get("know_how", 0))
+	if know_how != 0:
+		out.append(["book", "%+d know-how" % know_how, know_how > 0])
+	var demand := float(choice.get("demand_boost", 0.0))
+	if demand > 0.0:
+		out.append(["market", "%+.0f%% demand" % (demand * 100.0), true])
+	var repair := float(choice.get("repair_all", 0.0))
+	if repair > 0.0:
+		out.append(["hull", "%+.0f%% boat condition" % repair, true])
+	if has_crew:
+		var morale := float(choice.get("morale_delta", 0.0))
+		if not is_zero_approx(morale):
+			out.append(["heart", "%+.0f%% morale" % (morale * 100.0), morale > 0.0])
+		var fatigue := float(choice.get("fatigue_delta", 0.0))
+		if not is_zero_approx(fatigue):
+			out.append(["bolt", "%+.0f fatigue" % fatigue, fatigue < 0.0])
+		var xp := int(choice.get("xp_bonus", 0))
+		if xp > 0:
+			out.append(["staff", "%+d crew XP" % xp, true])
+	return out
 
 
 ## The pause menu.
@@ -180,8 +247,7 @@ func go_back() -> bool:
 
 
 func _show_menu_parts(on: bool) -> void:
-	for part: Control in [_title, _body, _buttons]:
-		part.visible = on
+	_page.visible = on
 
 
 ## Shrinks back after taller content.
@@ -196,104 +262,150 @@ func show_fishing_choice() -> void:
 		show_sea_day(sim.owner_sea_day_info())
 		return
 	if sim.is_owner_at_sea():
-		_begin("Go fishing", "You are at sea and today's fishing is done. Advance the day (+1d) to sail on.")
-		_dismiss_btn = _add_button("OK", func() -> void: visible = false)
+		_begin("Out at sea", "Today's fishing is done. Advance the day (+1d) to sail on.")
+		_hero_icon("boat")
+		_dismiss_btn = _add_button("OK", _dismiss, true)
 		return
-	var boat_free := not sim.fleet.is_boat_at_sea(SimFleet.DEFAULT_BOAT_ID)
-	_begin("Go fishing", "Fish a day by hand. The harbor clock waits while you fish, and the day ends when you come back.")
-	var pier_text := "Pier: free, shallow water (sardine, herring, flounder)"
-	var boat_text := "Boat: open water, shallow and mid"
-	if not sim.is_home_view():
-		var local := sim.fleet.available_grounds().filter(func(g: Dictionary) -> bool: return sim.is_ground_unlocked(str(g["id"])))
-		pier_text = "Pier: free, %s" % str(sim.fleet.available_grounds()[0]["name"])
-		if not local.is_empty():
-			boat_text = "Boat: %s" % str((local.back() as Dictionary)["name"])
-	_add_button(pier_text, func() -> void:
-		visible = false
-		fishing_spot_chosen.emit("pier")
-	).name = "FishSpot_pier"
-	var boat_btn := _add_button(boat_text, func() -> void:
-		visible = false
-		fishing_spot_chosen.emit("boat")
-	)
-	if not boat_free:
-		boat_btn.disabled = true
-		boat_btn.text = "Boat: at sea with the crew"
-	_dismiss_btn = _add_button("Not now", func() -> void: visible = false)
+	_begin("Go fishing", "The harbor clock waits while you fish.")
+	var pier := _add_card("Pier", "", _choose_spot.bind("pier"))
+	pier.name = "FishSpot_pier"
+	_fill_spot(pier, "pier")
+	var boat := _add_card("Boat", "", _choose_spot.bind("boat"))
+	boat.name = "FishSpot_boat"
+	_fill_spot(boat, "boat")
+	if sim.fleet.is_boat_at_sea(SimFleet.DEFAULT_BOAT_ID):
+		boat.lock("At sea with the crew")
+	_dismiss_btn = _add_quiet("Not now", _dismiss)
+
+
+func _choose_spot(mode: String) -> void:
+	visible = false
+	fishing_spot_chosen.emit(mode)
+
+
+func _fill_spot(card: ChoiceCard, mode: String) -> void:
+	var waters := sim.fleet.hand_waters(mode)
+	card.add_fish(_fish_in(str(waters["ground"]), waters["bands"] as Array), sim.discovered_species)
+	card.add_text(str((sim.fleet.grounds_by_id[waters["ground"]] as Dictionary).get("name", "")))
+	card.add_fact("wave", _depth_text(waters["bands"] as Array))
+
+
+## Up to three fish that live there this season, one per depth first.
+func _fish_in(ground: String, bands: Array) -> Array[Dictionary]:
+	var pools: Array[Array] = []
+	for band: Variant in bands:
+		pools.append(sim.species_db.filter(str(band), sim.calendar.get_season(), true, ground))
+	var out: Array[Dictionary] = []
+	for i in 3:
+		for pool in pools:
+			if i < pool.size() and out.size() < 3:
+				out.append(pool[i] as Dictionary)
+	return out
+
+
+static func _depth_text(bands: Array) -> String:
+	var words: Array[String] = []
+	for band: Variant in bands:
+		words.append(str(band))
+	var line := words[0] if not words.is_empty() else "shallow"
+	if words.size() > 1:
+		line = "%s and %s" % [", ".join(words.slice(0, -1)), words[-1]]
+	return "%s%s water" % [line.left(1).to_upper(), line.substr(1)]
 
 
 ## The owner skippers the boat: each sea day is a hand-fishing session (#28).
 ## Either choice ends the day.
 func show_sea_day(info: Dictionary) -> void:
+	_begin(str(info.get("ground_name", "Sea day")), "Catches stay on ice until you land.",
+		"Sea day %d of %d" % [int(info.get("day", 1)), int(info.get("total_days", 1))])
+	var fish := _fish_in(str(info.get("ground_id", "")), sim.fleet.reachable_bands(info.get("bands", ["shallow"]) as Array))
+	if not fish.is_empty():
+		_content.add_child(ChoiceCard.fish_plate(fish, sim.discovered_species))
 	var helpers := int(info.get("deckhands", 0))
-	var crew_line := "Your %d deckhand%s work%s a net alongside and help land big fish." % [
-		helpers, "" if helpers == 1 else "s", "s" if helpers == 1 else ""] if helpers > 0 else "You sail alone."
-	_begin("Sea day %d/%d: %s" % [int(info.get("day", 1)), int(info.get("total_days", 1)), str(info.get("ground_name", ""))],
-		"You skipper this trip. Fish today by hand, or let the boat drift-fish while you mend gear. Catches stay iced in the hold until you land. %s" % crew_line)
-	_add_button("Fish it", func() -> void:
-		visible = false
-		fishing_spot_chosen.emit("trip")
-	)
-	_add_button("Let the lines work (auto)", func() -> void:
+	if helpers > 0:
+		_add_line("staff", "%d deckhand%s aboard to help land big fish" % [helpers, "" if helpers == 1 else "s"])
+	_add_card("Fish it", "rod", _choose_spot.bind("trip")).add_text("Fish today by hand")
+	_add_card("Let the lines work", "repeat", func() -> void:
 		visible = false
 		sim.auto_owner_sea_day()
 		sim.tick_day()
-	)
+	).add_text("The boat fishes, you skip the day")
 
 
 func show_festival_invite(rivals: Array[Dictionary]) -> void:
-	_begin("Yearly Harbor Festival!", "Autumn Day 15 Fishing Contest (60 s). Beat the rivals to win $120 and the Harbor Cup.")
-	_show_stat_tiles(rivals.map(func(rv: Dictionary) -> Array: return [str(rv["name"]), "%.1f kg" % float(rv["weight_kg"])]), mini(3, maxi(1, rivals.size())))
-	_add_button("Enter the 60 s Fishing Contest", func() -> void:
+	_begin("Harbor Festival", "Land the heaviest haul in 60 seconds.", "Yearly fishing contest")
+	_hero_icon("trophy", true)
+	_add_section("Beat these hauls")
+	_add_tiles(rivals.map(func(rv: Dictionary) -> Array: return ["fish", "%.1f kg" % float(rv["weight_kg"]), str(rv["name"])]))
+	_add_line("gift", "First place wins $120 and the Harbor Cup")
+	_add_button("Enter the contest", func() -> void:
 		visible = false
 		festival_entry_chosen.emit()
-	)
-	_add_button("Skip This Year", func() -> void: visible = false)
+	, true)
+	_add_quiet("Skip this year", _dismiss)
 
 
 func show_festival_outcome(outcome: Dictionary) -> void:
 	var won := bool(outcome.get("won", false))
-	_begin(
-		"Harbor Festival: 1st Place!" if won else "Harbor Festival: Rank #%d" % int(outcome.get("rank", 2)),
-		"Total haul: %.2f kg" % float(outcome.get("player_kg", 0.0)))
-	_show_stat_tiles([
-		["Prize", "+$%.0f" % float(outcome.get("prize", 0.0))],
-		["Reputation", "+%.2f" % float(outcome.get("rep_gain", 0.0))],
-		["Know-how", "+%d KH" % int(outcome.get("kh_gain", 0))],
-	], 3)
-	_dismiss_btn = _add_button("Continue", func() -> void: visible = false)
+	_begin("You won the Harbor Cup!" if won else "You placed #%d" % int(outcome.get("rank", 2)), "", "Harbor Festival")
+	_hero_icon("trophy" if won else "fish", won)
+	_add_tiles([
+		["fish", "%.2f kg" % float(outcome.get("player_kg", 0.0)), "Your haul"],
+		["coin", "+$%.0f" % float(outcome.get("prize", 0.0)), "Prize"],
+		["star", "+%.2f" % float(outcome.get("rep_gain", 0.0)), "Reputation"],
+		["book", "+%d" % int(outcome.get("kh_gain", 0)), "Know-how"],
+	])
+	_dismiss_btn = _add_button("Continue", _dismiss, true)
 	hud.refresh()
 
 
 func show_year_review(summary: Dictionary) -> void:
-	_begin("Year %d Complete!" % int(summary.get("year", 1)), "Season summary for Skarra Harbor.")
-	_show_stat_tiles([
-		["Cash", "$%.0f" % float(summary.get("money", 0.0))],
-		["Reputation", "%.2f" % float(summary.get("reputation", 0.0))],
-		["Know-how", "%d KH" % int(summary.get("know_how", 0))],
-		["Sales", str(int(summary.get("sales_count", 0)))],
-		["Species", "%d/6" % int(summary.get("discovered_species", 0))],
-		["Festivals", str(int(summary.get("festival_wins", 0)))],
+	var year := int(summary.get("year", 1))
+	_begin("Year %d complete" % year, "")
+	_hero_icon("calendar", true)
+	_add_tiles([
+		["coin", "$%.0f" % float(summary.get("money", 0.0)), "Cash"],
+		["star", "%.2f" % float(summary.get("reputation", 0.0)), "Reputation"],
+		["book", str(int(summary.get("know_how", 0))), "Know-how"],
+		["market", str(int(summary.get("sales_count", 0))), "Sales"],
+		["fish", "%d of %d" % [int(summary.get("discovered_species", 0)), sim.species_db.filter("", "", true, "", true).size()], "Species found"],
+		["trophy", str(int(summary.get("festival_wins", 0))), "Festivals won"],
 	], 3)
-	_dismiss_btn = _add_button("Start Year %d" % (int(summary.get("year", 1)) + 1), func() -> void: visible = false)
+	_dismiss_btn = _add_button("Start Year %d" % (year + 1), _dismiss, true)
 
 
-## The boat is home: the trip's own report lines plus symmetric haul tiles.
+## The boat is home: the haul as tiles, then only the news that is not in them.
 func show_trip_report(report: Dictionary) -> void:
-	var lines: Array = report.get("lines", [])
-	var body := "\n".join(lines) if not lines.is_empty() else "The boat is home."
-	if bool(report.get("storm_hit", false)) and not _has_storm_line(lines):
-		body += "\nStorm hit: the haul is cut and the crew is soaked."
-	_begin("Trip report: %s" % str(report.get("ground_name", "Harbor")), body)
+	_begin("Trip report: %s" % str(report.get("ground_name", "Harbor")), "", "The boat is home")
+	_hero_icon("boat")
 	var tiles: Array = [
-		["Fish Landed", str(int(report.get("fish", 0)))],
-		["Weight", "%.2f kg" % float(report.get("weight_kg", 0.0))],
+		["fish", str(int(report.get("fish", 0))), "Fish landed"],
+		["crate", "%.2f kg" % float(report.get("weight_kg", 0.0)), "Weight"],
 	]
 	var alive := int(report.get("alive", 0))
 	if alive > 0:
-		tiles.append(["Alive", str(alive)])
-	_show_stat_tiles(tiles, tiles.size())
-	_dismiss_btn = _add_button("Continue", func() -> void: visible = false)
+		tiles.append(["aquarium", str(alive), "Alive"])
+	var xp := int(report.get("xp_gain", 0))
+	if xp > 0:
+		tiles.append(["staff", "+%d" % xp, "Crew XP"])
+	_add_tiles(tiles)
+	var lines: Array = report.get("lines", [])
+	if bool(report.get("storm_hit", false)) and not _has_storm_line(lines):
+		_add_line("storm", "Storm hit: the haul is cut and the crew is soaked")
+	for raw: Variant in lines:
+		var line := str(raw)
+		if line.begins_with("Landed ") or (xp > 0 and line.begins_with("Crew earned")):
+			continue # already a tile
+		_add_line(_report_icon(line), line.trim_suffix("."))
+	_dismiss_btn = _add_button("Continue", _dismiss, true)
+
+
+static func _report_icon(line: String) -> String:
+	for spec: Array in [["Storm hit", "storm"], ["Weather", "weather_cloudy"], ["Engine", "engine"], ["Hand-caught", "coin"],
+			["Skipper", "heart"], ["Trait", "staff"]]:
+		if line.begins_with(str(spec[0])):
+			return str(spec[1])
+	return "perk" if line.contains("reached level") else "check"
 
 
 ## Crew member reached level 3, 6 or 9: choose 1 of 2 role perks (#55).
@@ -304,96 +416,89 @@ func show_crew_perk_choice(staff_id: String, level: int) -> void:
 	var choices := sim.crew.get_perk_choices(staff_id, level)
 	if choices.is_empty():
 		return
-	_begin("%s reached Level %d!" % [str(m.get("name", staff_id)), level],
-		"Choose one %s perk for %s:" % [str(m.get("role", "crew")).capitalize(), str(m.get("name", staff_id))])
+	_begin("%s reached Level %d!" % [str(m.get("name", staff_id)), level], "Pick one perk. It stays for good.",
+		str(m.get("role", "crew")).capitalize())
+	_hero_face(sim.crew.portrait_texture(m))
 	for c in choices:
 		var pid := str(c.get("id", ""))
 		var pname := str(c.get("name", pid))
-		var pdesc := str(c.get("description", ""))
-		_add_button("%s\n%s" % [pname, pdesc], func() -> void:
+		var icon := "perk"
+		for key: Variant in c.get("effects", {}) as Dictionary:
+			icon = str(PERK_ICONS.get(str(key), icon))
+		_add_card(pname, icon, func() -> void:
 			var r := sim.crew.choose_perk(staff_id, level, pid)
 			visible = false
 			if bool(r.get("ok", false)):
 				hud.show_toast("%s learned %s!" % [str(m["name"]), pname])
 			hud.refresh()
-		)
+		).add_text(str(c.get("description", "")))
 
 
-## A harbor tier finished: what was built, what opens now and a Continue button.
+## A harbor tier finished: one tile for each thing that was built or opened.
 func show_tier_reveal(info: Dictionary, unlocked_plots: Array = []) -> void:
-	var tier_name := str(info.get("name", "New Harbor"))
-	var lines: Array[String] = []
-	var desc := str(info.get("description", ""))
-	if desc != "":
-		lines.append(desc)
-	var bonus := str(info.get("bonus", ""))
-	if bonus != "":
-		lines.append("Bonus: %s" % bonus)
-	var plot_lines: Array[String] = []
-	for raw_plot in unlocked_plots:
-		plot_lines.append(str(raw_plot))
-	if not plot_lines.is_empty():
-		lines.append("New plots open: %s." % ", ".join(plot_lines))
-	var raw_pieces: Variant = info.get("set_pieces", [])
-	if typeof(raw_pieces) == TYPE_ARRAY and not (raw_pieces as Array).is_empty():
-		var piece_names: Array[String] = []
-		for raw_piece in (raw_pieces as Array):
-			piece_names.append(_tier_piece_name(str(raw_piece)))
-		lines.append("New on the harbor: %s." % ", ".join(piece_names))
-	_begin("Harbor Upgraded: %s" % tier_name, "\n".join(lines))
-	_dismiss_btn = _add_button("Continue", func() -> void: visible = false)
+	_begin("Harbor Upgraded: %s" % str(info.get("name", "New Harbor")), "")
+	_hero_icon("harbor", true)
+	var pieces: Array = []
+	for piece: Variant in info.get("set_pieces", []) as Array:
+		pieces.append([str(PIECE_ICONS.get(str(piece), "hammer")), _tier_piece_name(str(piece)), "Built"])
+	if not pieces.is_empty():
+		_add_section("New on the harbor")
+		_add_tiles(pieces)
+	var plots: Array = []
+	for raw: Variant in unlocked_plots: # "Plot E (West Quay Plot)"
+		var parts := str(raw).trim_suffix(")").split(" (")
+		plots.append(["plot", parts[0], parts[1] if parts.size() > 1 else "Ready to build"])
+	if not plots.is_empty():
+		_add_section("New plots to build on" if plots.size() > 1 else "New plot to build on")
+		_add_tiles(plots)
+	_dismiss_btn = _add_button("Continue", _dismiss, true)
 
 
 ## Calder Voss buyout confirmation dialog showing payout and irreversible Ending C cost (M15 #87).
 func show_buyout_confirm(amount: float) -> void:
-	_begin("Northgate Buyout Offer",
-		"Calder Voss offers $%.0f for exclusive rights to Skarra Bay.\n\nAccepting ends the main story immediately with Ending C: Northgate Bay. You may still continue in Endless Mode or begin New Game+." % amount)
-	_show_stat_tiles([
-		["Payout", "+$%.0f" % amount],
-		["Story Ending", "Ending C"],
-		["Afterward", "Endless / NG+"],
-	], 3)
-	var refuse_btn := _add_button("Refuse Offer (Keep the Bay)", func() -> void:
+	_begin("Sell Skarra Bay?", "Calder Voss wants the whole bay for Northgate.", "Northgate buyout offer")
+	_hero_face(sim.town.npc_portrait_texture(sim.town.get_npc("calder_voss")))
+	_add_tiles([
+		["coin", "+$%.0f" % amount, "You get"],
+		["leave", "Ending C", "The story ends here"],
+		["repeat", "Endless or NG+", "You can play on"],
+	])
+	_add_button("Keep the bay", func() -> void:
 		sim.story.refuse_buyout()
 		visible = false
 		hud.show_toast("Refused Northgate's buyout offer.")
 		hud.refresh()
-	)
-	refuse_btn.name = "BuyoutRefuseBtn"
-	var accept_btn := _add_button("Accept Buyout ($%.0f, Ending C)" % amount, func() -> void:
+	).name = "BuyoutRefuseBtn"
+	_add_button("Sell and end the story", func() -> void:
 		visible = false
 		sim.story.accept_buyout(amount)
-	)
-	accept_btn.name = "BuyoutAcceptBtn"
+	).name = "BuyoutAcceptBtn"
 
 
 ## Skarra Savings safety-net loan when money stays below -$500 for 30 days (M15 #89).
 func show_bank_loan_offer(offer: Dictionary) -> void:
 	var principal := float(offer.get("principal", 1500.0))
-	var total := float(offer.get("total_owed", 1575.0))
 	var days := int(offer.get("days", 60))
-	var daily := float(offer.get("daily_payment", 26.25))
 	var buyout := float(offer.get("buyout_amount", 12000.0))
-	_begin("Skarra Savings Bailout",
-		"Your ledger stayed below -$500 for 30 days. Lyngvik stands behind you with a rescue loan so the harbor never closes. Calder Voss also sent a fresh buyout note.")
-	_show_stat_tiles([
-		["Rescue Loan", "+$%.0f" % principal],
-		["Daily Repay", "$%.2f" % daily],
-		["Term", "%d days" % days],
-	], 3)
-	var loan_btn := _add_button("Accept Bank Loan ($%.0f total owed)" % total, func() -> void:
+	_begin("A rescue loan", "You have been in debt for 30 days. The bank can keep the harbor open.", "Skarra Savings")
+	_hero_icon("coin")
+	_add_tiles([
+		["coin", "+$%.0f" % principal, "You get now"],
+		["calendar", "$%.2f" % float(offer.get("daily_payment", 26.25)), "Paid back each day"],
+		["clock", "%d days" % days, "For"],
+		["contract", "$%.0f" % float(offer.get("total_owed", 1575.0)), "In total"],
+	])
+	_add_button("Take the loan", func() -> void:
 		sim.company.take_bank_loan(principal, days)
 		visible = false
 		hud.show_toast("Accepted $%.0f Skarra Savings loan." % principal)
 		hud.refresh()
-	)
-	loan_btn.name = "AcceptLoanBtn"
-	var buyout_btn := _add_button("Consider Calder's Buyout ($%.0f)" % buyout, func() -> void:
+	, true).name = "AcceptLoanBtn"
+	_add_button("See Calder's $%.0f offer" % buyout, func() -> void:
 		visible = false
 		show_buyout_confirm(buyout)
-	)
-	buyout_btn.name = "LoanBuyoutBtn"
-	_add_button("Keep Working Without Loan", func() -> void:
+	).name = "LoanBuyoutBtn"
+	_add_quiet("No loan, keep working", func() -> void:
 		sim.company.decline_bank_loan()
 		visible = false
 	)
@@ -401,43 +506,40 @@ func show_bank_loan_offer(offer: Dictionary) -> void:
 
 ## Council Vote & Epilogue modal for Endings A, B, and C with credits, Endless and NG+ (M15 #87, #88).
 func show_ending_modal(result: Dictionary) -> void:
-	var eid := str(result.get("ending_id", "B"))
-	var title := str(result.get("title", "Harbor Epilogue"))
-	var subtitle := str(result.get("subtitle", "Ending %s" % eid))
-	var epilogue := str(result.get("epilogue", ""))
-	var swing_note := "\n\nThe Harbor King swung the undecided council vote in your favor!" if bool(result.get("swing_applied", false)) else ""
-	_begin(title,
-		"%s\nCouncil lanterns: %d for Lyngvik, %d for Northgate.\n\n%s%s" % [
-			subtitle,
-			int(result.get("votes_for", 0)),
-			int(result.get("votes_against", 0)),
-			epilogue,
-			swing_note,
-		])
-	_show_stat_tiles([
-		["Reputation", "%.1f/5" % float(result.get("reputation", 0.0))],
-		["Restored", "%d/%d" % [int(result.get("restoration", 0)), int(result.get("restoration_max", 10))]],
-		["Sea Health", "%d%%" % int(round(float(result.get("sea_health", 0.0))))],
-	], 3)
-	var credits_btn := _add_button("Credits over Fish Journal", func() -> void:
-		visible = false
-		hud.show_journal()
-		hud.show_toast("Harbor Hook Credits: Created for Skarra Isle. Thank you for playing!")
-	)
-	credits_btn.name = "EndingCreditsBtn"
-	var endless_btn := _add_button("Continue in Endless Mode (Year 6+)", func() -> void:
+	_begin(str(result.get("title", "Harbor Epilogue")), str(result.get("epilogue", "")),
+		str(result.get("subtitle", "Ending %s" % str(result.get("ending_id", "B")))))
+	_hero_icon("lighthouse", true)
+	_add_section("Council lanterns")
+	_add_tiles([
+		["harbor", str(int(result.get("votes_for", 0))), "For Lyngvik"],
+		["boat", str(int(result.get("votes_against", 0))), "For Northgate"],
+	])
+	if bool(result.get("swing_applied", false)):
+		_add_line("trophy", "The Harbor King won you the undecided vote")
+	_add_section("Your harbor")
+	_add_tiles([
+		["star", "%.1f of 5" % float(result.get("reputation", 0.0)), "Reputation"],
+		["hammer", "%d of %d" % [int(result.get("restoration", 0)), int(result.get("restoration_max", 10))], "Restored"],
+		["wave", "%d%%" % int(round(float(result.get("sea_health", 0.0)))), "Sea health"],
+	])
+	_add_button("Keep playing", func() -> void:
 		sim.story.enter_endless_mode()
 		visible = false
 		hud.show_toast("Endless Mode active! Festivals, legends and branches await.")
 		hud.refresh()
-	)
-	endless_btn.name = "EndingEndlessBtn"
+	, true).name = "EndingEndlessBtn"
 	if bool(result.get("offers_ng_plus", false)):
-		var ng_btn := _add_button("New Game+ (Keep Journal & Perks)", func() -> void:
+		var ng_btn := _add_button("New Game+", func() -> void:
 			visible = false
 			new_game_plus_chosen.emit()
 		)
 		ng_btn.name = "EndingNGPlusBtn"
+		ng_btn.tooltip_text = "Start over and keep your Logbook and perks"
+	_add_quiet("Credits", func() -> void:
+		visible = false
+		hud.show_journal()
+		hud.show_toast("Harbor Hook Credits: Created for Skarra Isle. Thank you for playing!")
+	).name = "EndingCreditsBtn"
 
 
 func _tier_piece_name(piece_key: String) -> String:
@@ -451,65 +553,118 @@ func _has_storm_line(lines: Array) -> bool:
 	return false
 
 
-func _begin(title: String, body: String) -> void:
+## Clears the popup and writes its head. Then add a hero, tiles, lines, cards and
+## buttons; anything left out takes no room.
+func _begin(title: String, body: String, tag: String = "") -> void:
 	_is_harbor_menu = false
 	_dismiss_btn = null
 	close_pages()
 	_menu.close()
 	_quest.close()
 	_show_menu_parts(true)
-	custom_minimum_size.x = WIDTH
-	refit()
-	for c in _buttons.get_children():
-		_buttons.remove_child(c)
-		c.queue_free()
-	if _stats != null:
-		for c in _stats.get_children():
-			_stats.remove_child(c)
+	custom_minimum_size.x = POPUP_WIDTH
+	for box: Container in [_hero, _head, _content, _buttons, _footer]:
+		for c in box.get_children():
+			box.remove_child(c)
 			c.queue_free()
-		_stats.visible = false
-	_title.text = title
-	_body.text = body
+		box.visible = false
+	_add_head(tag, 13, HudIcons.TEAL, true)
+	_add_head(title, 24, HarborHUD.ACCENT_ORANGE, true)
+	_add_head(body, 14, HarborHUD.INK_MUTED, false)
+	refit()
 	visible = true
 	opened.emit()
 	_focus_first.call_deferred()
 
 
-func _show_stat_tiles(pairs: Array, cols: int) -> void:
-	if _stats == null or pairs.is_empty():
+func _dismiss() -> void:
+	visible = false
+
+
+func _add_head(text: String, font_size: int, color: Color, heavy: bool) -> void:
+	if text == "":
 		return
-	_stats.columns = maxi(1, cols)
-	_stats.visible = true
-	for pair in pairs:
-		var pc := PanelContainer.new()
-		pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.955, 0.928, 0.875)
-		sb.border_color = Color(0.84, 0.77, 0.65, 0.6)
-		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(8)
-		sb.content_margin_left = 8.0
-		sb.content_margin_right = 8.0
-		sb.content_margin_top = 5.0
-		sb.content_margin_bottom = 6.0
-		pc.add_theme_stylebox_override("panel", sb)
-		var vb := VBoxContainer.new()
-		vb.alignment = BoxContainer.ALIGNMENT_CENTER
-		vb.add_theme_constant_override("separation", 1)
-		pc.add_child(vb)
-		var kl := Label.new()
-		kl.text = str(pair[0])
-		kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		kl.add_theme_font_size_override("font_size", 10)
-		kl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
-		vb.add_child(kl)
-		var vl := Label.new()
-		vl.text = str(pair[1])
-		vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vl.add_theme_font_override("font", HEADING_FONT)
-		vl.add_theme_font_size_override("font_size", 14)
-		vb.add_child(vl)
-		_stats.add_child(pc)
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.add_theme_font_size_override("font_size", font_size)
+	lbl.add_theme_color_override("font_color", color)
+	if heavy:
+		lbl.add_theme_font_override("font", HEADING_FONT)
+	_add_to(_head, lbl)
+
+
+func _add_to(box: Container, node: Control) -> void:
+	box.add_child(node)
+	box.visible = true
+
+
+## The round picture at the top. Good news gets the quest card's golden rays.
+func _hero_icon(icon: String, festive: bool = false) -> void:
+	if not festive:
+		_add_to(_hero, _hero_disc(ChoiceCard.icon_rect(icon, 32.0)))
+		return
+	var rays := QuestCompleteCard.Rays.new()
+	rays.custom_minimum_size = Vector2(88, 88)
+	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_to(_hero, rays)
+	var ic := ChoiceCard.icon_rect(icon, 38.0)
+	rays.add_child(ic)
+	ic.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+
+
+func _hero_disc(inner: Control) -> PanelContainer:
+	var disc := PanelContainer.new()
+	disc.custom_minimum_size = Vector2(60, 60)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(HudIcons.TEAL, 0.16)
+	sb.set_corner_radius_all(30)
+	disc.add_theme_stylebox_override("panel", sb)
+	disc.add_child(inner)
+	return disc
+
+
+func _hero_face(tex: Texture2D) -> void:
+	if tex != null:
+		_add_to(_hero, HarborMenu.portrait(tex, 76.0))
+
+
+func _add_section(text: String) -> void:
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_override("font", HEADING_FONT)
+	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_color_override("font_color", HudIcons.TEAL)
+	_add_to(_content, lbl)
+
+
+## Equal tiles from [icon, value, caption], up to four in a row.
+func _add_tiles(specs: Array, cols: int = 0) -> void:
+	if specs.is_empty():
+		return
+	var grid := GridContainer.new()
+	grid.columns = cols if cols > 0 else mini(4, specs.size())
+	for axis: String in ["h", "v"]:
+		grid.add_theme_constant_override(axis + "_separation", TILE_GAP)
+	var room := POPUP_WIDTH - 2.0 * PAGE_MARGIN - 28.0 - float(TILE_GAP * (grid.columns - 1))
+	for spec: Array in specs:
+		var tile := HarborMenu.fact_tile(str(spec[0]), str(spec[1]), str(spec[2]), HarborHUD.INK_MUTED, 26)
+		tile.custom_minimum_size.x = floorf(room / float(grid.columns))
+		grid.add_child(tile)
+	_add_to(_content, grid)
+
+
+## One short "icon, words" line; long ones wrap inside the popup.
+func _add_line(icon: String, text: String) -> void:
+	var row := ChoiceCard.fact_row(icon, text, HudIcons.INK, 14)
+	var lbl := row.get_child(1) as Label
+	var room := POPUP_WIDTH - 2.0 * PAGE_MARGIN - 60.0
+	if lbl.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > room:
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.custom_minimum_size.x = room
+	_add_to(_content, row)
 
 
 ## Keyboard play (#29): the first usable button takes focus, so arrows pick
@@ -517,16 +672,39 @@ func _show_stat_tiles(pairs: Array, cols: int) -> void:
 func _focus_first() -> void:
 	if not visible:
 		return
-	for c in _buttons.get_children():
+	for c in _buttons.get_children() + _footer.get_children():
 		var b := c as Button
-		if b != null and b.visible and not b.disabled and not b.is_queued_for_deletion():
+		if b != null and b.is_visible_in_tree() and not b.disabled and not b.is_queued_for_deletion():
 			b.grab_focus()
 			return
 
 
-func _add_button(text: String, on_pressed: Callable) -> Button:
+func _add_card(title: String, icon: String, on_pressed: Callable) -> ChoiceCard:
+	var card := ChoiceCard.new()
+	_add_to(_buttons, card)
+	card.setup(title, icon)
+	card.pressed.connect(on_pressed)
+	return card
+
+
+## A plain button under the content. primary marks the one main action.
+func _add_button(text: String, on_pressed: Callable, primary: bool = false) -> Button:
 	var b := Button.new()
 	b.text = text
+	b.custom_minimum_size = Vector2(200, 44)
 	b.pressed.connect(on_pressed)
-	_buttons.add_child(b)
+	_add_to(_buttons, b)
+	if primary:
+		HarborHUD.style_primary(b)
+	return b
+
+
+## The way out that should not call for attention.
+func _add_quiet(text: String, on_pressed: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size.y = 34
+	b.pressed.connect(on_pressed)
+	_add_to(_footer, b)
+	HarborMenu.quiet(b)
 	return b

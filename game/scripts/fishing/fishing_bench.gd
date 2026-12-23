@@ -99,11 +99,7 @@ func _drive(delta: float) -> void:
 			c.primary_released()
 		S.FIGHT:
 			var f := c.fight
-			c.reel_held = f.tension < (f.safe_band.x + f.safe_band.y) * 0.5 and not f.jumping
-			c.set_rod_input(1.0 if f.direction == FishFight.Dir.LEFT else (-1.0 if f.direction == FishFight.Dir.RIGHT else 0.0))
-		S.LAND:
-			if absf(c.land_marker() - 0.5) < c.land_window() * 0.5:
-				c.primary_pressed()
+			c.reel_held = f.tension < (f.safe_band.x + f.safe_band.y) * 0.5
 		S.RESULT:
 			if _phase_t > 1.0:
 				c.primary_pressed()

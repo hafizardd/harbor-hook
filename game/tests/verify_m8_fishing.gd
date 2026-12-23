@@ -1,6 +1,6 @@
 extends SceneTree
 ## Headless M8 3D-fishing checks: CatchResult v4 fields and hand grade (#27),
-## cast prediction (#19), lure styles (#21), fish agents (#22), strike (#24),
+## cast prediction (#19), lure input (#21), fish agents (#22), strike (#24),
 ## the tension fight (#25), landing (#26), the controller loop and
 ## owner-skippered sea days (#28).
 ## Run with: godot --headless --path game -s res://tests/verify_m8_fishing.gd
@@ -18,10 +18,9 @@ func _run_checks() -> void:
 	_check_catch_result()
 	_check_inventory_records()
 	_check_cast()
-	_check_lure_styles()
+	_check_lure_input()
 	_check_agents()
 	_check_fight()
-	_check_band_reachable()
 	_check_rarity_and_band()
 	_check_clues_and_sonar()
 	await _check_jump_clue()
@@ -84,53 +83,44 @@ func _check_cast() -> void:
 	_assert(absf(Vector2(far.x - origin.x, far.z - origin.z).length() - 14.0) < 0.01, "full power reaches the rod's range")
 
 
-func _check_lure_styles() -> void:
+func _check_lure_input() -> void:
 	var lures := FishingLure.load_all()
 	_assert(lures.size() >= 4, "lures.json loads")
 	var rod := Vector3(0, 1, 0)
-	# Pause sinks
 	var l := FishingLure.new(lures[0])
 	l.max_depth = 4.0
 	l.drop_at(Vector3(0, 0, 10))
 	for i in 60:
 		l.update(1.0 / 30.0, rod)
-	_assert(l.style == "pause" and l.depth() > 1.0, "pause lets the lure sink (%.2f m)" % l.depth())
-	_assert(l.band() != "", "band from depth")
-	# Steady moves towards the rod and rises
+	_assert(l.depth() > 1.0 and is_equal_approx(l.pos.z, 10.0), "letting go sinks the lure (%.2f m)" % l.depth())
 	var z0 := l.pos.z
 	var d0 := l.depth()
 	l.press()
 	for i in 45:
 		l.update(1.0 / 30.0, rod)
-	_assert(l.style == "steady", "holding is a steady retrieve")
-	_assert(l.pos.z < z0 - 1.5 and l.depth() < d0, "steady retrieve moves in and up")
+	_assert(l.pos.z < z0 - 1.5 and l.depth() < d0, "holding reels it in and up")
 	l.release()
-	# Twitch: taps dart the lure
-	for k in 3:
-		l.press()
-		l.update(0.1, rod)
-		l.release()
-		l.update(0.2, rod)
-	_assert(l.style == "twitch", "short taps are a twitch (%s)" % l.style)
+	l.update(0.1, rod)
+	_assert(not l.held and is_equal_approx(l.speed, 0.0), "and letting go stops it")
 
 
 func _check_agents() -> void:
 	var mackerel := _db.get_by_id("mackerel")
 	var a := FishAgent.new(mackerel, 1.0)
-	var right := a.interest_rate("spoon", "steady", "shallow")
-	var wrong := a.interest_rate("jig", "pause", "shallow")
-	var deep := a.interest_rate("spoon", "steady", "mid")
-	_assert(right > 0.5, "right lure + style fills interest fast (%.2f)" % right)
-	_assert(wrong <= FishAgent.INTEREST_DECAY + 0.05, "wrong lure + style barely beats decay (%.2f)" % wrong)
+	var right := a.interest_rate("spoon", "shallow")
+	var wrong := a.interest_rate("jig", "shallow")
+	var deep := a.interest_rate("spoon", "mid")
+	_assert(right > 0.5, "the right lure fills interest fast (%.2f)" % right)
+	_assert(wrong < right * 0.5, "the wrong lure takes over twice as long (%.2f)" % wrong)
 	_assert(deep < right * 0.3, "wrong depth cuts interest")
 
-	# Right lure/style: a mackerel next to a steady spoon bites in < 20 s.
+	# Right lure: a mackerel next to a spoon bites in < 20 s.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	a.pos = Vector3(0, -1.0, 12)
 	a.home_depth = 1.0
 	a.school = {"center": Vector3(0, 0, 12), "target": Vector3(0, 0, 12), "members": 1}
-	var lure := {"active": true, "pos": Vector3(0.5, -1.0, 12.5), "id": "spoon", "style": "steady", "band": "shallow"}
+	var lure := {"active": true, "pos": Vector3(0.5, -1.0, 12.5), "id": "spoon", "band": "shallow"}
 	var t := 0.0
 	var bit := false
 	while t < 20.0 and not bit:
@@ -141,17 +131,17 @@ func _check_agents() -> void:
 		t += 0.1
 	_assert(bit, "right lure gets a bite within 20 s (t=%.1f)" % t)
 
-	# Wrong lure: no bite in 20 s.
+	# Wrong lure at the wrong depth: no bite in 20 s.
 	var b := FishAgent.new(mackerel, 1.0)
 	b.pos = Vector3(0, -1.0, 12)
 	b.home_depth = 1.0
 	b.school = {"center": Vector3(0, 0, 12), "target": Vector3(0, 0, 12), "members": 1}
-	var wrong_lure := {"active": true, "pos": Vector3(0.5, -1.0, 12.5), "id": "jig", "style": "pause", "band": "shallow"}
+	var wrong_lure := {"active": true, "pos": Vector3(0.5, -1.0, 12.5), "id": "jig", "band": "mid"}
 	var bites := 0
 	for i in 200:
 		if b.update(0.1, wrong_lure, true, rng) == "bite":
 			bites += 1
-	_assert(bites == 0, "wrong lure and style get no bite in 20 s")
+	_assert(bites == 0, "wrong lure and depth get no bite in 20 s")
 
 	# Pond: spawns, splash spooks a school, 30 agents update cheaply.
 	var pond := FishPond.new()
@@ -167,33 +157,27 @@ func _check_agents() -> void:
 	_assert(per_frame_us < 2000.0, "30 agents update in < 2 ms per frame (%.0f us)" % per_frame_us)
 
 
-## A decent player: reel when tension is low, ease off when high, rod against the run.
+## A decent player: hold below the middle of the green, let go above it.
 func _fight_policy(f: FishFight) -> void:
-	f.reeling = f.tension < (f.safe_band.x + f.safe_band.y) * 0.5 and not f.jumping
-	if f.direction == FishFight.Dir.LEFT:
-		f.rod = 1.0
-	elif f.direction == FishFight.Dir.RIGHT:
-		f.rod = -1.0
-	else:
-		f.rod = 0.0
-	if f.tension > 0.9 and f.drag_step > 1:
-		f.drag_step -= 1
-	elif f.tension < 0.3 and f.drag_step < 4:
-		f.drag_step += 1
+	f.reeling = f.tension < (f.safe_band.x + f.safe_band.y) * 0.5
+
+
+func _new_fight(species_id: String, gear: Dictionary = {}, assists: Dictionary = {}) -> FishFight:
+	var sp := _db.get_by_id(species_id)
+	var f := FishFight.new()
+	f.setup(sp, float(sp["base_weight_kg"]), 12.0, gear, assists)
+	return f
 
 
 func _check_fight() -> void:
 	var rng := RandomNumberGenerator.new()
 	var fight_gear := {"cod": FishAngler.gear_for(2), "wolffish": FishAngler.gear_for(3)}
-	for sp_id in ["sardine", "mackerel", "bream", "squid", "cod", "wolffish"]:
-		var sp := _db.get_by_id(sp_id)
-		var g: Dictionary = fight_gear.get(sp_id, {})
+	for sp_id: String in ["sardine", "mackerel", "bream", "squid", "cod", "wolffish"]:
 		var landed := 0
 		var total_time := 0.0
 		for trial in 5:
 			rng.seed = 100 + trial
-			var f := FishFight.new()
-			f.setup(sp, float(sp["base_weight_kg"]), 12.0, g)
+			var f := _new_fight(sp_id, fight_gear.get(sp_id, {}))
 			var steps := 0
 			while f.outcome == "" and steps < 3600:
 				_fight_policy(f)
@@ -207,167 +191,100 @@ func _check_fight() -> void:
 			var avg := total_time / landed
 			_assert(avg > 4.0 and avg < 60.0, "%s: fight lasts a sensible time (%.1f s)" % [sp_id, avg])
 
-	# Reeling flat out with max drag snaps a heavy fish.
-	var snaps := 0
-	for trial in 5:
-		rng.seed = 200 + trial
-		var f := FishFight.new()
-		f.setup(_db.get_by_id("wolffish"), 5.5, 12.0)
-		f.drag_step = 5
+	# The gauge starts empty; holding fills it and letting go drains it.
+	var g := _new_fight("mackerel")
+	_assert(is_zero_approx(g.tension), "the gauge starts at zero")
+	g.reeling = true
+	for i in 15:
+		g.step(1.0 / 30.0, rng)
+	var filled := g.tension
+	_assert(filled > 0.15, "holding fills the gauge (%.2f)" % filled)
+	g.reeling = false
+	for i in 10:
+		g.step(1.0 / 30.0, rng)
+	_assert(g.tension < filled, "letting go drains it")
+
+	# Holding too long goes into the red and snaps any line.
+	for sp_id: String in ["sardine", "wolffish", "harbor_king"]:
+		var f := _new_fight(sp_id)
 		var steps := 0
-		while f.outcome == "" and steps < 3600:
+		while f.outcome == "" and steps < 900:
 			f.reeling = true
 			f.step(1.0 / 30.0, rng)
 			steps += 1
-		if f.outcome == "snap":
-			snaps += 1
-	_assert(snaps >= 4, "brute force on a wolffish snaps the line (%d/5)" % snaps)
+		_assert(f.outcome == "snap" and f.time < 5.0, "%s: holding all the way snaps the line (%s, %.1f s)" % [sp_id, f.outcome, f.time])
+	var saved := _new_fight("mackerel", {}, {"no_snap": true})
+	for i in 300:
+		saved.reeling = true
+		saved.step(1.0 / 30.0, rng)
+	_assert(saved.outcome != "snap", "the no-snap assist keeps the line whole")
 
-	# Doing nothing lets the line go slack and the fish throws the hook.
-	var idle := FishFight.new()
-	idle.setup(_db.get_by_id("sardine"), 0.45, 6.0)
-	idle.drag_step = 1
-	rng.seed = 9
+	# Not holding at all: the fish swims off with all the line, at full HP.
+	var idle := _new_fight("sardine")
 	var n := 0
 	while idle.outcome == "" and n < 3600:
-		idle.reeling = false
 		idle.step(1.0 / 30.0, rng)
 		n += 1
-	_assert(idle.outcome in ["thrown", "ready", "snap"], "an idle fight ends (%s)" % idle.outcome)
+	_assert(idle.outcome == "escaped" and idle.line_out >= idle.capacity, "an idle player loses the fish at the line's end (%s)" % idle.outcome)
+	_assert(is_equal_approx(idle.stamina, 1.0), "which costs it no HP")
 
-	# Rod against the run drains faster than the wrong side.
-	var good := FishFight.new()
-	var bad := FishFight.new()
-	for f in [good, bad]:
-		f.setup(_db.get_by_id("bream"), 1.3, 12.0)
-		f.direction = FishFight.Dir.LEFT
+	# In the green it loses HP and comes closer; below, it swims off and HP stays lost.
+	var fish := _new_fight("mackerel")
+	fish._move_wait = 99.0
+	fish.time = 5.0
+	fish.stamina = 0.6
+	fish.tension = 0.6
+	fish.step(1.0 / 30.0, rng)
+	_assert(fish.stamina < 0.6 and fish.line_out < 12.0, "the green band drains HP and distance")
+	var left := fish.stamina
+	fish.tension = 0.0
 	for i in 60:
-		good.direction = FishFight.Dir.LEFT
-		bad.direction = FishFight.Dir.LEFT
-		good._dir_t = 9.0
-		bad._dir_t = 9.0
-		good.rod = 1.0
-		bad.rod = -1.0
-		good.step(1.0 / 30.0, rng)
-		bad.step(1.0 / 30.0, rng)
-	_assert(good.stamina < bad.stamina, "rod against the run drains stamina faster")
-	_assert(good.tension < bad.tension, "rod against the run lowers tension")
+		fish.step(1.0 / 30.0, rng)
+	_assert(fish.line_out > 12.0 and fish.taking_line, "below it the fish takes line")
+	_assert(is_equal_approx(fish.stamina, left), "and never gets HP back")
 
-	# Patterns: jumper throws the hook if you reel through a jump; inker inks.
-	var jumper := FishFight.new()
-	jumper.setup({"id": "gar", "fight_pattern": "jumper", "difficulty": 0.5}, 1.0, 10.0)
-	jumper.jumping = true
-	jumper._jump_t = 1.0
-	jumper.reeling = true
-	for i in 12:
-		jumper.reeling = true
-		jumper.step(1.0 / 30.0, rng)
-	_assert(jumper.outcome == "thrown", "reeling through a jump throws the hook")
-	var inker := FishFight.new()
-	inker.setup(_db.get_by_id("squid"), 1.8, 10.0)
+	# The less HP, the faster it comes and the wider the green.
+	var pulled := {}
+	var width := {}
+	for hp: float in [1.0, 0.1]:
+		var f := _new_fight("cod")
+		f.stamina = hp
+		f._stand_used = true
+		f._update_band(0.0)
+		f.tension = (f.safe_band.x + f.safe_band.y) * 0.5
+		width[hp] = f.safe_band.y - f.safe_band.x
+		f._step_distance(1.0)
+		pulled[hp] = 12.0 - f.line_out
+	_assert(float(pulled[0.1]) > float(pulled[1.0]) * 2.0, "a beaten fish comes in much faster (%s)" % pulled)
+	_assert(float(width[0.1]) > float(width[1.0]) * 1.2, "and is easier to hold (%s)" % width)
+
+	# Caught close by, with HP to spare.
+	var near := _new_fight("cod")
+	near.line_out = FishFight.LAND_DISTANCE
+	near.step(1.0 / 30.0, rng)
+	_assert(near.outcome == "ready" and near.stamina > 0.9, "a fish at the pier is caught whatever its HP")
+
+	var inker := _new_fight("squid")
 	var inked := false
 	for i in 900:
 		_fight_policy(inker)
+		inker.line_out = 12.0
+		inker.stamina = 1.0
 		inker.step(1.0 / 30.0, rng)
-		if inker.inked > 0.0:
-			inked = true
-			break
+		inked = inked or inker.inked > 0.0
 	_assert(inked, "squid inks during the fight")
 
-	var hand := FishFight.new()
-	hand.setup(_db.get_by_id("mackerel"), 1.0, 10.0)
+	var hand := _new_fight("mackerel")
 	hand.time = 10.0
 	hand.band_time = 9.5
 	_assert(hand.handling() > 0.8, "a clean fight scores high handling")
 	hand.spikes = 8
-	_assert(hand.handling() < 0.6, "spikes lower handling")
-	# The safe band is narrow and moves with the fish's run.
-	var band := FishFight.new()
-	band.setup(_db.get_by_id("cod"), 3.4, 12.0)
-	_assert(band.safe_band.y - band.safe_band.x <= 0.26, "safe band is narrow (%.2f wide)" % (band.safe_band.y - band.safe_band.x))
-	var away_center := (band.safe_band.x + band.safe_band.y) * 0.5
-	for i in 60:
-		band.direction = FishFight.Dir.DOWN
-		band._dir_t = 9.0
-		band.step(1.0 / 30.0, rng)
-	var down_center := (band.safe_band.x + band.safe_band.y) * 0.5
-	_assert(down_center < away_center - 0.1, "band drops when the fish dives (%.2f -> %.2f)" % [away_center, down_center])
-	var wide := FishFight.new()
-	wide.setup(_db.get_by_id("cod"), 3.4, 12.0, {}, {"wide_band": true})
+	_assert(hand.handling() < 0.6, "trips into the red lower handling")
+
+	var band := _new_fight("cod")
+	_assert(band.safe_band.y - band.safe_band.x <= 0.26, "the green band is narrow (%.2f wide)" % (band.safe_band.y - band.safe_band.x))
+	var wide := _new_fight("cod", {}, {"wide_band": true})
 	_assert(wide.safe_band.y - wide.safe_band.x > band.safe_band.y - band.safe_band.x + 0.1, "wide-band assist widens it")
-
-	# Surges come every few seconds.
-	var surge := FishFight.new()
-	surge.setup(_db.get_by_id("mackerel"), 1.0, 30.0)
-	var surged := false
-	for i in 300:
-		_fight_policy(surge)
-		surge.step(1.0 / 30.0, rng)
-		if surge.surging:
-			surged = true
-			break
-	_assert(surged, "the fish surges during a fight")
-
-	# Rod work counts towards handling.
-	var lazy := FishFight.new()
-	lazy.setup(_db.get_by_id("bream"), 1.3, 10.0)
-	lazy.time = 10.0
-	lazy.band_time = 8.0
-	lazy.side_time = 5.0
-	lazy.rod_time = 0.0
-	var worked := FishFight.new()
-	worked.setup(_db.get_by_id("bream"), 1.3, 10.0)
-	worked.time = 10.0
-	worked.band_time = 8.0
-	worked.side_time = 5.0
-	worked.rod_time = 5.0
-	_assert(worked.handling() > lazy.handling() + 0.15, "holding the rod against runs raises handling")
-
-	# Mashing reel through a whole wolffish fight at normal drag often snaps it.
-	var mash_snaps := 0
-	for trial in 10:
-		rng.seed = 300 + trial
-		var m := FishFight.new()
-		m.setup(_db.get_by_id("wolffish"), 5.5, 12.0)
-		var k := 0
-		while m.outcome == "" and k < 6000:
-			m.reeling = true
-			m.step(1.0 / 30.0, rng)
-			k += 1
-		if m.outcome == "snap":
-			mash_snaps += 1
-	_assert(mash_snaps >= 3, "holding reel through surges snaps a wolffish often (%d/10)" % mash_snaps)
-
-	_assert(FishFight.landing_kind(0.5) == "auto" and FishFight.landing_kind(2.0) == "net" and FishFight.landing_kind(5.0) == "gaff", "landing gear by weight")
-
-
-## The safe band never sits above what full reeling can reach: a tired fish
-## swimming at the boat can still be kept in the band.
-func _check_band_reachable() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 9
-	var f := FishFight.new()
-	f.setup(_db.get_by_id("mackerel"), 0.8, 10.0)
-	f.stamina = 0.12
-	f.direction = FishFight.Dir.TOWARD
-	f.line_out = 0.5
-	var inside := 0.0
-	for i in 180:
-		f._dir_t = 5.0 # hold the run
-		f.reeling = true
-		f.step(1.0 / 60.0, rng)
-		if i >= 60 and f.in_band():
-			inside += 1.0
-	_assert(inside / 120.0 > 0.9, "full reeling keeps a tired, incoming fish in the band (%.0f%%)" % (inside / 1.2))
-	var g := FishFight.new()
-	g.setup(_db.get_by_id("mackerel"), 0.8, 10.0)
-	g.stamina = 0.12
-	g.direction = FishFight.Dir.TOWARD
-	for i in 180:
-		g._dir_t = 5.0
-		g.reeling = false
-		g.step(1.0 / 60.0, rng)
-	_assert(not g.in_band(), "not reeling still drops out of the band")
 
 
 func _check_rarity_and_band() -> void:
@@ -564,17 +481,9 @@ func _check_controller_loop() -> void:
 	var steps := 0
 	while c.state == FishingController.State.FIGHT and steps < 4000:
 		var f := c.fight
-		c.reel_held = f.tension < (f.safe_band.x + f.safe_band.y) * 0.5 and not f.jumping
-		c.set_rod_input(1.0 if f.direction == FishFight.Dir.LEFT else (-1.0 if f.direction == FishFight.Dir.RIGHT else 0.0))
+		c.reel_held = f.tension < (f.safe_band.x + f.safe_band.y) * 0.5
 		c.tick(1.0 / 30.0)
 		steps += 1
-	if c.state == FishingController.State.LAND:
-		# Wait for the marker to cross the window, then tap.
-		var g := 0
-		while absf(c.land_marker() - 0.5) > c.land_window() * 0.5 and g < 300:
-			c.tick(1.0 / 60.0)
-			g += 1
-		c.primary_pressed()
 	_assert(c.state == FishingController.State.RESULT, "fish landed and the result card shows (state %d)" % c.state)
 	_assert((obs["landed"] as Array).size() == 1, "fish_landed fired once")
 	if (obs["landed"] as Array).size() == 1:
@@ -718,14 +627,13 @@ func _check_owner_trip() -> void:
 	sim4.tick_day()
 	_assert(not sim4.needs_owner_sea_day(), "crew trips never ask the owner")
 
-	# Deckhands widen the net/gaff window (capped at +50%).
+	# Deckhands lift fish aboard from farther out (capped).
 	var c := FishingController.new()
-	c.land_kind = "gaff"
-	var base := c.land_window()
+	_assert(is_equal_approx(c.land_distance(5.0), FishFight.LAND_DISTANCE), "alone, a fish must come all the way in")
 	c.net_helpers = 2
-	_assert(is_equal_approx(c.land_window(), base * 1.3), "two deckhands: +30% landing window")
+	_assert(is_equal_approx(c.land_distance(5.0), FishFight.LAND_DISTANCE + 1.0), "two deckhands reach a metre farther")
 	c.net_helpers = 9
-	_assert(is_equal_approx(c.land_window(), base * 1.5), "helpers cap at +50%")
+	_assert(is_equal_approx(c.land_distance(5.0), FishFight.LAND_DISTANCE + 1.5), "helpers cap at 1.5 m")
 	c.free()
 
 

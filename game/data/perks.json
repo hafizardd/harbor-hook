@@ -21,7 +21,7 @@
       "id": "feel_the_line",
       "branch": "finesse",
       "name": "Feel the Line",
-      "description": "The safe tension band gets wider.",
+      "description": "The green zone in a fight gets wider.",
       "requires": "",
       "effects": {"band_bonus": 0.12}
     },
@@ -29,7 +29,7 @@
       "id": "fine_tip",
       "branch": "finesse",
       "name": "Fine Tip",
-      "description": "The rod tip reads the fish's pull: another step of band.",
+      "description": "The rod tip reads the fish's pull: a wider green zone again.",
       "requires": "feel_the_line",
       "effects": {"band_bonus": 0.12}
     },
@@ -37,7 +37,7 @@
       "id": "perfect_hook",
       "branch": "finesse",
       "name": "Perfect Hook",
-      "description": "One strike in four sets the hook clean: the fish starts at 70% stamina.",
+      "description": "One strike in four sets the hook clean: the fish starts at 70% HP.",
       "requires": "fine_tip",
       "effects": {"perfect_hook": 0.25}
     },
@@ -61,7 +61,7 @@
       "id": "heavy_hauler",
       "branch": "strength",
       "name": "Heavy Hauler",
-      "description": "Heavy fish tire 15% faster on the line.",
+      "description": "Heavy fish lose HP 15% faster.",
       "requires": "",
       "effects": {"heavy_drain": 0.15}
     },
@@ -69,7 +69,7 @@
       "id": "big_game_back",
       "branch": "strength",
       "name": "Big-Game Back",
-      "description": "Another 15% from every heavy run.",
+      "description": "Heavy fish lose HP another 15% faster.",
       "requires": "heavy_hauler",
       "effects": {"heavy_drain": 0.15}
     },
@@ -77,7 +77,7 @@
       "id": "sure_gaff",
       "branch": "strength",
       "name": "Sure Gaff",
-      "description": "The net and gaff window is 30% wider.",
+      "description": "You land fish from 1.5 m farther out.",
       "requires": "big_game_back",
       "effects": {"land_window": 0.30}
     },

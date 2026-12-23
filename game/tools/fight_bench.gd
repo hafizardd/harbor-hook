@@ -1,11 +1,9 @@
 extends SceneTree
 ## Simulated anglers against every rarity and gear tier (#168): landing rate,
 ## fight time and what ended the lost fights. Also hook odds in the Year-1 waters.
-## Usage: godot --headless --path game -s res://tools/fight_bench.gd -- [trials] [fights|drag|odds ...]
+## Usage: godot --headless --path game -s res://tools/fight_bench.gd -- [trials] [fights|species|odds ...]
 ##
 ## The anglers live in FishAngler, so verify_m20_fishing holds the same numbers.
-
-const PATTERNS: Array[String] = ["steady", "darting", "heavy", "diver", "jumper", "inker"]
 
 var _db: SpeciesDB
 var _trials: int = 40
@@ -19,14 +17,12 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		_trials = int(args[0])
-	var parts := args.slice(1) if args.size() > 1 else PackedStringArray(["fights", "drag", "odds"])
+	var parts := args.slice(1) if args.size() > 1 else PackedStringArray(["fights", "odds"])
 	_db = SpeciesDB.new()
 	if parts.has("fights"):
 		_fights()
 	if parts.has("species"):
 		_per_species()
-	if parts.has("drag"):
-		_drag()
 	if parts.has("odds"):
 		_odds()
 	var app := root.get_node_or_null("App")
@@ -36,7 +32,7 @@ func _run() -> void:
 		quit()
 
 
-## Runs `cells` on four worker threads: each is [rarity, tier, skill, drag].
+## Runs `cells` on four worker threads: each is [rarity, tier, skill].
 func _run_cells(cells: Array[Array]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	out.resize(cells.size())
@@ -45,7 +41,7 @@ func _run_cells(cells: Array[Array]) -> Array[Dictionary]:
 		gears.append(FishAngler.gear_for(tier))
 	var id := WorkerThreadPool.add_group_task(func(i: int) -> void:
 		var c := cells[i]
-		out[i] = FishAngler.run_class(_db, str(c[0]), str(c[2]), gears[int(c[1]) - 1], _trials, int(c[3])), cells.size(), 4)
+		out[i] = FishAngler.run_class(_db, str(c[0]), str(c[2]), gears[int(c[1]) - 1], _trials), cells.size(), 4)
 	WorkerThreadPool.wait_for_group_task_completion(id)
 	return out
 
@@ -58,7 +54,7 @@ func _fights() -> void:
 	for rarity: String in SpeciesDB.RARITY_ORDER:
 		for skill: String in FishAngler.SKILLS:
 			for tier in range(1, 5):
-				cells.append([rarity, tier, skill, 0])
+				cells.append([rarity, tier, skill])
 	var res := _run_cells(cells)
 	for i in range(0, cells.size(), 4):
 		var row := "%-10s %-8s" % [cells[i][0], cells[i][2]]
@@ -78,21 +74,6 @@ func _per_species() -> void:
 			row += "  |"
 		var ends := FishAngler.run_species(sp, "good", FishAngler.gear_for(1), _trials)
 		print(row, "  good T1 ", ends["ends"], " %.0fs" % float(ends["time"]))
-
-
-## Fixed drag 1..5 per rarity on gear of about the right tier.
-func _drag() -> void:
-	print("FIXED DRAG, average angler: landed% / seconds")
-	var cells: Array[Array] = []
-	for pair: Array in [["common", 1], ["uncommon", 1], ["rare", 2], ["epic", 3], ["legendary", 4]]:
-		for d in range(1, 6):
-			cells.append([pair[0], pair[1], "average", d])
-	var res := _run_cells(cells)
-	for i in range(0, cells.size(), 5):
-		var row := "%-10s T%d" % [cells[i][0], cells[i][1]]
-		for d in 5:
-			row += "  D%d %3.0f%% %3.0fs" % [d + 1, float(res[i + d]["landed"]) * 100.0, float(res[i + d]["time"])]
-		print(row)
 
 
 ## Share of bites by rarity in the waters open in Year 1, per season and tier.

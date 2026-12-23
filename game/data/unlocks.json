@@ -11,7 +11,7 @@
     {"id": "rod:3", "name": "Carbon rod", "where": "Buy it at the Net Loft (L)", "tasks": [{"metric": "hand_clean", "target": 10, "label": "Land 10 fish with 85%+ handling"}]},
     {"id": "rod:4", "name": "Master-built rod", "where": "Claim it from Gunnar at the Net Loft (L)", "tasks": [{"metric": "species", "target": 10, "label": "Log 10 species"}]},
     {"id": "reel:2", "name": "Smooth reel", "where": "Buy it at the Net Loft (L)", "tasks": [{"metric": "species", "target": 3, "label": "Log 3 species"}]},
-    {"id": "reel:3", "name": "Heavy-drag reel", "where": "Buy it at the Net Loft (L)", "tasks": [{"metric": "hand_kg", "target": 5, "label": "Land 5 fish over 2 kg by hand", "min_kg": 2.0}]},
+    {"id": "reel:3", "name": "Heavy-duty reel", "where": "Buy it at the Net Loft (L)", "tasks": [{"metric": "hand_kg", "target": 5, "label": "Land 5 fish over 2 kg by hand", "min_kg": 2.0}]},
     {"id": "reel:4", "name": "Big-game reel", "where": "Buy it at the Net Loft (L)", "tasks": [{"metric": "hand_kg", "target": 1, "label": "Land a fish over 8 kg by hand", "min_kg": 8.0}]},
     {"id": "line:2", "name": "Mono 12 kg", "where": "Buy it at the Net Loft (L)", "tasks": [{"metric": "hand_kg", "target": 1, "label": "Land a fish over 1.5 kg by hand", "min_kg": 1.5}]},
     {"id": "line:3", "name": "Braid 25 kg", "where": "Buy it at the Net Loft (L)", "tasks": [{"metric": "hand_rare", "target": 3, "label": "Land 3 rare or better fish by hand"}]},

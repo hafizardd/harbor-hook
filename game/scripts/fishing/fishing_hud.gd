@@ -1,9 +1,9 @@
 class_name FishingHUD
 extends Control
 ## Fishing HUD (PLAN §7.8): day clock, catch counter, the current lure and its
-## tackle bag, cast power with the sweet spot and wind, tension gauge with the
-## safe band, stamina, drag and line out, strike flash, net/gaff meter, result
-## card with a turntable and the end-of-day summary.
+## tackle bag, cast power with the sweet spot and wind, the fight gauge
+## with the fish's HP and distance, strike flash, result card with a turntable
+## and the end-of-day summary.
 
 signal auto_fish_pressed
 signal end_day_pressed
@@ -31,7 +31,6 @@ const GRADE_COLORS := {
 const ARC_A0: float = -2.4783675 # -142 deg
 const ARC_A1: float = -0.6632251 # -38 deg
 const ARC_MAX_TENSION: float = 1.2
-const DRAG_NAMES: Array[String] = ["Light", "Gentle", "Balanced", "Firm", "Heavy"]
 
 var controller: FishingController
 var colorblind: bool = false
@@ -78,7 +77,6 @@ var _banner_state: int = -1
 var _shown_tips: Dictionary = {}
 var _active_tip_id: String = ""
 var _active_tip_t: float = 0.0
-var _fight_tip_lbl: Label
 var _auto_btn: Button
 var _end_btn: Button
 var _card: PanelContainer
@@ -116,7 +114,6 @@ var _sum_xp_lbl: Label
 var _summary_note_lbl: Label
 var _flash: float = 0.0
 var _time: float = 0.0
-var _ring_x_offset: float = 0.0
 var _crank_angle: float = 0.0
 var _alert_pulse: float = 0.0
 var _streak_pop: float = 0.0
@@ -261,30 +258,17 @@ func _ready() -> void:
 		chip.add_theme_stylebox_override("panel", _chip_box)
 		chip.visible = false
 		_controls_bar.add_child(chip)
-		var chip_col := VBoxContainer.new()
-		chip_col.add_theme_constant_override("separation", 2)
-		chip_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		chip.add_child(chip_col)
 		var ch := HBoxContainer.new()
 		ch.add_theme_constant_override("separation", 7)
 		ch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		chip_col.add_child(ch)
+		chip.add_child(ch)
 		var key_pill := _make_pill(Color(0.965, 0.925, 0.845, 0.96), Color(0.75, 0.65, 0.49), 6, 7, 2, 1, 2)
 		ch.add_child(key_pill)
 		var key_lbl := _label(key_pill, 12, true)
 		key_lbl.add_theme_color_override("font_color", Color(0.11, 0.17, 0.19))
 		var action_lbl := _label(ch, 13, true)
 		action_lbl.add_theme_color_override("font_color", PAPER)
-		var best_pill := _make_pill(Color(1.0, 0.80, 0.30), Color(0.78, 0.54, 0.18), 6, 6, 1)
-		ch.add_child(best_pill)
-		var best_lbl := _label(best_pill, 11, true)
-		best_lbl.text = "Best"
-		best_lbl.add_theme_color_override("font_color", Color(0.11, 0.17, 0.19))
-		var effect_lbl := _label(chip_col, 11, false)
-		effect_lbl.add_theme_color_override("font_color", Color(0.82, 0.86, 0.84))
 		_ctrl_chips.append({
-			"best_pill": best_pill,
-			"effect_lbl": effect_lbl,
 			"panel": chip,
 			"key_pill": key_pill,
 			"key_lbl": key_lbl,
@@ -305,22 +289,6 @@ func _ready() -> void:
 	_controls_hint.add_theme_constant_override("outline_size", 6)
 	_controls_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_controls_hint)
-
-	_fight_tip_lbl = Label.new()
-	_fight_tip_lbl.name = "FightTip"
-	_fight_tip_lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_fight_tip_lbl.offset_left = -360
-	_fight_tip_lbl.offset_right = 360
-	_fight_tip_lbl.offset_top = -264
-	_fight_tip_lbl.offset_bottom = -242
-	_fight_tip_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_fight_tip_lbl.add_theme_font_size_override("font_size", 13)
-	_fight_tip_lbl.add_theme_color_override("font_color", PAPER)
-	_fight_tip_lbl.add_theme_color_override("font_outline_color", OUTLINE)
-	_fight_tip_lbl.add_theme_constant_override("outline_size", 6)
-	_fight_tip_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fight_tip_lbl.visible = false
-	add_child(_fight_tip_lbl)
 
 	_build_lure_button()
 	_build_lure_bag()
@@ -357,7 +325,7 @@ func setup(p_controller: FishingController) -> void:
 	controller.message.connect(show_message)
 	controller.bite.connect(func(_a: FishAgent) -> void: _flash = 1.0)
 	controller.fish_lost.connect(func(reason: String) -> void:
-		if reason == "snap" or reason == "fouled":
+		if reason == "snap":
 			_lure_flash = 1.0
 	)
 	controller.fight_event.connect(func(ev: Dictionary) -> void:
@@ -381,9 +349,9 @@ func _on_state_changed(s: int) -> void:
 	if s not in [S.READ, S.CAST, S.RETRIEVE, S.STRIKE]:
 		close_lure_bag()
 	# One source of truth for banners: clear stale banners immediately on transitions.
-	if s in [S.RESULT, S.SUMMARY, S.STRIKE, S.FIGHT, S.LAND]:
+	if s in [S.RESULT, S.SUMMARY, S.STRIKE, S.FIGHT]:
 		clear_banner()
-	elif s == S.READ and _banner_source in ["land", "fight", "move_warn"]:
+	elif s == S.READ and _banner_source in ["fight", "move_warn"]:
 		clear_banner()
 	_active_tip_id = ""
 	_active_tip_t = 0.0
@@ -409,15 +377,12 @@ func reset() -> void:
 	_shown_tips.clear()
 	_active_tip_id = ""
 	_active_tip_t = 0.0
-	_ring_x_offset = 0.0
 	_crank_angle = 0.0
 	_alert_pulse = 0.0
 	_streak_pop = 0.0
 	_controls_sig = ""
 	_clue_sig = ""
 	_lure_flash = 0.0
-	if _fight_tip_lbl != null:
-		_fight_tip_lbl.visible = false
 	close_lure_bag()
 
 
@@ -440,11 +405,9 @@ func show_message(text: String, kind: String) -> void:
 
 func _classify_banner(text: String) -> String:
 	var low := text.to_lower()
-	if low.contains("net it") or low.contains("gaff it") or low.contains("good taps"):
-		return "land"
-	if low.contains("working loose") or low.contains("keep the rod still") or low.contains("let go") or low.contains("stop reeling"):
+	if low.contains("bolts away"):
 		return "move_warn"
-	if low.contains("snapped") or low.contains("threw the hook") or low.contains("fouled") or low.contains("tore out") or low.contains("spooled"):
+	if low.contains("snapped") or low.contains("got away"):
 		return "loss"
 	if low.contains("fish on") or low.contains("last stand") or low.contains("strikes"):
 		return "fight"
@@ -489,14 +452,14 @@ func _process(delta: float) -> void:
 	_catch_weight.visible = n_fish > 0
 	if n_fish > 0:
 		_catch_weight.text = "%.2f kg" % c.result.total_weight_kg()
-	var in_fight_ui := c.state in [S.FIGHT, S.LAND]
+	var in_fight_ui := c.state == S.FIGHT
 	var lure_ui_visible := c.state in [S.READ, S.CAST, S.RETRIEVE, S.STRIKE]
 	if _lure_button_card != null:
 		_lure_button_card.visible = lure_ui_visible
 	if not lure_ui_visible:
 		close_lure_bag()
 	_refresh_clue_panel()
-	var controls_sig := "%d %s %s %s %s" % [c.state, c.lure.id(), c.lure.style, c.assists.get("toggle_reel", false), c.charging]
+	var controls_sig := "%d %s %s %s %s" % [c.state, c.lure.id(), c.lure.held, c.assists.get("toggle_reel", false), c.charging]
 	if controls_sig != _controls_sig:
 		_controls_sig = controls_sig
 		_update_controls_bar(c.state)
@@ -504,13 +467,9 @@ func _process(delta: float) -> void:
 	_banner.offset_top = 14 if in_fight_ui else 92
 	_banner.offset_bottom = 52 if in_fight_ui else 132
 	if in_fight_ui and c.fight != null:
-		var target_off := -1.0 if c.fight.direction == FishFight.Dir.LEFT else (1.0 if c.fight.direction == FishFight.Dir.RIGHT else 0.0)
-		_ring_x_offset = lerpf(_ring_x_offset, target_off, clampf(delta * 8.0, 0.0, 1.0))
 		if c.fight.reeling:
 			_crank_angle = fmod(_crank_angle + delta * 6.5, TAU)
 		_alert_pulse += delta * 6.0
-	else:
-		_ring_x_offset = 0.0
 	_auto_btn.disabled = c.state == S.SUMMARY
 	_end_btn.disabled = c.state == S.SUMMARY
 	if _turntable != null and _card.visible and not HudMotion.is_reduced(self):
@@ -529,16 +488,10 @@ func _update_controls_bar(s: int) -> void:
 				{"key": "Mouse / WASD", "action": "Aim", "accent": false},
 				{"key": "Hold LMB / Space", "action": "Cast", "accent": false},
 			]
-		S.RETRIEVE:
-			items = _retrieve_items()
 		S.STRIKE:
 			items = [{"key": "LMB / Space", "action": "Strike now!", "accent": true}]
 	_controls_bar.visible = not items.is_empty()
-	_controls_hint.visible = s == S.RETRIEVE or (s == S.READ and not controller.charging)
-	if s == S.RETRIEVE:
-		var lure_data := controller.lure.data
-		_controls_hint.text = "Match rhythm to the fish. For the %s that is mostly %s." % [
-			str(lure_data.get("name", "lure")), str(FishingLure.STYLE_NAMES[FishingLure.best_style(lure_data)])]
+	_controls_hint.visible = s == S.READ and not controller.charging
 	for i in _ctrl_chips.size():
 		var chip: Dictionary = _ctrl_chips[i]
 		var panel: PanelContainer = chip["panel"]
@@ -556,10 +509,6 @@ func _update_controls_bar(s: int) -> void:
 		var act_lbl: Label = chip["action_lbl"]
 		act_lbl.text = str(item.get("action", ""))
 		act_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35) if accent else PAPER)
-		(chip["best_pill"] as Control).visible = bool(item.get("best", false))
-		var effect_lbl: Label = chip["effect_lbl"]
-		effect_lbl.text = str(item.get("effect", ""))
-		effect_lbl.visible = effect_lbl.text != ""
 
 
 ## Picks at most one contextual tip relevant right now. Tips shown long enough
@@ -579,12 +528,6 @@ func contextual_tip() -> Dictionary:
 	elif c.state == S.RETRIEVE:
 		if c.lure_in_hot_spot and not _shown_tips.has("in_hot_spot"):
 			return {"id": "in_hot_spot", "text": "In the hot spot: fish notice your lure from farther away."}
-	elif c.state == S.FIGHT and c.fight != null:
-		var f := c.fight
-		if (f.slipping > 0.05 or f.time > 1.2) and not _shown_tips.has("drag"):
-			return {"id": "drag", "text": "Drag (W/S or Wheel): higher drains faster; lower prevents snaps."}
-		if f.in_band() and not _shown_tips.has("streak"):
-			return {"id": "streak", "text": "Gold edge builds Clean Streak faster for bonus XP and price."}
 	return {}
 
 
@@ -611,56 +554,14 @@ func _update_contextual_tip(delta: float) -> void:
 			_shown_tips[_active_tip_id] = true
 		_active_tip_id = ""
 		_active_tip_t = 0.0
-	var in_fight := controller.state == S.FIGHT
-	if _fight_tip_lbl != null:
-		var show_fight_tip := in_fight and tip_id != ""
-		_fight_tip_lbl.visible = show_fight_tip
-		if show_fight_tip:
-			var sc := _fight_scale(size)
-			_fight_tip_lbl.offset_top = -232.0 * sc - 30.0
-			_fight_tip_lbl.offset_bottom = -232.0 * sc - 8.0
-			_fight_tip_lbl.text = str(tip.get("text", ""))
 	if controller.state == S.READ and not controller.charging:
 		_controls_hint.visible = tip_id != ""
 		_controls_hint.text = str(tip.get("text", ""))
 	elif controller.state == S.RETRIEVE:
-		_controls_hint.visible = true
-		if tip_id != "":
-			_controls_hint.text = str(tip.get("text", ""))
-		else:
-			var lure_data := controller.lure.data
-			_controls_hint.text = "Match rhythm to the fish. For the %s that is mostly %s." % [
-				str(lure_data.get("name", "lure")), str(FishingLure.STYLE_NAMES[FishingLure.best_style(lure_data)])]
+		_controls_hint.visible = tip_id != ""
+		_controls_hint.text = str(tip.get("text", ""))
 	else:
 		_controls_hint.visible = false
-
-
-## One chip per retrieve style: the input, its name and what the lure does. The
-## style being worked lights up and the lure's best one carries a tag (#135).
-func _retrieve_items() -> Array[Dictionary]:
-	var toggle := bool(controller.assists.get("toggle_reel", false))
-	var specs: Array[Array] = [
-		["steady", "Hold LMB / Space", "Reels the lure in, slowly rising"],
-		["twitch", "Tap", "Makes the lure dart"],
-		["pause", "Let go", "Lets the lure sink deeper"],
-	]
-	if toggle:
-		specs = [
-			["steady", "Click LMB / Space", "Keeps reeling the lure in"],
-			["twitch", "Click twice fast", "Makes the lure dart"],
-			["pause", "Click again", "Stops, so the lure sinks"],
-		]
-	var items: Array[Dictionary] = []
-	for spec in specs:
-		var style := str(spec[0])
-		items.append({
-			"key": spec[1],
-			"action": FishingLure.STYLE_NAMES[style],
-			"effect": spec[2],
-			"accent": controller.lure.style == style,
-			"best": FishingLure.best_style(controller.lure.data) == style,
-		})
-	return items
 
 
 # --- Lure selector strip ----------------------------------------------------
@@ -886,18 +787,15 @@ func _refresh_clue_panel() -> void:
 	_clue_verdict_pill.visible = known
 	if known:
 		var lure_ok := false
-		var style_ok := false
 		var depth_ok := false
 		for cl in clues:
 			var cid := str(cl.get("id", ""))
 			if cid == "lure":
 				lure_ok = bool(cl["ok"])
-			elif cid == "style":
-				style_ok = bool(cl["ok"])
 			elif cid == "depth":
 				depth_ok = bool(cl["ok"])
 		var good := _good_color()
-		if lure_ok and (not working or (style_ok and depth_ok)):
+		if lure_ok and (not working or depth_ok):
 			_clue_verdict_pill.add_theme_stylebox_override("panel", _make_box(good.darkened(0.42), good, 7, 6, 2, 1, 1))
 			_clue_verdict_icon.texture = HudIcons.get_icon("check", Color.WHITE)
 			_clue_verdict_lbl.text = "Match"
@@ -917,10 +815,10 @@ func _refresh_clue_panel() -> void:
 	if working:
 		match fish.mood:
 			1:
-				note = "It likes how you work the lure."
+				note = "It likes your lure."
 				note_col = Color(0.55, 0.95, 0.7) if not colorblind else Color(0.55, 0.8, 1.0)
 			-1:
-				note = "Losing interest. Change your rhythm."
+				note = "Losing interest. Try another depth or lure."
 				note_col = GOLD
 			_:
 				note = "Curious about your lure."
@@ -940,8 +838,6 @@ func _refresh_clue_panel() -> void:
 		match cid:
 			"lure":
 				prefix = "Lure: "
-			"style":
-				prefix = "Rhythm: "
 			"depth":
 				prefix = "Depth: "
 		(parts["icon"] as TextureRect).texture = HudIcons.get_icon("check", _good_color()) if ok else HudIcons.get_icon("ring", DRIFTWOOD)
@@ -1020,7 +916,7 @@ func _rebuild_lure_bag() -> void:
 		bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(bottom)
 		var meta := _label(bottom, 10, false)
-		meta.text = "%s, %s" % [FishingLure.best_label(lure), str(lure.get("depth", "shallow"))]
+		meta.text = FishingLure.depth_label(lure)
 		meta.add_theme_color_override("font_color", INK_MUTED)
 		meta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var pips := HBoxContainer.new()
@@ -1102,7 +998,7 @@ func _refresh_lure_ui() -> void:
 		wear = current.wear
 	_lure_name_lbl.text = name_text
 	_lure_count_lbl.text = count_text
-	_lure_best_lbl.text = FishingLure.best_label(current.data) if current != null else ""
+	_lure_best_lbl.text = FishingLure.depth_label(current.data) if current != null else ""
 	var luck_pct := int(round((float(controller.gear.get("rare_luck", 1.0)) * float(controller.perks.get("rare_luck", 1.0)) - 1.0) * 100.0))
 	if _lure_luck_lbl != null:
 		_lure_luck_lbl.visible = luck_pct > 0
@@ -1248,12 +1144,10 @@ func _draw() -> void:
 		_draw_sonar(Rect2(22, sz.y - 290, 300, 170))
 	if c.state in [S.RETRIEVE, S.STRIKE]:
 		_draw_depth(Rect2(sz.x - 74, sz.y * 0.25, 22, sz.y * 0.44))
-	if c.state in [S.FIGHT, S.LAND] and c.fight != null:
+	if c.state == S.FIGHT and c.fight != null:
 		_draw_fight(sz)
 		if c.fight.inked > 0.0:
 			_draw_ink(c.fight.inked / FishFight.INK_TIME)
-	if c.state == S.LAND:
-		_draw_land(Rect2(sz.x * 0.5 - 180, sz.y - 232.0 * _fight_scale(sz) - 74.0, 360, 26))
 	if _flash > 0.0:
 		var col := Color(1.0, 0.85, 0.3, _flash * 0.35)
 		draw_rect(Rect2(Vector2.ZERO, sz), col, false, 18.0 * _flash)
@@ -1389,34 +1283,59 @@ func _draw_depth(r: Rect2) -> void:
 	var ly := r.position.y + r.size.y * clampf(c.lure.depth() / max_d, 0.0, 1.0)
 	draw_rect(Rect2(r.position.x - 6, ly - 3, r.size.x + 12, 6), GOLD)
 	_draw_text(HEADING_FONT, Vector2(card.position.x, r.end.y + 16), "%.1f m" % c.lure.depth(), HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 11, GOLD)
-	_draw_text(BODY_FONT, Vector2(card.position.x, r.end.y + 30), "Pause sinks", HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 10, Color(0.82, 0.88, 0.90))
-	_draw_text(BODY_FONT, Vector2(card.position.x, r.end.y + 42), "Steady rises", HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 10, Color(0.82, 0.88, 0.90))
+	_draw_text(BODY_FONT, Vector2(card.position.x, r.end.y + 30), "Hold: reel in", HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 10, Color(0.82, 0.88, 0.90))
+	_draw_text(BODY_FONT, Vector2(card.position.x, r.end.y + 42), "Let go: sink", HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 10, Color(0.82, 0.88, 0.90))
 
 
-## The one fight cluster (bottom center): tension arc on top, fish stamina and
-## clean streak inside it, then drag, reel and line out. Only warnings sit by the
-## fish (_draw_callout).
+## The one fight cluster (bottom center): the gauge on top with what is happening
+## right now inside it, then the fish's HP, the reel and its distance. Only
+## warnings sit by the fish (_draw_callout).
 func _draw_fight(sz: Vector2) -> void:
 	var f := controller.fight
 	var sc := _fight_scale(sz)
 	var cx := sz.x * 0.5
 	var bad := _bad_color()
 
-	# Urgent edge highlight during surges, jumps and last stands.
-	if f.jumping:
+	# Edge highlight when the line is about to go, on jumps and on last stands.
+	if f.tension > FishFight.SNAP_LEVEL:
+		draw_rect(Rect2(Vector2.ZERO, sz), Color(bad.r, bad.g, bad.b, 0.20 + 0.30 * f.snap_risk()), false, 18.0 * sc)
+	elif f.jumping:
 		draw_rect(Rect2(Vector2.ZERO, sz), Color(1.0, 0.76, 0.22, 0.16 + 0.08 * sin(_alert_pulse)), false, 16.0 * sc)
-	elif f.surging:
-		draw_rect(Rect2(Vector2.ZERO, sz), Color(bad.r, bad.g, bad.b, 0.18 + 0.10 * sin(_alert_pulse * 1.4)), false, 18.0 * sc)
 	elif f.last_stand:
 		draw_rect(Rect2(Vector2.ZERO, sz), Color(1.0, 0.55, 0.2, 0.12 + 0.05 * sin(_alert_pulse * 0.6)), false, 12.0 * sc)
 
-	_draw_pill(Rect2(cx - 222.0 * sc, sz.y - 232.0 * sc, 444.0 * sc, 224.0 * sc), Color(INK.r, INK.g, INK.b, 0.46), Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.28), int(round(18.0 * sc)))
-	_draw_tension_arc(Vector2(cx, sz.y - 14.0 * sc), 200.0 * sc, sc)
-	_draw_fish_ring(Vector2(cx + _ring_x_offset * 40.0 * sc, sz.y - 158.0 * sc), sc)
-	_draw_streak(Vector2(cx, sz.y - 112.0 * sc), sc)
-	_draw_fight_deck(cx, sz.y - 50.0 * sc, sc)
+	_draw_pill(Rect2(cx - 236.0 * sc, sz.y - 240.0 * sc, 472.0 * sc, 232.0 * sc), Color(INK.r, INK.g, INK.b, 0.62), Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.28), int(round(18.0 * sc)))
+	_draw_tension_arc(Vector2(cx, sz.y - 22.0 * sc), 200.0 * sc, sc)
+	var status := fight_status()
+	var col := Color(0.88, 0.93, 0.95)
+	match str(status["kind"]):
+		"good":
+			col = _good_color().lightened(0.35)
+		"warn":
+			col = GOLD
+		"bad":
+			col = bad.lightened(0.32)
+	_draw_text(HEADING_FONT, Vector2(cx - 130.0 * sc, sz.y - 150.0 * sc), str(status["text"]), HORIZONTAL_ALIGNMENT_CENTER, 260.0 * sc, int(round(19.0 * sc)), col, 5)
+	_draw_streak(Vector2(cx, sz.y - 124.0 * sc), sc)
+	_draw_fight_deck(cx, sz.y - 54.0 * sc, sc)
 	if controller.state == FishingController.State.FIGHT:
 		_draw_callout(sz, sc)
+
+
+## What the gauge is doing to the fish right now: {text, kind}.
+func fight_status() -> Dictionary:
+	var f := controller.fight if controller != null else null
+	if f == null:
+		return {"text": "", "kind": ""}
+	if f.tension > FishFight.SNAP_LEVEL:
+		return {"text": "Let go!", "kind": "bad"}
+	if f.in_band():
+		return {"text": "Reeling it in" if f.stamina > 0.0 else "It's worn out", "kind": "good"}
+	if f.tension > f.safe_band.y:
+		return {"text": "Ease off", "kind": "warn"}
+	if f.reeling:
+		return {"text": "Keep holding", "kind": "warn"}
+	return {"text": "Swimming away" if f.taking_line else "Hold to reel", "kind": "warn"}
 
 
 func _fight_scale(sz: Vector2) -> float:
@@ -1430,9 +1349,8 @@ func _draw_tension_arc(center: Vector2, radius: float, sc: float) -> void:
 	_draw_arc_seg(center, radius, 0.0, 1.0, 30.0 * sc, INK, true)
 	_draw_arc_seg(center, radius, 0.0, 1.0, 19.0 * sc, TRACK, true)
 
-	# Slack & snap danger zones
-	_draw_arc_seg(center, radius, 0.0, FishFight.SLACK_LEVEL / ARC_MAX_TENSION, 19.0 * sc, Color(0.50, 0.66, 0.76, 0.35), false)
-	_draw_arc_seg(center, radius, 1.0 / ARC_MAX_TENSION, 1.0, 19.0 * sc, bad.darkened(0.15), false)
+	# The snap zone
+	_draw_arc_seg(center, radius, FishFight.SNAP_LEVEL / ARC_MAX_TENSION, 1.0, 19.0 * sc, bad.darkened(0.15), false)
 
 	# The safe band, with the gold edge that builds the streak twice as fast
 	var b0 := clampf(f.safe_band.x / ARC_MAX_TENSION, 0.0, 1.0)
@@ -1444,11 +1362,11 @@ func _draw_tension_arc(center: Vector2, radius: float, sc: float) -> void:
 		var b_dir := _arc_dir(bn)
 		draw_line(center + b_dir * (radius - 12.0 * sc), center + b_dir * (radius + 12.0 * sc), PAPER, 2.4 * sc, true)
 
-	# Live tension fill sweep
+	# The gauge fills from the left
 	var t_norm := clampf(f.tension / ARC_MAX_TENSION, 0.005, 1.0)
 	var over_band := f.tension > f.safe_band.y
-	var fill_col := bad.lightened(0.1) if over_band else Color(PAPER.r, PAPER.g, PAPER.b, 0.52)
-	_draw_arc_seg(center, radius, 0.005, t_norm, 6.0 * sc, fill_col, false)
+	var fill_col := bad.lightened(0.1) if over_band else (PAPER if f.in_band() else Color(PAPER.r, PAPER.g, PAPER.b, 0.62))
+	_draw_arc_seg(center, radius, 0.005, t_norm, 9.0 * sc, fill_col, false)
 
 	# Fine tick marks along arc (10 = 1.0 snap threshold)
 	for i in range(1, 12):
@@ -1458,7 +1376,7 @@ func _draw_tension_arc(center: Vector2, radius: float, sc: float) -> void:
 		var t_col := Color(1.0, 0.85, 0.82) if is_snap else Color(PAPER.r, PAPER.g, PAPER.b, 0.26)
 		draw_line(center + t_dir * (radius - half), center + t_dir * (radius + half), t_col, (2.4 if is_snap else 1.2) * sc, true)
 
-	# Tension pointer needle
+	# Needle
 	var n_dir := _arc_dir(t_norm)
 	draw_line(center + n_dir * (radius - 15.5 * sc), center + n_dir * (radius + 15.5 * sc), PAPER, 4.2 * sc, true)
 	var dot_col := good if f.in_band() else (bad if over_band else Color(0.76, 0.84, 0.88))
@@ -1467,27 +1385,8 @@ func _draw_tension_arc(center: Vector2, radius: float, sc: float) -> void:
 
 	var p_left := center + _arc_dir(0.0) * radius
 	var p_right := center + _arc_dir(1.0) * radius
-	_draw_text(BODY_FONT, Vector2(p_left.x - 40.0 * sc, p_left.y + 30.0 * sc), "Slack", HORIZONTAL_ALIGNMENT_CENTER, 80.0 * sc, int(round(12.0 * sc)), Color(0.88, 0.95, 0.98), 4)
+	_draw_text(BODY_FONT, Vector2(p_left.x - 40.0 * sc, p_left.y + 30.0 * sc), "Gets away", HORIZONTAL_ALIGNMENT_CENTER, 80.0 * sc, int(round(12.0 * sc)), Color(0.88, 0.95, 0.98), 4)
 	_draw_text(HEADING_FONT, Vector2(p_right.x - 40.0 * sc, p_right.y + 30.0 * sc), "Snap!", HORIZONTAL_ALIGNMENT_CENTER, 80.0 * sc, int(round(12.0 * sc)), bad.lightened(0.32), 4)
-
-
-## The fish and how much fight it has left; it slides to the side it runs to.
-func _draw_fish_ring(at: Vector2, sc: float) -> void:
-	var f := controller.fight
-	draw_circle(at, 25.0 * sc, INK, true, -1.0, true)
-	draw_arc(at, 19.0 * sc, 0.0, TAU, 36, Color(1.0, 1.0, 1.0, 0.14), 5.0 * sc, true)
-	var stam := clampf(f.stamina, 0.0, 1.0)
-	if stam > 0.005:
-		var col := Color(1.0, 0.55, 0.2) if f.last_stand else Color(0.95, 0.75, 0.25)
-		draw_arc(at, 19.0 * sc, -PI * 0.5, -PI * 0.5 + TAU * stam, maxi(6, int(ceil(stam * 36.0))), col, 5.0 * sc, true)
-	var fish_tex := HudIcons.get_icon("fish", _good_color() if f.in_band() else PAPER)
-	var icon_sz := 21.0 * sc
-	draw_set_transform(at, 0.0, Vector2(-1.0 if f.direction == FishFight.Dir.RIGHT else 1.0, 1.0))
-	draw_texture_rect(fish_tex, Rect2(-icon_sz * 0.5, -icon_sz * 0.5, icon_sz, icon_sz), false)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if f.is_side_run():
-		var ch_dir := Vector2.LEFT if f.direction == FishFight.Dir.LEFT else Vector2.RIGHT
-		_draw_chevrons(at + ch_dir * 36.0 * sc, ch_dir, _good_color() if f.rod_against() > 0.3 else GOLD, sc * 0.9)
 
 
 ## Clean streak: five pips and the level. It pays XP, price and grade.
@@ -1513,32 +1412,23 @@ func _draw_fight_deck(cx: float, deck_y: float, sc: float) -> void:
 	var bad := _bad_color()
 	var muted := Color(0.75, 0.83, 0.87)
 	var hub_r := 36.0 * sc
-	var wing_w := 154.0 * sc
-	var wing_h := 62.0 * sc
-	var gap := 12.0 * sc
-	var pad := 11.0 * sc
+	var wing_w := 164.0 * sc
 
-	# Left wing: Drag 5-step dial
-	var left_r := Rect2(cx - hub_r - gap - wing_w, deck_y - wing_h * 0.5, wing_w, wing_h)
-	_draw_pill(left_r, INK, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.45), int(round(12.0 * sc)))
-	_draw_text(BODY_FONT, Vector2(left_r.position.x + pad, left_r.position.y + 16.0 * sc), "Drag", HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(11.5 * sc)), muted)
-	var drag_name := DRAG_NAMES[clampi(f.drag_step - 1, 0, DRAG_NAMES.size() - 1)]
-	_draw_text(HEADING_FONT, Vector2(left_r.position.x + pad, left_r.position.y + 16.5 * sc), drag_name, HORIZONTAL_ALIGNMENT_RIGHT, wing_w - pad * 2.0, int(round(12.0 * sc)), PAPER)
-	var pip_gap := 4.5 * sc
-	var pip_w := (wing_w - pad * 2.0 - pip_gap * 4.0) / 5.0
-	for i in 5:
-		var pr := Rect2(left_r.position.x + pad + float(i) * (pip_w + pip_gap), left_r.position.y + 25.0 * sc, pip_w, 10.0 * sc)
-		var on := i < f.drag_step
-		draw_rect(pr, (bad if i == 4 else Color(0.95, 0.75, 0.25)) if on else Color(1.0, 1.0, 1.0, 0.14))
-	var slipping := f.slipping > 0.05
-	_draw_text(BODY_FONT, Vector2(left_r.position.x + pad, left_r.end.y - 9.0 * sc), "Drag slipping!" if slipping else "Wheel or W / S", HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(10.5 * sc)), GOLD if slipping else muted)
+	# Left: the fish's HP. It only goes down.
+	var hp_col := Color(1.0, 0.55, 0.2) if f.last_stand else Color(0.95, 0.45, 0.42) if not colorblind else Color(0.95, 0.75, 0.25)
+	_draw_meter(Rect2(cx - hub_r - 12.0 * sc - wing_w, deck_y - 29.0 * sc, wing_w, 58.0 * sc), "heart", "Fish HP",
+		"%d / %d" % [ceili(f.hp()), int(f.max_hp)], f.stamina, hp_col, -1.0, sc)
+	# Right: how far out it is. The green mark is where it gets caught.
+	var far := clampf(f.line_out / maxf(f.capacity, 1.0), 0.0, 1.0)
+	_draw_meter(Rect2(cx + hub_r + 12.0 * sc, deck_y - 29.0 * sc, wing_w, 58.0 * sc), "fish", "Distance",
+		"%.1f m" % f.line_out, far, bad if far > 0.7 else Color(0.38, 0.78, 0.86), f.land_distance / maxf(f.capacity, 1.0), sc)
 
 	# Center: the reel. It says what the current move wants from it.
 	var hub_c := Vector2(cx, deck_y)
-	var want := f.current_move()
-	var let_go := want == "jump" or f.jumping
-	var hold := want == "dive"
-	var label := "REELING" if f.reeling else "REEL"
+	var moving_green := f.current_move() in ["jump", "dive"]
+	var let_go := f.tension > FishFight.SNAP_LEVEL or (moving_green and f.tension > f.safe_band.y)
+	var hold := moving_green and f.tension < f.safe_band.x
+	var label := "REEL"
 	var hub_ring := good if f.reeling else DRIFTWOOD
 	if let_go:
 		label = "LET GO"
@@ -1553,27 +1443,29 @@ func _draw_fight_deck(cx: float, deck_y: float, sc: float) -> void:
 	draw_circle(crank_p, 5.2 * sc, OUTLINE, true, -1.0, true)
 	draw_circle(crank_p, 3.6 * sc, Color(0.95, 0.75, 0.25), true, -1.0, true)
 	var toggle := bool(controller.assists.get("toggle_reel", false))
-	var sub_label := "" if let_go else ("Keep reeling" if hold else ("Click" if toggle else "Hold"))
-	_draw_text(HEADING_FONT, Vector2(hub_c.x - hub_r, hub_c.y + (6.0 if let_go else 2.0) * sc), label, HORIZONTAL_ALIGNMENT_CENTER, hub_r * 2.0, int(round(12.0 * sc)), PAPER)
-	_draw_text(BODY_FONT, Vector2(hub_c.x - hub_r, hub_c.y + 15.0 * sc), sub_label, HORIZONTAL_ALIGNMENT_CENTER, hub_r * 2.0, int(round((9.5 if hold else 10.5) * sc)), muted)
+	var sub_label := "" if let_go or hold else ("Click" if toggle else "Hold")
+	_draw_text(HEADING_FONT, Vector2(hub_c.x - hub_r, hub_c.y + (2.0 if sub_label != "" else 5.0) * sc), label, HORIZONTAL_ALIGNMENT_CENTER, hub_r * 2.0, int(round(12.0 * sc)), PAPER)
+	_draw_text(BODY_FONT, Vector2(hub_c.x - hub_r, hub_c.y + 15.0 * sc), sub_label, HORIZONTAL_ALIGNMENT_CENTER, hub_r * 2.0, int(round(10.5 * sc)), muted)
 
-	# Right wing: Line out & spool bar
-	var right_r := Rect2(cx + hub_r + gap, deck_y - wing_h * 0.5, wing_w, wing_h)
-	_draw_pill(right_r, INK, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.45), int(round(12.0 * sc)))
-	_draw_text(BODY_FONT, Vector2(right_r.position.x + pad, right_r.position.y + 16.0 * sc), "Line out", HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(11.5 * sc)), muted)
-	_draw_text(HEADING_FONT, Vector2(right_r.position.x + pad, right_r.position.y + 16.5 * sc), "%.1f m" % f.line_out, HORIZONTAL_ALIGNMENT_RIGHT, wing_w - pad * 2.0, int(round(12.0 * sc)), PAPER)
-	var bar_r := Rect2(right_r.position.x + pad, right_r.position.y + 26.0 * sc, wing_w - pad * 2.0, 8.0 * sc)
-	draw_rect(bar_r, Color(1.0, 1.0, 1.0, 0.14))
-	var ratio := clampf(f.line_out / maxf(f.capacity, 1.0), 0.0, 1.0)
-	if ratio > 0.02:
-		draw_rect(Rect2(bar_r.position, Vector2(maxf(bar_r.size.y, bar_r.size.x * ratio), bar_r.size.y)), bad if ratio > 0.70 else Color(0.38, 0.78, 0.86))
-	_draw_text(BODY_FONT, Vector2(right_r.position.x + pad, right_r.end.y - 9.0 * sc), "Land at %.1f m" % FishFight.LAND_DISTANCE, HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(10.5 * sc)), muted)
-	_draw_text(BODY_FONT, Vector2(right_r.position.x + pad, right_r.end.y - 9.0 * sc), "Max %d m" % int(f.capacity), HORIZONTAL_ALIGNMENT_RIGHT, wing_w - pad * 2.0, int(round(10.5 * sc)), muted)
+
+## An icon, a name, a value and one bar. `mark` draws a green goal line (0..1).
+func _draw_meter(r: Rect2, icon: String, caption: String, value: String, ratio: float, col: Color, mark: float, sc: float) -> void:
+	var pad := 12.0 * sc
+	_draw_pill(r, INK, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.45), int(round(12.0 * sc)))
+	var icon_sz := 15.0 * sc
+	draw_texture_rect(HudIcons.get_icon(icon, col), Rect2(r.position + Vector2(pad, 9.0 * sc), Vector2.ONE * icon_sz), false)
+	_draw_text(BODY_FONT, r.position + Vector2(pad + icon_sz + 5.0 * sc, 21.0 * sc), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, int(round(12.0 * sc)), Color(0.75, 0.83, 0.87))
+	_draw_text(HEADING_FONT, r.position + Vector2(pad, 21.5 * sc), value, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - pad * 2.0, int(round(14.0 * sc)), PAPER)
+	var bar := Rect2(r.position + Vector2(pad, 35.0 * sc), Vector2(r.size.x - pad * 2.0, 11.0 * sc))
+	draw_rect(bar, Color(1.0, 1.0, 1.0, 0.14))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(ratio, 0.0, 1.0), bar.size.y)), col)
+	if mark >= 0.0:
+		draw_rect(Rect2(bar.position + Vector2(maxf(0.0, bar.size.x * mark - 1.5 * sc), -3.0 * sc), Vector2(3.0 * sc, bar.size.y + 6.0 * sc)), _good_color())
 
 
 ## What the fish is doing and the answer to it: {title, answer, dir, state} where
-## state is "" (act now), "good" (you are doing it) or "bad". Arrows show where to lean the rod, or where a jump
-## or dive goes. Empty: nothing.
+## state is "" (act now), "good" (you are doing it) or "bad". Arrows show where
+## the fish goes. Empty: nothing.
 func fight_callout() -> Dictionary:
 	var f := controller.fight if controller != null else null
 	if f == null:
@@ -1581,27 +1473,25 @@ func fight_callout() -> Dictionary:
 	var want := f.current_move()
 	if want == "" and f.move_result != "":
 		var ok := f.move_result == "good"
-		return {"title": "", "answer": "Well played!" if ok else "It got the better of you", "dir": Vector2.ZERO, "state": f.move_result}
+		return {"title": "", "answer": "Well played!" if ok else "It bolted!", "dir": Vector2.ZERO, "state": f.move_result}
 	var state := "good" if want != "" and f.answers(want) else ""
 	match want:
 		"jump":
-			return {"title": "It's going to jump" if f.tell != "" else "Jump!", "answer": "Let go of the reel", "dir": Vector2.UP, "state": state}
+			return {"title": "Jump coming" if f.tell != "" else "Jump!", "answer": _gauge_answer(f), "dir": Vector2.UP, "state": state}
 		"dive":
-			return {"title": "It's going to dive" if f.tell != "" else "Dive!", "answer": "Hold the reel", "dir": Vector2.DOWN, "state": state}
+			return {"title": "Dive coming" if f.tell != "" else "Dive!", "answer": _gauge_answer(f), "dir": Vector2.DOWN, "state": state}
 		"shake":
-			return {"title": "Head shake coming" if f.tell != "" else "Head shake!", "answer": "Keep the rod still", "dir": Vector2.ZERO, "state": state}
+			return {"title": "Head shake coming" if f.tell != "" else "Head shake!", "answer": "Short taps", "dir": Vector2.ZERO, "state": state}
 		"run":
-			var left := f.move_side < 0
-			return {"title": "Long run coming" if f.tell != "" else "Long run!", "answer": "Lean right (D)" if left else "Lean left (A)",
-				"dir": Vector2.RIGHT if left else Vector2.LEFT, "state": state}
-	if f.jumping:
-		return {"title": "Jump!", "answer": "Let go of the reel", "dir": Vector2.UP, "state": "" if f.reeling else "good"}
-	if f.surging:
-		return {"title": "Surge!", "answer": "Ease off", "dir": Vector2.ZERO, "state": "" if f.reeling else "good"}
-	if f.is_side_run() and f.rod_against() <= 0.3:
-		var run_left := f.direction == FishFight.Dir.LEFT
-		return {"title": "", "answer": "Lean right (D)" if run_left else "Lean left (A)", "dir": Vector2.RIGHT if run_left else Vector2.LEFT, "state": ""}
+			return {"title": "Run coming" if f.tell != "" else "It runs!", "answer": "Ease off", "dir": Vector2.LEFT if f.move_side < 0 else Vector2.RIGHT, "state": state}
 	return {}
+
+
+## A jump or a dive moves the green, so the answer depends on where the needle is.
+static func _gauge_answer(f: FishFight) -> String:
+	if f.in_band():
+		return "Stay in the green"
+	return "Hold" if f.tension < f.safe_band.x else "Let go"
 
 
 ## The only thing drawn by the fish: a warning pill with its answer.
@@ -1611,7 +1501,7 @@ func _draw_callout(sz: Vector2, sc: float) -> void:
 		return
 	var f := controller.fight
 	var title := str(info["title"])
-	var w := 218.0 * sc
+	var w := 190.0 * sc
 	var h := (50.0 if title != "" else 30.0) * sc
 	var at := Vector2(sz.x * 0.5, sz.y * 0.4)
 	if fish_point.is_valid():
@@ -1620,7 +1510,7 @@ func _draw_callout(sz: Vector2, sc: float) -> void:
 			at = p
 	# Beside the fish, inside the screen and clear of the cluster and top bar.
 	var x := clampf(at.x - w * 0.5, 12.0, sz.x - w - 12.0)
-	var y := clampf(at.y - h - 26.0 * sc, 66.0 * sc, sz.y - 246.0 * sc - h)
+	var y := clampf(at.y - h - 26.0 * sc, 66.0 * sc, sz.y - 254.0 * sc - h)
 	var r := Rect2(x, y, w, h)
 	var border := GOLD
 	match str(info["state"]):
@@ -1701,24 +1591,6 @@ func _draw_sonar(r: Rect2) -> void:
 		var lp := Vector2(plot.position.x + plot.size.x * clampf(ld / range_m, 0.0, 1.0), plot.position.y + plot.size.y * clampf(c.lure.depth() / max_d, 0.0, 1.0))
 		draw_circle(lp, 3.5, PAPER)
 	draw_string(BODY_FONT, Vector2(plot.end.x - 60, plot.end.y - 4), "%d m" % int(range_m), HORIZONTAL_ALIGNMENT_RIGHT, 56, 11, Color(0.8, 0.9, 0.9, 0.8))
-
-
-func _draw_land(r: Rect2) -> void:
-	var c := controller
-	_draw_panel(r)
-	draw_rect(r, Color(0.15, 0.22, 0.26))
-	var w := c.land_window()
-	draw_rect(Rect2(r.position.x + r.size.x * (0.5 - w), r.position.y, r.size.x * w * 2.0, r.size.y), _good_color())
-	var mx := r.position.x + r.size.x * c.land_marker()
-	draw_rect(Rect2(mx - 3, r.position.y - 6, 6, r.size.y + 12), PAPER)
-	_draw_text(HEADING_FONT, r.position + Vector2(0, -12), ("NET IT!" if c.land_kind == "net" else "GAFF IT!"), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 18, PAPER, 5)
-	var taps := c.fight.land_taps() if c.fight != null else 1
-	if taps > 1:
-		for i in taps:
-			var at := Vector2(r.get_center().x + (float(i) - float(taps - 1) * 0.5) * 20.0, r.position.y - 40.0)
-			draw_circle(at, 8.0, OUTLINE, true, -1.0, true)
-			draw_circle(at, 6.0, GOLD if i < c.land_hits else Color(0.30, 0.38, 0.42), true, -1.0, true)
-	_draw_text(BODY_FONT, Vector2(r.position.x, r.end.y + 32), "Click / Space when the marker is in the window", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 14, PAPER, 4)
 
 
 func _draw_ink(amount: float) -> void:
