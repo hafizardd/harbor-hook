@@ -1,0 +1,217 @@
+# Feature plans for #116, #114, #112, #111 and #110
+
+Plans for the five parked ideas (PLAN.md §12.5), checked against the code on 2026-12-23.
+Nothing here is built. Numbers are starting points for the balance pass.
+
+## Order
+
+| Step | Issue | Size | Why here |
+| --- | --- | --- | --- |
+| 1 | #112 Lobster and crab pots | L | New goods that cooking can use; changes the economy |
+| 2 | #111 Cooking in Pella's café | L | Uses the pots' catch; changes the economy |
+| 3 | #116 Seasonal decorations | M | Art only, no rules |
+| 4 | #110 Photo mode | M | Best once the harbor has its final look |
+| 5 | #114 English and Bahasa Indonesia | L | Last, when no more text is being added |
+
+Then #104 (balance), #105 (playtests) and the release builds. Pots and cooking must come
+**before** #104, or the balance work is done twice. All five ship before release (decided 2026-12-23).
+
+One PR per issue (two for #114). After each: whole test suite, screenshots at 1280×720 and
+2560×1440, and the matching missions from [the QA plan](../qa/test-plan.md).
+
+---
+
+## #112 Lobster and crab pots
+
+**Player story:** I drop baited pots at a ground, get on with my days, and haul them up
+later. Kestrel Rock is where the lobsters are.
+
+**Already there:** the lobster has data, a mesh and a card, but `catchable` is `false`; its
+Logbook text already waits for pots. There is no crab. Bait exists in `tackle.gd`.
+
+**Rules**
+
+- Buy pots at the Net Loft (about $40, up to 6 per harbor). Opens with an unlock task.
+- Setting a string of 1 to 3 pots costs one bait each and needs a ground this harbor has
+  open. Lobster only at Kestrel Rock, crab at Harbor Shallows and Outer Shelf.
+- Ready after 3 days, best on days 3 to 5. From day 6 the catch drops; after day 10 the
+  bait is gone and the pot is empty. Pots are never lost for waiting.
+- A storm at that ground can wreck a pot (15% a day). The forecast warns first.
+- Hauling makes ordinary crates, so spoilage, market, quests and freight just work. It lowers
+  ground stock like any other catch.
+
+**Build**
+
+1. `data/pots.json`; crab in `species.json`, with a "pot only" field so neither rods nor
+   crew trips roll it. Every place that lists catchable fish must respect that field.
+2. `sim/modules/pots.gd`: `set_pots`, `haul`, `tick_day`, save fields with defaults. It
+   lives in `SimHarbor`, so branches get it too. Result crates go through `ingest_catch_result`.
+3. UI: pots row on the ground card of the Sea Chart (set, days, haul), pots for sale in the Net Loft, toast when ready.
+4. Art: pot stack on the quay, colored buoys, crab mesh and card.
+5. Logbook pages for both, with their own ground checklist rule.
+
+**Tests:** days 2, 3, 5, 6, 10 and 11; no bait, no free pot, locked ground; storm;
+save with pots out; branch pots while home is on screen; lobster never on a rod.
+
+**Risk:** adding a species can change "catch all species here" rewards in old saves. Keep
+pot species out of that checklist.
+
+**Done when:** a lobster can be caught, logged and sold, and an old save loads unchanged.
+
+---
+
+## #111 Cooking in Pella's café
+
+**Player story:** I bring Pella good fish, choose a dish, and she sells it for more than the
+raw crate, and likes me more.
+
+**Already there:** the café is a buyer (grade B or better, or smoked) and a town project that
+reopens in Chapter 1. Pella has hearts. The smoker is a working example of "crate in, wait,
+better goods out". "Cook" is a crew role that already means crew meals, so call this
+feature **Pella's kitchen** everywhere.
+
+**Rules**
+
+- Opens when the café has reopened. Cooked in the café, not in your harbor.
+- 8 recipes to start in `data/recipes.json`: 1 or 2 ingredients, by species or kind, with a
+  lowest grade. 3 are known at the start; hearts 1 to 5 each teach one.
+- One pot on the stove (two from 3 hearts). A dish takes 1 day.
+- Pays the ingredients' quoted value × 1.25 to 1.6, by recipe and grade. The menu wants
+  variety: the same dish again within 7 days pays 15% less each time.
+- A new dish gives 0.1 hearts, once per recipe.
+- One "dish of the week" pays 20% more. It is drawn with the sim's saved random state.
+
+**Build**
+
+1. `sim/modules/kitchen.gd`: `quote_dish`, `start_dish`, `tick_day`, save fields. Home
+   harbor only. Money goes through `sim.book("dishes", …)` so weekly reports add up.
+2. Payment uses the café's own price quote, so all bonuses apply once and never twice.
+3. UI: a Kitchen tab in the Town panel: recipe cards with fish pictures, a crate picker,
+   days left, price shown before confirming. Reserved quest crates are marked.
+4. A short scene with Pella for the first dish; two requests that ask for a dish.
+5. Art: steam from the café chimney and a dish on the terrace table while cooking.
+
+**Tests:** wrong grade; crate sold or spoiled after picking; no crate; closed café; save with
+a dish on the stove; dish of the week same after loading; no recipe that beats every other
+way to sell by over 60%.
+
+**Risk:** it could replace smoking and the market. One stove and the repeat penalty limit
+it. Check in #104 that it stays under 20% of income.
+
+**Done when:** all 8 dishes can be cooked and sold, and quotes match what is paid.
+
+---
+
+## #116 Seasonal harbor decorations
+
+**Player story:** the harbor looks different when the season changes.
+
+**Already there:** 30-day seasons, the festival on Autumn day 15, wind-moved bunting and
+lanterns in `town_set.gd`, and `time_of_day` lights. Nothing in the scenery reads the season.
+
+| Season | Look |
+| --- | --- |
+| Spring | Pennants and flower boxes, birch buds in fresh green |
+| Summer | Striped parasols, drying nets, sunflowers |
+| Autumn | Orange trees, pumpkins, corn sheaves; extra lanterns and bunting on days 10 to 16 |
+| Winter | String lights, wreaths, snow on roofs and piles, frosted ground |
+
+**Build**
+
+1. `scripts/season_dressing.gd` holds one merged group per season and shows only one. It
+   changes at the new day and after loading, and builds a group the first time it is needed.
+2. Tree, ground and roof tint through material parameters, not new meshes.
+3. Works on Skarra first, then a small set for both branches.
+4. String lights are emissive and join the night lights; at most 2 real lights.
+5. No switch in Settings. Low effects keeps the decorations but drops falling snow and leaves.
+
+**Tests:** each season at day 1 and day 30; year change; load in each season; day 9, 10, 16
+and 17 of autumn; return from a branch; exit-leak check.
+
+**Budget:** at most 15 more draw calls, total at or under 400. Tier 4 with HUD was last
+measured at 387, so **measure first**, and merge something if there is no room.
+
+**Done when:** four clearly different screenshots at Tier 1 and Tier 4, inside the budget.
+
+---
+
+## #110 Photo mode
+
+**Player story:** I stop the world, find a nice angle and save a picture.
+
+**Already there:** `DioramaCamera` with pan, rotate and three zoom steps, a pause that freezes the
+world, and key `K` is free.
+
+**Rules**
+
+- `K` or the harbor menu opens it in the harbor (and branches). Also from the catch card,
+  with the fish held up. Not during dialogue, events or a fight.
+- The world stops and all HUD hides. A thin bar at the bottom holds the controls; `Tab`
+  hides that too.
+- Camera: pan, orbit, free zoom and tilt, inside the same bounds so the edge of the world
+  never shows.
+- Options: time of day, 6 filters, vignette, frame (none, postcard, square), logo on or off.
+  Time of day is for the picture only and returns to the real hour.
+- Save PNG with `Enter`: Pictures/Harbor Hook on Windows, a download in the browser.
+
+**Build**
+
+1. `scripts/photo_mode.gd` owns state: remembers camera, clock and HUD, and restores all of it on
+   every way out, including quitting.
+2. Filters: one full-screen shader for the Compatibility renderer, off outside photo mode.
+3. Capture after a frame drawn without the bar. A disk error shows a toast.
+4. Same bar and buttons as the HUD theme; every control works with mouse and keyboard.
+
+**Tests:** hour, date, speed and camera are the same after leaving; opening while paused
+stays paused; two photos in one second get two names; folder missing or read-only;
+autosave is not triggered; 1024×768 to 2560×1440.
+
+**Risk:** no depth-of-field: it is not available in the Compatibility renderer.
+
+**Done when:** a picture from the harbor and one of a catch, on Windows and in the browser.
+
+---
+
+## #114 English and Bahasa Indonesia
+
+**Player story:** I choose Bahasa Indonesia in Settings and the whole game follows.
+
+**Already there:** nothing is prepared: no `tr()` call in the game code. Roughly 1,180
+texts (9,100 words) in the data files and up to 960 literals in code. Nunito already covers
+Indonesian, which only uses basic Latin letters.
+
+**PR 1: make text translatable (no visible change)**
+
+1. `locale/en.po` and `locale/id.po`. Code uses `tr("English text")` and `tr_n()`
+   for counts. Data texts get a key from file, id and field, such as `species.cod.name`.
+2. A script collects texts from code and data into the template. CI fails when a text is
+   missing from it.
+3. Sentences built from pieces become one sentence with named places: `{crew} caught {count} {fish}`.
+4. **Never store shown text.** Crates store `species_name` in saves today, so keep the id
+   and look the name up on screen. Same for shown text used in comparisons.
+5. One helper for money, dates and decimal signs.
+6. A pseudo-language with 40% longer text, to find cut-off labels early.
+
+**PR 2: Indonesian**
+
+1. Glossary first: fish, gear, grades, tone. Names of people and places stay. Use *kamu*.
+   You approve the glossary before the rest is translated.
+2. Translate UI, then tutorial and quests, then dialogue. A native reader checks it in the game.
+3. Language choice in Settings and on the main menu, applied at once, first guess from the system.
+4. Fix layouts at 1280×720. Words painted on 3D signs (Harbor Office, Cold Store) follow too.
+
+**Tests:** both files have the same keys and placeholders; every panel opens in both
+languages without cut-off text; a save made in one language loads in the other; switching
+in mid-dialogue; missing text falls back to English.
+
+**Risk:** the biggest job here, and it touches every UI file. Freeze new text first.
+
+**Done when:** a full first day and one chapter play in Indonesian with no English left.
+
+---
+
+## Decisions
+
+- **2026-12-23: all five ship before release**, in the order above. #104 and #105 wait for them.
+- Still open: Indonesian in the web demo too? (suggested: yes, if the size budget fits)
+- Still open: do pots need a boat trip? (suggested: no, not in version 1)
