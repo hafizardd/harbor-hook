@@ -9,6 +9,8 @@ extends PanelContainer
 
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
 const OPEN_TIME: float = 0.16
+## Every side panel; HarborHUD.DRAWER_WIDTH leaves 20 px around it.
+const WIDTH := 548.0
 
 var hud: HarborHUD
 var sim: HarborSim
@@ -27,7 +29,7 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	name = "%sPanel" % panel_id.capitalize().replace(" ", "")
 	visible = false
 	if custom_minimum_size == Vector2.ZERO:
-		custom_minimum_size = Vector2(452, 0)
+		custom_minimum_size = Vector2(WIDTH, 0)
 	resized.connect(func() -> void: pivot_offset = size * 0.5)
 
 	var vbox := VBoxContainer.new()
@@ -56,7 +58,7 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 
 	content = VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 8)
+	content.add_theme_constant_override("separation", 12)
 	scroll.add_child(content)
 
 

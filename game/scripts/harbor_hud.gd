@@ -60,7 +60,7 @@ const DRAWER_LEFT := 14.0
 const DRAWER_TOP := 72.0
 ## Keep the drawer above the bottom dock so the main navigation stays usable.
 const DRAWER_BOTTOM := 84.0
-const DRAWER_WIDTH := 472.0
+const DRAWER_WIDTH := 568.0
 const DRAWER_SLIDE := 18.0
 const DRAWER_IN_TIME := 0.16
 const DRAWER_OUT_TIME := 0.12

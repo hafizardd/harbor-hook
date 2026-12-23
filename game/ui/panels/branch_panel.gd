@@ -26,7 +26,6 @@ var _picked_crew: Dictionary = {} # staff id -> true
 
 func _init() -> void:
 	panel_id = "branch"
-	custom_minimum_size = Vector2(452, 0)
 
 
 func get_title() -> String:

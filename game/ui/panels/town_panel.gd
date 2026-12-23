@@ -13,7 +13,6 @@ var _tab: String = "npcs"
 
 func _init() -> void:
 	panel_id = "town"
-	custom_minimum_size = Vector2(452, 0)
 
 
 func get_title() -> String:

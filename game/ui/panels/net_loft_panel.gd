@@ -23,7 +23,6 @@ const GEAR_STAT_KEYS := {
 
 func _init() -> void:
 	panel_id = "netloft"
-	custom_minimum_size = Vector2(452, 0)
 
 
 func get_title() -> String:
@@ -31,18 +30,18 @@ func get_title() -> String:
 
 
 func _build(_box: VBoxContainer) -> void:
-	add_section("Gear bench")
+	add_section("Rod, reel and line")
 	var gear_row := VBoxContainer.new()
-	gear_row.add_theme_constant_override("separation", 6)
+	gear_row.add_theme_constant_override("separation", 10)
 	content.add_child(gear_row)
 	for slot in SimGear.SLOTS:
 		gear_row.add_child(_gear_card(slot))
 
-	add_section("Lure cabinet")
+	add_section("Lures")
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
 	content.add_child(grid)
 	for lure in sim.tackle.catalog():
 		grid.add_child(_lure_card(lure))
@@ -62,8 +61,8 @@ func _gear_card(slot: String) -> PanelContainer:
 	if next <= 0:
 		card.add_transition_line(sim.gear.tier_name(slot), "", true)
 		_add_gear_stat_bars(card, slot, cur, cur)
-		var max_lbl := _label(card.body, "Top tier reached.", HarborHUD.GOOD_GREEN, true)
-		max_lbl.add_theme_font_size_override("font_size", 11)
+		var max_lbl := _label(card.body, "Best there is", HarborHUD.GOOD_GREEN, true)
+		max_lbl.add_theme_font_size_override("font_size", 13)
 		return card
 
 	var nxt: Dictionary = sim.gear.tier_entry(slot, next)
@@ -78,9 +77,9 @@ func _gear_card(slot: String) -> PanelContainer:
 	var cost := sim.gear.cost(slot)
 	var buy := Button.new()
 	buy.name = "GearBuy_%s" % slot
-	buy.text = "Buy $%d" % cost
+	buy.text = "Buy"
 	buy.custom_minimum_size = Vector2(92, 30)
-	buy.add_theme_font_size_override("font_size", 11)
+	buy.add_theme_font_size_override("font_size", 13)
 	buy.disabled = sim.money < float(cost)
 	buy.tooltip_text = ("Need $%d." % cost if buy.disabled else "Buy the %s." % sim.gear.tier_name(slot, next)) + ("\nThen: " + ", ".join(delta_parts) if not delta_parts.is_empty() else "")
 	var unlock_key := "%s:%d" % [slot, next]
@@ -91,7 +90,7 @@ func _gear_card(slot: String) -> PanelContainer:
 		var res := sim.gear.buy(slot)
 		hud.show_toast(("Bought the %s." % str(res.get("name", slot))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot buy")))
 	)
-	card.add_action_row("Upgrade to T%d" % next, buy)
+	card.add_action_row("$%d" % cost, buy)
 	return card
 
 
@@ -104,38 +103,25 @@ func _add_gear_stat_bars(card: UpgradeCard, slot: String, cur: Dictionary, nxt: 
 		var max_v := float(info.get("max", maxf(1.0, maxf(a, b))))
 		var before_txt := ""
 		var after_txt := ""
-		var delta_txt := ""
 		if key == "cast_range":
 			before_txt = "%.1f m" % a
 			after_txt = "%.1f m" % b
-			if b > a:
-				delta_txt = "+%.1f m" % (b - a)
 		elif key == "capacity":
 			before_txt = "%.0f m" % a
 			after_txt = "%.0f m" % b
-			if b > a:
-				delta_txt = "+%.0f m" % (b - a)
 		elif bool(info.get("pct", false)):
 			before_txt = "%d%%" % int(round(a * 100.0))
 			after_txt = "%d%%" % int(round(b * 100.0))
-			if b > a:
-				delta_txt = "+%d%%" % int(round((b - a) * 100.0))
 		elif bool(info.get("pct_offset", false)):
 			before_txt = "%d%%" % int(round(a * 100.0))
 			after_txt = "%d%%" % int(round(b * 100.0))
-			if b > a:
-				delta_txt = "+%d%%" % int(round((b - a) * 100.0))
 		elif bool(info.get("ratio_pct", false)):
 			before_txt = "%.2fx" % a
 			after_txt = "%.2fx" % b
-			if a > 0.0 and b > a:
-				delta_txt = "+%d%%" % int(round((b / a - 1.0) * 100.0))
 		else:
 			before_txt = "%.2f" % a
 			after_txt = "%.2f" % b
-			if b > a:
-				delta_txt = "+%.2f" % (b - a)
-		card.add_stat_bar(str(info.get("label", key)), a, b, max_v, before_txt, after_txt, delta_txt)
+		card.add_stat_bar(str(info.get("label", key)), a, b, max_v, before_txt, after_txt, cur != nxt)
 
 
 func _gear_master_rod(card: UpgradeCard) -> void:
@@ -143,7 +129,7 @@ func _gear_master_rod(card: UpgradeCard) -> void:
 	var ready := sim.quests.master_rod_ready()
 	var progress := _label(card.body, "Gunnar's master rod: %d/%d species" % [found, SimQuests.MASTER_ROD_SPECIES],
 		HarborHUD.GOOD_GREEN if ready else HarborHUD.INK_MUTED)
-	progress.add_theme_font_size_override("font_size", 11)
+	progress.add_theme_font_size_override("font_size", 13)
 	var claim := Button.new()
 	claim.name = "GearBuy_rod"
 	claim.text = "Claim" if ready else "Locked"
@@ -192,7 +178,7 @@ func _lure_card(lure: Dictionary) -> PanelContainer:
 	card.tooltip_text = str(lure.get("description", ""))
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 3)
+	stack.add_theme_constant_override("separation", 9)
 	card.add_child(stack)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -211,31 +197,32 @@ func _lure_card(lure: Dictionary) -> PanelContainer:
 
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 1)
+	col.add_theme_constant_override("separation", 3)
 	row.add_child(col)
 	var title := _label(col, str(lure.get("name", lure_id)))
 	title.add_theme_font_override("font", HEADING_FONT)
-	title.add_theme_font_size_override("font_size", 13)
+	title.add_theme_font_size_override("font_size", 14)
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var meta := FishingLure.depth_label(lure)
 	var meta_lbl := _label(col, meta, HarborHUD.INK_MUTED)
-	meta_lbl.add_theme_font_size_override("font_size", 11)
+	meta_lbl.add_theme_font_size_override("font_size", 13)
 	meta_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if bool(lure.get("bait", false)):
-		var bait := _label(col, "%d cut, %d live. Craft at the Bait Station." % [sim.tackle.bait_cut, sim.tackle.bait_live], HarborHUD.INK_MUTED, true)
-		bait.add_theme_font_size_override("font_size", 11)
+		var bait := _label(col, "%d cut and %d live" % [sim.tackle.bait_cut, sim.tackle.bait_live], HarborHUD.INK_MUTED, true)
+		bait.add_theme_font_size_override("font_size", 13)
 		return card
 	var count := int(lure.get("count", 0))
-	var stock := _label(col, "In the box: %d" % count if count > 0 else "Out of stock.", HarborHUD.INK_MUTED if count > 0 else HarborHUD.ACCENT_ORANGE_HOVER)
-	stock.add_theme_font_size_override("font_size", 11)
-	col.add_child(_wear_row(float(lure.get("wear", 0.0))))
+	var stock := _label(col, "You have %d" % count if count > 0 else "None left", HarborHUD.INK_MUTED if count > 0 else HarborHUD.ACCENT_ORANGE_HOVER)
+	stock.add_theme_font_size_override("font_size", 13)
+	if float(lure.get("wear", 0.0)) > 0.0:
+		col.add_child(_wear_row(float(lure.get("wear", 0.0))))
 
 	var cost := int(lure.get("cost", 10))
 	var buy := Button.new()
 	buy.name = "LureBuy_%s" % lure_id
 	buy.text = "Buy ($%d)" % cost
 	buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buy.add_theme_font_size_override("font_size", 11)
+	buy.add_theme_font_size_override("font_size", 13)
 	buy.disabled = sim.money < float(cost)
 	buy.tooltip_text = "Need $%d." % cost if buy.disabled else "Add one to the tackle box."
 	if add_task_rows(stack, sim, "lure:" + lure_id):
@@ -254,7 +241,7 @@ func _wear_row(wear: float) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 3)
 	var cap := _label(row, "Wear", HarborHUD.INK_MUTED)
-	cap.add_theme_font_size_override("font_size", 10)
+	cap.add_theme_font_size_override("font_size", 12)
 	var filled := int(round(clampf(wear, 0.0, 1.0) * 5.0))
 	for i in 5:
 		var pip := PanelContainer.new()
@@ -271,7 +258,6 @@ func _wear_row(wear: float) -> HBoxContainer:
 
 func _build_bait_station() -> void:
 	add_section("Bait Station")
-	add_label("Stock: %d cut bait, %d live bait." % [sim.tackle.bait_cut, sim.tackle.bait_live], HarborHUD.INK_MUTED)
 	if not sim.layout.bait_station_unlocked:
 		var build := add_button("Build Bait Station ($%d)" % int(SimHarborLayout.BAIT_STATION_COST), _on_build_station,
 			sim.money < SimHarborLayout.BAIT_STATION_COST,
@@ -304,7 +290,7 @@ func _build_bait_station() -> void:
 			live_btn.name = "CraftLive_%d" % cid
 			live_btn.icon = HudIcons.get_icon("fish")
 	if listed == 0:
-		add_label("No eligible crates.", HarborHUD.INK_MUTED)
+		add_label("Needs grade D or small hand-caught fish.", HarborHUD.INK_MUTED)
 
 
 func _on_build_station() -> void:
@@ -353,9 +339,9 @@ func _plate_style(border: Color) -> StyleBoxFlat:
 	sb.set_border_width_all(1)
 	sb.border_width_bottom = 3
 	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 8.0
-	sb.content_margin_right = 8.0
-	sb.content_margin_top = 6.0
-	sb.content_margin_bottom = 7.0
+	sb.content_margin_left = 14.0
+	sb.content_margin_right = 14.0
+	sb.content_margin_top = 12.0
+	sb.content_margin_bottom = 13.0
 	sb.anti_aliasing_size = 1.2
 	return sb

@@ -25,7 +25,6 @@ var _tab: String = "roster" # "roster" | "hire" | "train"
 
 func _init() -> void:
 	panel_id = "staff"
-	custom_minimum_size = Vector2(452, 0)
 
 
 func get_title() -> String:
@@ -101,7 +100,7 @@ func _build_tab_bar() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, 30)
 		b.add_theme_font_override("font", HEADING_FONT)
-		b.add_theme_font_size_override("font_size", 12)
+		b.add_theme_font_size_override("font_size", 13)
 		if active:
 			_style_active_seg(b)
 		else:
@@ -146,8 +145,8 @@ func _build_roster_tab() -> void:
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 6)
 		empty.add_child(col)
-		_label(col, "No crew aboard yet", 14, true, Color(0.11, 0.17, 0.19))
-		_label(col, "Hire a skipper, deckhands, a mechanic, or a cook from the Hiring tab.", 12, false, HarborHUD.INK_MUTED, true)
+		_label(col, "No crew aboard yet", 16, true, Color(0.11, 0.17, 0.19))
+		_label(col, "A skipper is a good first hire.", 13, false, HarborHUD.INK_MUTED, true)
 		var go := Button.new()
 		go.text = "Browse Hiring Board"
 		go.custom_minimum_size = Vector2(0, 32)
@@ -194,7 +193,7 @@ func _member_card(m: Dictionary) -> PanelContainer:
 	var card := _card(HarborHUD.ACCENT_ORANGE if not pending.is_empty() else Color(0.84, 0.77, 0.65))
 	card.name = "CrewCard_%s" % sid
 	var main_col := VBoxContainer.new()
-	main_col.add_theme_constant_override("separation", 6)
+	main_col.add_theme_constant_override("separation", 10)
 	card.add_child(main_col)
 
 	var top := HBoxContainer.new()
@@ -202,7 +201,7 @@ func _member_card(m: Dictionary) -> PanelContainer:
 	main_col.add_child(top)
 
 	# Real 3D clay-toy portrait with tucked Level badge.
-	var portrait := _portrait_frame(m, 56, lv, role)
+	var portrait := _portrait_frame(m, 68, lv, role)
 	portrait.name = "Portrait_" + sid
 	top.add_child(portrait)
 	var burst_lv := hud.consume_recent_crew_level_up(sid) if hud != null else 0
@@ -212,13 +211,13 @@ func _member_card(m: Dictionary) -> PanelContainer:
 	# Center identity + XP + Skill/Wage columns.
 	var body := VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 4)
+	body.add_theme_constant_override("separation", 7)
 	top.add_child(body)
 
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
 	body.add_child(head)
-	_label(head, str(m.get("name", sid)), 14, true, Color(0.11, 0.17, 0.19))
+	_label(head, str(m.get("name", sid)), 16, true, Color(0.11, 0.17, 0.19))
 	head.add_child(_role_tag(role.capitalize(), rcol))
 	if bool(m.get("is_trainee", false)):
 		head.add_child(_role_tag("Trainee", Color(0.68, 0.50, 0.14)))
@@ -234,12 +233,12 @@ func _member_card(m: Dictionary) -> PanelContainer:
 		pbtn.text = "Lv.%d Perk" % p_lv
 		pbtn.icon = HudIcons.get_icon("perk", Color.WHITE)
 		pbtn.add_theme_constant_override("icon_max_width", 13)
-		pbtn.add_theme_font_size_override("font_size", 11)
+		pbtn.add_theme_font_size_override("font_size", 13)
 		_style_orange_pill_btn(pbtn)
 		pbtn.pressed.connect(func() -> void: hud.show_crew_perk_choice(sid, p_lv))
 		head.add_child(pbtn)
 	else:
-		var wage_lbl := _label(head, "$%.0f/d" % float(m.get("daily_wage", 4.0)), 11, true, HarborHUD.INK_MUTED)
+		var wage_lbl := _label(head, "$%.0f/d" % float(m.get("daily_wage", 4.0)), 13, true, HarborHUD.INK_MUTED)
 		wage_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	# Clean XP progress row with skill readout aligned right (no pipe separators!).
@@ -251,8 +250,8 @@ func _member_card(m: Dictionary) -> PanelContainer:
 	xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	xp_row.add_child(xp_bar)
-	_label(xp_row, "MAX" if lv >= SimCrew.MAX_LEVEL else "%d/%d XP" % [xp_now, xp_span], 10, false, HarborHUD.INK_MUTED)
-	_label(xp_row, "Skill %d%%" % int(round(float(m.get("skill", 0.72)) * 100.0)), 10, true, rcol)
+	_label(xp_row, "MAX" if lv >= SimCrew.MAX_LEVEL else "%d/%d XP" % [xp_now, xp_span], 12, false, HarborHUD.INK_MUTED)
+	_label(xp_row, "Skill %d%%" % int(round(float(m.get("skill", 0.72)) * 100.0)), 12, true, rcol)
 
 	# Morale & Fatigue clean side-by-side compact meters.
 	var meters := HBoxContainer.new()
@@ -298,7 +297,7 @@ func _member_card(m: Dictionary) -> PanelContainer:
 		var opt := OptionButton.new()
 		opt.name = "AssignSelect_%s" % sid
 		opt.custom_minimum_size = Vector2(118, 24)
-		opt.add_theme_font_size_override("font_size", 11)
+		opt.add_theme_font_size_override("font_size", 13)
 		var choices: Array[Array] = [
 			["", "Free"],
 			["rest", "Resting"],
@@ -341,19 +340,19 @@ func _member_card(m: Dictionary) -> PanelContainer:
 func _build_hiring_tab() -> void:
 	var hdr := HBoxContainer.new()
 	content.add_child(hdr)
-	var title := _label(hdr, "This Week", 12, true, HarborHUD.ACCENT_ORANGE)
+	var title := _label(hdr, "This Week", 13, true, HarborHUD.ACCENT_ORANGE)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label(hdr, "Refreshes in %dd" % maxi(1, sim.crew.days_until_refresh), 11, false, HarborHUD.INK_MUTED)
+	_label(hdr, "New faces in %d days" % maxi(1, sim.crew.days_until_refresh), 13, false, HarborHUD.INK_MUTED)
 	var pad := Control.new()
 	pad.custom_minimum_size = Vector2(8, 0)
 	hdr.add_child(pad)
 
 	if sim.town != null and sim.town.is_open("boat_club"):
-		_label(content, "Boat Club discount active for trainee deckhands.", 11, false, HarborHUD.GOOD_GREEN)
+		_label(content, "Boat Club: trainees cost less", 13, false, HarborHUD.GOOD_GREEN)
 
 	var board := sim.crew.get_hiring_board()
 	if board.is_empty():
-		_label(content, "All candidates recruited for this week.", 12, false, HarborHUD.INK_MUTED)
+		_label(content, "You hired everyone this week.", 13, false, HarborHUD.INK_MUTED)
 	else:
 		for cand in board:
 			content.add_child(_candidate_card(cand))
@@ -361,7 +360,7 @@ func _build_hiring_tab() -> void:
 	add_section("Specialists")
 	var specialists := sim.get_available_staff()
 	if specialists.is_empty():
-		_label(content, "Every harbor specialist is already hired.", 12, false, HarborHUD.INK_MUTED)
+		_label(content, "All hired.", 13, false, HarborHUD.INK_MUTED)
 	else:
 		for cand in specialists:
 			content.add_child(_candidate_card(cand))
@@ -380,18 +379,18 @@ func _candidate_card(cand: Dictionary) -> PanelContainer:
 	row.add_theme_constant_override("separation", 10)
 	card.add_child(row)
 
-	row.add_child(_portrait_frame(cand, 48, int(cand.get("level", 1)) if int(cand.get("level", 1)) > 1 else 0, role))
+	row.add_child(_portrait_frame(cand, 58, int(cand.get("level", 1)) if int(cand.get("level", 1)) > 1 else 0, role))
 
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 3)
+	info.add_theme_constant_override("separation", 6)
 	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(info)
 
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 6)
 	info.add_child(top)
-	_label(top, str(cand.get("name", cid)), 13, true, Color(0.11, 0.17, 0.19))
+	_label(top, str(cand.get("name", cid)), 14, true, Color(0.11, 0.17, 0.19))
 	top.add_child(_role_tag(role.capitalize(), rcol))
 	if is_trainee:
 		top.add_child(_role_tag("Trainee", Color(0.68, 0.50, 0.14)))
@@ -399,8 +398,8 @@ func _candidate_card(cand: Dictionary) -> PanelContainer:
 	var stats := HBoxContainer.new()
 	stats.add_theme_constant_override("separation", 8)
 	info.add_child(stats)
-	_label(stats, "%d%% skill" % int(round(float(cand.get("skill", 0.7)) * 100.0)), 11, true, rcol)
-	_label(stats, "$%d/d" % int(cand.get("daily_wage", 4)), 11, false, HarborHUD.INK_MUTED)
+	_label(stats, "%d%% skill" % int(round(float(cand.get("skill", 0.7)) * 100.0)), 13, true, rcol)
+	_label(stats, "$%d/d" % int(cand.get("daily_wage", 4)), 13, false, HarborHUD.INK_MUTED)
 	var t_list: Array = cand.get("traits", [])
 	if not t_list.is_empty():
 		var tinfo := sim.crew.get_trait_info(str(t_list[0]))
@@ -422,7 +421,7 @@ func _candidate_card(cand: Dictionary) -> PanelContainer:
 	hire.tooltip_text = "Need $%d." % int(cost) if hire.disabled else "Hire %s" % str(cand["name"])
 	hire.custom_minimum_size = Vector2(76, 30)
 	hire.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hire.add_theme_font_size_override("font_size", 11)
+	hire.add_theme_font_size_override("font_size", 13)
 	hire.pressed.connect(func() -> void: _on_hire(cid, str(cand["name"])))
 	row.add_child(hire)
 	return card
@@ -437,8 +436,8 @@ func _build_training_tab() -> void:
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 6)
 		box.add_child(col)
-		_label(col, "Training Shed required", 14, true, HarborHUD.ACCENT_ORANGE)
-		_label(col, "Build the Training Shed on a Dock plot to train free crew for XP ashore.", 12, false, HarborHUD.INK_MUTED, true)
+		_label(col, "Build a Training Shed first", 16, true, HarborHUD.ACCENT_ORANGE)
+		_label(col, "Free crew earns XP there.", 13, false, HarborHUD.INK_MUTED, true)
 		var open_b := Button.new()
 		open_b.text = "Open Harbor Board (H)"
 		open_b.custom_minimum_size = Vector2(0, 32)
@@ -458,9 +457,9 @@ func _build_training_tab() -> void:
 			var info := VBoxContainer.new()
 			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			h.add_child(info)
-			_label(info, str(m.get("name", ts["staff_id"])), 13, true, Color(0.11, 0.17, 0.19))
-			_label(info, str(ts.get("course_label", "")), 11, false, HarborHUD.INK_MUTED)
-			_label(h, "%dd left" % int(ts.get("days_left", 1)), 12, true, HarborHUD.ACCENT_ORANGE)
+			_label(info, str(m.get("name", ts["staff_id"])), 14, true, Color(0.11, 0.17, 0.19))
+			_label(info, str(ts.get("course_label", "")), 13, false, HarborHUD.INK_MUTED)
+			_label(h, "%dd left" % int(ts.get("days_left", 1)), 13, true, HarborHUD.ACCENT_ORANGE)
 			content.add_child(card)
 
 	add_section("Enroll Free Crew")
@@ -478,11 +477,11 @@ func _build_training_tab() -> void:
 		hdr.add_theme_constant_override("separation", 8)
 		col.add_child(hdr)
 		hdr.add_child(_portrait_frame(m, 36, int(m.get("level", 1)), str(m.get("role", "deckhand"))))
-		_label(hdr, str(m["name"]), 13, true, Color(0.11, 0.17, 0.19))
+		_label(hdr, str(m["name"]), 14, true, Color(0.11, 0.17, 0.19))
 		hdr.add_child(_role_tag(str(m.get("role", "")).capitalize(), ROLE_COLORS.get(str(m.get("role", "")), HudIcons.TEAL)))
 
 		var btns := HBoxContainer.new()
-		btns.add_theme_constant_override("separation", 5)
+		btns.add_theme_constant_override("separation", 8)
 		col.add_child(btns)
 		for cid in ["drill", "course", "master"]:
 			var course: Dictionary = SimCrew.TRAINING_COURSES[cid]
@@ -491,7 +490,7 @@ func _build_training_tab() -> void:
 			b.name = "Train_%s_%s" % [sid, cid]
 			b.text = "%s\n$%d  +%d XP" % [str(course["label"]).replace(" ", " "), int(cost), int(course["xp"])]
 			b.tooltip_text = "%d days" % int(course["days"])
-			b.add_theme_font_size_override("font_size", 10)
+			b.add_theme_font_size_override("font_size", 12)
 			b.disabled = sim.money < cost
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.pressed.connect(func() -> void:
@@ -502,7 +501,7 @@ func _build_training_tab() -> void:
 			btns.add_child(b)
 		content.add_child(card)
 	if not any_free:
-		_label(content, "All crew are currently busy.", 12, false, HarborHUD.INK_MUTED)
+		_label(content, "Everyone is busy.", 13, false, HarborHUD.INK_MUTED)
 
 
 func _on_hire(staff_id: String, staff_name: String) -> void:
@@ -554,7 +553,7 @@ func _portrait_frame(m: Dictionary, px: int, level: int, role: String) -> Contro
 		lsb.content_margin_bottom = 1.0
 		lv_pill.add_theme_stylebox_override("panel", lsb)
 		lv_pill.position = Vector2(px * 0.5 - 16, px - 9)
-		_label(lv_pill, "Lv.%d" % level, 9, true, Color.WHITE)
+		_label(lv_pill, "Lv.%d" % level, 12, true, Color.WHITE)
 		holder.add_child(lv_pill)
 	return holder
 
@@ -565,9 +564,9 @@ func _meter_pair(title: String, val: float, color: Color) -> VBoxContainer:
 	v.add_theme_constant_override("separation", 2)
 	var top := HBoxContainer.new()
 	v.add_child(top)
-	var t := _label(top, title, 10, false, HarborHUD.INK_MUTED)
+	var t := _label(top, title, 12, false, HarborHUD.INK_MUTED)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label(top, "%d%%" % int(round(val)), 10, true, color)
+	_label(top, "%d%%" % int(round(val)), 12, true, color)
 	v.add_child(_thin_bar(val, 100.0, color, 5.0))
 	return v
 
@@ -599,7 +598,7 @@ func _mini_stat(parent: Node, icon_name: String, text: String, color: Color) -> 
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	h.add_child(ic)
-	_label(h, text, 11, true, color)
+	_label(h, text, 13, true, color)
 
 
 func _role_tag(text: String, color: Color) -> PanelContainer:
@@ -612,7 +611,7 @@ func _role_tag(text: String, color: Color) -> PanelContainer:
 	sb.content_margin_top = 1.0
 	sb.content_margin_bottom = 1.0
 	pc.add_theme_stylebox_override("panel", sb)
-	_label(pc, text, 10, true, color)
+	_label(pc, text, 12, true, color)
 	return pc
 
 
@@ -636,7 +635,7 @@ func _soft_pill(text: String, color: Color) -> PanelContainer:
 	sb.content_margin_top = 1.0
 	sb.content_margin_bottom = 1.0
 	pc.add_theme_stylebox_override("panel", sb)
-	_label(pc, text, 10, true, color)
+	_label(pc, text, 12, true, color)
 	return pc
 
 
@@ -659,7 +658,7 @@ func _icon_pill(icon_name: String, text: String, color: Color) -> PanelContainer
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	h.add_child(ic)
-	_label(h, text, 10, true, color)
+	_label(h, text, 12, true, color)
 	return pc
 
 
@@ -671,10 +670,10 @@ func _card(border: Color) -> PanelContainer:
 	sb.set_border_width_all(1)
 	sb.border_width_bottom = 2
 	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 8.0
-	sb.content_margin_right = 8.0
-	sb.content_margin_top = 7.0
-	sb.content_margin_bottom = 7.0
+	sb.content_margin_left = 14.0
+	sb.content_margin_right = 14.0
+	sb.content_margin_top = 12.0
+	sb.content_margin_bottom = 13.0
 	pc.add_theme_stylebox_override("panel", sb)
 	return pc
 

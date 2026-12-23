@@ -13,7 +13,6 @@ const GRADE_COLORS := {
 
 func _init() -> void:
 	panel_id = "stock"
-	custom_minimum_size = Vector2(452, 0)
 
 
 func get_title() -> String:
@@ -30,7 +29,7 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 	var stats := HBoxContainer.new()
 	stats.add_theme_constant_override("separation", 6)
 	target.add_child(stats)
-	_stat_tile(stats, "Store", "Lv.%d (%dd)" % [p_sim.cold_store_level, p_sim.get_spoil_interval_days()], HudIcons.TEAL)
+	_stat_tile(stats, "Store", "Lv.%d" % p_sim.cold_store_level, HudIcons.TEAL)
 	_stat_tile(stats, "Cut Bait", str(p_sim.tackle.bait_cut), HarborHUD.INK_MUTED)
 	_stat_tile(stats, "Live Bait", str(p_sim.tackle.bait_live), HarborHUD.GOOD_GREEN)
 
@@ -40,7 +39,7 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 	for crate in p_sim.cold_store:
 		target.add_child(_crate_card(crate, p_sim, p_hud))
 	if not p_sim.layout.bait_station_unlocked and _has_bait_crate_static(p_sim):
-		var locked := _muted_center(target, "Build the Bait Station to turn grade-D or small fish into bait.")
+		var locked := _muted_center(target, "The Bait Station turns small or grade D fish into bait.")
 		locked.mouse_filter = Control.MOUSE_FILTER_PASS
 
 	_section_label(target, "Smoking (%d)" % p_sim.processing_batches.size())
@@ -50,16 +49,16 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 		sm_row.add_theme_constant_override("separation", 8)
 		sm_card.add_child(sm_row)
 		var sm_lbl := Label.new()
-		sm_lbl.text = "No smoker built yet. Smoke fish so it never spoils."
+		sm_lbl.text = "Smoked fish never spoils."
 		sm_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sm_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sm_lbl.add_theme_font_size_override("font_size", 11)
+		sm_lbl.add_theme_font_size_override("font_size", 13)
 		sm_lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 		sm_row.add_child(sm_lbl)
 		var build_btn := Button.new()
 		build_btn.name = "OpenHarborBoardSmokerBtn"
 		build_btn.text = "Build Smoker"
-		build_btn.add_theme_font_size_override("font_size", 10)
+		build_btn.add_theme_font_size_override("font_size", 12)
 		build_btn.custom_minimum_size = Vector2(92, 26)
 		build_btn.tooltip_text = "Open the Harbor Board to build the Smoker."
 		build_btn.pressed.connect(func() -> void:
@@ -91,11 +90,11 @@ static func _crate_card(crate: Dictionary, p_sim: HarborSim, p_hud: HarborHUD) -
 	row.add_theme_constant_override("separation", 8)
 	card.add_child(row)
 
-	row.add_child(_fish_thumb(str(crate.get("species_id", "")), 42))
+	row.add_child(_fish_thumb(str(crate.get("species_id", "")), 56))
 
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 2)
+	info.add_theme_constant_override("separation", 4)
 	row.add_child(info)
 
 	var top := HBoxContainer.new()
@@ -104,7 +103,7 @@ static func _crate_card(crate: Dictionary, p_sim: HarborSim, p_hud: HarborHUD) -
 	var name_lbl := Label.new()
 	name_lbl.text = _item_name(crate)
 	name_lbl.add_theme_font_override("font", HEADING_FONT)
-	name_lbl.add_theme_font_size_override("font_size", 12)
+	name_lbl.add_theme_font_size_override("font_size", 13)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top.add_child(name_lbl)
@@ -112,8 +111,8 @@ static func _crate_card(crate: Dictionary, p_sim: HarborSim, p_hud: HarborHUD) -
 
 	var meta := Label.new()
 	var days_left := int(crate.get("days_until_spoil", 0))
-	meta.text = "%dx, %.1f kg, %dd left" % [int(crate["qty"]), float(crate["weight_kg"]), days_left]
-	meta.add_theme_font_size_override("font_size", 10)
+	meta.text = "%d fish, %.1f kg, fresh for %d days" % [int(crate["qty"]), float(crate["weight_kg"]), days_left]
+	meta.add_theme_font_size_override("font_size", 12)
 	meta.add_theme_color_override("font_color", HudIcons.RED if days_left <= 1 else HarborHUD.INK_MUTED)
 	info.add_child(meta)
 
@@ -134,7 +133,7 @@ static func _crate_card(crate: Dictionary, p_sim: HarborSim, p_hud: HarborHUD) -
 	if p_sim.smoker_unlocked:
 		var smoke := Button.new()
 		smoke.text = "Smoke $%d" % int(SimInventory.SMOKING_FEE)
-		smoke.add_theme_font_size_override("font_size", 10)
+		smoke.add_theme_font_size_override("font_size", 12)
 		smoke.disabled = p_sim.money < SimInventory.SMOKING_FEE
 		smoke.tooltip_text = "Need $%d." % int(SimInventory.SMOKING_FEE) if smoke.disabled else "Smoke this crate so it never spoils."
 		smoke.pressed.connect(func() -> void:
@@ -150,7 +149,7 @@ static func _crate_card(crate: Dictionary, p_sim: HarborSim, p_hud: HarborHUD) -
 			cut.name = "CraftCut_%d" % cid
 			cut.text = "Cut Bait"
 			cut.icon = HudIcons.get_icon("bait")
-			cut.add_theme_font_size_override("font_size", 10)
+			cut.add_theme_font_size_override("font_size", 12)
 			cut.add_theme_constant_override("icon_max_width", 12)
 			cut.tooltip_text = "Cut this grade-D or bycatch crate into %d bait." % int(crate["qty"])
 			cut.pressed.connect(func() -> void:
@@ -164,7 +163,7 @@ static func _crate_card(crate: Dictionary, p_sim: HarborSim, p_hud: HarborHUD) -
 			live.name = "CraftLive_%d" % cid
 			live.text = "Live Bait"
 			live.icon = HudIcons.get_icon("fish")
-			live.add_theme_font_size_override("font_size", 10)
+			live.add_theme_font_size_override("font_size", 12)
 			live.add_theme_constant_override("icon_max_width", 12)
 			live.tooltip_text = "Turn this small hand-caught fish into %d live bait." % int(crate["qty"])
 			live.pressed.connect(func() -> void:
@@ -186,12 +185,12 @@ static func _batch_card(item: Dictionary, ready: bool) -> PanelContainer:
 	info.text = "%dx %s" % [int(item["qty"]), _item_name(item)]
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_font_override("font", HEADING_FONT)
-	info.add_theme_font_size_override("font_size", 12)
+	info.add_theme_font_size_override("font_size", 13)
 	row.add_child(info)
 	var tag := Label.new()
 	tag.text = ("%.1f kg ready" % float(item["weight_kg"])) if ready else ("%dd left" % int(item["days_remaining"]))
 	tag.add_theme_font_override("font", HEADING_FONT)
-	tag.add_theme_font_size_override("font_size", 11)
+	tag.add_theme_font_size_override("font_size", 13)
 	tag.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN if ready else HarborHUD.ACCENT_ORANGE)
 	row.add_child(tag)
 	return card
@@ -217,14 +216,14 @@ static func _stat_tile(parent: Node, k: String, v: String, col: Color) -> void:
 	var kl := Label.new()
 	kl.text = k
 	kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	kl.add_theme_font_size_override("font_size", 9)
+	kl.add_theme_font_size_override("font_size", 12)
 	kl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 	vb.add_child(kl)
 	var vl := Label.new()
 	vl.text = v
 	vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vl.add_theme_font_override("font", HEADING_FONT)
-	vl.add_theme_font_size_override("font_size", 12)
+	vl.add_theme_font_size_override("font_size", 13)
 	vl.add_theme_color_override("font_color", col)
 	vb.add_child(vl)
 	parent.add_child(pc)
@@ -248,10 +247,10 @@ static func _card_box(border: Color) -> PanelContainer:
 	sb.set_border_width_all(1)
 	sb.border_width_bottom = 2
 	sb.set_corner_radius_all(9)
-	sb.content_margin_left = 8.0
-	sb.content_margin_right = 8.0
-	sb.content_margin_top = 6.0
-	sb.content_margin_bottom = 6.0
+	sb.content_margin_left = 13.0
+	sb.content_margin_right = 13.0
+	sb.content_margin_top = 10.0
+	sb.content_margin_bottom = 11.0
 	pc.add_theme_stylebox_override("panel", sb)
 	return pc
 
@@ -260,7 +259,7 @@ static func _section_label(parent: Node, text: String) -> void:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_override("font", HEADING_FONT)
-	l.add_theme_font_size_override("font_size", 13)
+	l.add_theme_font_size_override("font_size", 14)
 	l.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
 	parent.add_child(l)
 
@@ -270,7 +269,7 @@ static func _muted_center(parent: Node, text: String) -> Label:
 	l.text = text
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_font_size_override("font_size", 13)
 	l.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 	parent.add_child(l)
 	return l
@@ -294,7 +293,7 @@ static func _badge(parent: Node, text: String, bg: Color) -> void:
 	var lbl := Label.new()
 	lbl.text = text
 	lbl.add_theme_font_override("font", HEADING_FONT)
-	lbl.add_theme_font_size_override("font_size", 9)
+	lbl.add_theme_font_size_override("font_size", 12)
 	lbl.add_theme_color_override("font_color", Color.WHITE)
 	badge.add_child(lbl)
 

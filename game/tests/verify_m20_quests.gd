@@ -620,8 +620,18 @@ func _test_ui_panels() -> void:
 	_assert(skipper_btn != null and skipper_btn.disabled, "Hired Skipper button is disabled when nobody is free")
 	_assert(trip_p.find_child("OpenCrewFromTrip", true, false) != null or trip_p.find_child("HireCrewWarning", true, false) != null, "PlanTrip offers direct Crew link when no skipper is free")
 	_assert(not _contains_label_text(trip_p, "Captain & Crew"), "redundant Captain & Crew title removed")
-	_assert(trip_p.find_child("SailReason_outer_shelf", true, false) != null, "Locked ground shows inline SailReason")
-	owner_btn.pressed.emit()
+	# A blocked ground names its own reason; the Crew step gives the shared ones once.
+	(trip_p.find_child("CrewChip_owner", true, false) as Button).pressed.emit()
+	await process_frame
+	var own_reasons := 0
+	for ground in sim.fleet.available_grounds():
+		var ground_id := str(ground["id"])
+		var sail_btn := trip_p.find_child("SetSail_%s" % ground_id, true, false) as Button
+		if sail_btn != null and sail_btn.disabled:
+			own_reasons += 1
+			_assert(trip_p.find_child("SailReason_%s" % ground_id, true, false) != null, "%s says why it is closed" % ground_id)
+	_assert(own_reasons > 0, "a ground is closed for its own reason")
+	(trip_p.find_child("CrewChip_owner", true, false) as Button).pressed.emit()
 	await process_frame
 	_assert((trip_p.find_child("CrewChip_owner", true, false) as Button).button_pressed, "clicking You (hand-fish) selects owner mode")
 	sim.company.money = 900.0

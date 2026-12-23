@@ -4,8 +4,8 @@ extends HudPanel
 ## the selected crate's five buyer offers on the right. Hand-caught and alive
 ## premiums stay visible as tags; locked buyers keep their reason in a tooltip.
 
-const LEFT_W := 154.0
-const RIGHT_W := 240.0
+const LEFT_W := 212.0
+const RIGHT_W := 286.0
 const GRADE_COLORS := {
 	"A": Color(0.184, 0.561, 0.384),
 	"B": Color(0.18, 0.50, 0.54),
@@ -36,7 +36,6 @@ var _last_bulk_summary: String = ""
 
 func _init() -> void:
 	panel_id = "market"
-	custom_minimum_size = Vector2(452, 0)
 
 
 func get_title() -> String:
@@ -99,7 +98,7 @@ func _build(_box: VBoxContainer) -> void:
 		var rh := HBoxContainer.new()
 		rh.add_theme_constant_override("separation", 6)
 		res_banner.add_child(rh)
-		var rlbl := _label(rh, 11, true, true)
+		var rlbl := _label(rh, 13, true, true)
 		rlbl.text = _last_bulk_summary
 		rlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rlbl.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN)
@@ -120,7 +119,6 @@ func _build(_box: VBoxContainer) -> void:
 		_build_empty()
 		return
 	_ensure_selection(items)
-	_build_summary(items)
 	_build_sell_all_bar()
 	if sim.aquarium != null and sim.aquarium.is_open():
 		var aq_row := HBoxContainer.new()
@@ -133,21 +131,21 @@ func _build(_box: VBoxContainer) -> void:
 		aq_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		aq_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		aq_row.add_child(aq_ic)
-		var aq_lbl := _label(aq_row, 11, false)
+		var aq_lbl := _label(aq_row, 13, false)
 		aq_lbl.text = "Aquarium income: +$%.0f/d ($%.0f total)" % [sim.aquarium.daily_income, sim.aquarium.total_income]
 		aq_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		aq_lbl.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN)
 		var aq_btn := Button.new()
 		aq_btn.text = "Aquarium"
 		aq_btn.custom_minimum_size = Vector2(0, 22)
-		aq_btn.add_theme_font_size_override("font_size", 10)
+		aq_btn.add_theme_font_size_override("font_size", 12)
 		aq_btn.pressed.connect(func() -> void:
 			if hud != null:
 				hud.open_panel("aquarium")
 		)
 		aq_row.add_child(aq_btn)
 	var panes := HBoxContainer.new()
-	panes.add_theme_constant_override("separation", 6)
+	panes.add_theme_constant_override("separation", 10)
 	panes.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(panes)
 	_build_crate_list(panes, items)
@@ -182,7 +180,7 @@ func _build_tabs() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, 28)
 		b.add_theme_font_override("font", HEADING_FONT)
-		b.add_theme_font_size_override("font_size", 11)
+		b.add_theme_font_size_override("font_size", 13)
 		var sb := StyleBoxFlat.new()
 		sb.set_corner_radius_all(7)
 		if active:
@@ -245,52 +243,12 @@ func _build_empty() -> void:
 	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(ic)
 	var title := _label(box, 16, true, true)
-	title.text = "No stock. Press F to fish or plan a trip."
+	title.text = "No fish to sell"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var sub := _label(box, 12, false, true)
-	sub.text = "Land hand-caught fish or send the boat from Plan Trip."
+	var sub := _label(box, 13, false, true)
+	sub.text = "Go fishing (F) or send the boat out."
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
-
-
-func _build_summary(items: Array[Dictionary]) -> void:
-	var fish := 0
-	for item in items:
-		fish += int(item.get("qty", 0))
-	var best := 0.0
-	var selected := _selected_item(items)
-	if not selected.is_empty():
-		for buyer in sim.buyers:
-			var q := sim.quote_sale(int(selected["id"]), str(buyer["id"]), bool(selected.get("_smoked", false)))
-			if bool(q.get("ok", false)):
-				best = maxf(best, float(q.get("net", 0.0)))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	content.add_child(row)
-	row.add_child(_summary_chip("crate", "%d crate%s" % [items.size(), "" if items.size() == 1 else "s"]))
-	row.add_child(_summary_chip("fish", "%d fish" % fish))
-	row.add_child(_summary_chip("coin", "Best $%d" % int(round(best)) if best > 0.0 else "No offers"))
-
-
-func _summary_chip(icon: String, text: String) -> PanelContainer:
-	var pill := PanelContainer.new()
-	pill.add_theme_stylebox_override("panel", _pill_style(Color(0.92, 0.88, 0.80)))
-	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 4)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill.add_child(h)
-	var ic := TextureRect.new()
-	ic.texture = HudIcons.get_icon(icon)
-	ic.custom_minimum_size = Vector2(14, 14)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(ic)
-	var lbl := _label(h, 11, true)
-	lbl.text = text
-	lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
-	return pill
 
 
 func _build_sell_all_bar() -> void:
@@ -318,21 +276,21 @@ func _build_sell_all_bar() -> void:
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_constant_override("separation", 1)
 	top.add_child(info)
-	var title := _label(info, 12, true)
+	var title := _label(info, 13, true)
 	title.add_theme_color_override("font_color", HudIcons.INK)
-	var sub := _label(info, 10, false, true)
+	var sub := _label(info, 12, false, true)
 	if can_deliver:
 		var d_name := str(deliver_plan["buyer_name"])
 		var d_count := int(deliver_plan["total_crates"])
 		var d_total := float(deliver_plan["total_net"])
 		title.text = "Deliver to %s" % d_name
-		sub.text = "Preview: $%.2f (%d crate%s held for quest)" % [d_total, d_count, "" if d_count == 1 else "s"]
+		sub.text = "%d crate%s for your quest" % [d_count, "" if d_count == 1 else "s"]
 		sub.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN)
 		var deliv_btn := Button.new()
 		deliv_btn.name = "DeliverHeldButton"
 		deliv_btn.text = "Deliver ($%d)" % int(round(d_total))
 		deliv_btn.custom_minimum_size = Vector2(104, 30)
-		deliv_btn.add_theme_font_size_override("font_size", 11)
+		deliv_btn.add_theme_font_size_override("font_size", 13)
 		deliv_btn.tooltip_text = "Delivers the held quest crate%s directly to %s." % ["" if d_count == 1 else "s", d_name]
 		HarborHUD.style_primary(deliv_btn)
 		var dsb := deliv_btn.get_theme_stylebox("normal") as StyleBoxFlat
@@ -357,13 +315,13 @@ func _build_sell_all_bar() -> void:
 		)
 		top.add_child(deliv_btn)
 	else:
-		title.text = "Sell All (Best Price)"
+		title.text = "Sell everything"
 		if count > 0:
-			sub.text = "Preview: $%.2f across %d buyer%s (%d crate%s)" % [total, by_buyer.size(), "" if by_buyer.size() == 1 else "s", count, "" if count == 1 else "s"]
+			sub.text = "%d crate%s to %d buyer%s, best price each" % [count, "" if count == 1 else "s", by_buyer.size(), "" if by_buyer.size() == 1 else "s"]
 			sub.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN)
 		elif not reserved.is_empty():
 			var why_blocked := str(deliver_plan.get("blocked_reason", ""))
-			sub.text = why_blocked if why_blocked != "" else "Every crate is currently held for an active quest."
+			sub.text = why_blocked if why_blocked != "" else "Every crate is held for a quest."
 			sub.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 		else:
 			sub.text = "Nothing can be sold right now."
@@ -374,7 +332,7 @@ func _build_sell_all_bar() -> void:
 		sell_all.text = "Sell All ($%d)" % int(round(total)) if count > 0 else "Sell All"
 		sell_all.disabled = count == 0
 		sell_all.custom_minimum_size = Vector2(104, 30)
-		sell_all.add_theme_font_size_override("font_size", 11)
+		sell_all.add_theme_font_size_override("font_size", 13)
 		sell_all.tooltip_text = "Routes each crate to the buyer paying the most right now, accounting for buyer saturation." if count > 0 else "No eligible crates to sell."
 		if not sell_all.disabled:
 			HarborHUD.style_primary(sell_all)
@@ -411,9 +369,9 @@ func _build_sell_all_bar() -> void:
 	vb.add_child(keep_row)
 	var keep_chk := CheckBox.new()
 	keep_chk.name = "KeepQuestCratesCheck"
-	keep_chk.text = "Hold crates for active quests"
+	keep_chk.text = "Keep crates my quests need"
 	keep_chk.button_pressed = _keep_quest_crates
-	keep_chk.add_theme_font_size_override("font_size", 10)
+	keep_chk.add_theme_font_size_override("font_size", 12)
 	var cb_clear := StyleBoxFlat.new()
 	cb_clear.bg_color = Color(0, 0, 0, 0)
 	cb_clear.set_corner_radius_all(5)
@@ -440,7 +398,7 @@ func _build_sell_all_bar() -> void:
 			var qt := str((r_entry as Dictionary).get("quest_title", ""))
 			if qt != "" and not q_titles.has(qt):
 				q_titles.append(qt)
-		var rnote := _label(vb, 10, false, true)
+		var rnote := _label(vb, 12, false, true)
 		rnote.text = "Holding %d crate%s for %s" % [reserved.size(), "" if reserved.size() == 1 else "s", ", ".join(q_titles)]
 		rnote.add_theme_color_override("font_color", HudIcons.TEAL)
 
@@ -448,9 +406,9 @@ func _build_sell_all_bar() -> void:
 func _build_crate_list(parent: HBoxContainer, items: Array[Dictionary]) -> void:
 	var pane := VBoxContainer.new()
 	pane.custom_minimum_size = Vector2(LEFT_W, 0)
-	pane.add_theme_constant_override("separation", 5)
+	pane.add_theme_constant_override("separation", 9)
 	parent.add_child(pane)
-	var crates_title := _label(pane, 15, true)
+	var crates_title := _label(pane, 17, true)
 	crates_title.text = "Crates"
 	crates_title.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
 	for item in items:
@@ -484,36 +442,35 @@ func _crate_card(item: Dictionary) -> PanelContainer:
 	row.add_child(_fish_texture(str(item.get("species_id", "")), 54))
 	var body := VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 1)
+	body.add_theme_constant_override("separation", 3)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(body)
-	var name_lbl := _label(body, 12, true)
-	name_lbl.text = _item_name(item)
+	var name_lbl := _label(body, 13, true)
+	name_lbl.text = _item_name(item) if int(item.get("qty", 1)) < 2 else "%d %s" % [int(item["qty"]), _item_name(item)]
 	name_lbl.add_theme_color_override("font_color", Color(0.11, 0.17, 0.19))
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var smoked := bool(item.get("_smoked", false))
-	var meta := _label(body, 10, false)
-	meta.text = "Smoked, %d fish, %.1f kg" % [int(item.get("qty", 0)), float(item.get("weight_kg", 0.0))] if smoked \
-		else "Grade %s, %d fish, %.1f kg" % [grade, int(item.get("qty", 0)), float(item.get("weight_kg", 0.0))]
+	var meta := _label(body, 12, false)
+	meta.text = "%s, %.1f kg" % ["Smoked" if smoked else "Grade " + grade, float(item.get("weight_kg", 0.0))]
 	meta.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 	var badges := HBoxContainer.new()
 	badges.add_theme_constant_override("separation", 3)
 	badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(badges)
 	if bool(item.get("hand_caught", false)):
-		_add_badge(badges, "Hand-caught", HarborHUD.ACCENT_ORANGE, 9)
+		_add_badge(badges, "Hand-caught", HarborHUD.ACCENT_ORANGE, 11)
 	if bool(item.get("alive", false)):
-		_add_badge(badges, "Alive", HarborHUD.GOOD_GREEN, 9)
-	var foot := _label(body, 9, false)
+		_add_badge(badges, "Alive", HarborHUD.GOOD_GREEN, 11)
+	var foot := _label(body, 12, false)
 	var days_left := int(item.get("days_until_spoil", 99))
 	if smoked:
-		foot.text = "Smoked, keeps"
+		foot.text = "Never spoils"
 		foot.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 	elif days_left <= 1:
 		foot.visible = false
-		_add_badge(body, "Spoils today!" if days_left <= 0 else "Spoils tomorrow!", HudIcons.RED, 8)
+		_add_badge(body, "Spoils today!" if days_left <= 0 else "Spoils tomorrow!", HudIcons.RED, 11)
 	else:
-		foot.text = "Spoils in %dd" % days_left
+		foot.text = "Fresh for %d days" % days_left
 		foot.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 
 	var hit := Button.new()
@@ -534,12 +491,15 @@ func _select_crate(item_id: int) -> void:
 func _build_offers(parent: HBoxContainer, item: Dictionary) -> void:
 	var pane := VBoxContainer.new()
 	pane.custom_minimum_size = Vector2(RIGHT_W, 0)
-	pane.add_theme_constant_override("separation", 5)
+	pane.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pane.add_theme_constant_override("separation", 9)
 	parent.add_child(pane)
 	if item.is_empty():
 		return
 	var smoked := bool(item.get("_smoked", false))
-	pane.add_child(_selected_header(item, smoked))
+	var title := _label(pane, 17, true)
+	title.text = "Buyers"
+	title.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
 	var best := 0.0
 	var best_buyer := ""
 	for buyer in sim.buyers:
@@ -550,38 +510,6 @@ func _build_offers(parent: HBoxContainer, item: Dictionary) -> void:
 			best_buyer = bid
 	for buyer in sim.buyers:
 		pane.add_child(_offer_card(item, buyer, best, best_buyer))
-
-
-func _selected_header(item: Dictionary, smoked: bool) -> PanelContainer:
-	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", _plate_style(GRADE_COLORS.get(str(item.get("grade", "C")), GRADE_COLORS["C"])))
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 7)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(row)
-	row.add_child(_fish_texture(str(item.get("species_id", "")), 56))
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 1)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(col)
-	var title := _label(col, 15, true)
-	title.text = _item_name(item)
-	title.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
-	var meta := _label(col, 11, false)
-	meta.text = "Smoked, %d fish, %.1f kg" % [int(item.get("qty", 0)), float(item.get("weight_kg", 0.0))] if smoked \
-		else "Grade %s, %d fish, %.1f kg" % [str(item.get("grade", "C")), int(item.get("qty", 0)), float(item.get("weight_kg", 0.0))]
-	meta.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
-	var badges := HBoxContainer.new()
-	badges.add_theme_constant_override("separation", 3)
-	badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(badges)
-	if bool(item.get("hand_caught", false)):
-		_add_badge(badges, "Hand-caught", HarborHUD.ACCENT_ORANGE, 9)
-	if bool(item.get("alive", false)):
-		_add_badge(badges, "Alive", HarborHUD.GOOD_GREEN, 9)
-	return box
 
 
 func _offer_card(item: Dictionary, buyer: Dictionary, best: float, best_buyer: String) -> PanelContainer:
@@ -613,10 +541,11 @@ func _offer_card(item: Dictionary, buyer: Dictionary, best: float, best_buyer: S
 
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 0)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 2)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(col)
-	var name_lbl := _label(col, 12, true)
+	var name_lbl := _label(col, 13, true)
 	name_lbl.text = str(buyer.get("name", bid.capitalize()))
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var why: Array = q.get("why", [])
@@ -627,32 +556,30 @@ func _offer_card(item: Dictionary, buyer: Dictionary, best: float, best_buyer: S
 	if bool(q.get("locked", false)):
 		HudPanel.add_task_rows(col, sim, "buyer:" + bid)
 	if ok:
+		if bid == best_buyer:
+			_tag(tags, "Best", HarborHUD.GOOD_GREEN)
 		var hand := float(q.get("hand_caught_premium", 0.0)) + float(q.get("angler_hand_premium", 0.0))
 		if hand > 0.0:
 			_tag(tags, "hand +%d%%" % int(round(hand * 100.0)), HarborHUD.ACCENT_ORANGE)
 		var alive := float(q.get("alive_premium", 0.0))
 		if alive > 0.0:
 			_tag(tags, "alive +%d%%" % int(round(alive * 100.0)), HarborHUD.GOOD_GREEN)
+	tags.visible = tags.get_child_count() > 0
 
-	var right := VBoxContainer.new()
-	right.add_theme_constant_override("separation", 1)
+	var right := HBoxContainer.new()
+	right.alignment = BoxContainer.ALIGNMENT_END
+	right.add_theme_constant_override("separation", 8)
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(right)
-	if ok and bid == best_buyer:
-		var best_pill := PanelContainer.new()
-		best_pill.add_theme_stylebox_override("panel", _pill_style(HarborHUD.GOOD_GREEN))
-		best_pill.size_flags_horizontal = Control.SIZE_SHRINK_END
-		right.add_child(best_pill)
-		var best_lbl := _label(best_pill, 8, true)
-		best_lbl.text = "Best"
-		best_lbl.add_theme_color_override("font_color", Color.WHITE)
-	var price := _label(right, 14, true)
-	price.text = "$%d" % int(round(net)) if ok else "Locked"
-	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var price := _label(right, 16, true)
+	price.text = "$%d" % int(round(net))
+	price.visible = ok
+	price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	price.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE if ok else HarborHUD.INK_MUTED)
 	var sell := Button.new()
 	sell.name = "Sell_%d_%s" % [iid, bid]
-	sell.text = "Sell"
+	sell.text = "Sell" if ok else "Locked"
+	sell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sell.disabled = not ok
 	sell.set_meta("guide_pick", ok and bid == best_buyer)
 	sell.custom_minimum_size = Vector2(58, 30)
@@ -679,7 +606,7 @@ func _tag(parent: Node, text: String, bg: Color) -> void:
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(pill)
-	var lbl := _label(pill, 8, true)
+	var lbl := _label(pill, 11, true)
 	lbl.text = text
 	lbl.add_theme_color_override("font_color", Color.WHITE)
 
@@ -730,10 +657,10 @@ func _crate_style(border: Color, selected: bool) -> StyleBoxFlat:
 	sb.border_width_right = 2 if selected else 1
 	sb.border_width_bottom = 3 if selected else 2
 	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 5.0
-	sb.content_margin_right = 5.0
-	sb.content_margin_top = 3.0
-	sb.content_margin_bottom = 4.0
+	sb.content_margin_left = 9.0
+	sb.content_margin_right = 9.0
+	sb.content_margin_top = 6.0
+	sb.content_margin_bottom = 8.0
 	sb.anti_aliasing_size = 1.2
 	return sb
 
@@ -745,10 +672,10 @@ func _plate_style(border: Color) -> StyleBoxFlat:
 	sb.set_border_width_all(1)
 	sb.border_width_bottom = 3
 	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 6.0
-	sb.content_margin_right = 6.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 5.0
+	sb.content_margin_left = 11.0
+	sb.content_margin_right = 11.0
+	sb.content_margin_top = 8.0
+	sb.content_margin_bottom = 9.0
 	sb.anti_aliasing_size = 1.2
 	return sb
 
