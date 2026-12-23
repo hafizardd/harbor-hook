@@ -5,20 +5,20 @@
       "id": "pella",
       "name": "Pella",
       "short_name": "Pella",
-      "role": "Cafe Owner",
+      "role": "Café Owner",
       "model": "character-female-b",
       "portrait": "res://assets/crew/character-female-b.png",
-      "location": "Pella's Cafe",
-      "bio": "First friend on the island. Runs the shuttered corner cafe and misses the smell of frying mackerel.",
+      "location": "Pella's Café",
+      "bio": "First friend on the island. Runs the shuttered corner café and misses the smell of frying mackerel.",
       "favorite_fish": ["mackerel", "sea_trout", "john_dory"],
       "gift_note": "Loves fresh mackerel, sea trout, and john dory for the lunch chalkboard.",
-      "heart_bonus_short": "+4% hand-caught price at Pella's Cafe per heart",
+      "heart_bonus_short": "+4% hand-caught price at Pella's Café per heart",
       "heart_bonus_kind": "cafe_hand_bonus",
       "heart_bonus_per_heart": 0.04,
       "heart_unlocks": {
-        "1": "+4% hand-caught price at Pella's Cafe",
-        "3": "Priority cafe requests and +12% hand-caught price",
-        "5": "Max +20% hand-caught price at Pella's Cafe"
+        "1": "+4% hand-caught price at Pella's Café",
+        "3": "Priority café requests and +12% hand-caught price",
+        "5": "Max +20% hand-caught price at Pella's Café"
       },
       "default_dialogue": "pella_chat",
       "in_town_panel": true

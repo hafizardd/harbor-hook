@@ -938,8 +938,11 @@ func trip_skill(skipper_id: String, deckhand_ids: Array) -> float:
 	if skipper.is_empty():
 		return 0.0
 	var skill := float(skipper.get("skill", 0.75))
-	for _id in deckhand_ids:
-		skill = minf(1.0, skill + DECKHAND_BONUS)
+	var seen: Dictionary = {skipper_id: true} # nobody counts twice
+	for raw_id: Variant in deckhand_ids:
+		if not seen.has(str(raw_id)):
+			seen[str(raw_id)] = true
+			skill = minf(1.0, skill + DECKHAND_BONUS)
 	if sim() != null and sim().layout.net_loft_level >= 2:
 		skill = minf(1.0, skill + NET_LOFT_BONUS)
 	var morale := float(skipper.get("morale", 0.85))

@@ -15,7 +15,7 @@
           "speaker": "Pella",
           "npc_id": "pella",
           "portrait": "res://assets/crew/character-female-b.png",
-          "text": "If you bring fish, I will open the cafe again. Three clean deliveries of Grade B or better and I will hang the lantern out front.",
+          "text": "If you bring fish, I will open the café again. Three clean deliveries of Grade B or better and I will hang the lantern out front.",
           "choices": [
             {
               "label": "We will keep your kitchen busy",
@@ -77,7 +77,7 @@
     },
     "pella_chat": {
       "id": "pella_chat",
-      "title": "Pella's Cafe",
+      "title": "Pella's Café",
       "lines": [
         {
           "speaker": "Pella",

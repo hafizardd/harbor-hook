@@ -37,8 +37,8 @@
       "id": "ctr_cafe_mackerel",
       "chapter": "ch1",
       "buyer_id": "cafe",
-      "buyer_name": "Pella's Cafe",
-      "title": "Cafe Standing Order",
+      "buyer_name": "Pella's Café",
+      "title": "Café Standing Order",
       "species_id": "mackerel",
       "species_name": "Mackerel",
       "qty_per_cycle": 4,
@@ -47,7 +47,7 @@
       "payout_per_cycle": 165,
       "rep_reward": 0.3,
       "breach_rep_penalty": 0.22,
-      "description": "Supply 4 mackerel to Pella's Cafe every 7 days for 4 cycles."
+      "description": "Supply 4 mackerel to Pella's Café every 7 days for 4 cycles."
     },
     {
       "id": "ctr_restaurant_cod",

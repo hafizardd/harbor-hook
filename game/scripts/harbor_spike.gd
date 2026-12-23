@@ -322,6 +322,12 @@ func _clear_hover() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Tab only moves a focus that is already there, so the first press sets it.
+	if (event.is_action_pressed("ui_focus_next") or event.is_action_pressed("ui_focus_prev")) \
+		and _harbor_takes_keys() and get_viewport().gui_get_focus_owner() == null:
+		if _harbor_hud.focus_first():
+			get_viewport().set_input_as_handled()
+		return
 	# Behind a modal only Esc does anything (#164).
 	if _harbor_hud != null and _harbor_hud.visible and _harbor_hud.is_modal_open() and not event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -358,11 +364,20 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_day_night"):
 		_skip_day_night()
 	elif event is InputEventKey:
-		# J / P / H / M / G / T / B / V: harbor shortcuts, only while not in a cutscene or dialogue.
+		# Z / X / C / J / P / H / M / G / T / B / V: harbor shortcuts, only while not in a cutscene or dialogue.
 		var key := event as InputEventKey
 		var story_busy := _harbor_hud != null and _harbor_hud.is_story_playing()
 		if key.pressed and not key.echo and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null and not story_busy:
-			if key.physical_keycode == KEY_J:
+			if key.physical_keycode == KEY_Z:
+				_harbor_hud.open_panel("trip")
+				get_viewport().set_input_as_handled()
+			elif key.physical_keycode == KEY_X:
+				_harbor_hud.open_panel("market")
+				get_viewport().set_input_as_handled()
+			elif key.physical_keycode == KEY_C:
+				_harbor_hud.open_panel("staff")
+				get_viewport().set_input_as_handled()
+			elif key.physical_keycode == KEY_J:
 				_harbor_hud.show_journal()
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_P:
@@ -398,6 +413,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	_sync_world_pause()
 	_time_of_day.paused = not _harbor_hud.is_clock_running()
+	_time_of_day.fog_shift = camera_rig.fog_shift()
 	_time_of_day.cycle_seconds = _harbor_hud.day_seconds()
 	if _time_of_day.running: # a cutscene borrows the light
 		sim.calendar.clock = _time_of_day.time
@@ -639,6 +655,7 @@ func _build_diorama_and_hud() -> void:
 	_harbor_hud.harbor_loaded.connect(_on_harbor_loaded)
 	if _is_loaded_game:
 		_harbor_hud.mark_saved()
+		_harbor_hud.get_modal().resume_event()
 
 
 func _on_quest_celebrated(quest: Dictionary) -> void:

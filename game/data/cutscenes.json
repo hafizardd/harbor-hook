@@ -3,7 +3,7 @@
   "cutscenes": [
     {
       "id": "s1_ferry_arrival",
-      "title": "Prologue  S1  Ferry Arrival",
+      "title": "Prologue: Ferry Arrival",
       "time_of_day": "dawn",
       "dialogue_id": "s1_ferry_arrival",
       "next_cutscene": "s2_the_shack",
@@ -19,7 +19,7 @@
     },
     {
       "id": "s2_the_shack",
-      "title": "Prologue  S2  Aunt Solveig's Desk",
+      "title": "Prologue: Aunt Solveig's Desk",
       "time_of_day": "morning",
       "dialogue_id": "s2_the_shack",
       "letterbox": true,
@@ -34,7 +34,7 @@
     },
     {
       "id": "s3_first_catch",
-      "title": "Prologue  S3  First Catch",
+      "title": "Prologue: First Catch",
       "time_of_day": "day",
       "dialogue_id": "s3_first_catch",
       "letterbox": true,
@@ -49,7 +49,7 @@
     },
     {
       "id": "s4_tarp_off",
-      "title": "Prologue  S4  Tarp Off",
+      "title": "Prologue: Tarp Off",
       "time_of_day": "day",
       "dialogue_id": "s4_tarp_off",
       "letterbox": true,
@@ -64,7 +64,7 @@
     },
     {
       "id": "s5_pella_cafe",
-      "title": "Chapter 1  S5  Lights in the Cafe",
+      "title": "Chapter 1: Lights in the Café",
       "time_of_day": "golden",
       "dialogue_id": "s5_pella_cafe",
       "letterbox": true,
@@ -79,7 +79,7 @@
     },
     {
       "id": "s6_festival_y1",
-      "title": "Chapter 1  S6  Festival Year 1",
+      "title": "Chapter 1: Festival Year 1",
       "time_of_day": "dusk",
       "dialogue_id": "s6_festival_y1",
       "letterbox": true,
@@ -94,7 +94,7 @@
     },
     {
       "id": "s7_the_offer",
-      "title": "Chapter 2  S7  The Buyout Offer",
+      "title": "Chapter 2: The Buyout Offer",
       "time_of_day": "dusk",
       "dialogue_id": "s7_the_offer",
       "letterbox": true,
@@ -109,7 +109,7 @@
     },
     {
       "id": "s8_lighthouse_lit",
-      "title": "Chapter 2  S8  The Lighthouse Lit",
+      "title": "Chapter 2: The Lighthouse Lit",
       "time_of_day": "night",
       "dialogue_id": "s8_lighthouse_lit",
       "letterbox": true,
@@ -124,7 +124,7 @@
     },
     {
       "id": "s9_empty_nets",
-      "title": "Chapter 3  S9  The Empty Shelf",
+      "title": "Chapter 3: The Empty Shelf",
       "time_of_day": "dawn",
       "dialogue_id": "s9_empty_nets",
       "letterbox": true,
@@ -139,7 +139,7 @@
     },
     {
       "id": "s10_the_ferry",
-      "title": "Chapter 4  S10  The Ferry Home",
+      "title": "Chapter 4: The Ferry Home",
       "time_of_day": "golden",
       "dialogue_id": "s10_the_ferry",
       "letterbox": true,
@@ -154,7 +154,7 @@
     },
     {
       "id": "s11_council_vote",
-      "title": "Finale  S11  The Council Vote",
+      "title": "Finale: The Council Vote",
       "time_of_day": "dusk",
       "dialogue_id": "s11_council_vote",
       "letterbox": true,
@@ -169,7 +169,7 @@
     },
     {
       "id": "s12_epilogue_a",
-      "title": "Epilogue  The Lantern Harbor",
+      "title": "Epilogue: The Lantern Harbor",
       "time_of_day": "golden",
       "dialogue_id": "s12_epilogue_a",
       "letterbox": true,
@@ -184,7 +184,7 @@
     },
     {
       "id": "s12_epilogue_b",
-      "title": "Epilogue  Our Little Cove",
+      "title": "Epilogue: Our Little Cove",
       "time_of_day": "golden",
       "dialogue_id": "s12_epilogue_b",
       "letterbox": true,
@@ -199,7 +199,7 @@
     },
     {
       "id": "s12_epilogue_c",
-      "title": "Epilogue  Northgate Bay",
+      "title": "Epilogue: Northgate Bay",
       "time_of_day": "dusk",
       "dialogue_id": "s12_epilogue_c",
       "letterbox": true,

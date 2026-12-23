@@ -450,7 +450,7 @@ func _test_quest_jump_catalog() -> void:
 	# Specific issue #175 examples
 	var pella_q: Dictionary = sim.quests.catalog["ch1_01_meet_pella"] as Dictionary
 	var pella_j := QuestJump.resolve(sim, (pella_q["objectives"] as Array)[0] as Dictionary)
-	_assert(str(pella_j["panel"]) == "market" and str(pella_j["target_id"]) == "cafe", "Lights in the Cafe jumps to Market + cafe")
+	_assert(str(pella_j["panel"]) == "market" and str(pella_j["target_id"]) == "cafe", "Lights in the Café jumps to Market + cafe")
 
 	var fish_q: Dictionary = sim.quests.catalog["pro_01_catch_three"] as Dictionary
 	var fish_j := QuestJump.resolve(sim, (fish_q["objectives"] as Array)[0] as Dictionary)
@@ -555,7 +555,7 @@ func _test_sell_all_sim() -> void:
 	for i in range(hist_before_d, sim.market.sale_history.size()):
 		d_sum = snappedf(d_sum + float(sim.market.sale_history[i]["net"]), 0.01)
 	_assert(is_equal_approx(d_sum, deliv_preview), "delivery sale history sums to exact preview payout")
-	_assert(sim.quests.is_quest_completed("ch1_01_meet_pella"), "delivering held crates completes Lights in the Cafe")
+	_assert(sim.quests.is_quest_completed("ch1_01_meet_pella"), "delivering held crates completes Lights in the Café")
 	_assert(sim.cold_store.size() + sim.smoked_stock.size() == 3 - need_left, "unneeded crates remain in stock")
 
 

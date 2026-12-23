@@ -51,7 +51,7 @@ func _run() -> void:
 		tod.set_time(0.42)
 	await _shoot(cam, Vector3(-5.8, 4.7, 13.6), Vector3(-1.8, 1.0, 3.6), 28.0, "s04_tarp_off.png")
 
-	# S5 Lights in the Cafe — uphill crane framing Pella's awning + patio, GOLDEN HOUR
+	# S5 Lights in the Café — uphill crane framing Pella's awning + patio, GOLDEN HOUR
 	sim.town.set_project_open("pella_cafe", true)
 	if tod != null:
 		tod.set_time(0.62)

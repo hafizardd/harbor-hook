@@ -306,7 +306,7 @@ func _member_card(m: Dictionary) -> PanelContainer:
 		]
 		# Skarra always lists its smoker and net loft; a branch only what it built.
 		if sim.is_home_view() or sim.layout.has_building("smoker"):
-			choices.append(["room:smoker", "Smoker"])
+			choices.append(["room:smoker", "Smokehouse"])
 		if sim.is_home_view():
 			choices.append(["room:net_loft", "Net Loft"])
 		for bid in ["boat_shed", "crew_mess", "sales_counter", "bait_station", "aquarium", "cannery"]:

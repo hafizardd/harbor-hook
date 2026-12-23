@@ -55,13 +55,13 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 			if is_smoked and sim != null and not sim.smoker_unlocked:
 				return {
 					"ok": true,
-					"label": "Build Smoker",
+					"label": "Build Smokehouse",
 					"panel": "build",
 					"tab": "",
 					"target_id": "smoker",
 					"target_node_name": "PlotPin_d",
 					"bookmark": "cove",
-					"tooltip": "Build the Smoker on the Harbor Board first.",
+					"tooltip": "Build the Smokehouse on the Harbor Board first.",
 				}
 			if is_smoked and sim != null and sim.smoked_stock.is_empty() and not sim.cold_store.is_empty():
 				return {

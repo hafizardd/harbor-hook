@@ -363,7 +363,7 @@ func get_heart_bonus_summary(npc_id: String) -> String:
 	var h := get_hearts_int(npc_id)
 	match npc_id:
 		"pella":
-			return "+%d%% hand-caught price at cafe" % int(round(get_cafe_hand_bonus() * 100.0)) if h > 0 else "Earn hearts for higher cafe prices"
+			return "+%d%% hand-caught price at café" % int(round(get_cafe_hand_bonus() * 100.0)) if h > 0 else "Earn hearts for higher café prices"
 		"gunnar":
 			return "-%d%% gear and boat parts" % int(round(get_shop_discount() * 100.0)) if h > 0 else "Earn hearts for workshop discounts"
 		"old_ebbe":

@@ -342,6 +342,14 @@ func _distance_for_height(view_height: float) -> float:
 	return view_height / (2.0 * tan(deg_to_rad(fov_degrees) * 0.5))
 
 
+## How much farther the camera stands than at the middle zoom. The fog starts
+## that much later, so bad weather is as thick zoomed out as in the usual view.
+func fog_shift() -> float:
+	if mode != ViewMode.DIORAMA or not is_processing(): # fishing, or a cutscene has the camera
+		return 0.0
+	return maxf(0.0, _distance_for_height(_current_view_height) - _distance_for_height(zoom_steps[1]))
+
+
 func _apply_diorama_transform() -> void:
 	if _transition_tween != null and _transition_tween.is_running():
 		return

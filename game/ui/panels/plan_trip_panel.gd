@@ -74,13 +74,7 @@ func _build(_box: VBoxContainer) -> void:
 
 	# Step 2: Skipper & Crew
 	content.add_child(_step_header(2, "Crew"))
-	var picked: Array = []
-	for m in deckhands:
-		var mid := str(m["id"])
-		if mid == _skipper_id:
-			continue
-		if bool(_deckhands.get(mid, true)) and not crew.is_busy(mid):
-			picked.append(mid)
+	var picked := _pick_deckhands(deckhands)
 	var check := sim.can_launch_trip(boat_id, _skipper_id, picked)
 	var reasons: Array = check.get("reasons", [])
 	content.add_child(_crew_card(crew, skippers, deckhands, free_skippers, reasons, picked))
@@ -100,6 +94,46 @@ func _build(_box: VBoxContainer) -> void:
 		content.add_child(_ground_card(g, gid, ground_name, skipper_id, picked, boat_id, forecast, can_sail, ground_reasons, reasons))
 
 	_build_standing_orders_card(boat_id)
+
+
+## The deckhands chosen by hand, then free ones until the boat is full.
+func _pick_deckhands(deckhands: Array[Dictionary]) -> Array:
+	var chosen: Array = []
+	var spare: Array = []
+	for m in deckhands:
+		var mid := str(m["id"])
+		if mid == _skipper_id or sim.crew.is_busy(mid):
+			continue
+		if not _deckhands.has(mid):
+			spare.append(mid)
+		elif bool(_deckhands[mid]):
+			chosen.append(mid)
+	return (chosen + spare).slice(0, sim.fleet.get_max_deckhands(_boat_id))
+
+
+## Picks or drops one deckhand. On a full boat the last one picked makes room.
+func _toggle_deckhand(staff_id: String, picked: Array) -> void:
+	var next := picked.duplicate()
+	if next.has(staff_id):
+		next.erase(staff_id)
+	else:
+		if next.size() >= sim.fleet.get_max_deckhands(_boat_id):
+			next.pop_back()
+		next.append(staff_id)
+	for m in sim.hired_staff:
+		if str(m.get("role", "")) == "deckhand":
+			_deckhands[str(m["id"])] = next.has(str(m["id"]))
+	refresh()
+
+
+## "Skipper and 1 to 2 deckhands": who the boat needs and how many it takes.
+static func crew_need_text(min_dh: int, max_dh: int) -> String:
+	if max_dh <= 0:
+		return "Takes a skipper"
+	if min_dh == 0:
+		return "Takes a skipper and up to %d deckhand%s" % [max_dh, "" if max_dh == 1 else "s"]
+	var count := str(min_dh) if min_dh == max_dh else "%d to %d" % [min_dh, max_dh]
+	return "Takes a skipper and %s deckhand%s" % [count, "" if max_dh == 1 else "s"]
 
 
 func _step_header(step_num: int, title_txt: String) -> Control:
@@ -150,6 +184,8 @@ func _build_boat_selector() -> void:
 		btn.text = "%s %d%%" % [str(b.get("name", bid)), cond]
 		btn.tooltip_text = "Currently at sea" if at_sea else "Ready at berth"
 		btn.pressed.connect(func() -> void:
+			if bid != _boat_id:
+				_deckhands.clear() # another hull, another crew size
 			_boat_id = bid
 			refresh()
 		)
@@ -193,8 +229,7 @@ func _boat_card(boat_id: String, min_dh: int) -> PanelContainer:
 	if hname.to_lower() != bname.to_lower():
 		name_row.add_child(_soft_tag(hname, HarborHUD.INK_MUTED))
 
-	var req_text := "Needs a skipper" if min_dh == 0 else "Needs a skipper and %d deckhand%s" % [min_dh, "" if min_dh == 1 else "s"]
-	_label(title_col, 12, false, HarborHUD.INK_MUTED).text = req_text
+	_label(title_col, 12, false, HarborHUD.INK_MUTED).text = crew_need_text(min_dh, sim.fleet.get_max_deckhands(boat_id))
 
 	var chart_btn := _flat_link("Chart (M)", HudIcons.TEAL, func() -> void: hud.open_sea_chart())
 	head.add_child(chart_btn)
@@ -272,12 +307,13 @@ func _crew_card(crew: SimCrew, skippers: Array[Dictionary], deckhands: Array[Dic
 	compare.add_theme_constant_override("separation", 6)
 	col.add_child(compare)
 
+	var owner_busy := sim.fleet.owner_busy_reason()
 	var me_btn := _mode_choice_btn(
 		"You (hand-fish)",
-		"Fish each sea day yourself.",
+		"Fish each sea day yourself." if owner_busy == "" else owner_busy,
 		_skipper_id == SimFleet.OWNER,
-		false,
-		"Skipper the trip yourself and fish each sea day by hand.",
+		owner_busy != "",
+		"Skipper the trip yourself and fish each sea day by hand." if owner_busy == "" else owner_busy,
 		func() -> void:
 			_skipper_id = SimFleet.OWNER
 			refresh()
@@ -357,7 +393,7 @@ func _crew_card(crew: SimCrew, skippers: Array[Dictionary], deckhands: Array[Dic
 		for m in deckhands:
 			var mid := str(m["id"])
 			var busy := crew.is_busy(mid)
-			var picked := bool(_deckhands.get(mid, true)) and not busy and mid != _skipper_id
+			var picked := picked_dh.has(mid)
 			var b := Button.new()
 			b.name = "DeckChip_%s" % mid
 			b.set_meta("crew_id", mid)
@@ -370,10 +406,7 @@ func _crew_card(crew: SimCrew, skippers: Array[Dictionary], deckhands: Array[Dic
 			b.button_pressed = picked
 			b.disabled = busy or mid == _skipper_id
 			b.tooltip_text = crew.assignment_label(crew.get_assignment(mid)) if busy else "Deckhand Lv.%d" % int(m.get("level", 1))
-			b.pressed.connect(func() -> void:
-				_deckhands[mid] = not bool(_deckhands.get(mid, true))
-				refresh()
-			)
+			b.pressed.connect(_toggle_deckhand.bind(mid, picked_dh))
 			chips.add_child(b)
 
 	# Pair chemistry banner (#56)

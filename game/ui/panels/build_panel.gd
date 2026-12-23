@@ -557,7 +557,7 @@ func _build_smoker_plot(col: VBoxContainer) -> void:
 	btn.text = "Build Smokehouse ($%d)" % cost
 	btn.disabled = disabled
 	if disabled:
-		btn.tooltip_text = "Need $%d for the Smoker (have $%d)." % [cost, int(floor(sim.money))]
+		btn.tooltip_text = "Need $%d for the Smokehouse (have $%d)." % [cost, int(floor(sim.money))]
 	else:
 		btn.tooltip_text = "Build the Smokehouse on plot D so fresh catch can be smoked."
 	btn.pressed.connect(_on_build_smoker)
@@ -568,7 +568,7 @@ func _on_build_smoker() -> void:
 	if sim.unlock_smoker():
 		hud.show_toast("Built the Smokehouse: fresh catch can be smoked!")
 	else:
-		hud.show_toast("Need $%d for the Smoker (have $%d)." % [int(SimHarborLayout.SMOKER_COST), int(floor(sim.money))])
+		hud.show_toast("Need $%d for the Smokehouse (have $%d)." % [int(SimHarborLayout.SMOKER_COST), int(floor(sim.money))])
 	hud.refresh()
 
 

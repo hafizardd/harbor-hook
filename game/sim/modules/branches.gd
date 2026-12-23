@@ -172,6 +172,9 @@ func appoint_manager(harbor_id_: String, staff_id: String) -> Dictionary:
 	var res: Dictionary = s.with_harbor(h.id, func() -> Dictionary: return h.crew.assign_to_room(staff_id, "office"))
 	if not bool(res.get("ok", false)):
 		return res
+	var before := h.manager_id
+	if before != "" and before != staff_id:
+		s.with_harbor(h.id, func() -> void: h.crew.clear_assignment(before))
 	h.manager_id = staff_id
 	s.branch_changed.emit(h.id)
 	return {"ok": true, "manager": m}

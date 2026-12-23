@@ -40,6 +40,8 @@ var _cur_fog_begin: float = 34.0
 var _tgt_fog_begin: float = 34.0
 var _cur_fog_end: float = 95.0
 var _tgt_fog_end: float = 95.0
+## Meters added to the fog's start and end (DioramaCamera.fog_shift).
+var fog_shift: float = 0.0
 var _cur_sun_mult: float = 1.0
 var _tgt_sun_mult: float = 1.0
 var _cur_amb_mult: float = 1.0
@@ -266,8 +268,8 @@ func apply() -> void:
 	if environment != null:
 		environment.background_color = bg_col
 		environment.fog_light_color = fog_col
-		environment.fog_depth_begin = _cur_fog_begin
-		environment.fog_depth_end = _cur_fog_end
+		environment.fog_depth_begin = _cur_fog_begin + fog_shift
+		environment.fog_depth_end = _cur_fog_end + fog_shift
 		environment.ambient_light_color = amb_col
 		environment.ambient_light_energy = amb_energy
 	if water_material != null:

@@ -86,16 +86,32 @@ func _build_spray() -> void:
 	_spray.process_material = _spray_mat
 
 	var sm := QuadMesh.new()
-	sm.size = Vector2(0.45, 0.28)
+	sm.size = Vector2(0.7, 0.46) # the soft edge takes about a third
 	_spray_draw_mat = StandardMaterial3D.new()
 	_spray_draw_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_spray_draw_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	_spray_draw_mat.albedo_color = Color(0.92, 0.97, 0.99, 0.16)
 	_spray_draw_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_spray_draw_mat.albedo_texture = _soft_puff()
 	sm.material = _spray_draw_mat
 	_spray.draw_pass_1 = sm
 	_spray.position = Vector3(0.0, 0.9, 6.0)
 	add_child(_spray)
+
+
+## White in the middle, clear at the edge, so a droplet cloud has no corners.
+static func _soft_puff() -> Texture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color.WHITE)
+	g.set_color(1, Color(1, 1, 1, 0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 32
+	tex.height = 32
+	return tex
 
 
 func apply_weather(rain_intensity: float, spray_intensity: float, wind_vec: Vector2) -> void:

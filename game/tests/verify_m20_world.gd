@@ -168,7 +168,7 @@ func _test_173_living_town(scene: Node, sim: HarborSim, hset: HarborSet, town: N
 	_assert(not (town.get_node("TownLifeOpen2") as Node3D).visible, "TownLifeOpen2 hidden at 0 open projects")
 	_assert(not (town.get_node("TownFestBunting") as Node3D).visible, "TownFestBunting hidden at 0 open projects")
 
-	# Opening Pella's Cafe + Fish Market Hall wakes villagers & market layer
+	# Opening Pella's Café + Fish Market Hall wakes villagers & market layer
 	hset.set_project_open("pella_cafe", true)
 	hset.set_project_open("fish_market_hall", true)
 	var v_two := int(town.call("get_visible_villager_count"))
