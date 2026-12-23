@@ -27,6 +27,8 @@ enum State { ARRIVE, READ, CAST, RETRIEVE, STRIKE, FIGHT, RESULT, SUMMARY }
 
 const ARRIVE_TIME: float = 0.8
 const RESULT_TIME: float = 5.0
+## The catch card ignores clicks this long, so a click from the fight cannot close it.
+const RESULT_HOLD: float = 3.0
 ## Metres farther out a fish can be lifted aboard per deckhand, up to the cap.
 ## The perk and the winch use SimFleet.LAND_REACH.
 const HELPER_REACH: float = 0.5
@@ -524,7 +526,8 @@ func primary_pressed() -> void:
 			else:
 				reel_held = true
 		State.RESULT:
-			_after_result()
+			if result_hold_left() <= 0.0:
+				_after_result()
 	if state != State.FIGHT:
 		reel_held = false
 
@@ -580,7 +583,8 @@ func tick(delta: float) -> void:
 	if state == State.SUMMARY:
 		return
 	state_time += delta
-	if state != State.ARRIVE:
+	# The day waits while the catch card cannot be closed yet.
+	if state != State.ARRIVE and result_hold_left() <= 0.0:
 		remaining = maxf(0.0, remaining - delta)
 		result.duration_sec = duration - remaining
 
@@ -895,6 +899,11 @@ func _land_success() -> void:
 	fight = null
 	_set_state(State.RESULT)
 	fish_landed.emit(entry)
+
+
+## Seconds until the catch card can be closed; 0 in every other state.
+func result_hold_left() -> float:
+	return maxf(0.0, RESULT_HOLD - state_time) if state == State.RESULT else 0.0
 
 
 func _after_result() -> void:

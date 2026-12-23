@@ -126,6 +126,7 @@ These replace the older rules where they differ.
 | Clock | **One clock for hour and date.** A new day starts when the clock passes midnight. A full day takes 5 minutes at 1× (the pace of Harvest Moon: Back to Nature), 2.5 at 2×, 1:40 at 3× (`HarborHUD.DAY_SECONDS`). `+1d` skips to the same hour tomorrow. The hour is saved. |
 | Start | The harbor **runs at 1×** after a new game or a load. |
 | Calling the lure back | Right click or `R` winds the lure in at once for a new cast. In a fight it lets the fish go; the lure is kept. |
+| Catch card | Stays at least **3 s** before a click or `Space` closes it, with a countdown; the fishing day waits meanwhile. |
 | Crew places | **Everybody stands where their job is** (`CrewJobs`): clerk at the office desk, mechanic in the boat shed, cook at the stove, trainees in the training shed, resting crew seated, the others on rounds between their own spots. A new day does not move them. |
 | Lighthouse | A soft, warm, additive beam that sweeps at night; stronger, and lighting the ground, once the lighthouse is restored. |
 
@@ -930,6 +931,20 @@ The browser numbers are capped by the display's 60 Hz. M9 web export (2026-12-14
 `index.wasm` 30.5 MB + `index.pck` 4.1 MB uncompressed = 34.9 MB total, under
 the 35 MB first-load budget before Brotli. The 30-fish bench peaks at 133 draw
 calls and 26.5k primitives.
+
+**Re-measured 2026-12-23** (after #182; `--bench=m11_night` is the same port at
+night with the lighthouse beam). Desktop on the RTX 3050 at 1280×720, vsync off;
+web in headless Chrome on the Intel iGPU at 1456×720, Low effects. The laptop was on battery when
+last checked, and web runs swing by about 10 fps.
+
+| Bench | Desktop fps avg / 1% low | Web fps avg / 1% low | Web before #182 |
+| --- | --- | --- | --- |
+| `fishing` | 245 / 140 | 34–46 / 14–30 | 32–49 / 15–37 |
+| `m11` | 357 / 296 | 38–39 / 31 | 35 / 29 |
+| `m11_night` | 315 / 229 | 45–57 / 38–50 | 41 / 33 |
+
+#182 did not slow anything down. The web build misses its 60 fps target on this
+iGPU; fishing also has single hitches of about 145 ms.
 
 **Tier 4 diorama gate (#53, measured 2026-12-15).** `M11Bench`
 (`index.html?bench=m11` on web, `-- --bench=m11` on desktop) seeds a built

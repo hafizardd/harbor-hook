@@ -65,6 +65,7 @@ func _run_checks() -> void:
 		var e: Dictionary = boat.result.catches[0]
 		_assert(str(e["grade"]) == "A", "A clean fight should award Grade A (got %s, handling %.2f)" % [e["grade"], float(e["handling"])])
 		_assert(bool(e["hand_caught"]), "Fought fish are hand-caught")
+	boat.tick(FishingController.RESULT_HOLD) # the card cannot be closed before
 	boat.primary_pressed()
 	_assert(boat.state == S.READ, "After the result card the angler is back to reading the water")
 

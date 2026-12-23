@@ -491,8 +491,16 @@ func _check_controller_loop() -> void:
 		_assert(bool(e["hand_caught"]) and float(e["handling"]) >= 0.0, "landed entry is hand-caught with handling")
 		_assert(bool(e["is_first"]), "first of a species is flagged")
 		_assert(str(e["lure_id"]) == c.lure.id(), "landed entry records the lure")
+	# The card holds for 3 s, so a leftover fight click cannot close it, and the day waits.
+	var day_left := c.remaining
+	for i in 29:
+		c.tick(0.1)
+		c.primary_pressed()
+	_assert(c.state == FishingController.State.RESULT and c.result_hold_left() > 0.0, "clicks do not close the catch card in its first 3 s")
+	_assert(is_equal_approx(c.remaining, day_left), "the day waits while the card is locked")
+	c.tick(0.15)
 	c.primary_pressed()
-	_assert(c.state == FishingController.State.READ, "result card is skippable")
+	_assert(c.state == FishingController.State.READ, "after 3 s a click closes the card")
 
 	# Lure switching only between casts.
 	_assert(c.cycle_lure(1), "lure can change in Read")
