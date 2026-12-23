@@ -5,7 +5,7 @@ extends Node
 ## drive it headless.
 ##
 ## Arrive -> Read (aim + charge) -> Cast -> Retrieve (nibble) -> Strike (bite
-## window) -> Fight -> Land (net/gaff) -> Result -> back to Read.
+## window) -> Fight -> Result -> back to Read.
 ## The fishing day ends when the clock runs out (the fish on the line can
 ## still be landed) -> Summary.
 
@@ -18,21 +18,19 @@ signal fake_nibble(agent: FishAgent)
 signal bite(agent: FishAgent)
 signal fish_hooked(agent: FishAgent, fight: FishFight)
 signal fish_lost(reason: String)
-signal landing_started(kind: String)
-## The first taps of a big fish: `left` more are needed.
-signal land_hit(left: int)
 ## Moves, streak and last stands, see FishFight.events.
 signal fight_event(event: Dictionary)
 signal fish_landed(entry: Dictionary)
 signal session_completed(result: CatchResult)
 
-enum State { ARRIVE, READ, CAST, RETRIEVE, STRIKE, FIGHT, LAND, RESULT, SUMMARY }
+enum State { ARRIVE, READ, CAST, RETRIEVE, STRIKE, FIGHT, RESULT, SUMMARY }
 
 const ARRIVE_TIME: float = 0.8
 const RESULT_TIME: float = 5.0
-const LAND_TIMEOUT: float = 5.0
-const LAND_WINDOW := {"net": 0.16, "gaff": 0.08}
-const LAND_SPEED := {"net": 2.6, "gaff": 3.4}
+## Metres farther out a fish can be lifted aboard per deckhand, up to the cap.
+## The perk and the winch use SimFleet.LAND_REACH.
+const HELPER_REACH: float = 0.5
+const HELPER_REACH_MAX: float = 1.5
 const DEFAULT_GEAR := {
 	"cast_range": 14.0, # rod tier 1
 	"reel_speed": 1.6,
@@ -44,9 +42,6 @@ const DEFAULT_GEAR := {
 	"heavy_drain": 1.0,
 	"rare_luck": 1.0,
 }
-## Each good tap on a big fish makes the marker faster and the window smaller.
-const LAND_TAP_SPEED: float = 0.18
-const LAND_TAP_SHRINK: float = 0.85
 const CLUE_AIM_RADIUS: float = 3.0
 const FALLBACK_LURE_ID := "spoon"
 const WEAR_PER_CAST: float = 0.04
@@ -68,7 +63,7 @@ var records: Dictionary = {} # species_id -> weight_kg
 var discovered: Dictionary = {}
 ## Boat sonar: 0 = none (pier), 1 = fish arcs, 2 = + species icons, 3 = + sizes.
 var sonar_tier: int = 0
-## Deckhands aboard on an owner-skippered trip: they help net and gaff big fish (#28).
+## Deckhands aboard on an owner-skippered trip: they lift fish aboard from farther out (#28).
 var net_helpers: int = 0
 ## HUD heading override, e.g. "Outer Shelf · sea day 2/3". Empty: mode name.
 var title: String = ""
@@ -120,20 +115,15 @@ var cast_time: float = 1.0
 var cast_quality: String = "good" # perfect | good | poor
 var lure_in_hot_spot: bool = false
 
-# Strike / fight / land
+# Strike / fight
 var biter: FishAgent
 var bite_t: float = 0.0
 var fight: FishFight
-var land_kind: String = ""
-var land_t: float = 0.0
-var land_hits: int = 0
 var last_entry: Dictionary = {}
 var state_time: float = 0.0
-var rod_input: float = 0.0
 var reel_held: bool = false
 var _reel_toggle: bool = false
 var _last_fish_only: bool = false
-var _pending_drag: int = 3
 var _max_depth: float = 2.0
 
 ## Short slow motion on big moments. Only _process() uses it, so tick() stays
@@ -284,7 +274,6 @@ func start(config: Dictionary = {}) -> void:
 	power = 0.0
 	cast_quality = "good"
 	lure_in_hot_spot = false
-	land_hits = 0
 	_slow_t = 0.0
 	time_scale = 1.0
 	reel_held = false
@@ -458,7 +447,7 @@ func sonar_direction() -> Vector3:
 	var target := aim_target
 	if state in [State.RETRIEVE, State.STRIKE] and lure != null:
 		target = lure.pos
-	elif state in [State.FIGHT, State.LAND] and biter != null:
+	elif state == State.FIGHT and biter != null:
 		target = biter.pos
 	return Vector3(target.x - origin.x, 0.0, target.z - origin.z)
 
@@ -499,8 +488,6 @@ func primary_pressed() -> void:
 				_reel_toggle = not _reel_toggle
 			else:
 				reel_held = true
-		State.LAND:
-			_try_land()
 		State.RESULT:
 			_after_result()
 	if state != State.FIGHT:
@@ -518,20 +505,6 @@ func primary_released() -> void:
 				lure.release()
 	if not bool(assists.get("toggle_reel", false)):
 		reel_held = false
-
-
-func set_rod_input(axis: float) -> void:
-	rod_input = clampf(axis, -1.0, 1.0)
-
-
-func change_drag(step: int) -> void:
-	_pending_drag = clampi(_pending_drag + step, 1, 5)
-	if fight != null:
-		fight.drag_step = _pending_drag
-
-
-func get_drag() -> int:
-	return _pending_drag
 
 
 func release_cast(p: float) -> void:
@@ -581,7 +554,6 @@ func tick(delta: float) -> void:
 		"active": state in [State.RETRIEVE, State.STRIKE],
 		"pos": lure.pos,
 		"id": lure.id(),
-		"style": lure.style,
 		"band": lure.band(),
 		"wear": lure.wear,
 		"bait_quality": lure.bait_quality,
@@ -624,17 +596,13 @@ func tick(delta: float) -> void:
 				_set_state(State.RETRIEVE)
 		State.FIGHT:
 			_step_fight(delta)
-		State.LAND:
-			land_t += delta
-			if land_t >= LAND_TIMEOUT:
-				_land_miss()
 		State.RESULT:
 			if state_time >= RESULT_TIME:
 				_after_result()
 
 	if remaining <= 0.0 and state in [State.READ, State.CAST, State.RETRIEVE, State.STRIKE, State.ARRIVE]:
 		finish()
-	elif remaining <= 0.0 and not _last_fish_only and state in [State.FIGHT, State.LAND]:
+	elif remaining <= 0.0 and not _last_fish_only and state == State.FIGHT:
 		_last_fish_only = true
 		message.emit("Time's up! Land this last fish.", "warn")
 
@@ -697,11 +665,12 @@ func _strike() -> void:
 	result.strike_log.append(snappedf(bite_t, 0.01))
 	pond.hook(biter)
 	fight = FishFight.new()
-	fight.setup(biter.species, biter.weight_kg, lure.distance_to(origin) + lure.depth(), gear, assists)
-	fight.drag_step = _pending_drag
+	var fight_gear := gear.duplicate()
+	fight_gear["land_distance"] = land_distance(biter.weight_kg)
+	fight.setup(biter.species, biter.weight_kg, lure.distance_to(origin) + lure.depth(), fight_gear, assists)
 	if _rng.randf() < float(perks.get("perfect_hook", 0.0)):
 		fight.stamina = 0.7
-		message.emit("Perfect hook! It starts tired.", "good")
+		message.emit("Perfect hook! It starts at 70% HP.", "good")
 	_reel_toggle = false
 	reel_held = false
 	_set_state(State.FIGHT)
@@ -712,12 +681,11 @@ func _strike() -> void:
 		var pb := fight.consume_phase_banner()
 		message.emit(pb if pb != "" else ("Legend on the line: %s!" % str(biter.species.get("name", "Legend"))), "warn")
 	elif fight.stamina >= 0.99:
-		message.emit("Fish on! Keep tension in the green band.", "good")
+		message.emit("Fish on! Hold to fill the gauge, stay in the green.", "good")
 
 
 func _step_fight(delta: float) -> void:
 	fight.reeling = _reel_toggle if bool(assists.get("toggle_reel", false)) else reel_held
-	fight.rod = rod_input
 	fight.step(delta, _rng)
 	if fight.is_legendary:
 		var phase_msg := fight.consume_phase_banner()
@@ -746,26 +714,16 @@ func _step_fight(delta: float) -> void:
 		biter.pos.y = lerpf(biter.pos.y, depth_target, clampf(2.0 * delta, 0.0, 1.0))
 	match fight.outcome:
 		"ready":
-			land_kind = FishFight.landing_kind(fight.weight_kg)
-			if land_kind == "auto":
-				_land_success()
-			else:
-				land_t = 0.0
-				land_hits = 0
-				_set_state(State.LAND)
-				landing_started.emit(land_kind)
-				var taps := fight.land_taps()
-				message.emit(("Tap when the marker is in the window to %s it!" % land_kind) if taps <= 1
-					else "It's a strong one: %d good taps to %s it!" % [taps, land_kind], "info")
-		"snap", "thrown", "fouled":
+			_land_success()
+		"snap", "escaped":
 			if fight.outcome == "snap":
 				result.line_snaps += 1
 				slow_mo(0.25)
 			result.lost_fish += 1
 			fish_lost.emit(fight.outcome)
 			message.emit(fight.outcome_reason, "bad")
-			if fight.outcome in ["snap", "fouled"]:
-				_lose_lure(fight.outcome)
+			if fight.outcome == "snap":
+				_lose_lure()
 			if biter != null:
 				pond.remove(biter)
 			biter = null
@@ -777,17 +735,20 @@ func _on_fight_event(ev: Dictionary) -> void:
 	fight_event.emit(ev)
 	match str(ev["kind"]):
 		"missed":
-			if str(ev["move"]) == "shake":
-				message.emit("The hook is working loose. Keep the rod still!", "warn")
+			message.emit("It bolts away with some line!", "warn")
 		"last_stand":
 			slow_mo(0.45)
 			if not fight.is_legendary:
 				message.emit("Last stand! It fights with all it has.", "warn")
 
 
-## Taps still needed to bring the fish aboard.
-func land_taps_left() -> int:
-	return maxi(0, fight.land_taps() - land_hits) if fight != null else 0
+## How close a fish of this weight must come to be caught, in metres.
+func land_distance(weight: float) -> float:
+	var reach := (float(perks.get("land_window", 1.0)) - 1.0) * SimFleet.LAND_REACH
+	if winch and weight >= 4.0:
+		reach += landing_bonus * SimFleet.LAND_REACH
+	reach += minf(HELPER_REACH * float(net_helpers), HELPER_REACH_MAX)
+	return FishFight.LAND_DISTANCE + reach
 
 
 ## The fish whose habits matter right now: the one on the lure, or the one nearest
@@ -816,9 +777,7 @@ func match_clues(a: FishAgent) -> Array[Dictionary]:
 			names.append(str(l.get("name", lid)))
 	var likes_lure := likes.has(lure.id()) or (lure.is_bait() and likes.has("bait_rig"))
 	out.append({"id": "lure", "text": " or ".join(names), "ok": likes_lure})
-	var style := str(sp.get("preferred_retrieve", "steady"))
 	var working := state in [State.RETRIEVE, State.STRIKE]
-	out.append({"id": "style", "text": str(FishingLure.STYLE_NAMES.get(style, style)), "ok": working and lure.style == style})
 	out.append({"id": "depth", "text": "%s water" % a.band().capitalize(), "ok": working and lure.band() == a.band()})
 	var wf := pond.weather_fit(a.id())
 	if wf != 0:
@@ -829,46 +788,8 @@ func match_clues(a: FishAgent) -> Array[Dictionary]:
 	return out
 
 
-## 0..1 marker position of the landing meter.
-func land_marker() -> float:
-	# Starts at the edge, so a held or double press can't land it for free.
-	return 0.5 - 0.5 * cos(land_t * float(LAND_SPEED.get(land_kind, 3.0)) * (1.0 + LAND_TAP_SPEED * float(land_hits)))
-
-
-func land_window() -> float:
-	var w := float(LAND_WINDOW.get(land_kind, 0.15)) * pow(LAND_TAP_SHRINK, float(land_hits))
-	if bool(assists.get("wide_band", false)):
-		w *= 1.4
-	# Strength perks and the winch help hold big fish at the rail.
-	w *= float(perks.get("land_window", 1.0))
-	if winch and biter != null and biter.weight_kg >= 4.0:
-		w *= 1.0 + landing_bonus
-	# Each deckhand at the rail adds 15% to the net/gaff window, up to +50%.
-	w *= minf(1.0 + 0.15 * float(net_helpers), 1.5)
-	return w
-
-
-func _try_land() -> void:
-	if absf(land_marker() - 0.5) <= land_window():
-		land_hits += 1
-		if land_taps_left() <= 0:
-			_land_success()
-			return
-		land_t = 0.0
-		land_hit.emit(land_taps_left())
-		message.emit("Got a hold! %s" % ("One more!" if land_taps_left() == 1 else "%d more!" % land_taps_left()), "good")
-	else:
-		_land_miss()
-
-
-func _land_miss() -> void:
-	message.emit("Missed! It makes another run.", "warn")
-	fight.extra_run()
-	_set_state(State.FIGHT)
-
-
-## Snaps and snags take the lure with them (PLAN §8.2). Bait was already used.
-func _lose_lure(reason: String) -> void:
+## A snap takes the lure with it (PLAN §8.2). Bait was already used.
+func _lose_lure() -> void:
 	if lure == null:
 		return
 	if lure.is_bait():
@@ -880,10 +801,7 @@ func _lose_lure(reason: String) -> void:
 	if not unlimited_lures:
 		_lure_counts[id] = maxi(0, int(_lure_counts.get(id, 0)) - 1)
 	var lure_name := str(lure.data.get("name", id))
-	if reason == "snap":
-		message.emit("The line snapped! You lost the %s." % lure_name, "bad")
-	else:
-		message.emit("Snagged! You lost the %s." % lure_name, "bad")
+	message.emit("The line snapped! You lost the %s." % lure_name, "bad")
 
 
 ## After a loss, switch to something the box still has; if the box is empty,
@@ -987,7 +905,7 @@ func _finish(played: float) -> void:
 	play_log.on_finish(played, result)
 	charging = false
 	reel_held = false
-	if biter != null and state in [State.FIGHT, State.LAND]:
+	if biter != null and state == State.FIGHT:
 		result.lost_fish += 1
 	biter = null
 	fight = null

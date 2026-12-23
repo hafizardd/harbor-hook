@@ -721,7 +721,6 @@ func _build_field_notes(sp: Dictionary, page: Dictionary, known: bool) -> void:
 	how.add_theme_constant_override("separation", 8)
 	notes.add_child(how)
 	_add_fact(how, "Best lure", _best_lure(sp, page), "bait" if known else "")
-	_add_fact(how, "Best retrieve", str(sp.get("preferred_retrieve", "steady")).capitalize() if known else "???")
 
 	var weather := _liked_weather(_selected)
 	if known and weather != "":

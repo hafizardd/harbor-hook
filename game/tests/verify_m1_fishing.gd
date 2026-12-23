@@ -78,7 +78,6 @@ func _run_checks() -> void:
 	var steps := 0
 	while boat.state == S.FIGHT and steps < 3000:
 		boat.reel_held = true
-		boat.change_drag(1)
 		boat.tick(1.0 / 30.0)
 		steps += 1
 	_assert(boat.result.line_snaps == snaps_before + 1, "Reeling flat out against a wolffish should snap the line")
@@ -161,27 +160,14 @@ func _force_bite(c: FishingController, species_id: String) -> void:
 			return
 
 
-## A textbook fight: reel while tension is safely inside the band, rod against every side run,
-## then tap the net/gaff when the marker is centred.
+## A textbook fight: hold below the middle of the green, let go above it.
 func _clean_fight(c: FishingController) -> void:
 	var steps := 0
 	while c.state == S.FIGHT and steps < 6000:
 		var f := c.fight
-		var mid := (f.safe_band.x + f.safe_band.y) * 0.5
-		c.reel_held = f.tension < mid and not f.jumping
-		c.set_rod_input(1.0 if f.direction == FishFight.Dir.LEFT else (-1.0 if f.direction == FishFight.Dir.RIGHT else 0.0))
-		if f.tension > 0.9 and f.drag_step > 1:
-			c.change_drag(-1)
-		elif f.tension < 0.3 and f.drag_step < 4:
-			c.change_drag(1)
+		c.reel_held = f.tension < (f.safe_band.x + f.safe_band.y) * 0.5
 		c.tick(1.0 / 60.0)
 		steps += 1
-	if c.state == S.LAND:
-		var g := 0
-		while absf(c.land_marker() - 0.5) > c.land_window() * 0.3 and g < 600:
-			c.tick(1.0 / 120.0)
-			g += 1
-		c.primary_pressed()
 
 
 func _assert(cond: bool, msg: String) -> void:

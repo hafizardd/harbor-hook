@@ -1,25 +1,21 @@
 class_name FishAngler
 extends RefCounted
-## Simulated anglers for tuning fights (#168), no nodes. Three skills play the
-## same FishFight with human-sized flaws: they see the tension late, misread a
-## move now and then and set the drag better or worse.
+## Simulated anglers for tuning fights, no nodes. Three skills play the same
+## FishFight with human-sized flaws: they see the gauge late, aim for a spot in
+## the green with some slop, and now and then freeze on a move.
 ##
 ## tools/fight_bench.gd prints the tables; tests/verify_m20_fishing.gd holds them.
 
 const SKILLS: Array[String] = ["novice", "average", "good"]
 const DT: float = 1.0 / 30.0
 const MAX_TIME: float = 150.0
-## react: seconds the angler sees the fight late. misread: chance to answer a
-## move wrong. aim: where in the band it holds the needle (0 low, 1 high).
-## slop: how far past that it drifts before acting. lean: how often it leans
-## against a plain side run. ease: how often it lets go in a surge instead of
-## freezing on the reel.
-## drag: tends it to keep the pull just under the drag. taps: chance per tap at
-## the net to hit the window.
+## react: seconds the angler sees the gauge late. slop: how far past its goal it
+## lets the gauge drift before acting. lead: how much of the gauge's speed it
+## allows for. misread: chance to ignore a move and carry on as before.
 const SKILL := {
-	"novice": {"react": 0.40, "misread": 0.34, "aim": 0.85, "slop": 0.09, "lean": 0.35, "ease": 0.45, "drag": false, "tap": 0.72},
-	"average": {"react": 0.28, "misread": 0.16, "aim": 0.65, "slop": 0.05, "lean": 0.70, "ease": 0.8, "drag": true, "tap": 0.85},
-	"good": {"react": 0.18, "misread": 0.05, "aim": 0.50, "slop": 0.025, "lean": 0.95, "ease": 0.95, "drag": true, "tap": 0.95},
+	"novice": {"react": 0.32, "slop": 0.07, "lead": 0.35, "misread": 0.40},
+	"average": {"react": 0.24, "slop": 0.04, "lead": 0.60, "misread": 0.18},
+	"good": {"react": 0.17, "slop": 0.02, "lead": 0.85, "misread": 0.05},
 }
 
 
@@ -35,96 +31,42 @@ static func gear_set(rod: int, reel: int, line: int) -> Dictionary:
 	return g.stats()
 
 
-## One whole fight, net included. {landed, end, time, handling}
-static func play(sp: Dictionary, weight: float, skill: String, gear: Dictionary, rng: RandomNumberGenerator,
-		fixed_drag: int = 0, assists: Dictionary = {}) -> Dictionary:
+## One whole fight. {landed, end, time, handling}
+static func play(sp: Dictionary, weight: float, skill: String, gear: Dictionary, rng: RandomNumberGenerator, assists: Dictionary = {}) -> Dictionary:
 	var k: Dictionary = SKILL[skill]
 	var f := FishFight.new()
 	f.setup(sp, weight, rng.randf_range(9.0, 14.0), gear, assists)
-	if fixed_drag > 0:
-		f.drag_step = fixed_drag
 	var lag := maxi(1, int(round(float(k["react"]) / DT)))
-	var seen: Array[float] = []
-	var want := ""
+	var seen: Array[Vector2] = [] # gauge, middle of the green
+	var frozen := false
+	var last_goal := 0.6
 	var seen_move := ""
-	var move_age := 0.0
-	var wrong := false
-	var lean_dir := FishFight.Dir.AWAY
-	var leaning := false
-	var surge_seen := 0.0
-	var eases := true
-	var drag_t := 0.0
-	var reeling := false
 	while f.time < MAX_TIME:
 		if f.outcome == "ready":
-			var taps := 1 if FishFight.landing_kind(weight) == "auto" else f.land_taps()
-			var missed := false
-			if FishFight.landing_kind(weight) != "auto":
-				for i in taps:
-					if rng.randf() > float(k["tap"]):
-						missed = true
-						break
-			if not missed:
-				return {"landed": true, "end": "landed", "time": f.time, "handling": f.handling()}
-			f.extra_run()
-		elif f.outcome != "":
-			return {"landed": false, "end": f.outcome if f.outcome_reason.find("Spooled") < 0 else "spooled", "time": f.time, "handling": 0.0}
+			return {"landed": true, "end": "landed", "time": f.time, "handling": f.handling()}
+		if f.outcome != "":
+			return {"landed": false, "end": f.outcome, "time": f.time, "handling": 0.0}
 		# What the angler sees is `react` old.
-		seen.append(f.tension)
-		var t := seen[maxi(0, seen.size() - lag)]
-		want = f.current_move()
-		if want != seen_move:
-			seen_move = want
-			move_age = 0.0
-			wrong = want != "" and rng.randf() < float(k["misread"])
-		move_age += DT
-		if f.direction != lean_dir:
-			lean_dir = f.direction
-			leaning = rng.randf() < float(k["lean"])
-		surge_seen = surge_seen + DT if f.surging else 0.0
-		if surge_seen > 0.0 and surge_seen <= DT:
-			eases = rng.randf() < float(k["ease"])
-		var goal := lerpf(f.safe_band.x, f.safe_band.y, float(k["aim"]))
-		var slop := float(k["slop"])
-		if t < goal - slop * 0.5:
-			reeling = true
-		elif t > goal + slop:
-			reeling = false
-		f.reeling = reeling
-		f.rod = 0.0
-		if f.is_side_run() and leaning:
-			f.rod = 0.9 if f.direction == FishFight.Dir.LEFT else -0.9
-		if surge_seen > 0.0 and not eases:
-			f.reeling = true # froze with a hand on the reel
-		elif surge_seen > float(k["react"]):
+		seen.append(Vector2(f.tension, (f.safe_band.x + f.safe_band.y) * 0.5))
+		var at := maxi(0, seen.size() - lag)
+		var speed := (seen[at].x - seen[maxi(0, at - 1)].x) / DT
+		if f.current_move() != seen_move:
+			seen_move = f.current_move()
+			frozen = seen_move != "" and rng.randf() < float(k["misread"])
+		if not frozen:
+			last_goal = seen[at].y
+		var guess := seen[at].x + speed * float(k["react"]) * float(k["lead"])
+		if guess < last_goal - float(k["slop"]) * 0.5:
+			f.reeling = true
+		elif guess > last_goal + float(k["slop"]):
 			f.reeling = false
-		if want != "" and move_age >= float(k["react"]):
-			match want:
-				"jump":
-					f.reeling = wrong
-				"dive":
-					f.reeling = not wrong and t < 0.93
-				"run":
-					f.rod = float(f.move_side if wrong else -f.move_side) * 0.9
-				"shake":
-					f.rod = 0.8 if wrong else 0.0
-		if bool(k["drag"]) and fixed_drag == 0:
-			drag_t -= DT
-			if drag_t <= 0.0:
-				# Back it off when the needle nears the snap, tighten it when the fish strips line.
-				if t > 0.88:
-					f.drag_step = maxi(2, f.drag_step - 1)
-					drag_t = 2.0
-				elif f.slipping > 0.05 and t < 0.72 and f.mouth_hold() > f.drag_hold():
-					f.drag_step = mini(4, f.drag_step + 1)
-					drag_t = 2.0
 		f.step(DT, rng)
 		f.events.clear()
 	return {"landed": false, "end": "timeout", "time": f.time, "handling": 0.0}
 
 
 ## Many fights with one species. {landed: share, time: mean of the landed, ends: {}}
-static func run_species(sp: Dictionary, skill: String, gear: Dictionary, trials: int, fixed_drag: int = 0, assists: Dictionary = {}) -> Dictionary:
+static func run_species(sp: Dictionary, skill: String, gear: Dictionary, trials: int, assists: Dictionary = {}) -> Dictionary:
 	var landed := 0
 	var time := 0.0
 	var handling := 0.0
@@ -133,7 +75,7 @@ static func run_species(sp: Dictionary, skill: String, gear: Dictionary, trials:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash("%s %d" % [sp["id"], i])
 		var weight := float(sp["base_weight_kg"]) * pow(rng.randf_range(0.8, 1.2), 3.0)
-		var r := play(sp, weight, skill, gear, rng, fixed_drag, assists)
+		var r := play(sp, weight, skill, gear, rng, assists)
 		if bool(r["landed"]):
 			landed += 1
 			time += float(r["time"])
@@ -145,12 +87,12 @@ static func run_species(sp: Dictionary, skill: String, gear: Dictionary, trials:
 
 
 ## The same over every fish of a rarity the player can hook.
-static func run_class(db: SpeciesDB, rarity: String, skill: String, gear: Dictionary, trials: int, fixed_drag: int = 0, assists: Dictionary = {}) -> Dictionary:
+static func run_class(db: SpeciesDB, rarity: String, skill: String, gear: Dictionary, trials: int, assists: Dictionary = {}) -> Dictionary:
 	var landed := 0.0
 	var time := 0.0
 	var n := 0
 	for sp in class_species(db, rarity):
-		var r := run_species(sp, skill, gear, trials, fixed_drag, assists)
+		var r := run_species(sp, skill, gear, trials, assists)
 		landed += float(r["landed"])
 		time += float(r["time"]) * float(r["landed"])
 		n += 1

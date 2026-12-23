@@ -375,7 +375,7 @@ func _check_tier_flow(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(modal != null and modal.visible, "the tier reveal modal shows on EventModal")
 	var modal_text := _text_of(modal) if modal != null else ""
 	_assert(modal_text.contains("Harbor Upgraded: Dock"), "the reveal modal title reads Harbor Upgraded: Dock")
-	_assert(modal_text.contains("Quay wall, second berth, crane and plots E-F"), "the reveal modal body shows the bonus")
+	_assert(modal_text.count("Crane") == 1 and modal_text.contains("Berth 2"), "the reveal modal names each new thing once")
 	_assert(modal_text.contains("Plot E") and modal_text.contains("Plot F"), "the reveal modal lists the newly opened plots E and F")
 	_assert(modal_text.contains("West Quay Plot") and modal_text.contains("East Quay Plot"), "the reveal modal names the new plots")
 	_assert(modal_text.contains("Quay wall") and modal_text.contains("Crane"), "the reveal modal lists the set pieces")

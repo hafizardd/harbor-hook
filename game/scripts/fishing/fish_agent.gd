@@ -40,7 +40,7 @@ var bite_window: float = 0.7
 var notice_radius_mult: float = 1.0
 ## Weather and time of day: how hungry this species is right now.
 var activity: float = 1.0
-## What it thinks of the lure as it is being worked: 1 likes it, 0 unsure, -1 bored.
+## What it thinks of the lure right now: 1 likes it, 0 unsure, -1 bored.
 var mood: int = 0
 var fakes_left: int = 0
 var _next_fake: float = 0.0
@@ -85,19 +85,17 @@ func set_state(s: State) -> void:
 	state_time = 0.0
 
 
-## How fast this lure, worked this way at this depth, fills the fish's interest (per second).
+## How fast this lure at this depth fills the fish's interest (per second).
 ## `wear` is 0..1 (M10); `bait_quality` is "live" or "cut" for the bait lure.
-func interest_rate(lure_id: String, lure_style: String, lure_band: String, wear: float = 0.0, bait_quality: String = "") -> float:
-	var rate := 0.10
-	if lure_style == str(species.get("preferred_retrieve", "steady")):
-		rate += 0.30
+func interest_rate(lure_id: String, lure_band: String, wear: float = 0.0, bait_quality: String = "") -> float:
+	var rate := 0.24
 	var likes: Array = species.get("lure_likes", [])
 	# M9 data used bait_rig; the live/cut bait lure replaces it.
 	var likes_bait := likes.has("bait_rig") and lure_id == "bait"
 	if likes.has(lure_id) or likes_bait:
-		rate += 0.30
+		rate += 0.42
 	elif lure_id == "bait":
-		rate += 0.18
+		rate += 0.14
 	# Live/cut quality helps even when the species already likes bait.
 	if lure_id == "bait":
 		if bait_quality == "live":
@@ -111,7 +109,7 @@ func interest_rate(lure_id: String, lure_style: String, lure_band: String, wear:
 	return rate
 
 
-## lure: {active: bool, pos: Vector3, id: String, style: String, band: String}
+## lure: {active: bool, pos: Vector3, id: String, band: String}
 ## can_bite: false while another fish holds the lure.
 ## `appeal` (cast quality, hot spot) and `reach` (hot spot) are optional multipliers.
 ## Returns "" or an event: "nibble", "fake", "bite", "spit".
@@ -139,7 +137,6 @@ func update(delta: float, lure: Dictionary, can_bite: bool, rng: RandomNumberGen
 					set_state(State.FOLLOW)
 				var rate := interest_rate(
 					str(lure.get("id", "")),
-					str(lure.get("style", "")),
 					str(lure.get("band", "")),
 					float(lure.get("wear", 0.0)),
 					str(lure.get("bait_quality", "")))

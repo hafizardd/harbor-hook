@@ -4,9 +4,9 @@ extends Node3D
 ## view and the HUD together and maps mouse and keyboard to the controller.
 ## The harbor scene instances it and calls begin()/end().
 ##
-## Controls: mouse aims / leans the rod, left click or Space casts, reels and
-## strikes, wheel or W/S sets drag, A/D aims or leans the rod, Tab opens the
-## lure bag and 1-7 select a lure, Esc ends the day.
+## Controls: mouse or WASD aims, left click or Space casts, strikes and reels
+## (the whole fight is that one button), Tab opens the lure bag and 1-7 select a
+## lure, Esc ends the day.
 
 signal session_completed(result: CatchResult)
 signal fish_landed(entry: Dictionary)
@@ -70,7 +70,6 @@ func _ready() -> void:
 		session_completed.emit(r))
 	controller.fish_landed.connect(func(e: Dictionary) -> void: fish_landed.emit(e))
 	controller.fake_nibble.connect(func(_a: FishAgent) -> void: sfx_requested.emit("nibble", 0.1, -8.0))
-	controller.land_hit.connect(func(_left: int) -> void: sfx_requested.emit("net", 0.05, 0.0))
 	controller.fight_event.connect(_on_fight_event)
 	_set_active(false)
 
@@ -194,14 +193,6 @@ func _process(delta: float) -> void:
 	if c.state == S.READ and (absf(turn) > 0.0 or absf(dist) > 0.0):
 		# Looking out to sea (+z), "right" on screen is -x: turn the other way.
 		c.nudge_aim(-turn * AIM_TURN_SPEED * delta, dist * AIM_DIST_SPEED * delta)
-	if c.state in [S.FIGHT, S.LAND]:
-		if absf(turn) > 0.0:
-			c.set_rod_input(turn)
-		else:
-			var vp := get_viewport()
-			var w := vp.get_visible_rect().size.x
-			var mx := vp.get_mouse_position().x
-			c.set_rod_input(clampf((mx - w * 0.5) / (w * 0.3), -1.0, 1.0))
 
 
 func _key_axis(neg: Key, pos: Key, neg2: Key, pos2: Key) -> float:
@@ -231,12 +222,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				else:
 					c.primary_released()
 				get_viewport().set_input_as_handled()
-			MOUSE_BUTTON_WHEEL_UP:
-				if mb.pressed:
-					c.change_drag(1)
-			MOUSE_BUTTON_WHEEL_DOWN:
-				if mb.pressed:
-					c.change_drag(-1)
 	elif event is InputEventKey:
 		var k := event as InputEventKey
 		if k.echo:
@@ -251,12 +236,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				else:
 					c.primary_released()
 				get_viewport().set_input_as_handled()
-			KEY_W, KEY_UP:
-				if k.pressed and c.state in [S.FIGHT, S.LAND]:
-					c.change_drag(1)
-			KEY_S, KEY_DOWN:
-				if k.pressed and c.state in [S.FIGHT, S.LAND]:
-					c.change_drag(-1)
 			KEY_TAB:
 				if k.pressed and c.state in [S.READ, S.CAST, S.RETRIEVE, S.STRIKE]:
 					hud.toggle_lure_bag()

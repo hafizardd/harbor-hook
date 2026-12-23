@@ -6,11 +6,11 @@ extends HudPanel
 const GEAR_ICONS := {"rod": "rod", "reel": "winch", "line": "net"}
 const GEAR_STAT_INFO := {
 	"cast_range": {"label": "Cast reach", "max": 24.0, "unit": "m"},
-	"band_bonus": {"label": "Safe band", "max": 0.25, "pct": true},
+	"band_bonus": {"label": "Green zone", "max": 0.25, "pct": true},
 	"aim_steady": {"label": "Steady aim", "max": 0.60, "pct": true},
 	"reel_speed": {"label": "Reel speed", "max": 2.6, "ratio_pct": true},
 	"capacity": {"label": "Line capacity", "max": 100.0, "unit": "m"},
-	"drag": {"label": "Drag power", "max": 1.35, "ratio_pct": true},
+	"drag": {"label": "Reel power", "max": 1.35, "ratio_pct": true},
 	"line_strength": {"label": "Line strength", "max": 1.65, "pct_offset": true},
 	"stealth": {"label": "Line stealth", "max": 0.25, "pct": true},
 }
@@ -217,7 +217,7 @@ func _lure_card(lure: Dictionary) -> PanelContainer:
 	title.add_theme_font_override("font", HEADING_FONT)
 	title.add_theme_font_size_override("font_size", 13)
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var meta := "%s, %s" % [FishingLure.best_label(lure), str(lure.get("depth", "shallow"))]
+	var meta := FishingLure.depth_label(lure)
 	var meta_lbl := _label(col, meta, HarborHUD.INK_MUTED)
 	meta_lbl.add_theme_font_size_override("font_size", 11)
 	meta_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

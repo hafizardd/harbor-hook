@@ -693,9 +693,9 @@ func _build_fishing() -> void:
 		if _audio != null:
 			_audio.play_sfx("splash", 0.08)
 	)
-	_fishing.controller.landing_started.connect(func(kind: String) -> void:
+	_fishing.controller.fish_landed.connect(func(e: Dictionary) -> void:
 		if _audio != null:
-			_audio.play_sfx("gaff" if kind == "gaff" else "net", 0.05)
+			_audio.play_sfx("gaff" if float(e.get("weight_kg", 0.0)) >= 4.0 else "net", 0.05)
 	)
 	_fishing.controller.fish_lost.connect(func(_reason: String) -> void:
 		if _audio != null:
@@ -791,30 +791,13 @@ func fishing_config() -> Dictionary:
 			records[sp_id] = sim.inventory.get_record_weight(str(sp_id))
 		discovered = sim.inventory.discovered_species.duplicate()
 		unlocked = sim.company.unlocked_lures.duplicate()
-	if mode == "boat":
-		ground = "outer_shelf"
-		bands = ["shallow", "mid"]
 	var at_branch := sim != null and not sim.is_home_view() and mode in ["pier", "boat"]
-	if at_branch:
-		# Branch waters: the pier fishes the near ground's top band, the boat
-		# reaches the outer ground once it is charted.
-		var local := sim.fleet.available_grounds()
-		var spot_ground: Dictionary = local[0]
-		if mode == "boat":
-			for g in local:
-				if sim.is_ground_unlocked(str(g["id"])):
-					spot_ground = g
-		ground = str(spot_ground["id"])
-		bands = (spot_ground["bands"] as Array).duplicate()
-		if mode == "pier":
-			bands = [bands[0]]
-	if bool(parts.get("winch", false)) and not bands.has("deep") and mode == "boat":
-		bands.append("deep")
-	# The winch opens the deep band; without it, a deep ground fishes its mid water.
-	if not bool(parts.get("winch", false)) and bands.has("deep"):
-		bands = bands.filter(func(b: Variant) -> bool: return str(b) != "deep")
-		if bands.is_empty():
-			bands = ["mid"]
+	if sim != null and mode in ["pier", "boat"]:
+		var waters := sim.fleet.hand_waters(mode)
+		ground = str(waters["ground"])
+		bands = waters["bands"]
+	elif sim != null:
+		bands = sim.fleet.reachable_bands(bands)
 	var spot := "boat" if mode in ["boat", "trip"] else "pier"
 	var boat_parts := spot == "boat"
 	var duration := 60.0 if mode == "festival" else 120.0
@@ -1132,7 +1115,7 @@ func desired_music_state() -> String:
 	if _fishing_is_festival or _festival_active:
 		return "festival"
 	if camera_rig != null and camera_rig.mode == DioramaCamera.ViewMode.FISHING:
-		if _fishing != null and _fishing.controller != null and _fishing.controller.state in [FishingController.State.FIGHT, FishingController.State.LAND]:
+		if _fishing != null and _fishing.controller != null and _fishing.controller.state == FishingController.State.FIGHT:
 			return "fishing_fight"
 		return "fishing_calm"
 	if sim != null and sim.weather != null and sim.weather.current_state == "storm":
@@ -1186,12 +1169,12 @@ func _update_audio_loops(delta: float) -> void:
 		var c := _fishing.controller
 		var reeling_now := (c.state == FishingController.State.FIGHT and c.fight != null and c.fight.reeling) \
 			or (c.state == FishingController.State.RETRIEVE and c.lure != null and c.lure.held)
-		var slipping := c.state == FishingController.State.FIGHT and c.fight != null and c.fight.slipping > 0.05
-		if reeling_now or slipping:
+		var taking_line := c.state == FishingController.State.FIGHT and c.fight != null and c.fight.taking_line
+		if reeling_now or taking_line:
 			_reel_click_timer -= delta
 			if _reel_click_timer <= 0.0:
 				_audio.play_sfx("reel_click", 0.08, -6.0)
-				_reel_click_timer = 0.07 if slipping else (0.12 if c.state == FishingController.State.FIGHT else 0.20)
+				_reel_click_timer = 0.07 if taking_line else (0.12 if c.state == FishingController.State.FIGHT else 0.20)
 		else:
 			_reel_click_timer = 0.0
 	elif sim != null and sim.is_constructing() and sim.is_home_view() and not _world_paused:

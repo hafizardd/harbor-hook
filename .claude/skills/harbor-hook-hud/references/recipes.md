@@ -75,11 +75,14 @@ _fuel_lbl = _make_stat_pill(stats_hbox, "100%", "boat", "Fuel")   # icon must ex
 
 ```gdscript
 func show_storm_warning(info: Dictionary) -> void:
-	_begin("Storm coming", "A gale reaches the cove in %d day(s). Boats at sea come home early." % int(info["days"]))
+	_begin("Storm coming", "Boats at sea come home early.", "Weather warning")
+	_hero_icon("storm")
+	_add_tiles([["calendar", "%d days" % int(info["days"]), "Until it hits"]])
 	_add_button("Recall the boat", func() -> void:
 		visible = false
-		sim.recall_trip())
-	_add_button("Stay out (risky)", func() -> void: visible = false)
+		sim.recall_trip()
+	, true)
+	_add_quiet("Stay out", _dismiss)
 ```
 
 `_begin` shows the modal and emits `opened`, which pauses the clock.

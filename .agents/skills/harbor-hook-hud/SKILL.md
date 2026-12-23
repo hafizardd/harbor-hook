@@ -15,7 +15,7 @@ Reference code (read before you change UI):
 - `game/ui/harbor_theme.tres`: global theme (panels, buttons, inputs, tooltip, scrollbars)
 - `game/scripts/harbor_hud.gd`: slim idle HUD, stat pills, contextual cards, 7-button dock, camera pill, drawer & Sea Chart scrim
 - `game/ui/panels/hud_panel.gd` + `*_panel.gd`: management panels (`452 px` left drawer, `sea_chart_panel.gd` full-width overlay)
-- `game/ui/hud_modal.gd`: centered event, festival, trip report, crew perk and tier-reveal modal with stat tiles
+- `game/ui/hud_modal.gd`: every popup (events, festival, trip report, crew perk, tier reveal, endings), built from a hero picture, tiles, lines and cards
 - `game/ui/panels/fish_journal_panel.gd`: collection log with card grids and a species page
 - `game/ui/hud_icons.gd`: procedural icons
 - `game/scripts/fishing/fishing_hud.gd`: fishing HUD and drawn gauges
@@ -58,16 +58,16 @@ and unobstructed so the 3D harbor, boats and lighthouse stay the hero.
 | Bottom right (`ViewsCard`) | Single translucent icon-only camera pill (3 view bookmarks + `VSeparator` + rotate L/R + zoom +/-) | 0.72 alpha idle, 1.0 on hover; 26×28 buttons |
 | Left drawer (`DrawerLayer`) | `DRAWER_WIDTH := 472`, `DRAWER_TOP := 72`, `DRAWER_BOTTOM := 84`, subtle click-to-close backdrop | Holds one `452 px` management panel at a time (keeps top bar, dock and right column clear) |
 | Full-width overlay (`SeaChartLayer`) | `SeaChartPanel` over a dimmed navy click-to-close scrim (`SeaChartBackdrop`, alpha `0.62`) | Opened with `M` or `Chart` inside `Plan Trip` |
-| Center overlay (`CenterOverlays`) | `HudModal` (`EventModal`, min width 420) over a full-screen `ModalBackdrop`, and toast 72 px from top | Centered headers + symmetric stat tiles. The backdrop blocks clicks, camera and hotkeys |
+| Center overlay (`CenterOverlays`) | `HudModal` (`EventModal`, 580 wide) over a full-screen `ModalBackdrop`, and toast 72 px from top | Centered headers + symmetric stat tiles. The backdrop blocks clicks, camera and hotkeys |
 
 Fishing HUD zones: title, clock and catch at top-left; Auto-fish / End day
 buttons at top-right; lure panel at bottom-left; hint line at bottom center (16 px,
 paper, 6 px outline); event banner at top center (22 px heading, 8 px outline,
 fades after 2.6 s); Logbook clue panel under the top-left card; depth bar on the
 right edge while retrieving; sonar at bottom-left; cast power at center-bottom.
-**A fight has one cluster, bottom center** (`_draw_fight`): tension arc, stamina
-ring, clean streak, then drag, reel and line out, with the net/gaff meter right
-above it. Only the warning pill (`_draw_callout`) sits by the fish: what it is
+**A fight has one cluster, bottom center** (`_draw_fight`): the gauge arc with its
+green and red zones, one status line, the clean streak, then Fish HP, the reel button
+and Distance. Only the warning pill (`_draw_callout`) sits by the fish: what it is
 doing, the answer, and a time bar.
 Result card and summary are centered.
 
@@ -142,7 +142,8 @@ numbers are `Nunito-800.ttf`, which is `HEADING_FONT` in each script.
 | Management screen (list, actions) | Subclass `HudPanel`: set `panel_id` in `_init`, override `get_title()` and `_build()`, use `add_section/add_label/add_row/add_button` | `ui/panels/`, register in `HarborHUD._build_layout()` panel list and the dock |
 | Live info on the harbor screen | `_add_titled_card(right_col, "XCard", "Title")` and fill its label in `refresh()` | `harbor_hud.gd` |
 | A number in the top bar | `_make_stat_pill(stats_hbox, initial, icon, tooltip)` | `harbor_hud.gd` |
-| A decision that pauses the game | `HudModal` (`_begin(title, body)` + `_add_button`); opening it pauses the clock. Show it through `hud.queue_modal()` so it waits for an open modal or cutscene | `ui/hud_modal.gd` |
+| A decision that pauses the game | `HudModal`: `_begin(title, body, tag)`, then `_hero_icon`, `_add_tiles`, `_add_line`, `_add_card`, `_add_button`, `_add_quiet`; opening it pauses the clock. Show it through `hud.queue_modal()` so it waits for an open modal or cutscene | `ui/hud_modal.gd` |
+| Two choices side by side | `ChoiceCard` through `HudModal._add_card`: picture or icon, name, short rows | `ui/choice_card.gd` |
 | Choosing a save slot | `SaveSlotPicker` (`CHOOSE`, `LOAD` or `MANAGE` mode; asks before overwriting) | `ui/save_slot_picker.gd` |
 | A finished quest | `QuestCompleteCard` (story and accepted side quests; milestones use the banner) | `ui/quest_complete_card.gd` |
 | "Take me there" button | `QuestJump` | `ui/quest_jump.gd` |
@@ -204,6 +205,9 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 
 ## 7. Words on screen
 
+- **Show it, don't explain it.** A number goes in a tile, a choice on a card, an effect
+  in an icon row. A popup gets one short sentence at most, and never says a thing
+  twice.
 - Plain, friendly, short. Sentence case for messages ("Landed 3 crate(s) in Cold
   Store!"). Title Case for card, panel and button names ("Plan Trip", "Market &
   Sell").
@@ -248,8 +252,8 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
   A new feature gets a tip there, which also puts it on the Help page.
 - `HarborHUD._place_popups()` keeps toasts and banners off open panels. Don't
   position them anywhere else.
-- Retrieve styles are called **Steady, Twitch, Pause** everywhere. Take the names
-  and the "Best: …" text from `FishingLure`, never a local copy.
+- Fishing is one button: hold and let go. Don't add lure rhythms, drag, rod leaning or
+  timing taps back (`PLAN.md` §0e).
 
 ## 9. Don't
 

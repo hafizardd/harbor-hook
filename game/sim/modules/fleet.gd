@@ -3,6 +3,8 @@ extends SimModule
 ## Fleet management (#61), fishing grounds, boat parts, concurrent trips (#62),
 ## crew 2.0 perk/trait/mechanic/cook wiring, and standing orders (#64).
 
+## Metres a winch bonus of 1.0 adds to how far out a fish can be lifted aboard.
+const LAND_REACH: float = 5.0
 const HULL_MIN_DECKHANDS := {"skiff": 0, "cutter": 1, "longliner": 2, "trawler": 3}
 const BOATS_PATH := "res://data/boats.json"
 const PARTS_PATH := "res://data/parts.json"
@@ -409,10 +411,10 @@ func part_lines(bands: Array = []) -> Array[String]:
 	var winch_ready := bool(winch.get("deep_band", false))
 	var has_deep := winch_ready and (bands.is_empty() or bands.has("deep"))
 	var winch_text := "deep band" if has_deep else ("deep-ready, no deep water here" if winch_ready else "no deep band")
-	lines.append("Winch %s: %s, heavy landing +%d%%" % [
+	lines.append("Winch %s: %s, heavy fish landed %.1f m farther out" % [
 		str(winch.get("name", "Winch")),
 		winch_text,
-		int(round(float(winch.get("landing_bonus", 0.0)) * 100.0)),
+		float(winch.get("landing_bonus", 0.0)) * LAND_REACH,
 	])
 	var lights := part_entry("lights")
 	var night_bonus := float(lights.get("night_bonus", 0.0))
@@ -563,6 +565,41 @@ func available_grounds() -> Array[Dictionary]:
 		if is_local_ground(g):
 			out.append(g)
 	return out
+
+
+## Where a day of hand fishing goes in this harbor: {ground, bands}. mode is
+## "pier" or "boat".
+func hand_waters(mode: String) -> Dictionary:
+	var ground := "harbor_shallows"
+	var bands: Array = ["shallow"]
+	if sim().is_home_view():
+		if mode == "boat":
+			ground = "outer_shelf"
+			bands = ["shallow", "mid"]
+	else:
+		# Branch waters: the pier fishes the near ground's top band, the boat
+		# reaches the outer ground once it is charted.
+		var local := available_grounds()
+		var spot: Dictionary = local[0]
+		if mode == "boat":
+			for g in local:
+				if is_ground_unlocked(str(g["id"])):
+					spot = g
+		ground = str(spot["id"])
+		bands = (spot["bands"] as Array).duplicate()
+		if mode == "pier":
+			bands = [bands[0]]
+	if mode == "boat" and not bands.has("deep"):
+		bands.append("deep")
+	return {"ground": ground, "bands": reachable_bands(bands)}
+
+
+## The winch opens the deep band; without it, a deep ground fishes its mid water.
+func reachable_bands(bands: Array) -> Array:
+	if bool(part_stats().get("winch", false)) or not bands.has("deep"):
+		return bands
+	var out := bands.filter(func(b: Variant) -> bool: return str(b) != "deep")
+	return out if not out.is_empty() else ["mid"]
 
 
 ## Open grounds of every harbor.

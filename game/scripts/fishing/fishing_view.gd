@@ -42,6 +42,8 @@ var _owner_model: Node3D
 var _owner_anim: CharacterAnimator
 var _net_prop: Node3D
 var _gaff_prop: Node3D
+## The angler leans against the fish on their own: -1 left, +1 right.
+var _lean: float = 0.0
 var _last_anim_state: String = ""
 var _boat: Node3D
 var _backdrop: SeaBackdrop
@@ -266,27 +268,15 @@ func _connect_controller() -> void:
 		_splash(Vector3(a.pos.x, 0.0, a.pos.z), 1.0)
 	)
 	controller.fight_event.connect(_on_fight_event)
-	controller.land_hit.connect(func(_left: int) -> void:
-		_impact(0.7)
-		if controller.biter != null:
-			_spray(controller.biter.pos, 0.7)
-	)
-	controller.landing_started.connect(func(kind: String) -> void:
-		if _owner_anim != null:
-			if kind == "gaff":
-				_owner_anim.trigger_oneshot("FishGaff", "FishHoldRod")
-			else:
-				_owner_anim.trigger_oneshot("FishNet", "FishHoldRod")
-	)
 	controller.fish_landed.connect(func(_e: Dictionary) -> void:
 		_impact(0.8)
 		_splash(_tip() * Vector3(1, 0, 1) + Vector3(0, 0, 0.6), 0.8)
 		_spray(_tip() + Vector3(0, 0, 0.6), 0.8)
 		if _owner_anim != null:
-			_owner_anim.trigger_oneshot("Celebrate", "FishHoldRod")
+			_owner_anim.trigger_oneshot("FishGaff" if _lands_with_gaff() else "FishNet", "FishHoldRod")
 	)
 	controller.fish_lost.connect(func(reason: String) -> void:
-		if reason in ["snap", "thrown", "fouled"]:
+		if reason in ["snap", "escaped"]:
 			_rod_kick = -1.0
 			_impact(0.6)
 		if _owner_anim != null:
@@ -315,7 +305,7 @@ func _setup_angler_animator() -> void:
 		_owner_anim.mount_library("fishing", _fishing_lib_cache, FISHING_STATE_MAP)
 	_owner_anim.set_state("FishHoldRod" if _owner_anim.has_state("FishHoldRod") else "HoldRod", true)
 	_last_anim_state = _owner_anim.current_state()
-	# Clay-toy landing net and gaff props attached to left hand bone (shown in LAND state)
+	# Clay-toy landing net and gaff props attached to left hand bone (shown while a fish comes aboard)
 	_net_prop = _build_net_prop()
 	_gaff_prop = _build_gaff_prop()
 	var prop_xf := Transform3D(Basis.from_euler(Vector3(deg_to_rad(-75.0), 0.0, 0.0)), Vector3(0.0, -0.06, 0.14))
@@ -363,15 +353,20 @@ func _build_gaff_prop() -> Node3D:
 	return root
 
 
+## Big fish come up on the gaff, the rest in the net.
+func _lands_with_gaff() -> bool:
+	return float(controller.last_entry.get("weight_kg", 0.0)) >= 4.0
+
+
 func _update_angler_anim() -> void:
 	if _owner_anim == null or controller == null:
 		return
 	var c := controller
 	var S := FishingController.State
 	if _net_prop != null:
-		_net_prop.visible = c.state == S.LAND and c.land_kind == "net"
+		_net_prop.visible = c.state == S.RESULT and _owner_anim.current_state() == "FishNet"
 	if _gaff_prop != null:
-		_gaff_prop.visible = c.state == S.LAND and c.land_kind == "gaff"
+		_gaff_prop.visible = c.state == S.RESULT and _owner_anim.current_state() == "FishGaff"
 
 	# Continuous state sync (one-shots FishCast/FishNet/FishGaff/Celebrate/Sad auto-return)
 	var cur := _owner_anim.current_state()
@@ -399,9 +394,9 @@ func _update_angler_anim() -> void:
 		S.STRIKE:
 			torso_off = Vector3(deg_to_rad(-16.0), deg_to_rad(-10.0), 0.0)
 			arm_r_off = Vector3(deg_to_rad(-28.0), 0.0, 0.0)
-		S.FIGHT, S.LAND:
+		S.FIGHT:
 			var tens := clampf(c.fight.tension, 0.0, 1.2) if c.fight != null else 0.3
-			var lean := clampf(c.rod_input, -1.0, 1.0)
+			var lean := _lean
 			torso_off = Vector3(deg_to_rad(-14.0 * tens), deg_to_rad(-20.0 * lean), deg_to_rad(-12.0 * lean))
 			arm_r_off = Vector3(deg_to_rad(-24.0 * tens), deg_to_rad(-12.0 * lean), deg_to_rad(-18.0 * lean))
 			head_off = Vector3(deg_to_rad(6.0 * tens), deg_to_rad(14.0 * lean), 0.0)
@@ -537,7 +532,7 @@ func _process(delta: float) -> void:
 			var d := c.lure.depth()
 			_lure_dot_mat.set_shader_parameter("opacity", lerpf(0.95, 0.25, clampf(d / 4.0, 0.0, 1.0)))
 			_lure_dot.scale = Vector3.ONE * lerpf(0.5, 0.9, clampf(d / 4.0, 0.0, 1.0))
-		S.FIGHT, S.LAND:
+		S.FIGHT:
 			if c.biter != null:
 				lure_end = Vector3(c.biter.pos.x, 0.02, c.biter.pos.z)
 		S.RESULT:
@@ -555,6 +550,10 @@ func _update_rod(delta: float) -> void:
 	var pitch := -38.0
 	var roll := 0.0
 	var bend := 0.06
+	var want_lean := 0.0
+	if c.state == S.FIGHT and c.fight != null and c.fight.is_side_run():
+		want_lean = 0.8 if c.fight.direction == FishFight.Dir.LEFT else -0.8
+	_lean = lerpf(_lean, want_lean, clampf(4.0 * delta, 0.0, 1.0))
 	match c.state:
 		S.READ:
 			if c.charging:
@@ -568,11 +567,11 @@ func _update_rod(delta: float) -> void:
 		S.STRIKE:
 			bend = 0.5 + 0.06 * sin(_time * 40.0)
 			pitch = -45.0
-		S.FIGHT, S.LAND:
+		S.FIGHT:
 			if c.fight != null:
 				bend = clampf(c.fight.tension, 0.0, 1.2) * 0.85
 			pitch = -18.0
-			roll = -c.rod_input * 32.0
+			roll = -_lean * 32.0
 			if c.fight != null and c.fight.move == "shake":
 				roll += sin(_time * 34.0) * 7.0
 		S.RESULT:
@@ -594,7 +593,7 @@ func _update_rod(delta: float) -> void:
 		var pull_world := Vector3(0.0, -1.0, 0.6)
 		if c.state in [S.RETRIEVE, S.STRIKE] and c.lure != null:
 			pull_world = Vector3(c.lure.pos.x, 0.0, c.lure.pos.z) - rod_pivot.global_position
-		elif c.biter != null and c.state in [S.FIGHT, S.LAND]:
+		elif c.biter != null and c.state == S.FIGHT:
 			pull_world = Vector3(c.biter.pos.x, 0.0, c.biter.pos.z) - rod_pivot.global_position
 		var local := rod_pivot.global_transform.basis.inverse() * pull_world
 		var flat := Vector2(local.x, local.z)
@@ -605,7 +604,7 @@ func _update_line(tip: Vector3, end: Vector3) -> void:
 	var c := controller
 	var S := FishingController.State
 	var tension := 0.15
-	if c.state in [S.FIGHT, S.LAND] and c.fight != null:
+	if c.state == S.FIGHT and c.fight != null:
 		tension = clampf(c.fight.tension, 0.0, 1.0)
 	elif c.state in [S.RETRIEVE, S.STRIKE]:
 		tension = 0.55 if c.lure.held or c.state == S.STRIKE else 0.12
@@ -614,7 +613,7 @@ func _update_line(tip: Vector3, end: Vector3) -> void:
 	var length := tip.distance_to(end)
 	var sag := (1.0 - tension) * length * 0.12
 	var col := RodModel.line_color(_rod_tiers.z)
-	if c.state in [S.FIGHT, S.LAND] and c.fight != null and c.fight.tension > 0.92:
+	if c.state == S.FIGHT and c.fight != null and c.fight.tension > 0.92:
 		col = Color(1.0, 0.75, 0.2, 0.95) if colorblind else Color(1.0, 0.45, 0.35, 0.95)
 	var cam_pos := camera.global_position
 	var segs := 18
@@ -1061,14 +1060,14 @@ func _update_camera(delta: float) -> void:
 	var target := _cam_focus
 	if c.state in [S.RETRIEVE, S.STRIKE]:
 		target = _cam_focus.lerp(Vector3(c.lure.pos.x, 0.0, c.lure.pos.z), 0.15)
-	elif c.state in [S.FIGHT, S.LAND] and c.biter != null:
+	elif c.state == S.FIGHT and c.biter != null:
 		target = _cam_focus.lerp(Vector3(c.biter.pos.x, 0.0, c.biter.pos.z), 0.25)
 	elif c.state == S.READ:
 		target = _cam_focus.lerp(c.aim_target, 0.15)
 	_punch = move_toward(_punch, 0.0, delta * 2.6)
 	_shake = move_toward(_shake, 0.0, delta * 3.2)
 	var fov := FOV
-	if c.state in [S.FIGHT, S.LAND] and not _calm:
+	if c.state == S.FIGHT and not _calm:
 		fov = FOV_LAST_STAND if c.fight != null and c.fight.last_stand else FOV_FIGHT
 	camera.fov = lerpf(camera.fov, fov - _punch * 3.0, clampf(5.0 * delta, 0.0, 1.0))
 	_look = _look.lerp(target, clampf(2.5 * delta, 0.0, 1.0))

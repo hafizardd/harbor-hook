@@ -7,14 +7,13 @@ const REQUIRED: Array[String] = [
 	"id", "name", "rarity", "depth_band", "seasons", "fight_pattern", "difficulty",
 	"base_weight_kg", "base_price", "hand_only", "color", "belly_color", "fin_color",
 	"pattern", "pattern_color", "sprite", "base_length_cm", "notice_radius",
-	"preferred_retrieve", "lure_likes", "spook", "school_size", "swim_speed",
+	"lure_likes", "spook", "school_size", "swim_speed",
 	"bird_bait", "grounds", "body", "time_of_day", "catchable", "release_only",
 	"legendary", "flavor", "hint",
 ]
 const BODIES: Array[String] = ["round", "slim", "flat", "eel", "tuna", "shark", "angler", "blob", "squid", "lobster"]
 const PATTERNS: Array[String] = ["none", "stripes", "spots", "bands", "mottled", "speckles"]
 const FIGHTS: Array[String] = ["steady", "darting", "heavy", "inker", "diver", "jumper"]
-const RETRIEVES: Array[String] = ["steady", "twitch", "pause"]
 const TIMES: Array[String] = ["any", "night", "dawn"]
 const GROUND_IDS: Array[String] = [
 	"harbor_shallows", "outer_shelf", "kelp_trench", "seal_rocks",
@@ -64,7 +63,6 @@ func _check_catalogue() -> void:
 		_assert(BODIES.has(str(sp.get("body", ""))), "%s has a valid body (%s)" % [sp_id, str(sp.get("body", ""))])
 		_assert(PATTERNS.has(str(sp.get("pattern", ""))), "%s has a valid pattern" % sp_id)
 		_assert(FIGHTS.has(str(sp.get("fight_pattern", ""))), "%s has a valid fight pattern" % sp_id)
-		_assert(RETRIEVES.has(str(sp.get("preferred_retrieve", ""))), "%s has a valid retrieve" % sp_id)
 		_assert(TIMES.has(str(sp.get("time_of_day", ""))), "%s has a valid time of day" % sp_id)
 		_assert(str(sp.get("flavor", "")) != "" and str(sp.get("hint", "")) != "", "%s has flavor and hint" % sp_id)
 		_assert(not _hint_names_itself(sp), "%s hint hides the name" % sp_id)

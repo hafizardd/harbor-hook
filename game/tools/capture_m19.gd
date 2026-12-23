@@ -109,14 +109,11 @@ func _retrieve() -> void:
 	c.release_cast(0.7)
 	while c.state != FishingController.State.RETRIEVE:
 		await process_frame
-	await _shot("retrieve_pause")
+	await _shot("retrieve_sink")
 	c.lure.pos.z += 6.0
 	c.primary_pressed()
 	await _frames(30)
-	await _shot("retrieve_steady")
-	c.assists["toggle_reel"] = true
-	c.select_lure(2)
-	await _shot("retrieve_toggle_reel")
+	await _shot("retrieve_reel")
 
 
 ## Half-done tasks on every panel that shows them.

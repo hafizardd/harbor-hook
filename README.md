@@ -34,11 +34,10 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | --- | --- | --- |
   | Aim | Move the mouse over the water | `A`/`D` turn, `W`/`S` near/far |
   | Cast | Hold left click, let go at the power marker | Hold `Space`/`Enter`, let go |
-  | Retrieve | Steady: hold (reels in). Twitch: tap (darts). Pause: let go (sinks). The **Best** tag marks the style most fish that like the lure bite on | Same with `Space` |
+  | Work the lure | Hold to reel in, let go to sink | Same with `Space` |
   | Change lure (between casts) | Lure button opens the Tackle bag | `Tab` opens the bag, `1`–`7` select |
   | Strike | Click on BITE | `Space` |
-  | Fight | Hold to reel, mouse left/right for the rod, wheel for drag | `Space` reel, `A`/`D` rod, `W`/`S` drag |
-  | Net / gaff | Click when the marker is in the window | `Space` |
+  | Fight | Hold to fill the gauge, let go to ease off; stay in the green until the fish is in | `Space` |
   | Result card | Click | `Space` |
   | Auto-fish the rest / end the day | Buttons, top right | `Q` / `Esc` |
   | Logbook: fish journal | Dock's Logbook button | `J` |

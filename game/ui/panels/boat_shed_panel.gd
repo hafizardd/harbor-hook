@@ -340,7 +340,8 @@ func _add_part_stat_bars(card: UpgradeCard, slot: String, cur: Dictionary, nxt: 
 			card.add_stat_bar("Deep band", a_dp, b_dp, 1.0, "Open" if a_dp > 0.5 else "Closed", "Open" if b_dp > 0.5 else "Closed", "Unlocked" if b_dp > a_dp else "")
 			var a_lb := float(cur.get("landing_bonus", 0.0))
 			var b_lb := float(nxt.get("landing_bonus", 0.0))
-			card.add_stat_bar("Heavy landing", a_lb, b_lb, 0.35, "+%d%%" % int(round(a_lb * 100.0)), "+%d%%" % int(round(b_lb * 100.0)), "+%d%%" % int(round((b_lb - a_lb) * 100.0)) if b_lb > a_lb else "")
+			var reach := SimFleet.LAND_REACH
+			card.add_stat_bar("Heavy fish reach", a_lb, b_lb, 0.35, "+%.1f m" % (a_lb * reach), "+%.1f m" % (b_lb * reach), "+%.1f m" % ((b_lb - a_lb) * reach) if b_lb > a_lb else "")
 		"lights":
 			var a_nt := 1.0 if bool(cur.get("night_trips", false)) else 0.0
 			var b_nt := 1.0 if bool(nxt.get("night_trips", false)) else 0.0

@@ -26,36 +26,27 @@ func _run_checks() -> void:
 
 
 func _check_fight_tuning() -> void:
-	var g1 := FishAngler.gear_for(1)
-	var g2 := FishAngler.gear_for(2)
-	var g3 := FishAngler.gear_for(3)
-	var g4 := FishAngler.gear_for(4)
+	var gears: Array[Dictionary] = []
+	for tier in range(1, 5):
+		gears.append(FishAngler.gear_for(tier))
+	var n := 6
+	var c_nov := FishAngler.run_class(_db, "common", "novice", gears[0], n)
+	var u_nov := FishAngler.run_class(_db, "uncommon", "novice", gears[0], n)
+	_assert(float(c_nov["landed"]) >= 0.9, "common on T1 is safe for a novice (%s)" % c_nov)
+	_assert(float(u_nov["time"]) > float(c_nov["time"]) * 1.5, "uncommon fish fight clearly longer (%s vs %s)" % [u_nov, c_nov])
 
-	var c_nov := float(FishAngler.run_class(_db, "common", "novice", g1, 12)["landed"])
-	var u_nov := float(FishAngler.run_class(_db, "uncommon", "novice", g1, 12)["landed"])
-	_assert(c_nov >= 0.85, "common on T1 lands >= 85%% for novice (got %.0f%%)" % (c_nov * 100.0))
-	_assert(u_nov < c_nov - 0.15, "uncommon on T1 is clearly harder than common for novice (%.0f%% vs %.0f%%)" % [u_nov * 100.0, c_nov * 100.0])
+	var r1 := float(FishAngler.run_class(_db, "rare", "average", gears[0], n)["landed"])
+	var r2 := float(FishAngler.run_class(_db, "rare", "average", gears[1], n)["landed"])
+	var r_good := float(FishAngler.run_class(_db, "rare", "good", gears[0], n)["landed"])
+	_assert(r1 >= 0.25 and r1 <= 0.80, "rare on T1 can go either way for average hands (%.0f%%)" % (r1 * 100.0))
+	_assert(r2 > r1 + 0.15 and r_good > r1 + 0.10, "gear and skill both help (T2 %.0f%%, good %.0f%%)" % [r2 * 100.0, r_good * 100.0])
 
-	var r_g1 := float(FishAngler.run_class(_db, "rare", "good", g1, 12)["landed"])
-	var r_g2 := float(FishAngler.run_class(_db, "rare", "good", g2, 12)["landed"])
-	var r_g4 := float(FishAngler.run_class(_db, "rare", "good", g4, 12)["landed"])
-	_assert(r_g1 >= 0.30 and r_g1 <= 0.65, "rare on T1 is landable by good player ~35-50%% (got %.0f%%)" % (r_g1 * 100.0))
-	_assert(r_g2 > r_g1 + 0.15 and r_g4 > r_g2, "rare landing rate rises with gear tier (T1 %.0f%% -> T2 %.0f%% -> T4 %.0f%%)" % [r_g1 * 100.0, r_g2 * 100.0, r_g4 * 100.0])
-
-	var e_g1 := float(FishAngler.run_class(_db, "epic", "good", g1, 10)["landed"])
-	var e_g4 := float(FishAngler.run_class(_db, "epic", "good", g4, 10)["landed"])
-	var l_g1 := float(FishAngler.run_class(_db, "legendary", "good", g1, 10)["landed"])
-	var l_g4 := float(FishAngler.run_class(_db, "legendary", "good", g4, 10)["landed"])
-	_assert(e_g4 > e_g1 + 0.40, "epic needs gear (T1 %.0f%% -> T4 %.0f%%)" % [e_g1 * 100.0, e_g4 * 100.0])
-	_assert(l_g1 <= 0.25 and l_g4 >= 0.65, "legendary needs gear (T1 %.0f%% -> T4 %.0f%%)" % [l_g1 * 100.0, l_g4 * 100.0])
-
-	# Drag 1..5 tradeoff on rare fish (T2, average angler).
-	var d1 := FishAngler.run_class(_db, "rare", "average", g2, 12, 1)
-	var d3 := FishAngler.run_class(_db, "rare", "average", g2, 12, 3)
-	var d5 := FishAngler.run_class(_db, "rare", "average", g2, 12, 5)
-	_assert(float(d3["landed"]) > float(d1["landed"]) + 0.10, "balanced drag beats too-light drag on rare (%.0f%% vs %.0f%%)" % [float(d3["landed"]) * 100.0, float(d1["landed"]) * 100.0])
-	_assert(float(d3["landed"]) > float(d5["landed"]) + 0.10, "balanced drag beats maxed drag on rare (%.0f%% vs %.0f%%)" % [float(d3["landed"]) * 100.0, float(d5["landed"]) * 100.0])
-	_assert(float(d1["time"]) > float(d5["time"]), "low drag drags fights out longer than high drag (%.0fs vs %.0fs)" % [float(d1["time"]), float(d5["time"])])
+	var e1 := float(FishAngler.run_class(_db, "epic", "average", gears[0], n)["landed"])
+	var e3 := float(FishAngler.run_class(_db, "epic", "average", gears[2], n)["landed"])
+	var l1 := float(FishAngler.run_class(_db, "legendary", "good", gears[0], n)["landed"])
+	var l3 := float(FishAngler.run_class(_db, "legendary", "good", gears[2], n)["landed"])
+	_assert(e3 > e1 + 0.40, "epic needs gear (T1 %.0f%% -> T3 %.0f%%)" % [e1 * 100.0, e3 * 100.0])
+	_assert(l1 <= 0.40 and l3 >= 0.80, "legendary needs gear (T1 %.0f%% -> T3 %.0f%%)" % [l1 * 100.0, l3 * 100.0])
 
 
 func _check_year1_odds_and_gear_luck() -> void:
@@ -81,7 +72,7 @@ func _check_year1_odds_and_gear_luck() -> void:
 func _check_assists() -> void:
 	var g1 := FishAngler.gear_for(1)
 	var plain := float(FishAngler.run_class(_db, "rare", "average", g1, 8)["landed"])
-	var assisted := float(FishAngler.run_class(_db, "rare", "average", g1, 8, 0, {"no_snap": true, "wide_band": true, "slow_fish": true})["landed"])
+	var assisted := float(FishAngler.run_class(_db, "rare", "average", g1, 8, {"no_snap": true, "wide_band": true, "slow_fish": true})["landed"])
 	_assert(assisted > plain + 0.25, "fishing assists still help markedly (%.0f%% -> %.0f%%)" % [plain * 100.0, assisted * 100.0])
 
 
@@ -125,23 +116,21 @@ func _check_hud_hints_and_banners() -> void:
 	var svc := hud._card.find_children("*", "SubViewportContainer", true, false)
 	_assert(not svc.is_empty() and (svc[0] as Control).custom_minimum_size.y >= 200.0, "result card 3D turntable is enlarged")
 
-	# Banner source of truth: LAND -> RESULT clears immediately (fish >= 1.5 kg goes to net).
-	fish.weight_kg = 2.5
+	# A fish at the pier goes straight to the result card, with no extra press,
+	# and clears any banner.
+	fish.weight_kg = 5.0
 	c.biter = fish
 	c._strike()
-	c.fight.outcome = "ready"
-	c._step_fight(0.0)
-	_assert(c.state == FishingController.State.LAND, "2.5 kg fish enters LAND state")
-	hud.show_message("Tap when the marker is in the window to net it!", "info")
-	_assert(hud.banner_text() != "", "land banner shows")
-	c._land_success()
-	_assert(c.state == FishingController.State.RESULT and hud.banner_text() == "", "LAND -> RESULT clears stale banner immediately")
+	hud.show_message("Last stand!", "warn")
+	c.fight.line_out = 0.0
+	c._step_fight(DT)
+	_assert(c.state == FishingController.State.RESULT and hud.banner_text() == "", "a big fish lands by itself and clears the banner")
 
 	# Expired move warning clears when an active move starts.
 	c._back_to_read()
 	c.biter = fish
 	c._strike()
-	hud.show_message("The hook is working loose. Keep the rod still!", "warn")
+	hud.show_message("It bolts away with some line!", "warn")
 	_assert(hud.banner_text() != "", "move warning banner shows")
 	var rng := RandomNumberGenerator.new()
 	c.fight._begin_tell("jump", rng)
