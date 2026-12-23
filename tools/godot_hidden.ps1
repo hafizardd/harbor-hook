@@ -8,6 +8,7 @@
 param(
 	[int]$TimeoutSec = 90,
 	[string]$Godot = $(if ($env:GODOT) { $env:GODOT } else { "D:\tools\godot\Godot_v4.8-stable_win64_console.exe" }),
+	[string]$EngineArgs = "",
 	[Parameter(Mandatory = $true, Position = 0)][string]$Script,
 	[Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest
 )
@@ -59,7 +60,7 @@ public static class HiddenDesktop {
 $game = (Resolve-Path (Join-Path $PSScriptRoot "..\game")).Path
 $log = Join-Path ([IO.Path]::GetTempPath()) "godot_hidden_$PID.log"
 $tail = ($Rest | ForEach-Object { '"' + $_ + '"' }) -join " "
-$cmd = "cmd.exe /d /s /c `"`"$Godot`" --path . --rendering-driver opengl3 --audio-driver Dummy -s $Script -- $tail > `"$log`" 2>&1`""
+$cmd = "cmd.exe /d /s /c `"`"$Godot`" --path . --rendering-driver opengl3 --audio-driver Dummy $EngineArgs -s $Script -- $tail > `"$log`" 2>&1`""
 $code = [HiddenDesktop]::Run($cmd, $game, $TimeoutSec * 1000)
 Get-Content $log
 Remove-Item $log -Confirm:$false

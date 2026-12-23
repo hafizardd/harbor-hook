@@ -79,6 +79,8 @@ godot --headless --path game -s res://tools/fight_bench.gd   # landing rate by g
 
 - **Automated Web + Windows Release CI:** push a version tag (`v*`) or run [`.github/workflows/release.yml`](.github/workflows/release.yml) via `workflow_dispatch` to run every test and export Web + Windows artifacts.
 
+- **QA:** plan and player brief are in [docs/qa/](docs/qa/test-plan.md). `tools/qa_suite.sh <out_dir> 3` runs the suite in parallel with its own profiles; `node tools/qa_play.mjs` plays the real game hidden, by mouse, keyboard and screenshots.
+
 ### Release checklist
 
 1. `tools/run_godot_tests.sh` passes (headless, dummy renderer).

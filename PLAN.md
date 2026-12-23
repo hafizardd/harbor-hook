@@ -767,11 +767,13 @@ per-boat condition (repair), per-boat crew assignment, and a "standing orders"
 option for repeat trips (route, gear, sell rules) so late game is not menu
 busywork.
 
-### 12.5 Parking lot (ideas not scheduled)
+### 12.5 Before release, and the parking lot
 
-Photo mode; cooking in Pella's café; lobster/crab pots as a passive gear type;
-gamepad support; localization (English + Bahasa Indonesia first); Steam
-achievements and cloud save; seasonal harbor decorations.
+Decided 2026-12-23: these five ship before release, in this order: lobster and crab
+pots, cooking in Pella's café, seasonal harbor decorations, photo mode, localization
+(English + Bahasa Indonesia). Plans: `docs/plans/pre-release-features.md`.
+
+Not scheduled: gamepad support; Steam achievements and cloud save.
 
 ---
 
@@ -1333,8 +1335,6 @@ order: branch harbors → aquarium → fleet beyond 2 boats → legendaries beyo
 
 - Town names, NPC names and look: placeholders above; confirm before M13.
 - Commission or self-compose the original soundtrack (decide at M17).
-- Localization: Bahasa Indonesia alongside English for the Steam release?
-- Lobster/crab pots as a second gear type (parking lot).
 
 ---
 
