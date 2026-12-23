@@ -61,7 +61,7 @@ func setup(title_text: String, icon_name: String, tier: int, max_tier: int, badg
 	add_theme_stylebox_override("panel", _card_style(border_color))
 
 	body = VBoxContainer.new()
-	body.add_theme_constant_override("separation", 4)
+	body.add_theme_constant_override("separation", 8)
 	add_child(body)
 
 	header = HBoxContainer.new()
@@ -81,7 +81,7 @@ func setup(title_text: String, icon_name: String, tier: int, max_tier: int, badg
 	var title := Label.new()
 	title.text = title_text
 	title.add_theme_font_override("font", HEADING_FONT)
-	title.add_theme_font_size_override("font_size", 14)
+	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -117,7 +117,7 @@ static func build_tier_badge(tier: int, prefix: String = "T") -> PanelContainer:
 	var lbl := Label.new()
 	lbl.text = "%s%d" % [prefix, tier]
 	lbl.add_theme_font_override("font", HEADING_FONT)
-	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_font_size_override("font_size", 12)
 	lbl.add_theme_color_override("font_color", tone["text"] as Color)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -165,7 +165,7 @@ func add_transition_line(current_name: String, next_name: String, is_max: bool =
 
 	var cur := Label.new()
 	cur.text = current_name
-	cur.add_theme_font_size_override("font_size", 11)
+	cur.add_theme_font_size_override("font_size", 13)
 	cur.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 	cur.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(cur)
@@ -178,7 +178,7 @@ func add_transition_line(current_name: String, next_name: String, is_max: bool =
 		var done := Label.new()
 		done.text = "Top tier"
 		done.add_theme_font_override("font", HEADING_FONT)
-		done.add_theme_font_size_override("font_size", 10)
+		done.add_theme_font_size_override("font_size", 12)
 		done.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN)
 		done.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(done)
@@ -196,7 +196,7 @@ func add_transition_line(current_name: String, next_name: String, is_max: bool =
 	var nxt := Label.new()
 	nxt.text = next_name
 	nxt.add_theme_font_override("font", HEADING_FONT)
-	nxt.add_theme_font_size_override("font_size", 11)
+	nxt.add_theme_font_size_override("font_size", 13)
 	nxt.add_theme_color_override("font_color", INK)
 	nxt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nxt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -205,13 +205,16 @@ func add_transition_line(current_name: String, next_name: String, is_max: bool =
 
 
 ## Adds a Before -> After comparison bar with explicit text values, an icon
-## arrow, a delta pill, and a hatched gain segment readable without colour.
+## arrow and a hatched gain segment readable without colour. Skips a stat the
+## next tier leaves alone, unless there is no next tier.
 func add_stat_bar(stat_label: String, before_val: float, after_val: float, max_val: float,
-		before_text: String, after_text: String, delta_text: String = "") -> void:
+		before_text: String, after_text: String, only_changes: bool = false) -> void:
+	if only_changes and before_text == after_text:
+		return
 	if _stats == null:
 		_stats = VBoxContainer.new()
 		_stats.name = "StatBars"
-		_stats.add_theme_constant_override("separation", 4)
+		_stats.add_theme_constant_override("separation", 7)
 		body.add_child(_stats)
 
 	var block := VBoxContainer.new()
@@ -226,7 +229,7 @@ func add_stat_bar(stat_label: String, before_val: float, after_val: float, max_v
 
 	var name_lbl := Label.new()
 	name_lbl.text = stat_label
-	name_lbl.add_theme_font_size_override("font_size", 11)
+	name_lbl.add_theme_font_size_override("font_size", 13)
 	name_lbl.add_theme_color_override("font_color", INK)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -234,7 +237,7 @@ func add_stat_bar(stat_label: String, before_val: float, after_val: float, max_v
 
 	var b_lbl := Label.new()
 	b_lbl.text = before_text
-	b_lbl.add_theme_font_size_override("font_size", 10)
+	b_lbl.add_theme_font_size_override("font_size", 12)
 	b_lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 	b_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(b_lbl)
@@ -252,32 +255,10 @@ func add_stat_bar(stat_label: String, before_val: float, after_val: float, max_v
 		var a_lbl := Label.new()
 		a_lbl.text = after_text
 		a_lbl.add_theme_font_override("font", HEADING_FONT)
-		a_lbl.add_theme_font_size_override("font_size", 10)
+		a_lbl.add_theme_font_size_override("font_size", 12)
 		a_lbl.add_theme_color_override("font_color", INK)
 		a_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(a_lbl)
-
-	if delta_text != "":
-		var pill := PanelContainer.new()
-		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var ps := StyleBoxFlat.new()
-		ps.bg_color = Color(HarborHUD.GOOD_GREEN.r, HarborHUD.GOOD_GREEN.g, HarborHUD.GOOD_GREEN.b, 0.16)
-		ps.border_color = Color(HarborHUD.GOOD_GREEN.r, HarborHUD.GOOD_GREEN.g, HarborHUD.GOOD_GREEN.b, 0.55)
-		ps.set_border_width_all(1)
-		ps.set_corner_radius_all(4)
-		ps.content_margin_left = 4.0
-		ps.content_margin_right = 4.0
-		ps.content_margin_top = 0.0
-		ps.content_margin_bottom = 1.0
-		pill.add_theme_stylebox_override("panel", ps)
-		var d_lbl := Label.new()
-		d_lbl.text = delta_text
-		d_lbl.add_theme_font_override("font", HEADING_FONT)
-		d_lbl.add_theme_font_size_override("font_size", 9)
-		d_lbl.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN.darkened(0.15))
-		d_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pill.add_child(d_lbl)
-		row.add_child(pill)
 
 	var bar := StatCompareBar.new()
 	bar.setup(before_val, after_val, max_val)
@@ -288,12 +269,14 @@ func add_stat_bar(stat_label: String, before_val: float, after_val: float, max_v
 func add_action_row(price_text: String, button: Button) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
+	# Sits at the bottom, so buttons line up between cards in one grid row.
+	row.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	body.add_child(row)
 
 	var p_lbl := Label.new()
 	p_lbl.text = price_text
 	p_lbl.add_theme_font_override("font", HEADING_FONT)
-	p_lbl.add_theme_font_size_override("font_size", 12)
+	p_lbl.add_theme_font_size_override("font_size", 13)
 	p_lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 	p_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -313,10 +296,10 @@ func _card_style(border: Color) -> StyleBoxFlat:
 	sb.set_border_width_all(1)
 	sb.border_width_bottom = 3
 	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 9.0
-	sb.content_margin_right = 9.0
-	sb.content_margin_top = 7.0
-	sb.content_margin_bottom = 8.0
+	sb.content_margin_left = 14.0
+	sb.content_margin_right = 14.0
+	sb.content_margin_top = 12.0
+	sb.content_margin_bottom = 13.0
 	sb.anti_aliasing_size = 1.2
 	return sb
 

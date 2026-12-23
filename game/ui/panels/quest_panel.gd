@@ -41,7 +41,6 @@ var _side_filter: String = "available" # "available" | "active" | "completed"
 
 func _init() -> void:
 	panel_id = "quests"
-	custom_minimum_size = Vector2(452, 0)
 
 
 func get_title() -> String:

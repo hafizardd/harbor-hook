@@ -21,7 +21,6 @@ var _selected_crate_id: int = -1
 
 func _init() -> void:
 	panel_id = "aquarium"
-	custom_minimum_size = Vector2(452, 0)
 
 
 func get_title() -> String:

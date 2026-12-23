@@ -14,7 +14,7 @@ Reference code (read before you change UI):
 
 - `game/ui/harbor_theme.tres`: global theme (panels, buttons, inputs, tooltip, scrollbars)
 - `game/scripts/harbor_hud.gd`: slim idle HUD, stat pills, contextual cards, 7-button dock, camera pill, drawer & Sea Chart scrim
-- `game/ui/panels/hud_panel.gd` + `*_panel.gd`: management panels (`452 px` left drawer, `sea_chart_panel.gd` full-width overlay)
+- `game/ui/panels/hud_panel.gd` + `*_panel.gd`: management panels (`548 px` in the left drawer, `sea_chart_panel.gd` full-width overlay)
 - `game/ui/hud_modal.gd`: every popup (events, festival, trip report, crew perk, tier reveal, endings), built from a hero picture, tiles, lines and cards
 - `game/ui/panels/fish_journal_panel.gd`: collection log with card grids and a species page
 - `game/ui/hud_icons.gd`: procedural icons
@@ -56,7 +56,7 @@ and unobstructed so the 3D harbor, boats and lighthouse stay the hero.
 | Right column (`RightCol`, min width 186) | **Contextual-only** live cards: `Fleet` (only when a boat is at sea or owner sea day is ready), `Harbor` (only while constructing or upgrade-ready), `Spoil Alert` (only when any crate has `≤ 1d` left) | Justify-between headers (title left, summary + chevron right). Keep hidden backing nodes only for legacy tests |
 | Bottom center (`BottomDock`) | One compact dock: **7 one-word buttons** (`Fleet`, `Fish`, `Market`, `Crew`, `Gear`, `Harbor`, `Book`), height 32 px, hotkeys in tooltips only | Exactly one primary (orange) button: `Fish`. `Market` unifies `Market` & `Cold Store` tabs |
 | Bottom right (`ViewsCard`) | Single translucent icon-only camera pill (3 view bookmarks + `VSeparator` + rotate L/R + zoom +/-) | 0.72 alpha idle, 1.0 on hover; 26×28 buttons |
-| Left drawer (`DrawerLayer`) | `DRAWER_WIDTH := 472`, `DRAWER_TOP := 72`, `DRAWER_BOTTOM := 84`, subtle click-to-close backdrop | Holds one `452 px` management panel at a time (keeps top bar, dock and right column clear) |
+| Left drawer (`DrawerLayer`) | `DRAWER_WIDTH := 568`, `DRAWER_TOP := 72`, `DRAWER_BOTTOM := 84`, subtle click-to-close backdrop | Holds one `548 px` management panel at a time (keeps top bar, dock and right column clear) |
 | Full-width overlay (`SeaChartLayer`) | `SeaChartPanel` over a dimmed navy click-to-close scrim (`SeaChartBackdrop`, alpha `0.62`) | Opened with `M` or `Chart` inside `Plan Trip` |
 | Center overlay (`CenterOverlays`) | `HudModal` (`EventModal`, 580 wide) over a full-screen `ModalBackdrop`, and toast 72 px from top | Centered headers + symmetric stat tiles. The backdrop blocks clicks, camera and hotkeys |
 
@@ -159,14 +159,21 @@ numbers are `Nunito-800.ttf`, which is `HEADING_FONT` in each script.
 
 Panel behavior: open fades from alpha 0 and scale 0.97 to full in 0.16 s
 (cubic ease-out), close fades in 0.12 s, and the content rebuilds on `refresh()`.
-Standard management panels use `custom_minimum_size = Vector2(452, 0)` inside the
-`472 px` left drawer (exception: the Logbook book, `1252 px`). Panels have
+Standard management panels are `HudPanel.WIDTH` (`548 px`) wide inside the
+`568 px` left drawer (exception: the Logbook book, `1252 px`). Panels have
 a close (`close` icon) button and scroll vertically only. Use **centered**,
 **evenly expanded**, or **justify-between** layouts — avoid left-clumped grids
 that leave empty space on the right.
 
+Panel content (PLAN §0e): text is 12 px or larger (11 px only in small tags), cards
+have about 14 px of padding and sit 10-12 px apart. Say each fact once: a blocker
+that stops every trip belongs to the Crew step, and a ground card adds only its own
+reason. Descriptions go in tooltips; cards show icons, numbers and bars.
+`UpgradeCard` stat bars take `only_changes` to skip stats the next tier leaves alone.
+Look at every panel with `game/tools/capture_panels.gd` (run it hidden).
+
 Crew portraits & fish sprites: display real 3D bust renders from `game/assets/crew/`
-via `SimCrew.portrait_texture(member)` (roster 56 px, hiring 48 px, training 36–38 px,
+via `SimCrew.portrait_texture(member)` (roster 68 px, hiring 58 px, training 36–38 px,
 chips 20 px) and fish card sprites from `game/assets/fish/<id>.png` in crates,
 Market, Cold Store and Journal.
 

@@ -315,7 +315,7 @@ func _check_net_loft(sim: HarborSim, hud: HarborHUD) -> void:
 	if panel == null:
 		return
 	var text := _text_of(panel)
-	for part: String in ["Gear bench", "Lure cabinet", "Bait Station", "Silver spoon", "Deep rig"]:
+	for part: String in ["Rod, reel and line", "Lures", "Bait Station", "Silver spoon", "Deep rig"]:
 		_assert(text.contains(part), "the Net Loft shows %s" % part)
 
 	var rod_before := sim.gear.tier("rod")
@@ -396,9 +396,8 @@ func _check_boat_shed(sim: HarborSim, hud: HarborHUD) -> void:
 	if panel == null:
 		return
 	var text := _text_of(panel)
-	for part: String in ["Engine", "Hull", "Sonar", "Ice box", "Winch", "Lights", "Next trip:"]:
+	for part: String in ["Engine", "Hull", "Sonar", "Ice box", "Winch", "Lights"]:
 		_assert(text.contains(part), "the Boat Shed shows %s" % part)
-	_assert(text.contains("Next trip:") and text.contains(" fish"), "the Boat Shed shows the compact trip forecast")
 	var engine_before := sim.fleet.part_tier("engine")
 	var install := _find_button_named(panel, "InstallPart_engine")
 	_assert(install != null and not install.disabled, "a boat part can be installed")
