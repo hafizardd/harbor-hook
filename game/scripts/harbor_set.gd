@@ -14,6 +14,8 @@ const FINGER_RECT := Rect2(2.6, 3.3, 3.2, 4.2)
 const IslandSetScript := preload("res://scripts/island_set.gd")
 const TownSetScript := preload("res://scripts/town_set.gd")
 const LIGHTHOUSE_POS := Vector3(10.4, 0.0, -1.6)
+const BEAM_LENGTH := 18.0
+const BEAM_TURN := 0.55 # rad/s, a flash about every six seconds
 const GULL_PERCH_SPOTS: Array[Vector3] = [
 	Vector3(-4.6, 1.38, 3.95),
 	Vector3(2.75, 2.02, 6.6),
@@ -30,7 +32,9 @@ var _tier_pieces: Array[Dictionary] = []
 var _tier: int = 1
 var _lighthouse_light: OmniLight3D
 var _lighthouse_glass: StandardMaterial3D
-var _lighthouse_beam_mat: StandardMaterial3D
+var _lighthouse_beam_mat: ShaderMaterial
+var _lighthouse_sweep: SpotLight3D
+var _beam_glow: float = 0.0
 var _lighthouse_flare: MeshInstance3D
 var _lighthouse_flare_mat: StandardMaterial3D
 var _lighthouse_open: bool = false
@@ -94,19 +98,37 @@ func _process(delta: float) -> void:
 	for f in _flags:
 		f.rotation.y = wind_yaw + sin(_time * (2.0 + wind_spd * 1.4) + f.position.x) * (0.14 + wind_spd * 0.08)
 
-	if _beam != null:
-		_beam.rotation.y = _time * 0.9
-		var beam_on := time_of_day != null and (time_of_day.is_night() or time_of_day.time >= 0.70 or time_of_day.get_weather_id() in ["fog", "storm"])
-		_beam.visible = beam_on
-		if _lighthouse_flare != null:
-			_lighthouse_flare.visible = beam_on
-			if beam_on and _lighthouse_flare_mat != null:
-				var sweep := 0.55 + 0.45 * pow(maxf(0.0, cos(_beam.rotation.y - 0.7)), 3.0)
-				var base_a := 0.52 if _lighthouse_open else 0.18
-				_lighthouse_flare_mat.albedo_color.a = base_a * sweep
-				_lighthouse_flare.scale = Vector3.ONE * lerpf(0.85, 1.35, sweep)
-
+	_update_lighthouse(delta)
 	_update_jump_fish(delta)
+
+
+## The beam turns and the lamp flares each time it sweeps past the camera.
+func _update_lighthouse(delta: float) -> void:
+	if _beam == null or time_of_day == null:
+		return
+	var lit := time_of_day.is_night() or time_of_day.time >= 0.70 or time_of_day.get_weather_id() in ["fog", "storm"]
+	_beam_glow = move_toward(_beam_glow, 1.0 if lit else 0.0, delta * 1.5)
+	_beam.visible = lit or _beam_glow > 0.0
+	_lighthouse_flare.visible = _beam.visible
+	if not _beam.visible:
+		return
+	_beam.rotation.y = _time * BEAM_TURN
+	var toward := 0.0
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		var to_cam := cam.global_basis.z
+		to_cam.y = 0.0
+		toward = pow(absf(_beam.global_basis.x.normalized().dot(to_cam.normalized())), 10.0)
+	_lighthouse_beam_mat.set_shader_parameter("strength", _beam_glow * (0.62 if _lighthouse_open else 0.34))
+	_lighthouse_flare_mat.albedo_color.a = _beam_glow * (0.42 if _lighthouse_open else 0.26) * (1.0 + 0.9 * toward)
+	_lighthouse_flare.scale = Vector3.ONE * (1.0 + 0.5 * toward)
+	_lighthouse_sweep.visible = _lighthouse_open and _high_effects()
+	_lighthouse_sweep.light_energy = 3.0 * _beam_glow
+
+
+func _high_effects() -> bool:
+	var settings := get_node_or_null("/root/Settings")
+	return settings == null or not bool(settings.call("is_low_effects"))
 
 
 func set_weather_wind(wind_vec: Vector2, wave_height: float = 0.07) -> void:
@@ -322,6 +344,16 @@ func _build_lighthouse() -> void:
 	cap.position = Vector3(0.0, y + 0.95, 0.0)
 	cap.material_override = red
 	lh.add_child(cap)
+	# Gallery rail and lantern bars; they merge into the tower mesh below.
+	var iron := HarborArt.mat(HarborArt.IRON, 0.6)
+	for i in range(8):
+		var a := TAU * float(i) / 8.0
+		var out := Vector3(cos(a), 0.0, sin(a))
+		lh.add_child(HarborArt.cylinder("RailPost", 0.022, 0.3, out * 0.62 + Vector3(0.0, y + 0.27, 0.0), iron, 5))
+		lh.add_child(HarborArt.cylinder("LampBar", 0.022, 0.58, out * 0.405 + Vector3(0.0, y + 0.4, 0.0), iron, 5))
+		var rail := HarborArt.box("Rail", Vector3(0.03, 0.03, 0.5), out.rotated(Vector3.UP, TAU / 16.0) * 0.575 + Vector3(0.0, y + 0.42, 0.0), iron)
+		rail.rotation.y = -a + TAU / 16.0
+		lh.add_child(rail)
 	var light := OmniLight3D.new()
 	light.name = "LampLight"
 	light.position = Vector3(0.0, y + 0.4, 0.0)
@@ -330,46 +362,50 @@ func _build_lighthouse() -> void:
 	lh.add_child(light)
 	_lighthouse_light = light
 	if time_of_day != null:
-		time_of_day.register_lantern(light, 0.5, null)
+		time_of_day.register_lantern(light, 1.3, null)
 		time_of_day.register_glow_material(_lighthouse_glass, 0.15, 0.5)
-	# Rotating beam (unshaded additive wedge); dim until the Lighthouse project opens
+	# Two opposite beams on one turning node; they fade out over land and sea.
 	_beam = Node3D.new()
 	_beam.name = "Beam"
 	_beam.position = Vector3(0.0, y + 0.4, 0.0)
-	lh.add_child(_beam)
-	var beam_mesh := MeshInstance3D.new()
-	var bm := CylinderMesh.new()
-	bm.top_radius = 0.15
-	bm.bottom_radius = 1.6
-	bm.height = 14.0
-	bm.radial_segments = 10
-	beam_mesh.mesh = bm
-	beam_mesh.rotation_degrees = Vector3(0.0, 0.0, 90.0)
-	beam_mesh.position = Vector3(-7.0, 0.0, 0.0)
-	_lighthouse_beam_mat = StandardMaterial3D.new()
-	_lighthouse_beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_lighthouse_beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_lighthouse_beam_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_lighthouse_beam_mat.albedo_color = Color(1.0, 0.85, 0.55, 0.045)
-	_lighthouse_beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	beam_mesh.material_override = _lighthouse_beam_mat
-	beam_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_beam.add_child(beam_mesh)
-	# Opposite softer secondary beam cone so the rotating lantern reads from every angle
-	var beam_mesh_b := MeshInstance3D.new()
-	beam_mesh_b.mesh = bm
-	beam_mesh_b.rotation_degrees = Vector3(0.0, 0.0, -90.0)
-	beam_mesh_b.position = Vector3(7.0, 0.0, 0.0)
-	beam_mesh_b.material_override = _lighthouse_beam_mat
-	beam_mesh_b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_beam.add_child(beam_mesh_b)
 	_beam.visible = false
+	lh.add_child(_beam)
+	var cone_mesh := CylinderMesh.new()
+	cone_mesh.top_radius = 0.16
+	cone_mesh.bottom_radius = 1.5
+	cone_mesh.height = BEAM_LENGTH
+	cone_mesh.radial_segments = 24
+	cone_mesh.rings = 6
+	cone_mesh.cap_top = false
+	cone_mesh.cap_bottom = false
+	_lighthouse_beam_mat = ShaderMaterial.new()
+	_lighthouse_beam_mat.shader = load("res://shaders/light_beam.gdshader")
+	_lighthouse_beam_mat.set_shader_parameter("beam_length", BEAM_LENGTH)
+	for side: float in [-1.0, 1.0]:
+		var beam_mesh := MeshInstance3D.new()
+		beam_mesh.name = "BeamCone"
+		beam_mesh.mesh = cone_mesh
+		beam_mesh.rotation_degrees = Vector3(0.0, 0.0, 90.0 * side) # the narrow end at the lamp
+		beam_mesh.position = Vector3(BEAM_LENGTH * 0.5 * side, 0.0, 0.0)
+		beam_mesh.material_override = _lighthouse_beam_mat
+		beam_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_beam.add_child(beam_mesh)
+	# The light that sweeps over roofs and rocks (high effects, restored lamp only)
+	_lighthouse_sweep = SpotLight3D.new()
+	_lighthouse_sweep.name = "SweepLight"
+	_lighthouse_sweep.light_color = HarborArt.LANTERN
+	_lighthouse_sweep.spot_range = 24.0
+	_lighthouse_sweep.spot_angle = 17.0
+	_lighthouse_sweep.spot_attenuation = 0.7
+	_lighthouse_sweep.rotation_degrees = Vector3(-15.0, -90.0, 0.0)
+	_lighthouse_sweep.visible = false
+	_beam.add_child(_lighthouse_sweep)
 	# Warm additive billboard lens flare at the lamp center
 	_lighthouse_flare = MeshInstance3D.new()
 	_lighthouse_flare.name = "LampFlare"
 	_lighthouse_flare.position = Vector3(0.0, y + 0.4, 0.0)
 	var fm := QuadMesh.new()
-	fm.size = Vector2(2.2, 2.2)
+	fm.size = Vector2(3.0, 3.0)
 	_lighthouse_flare.mesh = fm
 	_lighthouse_flare_mat = StandardMaterial3D.new()
 	_lighthouse_flare_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -889,14 +925,12 @@ func _set_lighthouse_open(open: bool) -> void:
 	_lighthouse_open = open
 	if time_of_day != null:
 		if _lighthouse_light != null:
-			time_of_day.set_lantern_energy(_lighthouse_light, 2.2 if open else 0.5)
+			time_of_day.set_lantern_energy(_lighthouse_light, 2.6 if open else 1.3)
 		if _lighthouse_glass != null:
 			if open:
-				time_of_day.set_glow_energies(_lighthouse_glass, 0.7, 2.4)
+				time_of_day.set_glow_energies(_lighthouse_glass, 0.7, 2.8)
 			else:
-				time_of_day.set_glow_energies(_lighthouse_glass, 0.15, 0.5)
-	if _lighthouse_beam_mat != null:
-		_lighthouse_beam_mat.albedo_color = Color(1.0, 0.85, 0.55, 0.10 if open else 0.04)
+				time_of_day.set_glow_energies(_lighthouse_glass, 0.2, 1.7)
 
 
 func get_island() -> Node3D:

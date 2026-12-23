@@ -117,6 +117,18 @@ These replace the older rules where they differ.
 | Landing | **Automatic** when the distance is nearly zero. No net or gaff timing. Less HP means the fish comes in faster and fights lighter. |
 | Popups and panels | Wider, more room, icons and picture cards in place of sentences. Popups first, then the Fleet, Market, Crew, Gear and Harbor panels in a second PR. |
 
+### 0f. One clock, crew at work (playtest, 2026-12-23)
+
+These replace the older rules where they differ.
+
+| Topic | Decision |
+| --- | --- |
+| Clock | **One clock for hour and date.** A new day starts when the clock passes midnight. A full day takes 5 minutes at 1× (the pace of Harvest Moon: Back to Nature), 2.5 at 2×, 1:40 at 3× (`HarborHUD.DAY_SECONDS`). `+1d` skips to the same hour tomorrow. The hour is saved. |
+| Start | The harbor **runs at 1×** after a new game or a load. |
+| Calling the lure back | Right click or `R` winds the lure in at once for a new cast. In a fight it lets the fish go; the lure is kept. |
+| Crew places | **Everybody stands where their job is** (`CrewJobs`): clerk at the office desk, mechanic in the boat shed, cook at the stove, trainees in the training shed, resting crew seated, the others on rounds between their own spots. A new day does not move them. |
+| Lighthouse | A soft, warm, additive beam that sweeps at night; stronger, and lighting the ground, once the lighthouse is restored. |
+
 ---
 
 ## 1. Goal

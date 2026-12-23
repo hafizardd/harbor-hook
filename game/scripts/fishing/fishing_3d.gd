@@ -6,7 +6,8 @@ extends Node3D
 ##
 ## Controls: mouse or WASD aims, left click or Space casts, strikes and reels
 ## (the whole fight is that one button), Tab opens the lure bag and 1-7 select a
-## lure, Esc ends the day.
+## lure, right click or R winds the lure in at once (or lets the fish go), Esc
+## ends the day.
 
 signal session_completed(result: CatchResult)
 signal fish_landed(entry: Dictionary)
@@ -61,6 +62,7 @@ func _ready() -> void:
 	hud.setup(controller)
 	hud.fish_point = _fish_screen_point
 	hud.auto_fish_pressed.connect(func() -> void: controller.auto_fish_rest())
+	hud.recall_pressed.connect(func() -> void: controller.recall())
 	hud.end_day_pressed.connect(func() -> void: controller.finish())
 	hud.again_pressed.connect(func() -> void: again_requested.emit())
 	hud.return_pressed.connect(func() -> void: exit_requested.emit())
@@ -222,6 +224,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				else:
 					c.primary_released()
 				get_viewport().set_input_as_handled()
+			MOUSE_BUTTON_RIGHT:
+				if mb.pressed and c.recall():
+					get_viewport().set_input_as_handled()
 	elif event is InputEventKey:
 		var k := event as InputEventKey
 		if k.echo:
@@ -246,6 +251,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_ESCAPE:
 				if k.pressed and c.is_running():
 					c.finish()
+					get_viewport().set_input_as_handled()
+			KEY_R:
+				if k.pressed and c.recall():
 					get_viewport().set_input_as_handled()
 			KEY_Q:
 				if k.pressed and c.is_running():

@@ -63,7 +63,8 @@ and unobstructed so the 3D harbor, boats and lighthouse stay the hero.
 Fishing HUD zones: title, clock and catch at top-left; Auto-fish / End day
 buttons at top-right; lure panel at bottom-left; hint line at bottom center (16 px,
 paper, 6 px outline); event banner at top center (22 px heading, 8 px outline,
-fades after 2.6 s); Logbook clue panel under the top-left card; depth bar on the
+fades after 2.6 s); Logbook clue panel under the top-left card and as wide (picture, name, verdict pill,
+one tile per wish); recall button (`R` or right click) at the bottom; depth bar on the
 right edge while retrieving; sonar at bottom-left; cast power at center-bottom.
 **A fight has one cluster, bottom center** (`_draw_fight`): the gauge arc with its
 green and red zones, one status line, the clean streak, then Fish HP, the reel button
@@ -236,6 +237,8 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 - Assists (Settings → Fishing assists) apply live. Read them from `Settings`; don't
   copy them.
 - Opening a modal pauses the sim clock.
+- Hour and date are one clock (`TimeOfDay`, `HarborHUD.DAY_SECONDS`). Never advance
+  the date on a timer of its own.
 - **Pause stops the company, not the sea.** Clock, daylight, crew, boats, ferry,
   builders and villagers hold still; water, flags, gulls and weather keep moving.
   Anything new that walks or works gets a `set_paused()` called from

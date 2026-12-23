@@ -5,10 +5,15 @@ extends SimModule
 const SEASONS: Array[String] = ["spring", "summer", "autumn", "winter"]
 const DAYS_PER_SEASON: int = 30
 
+## Hour of the day on TimeOfDay's 0..1 scale, kept so a loaded harbor goes on
+## where it stopped. The harbor scene writes it; the rules never read it.
+const MORNING: float = 0.18
+
 var total_days: int = 0
 var year: int = 1
 var season_index: int = 0
 var day_of_season: int = 1
+var clock: float = MORNING
 
 
 func module_id() -> String:
@@ -43,6 +48,7 @@ func to_dict() -> Dictionary:
 		"year": year,
 		"season_index": season_index,
 		"day_of_season": day_of_season,
+		"clock": clock,
 	}
 
 
@@ -51,3 +57,4 @@ func from_dict(data: Dictionary) -> void:
 	year = int(data.get("year", 1))
 	season_index = clampi(int(data.get("season_index", 0)), 0, SEASONS.size() - 1)
 	day_of_season = clampi(int(data.get("day_of_season", 1)), 1, DAYS_PER_SEASON)
+	clock = clampf(float(data.get("clock", MORNING)), 0.0, 1.0)

@@ -60,7 +60,7 @@
       "id": "day",
       "title": "Let time pass",
       "event": "day",
-      "text": "The harbor stands still while it's paused. Press Space to start the clock, or +1d to skip ahead one day.",
+      "text": "The harbor runs on its own clock, and a new day starts at midnight. Space pauses it, the 1× button speeds it up, and +1d skips a day.",
       "targets": ["StepDayButton"]
     },
     {

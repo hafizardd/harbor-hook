@@ -521,7 +521,7 @@ func _check_navmesh(sim: HarborSim, diorama: HarborDiorama) -> void:
 
 	# Staff agent: hire a skipper and check the NavigationAgent3D on the actor.
 	_assert(diorama.get_staff_actor_count() == 0 and diorama.get_staff_agent_count() == 0, "no staff before hiring")
-	_assert(diorama._waypoints[4].distance_to(Vector3(0.75, 0.92, 3.1)) > 0.45, "Mid pier station stays clear of the crate prop")
+	_assert((CrewJobs.STATIONS["midpier"]["pos"] as Vector3).distance_to(Vector3(0.75, 0.92, 3.1)) > 0.45, "Mid pier station stays clear of the crate prop")
 	var pool := sim.get_available_staff()
 	_assert(not pool.is_empty(), "available staff pool is not empty")
 	if pool.is_empty():
@@ -655,9 +655,6 @@ func _check_construction_and_town(packed: PackedScene) -> void:
 	var lh := town_set.get_node_or_null("Project_lighthouse")
 	_assert(lh != null and (lh.get_node("Open") as Node3D).visible, "lighthouse Open visuals show")
 	_assert(bool(harbor_set.get("_lighthouse_open")), "HarborSet lighthouse beam/light switches on")
-	var beam_mat := harbor_set.get("_lighthouse_beam_mat") as StandardMaterial3D
-	if beam_mat != null:
-		_assert(beam_mat.albedo_color.a > 0.1, "lighthouse beam brightens when the project opens")
 	# Save/load restores town state (from_dict emits upgrades_changed -> sync).
 	var saved_town := sim.to_dict()
 	sim.town.set_project_open("pella_cafe", false)

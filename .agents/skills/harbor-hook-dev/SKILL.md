@@ -117,8 +117,10 @@ powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capt
 powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m20_world.gd <out_dir> [WxH] [shots]   # state:time:focus:zoom:turn, prints draw calls
 ```
 
-The harbor starts paused, so crew and boats hold still. A test or capture that
-waits for them to move sets `scene.pause_freezes_world = false`. A test that saves
+The harbor starts running at 1x, and a sim day ticks when `TimeOfDay` passes
+midnight (`midnight_passed` -> `HarborHUD.advance_day`). A test or capture that
+needs a still date calls `hud.set_speed(0)`; if it also waits for crew or boats to
+move, it sets `scene.pause_freezes_world = false`. A test that saves
 points `SaveGame.save_dir` at a scratch folder first. A test that emits a menu's
 start or load signal disconnects the launch handler first, or a second harbor loads
 in the background and steals focus.
