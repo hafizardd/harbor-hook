@@ -188,6 +188,8 @@ func _test_ch2_ch3_ch4_full_story() -> void:
 	sim.quests.on_sale({"buyer_id": "market_hall", "species_id": "cod", "qty": 10, "grade": "A", "is_smoked": false, "net": 1200.0, "weight_kg": 20.0})
 	_assert(sim.story.is_chapter_completed("ch4"), "Chapter 4 completes and starts Finale")
 	_assert(sim.fleet.is_ground_unlocked("the_deep"), "The Deep unlocked for Finale")
+	_assert(sim.quests.is_quest_active("fin_01_prepare_vote"), "The council vote comes first in the finale")
+	sim.story.record_talk("mayor_moen", "moen_chat")
 	_assert(sim.quests.is_quest_active("fin_02_harbor_king"), "Harbor King finale quest active")
 
 

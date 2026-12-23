@@ -73,8 +73,8 @@
       "order": 3,
       "title": "The Mainland Order",
       "giver": "mayor_moen",
-      "description": "Show the council Skarra Isle can supply serious buyers without trawlers. Deliver five crates to Restaurant Contracts or the Fish Market Hall.",
-      "tip": "Sell Grade B/C or smoked crates directly in Market.",
+      "description": "Show the council Skarra Isle can supply serious buyers without trawlers. Move $1,000 of fish through the Market.",
+      "tip": "Every buyer counts, at Skarra and at Saltbridge. Sell All in the Market finds the best price for each crate.",
       "prereqs": ["ch4_02_open_branch"],
       "objectives": [
         {
@@ -95,7 +95,7 @@
       "on_complete": {
         "complete_chapter": "ch4",
         "start_chapter": "finale_active",
-        "unlock_quests": ["fin_01_prepare_vote", "fin_02_harbor_king"],
+        "unlock_quests": ["fin_01_prepare_vote"],
         "set_flag": "ch4_complete",
         "unlock_grounds": ["the_deep"]
       }

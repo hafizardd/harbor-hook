@@ -16,6 +16,17 @@ const MAX_WALKERS: int = 6
 const WALK_SPEED: float = 1.1
 const FERRY_SPEED: float = 5.0
 const MANAGER_SPOT := Vector3(-0.6, 0.12, 0.9) # inside the office, by the desk
+## Non-clipping berths clearing each other, the deck, finger pier and ferry for all hulls.
+const BRANCH_BERTHS: Array[Vector3] = [
+	Vector3(-3.2, 0.15, 4.6),
+	Vector3(-7.4, 0.15, 8.6),
+	Vector3(9.6, 0.15, 7.8),
+]
+const BRANCH_SEA_SPOTS: Array[Vector3] = [
+	Vector3(-9.0, 0.15, 14.5),
+	Vector3(-13.0, 0.15, 18.0),
+	Vector3(10.5, 0.15, 17.5),
+]
 
 var sim: HarborSim
 var harbor_id: String = ""
@@ -30,7 +41,7 @@ var _plot_sign: Node3D
 var _plot_c_building: String = "unset"
 var _crates_root: Node3D
 var _crate_count: int = 0
-var _boats: Dictionary = {} # boat id -> {node, chip, berth, phase}
+var _boats: Dictionary = {} # boat id -> {node, model, chip, berth, phase, hull}
 var _staff_root: Node3D
 var _walkers: Array[Dictionary] = []
 var _figures: Array[Dictionary] = [] # the walkers and the manager
@@ -40,7 +51,8 @@ var _ferry_cargo: Node3D
 var _ferry_target := BranchSet.FERRY_DOCK
 var _ferry_message: String = ""
 var _hitboxes: Dictionary = {} # name -> StaticBody3D
-var _hover_label: Label3D
+var _labels: WorldLabels
+var _dressing: UpgradeDressing
 var _hovered: String = ""
 var _time: float = 0.0
 var _paused: bool = false
@@ -54,12 +66,16 @@ func setup(p_sim: HarborSim, p_harbor_id: String, p_time_of_day: TimeOfDay) -> v
 	scenery.name = "BranchSet"
 	add_child(scenery)
 	scenery.build(time_of_day)
+	_labels = WorldLabels.new()
+	add_child(_labels)
+	_dressing = UpgradeDressing.new()
+	add_child(_dressing)
 	_build_rooms()
 	_staff_root = _group("Staff")
 	_build_ferry()
-	_build_hover_label()
 	_connect_sim()
 	sync_all(false)
+	_dressing.mark_primed()
 
 
 ## True while this harbor is the one on screen; every sync reads the sim's
@@ -78,7 +94,9 @@ func _connect_sim() -> void:
 	sim.branch_changed.connect(func(_id: String) -> void: sync_staff())
 	sim.upgrades_changed.connect(func() -> void:
 		sync_plot_c()
-		_sync_tier(true))
+		sync_boats()
+		_sync_tier(true)
+		_sync_upgrade_dressing())
 	sim.catch_landed.connect(func(c: Array[Dictionary]) -> void:
 		if is_live():
 			sync_crates()
@@ -100,9 +118,23 @@ func sync_all(animate: bool = true) -> void:
 		return
 	_sync_tier(animate)
 	sync_plot_c()
+	_sync_upgrade_dressing()
 	sync_crates()
 	sync_boats()
 	sync_staff()
+
+
+func _sync_upgrade_dressing() -> void:
+	if _dressing == null or not is_live():
+		return
+	var cold := _rooms.get("b", null) as CutawayRoom
+	if cold != null:
+		_dressing.sync_cold_store(cold, sim.cold_store_level)
+	var room_c := _rooms.get("c", null) as CutawayRoom
+	if room_c != null:
+		_dressing.sync_plot_room("c", room_c, str(sim.layout.plot_buildings.get("c", "")), int(sim.layout.plot_levels.get("c", 1)))
+	else:
+		_dressing.remove_entry("plot_c")
 
 
 func set_weather_wind(wind: Vector2, wave_height: float = 0.07) -> void:
@@ -352,46 +384,92 @@ func sync_crates() -> void:
 func sync_boats() -> void:
 	if not is_live():
 		return
+	var tiers := BoatModel.fleet_tiers(sim.fleet)
 	var seen: Dictionary = {}
 	for b in sim.fleet.boats:
 		var bid := str(b["id"])
 		seen[bid] = true
 		if not _boats.has(bid):
-			_boats[bid] = _make_boat(b)
+			_boats[bid] = _make_boat(b, tiers)
 		var entry: Dictionary = _boats[bid]
+		var hull_id := str(b.get("hull", "skiff"))
+		var bm := entry.get("model", null) as BoatModel
+		if bm != null and is_instance_valid(bm):
+			bm.time_of_day = time_of_day
+			if bm.refit(hull_id, tiers) and _dressing != null and _dressing._primed:
+				HarborArt.bounce(entry["node"] as Node3D, 0.08)
+		entry["hull"] = hull_id
 		var trip := sim.fleet.get_trip_for_boat(bid)
 		var at_sea := str(trip.get("phase", "")) == "at_sea"
 		var berth: int = entry["berth"]
-		entry["target"] = BranchSet.SEA_SPOTS[berth] if at_sea else BranchSet.BERTHS[berth]
+		entry["target"] = BRANCH_SEA_SPOTS[berth] if at_sea else BRANCH_BERTHS[berth]
+		var hb_name := "Boat_" + bid
+		var hover := _boat_hover_text(b, trip)
+		var sb := _hitboxes.get(hb_name, null) as StaticBody3D
+		if sb != null:
+			sb.set_meta("hover_text", hover)
+			sb.set_meta("hover_height", BoatModel.label_height(hull_id))
+		if _hovered == hb_name and _labels != null:
+			_labels.set_hover_text(hover)
 		var chip: Label3D = entry["chip"]
-		chip.visible = not trip.is_empty()
-		if chip.visible:
+		if trip.is_empty():
+			chip.text = ""
+			_labels.want(chip, false)
+		else:
 			chip.text = "%s\n%s (%dd)" % [str(trip["ground_name"]), str(trip["phase"]).capitalize(), int(trip["days_remaining"])]
+			_labels.set_height(chip, BoatModel.label_height(hull_id))
+			_labels.want(chip, true)
 	for raw: Variant in _boats.keys():
 		if not seen.has(raw):
-			var gone: Node3D = (_boats[raw] as Dictionary)["node"]
+			var old_entry: Dictionary = _boats[raw]
+			var old_chip := old_entry.get("chip", null) as Label3D
+			if old_chip != null and _labels != null:
+				_labels.forget(old_chip)
+			var gone: Node3D = old_entry["node"]
 			remove_child(gone)
 			gone.queue_free()
 			_remove_hitbox("Boat_" + str(raw))
 			_boats.erase(raw)
 
 
-func _make_boat(b: Dictionary) -> Dictionary:
-	var berth := clampi(int(b.get("berth_index", 0)), 0, BranchSet.BERTHS.size() - 1)
-	var info := sim.fleet.get_hull_info(str(b.get("hull", "skiff")))
+func _boat_hover_text(b: Dictionary, trip: Dictionary) -> String:
+	var bname := str(b.get("name", "Boat"))
+	if trip.is_empty():
+		return "%s\nPlan a trip" % bname
+	return "%s\n%s, %s (%dd)" % [bname, str(trip.get("ground_name", "At sea")), str(trip.get("phase", "")).capitalize(), int(trip.get("days_remaining", 0))]
+
+
+func _make_boat(b: Dictionary, tiers: Dictionary) -> Dictionary:
+	var berth := clampi(int(b.get("berth_index", 0)), 0, BRANCH_BERTHS.size() - 1)
+	var hull_id := str(b.get("hull", "skiff"))
 	var node := Node3D.new()
 	node.name = "Boat_" + str(b["id"])
-	node.position = BranchSet.BERTHS[berth]
+	node.position = BRANCH_BERTHS[berth]
 	add_child(node)
-	var model := HarborArt.model("watercraft-kit", str(info.get("model", "boat-fishing-small")), float(info.get("model_scale", 1.15)))
-	model.rotation.y = PI * 0.5
-	model.position = Vector3(0, -0.32, 0)
+	var model := BoatModel.create(hull_id, tiers, time_of_day)
 	node.add_child(model)
-	var chip := HarborArt.world_label("", 30, Color(1.0, 0.97, 0.88))
-	chip.position = Vector3(0, 2.5, 0)
-	node.add_child(chip)
-	_add_hitbox("Boat_" + str(b["id"]), BranchSet.BERTHS[berth] + Vector3(0, 0.9, 0), Vector3(4.2, 2.0, 2.0), "trip", "%s\nPlan a trip" % str(b.get("name", "Boat")))
-	return {"node": node, "chip": chip, "berth": berth, "phase": float(berth) * 1.7, "target": BranchSet.BERTHS[berth]}
+	var hb_name := "Boat_" + str(b["id"])
+	var chip := _labels.add("TripChip_" + str(b["id"]), WorldLabels.Kind.CHIP, hb_name, node, node, BoatModel.label_height(hull_id))
+	var ext := BoatModel.half_extents(hull_id)
+	_add_hitbox(hb_name, BRANCH_BERTHS[berth] + Vector3(0, 0.9, 0), Vector3(maxf(3.8, ext.x * 2.0), 2.0, maxf(1.9, ext.y * 2.0)), "trip", _boat_hover_text(b, {}))
+	var sb := _hitboxes.get(hb_name, null) as StaticBody3D
+	if sb != null:
+		sb.set_meta("follow_node", node)
+		sb.set_meta("hover_height", BoatModel.label_height(hull_id))
+	return {"node": node, "model": model, "chip": chip, "berth": berth, "phase": float(berth) * 1.7, "target": BRANCH_BERTHS[berth], "hull": hull_id}
+
+
+func get_world_labels() -> WorldLabels:
+	return _labels
+
+
+func get_upgrade_dressing() -> UpgradeDressing:
+	return _dressing
+
+
+func get_boat_model(boat_id: String) -> BoatModel:
+	var entry: Dictionary = _boats.get(boat_id, {})
+	return entry.get("model", null) as BoatModel
 
 
 # --- Crew ---
@@ -411,6 +489,8 @@ func sync_staff() -> void:
 	if signature == _staff_signature:
 		return
 	_staff_signature = signature
+	if _labels != null:
+		_labels.forget_kind(WorldLabels.Kind.NAME)
 	for c in _staff_root.get_children():
 		_staff_root.remove_child(c)
 		c.queue_free()
@@ -456,12 +536,17 @@ func _make_figure(m: Dictionary, is_manager: bool) -> Dictionary:
 		crate.position = Vector3(0, 0.55, 0.32)
 		root.add_child(crate)
 	var text := str(m.get("name", "Crew")).split(" ")[0]
-	var tag := HarborArt.world_label("%s\nHarbor manager" % text if is_manager else text, 26, Color(1.0, 0.98, 0.92),
-		Color.html(str(m.get("hat_color", "#f2c14e"))).darkened(0.55))
-	tag.position = Vector3(0, 1.75 if is_manager else 1.62, 0)
-	tag.pixel_size = 0.006
-	tag.no_depth_test = is_manager
-	root.add_child(tag)
+	var sid := str(m.get("id", ""))
+	if _labels != null:
+		var tag := _labels.add("Nameplate", WorldLabels.Kind.NAME, "Staff_" + sid, root, root, 1.75 if is_manager else 1.55)
+		tag.text = "%s\nHarbor manager" % text if is_manager else text
+	else:
+		var tag := HarborArt.world_label("%s\nHarbor manager" % text if is_manager else text, 26, WorldLabels.CREAM, WorldLabels.INK)
+		tag.outline_size = 18
+		tag.position = Vector3(0, 1.75 if is_manager else 1.62, 0)
+		tag.pixel_size = 0.006
+		tag.no_depth_test = is_manager
+		root.add_child(tag)
 	return {"root": root, "model": model, "anim": anim, "crate": crate}
 
 
@@ -587,6 +672,9 @@ func _process(delta: float) -> void:
 		var heading := atan2(move.x, move.z) - PI * 0.5 if move.length() > 0.004 else 0.0
 		node.rotation.y = lerp_angle(node.rotation.y, heading, 1.0 - exp(-2.0 * work_delta))
 		node.rotation.z = sin(_time * 1.25 + phase) * 0.035
+		var hb := _hitboxes.get("Boat_" + str(raw), null) as StaticBody3D
+		if hb != null and is_instance_valid(hb):
+			hb.position = Vector3(node.position.x, hb.position.y, node.position.z)
 	if not _paused:
 		for w in _walkers:
 			_walk(w, delta)
@@ -617,16 +705,11 @@ func _add_hitbox(box_name: String, pos: Vector3, size: Vector3, action: String, 
 func _remove_hitbox(box_name: String) -> void:
 	var sb: StaticBody3D = _hitboxes.get(box_name)
 	_hitboxes.erase(box_name)
+	if _hovered == box_name:
+		clear_hover()
 	if sb != null:
 		remove_child(sb)
 		sb.queue_free()
-
-
-func _build_hover_label() -> void:
-	_hover_label = HarborArt.world_label("", 40, Color(1.0, 0.97, 0.88))
-	_hover_label.name = "HoverLabel"
-	_hover_label.visible = false
-	add_child(_hover_label)
 
 
 func _pick(camera: Camera3D, screen_pos: Vector2) -> String:
@@ -649,26 +732,36 @@ func try_pick_at_screen_pos(camera: Camera3D, screen_pos: Vector2) -> String:
 
 
 func update_hover(camera: Camera3D, screen_pos: Vector2) -> void:
+	if _labels != null:
+		_labels.set_pointer(screen_pos)
 	var hit := _pick(camera, screen_pos)
 	if hit == _hovered:
 		return
 	_hovered = hit
-	_hover_label.visible = hit != ""
+	if _labels == null:
+		return
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if hit != "" else Input.CURSOR_ARROW)
 	if hit == "":
+		_labels.clear_hover()
+		_labels.set_pointer(screen_pos)
+		_labels.arrange()
 		return
 	var sb: StaticBody3D = _hitboxes[hit]
 	var shape := (sb.get_child(0) as CollisionShape3D).shape as BoxShape3D
-	_hover_label.text = str(sb.get_meta("hover_text"))
-	_hover_label.position = sb.position + Vector3(0, shape.size.y * 0.5 + 0.9, 0)
-	_hover_label.scale = Vector3.ONE * 0.7
-	var tw := _hover_label.create_tween()
-	tw.tween_property(_hover_label, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var text := str(sb.get_meta("hover_text"))
+	var follow: Node3D = sb.get_meta("follow_node") as Node3D if sb.has_meta("follow_node") else null
+	if follow != null and is_instance_valid(follow):
+		var h := float(sb.get_meta("hover_height")) if sb.has_meta("hover_height") else shape.size.y
+		_labels.show_hover(hit, text, Vector3(0.0, h, 0.0), follow)
+	else:
+		_labels.show_hover(hit, text, sb.position + Vector3(0.0, shape.size.y * 0.5, 0.0), null)
 
 
 func clear_hover() -> void:
 	_hovered = ""
-	_hover_label.visible = false
+	if _labels != null:
+		_labels.clear_hover()
+		_labels.arrange()
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
 

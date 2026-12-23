@@ -1079,6 +1079,7 @@ Log (Windows, Godot 4.8-stable, OpenGL 3.3, RTX 3050):
 | M16 (v4) | Branch harbors: Saltbridge and Kestrel Rock as playable dioramas (3 plots, 2 grounds, own buyers, crew, boats and stock), harbor switching from the Sea Chart, ferry freight for crates and crew with the spoil clock running, Clerk 5+ harbor manager with standing rules and weekly reports, M15 save migration, unattended-season gate (`verify_m16_sim`, `verify_m16_world`) |
 | M17 (v4) | Animation + music pass: `CharacterAnimator` `AnimationTree` state machine across all 32 Kenney clips (Idle/Walk/Sprint/Carry/Work/Sit/Celebrate/Sad/Drive/HoldRod, 8–15 s idle variety, 3-tier distance LOD); retargeted `fishing_anims.tres` library (`fish_hold_rod`, `fish_cast`, `fish_reel`, `fish_net`, `fish_gaff`) + live procedural bone blending and bone-attached net/gaff props in `FishingView`; bone-attached crate hauling from berth to Cold Store on landed trips and station work loops in `HarborDiorama` and `BranchDiorama`; world animation pass (boat wakes, mooring rope tension, swinging Tier 2/4 cranes with hanging crates, Tier 3 quay cargo cart, dual lighthouse beam + warm flare, wind-driven laundry line and Net Loft net, perching and fish-stealing gulls, hammering construction builders); `HudMotion` UI motion pass (coin fly-to-counter, crate grade flip, quest banner spring, crew/owner level-up star bursts, interactive 3D `FishMeshBuilder` turntables in catch result card and Fish Journal) with `ui/reduce_motion` in `Settings`; `Music` autoload on `AudioStreamInteractive` (+ dual-player crossfade fallback) covering all 9 states and 5 stingers with web lazy-loading, 5-bus audio layout (`Master`/`Music`/`Ambience`/`SFX`/`UI`), 9 CC-BY 4.0 Nordic folk/coastal tracks (5.07 MB total, ≤ 8 MB budget) + Kenney CC0 stingers/SFX credited in `game/assets/CREDITS.md`; 6-layer `HarborAmbience` (`waves`, `gulls`, `rain`, `wind`, `town_chatter`, `rope_creak`) scaling with zoom/weather/time + sampled SFX and UI-bus procedural ticks |
 | M19 | Pre-release polish: scrolling Settings page, Pause that stops daylight, crew and boats, harbor menu with save-and-leave (`Esc`), retrieve chips that name input, effect and best style, capped water glints at dusk, Sea Chart button icon, demand rolls that survive a save and load |
+| M20 | Playtest tune-up ([#162](https://github.com/hafizardd/harbor-hook/issues/162)): left-aligned menu, skipper setup and slot pickers, modal harbor menu, one story quest at a time with accepted side quests, Quest Complete card, jump-to-action buttons, 3-step Plan Trip, Sell All, tighter fights with Year 1 rare fish, visible rod/boat/building upgrades, rebuilt Skarra terrain and town life. Rules in §18 |
 
 ---
 
@@ -1109,6 +1110,7 @@ short playtest.
 | **M17** ([#127](https://github.com/hafizardd/harbor-hook/issues/127)) | Animation + music pass | 3 | §13, §14 phase 1 (free tracks), sampled SFX | Every staff action has a clip; music follows all states |
 | **M18** ([#128](https://github.com/hafizardd/harbor-hook/issues/128)) | Balance, playtest, release | 3 | 5-year balance run, 2 external playtest rounds, web demo (Y1), Windows build, store page; §14 phase 2 starts | §19 gates pass |
 | **M19** ([#137](https://github.com/hafizardd/harbor-hook/issues/137)) | Pre-release bugs + polish | — | Every bug and improvement found before release (first: #133–#136) | All issues closed and tests pass before the web demo (#106) and Windows build (#107) ship |
+| **M20** ([#162](https://github.com/hafizardd/harbor-hook/issues/162)) | Playtest tune-up + visual polish | — | #163–#177: menus and saves, quests and guidance, fishing challenge, visible upgrades, terrain and town life | Sub-issues closed, screenshots at both sizes, ≤ 400 draw calls, tests pass |
 
 M8 shipped on 2026-12-14 with its player gate deferred: the 3–5 player playtest
 runs in M18's two external rounds ([#105](https://github.com/hafizardd/harbor-hook/issues/105)).
@@ -1225,6 +1227,38 @@ there, and the release tasks in M18 wait for it. The first seven
 boats, villagers) and leaves the sea, flags, gulls and weather moving, so a paused
 harbor still looks alive. Checked by `verify_m19_sim`, `verify_m19_ui` and
 `capture_m19.gd`.
+
+**M20 rules (playtest tune-up, #163–#177).** These replace older text where they differ:
+
+- **Slots are always chosen.** New Harbor, Continue and manual Save open
+  `SaveSlotPicker` (slots 1–3, plus Autosave when loading). Overwriting asks first.
+- **Modals own the screen.** While `EventModal` is open the clock is frozen and a
+  full-screen backdrop blocks clicks, camera and hotkeys. Modals queue
+  (`hud.queue_modal`), so they never replace each other or a cutscene.
+- **Quests.** The story runs one main objective at a time and tracks itself. Side
+  quests (requests, contracts, collections) unlock by chapter and do nothing until
+  accepted. Story and accepted side quests finish with the Quest Complete card;
+  milestones only use the banner. One focused quest shows on the HUD, and `QuestJump`
+  takes the player to the panel, buyer, person or place it needs.
+- **Selling.** Sell All sends each crate to its best buyer as prices drop, and holds
+  crates an active quest needs. When only held crates are left, the same bar delivers
+  them.
+- **Fights.** Safe bands are narrower, surges spike faster, and rarer fish recover
+  more when a counter is missed. High drag tires a fish faster but snaps sooner.
+  `tools/fight_bench.gd` measures landing rates by gear tier.
+- **Year 1 rare fish.** `visitor_grounds` lets uncommon and rare species visit Harbor
+  Shallows and the Outer Shelf at low odds; rod, reel, line and lure add `rare_luck`.
+- **Upgrades are visible.** Rod tiers (`RodModel`), hulls and boat parts
+  (`BoatModel`), Cold Store and Net Loft level 2 (`UpgradeDressing`), and
+  before/after bars in every shop card (`UpgradeCard`).
+- **World.** Skarra has painted ground, paths, stairs and flora (`skarra_ground.gd`,
+  `skarra_works.gd`, `skarra_flora.gd`). Villagers grow from 3 to 9 as the town
+  reopens. World labels go through `WorldLabels`, so two never overlap.
+
+Checked on 2026-12-22 with the full test suite, the exit-leak test on OpenGL, and
+screenshots at 1280×720 and 2560×1440. The heaviest view (tier 4, four fitted boats,
+town zoom, night, HUD on) measures 394 draw calls; all 16 zoom, rotation and
+day/night views stay under 400.
 
 Total ≈ 35 weeks (~8 months at 8–10 h/week). If time runs short, cut in this
 order: branch harbors → aquarium → fleet beyond 2 boats → legendaries beyond 3.

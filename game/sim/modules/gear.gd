@@ -118,6 +118,9 @@ func stats() -> Dictionary:
 	var reel := tier_entry("reel")
 	var line := tier_entry("line")
 	return {
+		"rod_tier": tier("rod"),
+		"reel_tier": tier("reel"),
+		"line_tier": tier("line"),
 		"cast_range": float(rod.get("cast_range", 14.0)),
 		"band_bonus": float(rod.get("band_bonus", 0.0)),
 		"aim_steady": float(rod.get("aim_steady", 0.0)),
@@ -126,6 +129,7 @@ func stats() -> Dictionary:
 		"drag": float(reel.get("drag", 1.0)),
 		"line_strength": float(line.get("line_strength", 1.0)),
 		"stealth": float(line.get("stealth", 0.0)),
+		"rare_luck": 1.0 + float(rod.get("rare_luck", 0.0)) + float(reel.get("rare_luck", 0.0)) + float(line.get("rare_luck", 0.0)),
 	}
 
 

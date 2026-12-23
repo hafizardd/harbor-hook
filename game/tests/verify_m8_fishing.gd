@@ -184,14 +184,16 @@ func _fight_policy(f: FishFight) -> void:
 
 func _check_fight() -> void:
 	var rng := RandomNumberGenerator.new()
+	var fight_gear := {"cod": FishAngler.gear_for(2), "wolffish": FishAngler.gear_for(3)}
 	for sp_id in ["sardine", "mackerel", "bream", "squid", "cod", "wolffish"]:
 		var sp := _db.get_by_id(sp_id)
+		var g: Dictionary = fight_gear.get(sp_id, {})
 		var landed := 0
 		var total_time := 0.0
 		for trial in 5:
 			rng.seed = 100 + trial
 			var f := FishFight.new()
-			f.setup(sp, float(sp["base_weight_kg"]), 12.0)
+			f.setup(sp, float(sp["base_weight_kg"]), 12.0, g)
 			var steps := 0
 			while f.outcome == "" and steps < 3600:
 				_fight_policy(f)

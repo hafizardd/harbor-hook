@@ -163,8 +163,14 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 				c = _over(c, ink, _cov(_seg(p, Vector2(-0.58, y), Vector2(0.58, y), 0.13)))
 		"save":
 			c = _over(c, ink, _cov(_box(p, Vector2(0, 0), Vector2(0.74, 0.74), 0.12)))
-			c = _over(c, Color(1, 1, 1, 0.9), _cov(_box(p, Vector2(0, -0.42), Vector2(0.4, 0.2), 0.03)))
-			c = _over(c, Color(1, 1, 1, 0.9), _cov(_circle(p, Vector2(0, 0.3), 0.22)))
+			var shutter := _cov(_box(p, Vector2(0, -0.42), Vector2(0.4, 0.2), 0.03))
+			var hub := _cov(_circle(p, Vector2(0, 0.3), 0.22))
+			if tint.a == 0.0:
+				c = _over(c, Color(1, 1, 1, 0.9), shutter)
+				c = _over(c, Color(1, 1, 1, 0.9), hub)
+			else:
+				# Punch the label & hub through when drawn in a single tint (e.g. white on orange).
+				c.a *= 1.0 - maxf(shutter, hub) * 0.92
 		"load":
 			c = _over(c, ink, _cov(_box(p, Vector2(0, 0.12), Vector2(0.8, 0.56), 0.1)))
 			c = _over(c, ink, _cov(_box(p, Vector2(-0.4, -0.5), Vector2(0.38, 0.14), 0.06)))
@@ -505,6 +511,37 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			c = _over(c, water_c, _cov(_box(p, Vector2(0.0, 0.20), Vector2(0.62, 0.28), 0.05)))
 			c = _over(c, ORANGE if tint.a == 0.0 else CREAM, _cov(_circle(p, Vector2(-0.08, 0.14), 0.18)))
 			c = _over(c, ORANGE if tint.a == 0.0 else CREAM, _cov(_poly(p, PackedVector2Array([Vector2(0.08, 0.14), Vector2(0.34, -0.02), Vector2(0.34, 0.30)]))))
+		"help":
+			# Lifebuoy: cream ring with four orange bands.
+			var buoy := absf(_circle(p, Vector2.ZERO, 0.58)) - 0.24
+			c = _over(c, ink, _cov(buoy - 0.07))
+			c = _over(c, CREAM if tint.a == 0.0 else Color(0, 0, 0, 0.28), _cov(buoy))
+			var band := minf(_box(p.rotated(PI * 0.25), Vector2.ZERO, Vector2(1.0, 0.17)), _box(p.rotated(PI * 0.25), Vector2.ZERO, Vector2(0.17, 1.0)))
+			c = _over(c, ORANGE if tint.a == 0.0 else ink, _cov(maxf(buoy, band)))
+		"gear":
+			var teeth := 1.0
+			for i in range(4):
+				teeth = minf(teeth, _box(p.rotated(float(i) * PI * 0.25), Vector2.ZERO, Vector2(0.84, 0.16), 0.05))
+			c = _over(c, ink, _cov(maxf(minf(teeth, _circle(p, Vector2.ZERO, 0.62)), -_circle(p, Vector2.ZERO, 0.26))))
+		"leave":
+			# Open door with an arrow out of it.
+			c = _over(c, ink, _cov(maxf(_box(p, Vector2(-0.26, 0.0), Vector2(0.50, 0.78), 0.10), -_box(p, Vector2(-0.12, 0.0), Vector2(0.46, 0.58), 0.02))))
+			c = _over(c, ink, _cov(_seg(p, Vector2(-0.08, 0.0), Vector2(0.48, 0.0), 0.11)))
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(0.40, -0.34), Vector2(0.88, 0.0), Vector2(0.40, 0.34)]))))
+		"calendar":
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, 0.08), Vector2(0.74, 0.68), 0.12)))
+			c = _over(c, CREAM, _cov(_box(p, Vector2(0.0, 0.26), Vector2(0.60, 0.38), 0.05)))
+			c = _over(c, ink, _cov(minf(_seg(p, Vector2(-0.38, -0.74), Vector2(-0.38, -0.50), 0.10), _seg(p, Vector2(0.38, -0.74), Vector2(0.38, -0.50), 0.10))))
+			c = _over(c, ORANGE, _cov(_box(p, Vector2(0.20, 0.32), Vector2(0.17, 0.17), 0.04)))
+		"unlock":
+			# The lock with its shackle swung open.
+			var ush := absf(_circle(p, Vector2(-0.10, -0.34), 0.34)) - 0.09
+			if p.y > -0.30 and p.x > 0.0:
+				ush = 1.0
+			c = _over(c, ink, _cov(ush))
+			c = _over(c, ink, _cov(_seg(p, Vector2(-0.44, -0.34), Vector2(-0.44, 0.0), 0.09)))
+			c = _over(c, GOLD if tint.a == 0.0 else ink, _cov(_box(p, Vector2(0.0, 0.32), Vector2(0.66, 0.46), 0.12)))
+			c = _over(c, CREAM, _cov(minf(_circle(p, Vector2(0.0, 0.24), 0.12), _seg(p, Vector2(0.0, 0.28), Vector2(0.0, 0.50), 0.06))))
 		_:
 			c = _over(c, ink, _cov(_circle(p, Vector2.ZERO, 0.5)))
 	return c

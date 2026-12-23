@@ -19,11 +19,15 @@ signal sfx_requested(sfx_name: String, jitter: float, volume_db: float)
 const SPOTS := {
 	"pier": {
 		"angler_pos": Vector3(4.2, 0.8, 6.6), "platform": "pier",
-		"origin": Vector3(4.4, 2.6, 8.1), "region": Rect2(-4.0, 10.0, 17.0, 13.0),
+		"origin": Vector3(4.4, 2.6, 8.1), "region": Rect2(-4.0, 10.6, 17.0, 12.4),
+		"exclusion_rect": Rect2(1.5, 4.0, 5.5, 5.2),
+		"rod_keepout_center": Vector2(4.4, 8.6), "rod_keepout_radius": 2.0,
 	},
 	"boat": {
 		"angler_pos": Vector3(1.0, 0.25, 21.0), "platform": "boat",
-		"origin": Vector3(1.2, 2.6, 22.5), "region": Rect2(-8.0, 24.0, 18.0, 12.0),
+		"origin": Vector3(1.2, 2.6, 22.5), "region": Rect2(-8.0, 26.2, 18.0, 11.4),
+		"exclusion_rect": Rect2(-1.46, 19.32, 4.92, 4.46),
+		"rod_keepout_center": Vector2(1.2, 22.8), "rod_keepout_radius": 2.6,
 	},
 }
 const AIM_TURN_SPEED: float = 1.2 # rad/s
@@ -101,11 +105,18 @@ func begin(config: Dictionary) -> void:
 	var spot_id := str(config.get("spot", "boat" if str(config.get("mode", "pier")) == "boat" else "pier"))
 	var spot: Dictionary = SPOTS.get(spot_id, SPOTS["pier"]).duplicate()
 	spot["look"] = config.get("look", "character-worker")
+	spot["part_tiers"] = config.get("part_tiers", {})
 	var cfg := config.duplicate()
 	if not cfg.has("origin"):
 		cfg["origin"] = spot["origin"]
 	if not cfg.has("region"):
 		cfg["region"] = spot["region"]
+	if not cfg.has("exclusion_rect") and spot.has("exclusion_rect"):
+		cfg["exclusion_rect"] = spot["exclusion_rect"]
+	if not cfg.has("rod_keepout_center") and spot.has("rod_keepout_center"):
+		cfg["rod_keepout_center"] = spot["rod_keepout_center"]
+	if not cfg.has("rod_keepout_radius") and spot.has("rod_keepout_radius"):
+		cfg["rod_keepout_radius"] = spot["rod_keepout_radius"]
 	cfg["assists"] = _assists_from_settings(cfg.get("assists", {}))
 	var colorblind := bool(_setting("assists/colorblind_cues"))
 	view.colorblind = colorblind

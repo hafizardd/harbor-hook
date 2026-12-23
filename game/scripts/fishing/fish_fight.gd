@@ -13,12 +13,24 @@ extends RefCounted
 ##   jump  - let go of the reel       run   - lean the rod against it
 ##   dive  - hold the reel            shake - keep the rod still
 ## Right answers tire the fish and build the clean streak; wrong ones cost line,
-## or work the hook loose. The view and the HUD read `events`.
+## give it its breath back and set off a surge, or work the hook loose.
+##
+## Drag is a trade (#168). High steps tire the fish and keep the line short, but
+## put its surges straight on the line and tear a small fish's soft mouth. Low
+## steps never snap, but the fish strips line and rests. The view and the HUD read `events`.
 
 enum Dir { AWAY, LEFT, RIGHT, DOWN, TOWARD }
 
 ## Drag holds this much pull before the reel gives line (steps 1..5).
-const DRAG_HOLD: Array[float] = [0.25, 0.4, 0.55, 0.7, 0.85]
+const DRAG_HOLD: Array[float] = [0.28, 0.43, 0.58, 0.76, 0.96]
+## How fast the drag tires the fish at each step (a slipping spool does little).
+const DRAG_DRAIN: Array[float] = [0.72, 0.90, 1.05, 1.16, 1.25]
+## Share of the pull above the drag that still reaches the line while it slips.
+const SLIP_PULL: float = 0.3
+## A light fish's mouth tears above this much held pull; a heavy one's does not.
+const MOUTH_HOLD := Vector2(0.60, 1.30)
+const MOUTH_WEIGHT: float = 4.0
+const TEAR_RATE: float = 2.2
 const REEL_TENSION: float = 0.28
 const SLACK_LEVEL: float = 0.05
 const SLACK_TIME: float = 1.5
@@ -28,7 +40,7 @@ const JUMP_TIME: float = 1.1
 const INK_TIME: float = 1.6
 ## Half-width of the safe band scales down with rarity and weight.
 const BAND_HALF: float = 0.105
-const BASE_BAND_HALF: float = 0.145
+const BASE_BAND_HALF: float = 0.130
 const MIN_BAND_HALF: float = 0.050
 const WIDE_BAND_MULT: float = 1.85
 const MAX_WIDE_BAND_HALF: float = 0.24
@@ -60,13 +72,15 @@ const MOVE_PASS: float = 0.55
 ## Seconds between moves, seconds over the limit before a snap, and how far one
 ## missed head shake works the hook loose. `power` scales the pull and `grit` how
 ## long the fish lasts; `grind` is the extra strain of reeling while the drag slips.
+## `surge` scales the lunges, `recover` is the stamina a missed answer gives back and
+## `rest` what a slack line gives back per second.
 ## Common fish forgive, big ones don't.
 const RARITY_RULES := {
-	"common": {"wait": Vector2(6.0, 9.0), "tell": 1.1, "snap": 0.75, "loose": 0.25, "taps": 1, "power": 1.0, "grit": 1.0, "grind": 0.0},
-	"uncommon": {"wait": Vector2(5.0, 8.0), "tell": 1.0, "snap": 0.6, "loose": 0.34, "taps": 1, "power": 1.0, "grit": 1.05, "grind": 0.15},
-	"rare": {"wait": Vector2(4.0, 6.5), "tell": 0.85, "snap": 0.5, "loose": 0.5, "taps": 2, "power": 1.12, "grit": 1.3, "grind": 0.7},
-	"epic": {"wait": Vector2(3.5, 5.5), "tell": 0.75, "snap": 0.45, "loose": 0.5, "taps": 2, "power": 1.2, "grit": 1.45, "grind": 0.8},
-	"legendary": {"wait": Vector2(3.0, 5.0), "tell": 0.7, "snap": 0.4, "loose": 0.5, "taps": 3, "power": 1.2, "grit": 1.6, "grind": 0.8},
+	"common": {"wait": Vector2(6.0, 9.0), "tell": 1.1, "snap": 0.50, "loose": 0.30, "taps": 1, "power": 1.0, "grit": 1.0, "grind": 0.1, "surge": 1.3, "recover": 0.05, "rest": 0.0},
+	"uncommon": {"wait": Vector2(4.5, 7.0), "tell": 1.0, "snap": 0.45, "loose": 0.40, "taps": 1, "power": 1.06, "grit": 1.15, "grind": 0.15, "surge": 1.3, "recover": 0.09, "rest": 0.01},
+	"rare": {"wait": Vector2(3.8, 6.0), "tell": 0.85, "snap": 0.42, "loose": 0.5, "taps": 2, "power": 1.42, "grit": 1.35, "grind": 0.25, "surge": 1.65, "recover": 0.13, "rest": 0.02},
+	"epic": {"wait": Vector2(3.4, 5.3), "tell": 0.75, "snap": 0.38, "loose": 0.5, "taps": 2, "power": 1.62, "grit": 1.5, "grind": 0.3, "surge": 1.9, "recover": 0.16, "rest": 0.03},
+	"legendary": {"wait": Vector2(3.0, 5.0), "tell": 0.7, "snap": 0.35, "loose": 0.5, "taps": 3, "power": 1.52, "grit": 1.65, "grind": 0.3, "surge": 1.9, "recover": 0.18, "rest": 0.03},
 }
 ## A rare or very heavy fish makes one last stand when it is nearly beaten.
 const LAST_STAND_AT: float = 0.3
@@ -79,7 +93,11 @@ const STREAK_TIME: float = 5.0
 const STREAK_EDGE: float = 0.65
 const STREAK_OUT_TIME: float = 1.5
 const BAND_GLIDE: float = 0.55 # band centre speed when the run changes (tension units per second)
-const SURGE_TIME: float = 0.7
+const SURGE_TIME: float = 0.85
+const SURGE_ROLL := Vector2(0.6, 1.4) # no two lunges are the same
+const BOLT_TIME: float = 1.0 # the surge after a missed run or dive
+## How quickly the line answers the fish and the reel (per second).
+const TENSION_RATE: float = 8.0
 const BAND_REACH_FLOOR: float = 0.22 # the band centre never drops below this
 
 # Setup
@@ -165,6 +183,8 @@ var _side: int = 1
 var _band_center: float = 0.58
 var _surge_t: float = 0.0
 var _surge_wait: float = 2.5
+var _surge_power: float = 1.0
+var _tear_warned: bool = false
 var surging: bool = false
 var _reach: float = 1.0 # tension full reeling can hold right now
 ## M15 #86: multi-phase legendary fight state ("run" | "sulk" | "final_dash").
@@ -322,10 +342,11 @@ func _end_move(rng: RandomNumberGenerator) -> void:
 		_add_streak()
 		return
 	moves_missed += 1
+	stamina = minf(1.0, stamina + float(_rules()["recover"]))
 	match done:
 		"run", "dive":
 			line_out += 2.0
-			stamina = minf(1.0, stamina + 0.03)
+			_start_surge(BOLT_TIME, rng)
 			if pattern == "diver" and done == "dive":
 				foul = minf(1.0, foul + 0.35)
 		"shake":
@@ -456,8 +477,13 @@ func _step_surge(delta: float, rng: RandomNumberGenerator) -> void:
 		return
 	_surge_wait -= delta
 	if _surge_wait <= 0.0:
-		surging = true
-		_surge_t = SURGE_TIME
+		_start_surge(SURGE_TIME, rng)
+
+
+func _start_surge(seconds: float, rng: RandomNumberGenerator) -> void:
+	surging = true
+	_surge_t = seconds * lerpf(1.0, float(_rules()["surge"]), 0.5)
+	_surge_power = rng.randf_range(SURGE_ROLL.x, SURGE_ROLL.y) * float(_rules()["surge"])
 
 
 func in_band() -> bool:
@@ -465,7 +491,12 @@ func in_band() -> bool:
 
 
 func drag_hold() -> float:
-	return minf(1.0, DRAG_HOLD[clampi(drag_step, 1, 5) - 1] * drag_mult)
+	return minf(1.25, DRAG_HOLD[clampi(drag_step, 1, 5) - 1] * drag_mult)
+
+
+## Held pull this fish's mouth stands before the hook starts to tear out.
+func mouth_hold() -> float:
+	return lerpf(MOUTH_HOLD.x, MOUTH_HOLD.y, clampf(weight_kg / MOUTH_WEIGHT, 0.0, 1.0)) * drag_mult
 
 
 func step(delta: float, rng: RandomNumberGenerator) -> void:
@@ -490,7 +521,7 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 		Dir.LEFT, Dir.RIGHT:
 			dir_power = 0.9
 	if move == "dive":
-		dir_power = 0.75
+		dir_power = 0.62
 	elif move == "run":
 		dir_power = 1.1
 	if last_stand:
@@ -500,9 +531,9 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 	if slow_fish:
 		base *= 0.8
 	var steady_pull := base
-	base *= 1.0 + 0.18 * sin(time * 7.0 + difficulty * 3.0)
+	base *= 1.0 + (0.06 if move == "dive" else 0.18) * sin(time * 7.0 + difficulty * 3.0)
 	if surging:
-		base += 0.2 + 0.25 * difficulty
+		base += (0.24 + 0.28 * difficulty) * _surge_power * (0.8 if slow_fish else 1.0)
 	if jumping:
 		base *= 0.15
 	elif move == "shake":
@@ -517,17 +548,20 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 	slipping = 0.0
 	if fish_force > hold:
 		slipping = fish_force - hold
-		held = hold + slipping * 0.3
+		held = hold + slipping * SLIP_PULL
 	# Steady tension full reeling reaches now (no wobble, no surge): caps the band.
 	var steady := steady_pull * angle_factor
 	if steady > hold:
-		steady = hold + (steady - hold) * 0.3
+		steady = hold + (steady - hold) * SLIP_PULL
 	_reach = (steady + REEL_TENSION) / maxf(line_strength, 0.1)
 	if direction == Dir.TOWARD and not reeling:
 		held *= 0.45
 	var reel_force := REEL_TENSION + slipping * float(_rules()["grind"])
 	var target := (held + (reel_force if reeling else 0.0)) / maxf(line_strength, 0.1)
-	tension = lerpf(tension, target, clampf(6.0 * delta, 0.0, 1.0))
+	if move == "dive" and reeling:
+		target = minf(target, 0.94) # obeying "hold the reel" never snaps you mid-dive
+	tension = lerpf(tension, target, clampf(TENSION_RATE * delta, 0.0, 1.0))
+	_step_tear(held, delta)
 
 	# Line in and out
 	if slipping > 0.0 and direction != Dir.TOWARD:
@@ -539,17 +573,19 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 	line_out = maxf(line_out, 0.5)
 
 	# Stamina
-	var drain := 0.055 * (0.5 + hold)
+	var drain := 0.055 * DRAG_DRAIN[clampi(drag_step, 1, 5) - 1] * drag_mult
 	var against := rod_against()
 	if is_side_run():
 		drain *= 1.8 if against > 0.3 else (0.7 if against < -0.3 else 1.0)
-	drain *= 1.3 if in_band() else 0.75
+	drain *= 1.3 if in_band() else (0.8 if tension > safe_band.y else 0.6)
 	if direction == Dir.DOWN:
 		drain *= 1.15
 	var heavy := clampf(weight_kg / 5.0, 0.0, 1.0)
 	drain *= lerpf(1.0, heavy_drain, heavy)
 	drain /= (0.5 + difficulty) * float(_rules()["grit"])
-	stamina = maxf(0.0, stamina - drain * delta)
+	if tension < safe_band.x and stamina > 0.15:
+		drain -= float(_rules()["rest"])
+	stamina = clampf(stamina - drain * delta, 0.0, 1.0)
 
 	# Handling
 	if in_band():
@@ -567,6 +603,17 @@ func step(delta: float, rng: RandomNumberGenerator) -> void:
 	_check_outcomes(delta)
 
 
+## Heavy drag on a small fish works the hook out of its mouth.
+func _step_tear(held: float, delta: float) -> void:
+	var over := held - mouth_hold()
+	if over <= 0.0 or no_snap:
+		return
+	hook_loose += over * TEAR_RATE * delta
+	if hook_loose >= 0.4 and not _tear_warned:
+		_tear_warned = true
+		events.append({"kind": "tearing"})
+
+
 func _step_legend_phase(rng: RandomNumberGenerator) -> void:
 	if not is_legendary:
 		return
@@ -582,8 +629,7 @@ func _step_legend_phase(rng: RandomNumberGenerator) -> void:
 		"final_dash":
 			last_stand = true
 			direction = Dir.AWAY
-			surging = true
-			_surge_t = 1.2
+			_start_surge(1.2, rng)
 			_dir_t = 2.0
 			events.append({"kind": "last_stand"})
 			if moves.has("jump") and tell == "" and move == "":
@@ -625,7 +671,8 @@ func _check_outcomes(delta: float) -> void:
 			_end("thrown", "It jumped and threw the hook. Stop reeling when it jumps!")
 			return
 	if hook_loose >= 1.0:
-		_end("thrown", "It shook the hook loose. Keep the rod still when it shakes its head!")
+		_end("thrown", "The hook tore out. Use less drag on small fish!" if _tear_warned and not moves.has("shake")
+			else "It shook the hook loose. Keep the rod still when it shakes its head!")
 		return
 	if foul >= 1.0:
 		_end("fouled", "It dived into the rocks and fouled the line.")

@@ -30,6 +30,24 @@ func get_tab() -> String:
 	return _tab
 
 
+## Switches to Townsfolk, scrolls to one NPC's card and pulses it briefly.
+func focus_npc(npc_id: String) -> void:
+	_tab = "npcs"
+	if visible:
+		refresh()
+		if npc_id != "":
+			QuestJump.scroll_and_pulse.call_deferred(self, "NpcCard_%s" % npc_id)
+
+
+## Switches to Restoration, scrolls to one project card and pulses it briefly.
+func focus_project(project_id: String) -> void:
+	_tab = "town"
+	if visible:
+		refresh()
+		if project_id != "":
+			QuestJump.scroll_and_pulse.call_deferred(self, "ProjectCard_%s" % project_id)
+
+
 func _build(_box: VBoxContainer) -> void:
 	_build_tab_bar()
 	match _tab:

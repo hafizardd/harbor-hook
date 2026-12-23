@@ -42,7 +42,7 @@
       "title": "Catch by Beamlight",
       "giver": "old_ebbe",
       "description": "With the beacon sweeping the cove, nocturnal feeders rise near the pier and Outer Shelf. Land a fish after dusk to chart the night tide.",
-      "tip": "Toggle to Night (N) before pressing F to fish, or catch a night-active species.",
+      "tip": "Press N for night, then F to fish. A night species counts by day too.",
       "prereqs": ["ch2_01_fund_lighthouse"],
       "objectives": [
         {
@@ -72,14 +72,14 @@
       "order": 3,
       "title": "Through the Storm Season",
       "giver": "captain_hal",
-      "description": "Northgate waits for rough weather to scare small boats back to shore. Complete two voyages past the breakwater to prove Lyngvik's fleet can hold.",
+      "description": "Northgate waits for rough weather to scare small boats back to shore. Send out two voyages past the breakwater to prove Lyngvik's fleet can hold.",
       "tip": "Launch two trips from Fleet or Sea Chart (M). Upgrade hull parts for storm safety.",
       "prereqs": ["ch2_02_night_catch"],
       "objectives": [
         {
           "id": "storm_trips",
           "kind": "trip",
-          "label": "Complete 2 fishing voyages",
+          "label": "Launch 2 fishing voyages",
           "target": 2
         }
       ],

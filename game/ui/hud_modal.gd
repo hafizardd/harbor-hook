@@ -1,7 +1,8 @@
 class_name HudModal
 extends PanelContainer
-## Centered modal for harbor events, the festival and the year-end review.
-## Opening one pauses the clock (the HUD does that through `opened`).
+## Centered modal: harbor events, reports, finished quests and the pause menu.
+## While one is up the HUD holds the clock and keeps every other input away; it
+## also decides when one may open (HarborHUD.present_modal and queue_modal).
 
 signal opened
 signal festival_entry_chosen
@@ -9,6 +10,7 @@ signal fishing_spot_chosen(mode: String)
 signal new_game_plus_chosen
 
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
+const WIDTH := 420.0
 
 var sim: HarborSim
 var hud: HarborHUD
@@ -19,7 +21,11 @@ var _stats: GridContainer
 var _buttons: VBoxContainer
 var _settings_page: SettingsPage
 var _help_page: HelpPage
+var _menu: HarborMenu
+var _quest: QuestCompleteCard
 var _is_harbor_menu: bool = false
+## Esc presses this one; null when the modal needs a real answer.
+var _dismiss_btn: Button
 
 
 func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
@@ -27,7 +33,7 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	sim = p_sim
 	name = "EventModal"
 	visible = false
-	custom_minimum_size = Vector2(420, 0)
+	custom_minimum_size = Vector2(WIDTH, 0)
 
 	var mv := VBoxContainer.new()
 	mv.add_theme_constant_override("separation", 10)
@@ -57,6 +63,13 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	_buttons.add_theme_constant_override("separation", 6)
 	mv.add_child(_buttons)
 
+	_menu = HarborMenu.new()
+	mv.add_child(_menu)
+	_menu.setup(self, hud)
+	_quest = QuestCompleteCard.new()
+	mv.add_child(_quest)
+	_quest.setup(hud)
+
 	_settings_page = SettingsPage.new()
 	mv.add_child(_settings_page)
 	_settings_page.back_pressed.connect(close_pages)
@@ -69,12 +82,19 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 		hud.guide.start(true)
 	)
 
-	sim.event_triggered.connect(show_event)
-	sim.festival_ready.connect(show_festival_invite)
-	sim.year_completed.connect(show_year_review)
-	sim.buyout_offer_requested.connect(show_buyout_confirm)
-	sim.bank_loan_offered.connect(show_bank_loan_offer)
-	sim.ending_triggered.connect(show_ending_modal)
+	sim.event_triggered.connect(func(ev: Dictionary) -> void:
+		var id := str(ev.get("id", ""))
+		hud.present_modal(func() -> void:
+			# It may have been answered or replaced while it waited.
+			if str(sim.events.pending_event.get("id", "")) == id:
+				show_event(ev)
+		)
+	)
+	sim.festival_ready.connect(func(rivals: Array[Dictionary]) -> void: hud.present_modal(show_festival_invite.bind(rivals)))
+	sim.year_completed.connect(func(summary: Dictionary) -> void: hud.present_modal(show_year_review.bind(summary)))
+	sim.buyout_offer_requested.connect(func(amount: float) -> void: hud.present_modal(show_buyout_confirm.bind(amount)))
+	sim.bank_loan_offered.connect(func(offer: Dictionary) -> void: hud.present_modal(show_bank_loan_offer.bind(offer)))
+	sim.ending_triggered.connect(func(result: Dictionary) -> void: hud.present_modal(show_ending_modal.bind(result)))
 
 
 func show_event(ev: Dictionary) -> void:
@@ -92,52 +112,48 @@ func show_event(ev: Dictionary) -> void:
 		)
 
 
-## The way back to the main menu, with the save step in front of it (M19 #136).
+## The pause menu.
 func show_harbor_menu() -> void:
-	var slot := SaveGame.slot_info(sim.current_slot)
-	var slot_name := str(slot["label"])
-	var body := "The harbor is paused. %s is empty." % slot_name
-	if bool(slot["exists"]):
-		body = "The harbor is paused. Saving replaces %s: %s, %s, $%.0f." % [
-			slot_name, str(slot.get("player_name", "")), str(slot.get("date", "")), float(slot.get("money", 0.0))]
-	_begin("Harbor Menu", body + " Leaving without saving loses everything since your last save or autosave.")
+	_begin("", "")
 	_is_harbor_menu = true
-	_add_button("Keep Playing (Esc)", hud.close_harbor_menu).name = "MenuKeepPlaying"
-	_add_button("Settings", open_settings).name = "MenuSettings"
-	_add_button("Help", open_help).name = "MenuHelp"
-	var save_btn := _add_button("Save to %s and Leave" % slot_name, func() -> void:
-		if not sim.save_slot(sim.current_slot):
-			hud.show_toast("Could not save to %s, so you are still here." % slot_name)
-			return
-		visible = false
-		hud.main_menu_requested.emit()
-	)
-	save_btn.name = "MenuSaveAndLeave"
-	hud._style_primary_button(save_btn)
-	var leave_btn := _add_button("Leave Without Saving", func() -> void:
-		visible = false
-		hud.main_menu_requested.emit()
-	)
-	leave_btn.name = "MenuLeave"
+	_show_menu_parts(false)
+	_menu.open()
 
 
 func is_harbor_menu() -> bool:
 	return _is_harbor_menu
 
 
-## The settings page takes the harbor menu's place until Back or Esc.
-func open_settings() -> void:
+## A finished quest: what was done, what it paid and what comes next.
+func show_quest_complete(quest: Dictionary, rewards: Dictionary) -> void:
+	_begin("", "")
 	_show_menu_parts(false)
-	_settings_page.open()
+	custom_minimum_size.x = QuestCompleteCard.CARD_WIDTH
+	_dismiss_btn = _quest.open(quest, rewards, func() -> void: visible = false)
+	refit()
+	_dismiss_btn.grab_focus()
+	_quest.celebrate.call_deferred()
+
+
+## The settings page takes the pause menu's place until Back or Esc.
+func open_settings() -> void:
+	_open_page(_settings_page.open)
 
 
 ## Gunnar's notes, in the same place.
 func open_help() -> void:
+	_open_page(_help_page.open)
+
+
+func _open_page(open_page: Callable) -> void:
 	_show_menu_parts(false)
-	_help_page.open()
+	_menu.close()
+	custom_minimum_size.x = WIDTH
+	open_page.call()
+	refit()
 
 
-## Back to the harbor menu. False when neither settings nor help are open.
+## Back to the pause menu. False when neither settings nor help are open.
 func close_pages() -> bool:
 	var from := "MenuSettings" if _settings_page.visible else "MenuHelp"
 	if _settings_page.visible:
@@ -146,17 +162,32 @@ func close_pages() -> bool:
 		_help_page.close()
 	else:
 		return false
-	_show_menu_parts(true)
-	reset_size() # shrink back from the taller list
-	var btn := _buttons.find_child(from, false, false) as Button
-	if btn != null:
-		btn.grab_focus()
+	if _is_harbor_menu:
+		_menu.open()
+		_menu.show_home(from)
+	return true
+
+
+## Esc: one step back inside the pause menu, or the button that only says
+## "I have read it". False when neither fits.
+func go_back() -> bool:
+	if close_pages() or (_is_harbor_menu and _menu.go_back()):
+		return true
+	if _dismiss_btn == null:
+		return false
+	_dismiss_btn.pressed.emit()
 	return true
 
 
 func _show_menu_parts(on: bool) -> void:
 	for part: Control in [_title, _body, _buttons]:
 		part.visible = on
+
+
+## Shrinks back after taller content.
+func refit() -> void:
+	reset_size()
+	reset_size.call_deferred()
 
 
 ## Pier or boat for a day of hand fishing.
@@ -166,7 +197,7 @@ func show_fishing_choice() -> void:
 		return
 	if sim.is_owner_at_sea():
 		_begin("Go fishing", "You are at sea and today's fishing is done. Advance the day (+1d) to sail on.")
-		_add_button("OK", func() -> void: visible = false)
+		_dismiss_btn = _add_button("OK", func() -> void: visible = false)
 		return
 	var boat_free := not sim.fleet.is_boat_at_sea(SimFleet.DEFAULT_BOAT_ID)
 	_begin("Go fishing", "Fish a day by hand. The harbor clock waits while you fish, and the day ends when you come back.")
@@ -188,7 +219,7 @@ func show_fishing_choice() -> void:
 	if not boat_free:
 		boat_btn.disabled = true
 		boat_btn.text = "Boat: at sea with the crew"
-	_add_button("Not now", func() -> void: visible = false)
+	_dismiss_btn = _add_button("Not now", func() -> void: visible = false)
 
 
 ## The owner skippers the boat: each sea day is a hand-fishing session (#28).
@@ -230,7 +261,7 @@ func show_festival_outcome(outcome: Dictionary) -> void:
 		["Reputation", "+%.2f" % float(outcome.get("rep_gain", 0.0))],
 		["Know-how", "+%d KH" % int(outcome.get("kh_gain", 0))],
 	], 3)
-	_add_button("Continue", func() -> void: visible = false)
+	_dismiss_btn = _add_button("Continue", func() -> void: visible = false)
 	hud.refresh()
 
 
@@ -244,7 +275,7 @@ func show_year_review(summary: Dictionary) -> void:
 		["Species", "%d/6" % int(summary.get("discovered_species", 0))],
 		["Festivals", str(int(summary.get("festival_wins", 0)))],
 	], 3)
-	_add_button("Start Year %d" % (int(summary.get("year", 1)) + 1), func() -> void: visible = false)
+	_dismiss_btn = _add_button("Start Year %d" % (int(summary.get("year", 1)) + 1), func() -> void: visible = false)
 
 
 ## The boat is home: the trip's own report lines plus symmetric haul tiles.
@@ -262,7 +293,7 @@ func show_trip_report(report: Dictionary) -> void:
 	if alive > 0:
 		tiles.append(["Alive", str(alive)])
 	_show_stat_tiles(tiles, tiles.size())
-	_add_button("Continue", func() -> void: visible = false)
+	_dismiss_btn = _add_button("Continue", func() -> void: visible = false)
 
 
 ## Crew member reached level 3, 6 or 9: choose 1 of 2 role perks (#55).
@@ -310,7 +341,7 @@ func show_tier_reveal(info: Dictionary, unlocked_plots: Array = []) -> void:
 			piece_names.append(_tier_piece_name(str(raw_piece)))
 		lines.append("New on the harbor: %s." % ", ".join(piece_names))
 	_begin("Harbor Upgraded: %s" % tier_name, "\n".join(lines))
-	_add_button("Continue", func() -> void: visible = false)
+	_dismiss_btn = _add_button("Continue", func() -> void: visible = false)
 
 
 ## Calder Voss buyout confirmation dialog showing payout and irreversible Ending C cost (M15 #87).
@@ -422,7 +453,13 @@ func _has_storm_line(lines: Array) -> bool:
 
 func _begin(title: String, body: String) -> void:
 	_is_harbor_menu = false
+	_dismiss_btn = null
 	close_pages()
+	_menu.close()
+	_quest.close()
+	_show_menu_parts(true)
+	custom_minimum_size.x = WIDTH
+	refit()
 	for c in _buttons.get_children():
 		_buttons.remove_child(c)
 		c.queue_free()

@@ -17,6 +17,8 @@ const CARD_WIDTH := 336.0
 const SCAN_TIME := 0.15
 ## The first fish give a learner this much more time to strike.
 const LEARNER_BITE_PATIENCE := 2.5
+## News waits this long at most for the player to read what Gunnar says.
+const SPEAKING_TIME := 6.0
 ## These panels fill the screen, so the card moves up into the top bar.
 const WIDE_PANELS: Array[String] = ["journal", "chart"]
 const FISHING_KEYS := {
@@ -47,6 +49,7 @@ var _target: Control
 var _scan_t: float = 0.0
 var _time: float = 0.0
 var _sig: String = ""
+var _said_at: float = 0.0
 
 var _wrap: MarginContainer
 var _card: PanelContainer
@@ -322,6 +325,11 @@ func _fishing_text() -> String:
 	return str(lines.get(key, ""))
 
 
+## The tour is saying something that waits for Next: other modals let it finish.
+func is_speaking() -> bool:
+	return is_running() and _card.visible and _next_btn.visible and _time - _said_at < SPEAKING_TIME
+
+
 # --- Card ---
 
 func _build_card(speaker: String, portrait: String) -> void:
@@ -426,6 +434,7 @@ func _fill_card() -> void:
 	if sig == _sig:
 		return
 	_sig = sig
+	_said_at = _time
 	_text_lbl.text = text
 	_count_lbl.text = count
 	_next_btn.text = next_text
@@ -438,6 +447,10 @@ func _fill_card() -> void:
 	_text_lbl.add_theme_font_size_override("font_size", 11 if wide else 13)
 	# One flat row in the top bar: face, text, button.
 	_head.visible = not wide
+	if wide:
+		_card.add_theme_stylebox_override("panel", hud._slim_chrome_style(10.0, 3.0))
+	else:
+		_card.remove_theme_stylebox_override("panel")
 	_buttons.size_flags_vertical = Control.SIZE_SHRINK_CENTER if wide else Control.SIZE_FILL
 	var home: Node = _row if wide else _col
 	if _buttons.get_parent() != home:

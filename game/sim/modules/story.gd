@@ -34,6 +34,9 @@ var ending_reached: String = "" # "" | "A" | "B" | "C"
 var endless_mode: bool = false
 var ng_plus_count: int = 0
 var last_ending_result: Dictionary = {}
+## Set while a finished quest opens the next chapter; the quest engine autosaves
+## once everything is in place.
+var hold_autosave: bool = false
 
 ## Loaded JSON catalogs (read-only runtime data).
 var dialogues: Dictionary = {}
@@ -98,8 +101,7 @@ func begin_new_game(play_intro_cutscene: bool = true) -> void:
 	if s != null:
 		if s.quests != null:
 			s.quests.activate_quest("pro_01_catch_three")
-			s.quests.pin_quest("pro_01_catch_three")
-			s.quests.refresh_board(true)
+			s.quests.reset_board()
 		s.chapter_changed.emit(chapter)
 		if play_intro_cutscene:
 			s.cutscene_requested.emit("s1_ferry_arrival")
@@ -136,7 +138,7 @@ func start_chapter(chapter_id: String) -> void:
 	var s := sim()
 	if s != null:
 		s.chapter_changed.emit(chapter)
-		s.autosave("chapter_start")
+		_autosave_chapter()
 
 
 ## Marks a chapter finished. Completing "ch1"/"ch2"/"ch4" advances `chapter` so tiers unlock.
@@ -152,7 +154,12 @@ func complete_chapter(chapter_id: String) -> void:
 	if s != null:
 		s.chapter_changed.emit(chapter)
 		s.upgrades_changed.emit()
-		s.autosave("chapter_start")
+		_autosave_chapter()
+
+
+func _autosave_chapter() -> void:
+	if not hold_autosave:
+		sim().autosave("chapter_start")
 
 
 func is_chapter_completed(chapter_id: String) -> bool:

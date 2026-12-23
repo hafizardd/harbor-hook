@@ -86,6 +86,11 @@ static func _style(kind: String) -> Dictionary:
 				"light": Color(1.0, 0.80, 0.55), "floor_tint": Color(0.95, 0.88, 0.78), "door": HarborArt.SHED_SLATE}
 
 
+# Only alive during build_room(): every static prop lands in one PropsMesh.
+var _props: WorldBatch
+var _prop_shadows: Array[Dictionary] = []
+
+
 func _ready() -> void:
 	if _walls.is_empty():
 		build_room()
@@ -119,6 +124,8 @@ func build_room() -> void:
 	for child in get_children():
 		child.queue_free()
 	_walls.clear()
+	_props = WorldBatch.new()
+	_prop_shadows.clear()
 
 	var w := room_size.x
 	var h := room_size.y
@@ -134,8 +141,7 @@ func build_room() -> void:
 	add_child(HarborArt.box("Skirting", Vector3(w + 0.16, 0.08, d + 0.16), Vector3(0.0, 0.02, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
 
 	var outer := HarborArt.tex_mat(wall_texture, wall_tint, Vector3(2.0, 1.5, 1.0), 0.9)
-	var trim := HarborArt.mat(HarborArt.CREAM, 0.8)
-	var cap_mat := HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)
+	var accent: Color = _accent_color(room_kind)
 	var wall_defs := [
 		["North", Vector3(w, h, t), Vector3(0.0, 0.0, -d * 0.5 + t * 0.5), Vector3(0.0, 0.0, -1.0)],
 		["South", Vector3(w, h, t), Vector3(0.0, 0.0, d * 0.5 - t * 0.5), Vector3(0.0, 0.0, 1.0)],
@@ -150,26 +156,53 @@ func build_room() -> void:
 		var along_x := size.x > size.z
 		var span := size.x if along_x else size.z
 
-		# Full wall group (body + cap + corner posts + window/door)
+		# Full wall group (textured body + single batched TrimMesh + single glowing glass mesh + optional sign)
 		var wall := Node3D.new()
 		wall.name = "Wall" + wall_name
 		wall.position = pos
 		wall.set_meta("no_batch", true)
 		add_child(wall)
 		wall.add_child(HarborArt.box("Body", size, Vector3(0.0, h * 0.5 + 0.16, 0.0), outer))
-		var cap_size := Vector3(size.x + 0.06, 0.1, size.z + 0.06) if along_x else Vector3(size.x + 0.06, 0.1, size.z + 0.06)
-		wall.add_child(HarborArt.box("Cap", cap_size, Vector3(0.0, h + 0.21, 0.0), cap_mat))
+
+		var tb := WorldBatch.new()
+		var gb := WorldBatch.new()
+		var cap_size := Vector3(size.x + 0.06, 0.1, size.z + 0.06)
+		tb.box_at(cap_size, Vector3(0.0, h + 0.21, 0.0), HarborArt.TIMBER_DARK)
+		# Corner timber posts with dark plinth boots and top capitals
 		for end in [-1.0, 1.0]:
 			var post_pos := Vector3(end * (span * 0.5), h * 0.5 + 0.16, 0.0) if along_x else Vector3(0.0, h * 0.5 + 0.16, end * (span * 0.5))
-			wall.add_child(HarborArt.box("CornerPost", Vector3(t + 0.08, h + 0.02, t + 0.08), post_pos, trim))
+			tb.box_at(Vector3(t + 0.09, h + 0.04, t + 0.09), post_pos, HarborArt.CREAM)
+			tb.box_at(Vector3(t + 0.12, 0.22, t + 0.12), Vector3(post_pos.x, 0.26, post_pos.z), HarborArt.TIMBER_DARK)
+			tb.box_at(Vector3(t + 0.12, 0.12, t + 0.12), Vector3(post_pos.x, h + 0.14, post_pos.z), HarborArt.TIMBER_DARK)
+		# Exterior eave fascia, drip rail & corbel brackets (hides cleanly when wall cuts away)
+		var ext_out := normal * (t * 0.5)
+		var fascia_sz := Vector3(span + 0.18, 0.14, 0.12) if along_x else Vector3(0.12, 0.14, span + 0.18)
+		tb.box_at(fascia_sz, ext_out + normal * 0.06 + Vector3(0.0, h + 0.09, 0.0), HarborArt.CREAM)
+		var drip_sz := Vector3(span + 0.24, 0.06, 0.18) if along_x else Vector3(0.18, 0.06, span + 0.24)
+		tb.box_at(drip_sz, ext_out + normal * 0.09 + Vector3(0.0, h + 0.19, 0.0), HarborArt.TIMBER_DARK)
+		var base_sz := Vector3(span + 0.14, 0.16, 0.08) if along_x else Vector3(0.08, 0.16, span + 0.14)
+		tb.box_at(base_sz, ext_out + normal * 0.04 + Vector3(0.0, 0.24, 0.0), HarborArt.TIMBER_DARK)
+		var corbel_n := maxi(2, int(span / 1.35))
+		for ci in range(corbel_n + 1):
+			var off := lerpf(-span * 0.42, span * 0.42, float(ci) / float(corbel_n))
+			var cp := ext_out + normal * 0.07 + (Vector3(off, h - 0.05, 0.0) if along_x else Vector3(0.0, h - 0.05, off))
+			tb.box_at(Vector3(0.09, 0.18, 0.12) if along_x else Vector3(0.12, 0.18, 0.09), cp, HarborArt.TIMBER_DARK)
+
 		if wall_name == door_wall:
-			_add_door(wall, along_x, normal, h, t)
+			_add_door_batched(wall, tb, gb, along_x, normal, h, t, accent)
 		else:
-			_add_window(wall, along_x, normal, h, t, wall_name)
+			_add_window_batched(wall, tb, gb, along_x, normal, h, t, accent)
+		_add_exterior_job_details(tb, gb, wall_name, along_x, normal, h, t, span, accent)
 		_add_wall_art(wall, wall_name, along_x, normal, h, t)
-		# Cap, posts, frames, mullions, wall art and flower boxes -> one vertex-coloured mesh
-		# per wall; the textured body and emissive window glass stay separate.
-		HarborArt.merge_static(wall, "TrimMesh")
+		# Merge interior wall art primitives + TrimMesh batch cleanly (0 extra meshes!)
+		tb.absorb(HarborArt.merge_static(wall, "InteriorArtMesh"))
+		var trim_node := tb.node("TrimMesh", HarborArt.batch_material(0.88), false)
+		wall.add_child(trim_node)
+		# Keep one glass mesh per wall (windows + exterior wall lantern share night-glow material)
+		var glass := _make_wall_glass_mat()
+		wall.set_meta("glass", glass)
+		if not gb.is_empty():
+			wall.add_child(gb.node("WindowGlass", glass, false))
 
 		# Low stub shown while the wall is cut away
 		var stub := Node3D.new()
@@ -182,9 +215,8 @@ func build_room() -> void:
 		var stub_body := HarborArt.box("StubBody", Vector3(size.x, stub_h, size.z), Vector3(0.0, stub_h * 0.5 + 0.16, 0.0), outer)
 		stub_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		stub.add_child(stub_body)
-		var stub_cap := HarborArt.box("StubCap", Vector3(cap_size.x, 0.08, cap_size.z), Vector3(0.0, stub_h + 0.2, 0.0), cap_mat)
-		stub_cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		stub.add_child(stub_cap)
+		# The cap lives in PropsMesh: a full wall swallows it, a cut wall reveals it. No extra draw.
+		_props.box_at(Vector3(size.x - 0.02, 0.08, size.z - 0.02), pos + Vector3(0.0, stub_h + 0.2, 0.0), HarborArt.TIMBER_DARK)
 
 		_walls[wall_name] = {"node": wall, "stub": stub, "normal": normal}
 
@@ -218,68 +250,128 @@ func build_room() -> void:
 		"cannery":
 			_add_cannery_props()
 	# Skirting + every solid matte prop -> one vertex-coloured mesh per room.
-	HarborArt.merge_static(self, "PropsMesh")
+	_props.absorb(HarborArt.merge_static(self, "PropsMesh"))
+	add_child(_props.node("PropsMesh", HarborArt.batch_material()))
+	if not _prop_shadows.is_empty():
+		add_child(HarborArt.blob_shadow_multimesh("PropShadows", _prop_shadows))
+	_props = null
 
 
-func _add_window(wall: Node3D, along_x: bool, normal: Vector3, h: float, t: float, wall_name: String) -> void:
-	var frame := HarborArt.mat(HarborArt.CREAM, 0.8)
+static func _accent_color(kind: String) -> Color:
+	match kind:
+		"office":
+			return HarborArt.SHED_SLATE
+		"cold":
+			return Color(0.28, 0.42, 0.50)
+		"crew_mess":
+			return Color(0.25, 0.40, 0.28)
+		"bait_station":
+			return HarborArt.SHED_RED
+		"sales_counter":
+			return HarborArt.SHED_RED
+		"training_shed":
+			return HarborArt.SHED_SLATE
+		"boat_shed":
+			return HarborArt.SHED_OCHRE.darkened(0.15)
+		"aquarium":
+			return HarborArt.SHED_OCHRE
+		"cannery":
+			return HarborArt.SHED_RED.darkened(0.12)
+		_:
+			return HarborArt.SHED_SLATE
+
+
+func _make_wall_glass_mat() -> StandardMaterial3D:
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = Color(0.55, 0.72, 0.80)
-	glass.roughness = 0.15
+	glass.roughness = 0.18
 	glass.emission_enabled = true
 	glass.emission = interior_light_color
 	glass.emission_energy_multiplier = 0.3
+	return glass
+
+
+func _add_window_batched(_wall: Node3D, tb: WorldBatch, gb: WorldBatch, along_x: bool, normal: Vector3, h: float, t: float, accent: Color) -> void:
 	var count := 2 if (along_x and room_size.x > 4.0) or (not along_x and room_size.z > 4.0) else 1
+	var ext := normal * (t * 0.5 + 0.035)
 	for i in range(count):
 		var off := 0.0 if count == 1 else (-0.9 if i == 0 else 0.9)
 		var c := Vector3(off, h * 0.58 + 0.16, 0.0) if along_x else Vector3(0.0, h * 0.58 + 0.16, off)
-		var fsize := Vector3(0.9, 0.9, t + 0.06) if along_x else Vector3(t + 0.06, 0.9, 0.9)
-		var gsize := Vector3(0.74, 0.74, t + 0.08) if along_x else Vector3(t + 0.08, 0.74, 0.74)
-		wall.add_child(HarborArt.box("WindowFrame", fsize, c, frame))
-		var glass_box := HarborArt.box("WindowGlass", gsize, c, glass)
-		glass_box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		wall.add_child(glass_box)
-		var bar_v := Vector3(0.05, 0.74, t + 0.1) if along_x else Vector3(t + 0.1, 0.74, 0.05)
-		var bar_h := Vector3(0.74, 0.05, t + 0.1) if along_x else Vector3(t + 0.1, 0.05, 0.74)
-		wall.add_child(HarborArt.box("Mullion", bar_v, c, frame))
-		wall.add_child(HarborArt.box("Transom", bar_h, c, frame))
-		# Flower box under the office windows
-		if room_kind == "office":
-			var sill_pos := c + normal * (t * 0.5 + 0.12) + Vector3(0.0, -0.52, 0.0)
-			var box_size := Vector3(0.8, 0.18, 0.22) if along_x else Vector3(0.22, 0.18, 0.8)
-			wall.add_child(HarborArt.box("FlowerBox", box_size, sill_pos, HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
+		var fsize := Vector3(0.92, 0.92, t + 0.07) if along_x else Vector3(t + 0.07, 0.92, 0.92)
+		var gsize := Vector3(0.74, 0.74, t + 0.09) if along_x else Vector3(t + 0.09, 0.74, 0.74)
+		tb.box_at(fsize, c, HarborArt.CREAM)
+		gb.box_at(gsize, c, Color.WHITE)
+		# Mullions & transom bars
+		var bar_v := Vector3(0.05, 0.74, t + 0.11) if along_x else Vector3(t + 0.11, 0.74, 0.05)
+		var bar_h := Vector3(0.74, 0.05, t + 0.11) if along_x else Vector3(t + 0.11, 0.05, 0.74)
+		tb.box_at(bar_v, c, HarborArt.CREAM)
+		tb.box_at(bar_h, c, HarborArt.CREAM)
+		# Exterior protruding window sill + lintel hood
+		var sill_sz := Vector3(1.06, 0.09, 0.18) if along_x else Vector3(0.18, 0.09, 1.06)
+		tb.box_at(sill_sz, c + ext + normal * 0.04 + Vector3(0.0, -0.46, 0.0), HarborArt.CREAM)
+		var lintel_sz := Vector3(1.06, 0.10, 0.14) if along_x else Vector3(0.14, 0.10, 1.06)
+		tb.box_at(lintel_sz, c + ext + normal * 0.02 + Vector3(0.0, 0.48, 0.0), HarborArt.TIMBER_DARK)
+		# Painted exterior shutters flanking every window (louver slats read in clay-toy style)
+		var shutter_sz := Vector3(0.24, 0.88, 0.06) if along_x else Vector3(0.06, 0.88, 0.24)
+		var slat_sz := Vector3(0.18, 0.05, 0.08) if along_x else Vector3(0.08, 0.05, 0.18)
+		for side: float in [-1.0, 1.0]:
+			var sp := c + ext + (Vector3(side * 0.59, 0.0, 0.0) if along_x else Vector3(0.0, 0.0, side * 0.59))
+			tb.box_at(shutter_sz, sp, accent)
+			for sy: float in [-0.26, 0.0, 0.26]:
+				tb.box_at(slat_sz, sp + Vector3(0.0, sy, 0.0), accent.darkened(0.18))
+		# Lush flower boxes on cozy harbor rooms
+		if room_kind in ["office", "crew_mess", "sales_counter"]:
+			var fpos := c + normal * (t * 0.5 + 0.13) + Vector3(0.0, -0.56, 0.0)
+			var bsz := Vector3(0.84, 0.18, 0.22) if along_x else Vector3(0.22, 0.18, 0.84)
+			tb.box_at(bsz, fpos, HarborArt.TIMBER_DARK)
+			var leaf_sz := Vector3(0.76, 0.12, 0.18) if along_x else Vector3(0.18, 0.12, 0.76)
+			tb.box_at(leaf_sz, fpos + Vector3(0.0, 0.11, 0.0), Color(0.28, 0.48, 0.28))
+			var bloom_cols: Array[Color] = [Color(0.90, 0.36, 0.38), Color(0.94, 0.80, 0.32), Color(0.55, 0.46, 0.78)]
 			for k in range(3):
-				var fp := sill_pos + (Vector3(-0.25 + 0.25 * k, 0.14, 0.0) if along_x else Vector3(0.0, 0.14, -0.25 + 0.25 * k))
-				var bloom := MeshInstance3D.new()
-				var sm := SphereMesh.new()
-				sm.radius = 0.09
-				sm.height = 0.16
-				sm.radial_segments = 8
-				sm.rings = 4
-				bloom.mesh = sm
-				bloom.position = fp
-				bloom.material_override = HarborArt.mat([Color(0.95, 0.42, 0.45), Color(0.98, 0.85, 0.35), Color(0.55, 0.42, 0.85)][k], 0.8)
-				wall.add_child(bloom)
-	wall.set_meta("glass", glass)
+				var fp := fpos + (Vector3(-0.24 + 0.24 * float(k), 0.19, 0.0) if along_x else Vector3(0.0, 0.19, -0.24 + 0.24 * float(k)))
+				tb.blob(Vector3(0.085, 0.07, 0.085), Transform3D(Basis.IDENTITY, fp), bloom_cols[k], 6, 4)
 
 
-func _add_door(wall: Node3D, along_x: bool, normal: Vector3, h: float, t: float) -> void:
+func _add_door_batched(wall: Node3D, tb: WorldBatch, gb: WorldBatch, along_x: bool, normal: Vector3, _h: float, t: float, accent: Color) -> void:
 	var style := _style(room_kind)
 	var door_col: Color = style.get("door", HarborArt.SHED_SLATE)
 	var c := Vector3(0.6, 0.16 + 1.0, 0.0) if along_x else Vector3(0.0, 0.16 + 1.0, 0.6)
 	var dsize := Vector3(0.95, 2.0, t + 0.06) if along_x else Vector3(t + 0.06, 2.0, 0.95)
-	wall.add_child(HarborArt.box("DoorFrame", dsize + Vector3(0.14, 0.1, 0.0) if along_x else dsize + Vector3(0.0, 0.1, 0.14), c, HarborArt.mat(HarborArt.CREAM, 0.8)))
-	wall.add_child(HarborArt.box("Door", dsize + Vector3(0.0, 0.0, 0.02) if along_x else dsize + Vector3(0.02, 0.0, 0.0), c, HarborArt.mat(door_col, 0.75)))
-	var knob_pos := c + normal * (t * 0.5 + 0.04) + (Vector3(0.32, 0.0, 0.0) if along_x else Vector3(0.0, 0.0, 0.32))
-	wall.add_child(HarborArt.box("Knob", Vector3(0.07, 0.07, 0.07), knob_pos, HarborArt.mat(Color(0.85, 0.68, 0.28), 0.35)))
-	# Name board above the door
+	tb.box_at(dsize + (Vector3(0.16, 0.12, 0.02) if along_x else Vector3(0.02, 0.12, 0.16)), c, HarborArt.CREAM)
+	tb.box_at(dsize + (Vector3(0.0, 0.0, 0.03) if along_x else Vector3(0.03, 0.0, 0.0)), c, door_col)
+	# Small glazed pane in upper door & brass handle
+	var pane_sz := Vector3(0.42, 0.42, 0.05) if along_x else Vector3(0.05, 0.42, 0.42)
+	gb.box_at(pane_sz, c + normal * (t * 0.5 + 0.04) + Vector3(0.0, 0.42, 0.0), Color.WHITE)
+	var knob_pos := c + normal * (t * 0.5 + 0.055) + (Vector3(0.32, -0.04, 0.0) if along_x else Vector3(0.0, -0.04, 0.32))
+	tb.box_at(Vector3(0.075, 0.075, 0.075), knob_pos, Color(0.86, 0.68, 0.28))
+	# Stone/timber entrance stoop step
+	var step_sz := Vector3(1.26, 0.14, 0.48) if along_x else Vector3(0.48, 0.14, 1.26)
+	tb.box_at(step_sz, Vector3(c.x, 0.09, c.z) + normal * (t * 0.5 + 0.24), HarborArt.STONE)
+	# Striped awning over storefront & cozy rooms
+	if room_kind in ["office", "sales_counter", "crew_mess", "bait_station"]:
+		var aw_col := accent if room_kind != "office" else HarborArt.SHED_RED
+		var stripes := 5
+		var aw_w := 1.48
+		var aw_d := 0.62
+		var sw := aw_w / float(stripes)
+		var aw_base := c + normal * (t * 0.5 + aw_d * 0.42) + Vector3(0.0, 0.92, 0.0)
+		var tilt := Vector3(22.0, 0.0, 0.0) if along_x and normal.z > 0.0 else (Vector3(-22.0, 0.0, 0.0) if along_x else (Vector3(0.0, 0.0, -22.0) if normal.x > 0.0 else Vector3(0.0, 0.0, 22.0)))
+		for k in range(stripes):
+			var off := -aw_w * 0.5 + sw * (float(k) + 0.5)
+			var sp := aw_base + (Vector3(off, 0.0, 0.0) if along_x else Vector3(0.0, 0.0, off))
+			tb.box_at(Vector3(sw, 0.06, aw_d) if along_x else Vector3(aw_d, 0.06, sw), sp, aw_col if k % 2 == 0 else HarborArt.CREAM, tilt)
+	# Wall-mounted iron lantern beside the door (glass glows with window material!)
+	var lan_side := Vector3(-0.78, 0.34, 0.0) if along_x else Vector3(0.0, 0.34, -0.78)
+	_add_wall_lantern(tb, gb, c + lan_side + normal * (t * 0.5), normal)
+	# Hanging name board above the door with iron brackets
 	var label_text := kind_label(room_kind)
-	var label := Label3D.new()
-	label.text = label_text
-	var sign_pos := c + normal * (t * 0.5 + 0.03) + Vector3(0.0, 1.22, 0.0)
+	var sign_pos := c + normal * (t * 0.5 + 0.05) + Vector3(0.0, 1.32, 0.0)
 	var board_len := maxf(1.4, 0.125 * float(label_text.length()))
 	var sign_size := Vector3(board_len, 0.34, 0.06) if along_x else Vector3(0.06, 0.34, board_len)
-	wall.add_child(HarborArt.box("NameBoard", sign_size, sign_pos, HarborArt.mat(HarborArt.CREAM, 0.8)))
+	tb.box_at(sign_size + (Vector3(0.10, 0.08, 0.02) if along_x else Vector3(0.02, 0.08, 0.10)), sign_pos, HarborArt.TIMBER_DARK)
+	tb.box_at(sign_size, sign_pos + normal * 0.012, HarborArt.CREAM)
+	var label := Label3D.new()
+	label.text = label_text
 	label.font_size = 40 if label_text.length() <= 11 else 32
 	label.pixel_size = 0.005
 	label.modulate = HarborArt.TIMBER_DARK
@@ -287,9 +379,86 @@ func _add_door(wall: Node3D, along_x: bool, normal: Vector3, h: float, t: float)
 	var f := load("res://ui/fonts/Nunito-800.ttf") as Font
 	if f != null:
 		label.font = f
-	label.position = sign_pos + normal * 0.04
+	label.position = sign_pos + normal * 0.055
 	label.basis = Basis.looking_at(-normal, Vector3.UP)
 	wall.add_child(label)
+
+
+func _add_wall_lantern(tb: WorldBatch, gb: WorldBatch, mount_pos: Vector3, normal: Vector3) -> void:
+	var tip := mount_pos + normal * 0.24
+	tb.box_at(Vector3(0.08, 0.20, 0.06) if absf(normal.z) > 0.5 else Vector3(0.06, 0.20, 0.08), mount_pos + normal * 0.03, HarborArt.IRON)
+	tb.beam(mount_pos + Vector3(0.0, 0.06, 0.0), tip + Vector3(0.0, 0.06, 0.0), 0.04, HarborArt.IRON)
+	tb.box_at(Vector3(0.22, 0.05, 0.22), tip + Vector3(0.0, -0.02, 0.0), HarborArt.IRON)
+	tb.box_at(Vector3(0.18, 0.04, 0.18), tip + Vector3(0.0, -0.26, 0.0), HarborArt.IRON)
+	gb.box_at(Vector3(0.15, 0.20, 0.15), tip + Vector3(0.0, -0.14, 0.0), Color.WHITE)
+
+
+## Exterior pipes, vents and prop clusters bound to each wall so they hide on cutaway!
+func _add_exterior_job_details(tb: WorldBatch, gb: WorldBatch, wall_name: String, along_x: bool, normal: Vector3, h: float, t: float, span: float, _accent: Color) -> void:
+	var out := normal * (t * 0.5)
+	var tangent := Vector3(1.0, 0.0, 0.0) if along_x else Vector3(0.0, 0.0, 1.0)
+	var back_wall := wall_name == "North"
+	var side_wall := wall_name == "East" or wall_name == "West"
+	var yaw := atan2(normal.x, normal.z)
+	# Wall-mounted side lantern on non-door side walls so all 4 rotations glow at night
+	if wall_name != door_wall and side_wall:
+		_add_wall_lantern(tb, gb, out + tangent * (-span * 0.34) + Vector3(0.0, h * 0.72, 0.0), normal)
+
+	match room_kind:
+		"cold":
+			if back_wall:
+				# Condenser louver box + twin insulated coolant pipes
+				tb.box_at(Vector3(0.92, 0.52, 0.32), out + normal * 0.16 + Vector3(-0.9, h * 0.62, 0.0), Color(0.70, 0.76, 0.80))
+				for k in 3:
+					tb.box_at(Vector3(0.76, 0.06, 0.36), out + normal * 0.16 + Vector3(-0.9, h * 0.50 + float(k) * 0.12, 0.0), HarborArt.IRON)
+				for px: float in [-0.28, -0.12]:
+					tb.pipe(out + normal * 0.12 + Vector3(px, 0.18, 0.0), out + normal * 0.12 + Vector3(px, h + 0.06, 0.0), 0.055, Color(0.78, 0.84, 0.88), 7)
+			if side_wall:
+				tb.model("pirate-kit", "crate", 0.36, out + normal * 0.28 + tangent * (span * 0.24) + Vector3(0.0, 0.02, 0.0), yaw)
+		"cannery":
+			if back_wall:
+				# Twin industrial exhaust flues with rain caps
+				for px: float in [-1.05, 1.02]:
+					var bp := out + normal * 0.14 + Vector3(px, 0.36, 0.0)
+					tb.pipe(bp, bp + Vector3(0.0, h + 0.52, 0.0), 0.10, HarborArt.IRON, 8)
+					tb.cyl(0.18, 0.04, 0.12, Transform3D(Basis.IDENTITY, bp + Vector3(0.0, h + 0.56, 0.0)), HarborArt.IRON, 8)
+				tb.box_at(Vector3(0.56, 0.42, 0.12), out + normal * 0.06 + Vector3(0.0, h * 0.26, 0.0), HarborArt.STONE)
+			if side_wall:
+				tb.model("pirate-kit", "barrel", 0.36, out + normal * 0.28 + tangent * (-span * 0.22) + Vector3(0.0, 0.02, 0.0), yaw)
+		"crew_mess":
+			if back_wall:
+				var sp := out + normal * 0.14 + Vector3(-1.05, 0.4, 0.0)
+				tb.pipe(sp, sp + Vector3(0.0, h + 0.46, 0.0), 0.085, HarborArt.IRON, 8)
+				tb.cyl(0.15, 0.05, 0.10, Transform3D(Basis.IDENTITY, sp + Vector3(0.0, h + 0.50, 0.0)), HarborArt.IRON, 8)
+			if side_wall:
+				tb.model("survival-kit", "bucket", 1.2, out + normal * 0.24 + tangent * (span * 0.22) + Vector3(0.0, 0.02, 0.0), yaw)
+		"aquarium":
+			if back_wall:
+				var vp := out + normal * 0.14 + Vector3(1.02, 0.24, 0.0)
+				tb.pipe(vp, vp + Vector3(0.0, h * 0.85, 0.0), 0.065, HarborArt.ROPE, 7)
+				tb.cyl(0.13, 0.13, 0.05, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), vp + Vector3(0.0, 0.72, 0.0) + normal * 0.08), HarborArt.SHED_RED, 8)
+			if side_wall:
+				# Mounted lifebuoy ring
+				var rp := out + normal * 0.08 + Vector3(0.0, h * 0.56, 0.0) + tangent * (span * 0.24)
+				tb.cyl(0.22, 0.22, 0.08, Transform3D(Basis.looking_at(normal, Vector3.UP).rotated(Vector3.RIGHT, PI * 0.5), rp), Color(0.92, 0.30, 0.20), 10)
+		"bait_station":
+			if side_wall:
+				tb.model("pirate-kit", "crate", 0.34, out + normal * 0.26 + tangent * (span * 0.22) + Vector3(0.0, 0.02, 0.0), yaw + 0.2)
+		"boat_shed":
+			if back_wall:
+				tb.cyl(0.24, 0.24, 0.08, Transform3D(Basis.looking_at(normal, Vector3.UP).rotated(Vector3.RIGHT, PI * 0.5), out + normal * 0.05 + Vector3(0.0, h * 0.84, 0.0)), HarborArt.TIMBER_DARK, 10)
+			if side_wall:
+				tb.coil(out + normal * 0.28 + tangent * (-span * 0.22) + Vector3(0.0, 0.02, 0.0), 0.18, HarborArt.ROPE, 3)
+		"office":
+			if side_wall:
+				tb.model("pirate-kit", "barrel", 0.36, out + normal * 0.28 + tangent * (span * 0.30) + Vector3(0.0, 0.02, 0.0), yaw)
+				tb.coil(out + normal * 0.28 + tangent * (span * 0.16) + Vector3(0.0, 0.02, 0.0), 0.16, HarborArt.ROPE, 2)
+		"sales_counter":
+			if side_wall:
+				tb.model("pirate-kit", "crate", 0.34, out + normal * 0.26 + tangent * (span * 0.22) + Vector3(0.0, 0.02, 0.0), yaw)
+		"training_shed":
+			if side_wall:
+				tb.box_at(Vector3(0.10, 0.14, 0.92) if not along_x else Vector3(0.92, 0.14, 0.10), out + normal * 0.22 + tangent * (span * 0.16) + Vector3(0.0, 0.09, 0.0), HarborArt.TIMBER_LIGHT)
 
 
 func _add_wall_art(wall: Node3D, wall_name: String, along_x: bool, normal: Vector3, h: float, t: float) -> void:
@@ -408,12 +577,8 @@ func _add_office_props() -> void:
 	# Potted plant & barrel stool
 	var pot := HarborArt.cylinder("Pot", 0.2, 0.32, Vector3(-2.1, 0.32, 1.5), HarborArt.mat(Color(0.72, 0.40, 0.26), 0.9), 10)
 	add_child(pot)
-	var plant := HarborArt.model("nature-kit", "plant_bush", 1.6)
-	plant.position = Vector3(-2.1, 0.46, 1.5)
-	add_child(plant)
-	var barrel := HarborArt.model("pirate-kit", "barrel", 0.38)
-	barrel.position = Vector3(1.9, 0.16, 1.4)
-	add_child(barrel)
+	_p_model("nature-kit", "plant_bush", 1.6, Vector3(-2.1, 0.46, 1.5))
+	_p_model("pirate-kit", "barrel", 0.38, Vector3(1.9, 0.16, 1.4), 0.0, 0.4)
 	# Pendant lamp over the desk
 	add_child(HarborArt.box("PendantCord", Vector3(0.02, 0.9, 0.02), Vector3(0.6, room_size.y - 0.3, -0.4), dark))
 	var pendant := MeshInstance3D.new()
@@ -426,10 +591,8 @@ func _add_office_props() -> void:
 	pendant.material_override = HarborArt.mat(Color(0.20, 0.36, 0.30), 0.6, Color(0.5, 0.35, 0.15))
 	pendant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pendant)
-	for n in [desk, chair, cab]:
-		var sh := HarborArt.blob_shadow(0.7, 0.3)
-		sh.position = (n as Node3D).position + Vector3(0.0, 0.01, 0.0)
-		add_child(sh)
+	for n: Node3D in [desk, chair, cab]:
+		_p_shadow(0.7, n.position)
 
 
 func _add_cold_props() -> void:
@@ -545,19 +708,11 @@ func _p_cyl(node_name: String, radius: float, height: float, pos: Vector3, mat: 
 
 
 func _p_shadow(radius: float, pos: Vector3, strength: float = 0.3) -> void:
-	var sh := HarborArt.blob_shadow(radius, strength)
-	sh.position = Vector3(pos.x, 0.17, pos.z)
-	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(sh)
+	_prop_shadows.append({"pos": Vector3(pos.x, 0.17, pos.z), "radius": radius, "strength": strength})
 
 
 func _p_model(kit: String, model_name: String, scale_f: float, pos: Vector3, rot_y: float = 0.0, shadow_radius: float = 0.0) -> void:
-	var m := HarborArt.model(kit, model_name, scale_f)
-	m.position = pos
-	m.rotation.y = rot_y
-	add_child(m)
-	for gi in m.find_children("*", "GeometryInstance3D", true, false):
-		(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_props.model(kit, model_name, scale_f, pos, rot_y)
 	if shadow_radius > 0.0:
 		_p_shadow(shadow_radius, pos)
 

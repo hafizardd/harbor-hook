@@ -627,7 +627,7 @@ func _check_reveal_queue(packed: PackedScene) -> void:
 	var modal := hud.find_child("EventModal", true, false) as HudModal
 	_assert(modal != null and modal.visible, "event modal stays open when a tier completes on the same day")
 	_assert(not sim.pending_event.is_empty(), "the pending harbor event is not overwritten by the tier reveal")
-	_assert(hud._pending_tier_reveals.size() == 1, "the tier reveal waits in the HUD queue")
+	_assert(hud._modal_queue.size() == 1, "the tier reveal waits in the HUD queue")
 	var event_text := _text_of(modal) if modal != null else ""
 	_assert(not event_text.contains("Harbor Upgraded"), "the event modal keeps its own title and choices")
 	var first_choice: Button = null
@@ -644,7 +644,7 @@ func _check_reveal_queue(packed: PackedScene) -> void:
 		await process_frame
 		_assert(modal.visible, "the queued tier reveal appears after the event modal closes")
 		_assert(_text_of(modal).contains("Harbor Upgraded"), "the queued modal is the Harbor Upgraded reveal")
-		_assert(hud._pending_tier_reveals.is_empty(), "the reveal queue drains after showing")
+		_assert(hud._modal_queue.is_empty(), "the reveal queue drains after showing")
 		var cont := _find_button(modal, "Continue")
 		if cont != null:
 			cont.pressed.emit()

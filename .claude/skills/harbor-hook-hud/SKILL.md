@@ -51,14 +51,14 @@ and unobstructed so the 3D harbor, boats and lighthouse stay the hero.
 | --- | --- | --- |
 | Top-left pill (`TopLeftStats`) | Stat pills only (cash, reputation, know-how, angler level) — no static brand label in-game | Slim chrome: 15 px icon + 13 px heading value, separation 12 |
 | Top-right pill (`TopRightTimeBar`) | Short date (`Y1 Spring D1`), clock icon + time, `VSeparator`, Pause toggle, cycling speed button (`1×`/`2×`/`3×`), `+1d`, `VSeparator`, Save icon, icon-only Night/Day toggle, harbor menu (`Esc`) | Height 26 px, tooltips carry every shortcut |
-| Left column (`LeftCol`, min width 180) | Collapsed `Goals` pill showing `done/total` count + chevron | Click to expand check/ring checklist |
+| Left column (`LeftCol`, min width 180) | One focused quest: title, objective, progress, a jump button and `Journal` | Open by default while a story quest runs. Never list every quest here |
 | Center | Empty, showing the diorama | Never put permanent widgets here |
 | Right column (`RightCol`, min width 186) | **Contextual-only** live cards: `Fleet` (only when a boat is at sea or owner sea day is ready), `Harbor` (only while constructing or upgrade-ready), `Spoil Alert` (only when any crate has `≤ 1d` left) | Justify-between headers (title left, summary + chevron right). Keep hidden backing nodes only for legacy tests |
 | Bottom center (`BottomDock`) | One compact dock: **7 one-word buttons** (`Fleet`, `Fish`, `Market`, `Crew`, `Gear`, `Harbor`, `Book`), height 32 px, hotkeys in tooltips only | Exactly one primary (orange) button: `Fish`. `Market` unifies `Market` & `Cold Store` tabs |
 | Bottom right (`ViewsCard`) | Single translucent icon-only camera pill (3 view bookmarks + `VSeparator` + rotate L/R + zoom +/-) | 0.72 alpha idle, 1.0 on hover; 26×28 buttons |
 | Left drawer (`DrawerLayer`) | `DRAWER_WIDTH := 472`, `DRAWER_TOP := 72`, `DRAWER_BOTTOM := 84`, subtle click-to-close backdrop | Holds one `452 px` management panel at a time (keeps top bar, dock and right column clear) |
 | Full-width overlay (`SeaChartLayer`) | `SeaChartPanel` over a dimmed navy click-to-close scrim (`SeaChartBackdrop`, alpha `0.62`) | Opened with `M` or `Chart` inside `Plan Trip` |
-| Center overlay (`CenterOverlays`) | `HudModal` (`EventModal`, min width 420) and toast 72 px from top | Centered headers + symmetric stat tiles |
+| Center overlay (`CenterOverlays`) | `HudModal` (`EventModal`, min width 420) over a full-screen `ModalBackdrop`, and toast 72 px from top | Centered headers + symmetric stat tiles. The backdrop blocks clicks, camera and hotkeys |
 
 Fishing HUD zones: title, clock and catch at top-left; Auto-fish / End day
 buttons at top-right; lure panel at bottom-left; hint line at bottom center (16 px,
@@ -142,7 +142,12 @@ numbers are `Nunito-800.ttf`, which is `HEADING_FONT` in each script.
 | Management screen (list, actions) | Subclass `HudPanel`: set `panel_id` in `_init`, override `get_title()` and `_build()`, use `add_section/add_label/add_row/add_button` | `ui/panels/`, register in `HarborHUD._build_layout()` panel list and the dock |
 | Live info on the harbor screen | `_add_titled_card(right_col, "XCard", "Title")` and fill its label in `refresh()` | `harbor_hud.gd` |
 | A number in the top bar | `_make_stat_pill(stats_hbox, initial, icon, tooltip)` | `harbor_hud.gd` |
-| A decision that pauses the game | `HudModal` (`_begin(title, body)` + `_add_button`); opening it pauses the clock | `ui/hud_modal.gd` |
+| A decision that pauses the game | `HudModal` (`_begin(title, body)` + `_add_button`); opening it pauses the clock. Show it through `hud.queue_modal()` so it waits for an open modal or cutscene | `ui/hud_modal.gd` |
+| Choosing a save slot | `SaveSlotPicker` (`CHOOSE`, `LOAD` or `MANAGE` mode; asks before overwriting) | `ui/save_slot_picker.gd` |
+| A finished quest | `QuestCompleteCard` (story and accepted side quests; milestones use the banner) | `ui/quest_complete_card.gd` |
+| "Take me there" button | `QuestJump` | `ui/quest_jump.gd` |
+| Anything with tiers to buy | `UpgradeCard`: tier badge, pips, before/after bars, one buy button | `ui/panels/upgrade_card.gd` |
+| Hover text or a nameplate in the world | Register it with `WorldLabels`, which spaces labels and hides the less important one | `scripts/world_labels.gd` |
 | Short feedback | `hud.show_toast("Sold 3x Cod for $42.00")`, one line, 3.2 s | |
 | The one main action on a bar | `_style_primary_button(btn)` with a white-tinted icon | Only one per bar |
 | Feedback at a place in the world | `HarborArt.popup(parent, pos, "+$120", color)` or `world_label()` | |

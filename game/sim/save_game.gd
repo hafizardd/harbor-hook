@@ -41,6 +41,16 @@ static func slot_label(slot: String) -> String:
 	return "Slot %s" % slot.trim_prefix("slot_")
 
 
+## The manual slot a save belongs to. The autosave remembers whose it is; ""
+## when it does not (older saves).
+static func home_slot(slot: String) -> String:
+	if slot in SLOTS:
+		return slot
+	var meta: Variant = read_file(slot_path(slot)).get("meta", {})
+	var home := str((meta as Dictionary).get("slot", "")) if typeof(meta) == TYPE_DICTIONARY else ""
+	return home if home in SLOTS else ""
+
+
 # --- Reading and writing ---
 
 static func write_file(path: String, data: Dictionary) -> bool:

@@ -35,6 +35,8 @@ var _owner_body_mat: StandardMaterial3D
 var _owner_model: Node3D
 var _owner_anim: CharacterAnimator
 var _rod_pivot: Node3D
+var _pier_rod: Node3D
+var _pier_rod_tiers: Vector3i = Vector3i.ZERO
 var _fishing_line: MeshInstance3D
 var _bobber: MeshInstance3D
 var _fishing_is_festival: bool = false
@@ -46,6 +48,7 @@ var _reel_click_timer: float = 0.0
 var _hammer_timer: float = 1.4
 var _bench: String = ""
 var _is_new_game: bool = false
+var _is_loaded_game: bool = false
 var _last_catch_summary: String = ""
 var _sea_mat: ShaderMaterial
 var _boat_pivot: Node3D
@@ -132,6 +135,10 @@ func _apply_launch_params(cfg: Dictionary) -> void:
 			var slot := SaveGame.slot_for_path(path)
 			# Autosave and the legacy v1 file keep saving to a manual slot.
 			sim.current_slot = slot if slot in SaveGame.SLOTS else SaveGame.first_free_slot()
+			var home := SaveGame.home_slot(slot)
+			if home != "":
+				sim.current_slot = home # the autosave knows whose it is
+			_is_loaded_game = true
 	else:
 		sim.player_name = str(cfg.get("player_name", "Skipper"))
 		sim.player_look = str(cfg.get("player_look", "oilskin"))
@@ -307,7 +314,17 @@ func _hover_at(screen_pos: Vector2) -> void:
 		_diorama.update_hover(camera_rig.camera, screen_pos)
 
 
+func _clear_hover() -> void:
+	if _branch != null:
+		_branch.clear_hover()
+	_diorama.clear_hover()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	# Behind a modal only Esc does anything (#164).
+	if _harbor_hud != null and _harbor_hud.visible and _harbor_hud.is_modal_open() and not event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo \
 		and (event as InputEventKey).physical_keycode == KEY_ESCAPE \
 		and _harbor_takes_keys():
@@ -519,19 +536,17 @@ func _build_pier_and_props() -> void:
 	var rod_pivot := Node3D.new()
 	rod_pivot.name = "RodPivot"
 	rod_pivot.position = Vector3(0.2, 0.62, 0.18)
-	rod_pivot.rotation_degrees = Vector3(-38.0, 0.0, 0.0)
+	rod_pivot.rotation_degrees = Vector3(40.0, 0.0, 0.0)
 	angler.add_child(rod_pivot)
 	_rod_pivot = rod_pivot
-	var rod := HarborArt.cylinder("Rod", 0.025, 2.1, Vector3(0.0, 1.0, 0.0), HarborArt.mat(Color(0.30, 0.20, 0.13), 0.6), 6)
-	rod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rod_pivot.add_child(rod)
 	var line_mat := StandardMaterial3D.new()
 	line_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	line_mat.albedo_color = Color(0.95, 0.95, 0.9, 0.8)
+	line_mat.albedo_color = RodModel.line_color(1)
 	line_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_fishing_line = HarborArt.box("Line", Vector3(0.012, 1.0, 0.012), Vector3.ZERO, line_mat)
 	_fishing_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	harbor_world.add_child(_fishing_line)
+	_refresh_pier_rod()
 	_bobber = HarborArt.cylinder("Bobber", 0.07, 0.12, Vector3(4.3, 0.05, 9.0), HarborArt.mat(Color(0.95, 0.3, 0.2), 0.5), 8)
 	_bobber.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	harbor_world.add_child(_bobber)
@@ -601,6 +616,8 @@ func _build_diorama_and_hud() -> void:
 	# M11: camera tier bounds + reveal focus, and the HUD reveal signal.
 	camera_rig.set_tier(sim.get_harbor_tier(), true)
 	sim.upgrades_changed.connect(_sync_camera_tier)
+	sim.upgrades_changed.connect(_refresh_pier_rod)
+	_refresh_pier_rod()
 	sim.harbor_tier_completed.connect(_on_harbor_tier_completed)
 	sim.harbor_switched.connect(_on_harbor_switched)
 	sim.branch_tier_completed.connect(func(_id: String, _info: Dictionary) -> void: camera_rig.jump_to_bookmark("cove"))
@@ -608,6 +625,33 @@ func _build_diorama_and_hud() -> void:
 	_harbor_hud.main_menu_requested.connect(_on_main_menu_requested)
 	_harbor_hud.tier_reveal_requested.connect(_on_tier_reveal_requested)
 	_harbor_hud.new_game_plus_requested.connect(_on_new_game_plus_requested)
+	_harbor_hud.modal_open_changed.connect(func(open: bool) -> void:
+		camera_rig.set_input_locked(open)
+		_clear_hover()
+	)
+	_harbor_hud.quest_celebrated.connect(_on_quest_celebrated)
+	_harbor_hud.harbor_loaded.connect(_on_harbor_loaded)
+	if _is_loaded_game:
+		_harbor_hud.mark_saved()
+
+
+func _on_quest_celebrated(quest: Dictionary) -> void:
+	if str(quest.get("type", "")) == "story":
+		_play_stinger("chapter_complete")
+	else:
+		_audio.play_sfx("coin_bag")
+
+
+## A save loaded from the pause menu: what _ready does after the main menu.
+func _on_harbor_loaded() -> void:
+	_apply_owner_look()
+	_last_angler_level = sim.angler.level()
+	_festival_active = false
+	_ending_active = false
+	_apply_weather_visuals(true)
+	_sync_camera_tier()
+	_sync_music_state()
+	_sync_world_pause(true)
 
 
 ## Gunnar's first day and tips, above both the harbor and the fishing HUD.
@@ -846,6 +890,7 @@ func fishing_config() -> Dictionary:
 		"discovered": discovered,
 		"sonar_tier": int(parts.get("sonar_tier", 1)) if boat_parts else 0,
 		"ice_box_tier": int(parts.get("ice_box_tier", 0)) if boat_parts else 0,
+		"part_tiers": BoatModel.fleet_tiers(sim.fleet) if sim != null and boat_parts else {},
 		"rocking": clampf(float(parts.get("rocking", 1.0)) * weather_rock, 0.2, 2.0) if boat_parts else 1.0,
 		"winch": bool(parts.get("winch", false)) and boat_parts,
 		"landing_bonus": float(parts.get("landing_bonus", 0.0)) if boat_parts else 0.0,
@@ -1164,10 +1209,31 @@ func get_audio() -> HarborAudio:
 	return _audio
 
 
+func _refresh_pier_rod() -> void:
+	if _rod_pivot == null:
+		return
+	var rt := sim.gear.tier("rod") if sim != null else 1
+	var rlt := sim.gear.tier("reel") if sim != null else 1
+	var lt := sim.gear.tier("line") if sim != null else 1
+	var want := Vector3i(rt, rlt, lt)
+	if _pier_rod != null and want == _pier_rod_tiers:
+		return
+	_pier_rod_tiers = want
+	if _pier_rod != null:
+		_rod_pivot.remove_child(_pier_rod)
+		_pier_rod.queue_free()
+	_pier_rod = RodModel.build(rt, rlt, lt, false)
+	_pier_rod.name = "Rod"
+	_rod_pivot.add_child(_pier_rod)
+	if _fishing_line != null and _fishing_line.material_override is StandardMaterial3D:
+		(_fishing_line.material_override as StandardMaterial3D).albedo_color = RodModel.line_color(lt)
+
+
 func _update_fishing_line() -> void:
 	if _rod_pivot == null or _fishing_line == null or _bobber == null:
 		return
-	var tip := _rod_pivot.global_transform * Vector3(0.0, 2.05, 0.0)
+	var tip_l: Vector3 = _pier_rod.get_meta("tip_local", Vector3(0.0, 2.05, 0.0)) if _pier_rod != null else Vector3(0.0, 2.05, 0.0)
+	var tip := _rod_pivot.global_transform * tip_l
 	var bob := Vector3(4.35, 0.04 + sin(_time * 1.8) * 0.05, 9.4)
 	_bobber.position = bob
 	var mid := (tip + bob) * 0.5

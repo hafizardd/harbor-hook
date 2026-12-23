@@ -121,8 +121,7 @@ func _hide_modals() -> void:
 	for h in _sim.get_harbors():
 		h.crew.pending_perks.clear()
 	(_hud.find_child("EventModal", true, false) as Control).visible = false
-	_hud._pending_tier_reveals.clear()
-	_hud._pending_crew_perks.clear()
+	_hud._modal_queue.clear()
 
 
 func _staff(hid: String) -> void:

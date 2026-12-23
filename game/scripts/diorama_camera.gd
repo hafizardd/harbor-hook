@@ -60,6 +60,8 @@ var _target_pitch_deg: float = -38.0
 var _current_pitch_deg: float = -38.0
 var _target_view_height: float = 15.0
 var _current_view_height: float = 15.0
+## Something on top of the harbor (a modal) has the player: no keys, wheel or drag.
+var _input_locked: bool = false
 var _dragging: bool = false
 var _last_mouse_pos: Vector2 = Vector2.ZERO
 var _transition_tween: Tween = null
@@ -86,7 +88,7 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# F (toggle_fishing_view) is handled by the harbor scene: it opens the
 	# fishing spot picker and goes through SceneRouter.
-	if mode != ViewMode.DIORAMA:
+	if mode != ViewMode.DIORAMA or _input_locked:
 		return
 
 	if event is InputEventKey:
@@ -126,7 +128,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if mode == ViewMode.DIORAMA:
-		var move_input := Vector2(
+		var move_input := Vector2.ZERO if _input_locked else Vector2(
 			Input.get_axis("cam_pan_left", "cam_pan_right"),
 			Input.get_axis("cam_pan_up", "cam_pan_down")
 		)
@@ -140,6 +142,12 @@ func _process(delta: float) -> void:
 		_current_pitch_deg = lerpf(_current_pitch_deg, _target_pitch_deg, smooth)
 		_current_view_height = lerpf(_current_view_height, _target_view_height, smooth)
 		_apply_diorama_transform()
+
+
+## Ends a drag too: its button-up would go to whatever is on top.
+func set_input_locked(locked: bool) -> void:
+	_input_locked = locked
+	_dragging = false
 
 
 func rotate_step(direction: int) -> void:

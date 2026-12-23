@@ -116,15 +116,13 @@ func set_weather_wind(wind_vec: Vector2, wave_height: float = 0.07) -> void:
 	for fm in _flag_mats:
 		fm.set_shader_parameter("wind_strength", strength)
 		fm.set_shader_parameter("wind_dir", wind_vec.normalized() if wind_vec.length_squared() > 0.001 else Vector2(1.0, 0.0))
+	if _town != null and _town.has_method("set_weather_wind"):
+		_town.call("set_weather_wind", wind_vec)
 
 
 # ---------------------------------------------------------------- deck ----
 
 func _build_deck() -> void:
-	# Solid dark substructure so the pier reads as a thick 3D slab
-	add_child(HarborArt.box("PierSubstructure", Vector3(PIER_RECT.size.x - 0.2, 0.62, PIER_RECT.size.y - 0.2),
-		Vector3(0.0, DECK_Y - 0.43, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.95)))
-
 	# Individual planks (MultiMesh with per-plank colour variation)
 	var plank_w := 0.40
 	var gap := 0.035
@@ -146,24 +144,9 @@ func _build_deck() -> void:
 			seg_len = _rng.randf_range(2.4, 3.8)
 	add_child(_plank_multimesh("DeckPlanks", transforms, scales, colors))
 
-	# Fascia boards around the deck edge (one batched mesh)
-	var fascia := HarborArt.mat(HarborArt.TIMBER_DARK.lightened(0.08), 0.92)
-	var w := PIER_RECT.size.x
-	var d := PIER_RECT.size.y
-	var fascia_root := Node3D.new()
-	fascia_root.name = "DeckFascia"
-	add_child(fascia_root)
-	fascia_root.add_child(HarborArt.box("FasciaN", Vector3(w + 0.16, 0.34, 0.12), Vector3(0.0, DECK_Y - 0.16, PIER_RECT.position.y - 0.04), fascia))
-	fascia_root.add_child(HarborArt.box("FasciaS", Vector3(w + 0.16, 0.34, 0.12), Vector3(0.0, DECK_Y - 0.16, PIER_RECT.end.y + 0.04), fascia))
-	fascia_root.add_child(HarborArt.box("FasciaE", Vector3(0.12, 0.34, d + 0.16), Vector3(PIER_RECT.end.x + 0.04, DECK_Y - 0.16, 0.0), fascia))
-	fascia_root.add_child(HarborArt.box("FasciaW", Vector3(0.12, 0.34, d + 0.16), Vector3(PIER_RECT.position.x - 0.04, DECK_Y - 0.16, 0.0), fascia))
-	HarborArt.merge_static(fascia_root, "FasciaMesh")
-
 
 func _build_finger_pier() -> void:
 	var r := FINGER_RECT
-	add_child(HarborArt.box("FingerSubstructure", Vector3(r.size.x - 0.2, 0.4, r.size.y),
-		Vector3(r.get_center().x, FINGER_Y - 0.32, r.get_center().y), HarborArt.mat(HarborArt.TIMBER_DARK, 0.95)))
 	var plank_w := 0.36
 	var gap := 0.04
 	var transforms: Array[Transform3D] = []
@@ -176,19 +159,6 @@ func _build_finger_pier() -> void:
 		scales.append(Vector3(plank_w, 0.1, r.size.y + 0.2))
 		colors.append(_plank_color())
 	add_child(_plank_multimesh("FingerPlanks", transforms, scales, colors))
-	# Railing posts + rope along both long sides (one batched mesh)
-	var post_mat := HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)
-	var rope_mat := HarborArt.mat(HarborArt.ROPE, 0.95)
-	var rail_root := Node3D.new()
-	rail_root.name = "FingerRail"
-	add_child(rail_root)
-	for side in [r.position.x + 0.1, r.end.x - 0.1]:
-		var side_f: float = side
-		for i in range(4):
-			var z := r.position.y + 0.7 + float(i) * 1.15
-			rail_root.add_child(HarborArt.box("RailPost", Vector3(0.12, 0.7, 0.12), Vector3(side_f, FINGER_Y + 0.33, z), post_mat))
-		rail_root.add_child(HarborArt.box("RailRope", Vector3(0.04, 0.04, 3.45), Vector3(side_f, FINGER_Y + 0.6, r.position.y + 0.7 + 1.72), rope_mat))
-	HarborArt.merge_static(rail_root, "FingerRailMesh")
 
 
 func _plank_color() -> Color:
@@ -257,19 +227,9 @@ func _build_pilings() -> void:
 	algae_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(algae_mm)
 
-	# Bollards with rope wraps along the boat berth edge
-	var iron := HarborArt.mat(HarborArt.IRON, 0.55)
-	var rope := HarborArt.mat(HarborArt.ROPE, 0.95)
+	# Bollards record contact shadows; geometry is merged in _build_props().
 	for bx in [-4.6, -1.4]:
-		var b := Node3D.new()
-		b.name = "Bollard"
-		b.position = Vector3(bx, DECK_Y, r.end.y - 0.35)
-		b.add_child(HarborArt.cylinder("Post", 0.14, 0.42, Vector3(0, 0.21, 0), iron, 10))
-		b.add_child(HarborArt.cylinder("Cap", 0.2, 0.08, Vector3(0, 0.44, 0), iron, 10))
-		b.add_child(HarborArt.cylinder("Wrap", 0.16, 0.12, Vector3(0, 0.25, 0), rope, 10))
-		_static_blob_shadows.append({"pos": b.position + Vector3(0.0, 0.015, 0.0), "radius": 0.32, "strength": 0.35})
-		add_child(b)
-		HarborArt.merge_static(b, "BollardMesh")
+		_static_blob_shadows.append({"pos": Vector3(float(bx), DECK_Y + 0.015, r.end.y - 0.35), "radius": 0.32, "strength": 0.35})
 
 
 func _cylinder_multimesh(node_name: String, xforms: Array[Transform3D], radius: float, material: Material) -> MultiMeshInstance3D:
@@ -307,20 +267,17 @@ func _build_shore() -> void:
 	var stone_tex := load("res://assets/textures/proc_stone.png") as Texture2D
 	var quay := HarborArt.tex_mat(stone_tex, Color(0.78, 0.78, 0.76), Vector3(8.0, 1.0, 1.0), 0.95)
 	add_child(HarborArt.box("QuayWall", Vector3(26.0, 2.6, 1.4), Vector3(0.0, -0.14, -4.95), quay))
-	# Gangway from the pier up onto the quay + handrails (one batched mesh, keeps shadow)
-	var gate := Node3D.new()
-	gate.name = "Gangway"
-	add_child(gate)
-	var gang := HarborArt.box("Deck", Vector3(1.6, 0.12, 1.9), Vector3(-1.0, 1.035, -5.15), HarborArt.mat(HarborArt.TIMBER, 0.9))
-	gang.rotation_degrees = Vector3(7.0, 0.0, 0.0)
-	gate.add_child(gang)
+	# Gangway + pier substructures merged into one shadow-casting WorldBatch (saves 2 draws).
+	var mass := WorldBatch.new()
+	mass.box_at(Vector3(PIER_RECT.size.x - 0.2, 0.62, PIER_RECT.size.y - 0.2), Vector3(0.0, DECK_Y - 0.43, 0.0), HarborArt.TIMBER_DARK)
+	var fr := FINGER_RECT
+	mass.box_at(Vector3(fr.size.x - 0.2, 0.4, fr.size.y), Vector3(fr.get_center().x, FINGER_Y - 0.32, fr.get_center().y), HarborArt.TIMBER_DARK)
+	mass.box_at(Vector3(1.6, 0.12, 1.9), Vector3(-1.0, 1.035, -5.15), HarborArt.TIMBER, Vector3(7.0, 0.0, 0.0))
 	for gx in [-1.78, -0.22]:
-		var rail := HarborArt.box("GangRail", Vector3(0.06, 0.06, 1.9), Vector3(gx, 1.56, -5.15), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9))
-		rail.rotation_degrees = Vector3(7.0, 0.0, 0.0)
-		gate.add_child(rail)
-		gate.add_child(HarborArt.box("GangPost", Vector3(0.08, 0.6, 0.08), Vector3(gx, 1.24, -4.35), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
-		gate.add_child(HarborArt.box("GangPost", Vector3(0.08, 0.6, 0.08), Vector3(gx, 1.43, -5.95), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
-	HarborArt.merge_static(gate, "GangwayMesh", true)
+		mass.box_at(Vector3(0.06, 0.06, 1.9), Vector3(gx, 1.56, -5.15), HarborArt.TIMBER_DARK, Vector3(7.0, 0.0, 0.0))
+		mass.box_at(Vector3(0.08, 0.6, 0.08), Vector3(gx, 1.24, -4.35), HarborArt.TIMBER_DARK)
+		mass.box_at(Vector3(0.08, 0.6, 0.08), Vector3(gx, 1.43, -5.95), HarborArt.TIMBER_DARK)
+	add_child(mass.node("Gangway", HarborArt.batch_material(0.92), true))
 
 
 func _build_lighthouse() -> void:
@@ -444,52 +401,72 @@ func _build_lighthouse() -> void:
 
 # ------------------------------------------------------------ lanterns ----
 
+# The finger pier's post stands at the back, out of the pier fishing camera (M20 #169).
 func _build_lanterns() -> void:
-	for p in [Vector3(4.6, DECK_Y, 2.6), Vector3(-5.1, DECK_Y, 4.0), Vector3(0.9, DECK_Y, 4.0), Vector3(5.6, FINGER_Y, 7.2)]:
-		_add_lantern_post(p)
-
-
-func _add_lantern_post(base: Vector3) -> void:
-	var post := Node3D.new()
-	post.name = "LanternPost"
-	post.position = base
-	add_child(post)
-	var iron := HarborArt.mat(HarborArt.IRON, 0.5)
-	post.add_child(HarborArt.cylinder("Pole", 0.06, 2.4, Vector3(0, 1.2, 0), iron, 8))
-	post.add_child(HarborArt.cylinder("Foot", 0.14, 0.18, Vector3(0, 0.09, 0), iron, 8))
-	post.add_child(HarborArt.box("Arm", Vector3(0.5, 0.05, 0.05), Vector3(0.22, 2.32, 0), iron))
+	# Merge all 4 lantern posts into 2 meshes total (iron + shared emissive glass) instead of 8.
+	var iron_batch := WorldBatch.new()
+	var glass_batch := WorldBatch.new()
 	var glass := StandardMaterial3D.new()
 	glass.albedo_color = Color(1.0, 0.9, 0.66)
 	glass.emission_enabled = true
 	glass.emission = HarborArt.LANTERN
 	glass.emission_energy_multiplier = 0.3
 	glass.roughness = 0.3
-	var lamp := Node3D.new()
-	lamp.position = Vector3(0.44, 2.08, 0)
-	post.add_child(lamp)
-	var glass_box := HarborArt.box("Glass", Vector3(0.24, 0.3, 0.24), Vector3.ZERO, glass)
-	glass_box.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	lamp.add_child(glass_box)
-	lamp.add_child(HarborArt.box("Cap", Vector3(0.32, 0.06, 0.32), Vector3(0, 0.18, 0), iron))
-	lamp.add_child(HarborArt.box("Base", Vector3(0.28, 0.05, 0.28), Vector3(0, -0.17, 0), iron))
-	_static_blob_shadows.append({"pos": base + Vector3(0.0, 0.015, 0.0), "radius": 0.3, "strength": 0.3})
-	var light := OmniLight3D.new()
-	light.name = "LanternLight"
-	light.light_color = HarborArt.LANTERN
-	light.omni_range = 5.5
-	light.omni_attenuation = 1.4
-	light.position = Vector3(0.44, 1.9, 0)
-	post.add_child(light)
-	if time_of_day != null:
-		time_of_day.register_lantern(light, 1.6, glass)
-	# Pole, foot, arm, lamp cap and base -> one iron mesh per post; glass and light stay.
-	HarborArt.merge_static(post, "IronMesh")
+	var spots: Array[Vector3] = [Vector3(4.6, DECK_Y, 2.6), Vector3(-5.1, DECK_Y, 4.0), Vector3(0.9, DECK_Y, 4.0), Vector3(5.6, FINGER_Y, 4.7)]
+	for i in range(spots.size()):
+		var base := spots[i]
+		iron_batch.cyl(0.064, 0.06, 2.4, Transform3D(Basis.IDENTITY, base), HarborArt.IRON, 8)
+		iron_batch.cyl(0.148, 0.14, 0.18, Transform3D(Basis.IDENTITY, base), HarborArt.IRON, 8)
+		iron_batch.box_at(Vector3(0.5, 0.05, 0.05), base + Vector3(0.22, 2.32, 0.0), HarborArt.IRON)
+		iron_batch.box_at(Vector3(0.32, 0.06, 0.32), base + Vector3(0.44, 2.26, 0.0), HarborArt.IRON)
+		iron_batch.box_at(Vector3(0.28, 0.05, 0.28), base + Vector3(0.44, 1.91, 0.0), HarborArt.IRON)
+		glass_batch.box_at(Vector3(0.24, 0.3, 0.24), base + Vector3(0.44, 2.08, 0.0), Color.WHITE)
+		_static_blob_shadows.append({"pos": base + Vector3(0.0, 0.015, 0.0), "radius": 0.3, "strength": 0.3})
+		var light := OmniLight3D.new()
+		light.name = "LanternLight%d" % i
+		light.light_color = HarborArt.LANTERN
+		light.omni_range = 5.5
+		light.omni_attenuation = 1.4
+		light.position = base + Vector3(0.44, 1.9, 0.0)
+		add_child(light)
+		if time_of_day != null:
+			time_of_day.register_lantern(light, 1.6, glass if i == 0 else null)
+	add_child(iron_batch.node("LanternPosts", HarborArt.batch_material(0.55), false))
+	var gm := glass_batch.node("LanternGlass", glass, false)
+	add_child(gm)
 
 
 # --------------------------------------------------------------- props ----
 
 func _build_props() -> void:
-	# Barrels & crates clustered near the berth and the cold store
+	# Merge deck fascia, finger rails, bollards, coiled rope, life ring post, static Kenney props
+	# and coastal quay clutter (lobster traps, fish boxes, mooring cleats) into ONE draw call!
+	var b := WorldBatch.new()
+	var fascia := HarborArt.TIMBER_DARK.lightened(0.08)
+	var pw := PIER_RECT.size.x
+	var pd := PIER_RECT.size.y
+	b.box_at(Vector3(pw + 0.16, 0.34, 0.12), Vector3(0.0, DECK_Y - 0.16, PIER_RECT.position.y - 0.04), fascia)
+	b.box_at(Vector3(pw + 0.16, 0.34, 0.12), Vector3(0.0, DECK_Y - 0.16, PIER_RECT.end.y + 0.04), fascia)
+	b.box_at(Vector3(0.12, 0.34, pd + 0.16), Vector3(PIER_RECT.end.x + 0.04, DECK_Y - 0.16, 0.0), fascia)
+	b.box_at(Vector3(0.12, 0.34, pd + 0.16), Vector3(PIER_RECT.position.x - 0.04, DECK_Y - 0.16, 0.0), fascia)
+
+	var fr := FINGER_RECT
+	for side_f: float in [fr.position.x + 0.1, fr.end.x - 0.1]:
+		for i in range(4):
+			var z := fr.position.y + 0.7 + float(i) * 1.15
+			b.box_at(Vector3(0.12, 0.7, 0.12), Vector3(side_f, FINGER_Y + 0.33, z), HarborArt.TIMBER_DARK)
+		b.rope(Vector3(side_f, FINGER_Y + 0.6, fr.position.y + 0.7), Vector3(side_f, FINGER_Y + 0.6, fr.position.y + 0.7 + 1.15), 0.05, HarborArt.ROPE, 0.036, 4)
+		b.rope(Vector3(side_f, FINGER_Y + 0.6, fr.position.y + 0.7 + 1.15), Vector3(side_f, FINGER_Y + 0.6, fr.position.y + 0.7 + 2.3), 0.05, HarborArt.ROPE, 0.036, 4)
+		b.rope(Vector3(side_f, FINGER_Y + 0.6, fr.position.y + 0.7 + 2.3), Vector3(side_f, FINGER_Y + 0.6, fr.position.y + 0.7 + 3.45), 0.05, HarborArt.ROPE, 0.036, 4)
+
+	# Bollards with rope wraps along the boat berth edge
+	for bx in [-4.6, -1.4]:
+		var bp := Vector3(float(bx), DECK_Y, PIER_RECT.end.y - 0.35)
+		b.cyl(0.148, 0.14, 0.42, Transform3D(Basis.IDENTITY, bp), HarborArt.IRON, 10)
+		b.cyl(0.20, 0.20, 0.08, Transform3D(Basis.IDENTITY, bp + Vector3(0.0, 0.40, 0.0)), HarborArt.IRON, 10)
+		b.cyl(0.165, 0.16, 0.12, Transform3D(Basis.IDENTITY, bp + Vector3(0.0, 0.19, 0.0)), HarborArt.ROPE, 10)
+
+	# Baked Kenney barrels & crates clustered near the berth and quay
 	var props := [
 		["pirate-kit", "barrel", 0.42, Vector3(-5.0, DECK_Y, 3.4), 0.3],
 		["pirate-kit", "barrel", 0.42, Vector3(-4.5, DECK_Y, 3.6), 1.4],
@@ -502,49 +479,40 @@ func _build_props() -> void:
 		["watercraft-kit", "cargo-pile-a", 0.55, Vector3(-2.2, DECK_Y, -3.7), 0.0],
 	]
 	for p in props:
-		var m := HarborArt.model(p[0], p[1], p[2])
-		m.position = p[3]
-		m.rotation.y = p[4]
-		add_child(m)
-		HarborArt.set_cast_shadow(m, false) # small set dressing stays off the shadow pass
-		# Only props standing on the deck get a contact shadow (batched into one MultiMesh).
-		if p[3].y <= DECK_Y + 0.01:
+		b.model(str(p[0]), str(p[1]), float(p[2]), p[3] as Vector3, float(p[4]))
+		if (p[3] as Vector3).y <= DECK_Y + 0.01:
 			_static_blob_shadows.append({
-				"pos": Vector3(p[3].x, p[3].y + 0.015, p[3].z),
+				"pos": Vector3((p[3] as Vector3).x, (p[3] as Vector3).y + 0.015, (p[3] as Vector3).z),
 				"radius": 0.45,
 				"strength": 0.32,
 			})
 
-	# Coiled rope and life ring
-	var rope := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.16
-	tm.outer_radius = 0.34
-	tm.rings = 16
-	tm.ring_segments = 8
-	rope.mesh = tm
-	rope.position = Vector3(-3.6, DECK_Y + 0.07, 3.8)
-	rope.scale = Vector3(1.0, 0.7, 1.0)
-	rope.material_override = HarborArt.mat(HarborArt.ROPE, 0.95)
-	rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(rope)
+	# Coiled rope on the deck
+	b.coil(Vector3(-3.6, DECK_Y, 3.8), 0.26, HarborArt.ROPE, 3)
 
-	var ring_post := Node3D.new()
-	ring_post.position = Vector3(2.75, FINGER_Y, 6.6)
-	add_child(ring_post)
-	ring_post.add_child(HarborArt.box("RingBoard", Vector3(0.08, 1.2, 0.7), Vector3(0, 0.6, 0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
-	var ring := MeshInstance3D.new()
-	var rtm := TorusMesh.new()
-	rtm.inner_radius = 0.2
-	rtm.outer_radius = 0.32
-	rtm.rings = 18
-	rtm.ring_segments = 8
-	ring.mesh = rtm
-	ring.rotation_degrees = Vector3(0, 0, 90)
-	ring.position = Vector3(-0.08, 0.82, 0)
-	ring.material_override = HarborArt.mat(Color(0.92, 0.30, 0.20), 0.7)
-	ring_post.add_child(ring)
-	HarborArt.merge_static(ring_post, "RingMesh")
+	# Life ring post on the finger pier
+	var rp := Vector3(2.75, FINGER_Y, 6.6)
+	b.box_at(Vector3(0.08, 1.2, 0.7), rp + Vector3(0.0, 0.6, 0.0), HarborArt.TIMBER_DARK)
+	for i in 12:
+		var a0 := TAU * float(i) / 12.0
+		var a1 := TAU * float(i + 1) / 12.0
+		var ring_col := Color(0.92, 0.30, 0.20) if (i / 2) % 2 == 0 else HarborArt.CREAM
+		b.beam(rp + Vector3(-0.08, 0.82 + sin(a0) * 0.26, cos(a0) * 0.26), rp + Vector3(-0.08, 0.82 + sin(a1) * 0.26, cos(a1) * 0.26), 0.09, ring_col)
+
+	# Harbor-edge stacked lobster traps & produce/fish baskets (M20 #173)
+	for trap_spec in [[Vector3(4.55, DECK_Y, 3.55), 0.22], [Vector3(4.55, DECK_Y + 0.30, 3.55), -0.18], [Vector3(4.98, DECK_Y, 3.25), 0.65]]:
+		var tp := trap_spec[0] as Vector3
+		var tx := Transform3D(Basis(Vector3.UP, float(trap_spec[1])), tp)
+		b.box(Vector3(0.62, 0.28, 0.42), tx.translated_local(Vector3(0.0, 0.14, 0.0)), HarborArt.TIMBER_LIGHT.darkened(0.18))
+		b.box(Vector3(0.64, 0.06, 0.44), tx.translated_local(Vector3(0.0, 0.04, 0.0)), HarborArt.TIMBER_DARK)
+		b.box(Vector3(0.64, 0.06, 0.44), tx.translated_local(Vector3(0.0, 0.26, 0.0)), HarborArt.TIMBER_DARK)
+		b.cyl(0.07, 0.07, 0.42, tx * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, 0.15, -0.21)), HarborArt.IRON, 6)
+	# Stacked fish box near the gangway foot
+	b.box_at(Vector3(0.56, 0.26, 0.38), Vector3(-2.3, DECK_Y + 0.13, -3.1), HarborArt.TIMBER_LIGHT)
+	b.box_at(Vector3(0.48, 0.10, 0.30), Vector3(-2.3, DECK_Y + 0.25, -3.1), Color(0.84, 0.92, 0.96)) # ice bed
+	b.model("food-kit", "fish", 0.36, Vector3(-2.4, DECK_Y + 0.31, -3.1), 0.2)
+	b.model("food-kit", "fish", 0.32, Vector3(-2.2, DECK_Y + 0.31, -3.08), 3.0)
+	add_child(b.node("HarborPropsMesh", HarborArt.batch_material(0.90), false))
 
 	# Flag pole with pennant at the pier corner
 	var pole := Node3D.new()

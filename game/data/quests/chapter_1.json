@@ -80,7 +80,7 @@
       "title": "Prove It at the Festival",
       "giver": "mara_quinn",
       "description": "Autumn Day 15 brings the Harbor Festival. Enter the contest and place on the podium (top 3) to win Lyngvik's trust.",
-      "tip": "Enter the festival on Autumn Day 15 and beat at least one rival haul weight.",
+      "tip": "Enter the festival on Autumn Day 15 and beat at least one rival haul weight. A podium you already won counts.",
       "prereqs": ["ch1_02_build_cold_smoker"],
       "objectives": [
         {
@@ -88,6 +88,7 @@
           "kind": "festival_place",
           "label": "Place in the top 3 at the Harbor Festival",
           "max_rank": 3,
+          "count_existing": true,
           "target": 1
         }
       ],

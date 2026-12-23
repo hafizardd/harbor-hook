@@ -28,6 +28,7 @@
         "hearts": { "mayor_moen": 1 }
       },
       "on_complete": {
+        "unlock_quests": ["fin_02_harbor_king"],
         "set_flag": "council_prepared"
       }
     },
@@ -38,15 +39,16 @@
       "order": 2,
       "title": "Solveig's Last Page",
       "giver": "solveig",
-      "description": "At 4.0 stars in Year 5, The Harbor King returns to Skarra waters. Landing him can swing an undecided council vote toward The Lantern Harbor.",
+      "description": "At 4.0 reputation in Year 5, The Harbor King returns to Skarra waters. Landing him can swing an undecided council vote toward The Lantern Harbor.",
       "tip": "Fish any ground in Year 5 with 4.0+ reputation to hook The Harbor King.",
-      "prereqs": ["ch4_03_mainland_contract"],
+      "prereqs": ["fin_01_prepare_vote"],
       "objectives": [
         {
           "id": "catch_king",
           "kind": "catch",
           "label": "Catch The Harbor King",
           "species_id": "harbor_king",
+          "count_existing": true,
           "target": 1
         }
       ],

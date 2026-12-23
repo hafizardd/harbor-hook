@@ -53,11 +53,12 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Sail to the next harbor | Sea Chart → harbor → Sail, or Harbors & Freight | `V` |
   | Camera bookmarks: cove / town / headland | Left column's Camera Views buttons | `1` / `2` / `3` |
   | Pause / resume the harbor (clock, light, crew and boats) | Top bar's Pause button | `Space` |
-  | Harbor menu: settings, save, return to the main menu | Top bar's menu button | `Esc` with nothing open |
+  | Harbor menu: resume, save or load a slot, settings, help, return to title | Top bar's menu button | `Esc` with nothing open |
+  | Save or load: pick slot 1–3 (Autosave can be loaded) | Top bar's Save button | `Esc` → Save / Load |
   | Summary | Buttons | `Space` fish again or next sea day, `Esc` back to the harbor |
 
   Menus and harbor prompts take arrows + `Enter`/`Space`. Assists (auto-strike, wider band, no snap, slower fish, toggle reel, colorblind-safe cues), 5 audio bus volumes (`Master`/`Music`/`Ambience`/`SFX`/`UI`), and **Reduce UI motion** are under Settings and apply live.
-- **Run all headless tests (M0–M19 + exit-leak check):**
+- **Run all headless tests (M0–M20 + exit-leak check):**
 
 ```bash
 GODOT=/path/to/godot_console tools/run_godot_tests.sh            # every game/tests/verify_*.gd
@@ -65,6 +66,14 @@ GODOT=/path/to/godot_console tools/run_godot_tests.sh verify_m2_sim  # one scrip
 ```
 
   The runner fails on a non-zero exit, a timeout, any `SCRIPT ERROR`, or a leak reported at exit (`leaked at exit`, `Pages in use exist at exit`, `were never freed`, `ObjectDB instances were leaked`). Logs land in `game/.godot/test-logs/`. CI runs it on every pull request ([`verify.yml`](.github/workflows/verify.yml)).
+
+- **M20 screenshots and fight benchmark (hidden window, Windows):**
+
+```bash
+powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m20_world.gd <out_dir> 1280x720   # also prints draw calls
+powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m20_menus.gd <out_dir> 1280 720   # also _quests, _fishing, _upgrades
+godot --headless --path game -s res://tools/fight_bench.gd   # landing rate by gear tier
+```
 
 - **Automated Web + Windows Release CI:** push a version tag (`v*`) or run [`.github/workflows/release.yml`](.github/workflows/release.yml) via `workflow_dispatch` to run every test and export Web + Windows artifacts.
 

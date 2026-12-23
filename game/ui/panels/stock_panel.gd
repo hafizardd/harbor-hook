@@ -45,7 +45,31 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 
 	_section_label(target, "Smoking (%d)" % p_sim.processing_batches.size())
 	if not p_sim.smoker_unlocked:
-		_muted_center(target, "No smoker built yet.")
+		var sm_card := _card_box(HarborHUD.ACCENT_ORANGE)
+		var sm_row := HBoxContainer.new()
+		sm_row.add_theme_constant_override("separation", 8)
+		sm_card.add_child(sm_row)
+		var sm_lbl := Label.new()
+		sm_lbl.text = "No smoker built yet. Smoke fish so it never spoils."
+		sm_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sm_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sm_lbl.add_theme_font_size_override("font_size", 11)
+		sm_lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
+		sm_row.add_child(sm_lbl)
+		var build_btn := Button.new()
+		build_btn.name = "OpenHarborBoardSmokerBtn"
+		build_btn.text = "Build Smoker"
+		build_btn.add_theme_font_size_override("font_size", 10)
+		build_btn.custom_minimum_size = Vector2(92, 26)
+		build_btn.tooltip_text = "Open the Harbor Board to build the Smoker."
+		build_btn.pressed.connect(func() -> void:
+			p_hud.open_panel("build")
+			var bp := p_hud.get_panel("build")
+			if bp != null and bp.has_method("select_plot"):
+				bp.call("select_plot", "d")
+		)
+		sm_row.add_child(build_btn)
+		target.add_child(sm_card)
 	elif p_sim.processing_batches.is_empty():
 		_muted_center(target, "No active batches.")
 	for batch in p_sim.processing_batches:
@@ -96,6 +120,8 @@ static func _crate_card(crate: Dictionary, p_sim: HarborSim, p_hud: HarborHUD) -
 	var badges := HBoxContainer.new()
 	badges.add_theme_constant_override("separation", 4)
 	info.add_child(badges)
+	if days_left <= 1:
+		_badge(badges, "Spoils today!" if days_left <= 0 else "Spoils tomorrow!", HudIcons.RED)
 	if bool(crate.get("hand_caught", false)):
 		_badge(badges, "Hand-caught", HarborHUD.ACCENT_ORANGE)
 	if bool(crate.get("alive", false)):

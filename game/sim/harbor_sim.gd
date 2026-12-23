@@ -156,6 +156,7 @@ func _init(seed_val: int = 2026) -> void:
 	unlocks.load_data()
 	ecology.ensure_initialized()
 	market.init_market()
+	quests.refresh_board(true) # needs every module: grounds, buyers, season
 
 
 ## Every module in save / tick order.
@@ -747,6 +748,7 @@ func from_dict(data: Dictionary) -> bool:
 	for m in get_modules():
 		var md: Variant = modules.get(m.module_id(), {})
 		m.from_dict(md if typeof(md) == TYPE_DICTIONARY else {})
+	quests.after_load()
 	_emit_all_changed()
 	return true
 
