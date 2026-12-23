@@ -6,16 +6,16 @@
       "type": "story",
       "chapter": "ch1",
       "order": 1,
-      "title": "Lights in the Cafe",
+      "title": "Lights in the Café",
       "giver": "pella",
-      "description": "Pella has half-raised the shutters on her cafe. Supply Pella's Cafe three times with fresh or smoked stock to get the hearth warm again.",
-      "tip": "Sell Grade B or better crates directly to Pella's Cafe in Market (requires 0.8 reputation).",
+      "description": "Pella has half-raised the shutters on her café. Supply Pella's Café three times with fresh or smoked stock to get the hearth warm again.",
+      "tip": "Sell Grade B or better crates directly to Pella's Café in Market (requires 0.8 reputation).",
       "prereqs": ["pro_05_first_trip"],
       "objectives": [
         {
           "id": "supply_pella",
           "kind": "deliver",
-          "label": "Supply Pella's Cafe (3 deliveries)",
+          "label": "Supply Pella's Café (3 deliveries)",
           "buyer_id": "cafe",
           "target": 3,
           "metric": "count"
@@ -41,14 +41,14 @@
       "order": 2,
       "title": "Ice and Alder Smoke",
       "giver": "gunnar",
-      "description": "Upgrade the Cold Store to hold fish longer and unlock the Smoker so catch can wait for top market days.",
-      "tip": "Open Harbor (H) or use the plot upgrades to upgrade Cold Store to Lv.2 and build the Smoker.",
+      "description": "Upgrade the Cold Store to hold fish longer and unlock the Smokehouse so catch can wait for top market days.",
+      "tip": "Open Harbor (H) or use the plot upgrades to upgrade Cold Store to Lv.2 and build the Smokehouse.",
       "prereqs": ["ch1_01_meet_pella"],
       "objectives": [
         {
           "id": "build_smoker",
           "kind": "build",
-          "label": "Build the Smoker",
+          "label": "Build the Smokehouse",
           "building_id": "smoker",
           "target": 1
         },
@@ -114,7 +114,7 @@
       "order": 4,
       "title": "Raise the Dock",
       "giver": "mayor_moen",
-      "description": "With the cafe glowing and the town behind you, Chapter 1 is complete. Save $3,000 and 1.5 reputation to expand into the Tier 2 Dock.",
+      "description": "With the café glowing and the town behind you, Chapter 1 is complete. Save $3,000 and 1.5 reputation to expand into the Tier 2 Dock.",
       "tip": "Open Harbor (H) to inspect the Dock requirements and begin construction.",
       "prereqs": ["ch1_03_festival_place"],
       "objectives": [

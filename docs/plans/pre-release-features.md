@@ -16,7 +16,8 @@ Nothing here is built. Numbers are starting points for the balance pass.
 Then #104 (balance), #105 (playtests) and the release builds. Pots and cooking must come
 **before** #104, or the balance work is done twice. All five ship before release (decided 2026-12-23).
 
-One PR per issue (two for #114). After each: whole test suite, screenshots at 1280×720 and
+One PR per issue (two for #114), built in a row as stacked PRs; the owner plays all five at
+the end. After each: whole test suite, screenshots at 1280×720 and
 2560×1440, and the matching missions from [the QA plan](../qa/test-plan.md).
 
 ---
@@ -75,8 +76,13 @@ feature **Pella's kitchen** everywhere.
 - Opens when the café has reopened. Cooked in the café, not in your harbor.
 - 8 recipes to start in `data/recipes.json`: 1 or 2 ingredients, by species or kind, with a
   lowest grade. 3 are known at the start; hearts 1 to 5 each teach one.
-- One pot on the stove (two from 3 hearts). A dish takes 1 day.
-- Pays the ingredients' quoted value × 1.25 to 1.6, by recipe and grade. The menu wants
+- You cook it yourself in a 10 to 20 second mini-game: hold to raise the heat, let go to cool,
+  keep the gauge in the green. Same one button as the fishing fight, and the same assists.
+- Once you have cooked a recipe well, Pella can make it for you at the normal price. Cooking
+  by hand still pays more.
+- One pot on the stove (two from 3 hearts). After cooking, a dish takes 1 day to sell.
+- Pays the ingredients' quoted value × 1.25 to 1.6, by recipe, grade and how well it was
+  cooked. A poor dish still pays a little more than the raw fish; fish is never lost. The menu wants
   variety: the same dish again within 7 days pays 15% less each time.
 - A new dish gives 0.1 hearts, once per recipe.
 - One "dish of the week" pays 20% more. It is drawn with the sim's saved random state.
@@ -88,10 +94,12 @@ feature **Pella's kitchen** everywhere.
 2. Payment uses the café's own price quote, so all bonuses apply once and never twice.
 3. UI: a Kitchen tab in the Town panel: recipe cards with fish pictures, a crate picker,
    days left, price shown before confirming. Reserved quest crates are marked.
-4. A short scene with Pella for the first dish; two requests that ask for a dish.
-5. Art: steam from the café chimney and a dish on the terrace table while cooking.
+4. The heat gauge reuses the fight gauge's drawing and rules where it can (`fishing_hud.gd`).
+5. A short scene with Pella for the first dish; two requests that ask for a dish.
+6. Art: steam from the café chimney and a dish on the terrace table while cooking.
 
-**Tests:** wrong grade; crate sold or spoiled after picking; no crate; closed café; save with
+**Tests:** perfect, poor and abandoned cooking; the gauge with every assist; Pella only cooks
+learned recipes; closing the game mid-cook; wrong grade; crate sold or spoiled after picking; no crate; closed café; save with
 a dish on the stove; dish of the week same after loading; no recipe that beats every other
 way to sell by over 60%.
 
@@ -195,8 +203,8 @@ Indonesian, which only uses basic Latin letters.
 **PR 2: Indonesian**
 
 1. Glossary first: fish, gear, grades, tone. Names of people and places stay. Use *kamu*.
-   You approve the glossary before the rest is translated.
-2. Translate UI, then tutorial and quests, then dialogue. A native reader checks it in the game.
+   Warm and casual, no slang. The owner approves the glossary before the rest is translated.
+2. Translate UI, then tutorial and quests, then dialogue. The owner plays a chapter in Indonesian and checks it.
 3. Language choice in Settings and on the main menu, applied at once, first guess from the system.
 4. Fix layouts at 1280×720. Words painted on 3D signs (Harbor Office, Cold Store) follow too.
 
@@ -213,5 +221,13 @@ in mid-dialogue; missing text falls back to English.
 ## Decisions
 
 - **2026-12-23: all five ship before release**, in the order above. #104 and #105 wait for them.
-- Still open: Indonesian in the web demo too? (suggested: yes, if the size budget fits)
-- Still open: do pots need a boat trip? (suggested: no, not in version 1)
+- **2026-12-23, interview:**
+  - Pots are set and hauled from the Sea Chart, without a boat.
+  - Cooking is a heat-gauge mini-game; Pella repeats recipes you have mastered.
+  - Boats and crew stay the main income. Pots and cooking earn about 10 to 20% each.
+  - An event choice may put you in debt, but its card must warn first. Not built yet; goes in
+    with the pots PR.
+  - Seasons change the land clearly (trees, ground, roofs, snow), not only the props.
+  - Photo mode gets all four extras: filters, time of day, postcard frame and logo, catch photo.
+  - The web demo has both languages. Indonesian uses *kamu*, warm and casual.
+  - No release date. Playtests (#105) run through a public web demo on itch.io.

@@ -473,7 +473,7 @@ func evaluate_ending() -> Dictionary:
 		ending_id = "B"
 		title = "Our Little Cove"
 		subtitle = "Ending B"
-		epilogue = "Lyngvik keeps the sheltered cove while Northgate keeps the outer waters. Pella's cafe glows, boats still land fresh catch, and the harbor stays warm and alive."
+		epilogue = "Lyngvik keeps the sheltered cove while Northgate keeps the outer waters. Pella's café glows, boats still land fresh catch, and the harbor stays warm and alive."
 		votes_for = 4
 		votes_against = 3
 

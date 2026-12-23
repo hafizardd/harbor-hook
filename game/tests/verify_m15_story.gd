@@ -36,7 +36,7 @@ func _test_town_restoration_bonuses() -> void:
 	sim.company.money = 30000.0
 	sim.company.reputation = 2.0
 
-	# 1. Pella's Cafe: +10% price bonus + daily income
+	# 1. Pella's Café: +10% price bonus + daily income
 	sim.inventory.cold_store.append({
 		"id": sim.next_id(), "species_id": "cod", "species_name": "Cod", "qty": 2,
 		"weight_kg": 4.0, "grade": "A", "morph": "normal", "days_in_store": 0,
@@ -46,7 +46,7 @@ func _test_town_restoration_bonuses() -> void:
 	var q_before := float(sim.quote_sale(cid, "cafe").get("net", 0.0))
 	sim.town.set_project_open("pella_cafe", true)
 	var q_after := float(sim.quote_sale(cid, "cafe").get("net", 0.0))
-	_assert(q_after > q_before, "Pella's Cafe project boosts direct payout (%.2f -> %.2f)" % [q_before, q_after])
+	_assert(q_after > q_before, "Pella's Café project boosts direct payout (%.2f -> %.2f)" % [q_before, q_after])
 
 	# 2. Lighthouse: night fishing + 2-day forecast
 	_assert(not sim.town.night_fishing_unlocked(), "Night fishing locked before Lighthouse")
@@ -90,7 +90,7 @@ func _test_town_restoration_bonuses() -> void:
 	_assert(sim.town.is_ferry_route_open(), "Ferry Pier opens route")
 	var m_before := sim.money
 	sim.town.tick_day()
-	_assert(sim.money >= m_before + 29.9, "Ferry Pier + Pella's Cafe pay daily income (+$30)")
+	_assert(sim.money >= m_before + 29.9, "Ferry Pier + Pella's Café pay daily income (+$30)")
 
 	# 8. Aquarium: unlocks aquarium module
 	_assert(not sim.aquarium.is_open(), "Aquarium closed initially")

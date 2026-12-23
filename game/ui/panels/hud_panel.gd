@@ -28,6 +28,7 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	sim = p_sim
 	name = "%sPanel" % panel_id.capitalize().replace(" ", "")
 	visible = false
+	mouse_force_pass_scroll_events = false # a list at its end must not zoom the camera
 	if custom_minimum_size == Vector2.ZERO:
 		custom_minimum_size = Vector2(WIDTH, 0)
 	resized.connect(func() -> void: pivot_offset = size * 0.5)
@@ -112,12 +113,31 @@ func refresh() -> void:
 	if scroll_box != null:
 		keep = scroll_box.scroll_vertical
 	_title_lbl.text = get_title()
+	# Keyboard play: the rebuild frees the focused button, so its successor takes over.
+	var at := -1
+	var held := get_viewport().gui_get_focus_owner()
+	if held != null and held.has_focus(true) and content.is_ancestor_of(held):
+		at = focus_stops(content).find(held)
 	for c in content.get_children():
 		content.remove_child(c)
 		c.queue_free()
 	_build(content)
+	if at >= 0:
+		var stops := focus_stops(content)
+		if not stops.is_empty():
+			stops[mini(at, stops.size() - 1)].grab_focus()
 	if keep > 0:
 		_restore_scroll.call_deferred(keep)
+
+
+## What Tab can reach under `top`, in tree order.
+static func focus_stops(top: Node) -> Array[Control]:
+	var out: Array[Control] = []
+	for node in top.find_children("*", "Control", true, false):
+		var c := node as Control
+		if c.focus_mode == Control.FOCUS_ALL and c.is_visible_in_tree() and not (c is BaseButton and (c as BaseButton).disabled):
+			out.append(c)
+	return out
 
 
 func _restore_scroll(value: int) -> void:

@@ -645,10 +645,10 @@ func _check_construction_and_town(packed: PackedScene) -> void:
 	_assert(town_set != null, "HarborSet exposes TownSet")
 	sim.town.set_project_open("pella_cafe", true)
 	await process_frame
-	_assert(bool(town_set.call("is_project_open", "pella_cafe")), "town change opens Pella's Cafe in TownSet")
+	_assert(bool(town_set.call("is_project_open", "pella_cafe")), "town change opens Pella's Café in TownSet")
 	var pella := town_set.get_node_or_null("Project_pella_cafe")
 	_assert(pella != null and (pella.get_node("Open") as Node3D).visible and not (pella.get_node("Closed") as Node3D).visible,
-		"Pella's Cafe Open visuals show and Closed hide")
+		"Pella's Café Open visuals show and Closed hide")
 	sim.town.set_project_open("lighthouse", true)
 	await process_frame
 	_assert(bool(town_set.call("is_project_open", "lighthouse")), "lighthouse project opens in TownSet")
@@ -660,9 +660,9 @@ func _check_construction_and_town(packed: PackedScene) -> void:
 	sim.town.set_project_open("pella_cafe", false)
 	sim.town.set_project_open("lighthouse", false)
 	await process_frame
-	_assert(not bool(town_set.call("is_project_open", "pella_cafe")), "town change closes Pella's Cafe again")
+	_assert(not bool(town_set.call("is_project_open", "pella_cafe")), "town change closes Pella's Café again")
 	_assert(pella != null and not (pella.get_node("Open") as Node3D).visible and (pella.get_node("Closed") as Node3D).visible,
-		"Pella's Cafe Open visuals hide and Closed show")
+		"Pella's Café Open visuals hide and Closed show")
 	_assert(not bool(harbor_set.get("_lighthouse_open")), "lighthouse closes when toggled off")
 	sim.from_dict(saved_town)
 	await process_frame

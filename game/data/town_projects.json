@@ -3,15 +3,15 @@
   "projects": [
     {
       "id": "pella_cafe",
-      "name": "Pella's Cafe",
+      "name": "Pella's Café",
       "order": 1,
       "npc_id": "pella",
       "cost": 0,
       "quest_id": "ch1_01_meet_pella",
-      "quest_label": "Supply Pella's Cafe 3 times in Chapter 1",
-      "description": "Reopen Pella's shuttered cafe on the town square so she can cook for the harbor again.",
+      "quest_label": "Supply Pella's Café 3 times in Chapter 1",
+      "description": "Reopen Pella's shuttered café on the town square so she can cook for the harbor again.",
       "bonus_id": "cafe_bonus",
-      "bonus_short": "+10% cafe price & daily order",
+      "bonus_short": "+10% café price & daily order",
       "bonus": "Restaurant buyer, daily small orders."
     },
     {

@@ -28,6 +28,7 @@ var used_listings: Array[Dictionary] = []
 var used_week: int = -1
 var grounds: Array[Dictionary] = []
 var grounds_by_id: Dictionary = {}
+var _charted_at_start: Dictionary = {} # ground id -> true: open in a new game
 ## Concurrent active trips, at most one per boat_id (#62).
 var trips: Array[Dictionary] = []
 var trips_launched: int = 0
@@ -52,6 +53,9 @@ func module_id() -> String:
 
 func load_data() -> void:
 	SimModule.load_json_list("res://data/grounds.json", "grounds", grounds, grounds_by_id)
+	for row: Dictionary in grounds:
+		if bool(row.get("available", false)):
+			_charted_at_start[str(row.get("id", ""))] = true
 	if not grounds_by_id.has("deep_trench") and grounds_by_id.has("kelp_trench"):
 		grounds_by_id["deep_trench"] = grounds_by_id["kelp_trench"]
 	SimModule.load_json_list(BOATS_PATH, "hulls", hulls, hulls_by_id)
@@ -444,7 +448,7 @@ func trip_forecast(ground_id: String, skipper: String = "crew", crew_ids: Array 
 	var skipper_id := skipper
 	var deckhand_ids: Array = crew_ids.duplicate()
 	if skipper == "crew" and s != null:
-		var picked := auto_crew()
+		var picked := auto_crew(boat_id)
 		skipper_id = str(picked["skipper_id"])
 		deckhand_ids = picked["crew_ids"]
 	var check := can_launch_trip(boat_id, skipper_id, deckhand_ids)
@@ -656,9 +660,9 @@ func can_launch_trip(boat_id: String, skipper_id: String, crew_ids: Array = []) 
 	var hull := str(boat.get("hull", "skiff"))
 
 	if skipper_id == OWNER:
-		for h in sim().get_harbors():
-			if h.id != harbor_id and not h.fleet._owner_trip().is_empty():
-				reasons.append("You are already sailing from %s." % h.name)
+		var busy := owner_busy_reason()
+		if busy != "" and not is_boat_at_sea(boat_id):
+			reasons.append(busy)
 	if skipper_id == "":
 		reasons.append("Needs a skipper")
 	elif skipper_id != OWNER:
@@ -689,16 +693,38 @@ func can_launch_trip(boat_id: String, skipper_id: String, crew_ids: Array = []) 
 	var missing := get_min_deckhands(boat_id) - deckhands
 	if missing > 0:
 		reasons.append("Needs %d more deckhand%s" % [missing, "" if missing == 1 else "s"])
+	var room := get_max_deckhands(boat_id)
+	if deckhands > room:
+		reasons.append("Takes at most %d deckhand%s" % [room, "" if room == 1 else "s"])
 
 	return {"ok": reasons.is_empty(), "reasons": reasons}
 
 
-func auto_crew() -> Dictionary:
+## Why the owner cannot skipper another trip now, or "" when free. The owner
+## sails one trip at a time, whichever harbor it left from.
+func owner_busy_reason() -> String:
+	for h in sim().get_harbors():
+		var t := h.fleet._owner_trip()
+		if t.is_empty():
+			continue
+		if h.id == harbor_id:
+			return "You are already at sea on %s." % str(t.get("boat_name", "another boat"))
+		return "You are already sailing from %s." % h.name
+	return ""
+
+
+## The best free skipper, and the most rested deckhands that fit on the boat.
+func auto_crew(boat_id: String) -> Dictionary:
 	var crew := sim().crew
-	return {
-		"skipper_id": crew.best_skipper_id(crew.get_available("skipper")),
-		"crew_ids": crew.get_available("deckhand"),
-	}
+	var skipper_id := crew.best_skipper_id(crew.get_available("skipper"))
+	var hands: Array = crew.get_available("deckhand")
+	var order := hands.duplicate()
+	hands.sort_custom(func(a: String, b: String) -> bool:
+		var fa := float(crew.get_member(a).get("fatigue", 0.0))
+		var fb := float(crew.get_member(b).get("fatigue", 0.0))
+		return fa < fb if not is_equal_approx(fa, fb) else order.find(a) < order.find(b)
+	)
+	return {"skipper_id": skipper_id, "crew_ids": hands.slice(0, get_max_deckhands(boat_id))}
 
 
 func plan_trip(ground_id: String, target_species_id: String = "", skipper: String = "crew", budgets: Dictionary = {}, crew_ids: Array = [], boat_id: String = DEFAULT_BOAT_ID) -> Dictionary:
@@ -721,7 +747,7 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 	var skipper_id := skipper
 	var deckhand_ids: Array = crew_ids.duplicate()
 	if skipper == "crew":
-		var picked := auto_crew()
+		var picked := auto_crew(boat_id)
 		skipper_id = str(picked["skipper_id"])
 		deckhand_ids = picked["crew_ids"]
 	var check := can_launch_trip(boat_id, skipper_id, deckhand_ids)
@@ -869,9 +895,12 @@ func tick_standing_orders() -> void:
 		var skipper_id := str(order.get("skipper_id", "crew"))
 		var crew_ids: Array = order.get("crew_ids", [])
 		if skipper_id == "crew":
-			var picked := auto_crew()
+			var picked := auto_crew(boat_id)
 			skipper_id = str(picked["skipper_id"])
 			crew_ids = picked["crew_ids"]
+		else:
+			# Orders saved before the limit held may name more hands than fit.
+			crew_ids = crew_ids.slice(0, get_max_deckhands(boat_id))
 		var too_tired := ""
 		var check_ids: Array = crew_ids.duplicate()
 		if skipper_id != "" and skipper_id != OWNER:
@@ -885,7 +914,7 @@ func tick_standing_orders() -> void:
 		if too_tired != "":
 			order["paused_reason"] = "%s is too tired (fatigue limit %.0f%%)." % [too_tired, f_lim]
 			continue
-		var res := plan_trip(str(order.get("ground_id", "")), "", str(order.get("skipper_id", "crew")), order.get("budgets", {}), order.get("crew_ids", []), boat_id)
+		var res := plan_trip(str(order.get("ground_id", "")), "", skipper_id, order.get("budgets", {}), crew_ids, boat_id)
 		if bool(res.get("ok", false)):
 			order["paused_reason"] = ""
 			s.emit_local(&"standing_order_triggered", [boat_id, res.get("trip", {})])
@@ -1443,6 +1472,11 @@ func from_dict(data: Dictionary) -> void:
 		parts[slot] = clampi(t, 1, maxi(1, max_part_tier(slot)))
 	var saved_grounds: Variant = data.get("unlocked_grounds", [])
 	if typeof(saved_grounds) == TYPE_ARRAY:
+		# Loading into a running game: chart only what this save had charted.
+		# Branches share the home harbor's grounds and must not wipe them.
+		if harbor_id == SimHarbor.HOME:
+			for row: Dictionary in grounds + grounds_by_id.values():
+				row["available"] = _charted_at_start.has(str(row.get("id", "")))
 		for raw_gid: Variant in (saved_grounds as Array):
 			var gid := str(raw_gid)
 			if grounds_by_id.has(gid):

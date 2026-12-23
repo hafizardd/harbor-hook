@@ -383,6 +383,26 @@ func _on_modal_visibility_changed() -> void:
 	modal_open_changed.emit(false)
 
 
+## Tab with nothing focused starts at what is on top: the popup, the Sea Chart,
+## the open panel, or the dock.
+func focus_first() -> bool:
+	var tops: Array[Control] = []
+	if is_modal_open():
+		tops = [_modal]
+	elif is_sea_chart_open():
+		tops = [_sea_chart]
+	elif _active_panel != "":
+		tops = [(_panels[_active_panel] as HudPanel).content, _panels[_active_panel]]
+	else:
+		tops = [find_child("BottomDock", true, false) as Control]
+	for top in tops:
+		var stops := HudPanel.focus_stops(top)
+		if not stops.is_empty():
+			stops[0].grab_focus()
+			return true
+	return false
+
+
 ## The dimmed bars and panels behind a modal take no keyboard focus either.
 func _set_reachable(on: bool) -> void:
 	for layer: Control in [_root_margin, _drawer_layer, _sea_chart.get_parent() as Control]:
@@ -460,6 +480,7 @@ func load_from_slot(slot: String) -> bool:
 	mark_saved()
 	refresh()
 	harbor_loaded.emit()
+	_modal.resume_event()
 	show_toast("Loaded %s: %s, %s" % [SaveGame.slot_label(slot), sim.player_name, sim.calendar.get_date_string()])
 	return true
 
@@ -601,15 +622,15 @@ func _open_drawer() -> void:
 		left_col.visible = false
 	_kill_drawer_tween()
 	if HudMotion.is_reduced(self):
-		_drawer_box.position.x = DRAWER_LEFT
+		_slide_drawer(DRAWER_LEFT)
 		_drawer_box.modulate.a = 1.0
 		_drawer_backdrop.modulate.a = 1.0
 		return
-	_drawer_box.position.x = DRAWER_LEFT - DRAWER_SLIDE
+	_slide_drawer(DRAWER_LEFT - DRAWER_SLIDE)
 	_drawer_box.modulate.a = 0.0
 	_drawer_backdrop.modulate.a = 0.0
 	_drawer_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_drawer_tween.tween_property(_drawer_box, "position:x", DRAWER_LEFT, DRAWER_IN_TIME)
+	_drawer_tween.tween_method(_slide_drawer, DRAWER_LEFT - DRAWER_SLIDE, DRAWER_LEFT, DRAWER_IN_TIME)
 	_drawer_tween.tween_property(_drawer_box, "modulate:a", 1.0, DRAWER_IN_TIME)
 	_drawer_tween.tween_property(_drawer_backdrop, "modulate:a", 1.0, DRAWER_IN_TIME)
 
@@ -621,7 +642,7 @@ func _close_drawer() -> void:
 		_finish_drawer_close()
 		return
 	_drawer_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	_drawer_tween.tween_property(_drawer_box, "position:x", DRAWER_LEFT - DRAWER_SLIDE, DRAWER_OUT_TIME)
+	_drawer_tween.tween_method(_slide_drawer, _drawer_box.offset_left, DRAWER_LEFT - DRAWER_SLIDE, DRAWER_OUT_TIME)
 	_drawer_tween.tween_property(_drawer_box, "modulate:a", 0.0, DRAWER_OUT_TIME)
 	_drawer_tween.tween_property(_drawer_backdrop, "modulate:a", 0.0, DRAWER_OUT_TIME)
 	_drawer_tween.chain().tween_callback(_finish_drawer_close)
@@ -635,9 +656,16 @@ func _finish_drawer_close() -> void:
 	var left_col := find_child("LeftCol", true, false) as Control
 	if left_col != null:
 		left_col.visible = true
-	_drawer_box.position.x = DRAWER_LEFT
+	_slide_drawer(DRAWER_LEFT)
 	_drawer_box.modulate.a = 1.0
 	_drawer_backdrop.modulate.a = 1.0
+
+
+## Both edges move together. Setting position.x instead would keep the width the
+## Logbook stretched the box to, and the next panel would open that wide.
+func _slide_drawer(left: float) -> void:
+	_drawer_box.offset_left = left
+	_drawer_box.offset_right = left + DRAWER_WIDTH
 
 
 func _kill_drawer_tween() -> void:
@@ -1056,10 +1084,10 @@ func _build_layout() -> void:
 	dock_panel.add_child(dock_hbox)
 
 	for spec in [
-		["Fleet", "trip", false, "boat", "Fleet & Trips (M for Sea Chart)"],
+		["Fleet", "trip", false, "boat", "Fleet & Trips (Z). M: Sea Chart"],
 		["Fish", "fish", true, "fish", "Go Fishing (F)"],
-		["Market", "market", false, "market", "Market & Cold Store"],
-		["Crew", "staff", false, "staff", "Crew & Roster"],
+		["Market", "market", false, "market", "Market & Cold Store (X)"],
+		["Crew", "staff", false, "staff", "Crew & Roster (C)"],
 		["Gear", "netloft", false, "net", "Net Loft (L): gear, lures and bait"],
 		["Harbor", "build", false, "harbor", "Harbor (H): harbor tiers, plots and buildings. B: harbors and freight"],
 		["Town", "town", false, "town", "Lyngvik Town (T): townsfolk, notice board and restoration"],
@@ -1538,6 +1566,9 @@ func get_cutscene_player() -> CutscenePlayer:
 
 
 func set_cutscene_chrome_hidden(hidden: bool) -> void:
+	if hidden: # nothing stays open in front of the scene
+		close_sea_chart()
+		close_panel()
 	if _root_margin != null:
 		_root_margin.visible = not hidden
 	if _toast_panel != null and hidden:

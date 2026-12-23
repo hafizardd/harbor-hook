@@ -67,6 +67,7 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	sim = p_sim
 	name = "SeaChartOverlay"
 	visible = false
+	mouse_force_pass_scroll_events = false # the wheel stays off the harbor camera
 	_apply_panel_style()
 	_build_ui()
 

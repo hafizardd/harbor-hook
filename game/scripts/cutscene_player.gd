@@ -99,11 +99,16 @@ func _build_ui() -> void:
 	_never_check = CheckBox.new()
 	_never_check.name = "CutsceneNeverShowCheck"
 	_never_check.text = "Never show again"
-	var empty_cb := StyleBoxEmpty.new()
-	for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		_never_check.add_theme_stylebox_override(st, empty_cb)
-	for col_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		_never_check.add_theme_color_override(col_name, Color(0.99, 0.96, 0.90))
+	# A paper plate, so the box shows on the dark bar.
+	var plate := StyleBoxFlat.new()
+	plate.bg_color = Color(0.965, 0.925, 0.845)
+	plate.set_corner_radius_all(10)
+	plate.content_margin_left = 8.0
+	plate.content_margin_right = 10.0
+	for st: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		_never_check.add_theme_stylebox_override(st, plate)
+	for col_name: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		_never_check.add_theme_color_override(col_name, HudIcons.INK)
 	_never_check.add_theme_font_size_override("font_size", 12)
 	_chrome.add_child(_never_check)
 

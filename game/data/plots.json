@@ -107,7 +107,7 @@
     },
     {
       "id": "smoker",
-      "name": "Smoker",
+      "name": "Smokehouse",
       "cost": 140,
       "unlock_tier": 1,
       "room_kind": "smoker",
@@ -136,7 +136,7 @@
       "starter": false,
       "icon": "bait",
       "description": "A small bench for turning bycatch and small fish into bait.",
-      "effect": "Grade-D and small hand-caught fish can become cut or live bait."
+      "effect": "Grade D and small hand-caught fish can become cut or live bait."
     },
     {
       "id": "crew_mess",

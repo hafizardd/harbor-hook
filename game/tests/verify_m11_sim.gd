@@ -486,7 +486,7 @@ func _check_town() -> void:
 	var sim := HarborSim.new(1130)
 	sim.unlocks.open_all()
 	var expected_ids: Array[String] = ["pella_cafe", "lighthouse", "slipway", "fish_market_hall", "ice_house", "net_makers_cottage", "ferry_pier", "aquarium", "festival_stage", "boat_club"]
-	var expected_names: Array[String] = ["Pella's Cafe", "Lighthouse", "Slipway", "Fish Market Hall", "Ice House", "Net-maker's Cottage", "Ferry Pier", "Aquarium", "Festival Stage", "Boat Club"]
+	var expected_names: Array[String] = ["Pella's Café", "Lighthouse", "Slipway", "Fish Market Hall", "Ice House", "Net-maker's Cottage", "Ferry Pier", "Aquarium", "Festival Stage", "Boat Club"]
 	var expected_bonuses: Array[String] = [
 		"Restaurant buyer, daily small orders.",
 		"Night fishing, storm warnings 2 days ahead.",
@@ -521,7 +521,7 @@ func _check_town() -> void:
 	_assert(town_log.is_empty() and upgrade_log.is_empty(), "unknown project emits nothing")
 
 	_assert(sim.town.set_project_open("pella_cafe", true), "known project opens")
-	_assert(sim.town.is_open("pella_cafe") and sim.town.open_count() == 1, "Pella's Cafe opens and counts")
+	_assert(sim.town.is_open("pella_cafe") and sim.town.open_count() == 1, "Pella's Café opens and counts")
 	_assert(town_log == ["pella_cafe:true"] and upgrade_log.size() == 1, "opening emits town_changed and upgrades_changed")
 	var with_pella := sim.town.get_projects()
 	_assert(bool(with_pella[0].get("open", false)) and not bool(with_pella[1].get("open", true)), "get_projects exposes open flags")

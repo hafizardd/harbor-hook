@@ -96,7 +96,7 @@ func _run() -> void:
 	await _wait_frames(10)
 	await _save("market_sell_all.png")
 
-	# 3b. QuestJump from Lights in the Cafe -> Market highlighting Pella's Café
+	# 3b. QuestJump from Lights in the Café -> Market highlighting Pella's Café
 	var ch1_obj: Dictionary = ((sim.quests.catalog["ch1_01_meet_pella"] as Dictionary)["objectives"] as Array)[0] as Dictionary
 	QuestJump.perform(hud, ch1_obj)
 	await _wait_frames(14)

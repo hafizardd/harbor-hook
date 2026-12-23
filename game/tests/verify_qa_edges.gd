@@ -2,7 +2,7 @@ extends SceneTree
 ## QA logic edges (test-plan rows A1-A13): boundaries, refused actions that must change nothing,
 ## save/load robustness, data integrity and a compact random-run fuzz.
 ## Optional args after "--": first_seed last_seed days (the fuzz only), so shards can split it.
-## Defects found by this pass live in tests/qa_repro/ and are not asserted here.
+## The defects this pass found are checked in verify_m22_qa_fixes.gd.
 
 var _failures: PackedStringArray = PackedStringArray()
 var _checks: int = 0
@@ -696,7 +696,7 @@ func _a3b_crew_more() -> void:
 	_assert(not bool(b.branches.appoint_manager("saltbridge", "deck_x").get("ok", false)) and h.manager_id == "", "A3 a deckhand cannot manage")
 	_assert(bool(b.branches.appoint_manager("saltbridge", "clerk_a").get("ok", false)) and h.manager_id == "clerk_a", "A3 a level 5 clerk can manage")
 	_assert(bool(b.branches.appoint_manager("saltbridge", "clerk_b").get("ok", false)) and h.manager_id == "clerk_b", "A3 appointing another clerk replaces the manager")
-	# QA-A-06: the old manager stays in the office; see tests/qa_repro/manager_replace_leaves_old_in_office.gd
+	# QA-A-06: the old manager stays in the office; fixed, see verify_m22_qa_fixes.gd
 	b.branches.dismiss_manager("saltbridge")
 	_assert(h.manager_id == "" and str(h.crew.get_member("clerk_b").get("assignment", "x")) == "", "A3 dismissing the manager frees the office")
 

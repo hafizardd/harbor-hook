@@ -52,7 +52,7 @@
       "title": "Fresh Rigging Check",
       "giver": "gunnar",
       "description": "Gunnar wants to inspect new tackle on the bench. Bring him a better rod to look over.",
-      "tip": "Rods are sold at the Net Loft (L). One you already own counts.",
+      "tip": "Rods are sold at the Net Loft (Gear, L). One you already own counts.",
       "objectives": [{ "id": "obj", "kind": "upgrade", "label": "Upgrade your rod to T2", "upgrade_target": "rod", "min_level": 2, "target": 1 }],
       "deadline_days": 14,
       "rewards": { "money": 130, "know_how": 4, "hearts": { "gunnar": 0.8 } }
@@ -286,7 +286,7 @@
       "title": "A Smoother Reel",
       "giver": "gunnar",
       "description": "The old reel shrieks loud enough to wake the gulls. Fit a better one and let Gunnar hear the silence.",
-      "tip": "Reels are sold at the Net Loft (L). One you already own counts.",
+      "tip": "Reels are sold at the Net Loft (Gear, L). One you already own counts.",
       "objectives": [{ "id": "obj", "kind": "upgrade", "label": "Upgrade your reel to T2", "upgrade_target": "reel", "min_level": 2, "target": 1 }],
       "deadline_days": 14,
       "rewards": { "money": 140, "know_how": 4, "hearts": { "gunnar": 0.8 } }
@@ -320,9 +320,9 @@
       "chapter": "ch3",
       "title": "Friday Fish Supper",
       "giver": "pella",
-      "description": "The cafe is full on Fridays again. Pella needs three haddock before the queue reaches the fountain.",
-      "tip": "Pella's Cafe buys Grade B or better. Smoked fish of any grade counts too.",
-      "objectives": [{ "id": "obj", "kind": "deliver", "label": "Sell 3 haddock to Pella's Cafe", "buyer_id": "cafe", "species_id": "haddock", "target": 3, "metric": "count" }],
+      "description": "The café is full on Fridays again. Pella needs three haddock before the queue reaches the fountain.",
+      "tip": "Pella's Café buys Grade B or better. Smoked fish of any grade counts too.",
+      "objectives": [{ "id": "obj", "kind": "deliver", "label": "Sell 3 haddock to Pella's Café", "buyer_id": "cafe", "species_id": "haddock", "target": 3, "metric": "count" }],
       "deadline_days": 12,
       "rewards": { "money": 165, "know_how": 4, "hearts": { "pella": 0.8 } }
     },
@@ -475,8 +475,8 @@
       "title": "The Long Table",
       "giver": "pella",
       "description": "On the eve of the vote the whole slope eats at one table. Pella needs four smoked fish for the middle of it.",
-      "tip": "Sell them to Pella's Cafe in the Market.",
-      "objectives": [{ "id": "obj", "kind": "deliver", "label": "Sell 4 smoked fish to Pella's Cafe", "buyer_id": "cafe", "is_smoked": true, "target": 4, "metric": "count", "count_qty": true }],
+      "tip": "Sell them to Pella's Café in the Market.",
+      "objectives": [{ "id": "obj", "kind": "deliver", "label": "Sell 4 smoked fish to Pella's Café", "buyer_id": "cafe", "is_smoked": true, "target": 4, "metric": "count", "count_qty": true }],
       "deadline_days": 16,
       "rewards": { "money": 320, "reputation": 0.25, "hearts": { "pella": 1.0 } }
     },

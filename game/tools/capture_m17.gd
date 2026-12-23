@@ -93,7 +93,7 @@ func _run() -> void:
 	hud.open_panel("staff")
 	await _frames(4)
 	sim.crew_level_up.emit({"staff_id": "mira_solis", "name": "Mira Solis", "new_level": 2, "perk_choices": []})
-	hud.show_completion_banner("Quest Complete: Lights in the Cafe", "+$180, +15 KH")
+	hud.show_completion_banner("Quest Complete: Lights in the Café", "+$180, +15 KH")
 	if hud.get_motion() != null:
 		hud.get_motion().play_grade_flip("A", "B", "Atlantic Cod", null)
 	await _frames(6)

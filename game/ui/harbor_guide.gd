@@ -422,6 +422,11 @@ func _fill_card() -> void:
 		text = _fishing_text() if _in_fishing() else str(step["text"]).replace("{name}", sim.player_name)
 		count = "Step %d of %d" % [step_index() + 1, _steps.size()]
 		next_text = str(step.get("next", "Next" if _replay else ""))
+		if _is_wide_open():
+			# No step happens in the Logbook or on the Sea Chart, and a whole step
+			# does not fit above them.
+			text = "The tour is on hold. Press Esc to go back to it."
+			next_text = ""
 	else:
 		text = str(_tip["text"])
 		count = str(_tip["title"])
@@ -439,7 +444,7 @@ func _fill_card() -> void:
 	_next_btn.text = next_text
 	_next_btn.visible = next_text != ""
 	# The last step has nothing left to skip.
-	_skip_btn.visible = is_running() and step_index() < _steps.size() - 1
+	_skip_btn.visible = is_running() and not wide and step_index() < _steps.size() - 1
 	_buttons.visible = _next_btn.visible or _skip_btn.visible
 	var face := 34.0 if wide else 52.0
 	_portrait_frame.custom_minimum_size = Vector2(face, face)
@@ -468,7 +473,7 @@ func _place_card() -> void:
 	_wrap.add_theme_constant_override("margin_left", int(gap.x) if wide else 0)
 	_wrap.add_theme_constant_override("margin_top", 4 if wide else 126) # fishing: below the event banner
 	_wrap.add_theme_constant_override("margin_bottom", 62)
-	_wrap.add_theme_constant_override("margin_right", 84 if _in_fishing() else 12) # clear of the depth bar
+	_wrap.add_theme_constant_override("margin_right", 168 if _in_fishing() else 12) # clear of the wind and depth panels
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

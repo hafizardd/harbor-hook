@@ -17,7 +17,7 @@
       "targets": ["FishSpot_pier", "Dock_fish"],
       "place": "OwnerHitbox",
       "fishing": {
-        "cast": "Move the mouse to aim, then hold Space or the left button. Let go when the marker is on the gold mark for a perfect cast.",
+        "cast": "Move the mouse to aim, then hold Space or the left button. Let go at the white line for a perfect cast.",
         "reel": "Hold to reel the lure in, let go and it sinks. When a gold \"!\" appears, press once to strike.",
         "strike": "Now! Press Space or click to set the hook.",
         "fight": "Hold to fill the gauge and keep it in the green. Too long and the line snaps. Too little and the fish swims away.",
@@ -75,7 +75,7 @@
     {"id": "journal", "group": "Fishing", "title": "Logbook", "panel": "journal", "text": "Every fish you land gets a page: where it lives, when it bites and the lure it likes. Catch more to fill in the clues."},
     {"id": "boat_fishing", "group": "Fishing", "title": "Fishing from the boat", "fishing": "boat", "text": "Deeper water, bigger fish. Bubbles mark a hot spot, so aim there. Match your lure and its depth to the fish you want."},
     {"id": "fight_moves", "group": "Fishing", "title": "Fighting a fish", "text": "Green drains its HP and brings it closer. The weaker it gets, the faster it comes. Jump: let go. Dive: hold. Run: ease off. Head shake: short taps. A clean streak raises grade, XP and price."},
-    {"id": "netloft", "group": "Fishing", "title": "Net Loft", "panel": "netloft", "text": "Rods, reels, lines, lures and bait. Locked gear shows its task: finish it, then you can buy the piece."},
+    {"id": "netloft", "group": "Fishing", "title": "Net Loft", "panel": "netloft", "text": "Gear in the dock (L): rods, reels, lines, lures and bait. Locked gear shows its task: finish it, then you can buy the piece."},
     {"id": "unlocks", "group": "Company", "title": "Unlock tasks", "event": "unlocks", "text": "You finished a task, so something new is for sale. The Quests card opens the journal, and its Unlocks tab lists what is close."},
     {"id": "quests", "group": "Company", "title": "Quest Journal", "panel": "quests", "text": "Story quests come to you. Side quests wait until you accept them. Focus keeps one on the Quests card, and Go To takes you where it happens."},
     {"id": "spoil", "group": "Company", "title": "Spoil clock", "event": "spoil", "text": "A crate just lost a grade. Sell the oldest fish first, or build a smoker: smoked fish keeps."},

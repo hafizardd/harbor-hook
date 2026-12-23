@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless M13 verification test (#66-#75):
 ## - All 12 quest objective types (catch, deliver, sell_total, build, upgrade,
 ##   reach_tier, hire, trip, keep_stock, festival_place, journal, talk)
-## - Prologue "The Letter" & Chapter 1 "Lights in the Cafe" end-to-end
+## - Prologue "The Letter" & Chapter 1 "Lights in the Café" end-to-end
 ## - Tier 2 Dock chapter gating (blocked in Prologue, unlocked after Ch1)
 ## - NPCs, portraits, 0-5 hearts, favorite fish gifts & real heart bonuses
 ## - Notice board (24+ requests authored, 2-4 open, expiry explanations)
@@ -299,7 +299,7 @@ func _test_prologue_and_chapter_1_flow() -> void:
 	# Chapter 1: supply Pella 3x -> smoker + cold store Lv.2 -> festival top 3 -> unlocks Dock!
 	for _i in range(3):
 		sim.quests.on_sale({"buyer_id": "cafe", "species_id": "mackerel", "qty": 1, "grade": "A", "is_smoked": false, "net": 25.0, "weight_kg": 1.0})
-	_assert(sim.quests.is_quest_completed("ch1_01_meet_pella") and sim.town.is_open("pella_cafe"), "Ch1 step 1 opens Pella's Cafe")
+	_assert(sim.quests.is_quest_completed("ch1_01_meet_pella") and sim.town.is_open("pella_cafe"), "Ch1 step 1 opens Pella's Café")
 	sim.unlock_smoker()
 	sim.upgrade_cold_store()
 	_assert(sim.quests.is_quest_completed("ch1_02_build_cold_smoker") and sim.quests.is_quest_active("ch1_03_festival_place"), "Ch1 step 2 -> 3")

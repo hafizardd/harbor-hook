@@ -124,6 +124,28 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	sim.ending_triggered.connect(func(result: Dictionary) -> void: hud.present_modal(show_ending_modal.bind(result)))
 
 
+## An event that was still open in the save asks again.
+func resume_event() -> void:
+	if not sim.events.pending_event.is_empty():
+		sim.event_triggered.emit(sim.events.pending_event)
+
+
+## Asks before a new fish takes an occupied tank: the old one is gone for good.
+func show_tank_swap(tank: Dictionary, crate: Dictionary, on_swap: Callable) -> void:
+	var old_name := str(tank.get("species_name", "the old fish"))
+	_begin("Swap this fish?", "%s leaves the aquarium for good." % old_name, "Aquarium")
+	_hero_icon("aquarium")
+	_add_tiles([
+		["fish", old_name, "Leaves (%.2f kg)" % float(tank.get("weight_kg", 0.0))],
+		["repeat", str(crate.get("species_name", "New fish")), "Moves in"],
+	])
+	_add_button("No, keep %s" % old_name, _dismiss).name = "TankKeepBtn"
+	_add_button("Yes, swap", func() -> void:
+		visible = false
+		on_swap.call()
+	).name = "TankSwapBtn"
+
+
 func show_event(ev: Dictionary) -> void:
 	_begin(str(ev.get("title", "Harbor Event")), str(ev.get("description", "")))
 	_hero_icon(str(EVENT_ICONS.get(str(ev.get("id", "")), "alert")))

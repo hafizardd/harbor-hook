@@ -41,6 +41,9 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Fight | Hold to fill the gauge, let go to ease off; stay in the green until the fish is in | `Space` |
   | Result card (after 3 s) | Click | `Space` |
   | Auto-fish the rest / end the day | Buttons, top right | `Q` / `Esc` |
+  | Fleet & Plan Trip | Dock's Fleet button | `Z` |
+  | Market & Cold Store | Dock's Market button | `X` |
+  | Crew | Dock's Crew button | `C` |
   | Logbook: fish journal | Dock's Logbook button | `J` |
   | Logbook: angler perks | Logbook → Angler tab | `P` |
   | Net Loft: gear, lures, bait | Dock's Net Loft button | `L` |
@@ -57,7 +60,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Save or load: pick slot 1–3 (Autosave can be loaded) | Top bar's Save button | `Esc` → Save / Load |
   | Summary | Buttons | `Space` fish again or next sea day, `Esc` back to the harbor |
 
-  Menus and harbor prompts take arrows + `Enter`/`Space`. Assists (auto-strike, wider band, no snap, slower fish, toggle reel, colorblind-safe cues), 5 audio bus volumes (`Master`/`Music`/`Ambience`/`SFX`/`UI`), and **Reduce UI motion** are under Settings and apply live.
+  In the harbor, `Tab` moves a focus ring over the dock, the top bar and the open panel, and `Enter` presses. Menus and harbor prompts take arrows + `Enter`/`Space`. Assists (auto-strike, wider band, no snap, slower fish, toggle reel, colorblind-safe cues), 5 audio bus volumes (`Master`/`Music`/`Ambience`/`SFX`/`UI`), and **Reduce UI motion** are under Settings and apply live.
 - **Run all headless tests (M0–M21 + exit-leak check):**
 
 ```bash

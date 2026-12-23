@@ -16,7 +16,7 @@ func _init() -> void:
 
 
 func get_title() -> String:
-	return "Cold Store & Smoker"
+	return "Cold Store & Smokehouse"
 
 
 func _build(_box: VBoxContainer) -> void:
@@ -57,10 +57,10 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 		sm_row.add_child(sm_lbl)
 		var build_btn := Button.new()
 		build_btn.name = "OpenHarborBoardSmokerBtn"
-		build_btn.text = "Build Smoker"
+		build_btn.text = "Build Smokehouse"
 		build_btn.add_theme_font_size_override("font_size", 12)
 		build_btn.custom_minimum_size = Vector2(92, 26)
-		build_btn.tooltip_text = "Open the Harbor Board to build the Smoker."
+		build_btn.tooltip_text = "Open the Harbor Board to build the Smokehouse."
 		build_btn.pressed.connect(func() -> void:
 			p_hud.open_panel("build")
 			var bp := p_hud.get_panel("build")

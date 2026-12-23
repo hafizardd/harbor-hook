@@ -334,12 +334,8 @@ func _build_tank_card(idx: int, tank: Dictionary, has_live: bool) -> void:
 		swap_btn.custom_minimum_size = Vector2(58, 24)
 		swap_btn.add_theme_font_size_override("font_size", 11)
 		swap_btn.tooltip_text = "Swap in a fresh fish to cure visitor boredom"
-		swap_btn.pressed.connect(func() -> void:
-			var r := sim.aquarium.stock_tank(idx, _selected_crate_id)
-			if hud != null:
-				hud.show_toast("Swapped Tank %d display!" % (idx + 1) if bool(r.get("ok", false)) else str(r.get("reason", "")))
-			refresh()
-		)
+		swap_btn.name = "SwapTankBtn_%d" % idx
+		swap_btn.pressed.connect(_ask_swap.bind(idx, tank))
 		actions.add_child(swap_btn)
 	var rel_btn := Button.new()
 	rel_btn.text = "Clear"
@@ -351,6 +347,19 @@ func _build_tank_card(idx: int, tank: Dictionary, has_live: bool) -> void:
 		refresh()
 	)
 	actions.add_child(rel_btn)
+
+
+func _ask_swap(idx: int, tank: Dictionary) -> void:
+	var crate_id := _selected_crate_id
+	var crate := {}
+	for c in sim.cold_store:
+		if int(c.get("id", -1)) == crate_id:
+			crate = c
+	hud.get_modal().show_tank_swap(tank, crate, func() -> void:
+		var r := sim.aquarium.stock_tank(idx, crate_id)
+		hud.show_toast("Swapped Tank %d display!" % (idx + 1) if bool(r.get("ok", false)) else str(r.get("reason", "")))
+		refresh()
+	)
 
 
 func _build_trophies_tab() -> void:

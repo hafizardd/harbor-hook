@@ -169,6 +169,7 @@ func to_dict() -> Dictionary:
 		"festival_wins": festival_wins,
 		"festival_entries": festival_entries,
 		"days_since_event": days_since_event,
+		"pending_event": str(pending_event.get("id", "")),
 	}
 
 
@@ -176,4 +177,8 @@ func from_dict(data: Dictionary) -> void:
 	festival_wins = int(data.get("festival_wins", 0))
 	festival_entries = int(data.get("festival_entries", 0))
 	days_since_event = int(data.get("days_since_event", 0))
-	pending_event.clear()
+	pending_event = {}
+	var open_id := str(data.get("pending_event", ""))
+	for ev in events_pool:
+		if open_id != "" and str(ev.get("id", "")) == open_id:
+			pending_event = ev.duplicate(true)
