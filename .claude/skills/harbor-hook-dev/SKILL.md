@@ -150,7 +150,7 @@ skill checklist). Put screenshots in a temp folder, not in the repo.
   install the 4.8.stable export templates, then:
   `godot --headless --path game --export-release "Web" ../exports/web/index.html`.
 - Serve with `python -m http.server` from `exports/web`.
-- Benchmark: `index.html?bench=fishing` (web; result in the console and in
+- Benchmark: `index.html?bench=fishing`, `m11` or `m11_night` (web; result in the console and in
   `window.harborBench`) or `godot --path game -- --bench=fishing` (desktop). It
   prints `HARBOR_BENCH {json}`. Record results in `PLAN.md` §15.3.
 - Budgets: 60 fps on a mid-range iGPU in the browser, ≤ 400 draw calls in the

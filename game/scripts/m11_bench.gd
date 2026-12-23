@@ -2,6 +2,7 @@ extends Node
 ## M11 diorama performance benchmark (#53): seeds a built tier-4 harbor, hides the
 ## HUD, warms up and samples frame times + draw calls.
 ## Start with `index.html?bench=m11` on web or `-- --bench=m11` on desktop.
+## `m11_night` is the same harbor at night: lamps, lit windows and the lighthouse beam.
 ## Prints one `HARBOR_BENCH {json}` line, writes `window.harborBench` on web and
 ## quits through App.quit() on desktop. No class_name: HarborSpike preloads this file.
 ## No game saves are written (HarborSpike disables autosave whenever bench is set).
@@ -15,9 +16,11 @@ var _frames: PackedFloat32Array = PackedFloat32Array()
 var _max_draw_calls: int = 0
 var _done: bool = false
 var _label: Label
+var _night: bool = false
 
 
-func setup(host: Node3D) -> void:
+func setup(host: Node3D, night: bool = false) -> void:
+	_night = night
 	var sim := host.get("sim") as HarborSim
 	var cam := host.get_node_or_null("DioramaCamera") as DioramaCamera
 	var tod := host.get("_time_of_day") as TimeOfDay
@@ -27,7 +30,7 @@ func setup(host: Node3D) -> void:
 		hud.set_speed(0)
 	if tod != null:
 		tod.running = false
-		tod.set_time(0.42)
+		tod.set_time(0.86 if night else 0.42)
 	if sim != null:
 		sim.debug_set_tier(4)
 		sim.company.money = 20000.0
@@ -46,7 +49,7 @@ func setup(host: Node3D) -> void:
 			sim.hire_staff(str(member["id"]))
 	if cam != null:
 		cam.set_tier(4, true)
-		cam.jump_to_bookmark("cove")
+		cam.jump_to_bookmark("headland" if night else "cove")
 	if not OS.has_feature("web"):
 		# Desktop: uncapped, to show headroom over 60. (Browsers always pace to the display.)
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -86,7 +89,7 @@ func _report() -> void:
 	var worst_1pct := sorted[clampi(int(float(n) * 0.99), 0, n - 1)] if n > 0 else 0.0
 	var vp := get_viewport().get_visible_rect().size
 	var result := {
-		"bench": "m11",
+		"bench": "m11_night" if _night else "m11",
 		"seconds": snappedf(total, 0.01),
 		"frames": n,
 		"fps_avg": snappedf(float(n) / maxf(total, 0.001), 0.1),

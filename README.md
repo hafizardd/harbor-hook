@@ -39,7 +39,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Reel in at once and recast; in a fight, let the fish go | Right click, or the button at the bottom | `R` |
   | Strike | Click on BITE | `Space` |
   | Fight | Hold to fill the gauge, let go to ease off; stay in the green until the fish is in | `Space` |
-  | Result card | Click | `Space` |
+  | Result card (after 3 s) | Click | `Space` |
   | Auto-fish the rest / end the day | Buttons, top right | `Q` / `Esc` |
   | Logbook: fish journal | Dock's Logbook button | `J` |
   | Logbook: angler perks | Logbook → Angler tab | `P` |

@@ -98,6 +98,7 @@ var _card_grade_box: PanelContainer
 var _card_grade_lbl: Label
 var _card_handling_lbl: Label
 var _card_xp_lbl: Label
+var _card_hint: Label
 var _again_btn: Button
 var _summary_shown_ms: int = 0
 const SUMMARY_KEY_DELAY_MS := 600
@@ -492,6 +493,9 @@ func _process(delta: float) -> void:
 		_alert_pulse += delta * 6.0
 	_auto_btn.disabled = c.state == S.SUMMARY
 	_end_btn.disabled = c.state == S.SUMMARY
+	if _card.visible:
+		var hold := c.result_hold_left()
+		_card_hint.text = "Continue in %d" % ceili(hold) if hold > 0.0 else "Click or press Space to continue"
 	if _turntable != null and _card.visible and not HudMotion.is_reduced(self):
 		_turntable.rotation.y += delta * 0.65
 	queue_redraw()
@@ -1803,10 +1807,10 @@ func _build_card() -> void:
 	_card_xp_lbl = _label(fh, 14, true)
 	_card_xp_lbl.add_theme_color_override("font_color", ACCENT_ORANGE)
 
-	var hint := _label(v, 12, false)
-	hint.text = "Click or press Space to continue"
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.modulate.a = 0.72
+	_card_hint = _label(v, 12, false)
+	_card_hint.name = "ContinueHint"
+	_card_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_card_hint.modulate.a = 0.72
 
 
 func show_result(e: Dictionary) -> void:

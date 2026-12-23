@@ -100,7 +100,7 @@ func _ready() -> void:
 		_harbor_hud.set_speed(1)
 	if _bench == "fishing":
 		_start_bench.call_deferred()
-	elif _bench == "m11":
+	elif _bench in ["m11", "m11_night"]:
 		_start_m11_bench.call_deferred()
 	elif _is_new_game:
 		sim.story.begin_new_game.call_deferred(true)
@@ -124,7 +124,7 @@ func _start_m11_bench() -> void:
 	var bench := M11BenchScript.new()
 	bench.name = "M11Bench"
 	add_child(bench)
-	bench.setup(self)
+	bench.setup(self, _bench == "m11_night")
 
 
 ## Launch parameters from the main menu (via SceneRouter.go_to("diorama", ...)).
