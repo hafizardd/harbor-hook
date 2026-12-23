@@ -58,6 +58,12 @@ const NAV_OBSTACLE_MARGIN := 0.12
 const NAV_PIER_Y := 0.92
 const NAV_FINGER_Y := 0.82
 const NAV_QUAY_Y := 1.16
+## Free pots stand in the net loft's shade; their buoys float west of the pier.
+const POT_STACK := Vector3(-3.55, 0.99, 1.75)
+const POT_BUOYS: Array[Vector3] = [
+	Vector3(-9.6, 0.05, 3.6), Vector3(-10.9, 0.05, 5.4), Vector3(-9.3, 0.05, 6.6),
+	Vector3(-11.6, 0.05, 2.8), Vector3(-10.7, 0.05, 7.8), Vector3(-12.4, 0.05, 4.6),
+]
 const STAFF_SPEED := 1.15
 const STAFF_SPRINT_SPEED := 1.55
 const MOORING_BOLLARD := Vector3(-4.6, 1.15, 3.95)
@@ -77,6 +83,7 @@ var _net_loft_xf: Transform3D = Transform3D.IDENTITY
 var _berth_chip: Label3D
 var _labels: WorldLabels
 var _dressing: UpgradeDressing
+var _pots: PotDressing
 var _primary_boat_model: BoatModel
 var _primary_hull_id: String = "skiff"
 var _staff_actors: Array[Dictionary] = []
@@ -149,6 +156,9 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 	_build_rooms()
 	_build_boat_fx()
 	_build_quay_cart()
+	_pots = PotDressing.new()
+	add_child(_pots)
+	_pots.setup(Transform3D(Basis.IDENTITY, POT_STACK), POT_BUOYS)
 	_build_construction_site()
 	_build_nav_region()
 	_build_berth_chip()
@@ -187,6 +197,7 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 	)
 	sim.staff_changed.connect(func(_h: Array[Dictionary]) -> void: sync_staff())
 	sim.fleet_changed.connect(func() -> void: sync_fleet_boats())
+	sim.pots_changed.connect(sync_pots)
 	sim.upgrades_changed.connect(func() -> void: sync_upgrades())
 	if sim.town != null:
 		sim.town_changed.connect(func(project_id: String, open: bool) -> void:
@@ -433,6 +444,12 @@ func sync_all() -> void:
 	sync_boat_and_chip()
 	sync_staff()
 	sync_aquarium_display()
+	sync_pots()
+
+
+func sync_pots() -> void:
+	if is_live():
+		_pots.sync(sim.pots)
 
 
 func _ensure_primary_boat_model(animate: bool) -> void:

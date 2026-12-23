@@ -46,6 +46,7 @@ func _build(_box: VBoxContainer) -> void:
 	for lure in sim.tackle.catalog():
 		grid.add_child(_lure_card(lure))
 
+	_build_pots()
 	_build_bait_station()
 
 
@@ -252,6 +253,24 @@ func _wear_row(wear: float) -> HBoxContainer:
 		pip.add_theme_stylebox_override("panel", style)
 		row.add_child(pip)
 	return row
+
+
+# --- Pots ---
+
+func _build_pots() -> void:
+	add_section("Pots")
+	var top := SimPots.number("max_per_harbor")
+	var text := "You have %d of %d pots" % [sim.pots.owned, top]
+	if sim.pots.pots_out() > 0:
+		text += ", %d in the water" % sim.pots.pots_out()
+	var why := sim.pots.buy_reason()
+	var buy := add_row(text, "Buy ($%d)" % SimPots.number("cost"), func() -> void:
+		var res := sim.pots.buy()
+		hud.show_toast("Bought a pot. Set it from the Sea Chart (M)." if bool(res["ok"]) else str(res["reason"]))
+	, why != "", why if why != "" else "Crab and lobster go in pots. Set them from the Sea Chart (M).")
+	buy.name = "BuyPot"
+	buy.icon = HudIcons.get_icon("pot")
+	add_task_rows(content, sim, SimPots.UNLOCK)
 
 
 # --- Bait Station ---

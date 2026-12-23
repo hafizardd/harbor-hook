@@ -1159,8 +1159,9 @@
       "catchable": false,
       "release_only": false,
       "legendary": false,
-      "flavor": "Not yet. The pots aren't in the water, and she knows it.",
-      "hint": "Something with claws is down there, waiting for the pots."
+      "pot_only": true,
+      "flavor": "Blue-black, stubborn, and sure the pot was built for her.",
+      "hint": "Something with claws is down there. No hook will fetch it, but a baited pot might."
     },
     {
       "id": "old_copperjaw",
@@ -1365,6 +1366,41 @@
       "legendary": true,
       "flavor": "The last page of my book. Bring him home and the harbor is yours.",
       "hint": "The last page is earned, not found."
+    },
+    {
+      "id": "crab",
+      "name": "Brown Crab",
+      "rarity": "uncommon",
+      "depth_band": "shallow",
+      "seasons": ["spring", "summer", "autumn", "winter"],
+      "fight_pattern": "heavy",
+      "moves": ["dive"],
+      "difficulty": 0.3,
+      "base_weight_kg": 0.7,
+      "base_price": 16,
+      "hand_only": true,
+      "color": "#b5633a",
+      "belly_color": "#ecc9a0",
+      "fin_color": "#8a4527",
+      "pattern": "speckles",
+      "pattern_color": "#7a3b22",
+      "sprite": "res://assets/fish/crab.png",
+      "base_length_cm": 17,
+      "notice_radius": 1.5,
+      "lure_likes": ["bait"],
+      "spook": 0.2,
+      "school_size": 1,
+      "swim_speed": 0.3,
+      "bird_bait": false,
+      "grounds": ["harbor_shallows", "outer_shelf"],
+      "body": "crab",
+      "time_of_day": "any",
+      "catchable": false,
+      "release_only": false,
+      "legendary": false,
+      "pot_only": true,
+      "flavor": "Walks sideways into any trouble with bait in it.",
+      "hint": "It scuttles along the bottom and ignores every hook. Try a baited pot."
     }
   ]
 }

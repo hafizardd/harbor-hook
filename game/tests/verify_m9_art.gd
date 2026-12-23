@@ -13,7 +13,7 @@ const MORPHS: Array[String] = ["normal", "golden", "albino", "spotted", "dusk"]
 const CARD_SIZE: int = 256
 const MIN_TRIS: int = 150
 const MAX_TRIS: int = 600
-const BODIES: Array[String] = ["round", "slim", "flat", "eel", "tuna", "shark", "angler", "blob", "squid", "lobster"]
+const BODIES: Array[String] = ["round", "slim", "flat", "eel", "tuna", "shark", "angler", "blob", "squid", "lobster", "crab"]
 ## Cards that shipped nearly black in the first pass: the journal must read at
 ## a glance, so their opaque pixels have to stay above a luminance floor.
 const BRIGHT_CARDS: Array[String] = ["halibut", "porbeagle", "anglerfish", "lobster", "cod_golden", "bream_albino", "sardine_dusk"]

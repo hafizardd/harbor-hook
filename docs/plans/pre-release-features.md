@@ -1,7 +1,7 @@
 # Feature plans for #116, #114, #112, #111 and #110
 
 Plans for the five parked ideas (PLAN.md §12.5), checked against the code on 2026-12-23.
-Nothing here is built. Numbers are starting points for the balance pass.
+#112 is built; the rest is not. Numbers are starting points for the balance pass.
 
 ## Order
 
@@ -225,8 +225,7 @@ in mid-dialogue; missing text falls back to English.
   - Pots are set and hauled from the Sea Chart, without a boat.
   - Cooking is a heat-gauge mini-game; Pella repeats recipes you have mastered.
   - Boats and crew stay the main income. Pots and cooking earn about 10 to 20% each.
-  - An event choice may put you in debt, but its card must warn first. Not built yet; goes in
-    with the pots PR.
+  - An event choice may put you in debt, but its card must warn first (built with the pots).
   - Seasons change the land clearly (trees, ground, roofs, snow), not only the props.
   - Photo mode gets all four extras: filters, time of day, postcard frame and logo, catch photo.
   - The web demo has both languages. Indonesian uses *kamu*, warm and casual.

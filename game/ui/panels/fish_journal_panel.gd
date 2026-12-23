@@ -511,8 +511,8 @@ func _add_species_card(grid: GridContainer, sp: Dictionary, available: bool) -> 
 	var tip := ""
 	if not available:
 		tip = "Unlocks with the island chart."
-	elif not SpeciesDB.is_catchable(sp):
-		tip = "Pots, later."
+	elif SpeciesDB.is_pot_only(sp):
+		tip = "Caught in pots. Not part of the ground's set."
 	elif caught == 0:
 		tip = str(sp.get("hint", ""))
 	_add_card(grid, sp, known, not known, tip, caught)
@@ -720,7 +720,10 @@ func _build_field_notes(sp: Dictionary, page: Dictionary, known: bool) -> void:
 	var how := HBoxContainer.new()
 	how.add_theme_constant_override("separation", 8)
 	notes.add_child(how)
-	_add_fact(how, "Best lure", _best_lure(sp, page), "bait" if known else "")
+	if SpeciesDB.is_pot_only(sp):
+		_add_fact(how, "Caught with", "Baited pots, set from the Sea Chart (M)", "pot")
+	else:
+		_add_fact(how, "Best lure", _best_lure(sp, page), "bait" if known else "")
 
 	var weather := _liked_weather(_selected)
 	if known and weather != "":
@@ -850,7 +853,7 @@ func _status_color(status: String) -> Color:
 			return GOLD_INK
 		"Catch & release":
 			return HudIcons.TEAL.darkened(0.2)
-		"Caught":
+		"Caught", "Caught in pots":
 			return HarborHUD.GOOD_GREEN
 	return HarborHUD.INK_MUTED
 
@@ -963,7 +966,9 @@ func _add_turntable(plate: Control, sp: Dictionary, morph: String) -> void:
 	svc.add_child(sv)
 	var cam := Camera3D.new()
 	cam.fov = 28.0
-	cam.look_at_from_position(Vector3(0.0, 0.16, 1.45), Vector3.ZERO, Vector3.UP)
+	# A crab is as wide as it is long: look down at it, from further away.
+	var crab := str(sp.get("body", "")) == "crab"
+	cam.look_at_from_position(Vector3(0.0, 0.95, 1.55) if crab else Vector3(0.0, 0.16, 1.45), Vector3.ZERO, Vector3.UP)
 	sv.add_child(cam)
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-35.0, 28.0, 0.0)
@@ -1333,8 +1338,8 @@ func _record_of(sp_id: String) -> String:
 
 
 func _status_text(sp: Dictionary, known: bool, legendary: bool) -> String:
-	if not SpeciesDB.is_catchable(sp):
-		return "Pots, later."
+	if SpeciesDB.is_pot_only(sp):
+		return "Caught in pots" if known else "Pots only"
 	if bool(sp.get("release_only", false)):
 		return "Catch & release"
 	if legendary:

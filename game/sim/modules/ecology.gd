@@ -62,7 +62,7 @@ func ensure_initialized() -> void:
 		if not stock.has(gid) or typeof(stock[gid]) != TYPE_DICTIONARY:
 			stock[gid] = {}
 		var gmap: Dictionary = stock[gid] as Dictionary
-		for sp: Dictionary in s.species_db.catchable_species(gid):
+		for sp: Dictionary in s.species_db.catchable_species(gid) + s.species_db.pot_species(gid):
 			var sp_id := str(sp.get("id", ""))
 			if sp_id != "" and not gmap.has(sp_id):
 				gmap[sp_id] = MAX_STOCK
@@ -109,7 +109,7 @@ func get_ground_stocks(ground_id: String) -> Array[Dictionary]:
 	if s == null or s.species_db == null:
 		return out
 	var gmap: Dictionary = stock.get(ground_id, {}) as Dictionary
-	for sp: Dictionary in s.species_db.catchable_species(ground_id):
+	for sp: Dictionary in s.species_db.catchable_species(ground_id) + s.species_db.pot_species(ground_id):
 		var sp_id := str(sp.get("id", ""))
 		var val := clampf(float(gmap.get(sp_id, MAX_STOCK)), 0.0, MAX_STOCK)
 		out.append({
@@ -123,17 +123,20 @@ func get_ground_stocks(ground_id: String) -> Array[Dictionary]:
 	return out
 
 
+## Fish only: crab and lobster have their own stock and never change a boat's haul.
 func get_ground_stock_avg(ground_id: String) -> float:
 	ensure_initialized()
 	if not stock.has(ground_id):
 		return MAX_STOCK
 	var gmap: Dictionary = stock[ground_id] as Dictionary
-	if gmap.is_empty():
-		return MAX_STOCK
 	var total := 0.0
-	for v: Variant in gmap.values():
-		total += clampf(float(v), 0.0, MAX_STOCK)
-	return snappedf(total / float(gmap.size()), 0.1)
+	var count := 0
+	for sp_id: Variant in gmap:
+		if SpeciesDB.is_pot_only(sim().species_db.get_by_id(str(sp_id))):
+			continue
+		total += clampf(float(gmap[sp_id]), 0.0, MAX_STOCK)
+		count += 1
+	return MAX_STOCK if count == 0 else snappedf(total / float(count), 0.1)
 
 
 func get_days_since_fished(ground_id: String) -> int:
@@ -215,6 +218,12 @@ func record_catch(ground_id: String, species_id: String, qty: int = 1, weight_kg
 		pressure = maxf(1.5, float(qty) * 2.4 + weight_kg * 0.55)
 	var cur := float(gmap[species_id])
 	gmap[species_id] = clampf(cur - pressure, MIN_SEED_FLOOR, MAX_STOCK)
+
+
+## Pots lower their own species' stock. They do not count as fishing the
+## ground, so it can still rest.
+func record_pot_catch(ground_id: String, species_id: String, pressure: float) -> void:
+	set_stock(ground_id, species_id, maxf(get_stock(ground_id, species_id) - pressure, MIN_SEED_FLOOR))
 
 
 ## Scripted depletion hook (e.g. Ch3 Northgate trawlers on Outer Shelf).

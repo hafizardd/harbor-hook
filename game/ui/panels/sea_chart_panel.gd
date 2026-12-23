@@ -458,6 +458,8 @@ func _build_ground_inspector(g: Dictionary) -> void:
 	_stat_kv(grid, "Fuel & Prep", "$%.0f" % float(fc.get("total_cost", float(g.get("fuel_cost", 20)) + 22.0)))
 	_stat_kv(grid, "Storm Odds", "%d%%" % int(round(float(fc.get("storm_odds", g.get("storm_odds", 0.1))) * 100.0)))
 
+	_build_pots_section(gid)
+
 	# Per-ground weather forecast badge (M14 #76)
 	if sim.weather != null:
 		var gw := sim.weather.get_ground_weather(gid, 0)
@@ -571,6 +573,93 @@ func _build_ground_inspector(g: Dictionary) -> void:
 		hud.show_journal()
 	)
 	_inspector_box.add_child(journal_btn)
+
+
+## Pots at this ground: the strings in the water, and one row to set more.
+func _build_pots_section(gid: String) -> void:
+	var species := sim.species_db.pot_species(gid)
+	if species.is_empty() or _ground_harbor(sim.fleet.grounds_by_id[gid]) != sim.view_harbor().id or not sim.is_ground_unlocked(gid):
+		return
+	var pots := sim.pots
+	_inspector_box.add_child(HSeparator.new())
+	var section := VBoxContainer.new()
+	section.name = "PotsSection"
+	section.add_theme_constant_override("separation", 5)
+	_inspector_box.add_child(section)
+	var head := HBoxContainer.new()
+	section.add_child(head)
+	var title := _label(head, "%s pots" % str(species[0]["name"]), 12, true, HarborHUD.INK_MUTED)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_label(head, "%d of %d free" % [pots.pots_free(), pots.owned], 12, true, INK_DARK)
+	if HudPanel.add_task_rows(section, sim, SimPots.UNLOCK):
+		return
+
+	for string in pots.strings_at(gid):
+		_add_string_row(section, string)
+
+	var out_at_risk := not pots.strings_at(gid).is_empty() or pots.pots_free() > 0
+	var storm := pots.storm_in(gid)
+	if out_at_risk and storm > 0:
+		_label(section, "Storm %s. It can wreck pots." % ("tomorrow" if storm == 1 else "in %d days" % storm), 12, true, HudIcons.RED, true)
+	if pots.pots_free() == 0 and pots.owned > 0:
+		return
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 5)
+	section.add_child(row)
+	var lead := _label(row, "Set", 12, true, INK_DARK)
+	lead.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for n in range(1, SimPots.number("max_string") + 1):
+		var why := pots.set_reason(gid, n)
+		var btn := Button.new()
+		btn.name = "SetPots%d" % n
+		btn.text = str(n)
+		btn.icon = HudIcons.get_icon("pot")
+		btn.add_theme_constant_override("icon_max_width", 16)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.disabled = why != ""
+		btn.tooltip_text = why if why != "" else "Set %d pot%s for %d bait. Ready in %d days." % [n, "" if n == 1 else "s", n, SimPots.number("ready_day")]
+		btn.pressed.connect(func() -> void:
+			var res := pots.set_pots(gid, n)
+			hud.show_toast("%d pot%s set. Ready in %d days." % [n, "" if n == 1 else "s", SimPots.number("ready_day")] if bool(res["ok"]) else str(res["reason"]))
+			refresh())
+		row.add_child(btn)
+	var why_one := pots.set_reason(gid, 1)
+	if why_one != "":
+		_label(section, why_one, 12, false, HarborHUD.INK_MUTED, true)
+
+
+func _add_string_row(section: VBoxContainer, string: Dictionary) -> void:
+	var pots := sim.pots
+	var id := int(string["id"])
+	var state := pots.state(string)
+	var left := SimPots.number("ready_day") - pots.days_out(string)
+	var notes := {
+		"soaking": ["Ready in %d day%s" % [left, "" if left == 1 else "s"], HarborHUD.INK_MUTED],
+		"best": ["Ready to haul", HarborHUD.GOOD_GREEN],
+		"fading": ["Bait running out", HarborHUD.ACCENT_ORANGE_HOVER],
+		"empty": ["Bait gone", HudIcons.RED],
+	}
+	var row := HBoxContainer.new()
+	row.name = "PotString_%d" % id
+	row.add_theme_constant_override("separation", 6)
+	section.add_child(row)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 0)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	_label(col, "%d pot%s" % [int(string["count"]), "" if int(string["count"]) == 1 else "s"], 13, true, INK_DARK)
+	_label(col, str(notes[state][0]), 12, true, notes[state][1] as Color)
+	var btn := Button.new()
+	btn.name = "HaulPots_%d" % id
+	btn.text = "Haul" if state != "soaking" else "Take in"
+	btn.tooltip_text = "Bring the catch to the Cold Store" if state != "soaking" else "Nothing in them yet, and the bait is lost"
+	if state == "best":
+		_style_primary_btn(btn)
+	btn.pressed.connect(func() -> void:
+		var res := pots.haul(id)
+		hud.show_toast(str(res.get("text", res["reason"])) if state != "soaking" else "Pots back on the quay.")
+		refresh())
+	row.add_child(btn)
 
 
 func _build_trip_inspector(boat: Dictionary) -> void:
@@ -1201,6 +1290,7 @@ class _SeaChartCanvas extends Control:
 			var bx := pos.x + (float(i) - float(bands.size() - 1) * 0.5) * 8.0
 			var bc: Color = SeaChartPanel.BAND_COLORS.get(str(bands[i]), HudIcons.TEAL)
 			draw_circle(Vector2(bx, pos.y), 3.6, bc)
+		_draw_pot_buoys(gid, pos, r)
 
 		# Crisp outlined ground name & travel days pill underneath
 		var gname := str(g.get("name", gid))
@@ -1208,6 +1298,16 @@ class _SeaChartCanvas extends Control:
 		var label_pos := Vector2(pos.x - tw * 0.5, pos.y + r + 17.0)
 		draw_rect(Rect2(label_pos + Vector2(-5, -12), Vector2(tw + 10, 16)), Color(0.08, 0.14, 0.18, 0.78), true)
 		draw_string(font, label_pos, gname, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.99, 0.96, 0.90) if avail else Color(0.80, 0.84, 0.84))
+
+	## A buoy beside the ground for every string of pots, gold when ready.
+	func _draw_pot_buoys(gid: String, pos: Vector2, r: float) -> void:
+		var strings := sim.pots.strings_at(gid)
+		for i in strings.size():
+			var at := pos + Vector2(r + 13.0, -8.0 + float(i) * 15.0) + Vector2(0, sin(anim_time * 2.0 + float(i)) * 1.5)
+			var ready := sim.pots.is_ready(strings[i])
+			draw_circle(at, 9.0, HudIcons.GOLD if ready else SeaChartPanel.CHART_PAPER)
+			draw_arc(at, 9.0, 0.0, TAU, 20, SeaChartPanel.INK_DARK, 1.4)
+			draw_texture_rect(HudIcons.get_icon("pot"), Rect2(at - Vector2(6, 6), Vector2(12, 12)), false)
 
 	func _draw_boat_chip(trip: Dictionary) -> void:
 		var pos := _boat_pos(trip)

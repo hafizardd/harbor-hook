@@ -180,6 +180,9 @@ func setup(p_sim: HarborSim) -> void:
 		refresh()
 	)
 	sim.fleet_changed.connect(func() -> void: refresh())
+	sim.pots_changed.connect(func() -> void: refresh())
+	sim.pots_ready.connect(func(info: Dictionary) -> void: show_toast(_pots_text(info)))
+	sim.pots_wrecked.connect(func(info: Dictionary) -> void: show_toast(_pots_text(info)))
 	sim.standing_order_triggered.connect(func(_bid: String, trip: Dictionary) -> void:
 		show_toast("Auto-sail: %s departed for %s" % [str(trip.get("boat_name", "Boat")), str(trip.get("ground_name", ""))])
 		refresh()
@@ -559,8 +562,16 @@ func _on_remote_event(harbor_id: String, event: StringName, args: Array) -> void
 				show_toast("%s at %s reached level %d and can pick a perk." % [str(info["name"]), where, int(info["new_level"])])
 		&"harbor_tier_completed":
 			show_toast("%s: %s is finished." % [where, str((args[0] as Dictionary).get("name", "the works"))])
+		&"pots_ready", &"pots_wrecked":
+			show_toast("%s: %s" % [where, _pots_text(args[0])])
 		&"branch_tier_completed":
 			show_toast("%s: %s is finished." % [where, str((args[1] as Dictionary).get("name", "the works"))])
+
+
+func _pots_text(info: Dictionary) -> String:
+	if info.has("lost"):
+		return "The storm wrecked %d pot%s at %s." % [int(info["lost"]), "" if int(info["lost"]) == 1 else "s", str(info["ground_name"])]
+	return "Pots ready at %s. Haul them from the Sea Chart (M)." % str(info["ground_name"])
 
 
 ## Camera view buttons follow the harbor on screen: [name, icon] per bookmark.

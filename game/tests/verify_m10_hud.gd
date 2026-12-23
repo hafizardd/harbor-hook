@@ -233,7 +233,7 @@ func _check_logbook(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(unknown.contains(str(halibut.get("hint", ""))), "an undiscovered page shows the hint")
 	panel.select_species("lobster")
 	await process_frame
-	_assert(_text_of(panel).contains("Pots, later."), "Lobster's page says Pots, later.")
+	_assert(_text_of(panel).contains("Pots only"), "Lobster's page says it needs pots")
 
 	# Complete the shallows set: the rail and section mark it.
 	for sp in sim.species_db.catchable_species("harbor_shallows"):

@@ -80,7 +80,7 @@ func _run_checks() -> void:
 
 	panel.select_species("lobster")
 	await process_frame
-	_assert(_text_of(panel).contains("Pots, later."), "Lobster's page says Pots, later.")
+	_assert(_text_of(panel).contains("Pots only"), "Lobster's page says it needs pots")
 
 	# Completing a set pays its reward once and the overview marks it.
 	for sp in sim.species_db.catchable_species("harbor_shallows"):

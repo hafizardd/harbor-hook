@@ -167,6 +167,9 @@ func show_event(ev: Dictionary) -> void:
 			card.add_fact(str(e[0]), str(e[1]), HarborHUD.GOOD_GREEN if bool(e[2]) else HudIcons.RED.darkened(0.2))
 		if effects.is_empty():
 			card.add_text("Nothing changes")
+		var left := sim.money + float(c.get("money", 0.0))
+		if left < 0.0 and float(c.get("money", 0.0)) < 0.0:
+			card.add_fact("alert", "Puts you $%.0f in debt" % absf(left), HudIcons.RED.darkened(0.2))
 
 
 ## What an event choice really does, as [icon, text, is it good]. Crew effects

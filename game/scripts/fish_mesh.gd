@@ -73,6 +73,8 @@ static func _build(species: Dictionary, morph: String) -> ArrayMesh:
 			_build_squid(st, pal, pattern, girth, seed)
 		"lobster":
 			_build_lobster(st, pal, pattern, girth, seed)
+		"crab":
+			_build_crab(st, pal, pattern, seed)
 		_:
 			_build_slim(st, pal, pattern, girth, seed)
 	var mesh: ArrayMesh = st.commit()
@@ -864,3 +866,46 @@ static func _build_lobster(st: SurfaceTool, pal: Dictionary, pattern: String, gi
 				Vector3(lx - 0.010, -0.025, 0.050 * ws * side),
 				Vector3(0.0, 0.0, 1.0), pal, pattern)
 		_eye(st, Vector3(0.225, 0.055, 0.055 * ws * side), Vector3(0.0, 0.3, side), 0.018, pal)
+
+
+## Wide shell, two raised claws and eight bent legs. The crab faces +X like the
+## fish, so its long side is Z.
+static func _build_crab(st: SurfaceTool, pal: Dictionary, pattern: String, seed: int) -> void:
+	var wide := 0.95 + 0.10 * _frac(seed, 1)
+	var rings: Array[Vector4] = []
+	for r: Array in [[-0.22, 0.030, 0.150], [-0.16, 0.070, 0.240], [-0.06, 0.098, 0.310], [0.05, 0.100, 0.325], [0.14, 0.078, 0.280], [0.20, 0.040, 0.190]]:
+		rings.append(Vector4(float(r[0]), float(r[1]), float(r[2]) * wide, 0.02))
+	_loft(st, rings, 14, pal, pattern)
+	_cap(st, rings[0], -0.245, 14, pal, pattern)
+	_cap(st, rings[rings.size() - 1], 0.225, 14, pal, pattern)
+	for side: float in [-1.0, 1.0]:
+		var flip := Vector3(1.0, 1.0, side)
+		_limb(st, Vector3(0.10, 0.0, 0.25) * flip, Vector3(0.26, 0.02, 0.38) * flip, 0.035, 0.040, pal, pattern)
+		_limb(st, Vector3(0.26, 0.02, 0.38) * flip, Vector3(0.40, 0.06, 0.30) * flip, 0.062, 0.070, pal, pattern)
+		_limb(st, Vector3(0.40, 0.07, 0.31) * flip, Vector3(0.50, 0.12, 0.17) * flip, 0.050, 0.010, pal, pattern)
+		_limb(st, Vector3(0.40, 0.04, 0.27) * flip, Vector3(0.48, 0.03, 0.15) * flip, 0.036, 0.008, pal, pattern)
+		for k in 4:
+			var x := 0.07 - 0.085 * float(k)
+			var knee := Vector3(x * 1.7 - 0.02, 0.07, 0.42 - 0.02 * float(k))
+			_limb(st, Vector3(x, 0.0, 0.24) * flip, knee * flip, 0.024, 0.022, pal, pattern)
+			_limb(st, knee * flip, Vector3(x * 2.4 - 0.04, -0.11, 0.53 - 0.03 * float(k)) * flip, 0.021, 0.005, pal, pattern)
+		_limb(st, Vector3(0.19, 0.05, 0.05) * flip, Vector3(0.235, 0.105, 0.055) * flip, 0.011, 0.013, pal, pattern)
+		_eye(st, Vector3(0.250, 0.108, 0.055) * flip, Vector3(1.0, 0.0, 0.0), 0.020, pal)
+
+
+## A tapered five-sided limb between two points.
+static func _limb(st: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, pal: Dictionary, _pattern: String) -> void:
+	var along := (b - a).normalized()
+	var side := along.cross(Vector3.UP if absf(along.y) < 0.9 else Vector3.RIGHT).normalized()
+	var up := side.cross(along).normalized()
+	var top: Color = pal["back"]
+	var under: Color = pal["fin"]
+	var mid := (a + b) * 0.5
+	const SIDES := 5
+	for i in SIDES:
+		var d0 := side * cos(TAU * float(i) / SIDES) + up * sin(TAU * float(i) / SIDES)
+		var d1 := side * cos(TAU * float(i + 1) / SIDES) + up * sin(TAU * float(i + 1) / SIDES)
+		var col := under.lerp(top, clampf(0.5 + d0.y, 0.0, 1.0))
+		_body_tri(st, a + d0 * ra, a + d1 * ra, b + d1 * rb, mid, col, col, col)
+		_body_tri(st, a + d0 * ra, b + d1 * rb, b + d0 * rb, mid, col, col, col)
+		_body_tri(st, b + d0 * rb, b + d1 * rb, b + along * rb * 0.7, mid, col, col, col)
