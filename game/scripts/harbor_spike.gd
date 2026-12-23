@@ -90,12 +90,14 @@ func _ready() -> void:
 	_build_guide()
 	_connect_signals()
 	_setup_weather_vfx()
-	_apply_day_night(false)
+	_time_of_day.set_time(sim.calendar.clock)
 	_apply_weather_visuals(true)
 	_last_angler_level = sim.angler.level()
 	_update_ambience(0.0, true)
 	_sync_music_state()
 	_update_hud()
+	if _bench == "":
+		_harbor_hud.set_speed(1)
 	if _bench == "fishing":
 		_start_bench.call_deferred()
 	elif _bench == "m11":
@@ -257,14 +259,13 @@ func is_world_paused() -> bool:
 		and _harbor_hud.is_clock_stopped() and not _harbor_hud.get_cutscene_player().is_playing()
 
 
-## Pause stops the clock, the light, the crew and the boats. The sea, flags,
-## gulls and weather keep moving.
+## Pause stops the crew and the boats; the clock and the light follow
+## HarborHUD.is_clock_running(). The sea, flags, gulls and weather keep moving.
 func _sync_world_pause(force: bool = false) -> void:
 	var paused := is_world_paused()
 	if paused == _world_paused and not force:
 		return
 	_world_paused = paused
-	_time_of_day.paused = paused
 	_set.set_paused(paused)
 	_diorama.set_paused(paused)
 	if _branch != null:
@@ -355,7 +356,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_harbor_hud.open_panel("netloft")
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_day_night"):
-		_apply_day_night(not _is_night)
+		_skip_day_night()
 	elif event is InputEventKey:
 		# J / P / H / M / G / T / B / V: harbor shortcuts, only while not in a cutscene or dialogue.
 		var key := event as InputEventKey
@@ -396,6 +397,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_sync_world_pause()
+	_time_of_day.paused = not _harbor_hud.is_clock_running()
+	_time_of_day.cycle_seconds = _harbor_hud.day_seconds()
+	if _time_of_day.running: # a cutscene borrows the light
+		sim.calendar.clock = _time_of_day.time
 
 	# Keep the water foam wrapped around the (moving) boat hull
 	if _branch != null:
@@ -609,7 +614,8 @@ func _build_diorama_and_hud() -> void:
 	_diorama.object_clicked.connect(func(action: String) -> void: _harbor_hud.open_panel(action))
 	_harbor_hud.go_fishing_requested.connect(func(mode: String) -> void: SceneRouter.go_to("fishing", {"festival": false, "mode": mode}))
 	_harbor_hud.festival_fishing_requested.connect(func() -> void: SceneRouter.go_to("fishing", {"festival": true}))
-	_harbor_hud.day_night_toggled.connect(func() -> void: _apply_day_night(not _is_night))
+	_harbor_hud.day_night_toggled.connect(_skip_day_night)
+	_time_of_day.midnight_passed.connect(_harbor_hud.advance_day)
 	_harbor_hud.rotate_requested.connect(func(dir: int) -> void: camera_rig.rotate_step(dir))
 	_harbor_hud.zoom_requested.connect(func(dir: int) -> void: camera_rig.step_zoom(dir))
 	_harbor_hud.bookmark_requested.connect(func(bookmark: String) -> void: camera_rig.jump_to_bookmark(bookmark))
@@ -645,6 +651,7 @@ func _on_quest_celebrated(quest: Dictionary) -> void:
 ## A save loaded from the pause menu: what _ready does after the main menu.
 func _on_harbor_loaded() -> void:
 	_apply_owner_look()
+	_time_of_day.set_time(sim.calendar.clock)
 	_last_angler_level = sim.angler.level()
 	_festival_active = false
 	_ending_active = false
@@ -977,7 +984,7 @@ func _connect_signals() -> void:
 	$HUD/BottomBar/HBox/ZoomInButton.pressed.connect(func() -> void: camera_rig.step_zoom(-1))
 	$HUD/BottomBar/HBox/ZoomOutButton.pressed.connect(func() -> void: camera_rig.step_zoom(1))
 	view_btn.pressed.connect(func() -> void: camera_rig.toggle_view_mode())
-	day_night_btn.pressed.connect(func() -> void: _apply_day_night(not _is_night))
+	day_night_btn.pressed.connect(_skip_day_night)
 
 
 ## The fishing ground colors the sea; null goes back to the harbor's own water.
@@ -1090,6 +1097,17 @@ func _apply_weather_visuals(instant: bool = false) -> void:
 	if _branch != null:
 		_branch.set_weather_wind(wind, float(info.get("wave_height", 0.07)))
 	_sync_music_state()
+
+
+## N: on to tonight, or on to the next morning. Going past midnight is a new
+## day for the company too, unless today's sea day still has to be fished.
+func _skip_day_night() -> void:
+	if _is_night and _time_of_day.is_before_midnight():
+		var today := sim.calendar.total_days
+		_harbor_hud.advance_day()
+		if sim.calendar.total_days == today:
+			return
+	_apply_day_night(not _is_night)
 
 
 func _apply_day_night(night: bool) -> void:

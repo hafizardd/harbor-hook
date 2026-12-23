@@ -7,6 +7,7 @@ extends Control
 
 signal auto_fish_pressed
 signal end_day_pressed
+signal recall_pressed
 signal again_pressed
 signal return_pressed
 
@@ -79,6 +80,8 @@ var _active_tip_id: String = ""
 var _active_tip_t: float = 0.0
 var _auto_btn: Button
 var _end_btn: Button
+var _recall_btn: Button
+var _top_card: PanelContainer
 var _card: PanelContainer
 var _card_badges_row: HBoxContainer
 var _badge_first: PanelContainer
@@ -118,6 +121,8 @@ var _crank_angle: float = 0.0
 var _alert_pulse: float = 0.0
 var _streak_pop: float = 0.0
 var _clue_panel: PanelContainer
+var _clue_plate: PanelContainer
+var _clue_picture: TextureRect
 var _clue_name: Label
 var _clue_verdict_pill: PanelContainer
 var _clue_verdict_icon: TextureRect
@@ -138,8 +143,10 @@ func _ready() -> void:
 	var top := PanelContainer.new()
 	top.name = "TopLeft"
 	top.position = Vector2(16, 14)
+	top.custom_minimum_size = Vector2(236, 0) # as wide as the clue card under it
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top)
+	_top_card = top
 	var tv := VBoxContainer.new()
 	tv.add_theme_constant_override("separation", 6)
 	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -170,6 +177,7 @@ func _ready() -> void:
 	var time_col := VBoxContainer.new()
 	time_col.add_theme_constant_override("separation", 1)
 	time_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	time_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stats.add_child(time_col)
 	var time_cap := _label(time_col, 11, false)
 	time_cap.text = "Time left"
@@ -194,6 +202,7 @@ func _ready() -> void:
 	var haul_col := VBoxContainer.new()
 	haul_col.add_theme_constant_override("separation", 1)
 	haul_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	haul_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stats.add_child(haul_col)
 	var haul_cap := _label(haul_col, 11, false)
 	haul_cap.text = "Haul"
@@ -235,6 +244,16 @@ func _ready() -> void:
 	_end_btn.focus_mode = Control.FOCUS_NONE
 	_end_btn.pressed.connect(func() -> void: end_day_pressed.emit())
 	right.add_child(_end_btn)
+
+	# Bottom center while the lure works, bottom right during a fight.
+	_recall_btn = Button.new()
+	_recall_btn.name = "RecallButton"
+	_recall_btn.icon = HudIcons.get_icon("repeat")
+	_recall_btn.add_theme_constant_override("icon_max_width", 15)
+	_recall_btn.focus_mode = Control.FOCUS_NONE
+	_recall_btn.visible = false
+	_recall_btn.pressed.connect(func() -> void: recall_pressed.emit())
+	add_child(_recall_btn)
 
 	_chip_box = _make_box(INK, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.45), 10, 9, 5, 1, 2)
 	_chip_accent_box = _make_box(INK, Color(1.0, 0.82, 0.35, 0.9), 10, 9, 5, 1, 2)
@@ -464,6 +483,7 @@ func _process(delta: float) -> void:
 		_controls_sig = controls_sig
 		_update_controls_bar(c.state)
 	_update_contextual_tip(delta)
+	_update_recall_button()
 	_banner.offset_top = 14 if in_fight_ui else 92
 	_banner.offset_bottom = 52 if in_fight_ui else 132
 	if in_fight_ui and c.fight != null:
@@ -509,6 +529,22 @@ func _update_controls_bar(s: int) -> void:
 		var act_lbl: Label = chip["action_lbl"]
 		act_lbl.text = str(item.get("action", ""))
 		act_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35) if accent else PAPER)
+
+
+## Calls the cast off without winding the whole line in by hand.
+func _update_recall_button() -> void:
+	_recall_btn.visible = controller.can_recall()
+	if not _recall_btn.visible:
+		return
+	var fighting := controller.state == FishingController.State.FIGHT
+	var text := "Let it go (R)" if fighting else "Reel in and recast (R)"
+	if _recall_btn.text != text:
+		_recall_btn.text = text
+		_recall_btn.tooltip_text = "Let this fish go and cast again. You keep the lure. (R or right click)" if fighting \
+			else "Wind the lure in at once and cast again (R or right click)"
+		_recall_btn.reset_size()
+	var box := _recall_btn.get_combined_minimum_size()
+	_recall_btn.position = Vector2(size.x - box.x - 16.0 if fighting else (size.x - box.x) * 0.5, size.y - box.y - 14.0)
 
 
 ## Picks at most one contextual tip relevant right now. Tips shown long enough
@@ -712,63 +748,79 @@ func _build_lure_bag() -> void:
 	footer.add_theme_color_override("font_color", INK_MUTED)
 
 
-## What the fish by the lure (or under the aim) wants, from the Logbook.
+## What the fish by the lure (or under the aim) wants, from the Logbook: its
+## picture and mood on top, then one tile per wish with a check when it is met.
 func _build_clue_panel() -> void:
 	_clue_panel = PanelContainer.new()
 	_clue_panel.name = "CluePanel"
-	_clue_panel.position = Vector2(16, 116)
-	_clue_panel.custom_minimum_size = Vector2(216, 0)
+	_clue_panel.custom_minimum_size = Vector2(236, 0)
 	_clue_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_clue_panel.add_theme_stylebox_override("panel", _make_box(INK, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.45), 10, 10, 7, 1, 2))
+	_clue_panel.add_theme_stylebox_override("panel", _make_box(INK, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.45), 12, 10, 10, 1, 3))
 	_clue_panel.visible = false
 	add_child(_clue_panel)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
+	col.add_theme_constant_override("separation", 6)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clue_panel.add_child(col)
+
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 6)
+	head.add_theme_constant_override("separation", 10)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(head)
-	_clue_name = _label(head, 14, true)
-	_clue_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_clue_plate = _make_pill(INSET_BG, INSET_BORDER, 8, 3, 3, 1, 2)
+	_clue_plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_clue_plate)
+	_clue_picture = _clue_icon(_clue_plate, 46.0)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 3)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(words)
+	_clue_name = _label(words, 16, true)
 	_clue_name.add_theme_color_override("font_color", PAPER)
-	_clue_verdict_pill = _make_pill(Color(0.20, 0.30, 0.34, 0.92), Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.55), 7, 6, 2, 1, 1)
+	_clue_verdict_pill = _make_pill(TRACK, DRIFTWOOD, 7, 7, 2, 1, 1)
 	_clue_verdict_pill.name = "ClueVerdict"
-	head.add_child(_clue_verdict_pill)
+	_clue_verdict_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	words.add_child(_clue_verdict_pill)
 	var vh := HBoxContainer.new()
-	vh.add_theme_constant_override("separation", 4)
+	vh.add_theme_constant_override("separation", 5)
 	vh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clue_verdict_pill.add_child(vh)
-	_clue_verdict_icon = TextureRect.new()
-	_clue_verdict_icon.custom_minimum_size = Vector2(11, 11)
-	_clue_verdict_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_clue_verdict_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_clue_verdict_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_clue_verdict_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vh.add_child(_clue_verdict_icon)
-	_clue_verdict_lbl = _label(vh, 10, true)
+	_clue_verdict_icon = _clue_icon(vh, 12.0)
+	_clue_verdict_lbl = _label(vh, 12, true)
+	_clue_verdict_lbl.add_theme_color_override("font_color", PAPER)
+
 	_clue_note = _label(col, 12, false)
-	_clue_note.custom_minimum_size = Vector2(194, 0)
+	_clue_note.custom_minimum_size = Vector2(212, 0)
 	_clue_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_clue_note.add_theme_color_override("font_color", Color(0.82, 0.86, 0.84))
+
 	_clue_rows.clear()
 	for i in 5:
+		var tile := PanelContainer.new()
+		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(tile)
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+		row.add_theme_constant_override("separation", 8)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(row)
-		var icon := TextureRect.new()
-		icon.custom_minimum_size = Vector2(13, 13)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(icon)
-		var text := _label(row, 12, false)
+		tile.add_child(row)
+		var kind := _clue_icon(row, 16.0)
+		var text := _label(row, 13, true)
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		text.custom_minimum_size = Vector2(175, 0)
-		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_clue_rows.append({"row": row, "icon": icon, "text": text})
+		var icon := _clue_icon(row, 14.0)
+		_clue_rows.append({"row": tile, "kind": kind, "text": text, "icon": icon})
+
+
+func _clue_icon(parent: Node, px: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.custom_minimum_size = Vector2(px, px)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(t)
+	return t
 
 
 func _refresh_clue_panel() -> void:
@@ -776,6 +828,8 @@ func _refresh_clue_panel() -> void:
 	_clue_panel.visible = fish != null
 	if fish == null:
 		return
+	_clue_panel.position = Vector2(_top_card.position.x, _top_card.position.y + _top_card.size.y + 8.0)
+	_clue_panel.custom_minimum_size.x = maxf(236.0, _top_card.size.x)
 	var clues := controller.match_clues(fish)
 	var working := controller.state == FishingController.State.RETRIEVE
 	var sig := "%s %d %s %s %s" % [fish.id(), fish.mood if working else 9, working, colorblind, clues]
@@ -784,68 +838,59 @@ func _refresh_clue_panel() -> void:
 	_clue_sig = sig
 	var known := not clues.is_empty()
 	_clue_name.text = str(fish.species.get("name", "Fish")) if known else "Unknown fish"
-	_clue_verdict_pill.visible = known
-	if known:
-		var lure_ok := false
-		var depth_ok := false
-		for cl in clues:
-			var cid := str(cl.get("id", ""))
-			if cid == "lure":
+	var picture := "res://assets/fish/%s.png" % fish.id()
+	var has_picture := known and ResourceLoader.exists(picture)
+	_clue_picture.texture = load(picture) as Texture2D if has_picture else HudIcons.get_icon("fish", INK_MUTED)
+
+	var lure_ok := false
+	var depth_ok := false
+	for cl in clues:
+		match str(cl["id"]):
+			"lure":
 				lure_ok = bool(cl["ok"])
-			elif cid == "depth":
+			"depth":
 				depth_ok = bool(cl["ok"])
-		var good := _good_color()
-		if lure_ok and (not working or depth_ok):
-			_clue_verdict_pill.add_theme_stylebox_override("panel", _make_box(good.darkened(0.42), good, 7, 6, 2, 1, 1))
-			_clue_verdict_icon.texture = HudIcons.get_icon("check", Color.WHITE)
-			_clue_verdict_lbl.text = "Match"
-			_clue_verdict_lbl.add_theme_color_override("font_color", PAPER)
-		elif lure_ok:
-			_clue_verdict_pill.add_theme_stylebox_override("panel", _make_box(Color(0.32, 0.25, 0.12, 0.94), GOLD, 7, 6, 2, 1, 1))
-			_clue_verdict_icon.texture = HudIcons.get_icon("check", GOLD)
-			_clue_verdict_lbl.text = "Lure OK"
-			_clue_verdict_lbl.add_theme_color_override("font_color", GOLD)
-		else:
-			_clue_verdict_pill.add_theme_stylebox_override("panel", _make_box(Color(0.24, 0.18, 0.16, 0.94), _bad_color(), 7, 6, 2, 1, 1))
-			_clue_verdict_icon.texture = HudIcons.get_icon("ring", _bad_color())
-			_clue_verdict_lbl.text = "Switch"
-			_clue_verdict_lbl.add_theme_color_override("font_color", PAPER)
-	var note := ""
-	var note_col := Color(0.82, 0.86, 0.84)
-	if working:
-		match fish.mood:
-			1:
-				note = "It likes your lure."
-				note_col = Color(0.55, 0.95, 0.7) if not colorblind else Color(0.55, 0.8, 1.0)
-			-1:
-				note = "Losing interest. Try another depth or lure."
-				note_col = GOLD
-			_:
-				note = "Curious about your lure."
-	elif not known:
-		note = str(fish.species.get("hint", "Catch it to fill its Logbook page."))
-	_clue_note.text = note
-	_clue_note.visible = note != ""
-	_clue_note.add_theme_color_override("font_color", note_col)
+	var good := _good_color()
+	_clue_verdict_pill.visible = known or working
+	if not known:
+		_set_clue_verdict(["Curious", "Interested", "Losing interest"][fish.mood], "fish", DRIFTWOOD if fish.mood == 0 else (good if fish.mood > 0 else GOLD))
+	elif not lure_ok:
+		_set_clue_verdict("Wrong lure", "alert", _bad_color())
+	elif working and not depth_ok:
+		_set_clue_verdict("Wrong depth", "alert", GOLD)
+	else:
+		_set_clue_verdict("Good match", "check", good)
+
+	_clue_note.text = "" if known else str(fish.species.get("hint", "Catch it to fill its Logbook page."))
+	_clue_note.visible = _clue_note.text != ""
 	for i in _clue_rows.size():
 		var parts := _clue_rows[i]
-		(parts["row"] as Control).visible = i < clues.size()
-		if i >= clues.size():
+		var tile: PanelContainer = parts["row"]
+		tile.visible = i < clues.size()
+		if not tile.visible:
 			continue
-		var ok := bool(clues[i]["ok"])
-		var cid := str(clues[i].get("id", ""))
-		var prefix := ""
-		match cid:
-			"lure":
-				prefix = "Lure: "
-			"depth":
-				prefix = "Depth: "
-		(parts["icon"] as TextureRect).texture = HudIcons.get_icon("check", _good_color()) if ok else HudIcons.get_icon("ring", DRIFTWOOD)
-		var text: Label = parts["text"]
-		text.text = prefix + str(clues[i]["text"])
-		text.add_theme_color_override("font_color", PAPER if ok else Color(0.75, 0.83, 0.87))
+		var clue := clues[i]
+		var ok := bool(clue["ok"])
+		var id := str(clue["id"])
+		# Before the cast nobody knows how deep the lure will work.
+		var open := id == "depth" and not working
+		var tint := DRIFTWOOD if open else (good if ok else (_bad_color() if id == "lure" else GOLD))
+		var bg := Color(PAPER.r, PAPER.g, PAPER.b, 0.07)
+		var edge := Color(tint.r, tint.g, tint.b, 0.35 if ok or open else 0.8)
+		tile.add_theme_stylebox_override("panel", _make_box(bg, edge, 8, 8, 5, 1, 1))
+		(parts["kind"] as TextureRect).texture = HudIcons.get_icon({"lure": "bait", "depth": "wave", "weather": "weather_cloudy"}.get(id, "clock"), PAPER)
+		(parts["text"] as Label).text = "\n".join(clue.get("names", [clue["text"]]))
+		(parts["text"] as Label).add_theme_color_override("font_color", PAPER)
+		var mark: TextureRect = parts["icon"]
+		mark.texture = HudIcons.get_icon("check" if ok else ("ring" if open else "close"), tint)
 	_clue_panel.reset_size()
 	_clue_panel.reset_size.call_deferred()
+
+
+func _set_clue_verdict(text: String, icon: String, color: Color) -> void:
+	_clue_verdict_lbl.text = text
+	_clue_verdict_icon.texture = HudIcons.get_icon(icon, color)
+	_clue_verdict_pill.add_theme_stylebox_override("panel", _make_box(color.darkened(0.68), color, 7, 7, 2, 1, 1))
 
 
 func _ensure_lure_ui() -> void:
@@ -1282,7 +1327,7 @@ func _draw_depth(r: Rect2) -> void:
 	# Current lure position marker
 	var ly := r.position.y + r.size.y * clampf(c.lure.depth() / max_d, 0.0, 1.0)
 	draw_rect(Rect2(r.position.x - 6, ly - 3, r.size.x + 12, 6), GOLD)
-	_draw_text(HEADING_FONT, Vector2(card.position.x, r.end.y + 16), "%.1f m" % c.lure.depth(), HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 11, GOLD)
+	_draw_text(HEADING_FONT, Vector2(card.position.x, r.end.y + 16), "%.1f m" % maxf(c.lure.depth(), 0.0), HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 11, GOLD)
 	_draw_text(BODY_FONT, Vector2(card.position.x, r.end.y + 30), "Hold: reel in", HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 10, Color(0.82, 0.88, 0.90))
 	_draw_text(BODY_FONT, Vector2(card.position.x, r.end.y + 42), "Let go: sink", HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 10, Color(0.82, 0.88, 0.90))
 

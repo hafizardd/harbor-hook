@@ -14,6 +14,12 @@ const SETS: Dictionary = {
 const MAX_CRATES: int = 12
 const MAX_WALKERS: int = 6
 const WALK_SPEED: float = 1.1
+## First and last BranchSet.WAYPOINTS of each job's stretch of the deck: the
+## office is west, the cold store in the middle, plot C east.
+const ROLE_BEATS: Dictionary = {
+	"skipper": Vector2i(0, 1), "clerk": Vector2i(0, 1), "mechanic": Vector2i(0, 2),
+	"deckhand": Vector2i(1, 4), "processor": Vector2i(2, 3), "cook": Vector2i(4, 5),
+}
 const FERRY_SPEED: float = 5.0
 const MANAGER_SPOT := Vector3(-0.6, 0.12, 0.9) # inside the office, by the desk
 ## Non-clipping berths clearing each other, the deck, finger pier and ferry for all hulls.
@@ -485,7 +491,7 @@ func sync_staff() -> void:
 			shown.append(m)
 	var signature := manager_id
 	for m in shown:
-		signature += "|" + str(m["id"])
+		signature += "|%s:%s" % [m["id"], m.get("assignment", "")]
 	if signature == _staff_signature:
 		return
 	_staff_signature = signature
@@ -507,11 +513,14 @@ func sync_staff() -> void:
 			if anim != null:
 				anim.set_state("Sit", true)
 			continue
-		var at := _walkers.size() % BranchSet.WAYPOINTS.size()
+		var beat: Vector2i = ROLE_BEATS.get(str(m.get("role", "")), ROLE_BEATS["deckhand"])
+		var resting := sim.crew.is_resting(str(m["id"]))
+		var at := beat.x + _walkers.size() % (beat.y - beat.x + 1)
 		(figure["root"] as Node3D).position = BranchSet.WAYPOINTS[at]
 		if anim != null:
-			anim.set_state("Idle", true)
+			anim.set_state("Sit" if resting else "Idle", true)
 		figure["at"] = at
+		figure["beat"] = Vector2i(at, at) if resting else beat
 		figure["wait"] = 0.6 + float(at) * 0.7
 		figure["step"] = 1 if at % 2 == 0 else -1
 		_walkers.append(figure)
@@ -550,16 +559,19 @@ func _make_figure(m: Dictionary, is_manager: bool) -> Dictionary:
 	return {"root": root, "model": model, "anim": anim, "crate": crate}
 
 
-## Crew stroll along the deck front between neighbouring waypoints, some of
-## the legs with a crate.
+## Crew walk their own stretch of the deck front between neighbouring
+## waypoints, some of the legs with a crate.
 func _walk(w: Dictionary, delta: float) -> void:
 	var root: Node3D = w["root"]
 	var anim: CharacterAnimator = w.get("anim", null) as CharacterAnimator
+	var beat: Vector2i = w["beat"]
+	if beat.x == beat.y:
+		return # resting
 	if float(w["wait"]) > 0.0:
 		w["wait"] = float(w["wait"]) - delta
 		if float(w["wait"]) <= 0.0:
 			var next := int(w["at"]) + int(w["step"])
-			if next < 0 or next >= BranchSet.WAYPOINTS.size():
+			if next < beat.x or next > beat.y:
 				w["step"] = -int(w["step"])
 				next = int(w["at"]) + int(w["step"])
 			w["at"] = next
@@ -572,7 +584,7 @@ func _walk(w: Dictionary, delta: float) -> void:
 	var reach := WALK_SPEED * delta
 	if to.length() <= reach:
 		root.position += to
-		w["wait"] = 1.4 + fmod(_time, 1.7)
+		w["wait"] = 4.0 + fmod(_time, 3.0)
 		(w["crate"] as Node3D).visible = false
 		if anim != null:
 			if int(w["at"]) % 2 == 0:

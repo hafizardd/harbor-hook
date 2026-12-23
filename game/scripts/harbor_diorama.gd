@@ -53,10 +53,6 @@ const CONSTRUCTION_SPOTS := {
 }
 ## Compact footprint (x width, z depth) of the tier works, kept clear of the plots.
 const CONSTRUCTION_FOOTPRINT := Vector2(1.8, 1.86)
-const WORK_ANIM := {
-	0: "Sit", 1: "PickUp", 2: "Work", 3: "PickUp", 4: "Idle",
-	5: "Idle", 6: "Idle", 7: "Idle", 8: "Idle", 9: "Work",
-}
 const NAV_CELL := 0.25
 const NAV_OBSTACLE_MARGIN := 0.12
 const NAV_PIER_Y := 0.92
@@ -84,6 +80,7 @@ var _dressing: UpgradeDressing
 var _primary_boat_model: BoatModel
 var _primary_hull_id: String = "skiff"
 var _staff_actors: Array[Dictionary] = []
+var _staff_signature: String = ""
 var _cold_room: CutawayRoom
 var _plot_rooms: Dictionary = {} # plot id -> CutawayRoom
 var _hovered: String = ""
@@ -131,20 +128,6 @@ const SEA_SPOTS: Array[Vector3] = [
 	Vector3(-7.0, 0.15, 22.0),
 	Vector3(3.2, 0.15, 19.0),
 	Vector3(10.5, 0.15, 19.5),
-]
-
-## Safe stations on the tier-1 pier + quay; each sits on a navmesh cell outside footprints.
-var _waypoints: Array[Vector3] = [
-	Vector3(0.0, 0.92, 2.3),     # Front of Office
-	Vector3(3.75, 0.92, 2.7),    # Cold Store door
-	Vector3(5.12, 0.92, -2.4),   # Smoker approach (east deck lane)
-	Vector3(-2.4, 0.92, 4.1),    # Boat berth edge
-	Vector3(0.8, 0.92, 2.1),     # Mid pier
-	Vector3(4.1, 0.82, 5.6),     # Finger pier
-	Vector3(-1.2, 1.16, -7.3),   # Quay west
-	Vector3(1.6, 1.16, -9.0),    # Quay back lane east
-	Vector3(-0.4, 1.16, -8.6),   # Town lane
-	Vector3(-2.5, 0.92, 2.6),    # Net Loft front
 ]
 
 
@@ -397,26 +380,26 @@ func _process(delta: float) -> void:
 		var anim: CharacterAnimator = actor.get("anim", null) as CharacterAnimator
 		if not is_instance_valid(node) or not is_instance_valid(model):
 			continue
-		if not node.visible:
+		if not node.visible or not (actor["post"] as Dictionary).is_empty():
 			continue
 		var agent: NavigationAgent3D = actor["agent"]
-		var wp_idx: int = int(actor["wp_idx"])
-		var target_wp: Vector3 = _waypoints[wp_idx]
+		var station := str(actor["station"])
+		var spot: Dictionary = CrewJobs.STATIONS[station]
+		var target_wp: Vector3 = spot["pos"]
 		var flat_to := target_wp - node.position
 		flat_to.y = 0.0
 		var haul_phase := str(actor.get("haul_phase", "")) # "" | "to_berth" | "to_cold"
 		var move_speed := STAFF_SPRINT_SPEED if haul_phase == "to_berth" else STAFF_SPEED
 		if not bool(actor["arrived"]):
-			var key := str(wp_idx)
-			if str(actor.get("nav_target_key", "")) != key:
+			if str(actor.get("nav_target_key", "")) != station:
 				agent.target_position = target_wp
 				agent.max_speed = move_speed
-				actor["nav_target_key"] = key
+				actor["nav_target_key"] = station
 			var dist := flat_to.length()
 			if dist < 0.26:
 				actor["arrived"] = true
 				model.position.y = 0.0
-				_on_staff_arrived(actor, wp_idx, anim)
+				_on_staff_arrived(actor, station, anim)
 			elif dist > 0.001:
 				var next_pt := agent.get_next_path_position()
 				var dir := next_pt - node.position
@@ -429,6 +412,7 @@ func _process(delta: float) -> void:
 					actor["last_delta"] = delta
 					agent.set_velocity(dir * move_speed)
 		else:
+			node.rotation.y = lerp_angle(node.rotation.y, float(spot["yaw"]), 1.0 - exp(-6.0 * delta))
 			actor["wait"] = float(actor["wait"]) - delta
 			if float(actor["wait"]) <= 0.0:
 				_start_next_staff_leg(actor, anim)
@@ -694,6 +678,7 @@ func sync_upgrades() -> void:
 	_sync_town_state()
 	sync_construction()
 	_sync_nav()
+	sync_staff() # a new building may be somebody's workplace
 
 
 func sync_boat_and_chip() -> void:
@@ -760,9 +745,24 @@ func sync_boat_and_chip() -> void:
 					_labels.want(e_chip, true)
 
 
+## Puts everyone where their job is. Crew already at work stay where they are:
+## figures are only rebuilt when somebody joins, leaves or changes station.
 func sync_staff() -> void:
 	if _staff_root == null or not is_live():
 		return
+	var members: Array[Dictionary] = []
+	for raw in sim.hired_staff:
+		members.append(raw as Dictionary)
+	var jobs := CrewJobs.assign(members, _built_room_kinds(), sim.smoker_unlocked)
+	var signature := str(jobs)
+	if signature == _staff_signature and _staff_actors.size() == members.size():
+		sync_staff_visibility()
+		return
+	_staff_signature = signature
+	var known := {} # id -> where they stood
+	for actor in _staff_actors:
+		var old: Node3D = actor["node"]
+		known[str(actor["id"])] = old.position if (actor["post"] as Dictionary).is_empty() else null
 	if _labels != null:
 		_labels.forget_kind(WorldLabels.Kind.NAME)
 	for c in _staff_root.get_children():
@@ -770,16 +770,52 @@ func sync_staff() -> void:
 		c.queue_free()
 	_staff_actors.clear()
 
-	for i in range(sim.hired_staff.size()):
-		var member: Dictionary = sim.hired_staff[i]
+	for i in range(members.size()):
+		var member := members[i]
+		var job := jobs[i]
+		var sid := str(member["id"])
+		var post: Dictionary = job["post"]
+		var rounds: Array = job["rounds"]
 		var built := _build_staff_figure(member, i)
 		var actor_node: Node3D = built["root"]
 		_staff_root.add_child(actor_node)
-		var start_wp := i % _waypoints.size()
-		var next_wp := (start_wp + 1) % _waypoints.size()
-		var start_pos := _waypoints[start_wp]
+		var anim: CharacterAnimator = built["anim"] as CharacterAnimator
+		var actor := {
+			"id": sid,
+			"role": str(member.get("role", "deckhand")),
+			"node": actor_node,
+			"model": built["model"],
+			"anim": anim,
+			"crate": built["crate"],
+			"crate_tag": built["crate_tag"],
+			"agent": null,
+			"post": post,
+			"rounds": rounds,
+			"nav_target_key": "",
+			"station": "",
+			"wait": 0.8 + float(i) * 0.5,
+			"arrived": false,
+			"carrying": false,
+			"haul_phase": "",
+			"haul_grade": "B",
+			"last_delta": 0.0,
+		}
+		_staff_actors.append(actor)
+		if not known.has(sid):
+			HarborArt.pop_in(actor_node, 0.1 * float(i))
+		if not post.is_empty():
+			var room_xf := _room_xform(str(job["room"]))
+			actor_node.position = room_xf * (post["pos"] as Vector3)
+			actor_node.rotation.y = room_xf.basis.get_euler().y + float(post["yaw"])
+			if anim != null:
+				anim.set_state(str(post["anim"]), true)
+			continue
+		var at := i % rounds.size()
+		var from: Variant = known.get(sid, null)
+		var start_pos: Vector3 = from if from != null else CrewJobs.STATIONS[rounds[at]]["pos"]
 		start_pos.y = _floor_y_at(start_pos.x, start_pos.z)
 		actor_node.position = start_pos
+		actor["station"] = _first_station(actor, at + 1)
 		var agent := NavigationAgent3D.new()
 		agent.name = "NavAgent"
 		agent.radius = 0.26
@@ -790,35 +826,33 @@ func sync_staff() -> void:
 		agent.path_desired_distance = 0.25
 		agent.path_max_distance = 2.0
 		actor_node.add_child(agent)
-		agent.target_position = _waypoints[next_wp]
-		var anim: CharacterAnimator = built["anim"] as CharacterAnimator
+		agent.target_position = CrewJobs.STATIONS[actor["station"]]["pos"]
+		actor["agent"] = agent
 		if anim != null:
 			anim.set_state("Walk", true)
-		HarborArt.pop_in(actor_node, 0.1 * float(i))
-		var actor := {
-			"id": str(member["id"]),
-			"role": str(member.get("role", "deckhand")),
-			"node": actor_node,
-			"model": built["model"],
-			"anim": anim,
-			"crate": built["crate"],
-			"crate_tag": built["crate_tag"],
-			"agent": agent,
-			"nav_target_key": str(next_wp),
-			"wp_idx": next_wp,
-			"wait": 0.8 + float(i) * 0.5,
-			"arrived": false,
-			"carrying": false,
-			"haul_phase": "",
-			"haul_grade": "B",
-			"phase": float(i) * 1.7,
-			"last_delta": 0.0,
-		}
-		_staff_actors.append(actor)
 		agent.velocity_computed.connect(_on_staff_velocity_computed.bind(actor))
 	if _paused:
 		set_paused(true) # new hires hold still too
 	sync_staff_visibility()
+
+
+## Cut-away rooms standing on Skarra now, the office included.
+func _built_room_kinds() -> Array[String]:
+	var kinds: Array[String] = ["office"]
+	for raw_room: Variant in _plot_rooms.values():
+		kinds.append((raw_room as CutawayRoom).room_kind)
+	return kinds
+
+
+## A room's place in the harbor; the harbor itself for "".
+func _room_xform(kind: String) -> Transform3D:
+	if kind == "office":
+		return _plot_xform(sim.get_plot("a"))
+	for raw_room: Variant in _plot_rooms.values():
+		var room := raw_room as CutawayRoom
+		if room.room_kind == kind:
+			return Transform3D(Basis(Vector3.UP, room.rotation.y), room.position)
+	return Transform3D.IDENTITY
 
 
 ## Enqueues crate-hauling runs when a trip or catch lands (M17 #98).
@@ -832,20 +866,23 @@ func _queue_crate_hauls(crates: Array[Dictionary]) -> void:
 func _dispatch_haul_tasks() -> void:
 	if _haul_queue.is_empty():
 		return
+	if not _staff_actors.any(func(a: Dictionary) -> bool: return (a["post"] as Dictionary).is_empty() and (a["node"] as Node3D).visible):
+		_haul_queue.clear() # nobody on the pier to carry them
+		return
 	for actor in _staff_actors:
 		if _haul_queue.is_empty():
 			break
 		var node: Node3D = actor["node"]
 		if not is_instance_valid(node) or not node.visible:
 			continue
-		if str(actor.get("haul_phase", "")) != "":
+		if str(actor.get("haul_phase", "")) != "" or not (actor["post"] as Dictionary).is_empty():
 			continue
 		var grade: String = _haul_queue.pop_front()
 		actor["haul_phase"] = "to_berth"
 		actor["haul_grade"] = grade
 		actor["carrying"] = false
 		(actor["crate"] as Node3D).visible = false
-		actor["wp_idx"] = 3 # Boat berth edge
+		actor["station"] = "berth"
 		actor["arrived"] = false
 		actor["nav_target_key"] = ""
 		var anim: CharacterAnimator = actor.get("anim", null) as CharacterAnimator
@@ -853,10 +890,10 @@ func _dispatch_haul_tasks() -> void:
 			anim.set_state("Sprint")
 
 
-func _on_staff_arrived(actor: Dictionary, wp_idx: int, anim: CharacterAnimator) -> void:
+func _on_staff_arrived(actor: Dictionary, station: String, anim: CharacterAnimator) -> void:
 	var haul_phase := str(actor.get("haul_phase", ""))
-	if haul_phase == "to_berth" and wp_idx == 3:
-		# Picked up a landed crate at the berth -> carry it to Cold Store (wp 1)
+	if haul_phase == "to_berth" and station == "berth":
+		# Picked up a landed crate at the berth -> carry it to the Cold Store
 		actor["haul_phase"] = "to_cold"
 		actor["carrying"] = true
 		_set_crate_tag_grade(actor.get("crate_tag", null) as MeshInstance3D, str(actor.get("haul_grade", "B")))
@@ -865,7 +902,7 @@ func _on_staff_arrived(actor: Dictionary, wp_idx: int, anim: CharacterAnimator) 
 		if anim != null:
 			anim.trigger_oneshot("PickUp", "Carry")
 		return
-	if haul_phase == "to_cold" and wp_idx == 1:
+	if haul_phase == "to_cold" and station == "cold":
 		# Delivered crate to Cold Store!
 		var was_grade_a := str(actor.get("haul_grade", "B")) == "A"
 		actor["haul_phase"] = ""
@@ -877,14 +914,10 @@ func _on_staff_arrived(actor: Dictionary, wp_idx: int, anim: CharacterAnimator) 
 		if anim != null:
 			anim.trigger_oneshot("Celebrate" if was_grade_a else "PickUp", "Idle")
 		return
-	# Standard station work loop (PLAN §13.1: desk sit, smoker/net-loft interact, berth/cold pick-up)
-	actor["carrying"] = wp_idx == 3 and sim != null and not sim.cold_store.is_empty()
+	# At work: deckhands take a crate from the berth along to the cold store.
+	actor["carrying"] = station == "berth" and str(actor["role"]) == "deckhand" and sim != null and not sim.cold_store.is_empty()
 	(actor["crate"] as Node3D).visible = false
-	var st := str(WORK_ANIM.get(wp_idx, "Idle"))
-	if wp_idx == 2 and (sim == null or not sim.smoker_unlocked):
-		st = "Idle"
-	elif wp_idx == 0 and str(actor.get("role", "")) != "clerk":
-		st = "Work"
+	var st := str(CrewJobs.STATIONS[station]["anim"])
 	if anim != null:
 		if st == "PickUp":
 			anim.trigger_oneshot("PickUp", "Idle")
@@ -895,7 +928,7 @@ func _on_staff_arrived(actor: Dictionary, wp_idx: int, anim: CharacterAnimator) 
 func _start_next_staff_leg(actor: Dictionary, anim: CharacterAnimator) -> void:
 	var haul_phase := str(actor.get("haul_phase", ""))
 	if haul_phase == "to_cold":
-		actor["wp_idx"] = 1 # Cold Store door
+		actor["station"] = "cold"
 		actor["wait"] = 0.8
 		actor["arrived"] = false
 		actor["nav_target_key"] = ""
@@ -903,10 +936,14 @@ func _start_next_staff_leg(actor: Dictionary, anim: CharacterAnimator) -> void:
 		if anim != null:
 			anim.set_state("Carry")
 		return
-	var wp_idx: int = int(actor["wp_idx"])
-	var next_wp: int = 1 if bool(actor["carrying"]) else (wp_idx + 1) % _waypoints.size()
-	actor["wp_idx"] = next_wp
-	actor["wait"] = randf_range(1.6, 3.2)
+	var next := _next_station(actor)
+	if bool(actor["carrying"]):
+		next = "" if _station_taken(actor, "cold") else "cold"
+	if next == "":
+		actor["wait"] = 2.0 # every other spot on the round is taken
+		return
+	actor["station"] = next
+	actor["wait"] = randf_range(5.0, 9.0)
 	actor["arrived"] = false
 	actor["nav_target_key"] = ""
 	var carrying := bool(actor["carrying"])
@@ -917,12 +954,45 @@ func _start_next_staff_leg(actor: Dictionary, anim: CharacterAnimator) -> void:
 		anim.set_state("Carry" if carrying else "Walk")
 
 
+## The next stop on the round that nobody else is at or heading for.
+func _next_station(actor: Dictionary) -> String:
+	var rounds: Array = actor["rounds"]
+	var at := rounds.find(str(actor["station"]))
+	for step in range(1, rounds.size() + 1):
+		var station := str(rounds[(at + step) % rounds.size()])
+		if station == str(actor["station"]):
+			continue
+		if not _station_taken(actor, station):
+			return station
+	return ""
+
+
+## Where a new arrival heads: a free stop on their round, else any free spot.
+func _first_station(actor: Dictionary, from: int) -> String:
+	var rounds: Array = actor["rounds"]
+	var choices: Array = []
+	for step in rounds.size():
+		choices.append(rounds[(from + step) % rounds.size()])
+	choices.append_array(CrewJobs.STATIONS.keys())
+	for station: String in choices:
+		if not _station_taken(actor, station):
+			return station
+	return str(choices[0])
+
+
+func _station_taken(actor: Dictionary, station: String) -> bool:
+	for other in _staff_actors:
+		if not is_same(other, actor) and str(other["station"]) == station and (other["node"] as Node3D).visible:
+			return true
+	return false
+
+
 func _emote_ashore_staff(state_name: String) -> void:
 	for actor in _staff_actors:
 		var node: Node3D = actor["node"]
 		if not is_instance_valid(node) or not node.visible:
 			continue
-		if bool(actor.get("carrying", false)) or str(actor.get("haul_phase", "")) != "":
+		if bool(actor.get("carrying", false)) or str(actor.get("haul_phase", "")) != "" or not (actor["post"] as Dictionary).is_empty():
 			continue
 		var anim: CharacterAnimator = actor.get("anim", null) as CharacterAnimator
 		if anim != null:
@@ -977,7 +1047,7 @@ func _on_staff_velocity_computed(safe_velocity: Vector3, actor: Dictionary) -> v
 	(node as Node3D).position.z += step.z
 
 
-## Crew who are out at sea or in training are not wandering the pier.
+## Crew at sea are off the pier; trainees show only inside the training shed.
 func sync_staff_visibility() -> void:
 	if not is_live():
 		return
@@ -985,7 +1055,8 @@ func sync_staff_visibility() -> void:
 		var node: Node3D = actor["node"]
 		if is_instance_valid(node):
 			var sid := str(actor["id"])
-			node.visible = not sim.crew.is_at_sea(sid) and not sim.crew.is_training(sid)
+			var in_class := sim.crew.is_training(sid) and (actor["post"] as Dictionary).is_empty()
+			node.visible = not sim.crew.is_at_sea(sid) and not in_class
 
 
 func get_live_crate_count() -> int:

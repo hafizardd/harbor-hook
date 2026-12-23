@@ -36,6 +36,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Cast | Hold left click, let go at the power marker | Hold `Space`/`Enter`, let go |
   | Work the lure | Hold to reel in, let go to sink | Same with `Space` |
   | Change lure (between casts) | Lure button opens the Tackle bag | `Tab` opens the bag, `1`–`7` select |
+  | Reel in at once and recast; in a fight, let the fish go | Right click, or the button at the bottom | `R` |
   | Strike | Click on BITE | `Space` |
   | Fight | Hold to fill the gauge, let go to ease off; stay in the green until the fish is in | `Space` |
   | Result card | Click | `Space` |
@@ -57,7 +58,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Summary | Buttons | `Space` fish again or next sea day, `Esc` back to the harbor |
 
   Menus and harbor prompts take arrows + `Enter`/`Space`. Assists (auto-strike, wider band, no snap, slower fish, toggle reel, colorblind-safe cues), 5 audio bus volumes (`Master`/`Music`/`Ambience`/`SFX`/`UI`), and **Reduce UI motion** are under Settings and apply live.
-- **Run all headless tests (M0–M20 + exit-leak check):**
+- **Run all headless tests (M0–M21 + exit-leak check):**
 
 ```bash
 GODOT=/path/to/godot_console tools/run_godot_tests.sh            # every game/tests/verify_*.gd
@@ -73,6 +74,8 @@ powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capt
 powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m20_menus.gd <out_dir> 1280 720   # also _quests, _fishing, _upgrades
 godot --headless --path game -s res://tools/fight_bench.gd   # landing rate by gear tier
 ```
+
+- **M21 screenshots (lighthouse, crew at work, clue card):** `powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m21.gd <out_dir> 1280 720`
 
 - **Automated Web + Windows Release CI:** push a version tag (`v*`) or run [`.github/workflows/release.yml`](.github/workflows/release.yml) via `workflow_dispatch` to run every test and export Web + Windows artifacts.
 

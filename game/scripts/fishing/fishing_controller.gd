@@ -43,6 +43,8 @@ const DEFAULT_GEAR := {
 	"rare_luck": 1.0,
 }
 const CLUE_AIM_RADIUS: float = 3.0
+## Metres per second an empty lure comes back when the cast is called off.
+const RECALL_SPEED: float = 32.0
 const FALLBACK_LURE_ID := "spoon"
 const WEAR_PER_CAST: float = 0.04
 
@@ -123,6 +125,7 @@ var last_entry: Dictionary = {}
 var state_time: float = 0.0
 var reel_held: bool = false
 var _reel_toggle: bool = false
+var _recalling: bool = false
 var _last_fish_only: bool = false
 var _max_depth: float = 2.0
 
@@ -277,6 +280,7 @@ func start(config: Dictionary = {}) -> void:
 	_slow_t = 0.0
 	time_scale = 1.0
 	reel_held = false
+	_recalling = false
 	_set_state(State.ARRIVE)
 
 
@@ -464,7 +468,38 @@ func sonar_contacts() -> Array[Dictionary]:
 
 # --- Input ------------------------------------------------------------------
 
+func can_recall() -> bool:
+	return state in [State.RETRIEVE, State.STRIKE, State.FIGHT] and not _recalling
+
+
+## Calls the cast off: the lure is wound in at once, and a hooked fish is let
+## go. Nothing is lost but the bait and the time already spent.
+func recall() -> bool:
+	if not can_recall():
+		return false
+	reel_held = false
+	_reel_toggle = false
+	if state == State.FIGHT:
+		if biter != null:
+			pond.remove(biter)
+		biter = null
+		fight = null
+		message.emit("You let it go.", "info")
+		_back_to_read()
+		return true
+	if biter != null:
+		biter._give_up(4.0)
+	biter = null
+	lure.release()
+	_recalling = true
+	if state == State.STRIKE:
+		_set_state(State.RETRIEVE)
+	return true
+
+
 func primary_pressed() -> void:
+	if _recalling:
+		return
 	match state:
 		State.READ:
 			charging = true
@@ -551,7 +586,7 @@ func tick(delta: float) -> void:
 
 	lure_in_hot_spot = state in [State.RETRIEVE, State.STRIKE] and pond.in_hot_spot(lure.pos)
 	var lure_info := {
-		"active": state in [State.RETRIEVE, State.STRIKE],
+		"active": state in [State.RETRIEVE, State.STRIKE] and not _recalling,
 		"pos": lure.pos,
 		"id": lure.id(),
 		"band": lure.band(),
@@ -579,8 +614,12 @@ func tick(delta: float) -> void:
 			if cast_t >= 1.0:
 				_land_cast()
 		State.RETRIEVE:
-			lure.update(delta, origin)
+			if _recalling:
+				lure.pos = lure.pos.move_toward(Vector3(origin.x, 0.0, origin.z), RECALL_SPEED * delta)
+			else:
+				lure.update(delta, origin)
 			if lure.distance_to(origin) < 2.2 and -lure.pos.y < 0.6:
+				_recalling = false
 				message.emit("Lure back. Cast again.", "info")
 				_set_state(State.READ)
 		State.STRIKE:
@@ -763,7 +802,7 @@ func clue_fish() -> FishAgent:
 
 
 ## Logbook clues for that fish against the lure, depth, weather and time.
-## [{id, text, ok}]; empty for a fish that isn't in the Logbook yet.
+## [{id, text, ok}], plus the bare "names" for lure and depth; empty for a fish that isn't in the Logbook yet.
 func match_clues(a: FishAgent) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if a == null or not discovered.has(a.id()):
@@ -776,9 +815,9 @@ func match_clues(a: FishAgent) -> Array[Dictionary]:
 		if likes.has(lid) or (lid == "bait" and likes.has("bait_rig")):
 			names.append(str(l.get("name", lid)))
 	var likes_lure := likes.has(lure.id()) or (lure.is_bait() and likes.has("bait_rig"))
-	out.append({"id": "lure", "text": " or ".join(names), "ok": likes_lure})
+	out.append({"id": "lure", "text": " or ".join(names), "names": names, "ok": likes_lure})
 	var working := state in [State.RETRIEVE, State.STRIKE]
-	out.append({"id": "depth", "text": "%s water" % a.band().capitalize(), "ok": working and lure.band() == a.band()})
+	out.append({"id": "depth", "text": "%s water" % a.band().capitalize(), "names": [a.band().capitalize()], "ok": working and lure.band() == a.band()})
 	var wf := pond.weather_fit(a.id())
 	if wf != 0:
 		out.append({"id": "weather", "text": "Likes this weather" if wf > 0 else "Dislikes this weather", "ok": wf > 0})
@@ -909,6 +948,7 @@ func _finish(played: float) -> void:
 		result.lost_fish += 1
 	biter = null
 	fight = null
+	_recalling = false
 	_set_state(State.SUMMARY)
 	session_completed.emit(result)
 

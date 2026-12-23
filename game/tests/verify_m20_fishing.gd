@@ -104,10 +104,10 @@ func _check_hud_hints_and_banners() -> void:
 	fish.pos = c.aim_target + Vector3(0.0, -1.0, 0.0)
 	c.pond.agents.append(fish)
 	hud._refresh_clue_panel()
-	_assert(hud._clue_verdict_pill.visible and hud._clue_verdict_lbl.text == "Match", "clue card highlights lure match (%s)" % hud._clue_verdict_lbl.text)
+	_assert(hud._clue_verdict_pill.visible and hud._clue_verdict_lbl.text == "Good match", "clue card highlights lure match (%s)" % hud._clue_verdict_lbl.text)
 	c.select_lure(1) # jig != mackerel
 	hud._refresh_clue_panel()
-	_assert(hud._clue_verdict_lbl.text == "Switch", "clue card prompts Switch on wrong lure (%s)" % hud._clue_verdict_lbl.text)
+	_assert(hud._clue_verdict_lbl.text == "Wrong lure", "clue card names the wrong lure (%s)" % hud._clue_verdict_lbl.text)
 	for row in hud._clue_rows:
 		if (row["row"] as Control).visible:
 			_assert((row["icon"] as TextureRect).texture != null, "clue row uses HudIcons texture")

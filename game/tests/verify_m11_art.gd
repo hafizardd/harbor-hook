@@ -181,14 +181,18 @@ func _run_checks() -> void:
 			_assert(night_e > day_e, "window glow brighter at night (%.3f > %.3f)" % [night_e, day_e])
 			print("M11_ART houses=%d projects=%d window_day=%.2f window_night=%.2f" % [house_count, ids.size(), day_e, night_e])
 			# Lighthouse project lights the headland lamp/beam
-			var beam_mat := harbor_set.get("_lighthouse_beam_mat") as StandardMaterial3D
-			var closed_alpha := beam_mat.albedo_color.a if beam_mat != null else 0.0
+			var beam_mat := harbor_set.get("_lighthouse_beam_mat") as ShaderMaterial
+			harbor_set.call("_update_lighthouse", 2.0) # past the fade-in
+			var closed_beam := float(beam_mat.get_shader_parameter("strength"))
 			harbor_set.set_project_open("lighthouse", true)
 			_assert(bool(harbor_set.get("_lighthouse_open")), "lighthouse project opens the headland lighthouse state")
-			_assert(beam_mat != null and beam_mat.albedo_color.a > closed_alpha, "open lighthouse strengthens the night beam (%.2f > %.2f)" % [beam_mat.albedo_color.a if beam_mat != null else 0.0, closed_alpha])
+			harbor_set.call("_update_lighthouse", 0.0)
+			var open_beam := float(beam_mat.get_shader_parameter("strength"))
+			_assert(closed_beam > 0.0 and open_beam > closed_beam, "open lighthouse strengthens the night beam (%.2f > %.2f)" % [open_beam, closed_beam])
 			harbor_set.set_project_open("lighthouse", false)
 			_assert(not bool(harbor_set.get("_lighthouse_open")), "closing the lighthouse project restores the dim state")
-			_assert(beam_mat != null and is_equal_approx(beam_mat.albedo_color.a, closed_alpha), "closed lighthouse restores the beam alpha")
+			harbor_set.call("_update_lighthouse", 0.0)
+			_assert(is_equal_approx(float(beam_mat.get_shader_parameter("strength")), closed_beam), "closed lighthouse restores the beam strength")
 
 	# 5. Tier set pieces (#47)
 	var tier_root := harbor_set.get_node_or_null("TierPieces") as Node3D

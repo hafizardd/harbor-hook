@@ -2,15 +2,20 @@ class_name TimeOfDay
 extends Node
 ## Continuous harbor lighting cycle: dawn -> bright day -> golden hour -> dusk (lanterns on) -> night.
 ## Drives the sun, ambient, fog/background, water shader colours, and registered lantern lights.
-## `time` is 0..1 over one visual day. The sim's days are only seconds long, so the visual
-## cycle runs on its own gentle real-time clock (cycle_seconds) and can be skipped with
-## `skip_to_night()` / `skip_to_day()` (the HUD Night/Day button).
+## `time` is 0..1 over one day. This is the harbor's only clock: `midnight_passed` is what
+## turns the calendar page, so the date and the hour on screen always agree. The HUD's speed
+## sets `cycle_seconds`; `skip_to_night()` / `skip_to_day()` serve the Night/Day button.
 
 signal phase_changed(is_night: bool)
+## The running clock went past 00:00. Not sent by set_time() or the skips.
+signal midnight_passed
 
 ## Baked shoreline distance mask (tools/bake_shore_mask.gd). World XZ bounds: min (-48,-48), size 96x96.
 const SHORE_MASK_PATH := "res://assets/textures/shore_mask.png"
 const SHORE_BOUNDS := Vector4(-48.0, -48.0, 96.0, 96.0)
+
+## 00:00 on the `time` scale, see get_clock_string().
+const MIDNIGHT := 0.92
 
 @export var cycle_seconds: float = 300.0
 @export var running: bool = true
@@ -129,9 +134,14 @@ func _process(delta: float) -> void:
 			_lightning_timer = _lightning_rng.randf_range(5.5, 11.5)
 	if _lightning_flash > 0.0:
 		_lightning_flash = maxf(0.0, _lightning_flash - delta * 3.8)
+	var turned := false
 	if running and not paused and cycle_seconds > 0.0:
-		time = fposmod(time + delta / cycle_seconds, 1.0)
+		var next := time + delta / cycle_seconds
+		turned = time < MIDNIGHT and next >= MIDNIGHT
+		time = fposmod(next, 1.0)
 	apply()
+	if turned:
+		midnight_passed.emit()
 
 
 func set_weather(info: Dictionary, instant: bool = false) -> void:
@@ -185,6 +195,11 @@ func _arr_to_color(raw: Variant) -> Color:
 
 func is_night() -> bool:
 	return time >= 0.78 or time < 0.04
+
+
+## Morning is still tomorrow: true from dawn until 00:00.
+func is_before_midnight() -> bool:
+	return time < MIDNIGHT
 
 
 func set_time(t: float) -> void:

@@ -65,10 +65,12 @@ const DRAWER_SLIDE := 18.0
 const DRAWER_IN_TIME := 0.16
 const DRAWER_OUT_TIME := 0.12
 
+## Real seconds from midnight to midnight at 1x; 2x and 3x divide it.
+const DAY_SECONDS := 300.0
+
 var sim: HarborSim
 var _speed_level: int = 0 # 0=paused, 1=1x, 2=2x, 3=3x
 var _last_play_speed: int = 1
-var _day_accum: float = 0.0
 var _step_beat: float = 0.0
 ## The clock's speed when the modal on screen opened.
 var _resume_speed: int = 0
@@ -265,17 +267,17 @@ func _process(delta: float) -> void:
 		_show_unlocks()
 	_pump_modals()
 
-	if not visible or sim == null or _speed_level <= 0:
-		return
-	# No day passes behind a modal or a story, or while one is still waiting.
-	if is_modal_open() or is_story_playing() or not _modal_queue.is_empty():
-		return
 
-	var interval := 3.6 if _speed_level == 1 else (1.8 if _speed_level == 2 else 0.9)
-	_day_accum += delta
-	if _day_accum >= interval:
-		_day_accum = 0.0
-		advance_day()
+## The hour moves. It holds still behind a modal or a story, while one is
+## waiting, and while the owner is out fishing.
+func is_clock_running() -> bool:
+	return visible and sim != null and _speed_level > 0 and not is_modal_open() \
+		and not is_story_playing() and _modal_queue.is_empty()
+
+
+## Real seconds a full day takes at the speed chosen now.
+func day_seconds() -> float:
+	return DAY_SECONDS / float(maxi(_speed_level, 1))
 
 
 ## Ends the day, unless the owner is skippering a trip and today's sea day
@@ -437,7 +439,7 @@ func save_to_slot(slot: String) -> bool:
 	return ok
 
 
-## Loads a slot in place. The harbor starts paused, as after the main menu.
+## Loads a slot in place. The clock runs at 1x, as after the main menu.
 func load_from_slot(slot: String) -> bool:
 	if not sim.load_slot(slot):
 		show_toast("Could not load %s." % SaveGame.slot_label(slot))
@@ -454,7 +456,7 @@ func load_from_slot(slot: String) -> bool:
 	close_panel()
 	close_sea_chart()
 	_modal.visible = false
-	set_speed(0)
+	set_speed(1)
 	mark_saved()
 	refresh()
 	harbor_loaded.emit()
@@ -475,6 +477,7 @@ func _fingerprint() -> int:
 	var data := sim.to_dict()
 	data.erase("saved_at")
 	data.erase("meta")
+	((data["modules"] as Dictionary)["calendar"] as Dictionary).erase("clock") # a minute later is nothing to lose
 	return JSON.stringify(data).hash()
 
 
@@ -482,7 +485,6 @@ func set_speed(level: int) -> void:
 	_speed_level = clampi(level, 0, 3)
 	if _speed_level > 0:
 		_last_play_speed = _speed_level
-	_day_accum = 0.0
 	if _pause_btn != null:
 		_pause_btn.button_pressed = (_speed_level == 0)
 		_pause_btn.icon = HudIcons.get_icon("play", Color.WHITE) if _speed_level == 0 else HudIcons.get_icon("pause")
@@ -1194,10 +1196,7 @@ func _build_layout() -> void:
 	_modal.mouse_force_pass_scroll_events = false
 	_modal.opened.connect(_on_modal_opened)
 	_modal.visibility_changed.connect(_on_modal_visibility_changed)
-	_modal.festival_entry_chosen.connect(func() -> void:
-		set_speed(0)
-		festival_fishing_requested.emit()
-	)
+	_modal.festival_entry_chosen.connect(func() -> void: festival_fishing_requested.emit())
 	_modal.fishing_spot_chosen.connect(choose_fishing)
 	_modal.new_game_plus_chosen.connect(func() -> void: new_game_plus_requested.emit())
 
@@ -1732,8 +1731,8 @@ static func style_primary(btn: Button) -> void:
 
 
 ## Starts hand fishing at a spot ("pier" or "boat"); the spot modal calls this.
+## The clock waits while this HUD is hidden and goes on at the same speed after.
 func choose_fishing(mode: String) -> void:
-	set_speed(0) # the harbor clock waits while you fish
 	go_fishing_requested.emit(mode)
 
 
