@@ -40,7 +40,7 @@
               "effects": [
                 { "type": "set_flag", "flag": "ch3_chose_rest", "value": true },
                 { "type": "restore_stock", "ground_id": "outer_shelf", "amount": 18 },
-                { "type": "reputation", "amount": 0.4 },
+                { "type": "reputation", "amount": 0.2 },
                 { "type": "change_hearts", "npc_id": "noor_haddad", "delta": 1.0 }
               ],
               "next_line": 1

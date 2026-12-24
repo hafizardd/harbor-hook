@@ -431,7 +431,7 @@ msgid "Reinforced planking cuts hull wear per trip by 25%."
 msgstr ""
 
 #: data/crew_perks.json
-msgid "Renowned smoke earns +0.04 extra reputation per smoked sale."
+msgid "Renowned smoke: smoked sales earn double reputation."
 msgstr ""
 
 #: data/crew_perks.json

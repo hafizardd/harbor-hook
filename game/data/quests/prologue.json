@@ -24,7 +24,7 @@
       "rewards": {
         "money": 35,
         "know_how": 4,
-        "reputation": 0.1
+        "reputation": 0.04
       },
       "on_complete": {
         "unlock_quests": ["pro_02_first_sale"],
@@ -56,7 +56,7 @@
       "rewards": {
         "money": 50,
         "know_how": 3,
-        "reputation": 0.15
+        "reputation": 0.06
       },
       "on_complete": {
         "unlock_quests": ["pro_03_fix_boat"],
@@ -118,7 +118,7 @@
       "rewards": {
         "money": 75,
         "know_how": 4,
-        "reputation": 0.15
+        "reputation": 0.06
       },
       "on_complete": {
         "unlock_quests": ["pro_05_first_trip"],
@@ -147,7 +147,7 @@
       "rewards": {
         "money": 120,
         "know_how": 6,
-        "reputation": 0.35
+        "reputation": 0.14
       },
       "on_complete": {
         "complete_chapter": "prologue",

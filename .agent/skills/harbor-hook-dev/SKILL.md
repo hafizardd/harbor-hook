@@ -26,7 +26,7 @@ or any new asset, also read `../harbor-hook-assets/SKILL.md`.
 | `game/data/*.json` | Species, lures, grounds, buyers, events, staff, boats, crew perks, traits. Gameplay numbers go here, not into code |
 | `game/sim/modules/unlocks.gd`, `data/unlocks.json` | Tasks that open gear, boats, parts, buildings, buyers and grounds. Tests that stage late-game things call `sim.unlocks.open_all()` |
 | `game/tests/verify_*.gd` | Headless test scripts, one per milestone (33 scripts up to `verify_m16_*`) |
-| `game/tools/*.gd` | Dev scripts: screenshots (`capture*.gd`), fish-card & crew-portrait renders, playtest report |
+| `game/tools/*.gd` | Dev scripts: screenshots (`capture*.gd`), fish-card & crew-portrait renders, playtest report, `balance_run.gd` (auto-plays the story; run it after changing prices, rewards or requirements) |
 | `tools/` | Test runner, asset exporter, skill sync |
 | `mock/`, `assets/`, `tools/asset-studio/` | Older HTML mock and the 2D procedural asset pipeline |
 

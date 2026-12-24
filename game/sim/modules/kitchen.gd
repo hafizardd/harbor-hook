@@ -273,7 +273,7 @@ func tick_day() -> void:
 		s.home.book("dishes", float(dish["pay"]))
 		var reputation := float((rules["reputation"] as Dictionary)[str(dish["tier"])])
 		if reputation > 0.0:
-			s.company.add_reputation(reputation)
+			s.company.add_reputation(reputation * s.company.reputation_room())
 		s.dish_sold.emit({"recipe_id": str(dish["recipe_id"]), "name": str(recipes_by_id[dish["recipe_id"]]["name"]), "tier": str(dish["tier"]), "pay": float(dish["pay"])})
 	s.kitchen_changed.emit()
 

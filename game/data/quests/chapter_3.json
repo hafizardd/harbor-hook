@@ -24,7 +24,7 @@
       "rewards": {
         "money": 550,
         "know_how": 14,
-        "reputation": 0.45,
+        "reputation": 0.14,
         "hearts": { "noor_haddad": 1.5 }
       },
       "on_complete": {
@@ -56,7 +56,7 @@
       "rewards": {
         "money": 400,
         "know_how": 12,
-        "reputation": 0.35
+        "reputation": 0.11
       },
       "on_complete": {
         "unlock_quests": ["ch3_03_build_aquarium"],
@@ -87,7 +87,7 @@
       "rewards": {
         "money": 700,
         "know_how": 16,
-        "reputation": 0.5,
+        "reputation": 0.15,
         "hearts": { "noor_haddad": 1, "mayor_moen": 0.5 }
       },
       "on_complete": {
@@ -119,7 +119,7 @@
       "rewards": {
         "money": 850,
         "know_how": 18,
-        "reputation": 0.55,
+        "reputation": 0.17,
         "hearts": { "noor_haddad": 1 }
       },
       "on_complete": {

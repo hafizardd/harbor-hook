@@ -24,7 +24,7 @@
       "rewards": {
         "money": 1000,
         "know_how": 20,
-        "reputation": 0.4,
+        "reputation": 0.12,
         "hearts": { "mayor_moen": 1 }
       },
       "on_complete": {
@@ -56,7 +56,7 @@
       "rewards": {
         "money": 2500,
         "know_how": 35,
-        "reputation": 0.75
+        "reputation": 0.22
       },
       "on_complete": {
         "set_flag": "harbor_king_caught"

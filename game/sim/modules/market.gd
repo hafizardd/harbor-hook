@@ -3,6 +3,10 @@ extends SimModule
 ## Buyers, species demand, buyer saturation, quotes and sales.
 
 const GRADE_ORDER: Array[String] = ["A", "B", "C", "D"]
+## A grade B crate for a buyer; grade A and smoked fish give twice as much, and
+## grade D takes that away. Word gets around less the better known you
+## already are.
+const SALE_REPUTATION: float = 0.0015
 const GRADE_MULT := {"A": 1.25, "B": 1.00, "C": 0.72, "D": 0.45}
 
 ## Buyers of the active harbor; `all_buyers` holds every harbor's.
@@ -298,15 +302,15 @@ func sell_item(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dicti
 
 	if not bool((buyers_by_id[buyer_id] as Dictionary).get("auction", false)):
 		if is_smoked or str(q["grade"]) == "A":
-			s.company.add_reputation(0.08)
+			s.company.add_reputation(SALE_REPUTATION * 2.0 * s.company.reputation_room())
 		elif str(q["grade"]) == "B":
-			s.company.add_reputation(0.04)
+			s.company.add_reputation(SALE_REPUTATION * s.company.reputation_room())
 	if is_smoked and s.crew != null:
 		var rep_bonus := float(s.crew.harbor_perk_effects().get("smoked_rep", 0.0))
 		if rep_bonus > 0.0:
-			s.company.add_reputation(rep_bonus)
+			s.company.add_reputation(rep_bonus * s.company.reputation_room())
 	if str(q["grade"]) == "D":
-		s.company.add_reputation(-0.03)
+		s.company.add_reputation(-SALE_REPUTATION * 2.0)
 	if s.crew != null:
 		var clerks: Array[String] = []
 		for m in s.crew.hired_staff:

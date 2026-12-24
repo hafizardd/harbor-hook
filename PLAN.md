@@ -142,6 +142,17 @@ Rules and numbers: [docs/plans/pre-release-features.md](docs/plans/pre-release-f
 | Photo mode | `K` in any harbor, from the harbor menu, or on the catch card to pose with the fish. The tree is paused, a camera of its own pans, turns, tilts and zooms inside the harbor's bounds, and closing gives back the hour, camera and HUD. Six hours, seven looks, vignette, postcard or square frame, logo. PNGs go to Pictures/Harbor Hook, or to the browser's downloads. `PhotoMode` holds the state; `harbor_spike.gd` says what to hide and where the camera may go. |
 | Debt | An event choice may put you in debt, but its card says so and by how much. |
 
+### 0h. Balance pass (#104, 2026-12-24)
+
+Measured with `game/tools/balance_run.gd`: three auto-players (daily hand fisher,
+captain with crew, casual) play the whole story by the real rules.
+
+| Topic | Rule |
+| --- | --- |
+| Reputation | Fills over the story, not in two weeks. A grade B crate gives 0.0015 (grade A and smoked twice that, grade D takes twice that away), a dish 0.01 to 0.02. Sales, dishes and aquarium visitors count less the closer the harbor is to five stars (`SimCompany.reputation_room()`). Quest rewards are about a third of what they were. |
+| Festival rivals | 4.6, 3.0 and 1.2 kg in the first contest. They get 0.6 kg heavier for each time you placed and 0.6 kg lighter for each miss since then, so Chapter 1 can always be finished. |
+| Measured pace | At 1× the Finale opens after about 10 hours for a daily hand fisher and 20 to 22 hours for the other two. The council vote still falls on Autumn 15 of Year 5, 46 hours in. When it should fall is an open question. |
+
 ---
 
 ## 1. Goal

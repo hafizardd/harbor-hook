@@ -77,6 +77,7 @@ GODOT=/path/to/godot_console tools/run_godot_tests.sh verify_m2_sim  # one scrip
 powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m20_world.gd <out_dir> 1280x720   # also prints draw calls
 powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m20_menus.gd <out_dir> 1280 720   # also _quests, _fishing, _upgrades
 godot --headless --path game -s res://tools/fight_bench.gd   # landing rate by gear tier
+godot --headless --path game -s res://tools/balance_run.gd -- <out_dir> angler|captain|casual|all [seed] [days]   # auto-plays the story: pace, money, reputation, a CSV per style
 ```
 
 - **M21 screenshots (lighthouse, crew at work, clue card):** `powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m21.gd <out_dir> 1280 720`

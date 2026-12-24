@@ -47,7 +47,7 @@
                 { "type": "set_flag", "flag": "buyout_refused_1", "value": true },
                 { "type": "change_hearts", "npc_id": "mayor_moen", "delta": 0.75 },
                 { "type": "change_hearts", "npc_id": "old_ebbe", "delta": 0.5 },
-                { "type": "reputation", "amount": 0.35 }
+                { "type": "reputation", "amount": 0.2 }
               ],
               "next_line": 2
             },

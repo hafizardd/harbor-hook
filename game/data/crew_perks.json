@@ -122,8 +122,8 @@
         {
           "id": "house_recipe",
           "name": "House Recipe",
-          "description": "Renowned smoke earns +0.04 extra reputation per smoked sale.",
-          "effects": { "smoked_rep": 0.04 }
+          "description": "Renowned smoke: smoked sales earn double reputation.",
+          "effects": { "smoked_rep": 0.003 }
         },
         {
           "id": "cannery_lead",

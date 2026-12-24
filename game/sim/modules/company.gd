@@ -38,13 +38,18 @@ func add_money(delta: float) -> void:
 	money = snappedf(money + delta, 0.01)
 
 
+## 1 for an unknown harbor, 0 at five stars.
+func reputation_room() -> float:
+	return 1.0 - reputation / MAX_REPUTATION
+
+
 func add_reputation(delta: float) -> void:
 	var adj := delta
 	if delta > 0.0:
 		var s := sim()
 		if s != null and s.town != null:
 			adj *= s.town.get_rep_bonus_mult()
-	reputation = clampf(snappedf(reputation + adj, 0.01), 0.0, MAX_REPUTATION)
+	reputation = clampf(snappedf(reputation + adj, 0.0001), 0.0, MAX_REPUTATION)
 
 
 ## Adds a lure unlock. False when it was already owned (rewards pay once).

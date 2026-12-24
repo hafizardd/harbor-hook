@@ -292,8 +292,8 @@
     }
   ],
   "festival_rivals": [
-    { "name": "Mara Quinn", "base_weight_kg": 5.2 },
-    { "name": "Captain Hal", "base_weight_kg": 4.1 },
-    { "name": "Juno Park", "base_weight_kg": 3.3 }
+    { "name": "Mara Quinn", "base_weight_kg": 4.6 },
+    { "name": "Captain Hal", "base_weight_kg": 3.0 },
+    { "name": "Juno Park", "base_weight_kg": 1.2 }
   ]
 }

@@ -24,7 +24,7 @@
       "rewards": {
         "money": 450,
         "know_how": 10,
-        "reputation": 0.4,
+        "reputation": 0.12,
         "hearts": { "old_ebbe": 1.5 }
       },
       "on_complete": {
@@ -57,7 +57,7 @@
       "rewards": {
         "money": 320,
         "know_how": 10,
-        "reputation": 0.3,
+        "reputation": 0.09,
         "hearts": { "old_ebbe": 0.75 }
       },
       "on_complete": {
@@ -87,7 +87,7 @@
       "rewards": {
         "money": 480,
         "know_how": 12,
-        "reputation": 0.45,
+        "reputation": 0.14,
         "hearts": { "captain_hal": 1 }
       },
       "on_complete": {
@@ -120,7 +120,7 @@
       "rewards": {
         "money": 400,
         "know_how": 12,
-        "reputation": 0.4
+        "reputation": 0.12
       },
       "on_complete": {
         "complete_chapter": "ch2",

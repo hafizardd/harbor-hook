@@ -13,7 +13,7 @@
       "interval_days": 7,
       "cycles_total": 4,
       "payout_per_cycle": 95,
-      "rep_reward": 0.18,
+      "rep_reward": 0.04,
       "breach_rep_penalty": 0.2,
       "description": "Deliver 5 sardines every 7 days for 4 weeks."
     },
@@ -29,7 +29,7 @@
       "interval_days": 10,
       "cycles_total": 3,
       "payout_per_cycle": 150,
-      "rep_reward": 0.25,
+      "rep_reward": 0.06,
       "breach_rep_penalty": 0.25,
       "description": "Deliver 6 herring every 10 days for a season."
     },
@@ -45,7 +45,7 @@
       "interval_days": 7,
       "cycles_total": 4,
       "payout_per_cycle": 165,
-      "rep_reward": 0.3,
+      "rep_reward": 0.07,
       "breach_rep_penalty": 0.22,
       "description": "Supply 4 mackerel to Pella's Café every 7 days for 4 cycles."
     },
@@ -61,7 +61,7 @@
       "interval_days": 14,
       "cycles_total": 2,
       "payout_per_cycle": 260,
-      "rep_reward": 0.35,
+      "rep_reward": 0.08,
       "breach_rep_penalty": 0.3,
       "description": "Deliver 4 cod every 14 days for two deliveries."
     },
@@ -78,7 +78,7 @@
       "interval_days": 10,
       "cycles_total": 3,
       "payout_per_cycle": 195,
-      "rep_reward": 0.28,
+      "rep_reward": 0.07,
       "breach_rep_penalty": 0.25,
       "description": "Deliver 3 smoked fish of any species every 10 days."
     },
@@ -94,7 +94,7 @@
       "interval_days": 14,
       "cycles_total": 2,
       "payout_per_cycle": 240,
-      "rep_reward": 0.35,
+      "rep_reward": 0.08,
       "breach_rep_penalty": 0.25,
       "description": "Deliver 2 fresh fish every 14 days for the display tanks."
     },
@@ -110,7 +110,7 @@
       "interval_days": 12,
       "cycles_total": 3,
       "payout_per_cycle": 310,
-      "rep_reward": 0.4,
+      "rep_reward": 0.1,
       "breach_rep_penalty": 0.3,
       "description": "Keep a stall in the hall: 5 redfish every 12 days, three times."
     },
@@ -126,7 +126,7 @@
       "interval_days": 14,
       "cycles_total": 2,
       "payout_per_cycle": 420,
-      "rep_reward": 0.45,
+      "rep_reward": 0.11,
       "breach_rep_penalty": 0.3,
       "description": "Deliver 2 monkfish every 14 days, twice, for the council's table."
     }
