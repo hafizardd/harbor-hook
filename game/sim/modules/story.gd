@@ -17,6 +17,7 @@ const CUTSCENES_PATH := "res://data/cutscenes.json"
 const LEGENDS_PATH := "res://data/legends.json"
 const DEFAULT_BUYOUT_AMOUNT: float = 12000.0
 ## Step of the first-day guide (HarborGuide); -1 or missing means it is over.
+const FINALE_QUEST := "fin_01_prepare_vote"
 const TUTORIAL_FLAG := "tutorial_step"
 
 ## Legacy / highest completed chapter ("" keeps M11 freeplay tests unlocked;
@@ -234,6 +235,8 @@ func matching_legend_for(config: Dictionary) -> Dictionary:
 		if bool(leg.get("requires_lighthouse", false)) and not lighthouse_open:
 			continue
 		if yr < int(leg.get("min_year", 1)):
+			continue
+		if bool(leg.get("requires_finale", false)) and not is_finale_open():
 			continue
 		if rep < float(leg.get("min_reputation", 0.0)):
 			continue
@@ -496,7 +499,18 @@ func evaluate_ending() -> Dictionary:
 	}
 
 
-## Triggers the Year 5 Council Vote & ending evaluation.
+## The Finale opens with its first quest, in whatever year the player gets there.
+func is_finale_open() -> bool:
+	var s := sim()
+	return s != null and s.quests != null and s.quests.get_quest_state(FINALE_QUEST) in ["active", "completed"]
+
+
+## The council votes at the first festival after that, once.
+func is_vote_due() -> bool:
+	return is_finale_open() and ending_reached == "" and not buyout_accepted
+
+
+## Triggers the Council Vote & ending evaluation.
 func trigger_council_vote() -> Dictionary:
 	var result := evaluate_ending()
 	ending_reached = str(result["ending_id"])

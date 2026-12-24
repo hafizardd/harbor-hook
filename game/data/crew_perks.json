@@ -152,8 +152,8 @@
         {
           "id": "contract_book",
           "name": "Contract Book",
-          "description": "Reserves +1 extra contract slot for town buyers.",
-          "effects": { "contract_slots": 1 }
+          "description": "Contracts pay 15% more per delivery.",
+          "effects": { "contract_pay": 0.15 }
         },
         {
           "id": "forecaster",

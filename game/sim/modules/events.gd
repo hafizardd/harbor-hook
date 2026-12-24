@@ -47,7 +47,7 @@ func tick_day() -> void:
 		trigger_event(str(ev["id"]))
 
 	if s.calendar.get_season() == "autumn" and s.calendar.day_of_season == 15:
-		if s.calendar.year == 5 and s.story != null and s.story.ending_reached == "" and not s.story.buyout_accepted:
+		if s.story != null and s.story.is_vote_due():
 			s.story.trigger_council_vote()
 		else:
 			s.festival_ready.emit(get_festival_rivals())

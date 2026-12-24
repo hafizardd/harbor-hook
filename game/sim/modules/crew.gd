@@ -511,7 +511,7 @@ func collect_perk_effects(staff_ids: Array) -> Dictionary:
 		"smoked_rep": 0.0,
 		"sale_price": 0.0,
 		"wage_mult": 0.0,
-		"contract_slots": 0,
+		"contract_pay": 0.0,
 		"forecast_days": 0,
 		"can_manage_branch": false,
 		"saturation_recovery": 0.0,

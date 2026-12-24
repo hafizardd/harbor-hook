@@ -1317,6 +1317,15 @@ func sign_contract(contract_id: String) -> Dictionary:
 	return {"ok": true, "contract": contract.duplicate(true)}
 
 
+## What one delivery pays, with the Contract Book perks of the angler and the clerks.
+func contract_payout(def: Dictionary) -> float:
+	var bonus := 0.0
+	var s := sim()
+	if s != null:
+		bonus = float(s.angler.effects().get("contract_pay", 0.0)) + float(s.home.crew.harbor_perk_effects().get("contract_pay", 0.0))
+	return snappedf(float(def.get("payout_per_cycle", 0.0)) * (1.0 + bonus), 1.0)
+
+
 ## Why a contract cannot be signed yet, "" when it can. A contract the harbor
 ## could not deliver on would only cost reputation.
 func contract_block_reason(contract_id: String) -> String:
@@ -1376,7 +1385,7 @@ func get_contract_view(c: Dictionary) -> Dictionary:
 			"target": float(need),
 			"done": have >= need,
 		}] as Array[Dictionary],
-		"rewards": {"money": float(c.get("payout_per_cycle", 0.0)), "reputation": float(c.get("rep_reward", 0.0))},
+		"rewards": {"money": contract_payout(c), "reputation": float(c.get("rep_reward", 0.0))},
 		"deadline_day": int(c.get("due_day", 0)),
 		"days_left": maxi(0, int(c["due_day"]) - today) if signed else -1,
 		"accepted_day": int(c.get("signed_day", 0)),
@@ -1450,7 +1459,7 @@ func _tick_contracts(today: int) -> void:
 		if have >= need:
 			var cycles_done := int(c.get("cycles_done", 0)) + 1
 			var cycles_total := int(c.get("cycles_total", 1))
-			var payout := float(c.get("payout_per_cycle", 0.0))
+			var payout := contract_payout(c)
 			var rep := float(c.get("rep_reward", 0.0))
 			if s != null:
 				s.company.add_money(payout)

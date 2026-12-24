@@ -251,7 +251,7 @@ func _check_angler() -> void:
 	fx = sim.angler.effects()
 	_assert(is_equal_approx(float(fx["haggle"]), 0.10), "two Trader perks add 10% haggle")
 	_assert(is_equal_approx(float(fx["hand_premium"]), 0.10), "two Trader perks add 10% hand premium")
-	_assert(sim.angler.contract_slots == 1 and int(fx["contract_slots"]) == 1, "Contract Book adds one slot")
+	_assert(is_equal_approx(sim.quests.contract_payout({"payout_per_cycle": 100.0}), 115.0), "Contract Book pays 15% more per contract delivery")
 	_assert(sim.angler.perk_points() == 0 and not sim.angler.can_buy("quick_set"), "twenty perks spend all twenty points")
 
 	# The tree itself: four branches, five perks each.
@@ -260,8 +260,6 @@ func _check_angler() -> void:
 		branches[str(perk.get("branch", ""))] = int(branches.get(str(perk.get("branch", "")), 0)) + 1
 	for branch: String in SimAngler.BRANCHES:
 		_assert(int(branches.get(branch, 0)) == 5, "%s has five perks" % branch)
-	var contract: Dictionary = sim.angler.perks_by_id.get("contract_book", {})
-	_assert(str(contract.get("description", "")).contains("M13"), "Contract Book is labelled as an M13 hook")
 
 	# Respec costs money and scales.
 	var respec := sim.angler.respec()

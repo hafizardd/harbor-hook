@@ -154,7 +154,8 @@ captain with crew, casual) play the whole story by the real rules.
 | --- | --- |
 | Reputation | Fills over the story, not in two weeks. A grade B crate gives 0.0015 (grade A and smoked twice that, grade D takes twice that away), a dish 0.01 to 0.02. Sales, dishes and aquarium visitors count less the closer the harbor is to five stars (`SimCompany.reputation_room()`). Quest rewards are about a third of what they were. |
 | Festival rivals | 4.6, 3.0 and 1.2 kg in the first contest. They get 0.6 kg heavier for each time you placed and 0.6 kg lighter for each miss since then, so Chapter 1 can always be finished. |
-| Measured pace | At 1× the Finale opens after about 10 hours for a daily hand fisher and 20 to 22 hours for the other two. The council vote still falls on Autumn 15 of Year 5, 46 hours in. When it should fall is an open question. |
+| Measured pace | At 1× the Finale opens after about 10 hours for a daily hand fisher and 20 to 22 hours for the other two. |
+| Council vote | On the **first Autumn 15 after the Finale opens**, whatever the year (user, 2026-12-24). It used to be fixed at Year 5, 46 hours in at 1×. The Harbor King also waits for the Finale, not for Year 5. Older texts here that say "Y5" mean this. |
 
 ---
 
@@ -242,11 +243,11 @@ system. Optional townsfolk requests run alongside.
 | **Ch2 — "The Dark Headland"** | Y2 | Light the lighthouse | Fund the lighthouse repair, catch a night species, survive the first storm season. Calder Voss makes the **first buyout offer** (choice). | Night fishing, weather forecast, Outer Shelf, Tier 3 **Harbor** plans |
 | **Ch3 — "The Empty Shelf"** | Y3 | Ecology | Outer Shelf yields crash (Northgate trawlers). Help Dr. Haddad survey 3 grounds; choose to rest a ground or keep fishing it; build the aquarium | Fish stock overlay, aquarium, Tier 3 **Harbor** |
 | **Ch4 — "The Ferry Home"** | Y4 | Reach out | Restore the ferry with Juno, open the first **branch harbor**, deliver to a mainland contract, keep the town projects going | Branch harbors, fleet of 3+, Tier 4 **Port** |
-| **Finale — "The Council Vote"** | Y5 | Decide the bay | Reputation, town restoration and ground health are tallied. The council votes at the Y5 festival. A last **legendary catch** can swing an undecided vote. | Ending + endless mode |
+| **Finale — "The Council Vote"** | Y5 | Decide the bay | Reputation, town restoration and ground health are tallied. The council votes at the first festival after the Finale opens. A last **legendary catch** can swing an undecided vote. | Ending + endless mode |
 
 ### 4.4 Endings
 
-Scored at the Y5 festival from four meters shown all game in the Town panel:
+Scored at that festival from four meters shown all game in the Town panel:
 **Reputation** (0–5★), **Town restoration** (0–10 projects), **Sea health**
 (average fish stock across your grounds, %), **Buyout** (refused or accepted).
 
@@ -633,7 +634,7 @@ carry over; **snapper is renamed or replaced** (not a northern fish), and
 | Lantern Queen (anglerfish) | The Deep | Night, after the lighthouse | "Look for a light that isn't ours." |
 | Greywall (giant halibut) | Northern Banks | Calm, slack tide | "She lies flat as a door." |
 | Storm Tuna | Northern Banks | Late summer, wind ≥ strong | — |
-| The Harbor King | Any (finale) | Y5, rep ≥ 4★ | Solveig's last page |
+| The Harbor King | Any (finale) | Finale open, rep ≥ 4★ | Solveig's last page |
 
 Each is a unique fight (multi-phase: run, sulk, final dash) and a trophy for
 the aquarium.

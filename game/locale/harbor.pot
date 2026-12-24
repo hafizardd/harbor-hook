@@ -950,12 +950,12 @@ msgstr ""
 msgid "Hear that horn? First fresh timber ramp in ten years, and the Saltbridge manifest is already stacked high with Lyngvik crates."
 msgstr ""
 
-#: data/dialogue/chapter_4.json
-msgid "One year left until the council vote. Make every lantern on this slope count."
-msgstr ""
-
 #: data/dialogue/chapter_4.json data/quests/chapter_4.json
 msgid "The Ferry Home"
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "The council vote is coming. Make every lantern on this slope count."
 msgstr ""
 
 #: data/dialogue/chapter_4.json
@@ -987,7 +987,7 @@ msgid "Ending C: Northgate Bay"
 msgstr ""
 
 #: data/dialogue/finale.json
-msgid "Five years since Aunt Solveig's letter reached your door. Tonight Lyngvik votes on who holds stewardship of Skarra Bay."
+msgid "It has been a long road since Aunt Solveig's letter reached your door. Tonight Lyngvik votes on who holds stewardship of Skarra Bay."
 msgstr ""
 
 #: data/dialogue/finale.json
@@ -1459,7 +1459,7 @@ msgid "Abyssal Sulk"
 msgstr ""
 
 #: data/legends.json
-msgid "Any ground, Year 5 Finale, 4.0+ stars"
+msgid "Any ground, in the Finale, 4.0+ stars"
 msgstr ""
 
 #: data/legends.json
@@ -2111,10 +2111,6 @@ msgid "Big-Game Back"
 msgstr ""
 
 #: data/perks.json
-msgid "Contracts arrive in M13; this reserves a slot."
-msgstr ""
-
-#: data/perks.json
 msgid "Eagle Eye"
 msgstr ""
 
@@ -2204,6 +2200,10 @@ msgstr ""
 
 #: data/perks.json
 msgid "Reel another 8% faster."
+msgstr ""
+
+#: data/perks.json
+msgid "Room for one more contract."
 msgstr ""
 
 #: data/perks.json
@@ -2899,7 +2899,7 @@ msgid "Whitefish Menu Contract"
 msgstr ""
 
 #: data/quests/finale.json
-msgid "At 4.0 reputation in Year 5, The Harbor King returns to Skarra waters. Landing him can swing an undecided council vote toward The Lantern Harbor."
+msgid "At 4.0 reputation, The Harbor King returns to Skarra waters. Landing him can swing an undecided council vote toward The Lantern Harbor."
 msgstr ""
 
 #: data/quests/finale.json
@@ -2911,11 +2911,11 @@ msgid "Check Town (T) -> Restoration for live ending meters."
 msgstr ""
 
 #: data/quests/finale.json
-msgid "Fish any ground in Year 5 with 4.0+ reputation to hook The Harbor King."
+msgid "Fish any ground with 4.0+ reputation to hook The Harbor King."
 msgstr ""
 
 #: data/quests/finale.json
-msgid "On Autumn Day 15 of Year 5, Lyngvik votes on who stewards the bay. Raise your Reputation, Town Restoration, and Sea Health before the bell rings."
+msgid "On the next Autumn Day 15, Lyngvik votes on who stewards the bay. Raise your Reputation, Town Restoration, and Sea Health before the bell rings."
 msgstr ""
 
 #: data/quests/finale.json

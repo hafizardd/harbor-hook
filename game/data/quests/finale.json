@@ -8,7 +8,7 @@
       "order": 1,
       "title": "The Council Vote",
       "giver": "mayor_moen",
-      "description": "On Autumn Day 15 of Year 5, Lyngvik votes on who stewards the bay. Raise your Reputation, Town Restoration, and Sea Health before the bell rings.",
+      "description": "On the next Autumn Day 15, Lyngvik votes on who stewards the bay. Raise your Reputation, Town Restoration, and Sea Health before the bell rings.",
       "tip": "Check Town (T) -> Restoration for live ending meters.",
       "prereqs": ["ch4_03_mainland_contract"],
       "objectives": [
@@ -39,8 +39,8 @@
       "order": 2,
       "title": "Solveig's Last Page",
       "giver": "solveig",
-      "description": "At 4.0 reputation in Year 5, The Harbor King returns to Skarra waters. Landing him can swing an undecided council vote toward The Lantern Harbor.",
-      "tip": "Fish any ground in Year 5 with 4.0+ reputation to hook The Harbor King.",
+      "description": "At 4.0 reputation, The Harbor King returns to Skarra waters. Landing him can swing an undecided council vote toward The Lantern Harbor.",
+      "tip": "Fish any ground with 4.0+ reputation to hook The Harbor King.",
       "prereqs": ["fin_01_prepare_vote"],
       "objectives": [
         {
