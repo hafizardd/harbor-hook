@@ -56,6 +56,7 @@ func show_home(focus: String) -> void:
 	resume.custom_minimum_size.y = 44
 	resume.add_theme_font_size_override("font_size", 16)
 	_button(self, "MenuSaves", "Save / Load", "save", show_saves)
+	_button(self, "MenuPhoto", "Photo Mode (K)", "camera", _open_photo_mode)
 	var pair := HBoxContainer.new()
 	pair.add_theme_constant_override("separation", 8)
 	add_child(pair)
@@ -107,6 +108,11 @@ func ask_leave() -> void:
 			_leave()
 	)
 	_refit("MenuSaveAndLeave")
+
+
+func _open_photo_mode() -> void:
+	hud.close_harbor_menu()
+	hud.photo_requested.emit()
 
 
 func _leave() -> void:

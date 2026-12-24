@@ -29,6 +29,8 @@ signal new_game_plus_requested
 signal sail_requested(harbor_id: String)
 ## The player leaves for the main menu; saving is already done or declined (M19 #136).
 signal main_menu_requested
+## Photo mode, from the harbor menu (#110).
+signal photo_requested
 ## A modal opened over the harbor, or the last one closed (M20 #164).
 signal modal_open_changed(open: bool)
 ## The quest-complete card is on screen, not just due.

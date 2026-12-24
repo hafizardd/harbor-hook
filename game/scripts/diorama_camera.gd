@@ -136,8 +136,8 @@ func _process(delta: float) -> void:
 			_pan_by_screen_delta(move_input.normalized() * pan_speed * delta)
 
 		var smooth := 1.0 - exp(-10.0 * delta)
-		_target_pan = _clamp_pan(_target_pan)
-		_current_pan = _clamp_pan(_current_pan.lerp(_target_pan, smooth))
+		_target_pan = clamp_pan(_target_pan)
+		_current_pan = clamp_pan(_current_pan.lerp(_target_pan, smooth))
 		_current_yaw_deg = lerpf(_current_yaw_deg, _target_yaw_deg, smooth)
 		_current_pitch_deg = lerpf(_current_pitch_deg, _target_pitch_deg, smooth)
 		_current_view_height = lerpf(_current_view_height, _target_view_height, smooth)
@@ -190,8 +190,8 @@ func set_view_mode(next_mode: ViewMode, instant: bool = false) -> void:
 		var eye := fishing_focus + fishing_camera_offset.normalized() * _distance_for_height(fishing_view_height)
 		target_transform = Transform3D(Basis.IDENTITY, eye).looking_at(fishing_focus, Vector3.UP)
 	else:
-		_target_pan = _clamp_pan(_target_pan)
-		_current_pan = _clamp_pan(_current_pan)
+		_target_pan = clamp_pan(_target_pan)
+		_current_pan = clamp_pan(_current_pan)
 		_current_view_height = _target_view_height
 		target_transform = _compute_diorama_transform(_target_pan, _target_yaw_deg, _target_pitch_deg, _target_view_height)
 
@@ -212,10 +212,10 @@ func _pan_by_screen_delta(screen_delta: Vector2) -> void:
 	var yaw_rad := deg_to_rad(_current_yaw_deg)
 	var right := Vector3(cos(yaw_rad), 0.0, -sin(yaw_rad))
 	var forward := Vector3(-sin(yaw_rad), 0.0, -cos(yaw_rad))
-	_target_pan = _clamp_pan(_target_pan + right * screen_delta.x - forward * screen_delta.y)
+	_target_pan = clamp_pan(_target_pan + right * screen_delta.x - forward * screen_delta.y)
 
 
-func _clamp_pan(pan: Vector3) -> Vector3:
+func clamp_pan(pan: Vector3) -> Vector3:
 	return Vector3(
 		clampf(pan.x, pan_bounds.position.x, pan_bounds.end.x),
 		pan.y,
@@ -228,8 +228,8 @@ func set_tier(tier: int, instant: bool = false) -> void:
 		return
 	_tier = t
 	pan_bounds = TIER_BOUNDS[t]
-	_target_pan = _clamp_pan(_target_pan)
-	_current_pan = _clamp_pan(_current_pan)
+	_target_pan = clamp_pan(_target_pan)
+	_current_pan = clamp_pan(_current_pan)
 	if instant and mode == ViewMode.DIORAMA:
 		_apply_diorama_transform()
 
@@ -309,7 +309,7 @@ func jump_to_bookmark(bookmark_name: String) -> bool:
 	if data.is_empty():
 		return false
 	var center: Vector2 = data["center"]
-	_target_pan = _clamp_pan(Vector3(center.x, 0.0, center.y))
+	_target_pan = clamp_pan(Vector3(center.x, 0.0, center.y))
 	var target_yaw := float(data["yaw"])
 	yaw_step = posmod(int(round((target_yaw - base_yaw_degrees) / 90.0)), 4)
 	_target_yaw_deg = base_yaw_degrees + float(yaw_step) * 90.0
@@ -325,6 +325,14 @@ func jump_to_bookmark(bookmark_name: String) -> bool:
 func play_tier_reveal(tier: int) -> void:
 	set_tier(tier, false)
 	jump_to_bookmark("cove")
+
+
+func get_yaw() -> float:
+	return _current_yaw_deg
+
+
+func get_pitch() -> float:
+	return _current_pitch_deg
 
 
 func get_view_height() -> float:
@@ -347,7 +355,11 @@ func _distance_for_height(view_height: float) -> float:
 func fog_shift() -> float:
 	if mode != ViewMode.DIORAMA or not is_processing(): # fishing, or a cutscene has the camera
 		return 0.0
-	return maxf(0.0, _distance_for_height(_current_view_height) - _distance_for_height(zoom_steps[1]))
+	return fog_shift_for(_current_view_height)
+
+
+func fog_shift_for(view_height: float) -> float:
+	return maxf(0.0, _distance_for_height(view_height) - _distance_for_height(zoom_steps[1]))
 
 
 func _apply_diorama_transform() -> void:

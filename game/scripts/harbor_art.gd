@@ -353,9 +353,14 @@ static func _reset_scale_tween(node: Node3D) -> Vector3:
 	return node.scale
 
 
+## Every floating label is in this group, so photo mode can put them all away.
+const WORLD_LABELS := &"world_labels"
+
+
 ## Billboard world label used for floating popups / badges.
 static func world_label(text: String, font_size: int, color: Color, outline: Color = Color(0.08, 0.12, 0.16)) -> Label3D:
 	var l := Label3D.new()
+	l.add_to_group(WORLD_LABELS)
 	l.text = text
 	l.font_size = font_size
 	l.pixel_size = 0.006

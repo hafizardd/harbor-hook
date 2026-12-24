@@ -30,6 +30,8 @@ var _branch_dioramas: Dictionary = {}
 var _branch: BranchDiorama
 var _harbor_hud: HarborHUD
 var _fishing: Fishing3D
+var _photo: PhotoMode
+var _photo_hidden: Array = [] # what photo mode put away and gives back
 var _angler_root: Node3D
 var _owner_body_mat: StandardMaterial3D
 var _owner_model: Node3D
@@ -89,6 +91,7 @@ func _ready() -> void:
 	_build_diorama_and_hud()
 	_build_fishing()
 	_build_guide()
+	_build_photo_mode()
 	_connect_signals()
 	_setup_weather_vfx()
 	_setup_seasons()
@@ -300,6 +303,120 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+# --- Photo mode (#110) ---
+
+func _build_photo_mode() -> void:
+	_photo = PhotoMode.new()
+	add_child(_photo)
+	_photo.shutter.connect(func() -> void: _audio.play_sfx("click"))
+	_photo.closed.connect(_on_photo_closed)
+	_harbor_hud.photo_requested.connect(open_photo_mode)
+	_fishing.photo_requested.connect(open_photo_mode)
+	# The sea and the shutter are heard while the rest of the world stands still.
+	for sound: Node in [_audio, _ambience]:
+		sound.process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func get_photo_mode() -> PhotoMode:
+	return _photo
+
+
+## K, the harbor menu or the catch card. False while something else has the player.
+func open_photo_mode() -> bool:
+	if _photo.is_open() or SceneRouter.is_busy():
+		return false
+	var fishing := camera_rig.mode == DioramaCamera.ViewMode.FISHING
+	if fishing:
+		if _fishing.controller.state != FishingController.State.RESULT:
+			return false
+	elif not _harbor_takes_keys() or _harbor_hud.is_modal_open():
+		return false
+	_clear_hover()
+	_photo_hidden.clear()
+	for layer: Node in [$HUD, $GuideLayer, _fishing.hud_layer]:
+		_hide_for_photo(layer)
+	for label in get_tree().get_nodes_in_group(HarborArt.WORLD_LABELS):
+		_hide_for_photo(label)
+	if fishing:
+		_fishing.view.pose_catch(true)
+	_photo.open(_catch_shot() if fishing else _harbor_shot(), _time_of_day)
+	return true
+
+
+func _hide_for_photo(node: Node) -> void:
+	if bool(node.get("visible")):
+		node.set("visible", false)
+		_photo_hidden.append(node)
+
+
+func _on_photo_closed() -> void:
+	for node: Variant in _photo_hidden:
+		if is_instance_valid(node):
+			(node as Node).set("visible", true)
+	_photo_hidden.clear()
+	_fishing.view.pose_catch(false)
+	_refresh_lighthouse()
+
+
+func _refresh_lighthouse() -> void:
+	if _branch != null:
+		_branch.scenery.refresh_lighthouse()
+	else:
+		_set.refresh_lighthouse()
+
+
+func _harbor_shot() -> Dictionary:
+	return {
+		"focus": camera_rig.get_pan_current(), "yaw": camera_rig.get_yaw(), "pitch": camera_rig.get_pitch(),
+		"height": camera_rig.get_view_height(), "fov": camera_rig.fov_degrees,
+		"keep_inside": camera_rig.clamp_pan, "floor": _photo_floor, "moved": _on_photo_moved,
+		"place": sim.view_harbor().name, "caption": sim.calendar.get_date_string(),
+	}
+
+
+## In front of the angler: the harbor behind on the pier, open sea on a boat.
+func _catch_shot() -> Dictionary:
+	var angler := _fishing.view.angler
+	var middle := angler.global_position + Vector3(0.0, 0.85, 0.0)
+	var facing := rad_to_deg(angler.rotation.y)
+	var fish := _fishing.controller.last_entry
+	return {
+		"focus": middle, "yaw": facing + 14.0, "pitch": -8.0, "height": 2.6, "fov": 34.0,
+		"yaw_range": Vector2(facing - 70.0, facing + 70.0), "pitch_range": Vector2(-50.0, -3.0), "height_range": Vector2(1.6, 7.0),
+		"keep_inside": func(at: Vector3) -> Vector3: return middle + (at - middle).limit_length(1.2),
+		"moved": _on_photo_moved,
+		"place": sim.view_harbor().name,
+		"caption": "%s, %.1f kg" % [str(fish.get("species_name", "Fish")), float(fish.get("weight_kg", 0.0))],
+	}
+
+
+## The lowest a camera may be over this spot.
+func _photo_floor(x: float, z: float) -> float:
+	var ground := 0.0
+	match sim.view_harbor().id:
+		SimHarbor.HOME:
+			ground = HarborSet.IslandSetScript.height_at(x, z)
+		"saltbridge":
+			ground = SaltbridgeSet.height_at(x, z)
+	return maxf(ground + 1.2, 2.0)
+
+
+## What usually follows the camera and the hour by itself, but is paused now.
+func _on_photo_moved(cam: Camera3D) -> void:
+	var fishing := camera_rig.mode == DioramaCamera.ViewMode.FISHING
+	if _branch != null:
+		_branch.update_cutaways(cam, fishing)
+	else:
+		_office_room.update_for_camera(cam, fishing)
+		_diorama.update_cutaways(cam, fishing)
+	for ring in find_children("DistantIslands", "SeaBackdrop", true, false):
+		(ring as SeaBackdrop).show_for(cam, fishing and _fishing_mode in ["boat", "trip"])
+	_refresh_lighthouse()
+	if not fishing:
+		_time_of_day.fog_shift = camera_rig.fog_shift_for(_photo.get_view_height())
+		_time_of_day.apply()
+
+
 func _on_main_menu_requested() -> void:
 	if not SceneRouter.go_to("menu"):
 		_harbor_hud.show_toast("Hold on, the harbor is still busy. Try again.")
@@ -368,11 +485,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_day_night"):
 		_skip_day_night()
 	elif event is InputEventKey:
-		# Z / X / C / J / P / H / M / G / T / B / V: harbor shortcuts, only while not in a cutscene or dialogue.
+		# K / Z / X / C / J / P / H / M / G / T / B / V: harbor shortcuts, only while not in a cutscene or dialogue.
 		var key := event as InputEventKey
 		var story_busy := _harbor_hud != null and _harbor_hud.is_story_playing()
 		if key.pressed and not key.echo and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null and not story_busy:
-			if key.physical_keycode == KEY_Z:
+			if key.physical_keycode == KEY_K:
+				open_photo_mode()
+				get_viewport().set_input_as_handled()
+			elif key.physical_keycode == KEY_Z:
 				_harbor_hud.open_panel("trip")
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_X:
@@ -526,6 +646,8 @@ func _build_sea() -> void:
 	harbor_world.add_child(sea)
 	_time_of_day.setup(sun_light, world_env.environment, _sea_mat)
 	_time_of_day.phase_changed.connect(func(night: bool) -> void:
+		if _photo != null and _photo.is_open(): # a borrowed hour
+			return
 		_is_night = night
 		if _harbor_hud != null:
 			_harbor_hud.set_night_label(night)

@@ -140,9 +140,13 @@ func water_depth() -> float:
 ## Fishing has its own backdrop.
 func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
-	if cam == null or _quarters.is_empty():
+	if cam != null:
+		show_for(cam, cam.name == FISHING_CAMERA)
+
+
+func show_for(cam: Camera3D, fishing: bool) -> void:
+	if _quarters.is_empty():
 		return
-	var fishing := cam.name == FISHING_CAMERA
 	var look := -cam.global_basis.z
 	for q in 4:
 		var side := Vector3(1.0 if q < 2 else -1.0, 0.0, -1.0 if q in [0, 3] else 1.0)

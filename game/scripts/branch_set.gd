@@ -53,5 +53,10 @@ func apply_tier(_tier: int, _animate: bool = true) -> void:
 	pass
 
 
+## Photo mode changes the hour while the harbor stands still.
+func refresh_lighthouse() -> void:
+	pass
+
+
 func set_weather_wind(_wind: Vector2, _wave_height: float = 0.07) -> void:
 	pass
