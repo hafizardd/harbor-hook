@@ -343,6 +343,7 @@ func _build_smokehouse() -> Node3D:
 	var hatch := HarborArt.box("EmberHatch", Vector3(0.5, 0.32, 0.06), Vector3(0.62, 0.45, 0.82), _ember_mat)
 	hatch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(hatch)
+	SeasonPaint.paint(root)
 	_smoke = CPUParticles3D.new()
 	_smoke.name = "Smoke"
 	_smoke.amount = 8 if _low_effects() else 18

@@ -2038,6 +2038,12 @@ func _build_rooms() -> void:
 	add_child(_staff_root)
 
 
+## The parts of the diorama that stand outdoors follow the season (#116).
+func paint_season() -> void:
+	for part: String in ["SmokerBuilt", "NetLoftFrame", "EdgeBoardwalk"]:
+		SeasonPaint.paint(get_node(part))
+
+
 ## East edge boardwalk: a real staff lane from the quay to the finger pier around the
 ## starter buildings (the pier deck itself is too tight for a nav route).
 func _build_edge_boardwalk() -> void:

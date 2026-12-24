@@ -51,6 +51,7 @@ func quit(exit_code: int = 0) -> void:
 func clear_caches() -> void:
 	HarborArt.clear_caches()
 	BoatModel.clear_caches()
+	SeasonPaint.clear_caches()
 	HudIcons.clear_cache()
 	FishMeshBuilder.clear_caches()
 	FishingView.clear_caches()

@@ -1,7 +1,7 @@
 # Feature plans for #116, #114, #112, #111 and #110
 
 Plans for the five parked ideas (PLAN.md §12.5), checked against the code on 2026-12-23.
-#112 and #111 are built; the rest is not. Numbers are starting points for the balance pass.
+#112, #111 and #116 are built; the rest is not. Numbers are starting points for the balance pass.
 
 ## Order
 

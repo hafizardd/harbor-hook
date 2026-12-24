@@ -35,6 +35,7 @@ var _lighthouse_glass: StandardMaterial3D
 var _lighthouse_beam_mat: ShaderMaterial
 var _lighthouse_sweep: SpotLight3D
 var _beam_glow: float = 0.0
+var _flowers_full: int = -1
 var _lighthouse_flare: MeshInstance3D
 var _lighthouse_flare_mat: StandardMaterial3D
 var _lighthouse_open: bool = false
@@ -77,6 +78,16 @@ func build(p_time_of_day: TimeOfDay) -> void:
 	_build_tier_pieces()
 	add_child(SeaBackdrop.harbor_ring("skarra"))
 	apply_tier(1, false)
+
+
+## Flowers are gone in winter and nearly over in autumn (#116).
+func set_season(season: String) -> void:
+	var flowers := find_child("Wildflowers", true, false) as MultiMeshInstance3D
+	if _flowers_full < 0:
+		var count := flowers.multimesh.visible_instance_count
+		_flowers_full = count if count >= 0 else flowers.multimesh.instance_count
+	flowers.visible = season != "winter"
+	flowers.multimesh.visible_instance_count = int(float(_flowers_full) * (0.25 if season == "autumn" else 1.0))
 
 
 func _process(delta: float) -> void:

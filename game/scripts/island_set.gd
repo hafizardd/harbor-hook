@@ -675,10 +675,12 @@ func _build_landmarks() -> void:
 		var mx := float(spec[2])
 		var mz := float(spec[3])
 		b.model("nature-kit", str(spec[0]), float(spec[1]), Vector3(mx, maxf(Ground.surface_at(mx, mz), 0.0) - 0.08, mz), float(spec[4]), _natural)
-	# Birches soften the edge of the town
+	# Birches soften the edge of the town; their own mesh, as they turn with the season
+	var birches := WorldBatch.new()
 	for spec: Array in [[-13.6, -12.6, 1.0], [-14.2, -15.4, 1.2], [13.6, -13.4, 1.1], [13.2, -16.6, 0.95], [-13.4, -19.2, 1.05], [2.2, -21.8, 1.1], [15.5, -11.6, 0.9]]:
-		_birch(b, float(spec[0]), float(spec[1]), float(spec[2]))
+		_birch(birches, float(spec[0]), float(spec[1]), float(spec[2]))
 	add_child(b.node("HillLife", HarborArt.batch_material(0.94), true))
+	add_child(birches.node("Birches", HarborArt.batch_material(0.94), true))
 
 
 ## Kenney's nature palette moved onto ours: brown rock to granite, teal to moss.

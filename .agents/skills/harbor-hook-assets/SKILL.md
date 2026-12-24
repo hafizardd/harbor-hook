@@ -61,6 +61,12 @@ attack-*, interact-right/left, wheelchair-*`. For harbor work use `idle`, `walk`
   around each harbor (`RINGS`) and the backdrop of each fishing ground
   (`GROUNDS`, with the ground's `water_tint` and `water_depth`). A new harbor or
   ground needs an entry there. Check it with `game/tools/capture_depth.gd`.
+- Seasons: `SeasonPaint.paint(node)` swaps the matte materials under a static set for
+  `shaders/season_land.gdshader`, driven by four global shader values. New outdoor
+  scenery outside HarborSet and the branch sets needs a `paint()` call; natural greens need
+  a node name in `SeasonPaint.RULES`, or they stay green in autumn. Props per season are
+  in `season_dressing.gd` (`PLACES` has the spots). Check all four seasons in all three harbors with
+  `game/tools/capture_m25.gd`.
 - Skarra terrain: `island_set.gd` (`HILLS`, `island_sdf`). After changing
   `island_sdf`, rebake `shore_mask.png` with `game/tools/bake_shore_mask.gd`, or the
   foam and shallows no longer follow the coast. `skarra_ground.gd` holds the ground
