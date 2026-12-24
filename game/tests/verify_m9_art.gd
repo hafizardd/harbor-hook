@@ -29,7 +29,7 @@ func _initialize() -> void:
 func _run_checks() -> void:
 	var db := SpeciesDB.new()
 	var all := db.all_species()
-	_assert(all.size() == 40, "40 species in the catalogue, got %d" % all.size())
+	_assert(all.size() == 41, "41 species in the catalogue, got %d" % all.size())
 
 	var shader := load("res://shaders/fish_swim.gdshader") as Shader
 	_assert(shader != null, "fish_swim.gdshader loads")

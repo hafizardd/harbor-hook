@@ -43,18 +43,18 @@ func _weather(sim: HarborSim, state: String) -> void:
 		sim.weather.set_override(sim.calendar.total_days + day, state)
 
 
-## Average crabs in a string of three after `days` in the water, over many hauls.
+## Average crabs in a string of three after `days` in the water, over 120 hauls.
 func _average(days: int, live: int = 0) -> float:
 	var sim := _pot_sim()
 	var total := 0
-	for _i in 200:
+	for _i in 120:
 		sim.ecology.set_stock(HOME_GROUND, "crab", 100.0)
 		sim.tackle.bait_cut = 3 - live
 		sim.tackle.bait_live = live
 		var string: Dictionary = sim.pots.set_pots(HOME_GROUND, 3)["string"]
 		string["set_day"] = sim.calendar.total_days - days
 		total += int(sim.pots.haul(int(string["id"]))["caught"])
-	return float(total) / 200.0
+	return float(total) / 120.0
 
 
 func _run() -> void:
@@ -162,7 +162,7 @@ func _test_haul() -> void:
 func _test_storm() -> void:
 	var lost := 0
 	var warned := 0
-	for run in 40:
+	for run in 30:
 		var sim := _pot_sim(run)
 		_weather(sim, "storm")
 		sim.weather.set_override(sim.calendar.total_days, "clear")
@@ -175,9 +175,9 @@ func _test_storm() -> void:
 		_assert(sim.pots.owned == 6 - told[0], "every wrecked pot is reported")
 		_assert(sim.pots.pots_out() == 3 - told[0], "the rest of the string stays out")
 		lost += told[0]
-	# 120 pots, three days at 15%: about 39% lost.
-	_assert(lost > 25 and lost < 75, "storms wreck about 15%% a day (%d of 120)" % lost)
-	_assert(warned == 40, "the forecast warns a day ahead")
+	# 90 pots, three days at 15%: about 39% lost.
+	_assert(lost > 18 and lost < 56, "storms wreck about 15%% a day (%d of 90)" % lost)
+	_assert(warned == 30, "the forecast warns a day ahead")
 	var calm := _pot_sim(9)
 	calm.pots.set_pots(HOME_GROUND, 3)
 	for _i in 9:

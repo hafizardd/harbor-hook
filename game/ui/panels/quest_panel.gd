@@ -17,7 +17,7 @@ const BOOKMARK_OTHER := Color(0.20, 0.49, 0.53)
 const BOOKMARK_CONTRACT := Color(0.72, 0.48, 0.16)
 ## Icons by the unlock's kind, or by boat part where that says more.
 const UNLOCK_ICONS := {
-	"ground": "chart", "rod": "rod", "reel": "rod", "line": "rod", "lure": "bait", "hull": "boat",
+	"ground": "chart", "rod": "rod", "reel": "rod", "line": "rod", "lure": "bait", "hull": "boat", "pots": "pot",
 	"building": "build", "buyer": "market", "engine": "engine", "sonar": "sonar",
 	"icebox": "icebox", "winch": "winch", "lights": "lights",
 }
