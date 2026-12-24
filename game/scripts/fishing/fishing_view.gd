@@ -233,6 +233,7 @@ func _show_backdrop(ground_id: String) -> void:
 	if _backdrop != null:
 		_backdrop.queue_free()
 	_backdrop = SeaBackdrop.fishing_ground(ground_id)
+	SeasonPaint.paint(_backdrop)
 	add_child(_backdrop)
 	_backdrop.transform = Transform3D(angler.basis, Vector3(angler.position.x, 0.0, angler.position.z))
 

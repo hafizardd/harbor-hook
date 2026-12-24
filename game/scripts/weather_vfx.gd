@@ -4,6 +4,13 @@ extends Node3D
 ## rain streaks, wind-driven sea spray mist, and storm gusts. Uses low particle counts
 ## in gl_compatibility so WebGL2 holds 60 fps.
 
+## What drifts down in each season; summer air is clear.
+const DRIFTS := {
+	"spring": {"amount": 22, "speed": 1.0, "size": Vector2(0.10, 0.07), "from": Color(0.98, 0.80, 0.86), "to": Color(1.0, 0.95, 0.94)},
+	"autumn": {"amount": 34, "speed": 1.3, "size": Vector2(0.17, 0.11), "from": Color(0.80, 0.34, 0.10), "to": Color(0.94, 0.70, 0.24)},
+	"winter": {"amount": 150, "speed": 1.4, "size": Vector2(0.17, 0.17), "from": Color(1.0, 1.0, 1.0, 0.95), "to": Color(0.94, 0.97, 1.0, 0.85)},
+}
+
 var _rain: GPUParticles3D
 var _spray: GPUParticles3D
 var _rain_mat: ParticleProcessMaterial
@@ -15,6 +22,8 @@ var _spray_intensity: float = 0.0
 var _wind_vec: Vector2 = Vector2(0.5, 0.0)
 var _low_fx: bool = false
 var _built: bool = false
+var _drift: GPUParticles3D # snowflakes, leaves or petals (#116)
+var _season: String = ""
 
 
 func setup(low_effects: bool = false) -> void:
@@ -114,10 +123,84 @@ static func _soft_puff() -> Texture2D:
 	return tex
 
 
+## Snow falls in winter, leaves in autumn and petals in spring. Never on low effects.
+func set_season(season: String) -> void:
+	if season == _season:
+		return
+	_season = season
+	if _drift != null:
+		_drift.queue_free()
+		_drift = null
+	if _low_fx or not DRIFTS.has(season):
+		return
+	var look: Dictionary = DRIFTS[season]
+	_drift = GPUParticles3D.new()
+	_drift.name = "SeasonDrift"
+	_drift.amount = int(look["amount"])
+	_drift.lifetime = 9.0
+	_drift.preprocess = 9.0
+	_drift.local_coords = false
+	_drift.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_drift.visibility_aabb = AABB(Vector3(-24, -14, -26), Vector3(48, 28, 48))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(16.0, 3.0, 14.0)
+	pm.direction = Vector3.DOWN
+	pm.spread = 25.0
+	pm.initial_velocity_min = float(look["speed"]) * 0.7
+	pm.initial_velocity_max = float(look["speed"])
+	pm.angle_min = -180.0
+	pm.angle_max = 180.0
+	pm.angular_velocity_min = -60.0
+	pm.angular_velocity_max = 60.0
+	pm.scale_min = 0.6
+	pm.scale_max = 1.2
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.5
+	pm.turbulence_noise_scale = 5.0
+	pm.turbulence_influence_min = 0.05
+	pm.turbulence_influence_max = 0.14
+	var tones := Gradient.new()
+	tones.set_color(0, look["from"])
+	tones.set_color(1, look["to"])
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = tones
+	pm.color_initial_ramp = ramp
+	_drift.process_material = pm
+	var quad := QuadMesh.new()
+	quad.size = look["size"]
+	var draw := StandardMaterial3D.new()
+	draw.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	draw.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	draw.vertex_color_use_as_albedo = true
+	draw.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if season == "winter":
+		draw.albedo_texture = _soft_puff()
+	quad.material = draw
+	_drift.draw_pass_1 = quad
+	_drift.position = Vector3(0.0, 10.0, -5.0)
+	add_child(_drift)
+	_sync_drift()
+
+
+## Rain washes the air clear; the wind carries what falls.
+func _sync_drift() -> void:
+	if _drift == null:
+		return
+	_drift.emitting = _rain_intensity <= 0.05
+	var pm := _drift.process_material as ParticleProcessMaterial
+	pm.gravity = Vector3(_wind_vec.x * 0.12, -0.05, _wind_vec.y * 0.12)
+
+
+func is_drift_emitting() -> bool:
+	return _drift != null and _drift.emitting
+
+
 func apply_weather(rain_intensity: float, spray_intensity: float, wind_vec: Vector2) -> void:
 	_rain_intensity = clampf(rain_intensity, 0.0, 1.0)
 	_spray_intensity = clampf(spray_intensity, 0.0, 1.0)
 	_wind_vec = wind_vec
+	_sync_drift()
 	if _rain != null and _rain_mat != null:
 		_rain.emitting = _rain_intensity > 0.05
 		_rain.amount_ratio = clampf(_rain_intensity, 0.05, 1.0)
@@ -153,4 +236,6 @@ func get_particle_budget() -> int:
 		n += _rain.amount
 	if _spray != null:
 		n += _spray.amount
+	if _drift != null:
+		n += _drift.amount
 	return n

@@ -43,6 +43,7 @@ var _fishing_is_festival: bool = false
 var _fishing_mode: String = "pier"
 var _ending_active: bool = false
 var _festival_active: bool = false
+var _season_dressings: Dictionary = {} # harbor id -> SeasonDressing
 var _last_angler_level: int = 1
 var _reel_click_timer: float = 0.0
 var _hammer_timer: float = 1.4
@@ -90,6 +91,7 @@ func _ready() -> void:
 	_build_guide()
 	_connect_signals()
 	_setup_weather_vfx()
+	_setup_seasons()
 	_time_of_day.set_time(sim.calendar.clock)
 	_apply_weather_visuals(true)
 	_last_angler_level = sim.angler.level()
@@ -214,6 +216,7 @@ func _on_harbor_switched(harbor_id: String) -> void:
 			fresh.name = "Branch_" + harbor_id
 			harbor_world.add_child(fresh)
 			fresh.setup(sim, harbor_id, _time_of_day)
+			_dress(harbor_id, fresh.scenery)
 			fresh.object_clicked.connect(func(action: String) -> void: _harbor_hud.open_panel(action))
 			_branch_dioramas[harbor_id] = fresh
 		_branch = _branch_dioramas[harbor_id]
@@ -232,6 +235,7 @@ func _on_harbor_switched(harbor_id: String) -> void:
 		camera_rig.enter_branch(scenery.pan_bounds, scenery.landmark, scenery.landmark_zoom, Vector2(BranchSet.FERRY_DOCK.x - 3.0, BranchSet.FERRY_DOCK.z))
 		_harbor_hud.set_view_names({"cove": ["Quay", "wave"], "town": [scenery.landmark_name, scenery.landmark_icon], "headland": ["Ferry stage", "boat"]})
 	_sync_world_pause(true)
+	_sync_season()
 	_apply_weather_visuals(true)
 
 
@@ -672,6 +676,7 @@ func _on_harbor_loaded() -> void:
 	_last_angler_level = sim.angler.level()
 	_festival_active = false
 	_ending_active = false
+	_sync_season()
 	_apply_weather_visuals(true)
 	_sync_camera_tier()
 	_sync_music_state()
@@ -994,7 +999,9 @@ func _connect_signals() -> void:
 	if sim != null:
 		sim.journal_reward_claimed.connect(_on_journal_reward)
 		sim.weather_changed.connect(func(_info: Dictionary) -> void: _apply_weather_visuals(false))
-		sim.day_advanced.connect(func(_info: Dictionary) -> void: _apply_weather_visuals(false))
+		sim.day_advanced.connect(func(_info: Dictionary) -> void:
+			_sync_season()
+			_apply_weather_visuals(false))
 
 	$HUD/BottomBar/HBox/RotateLeftButton.pressed.connect(func() -> void: camera_rig.rotate_step(-1))
 	$HUD/BottomBar/HBox/RotateRightButton.pressed.connect(func() -> void: camera_rig.rotate_step(1))
@@ -1098,6 +1105,32 @@ func _setup_weather_vfx() -> void:
 	_weather_vfx.setup(Settings.is_low_effects())
 
 
+# --- Seasons (#116) ---
+
+func _setup_seasons() -> void:
+	_dress(SimHarbor.HOME, _set)
+	_diorama.paint_season()
+	_sync_season()
+
+
+## The scenery of a harbor follows the season; its rooms, boats and crew do not.
+func _dress(harbor_id: String, scenery: Node3D) -> void:
+	SeasonPaint.paint(scenery)
+	var dressing := SeasonDressing.new()
+	dressing.setup(harbor_id, _time_of_day)
+	scenery.add_child(dressing)
+	_season_dressings[harbor_id] = dressing
+
+
+## Only the harbor on screen is dressed; the others catch up when you sail there.
+func _sync_season() -> void:
+	var season := sim.get_season()
+	SeasonPaint.show_season(season)
+	(_season_dressings[sim.view_harbor().id] as SeasonDressing).sync(season, sim.calendar.day_of_season)
+	_set.set_season(season)
+	_weather_vfx.set_season(season)
+
+
 func _apply_weather_visuals(instant: bool = false) -> void:
 	if sim == null or sim.weather == null:
 		return
@@ -1111,6 +1144,8 @@ func _apply_weather_visuals(instant: bool = false) -> void:
 		_set.set_weather_wind(wind, float(info.get("wave_height", 0.07)))
 	if _diorama != null:
 		_diorama.set_weather_wind(wind, float(info.get("wave_height", 0.07)))
+	for dressing: SeasonDressing in _season_dressings.values():
+		dressing.set_weather_wind(wind)
 	if _branch != null:
 		_branch.set_weather_wind(wind, float(info.get("wave_height", 0.07)))
 	_sync_music_state()

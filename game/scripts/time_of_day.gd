@@ -285,11 +285,11 @@ func apply() -> void:
 			light.visible = lantern > 0.02
 		var glow: StandardMaterial3D = l["glow"]
 		if glow != null:
-			glow.emission_energy_multiplier = 0.25 + lantern * 2.2
+			SeasonPaint.set_glow(glow, 0.25 + lantern * 2.2)
 	for g in _glow_materials:
 		var gm: StandardMaterial3D = g["mat"]
 		if gm != null:
-			gm.emission_energy_multiplier = lerpf(float(g["day"]), float(g["night"]), lantern)
+			SeasonPaint.set_glow(gm, lerpf(float(g["day"]), float(g["night"]), lantern))
 
 	var night := is_night()
 	if night != _was_night:

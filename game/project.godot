@@ -289,3 +289,22 @@ renderer/rendering_method.mobile="gl_compatibility"
 anti_aliasing/quality/msaa_3d=1
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.24, 0.56, 0.67, 1)
+
+[shader_globals]
+
+season_leaves={
+"type": "float",
+"value": 0.0
+}
+season_snow={
+"type": "float",
+"value": 0.0
+}
+season_fresh={
+"type": "float",
+"value": 0.0
+}
+season_bare={
+"type": "float",
+"value": 0.0
+}
