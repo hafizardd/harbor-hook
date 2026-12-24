@@ -127,6 +127,9 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 
 ## An event that was still open in the save asks again.
 func resume_event() -> void:
+	if Demo.is_over(sim):
+		hud.queue_modal(show_demo_end)
+		return
 	if not sim.events.pending_event.is_empty():
 		sim.event_triggered.emit(sim.events.pending_event)
 
@@ -626,6 +629,32 @@ func show_ending_modal(result: Dictionary) -> void:
 		hud.show_journal()
 		hud.show_toast("Harbor Hook Credits: Created for Skarra Isle. Thank you for playing!")
 	).name = "EndingCreditsBtn"
+
+
+## The demo ends here. No way back to the harbor, only out.
+func show_demo_end() -> void:
+	_begin("Thank you for playing!", "The café is lit and the Dock stands. Four more chapters wait in the full game.", "End of the demo")
+	_hero_icon("lighthouse", true)
+	_add_section("Your harbor")
+	_add_tiles([
+		["calendar", str(sim.calendar.total_days), "Days"],
+		["coin", "$%.0f" % sim.money, "Money"],
+		["star", Loc.f("%.1f of 5", sim.company.reputation), "Reputation"],
+		["fish", str(sim.inventory.discovered_species.size()), "Species found"],
+	])
+	var leave := _add_button("Main Menu", func() -> void:
+		hud.set_speed(0)
+		hud.main_menu_requested.emit()
+	, Demo.STORE_URL == "")
+	leave.name = "DemoMenuBtn"
+	if Demo.STORE_URL != "":
+		_add_button("Get the Full Game", func() -> void: OS.shell_open(Demo.STORE_URL), true).name = "DemoStoreBtn"
+	if Demo.FEEDBACK_URL != "":
+		_add_quiet("Tell us what you think", func() -> void: OS.shell_open(Demo.FEEDBACK_URL)).name = "DemoFeedbackBtn"
+	if OS.has_feature("web"):
+		var log_btn := _add_quiet("Save play log", func() -> void: Demo.save_play_log())
+		log_btn.name = "DemoLogBtn"
+		log_btn.tooltip_text = "A small file about your fishing days. Send it only if a tester asked you to."
 
 
 func _tier_piece_name(piece_key: String) -> String:
