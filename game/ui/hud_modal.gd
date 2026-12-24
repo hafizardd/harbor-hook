@@ -9,6 +9,7 @@ signal festival_entry_chosen
 signal fishing_spot_chosen(mode: String)
 signal new_game_plus_chosen
 
+const STORM_LINE := "Storm hit: %s (hull & skipper cut impact %d%%)."
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
 const WIDTH := 420.0 # settings, help and the pause menu
 const POPUP_WIDTH := 580.0
@@ -133,13 +134,13 @@ func resume_event() -> void:
 ## Asks before a new fish takes an occupied tank: the old one is gone for good.
 func show_tank_swap(tank: Dictionary, crate: Dictionary, on_swap: Callable) -> void:
 	var old_name := str(tank.get("species_name", "the old fish"))
-	_begin("Swap this fish?", "%s leaves the aquarium for good." % old_name, "Aquarium")
+	_begin("Swap this fish?", Loc.f("%s leaves the aquarium for good.", old_name), "Aquarium")
 	_hero_icon("aquarium")
 	_add_tiles([
-		["fish", old_name, "Leaves (%.2f kg)" % float(tank.get("weight_kg", 0.0))],
+		["fish", old_name, Loc.f("Leaves (%.2f kg)", float(tank.get("weight_kg", 0.0)))],
 		["repeat", str(crate.get("species_name", "New fish")), "Moves in"],
 	])
-	_add_button("No, keep %s" % old_name, _dismiss).name = "TankKeepBtn"
+	_add_button(Loc.f("No, keep %s", old_name), _dismiss).name = "TankKeepBtn"
 	_add_button("Yes, swap", func() -> void:
 		visible = false
 		on_swap.call()
@@ -154,12 +155,12 @@ func show_event(ev: Dictionary) -> void:
 		var c: Dictionary = choices[i]
 		var idx := i
 		# The label keeps its numbers in brackets; the card shows them as rows.
-		var choice_name := str(c.get("label", "Option %d" % (i + 1))).get_slice(" (", 0)
+		var choice_name := Loc.t(str(c.get("label", Loc.f("Option %d", (i + 1))))).get_slice(" (", 0)
 		var card := _add_card(choice_name, "", func() -> void:
 			var r := sim.resolve_event(idx)
 			visible = false
 			if bool(r.get("ok", false)):
-				hud.show_toast("%s: %s" % [r["title"], choice_name])
+				hud.show_toast(Loc.f("%s: %s", [r["title"], choice_name]))
 			hud.refresh()
 		)
 		var effects := event_effects(c, sim.home.crew != null and not sim.home.crew.hired_staff.is_empty())
@@ -169,7 +170,7 @@ func show_event(ev: Dictionary) -> void:
 			card.add_text("Nothing changes")
 		var left := sim.money + float(c.get("money", 0.0))
 		if left < 0.0 and float(c.get("money", 0.0)) < 0.0:
-			card.add_fact("alert", "Puts you $%.0f in debt" % absf(left), HudIcons.RED.darkened(0.2))
+			card.add_fact("alert", Loc.f("Puts you $%.0f in debt", absf(left)), HudIcons.RED.darkened(0.2))
 
 
 ## What an event choice really does, as [icon, text, is it good]. Crew effects
@@ -178,29 +179,29 @@ static func event_effects(choice: Dictionary, has_crew: bool) -> Array[Array]:
 	var out: Array[Array] = []
 	var money := float(choice.get("money", 0.0))
 	if not is_zero_approx(money):
-		out.append(["coin", "%s$%.0f" % ["+" if money > 0.0 else "-", absf(money)], money > 0.0])
+		out.append(["coin", Loc.f("%s$%.0f", ["+" if money > 0.0 else "-", absf(money)]), money > 0.0])
 	var rep := float(choice.get("reputation", 0.0))
 	if not is_zero_approx(rep):
-		out.append(["star", "%+.2f reputation" % rep, rep > 0.0])
+		out.append(["star", Loc.f("%+.2f reputation", rep), rep > 0.0])
 	var know_how := int(choice.get("know_how", 0))
 	if know_how != 0:
-		out.append(["book", "%+d know-how" % know_how, know_how > 0])
+		out.append(["book", Loc.f("%+d know-how", know_how), know_how > 0])
 	var demand := float(choice.get("demand_boost", 0.0))
 	if demand > 0.0:
-		out.append(["market", "%+.0f%% demand" % (demand * 100.0), true])
+		out.append(["market", Loc.f("%+.0f%% demand", (demand * 100.0)), true])
 	var repair := float(choice.get("repair_all", 0.0))
 	if repair > 0.0:
-		out.append(["hull", "%+.0f%% boat condition" % repair, true])
+		out.append(["hull", Loc.f("%+.0f%% boat condition", repair), true])
 	if has_crew:
 		var morale := float(choice.get("morale_delta", 0.0))
 		if not is_zero_approx(morale):
-			out.append(["heart", "%+.0f%% morale" % (morale * 100.0), morale > 0.0])
+			out.append(["heart", Loc.f("%+.0f%% morale", (morale * 100.0)), morale > 0.0])
 		var fatigue := float(choice.get("fatigue_delta", 0.0))
 		if not is_zero_approx(fatigue):
-			out.append(["bolt", "%+.0f fatigue" % fatigue, fatigue < 0.0])
+			out.append(["bolt", Loc.f("%+.0f fatigue", fatigue), fatigue < 0.0])
 		var xp := int(choice.get("xp_bonus", 0))
 		if xp > 0:
-			out.append(["staff", "%+d crew XP" % xp, true])
+			out.append(["staff", Loc.f("%+d crew XP", xp), true])
 	return out
 
 
@@ -331,24 +332,24 @@ func _fish_in(ground: String, bands: Array) -> Array[Dictionary]:
 static func _depth_text(bands: Array) -> String:
 	var words: Array[String] = []
 	for band: Variant in bands:
-		words.append(str(band))
-	var line := words[0] if not words.is_empty() else "shallow"
+		words.append(Loc.word(str(band)))
+	var line := words[0] if not words.is_empty() else Loc.word("shallow")
 	if words.size() > 1:
-		line = "%s and %s" % [", ".join(words.slice(0, -1)), words[-1]]
-	return "%s%s water" % [line.left(1).to_upper(), line.substr(1)]
+		line = Loc.f("%s and %s", [", ".join(words.slice(0, -1)), words[-1]])
+	return Loc.f("%s water", line.left(1).to_upper() + line.substr(1))
 
 
 ## The owner skippers the boat: each sea day is a hand-fishing session (#28).
 ## Either choice ends the day.
 func show_sea_day(info: Dictionary) -> void:
 	_begin(str(info.get("ground_name", "Sea day")), "Catches stay on ice until you land.",
-		"Sea day %d of %d" % [int(info.get("day", 1)), int(info.get("total_days", 1))])
+		Loc.f("Sea day %d of %d", [int(info.get("day", 1)), int(info.get("total_days", 1))]))
 	var fish := _fish_in(str(info.get("ground_id", "")), sim.fleet.reachable_bands(info.get("bands", ["shallow"]) as Array))
 	if not fish.is_empty():
 		_content.add_child(ChoiceCard.fish_plate(fish, sim.discovered_species))
 	var helpers := int(info.get("deckhands", 0))
 	if helpers > 0:
-		_add_line("staff", "%d deckhand%s aboard to help land big fish" % [helpers, "" if helpers == 1 else "s"])
+		_add_line("staff", Loc.f("%d deckhand%s aboard to help land big fish", [helpers, "" if helpers == 1 else "s"]))
 	_add_card("Fish it", "rod", _choose_spot.bind("trip")).add_text("Fish today by hand")
 	_add_card("Let the lines work", "repeat", func() -> void:
 		visible = false
@@ -361,7 +362,7 @@ func show_festival_invite(rivals: Array[Dictionary]) -> void:
 	_begin("Harbor Festival", "Land the heaviest haul in 60 seconds.", "Yearly fishing contest")
 	_hero_icon("trophy", true)
 	_add_section("Beat these hauls")
-	_add_tiles(rivals.map(func(rv: Dictionary) -> Array: return ["fish", "%.1f kg" % float(rv["weight_kg"]), str(rv["name"])]))
+	_add_tiles(rivals.map(func(rv: Dictionary) -> Array: return ["fish", Loc.f("%.1f kg", float(rv["weight_kg"])), str(rv["name"])]))
 	_add_line("gift", "First place wins $120 and the Harbor Cup")
 	_add_button("Enter the contest", func() -> void:
 		visible = false
@@ -372,10 +373,10 @@ func show_festival_invite(rivals: Array[Dictionary]) -> void:
 
 func show_festival_outcome(outcome: Dictionary) -> void:
 	var won := bool(outcome.get("won", false))
-	_begin("You won the Harbor Cup!" if won else "You placed #%d" % int(outcome.get("rank", 2)), "", "Harbor Festival")
+	_begin("You won the Harbor Cup!" if won else Loc.f("You placed #%d", int(outcome.get("rank", 2))), "", "Harbor Festival")
 	_hero_icon("trophy" if won else "fish", won)
 	_add_tiles([
-		["fish", "%.2f kg" % float(outcome.get("player_kg", 0.0)), "Your haul"],
+		["fish", Loc.f("%.2f kg", float(outcome.get("player_kg", 0.0))), "Your haul"],
 		["coin", "+$%.0f" % float(outcome.get("prize", 0.0)), "Prize"],
 		["star", "+%.2f" % float(outcome.get("rep_gain", 0.0)), "Reputation"],
 		["book", "+%d" % int(outcome.get("kh_gain", 0)), "Know-how"],
@@ -386,26 +387,26 @@ func show_festival_outcome(outcome: Dictionary) -> void:
 
 func show_year_review(summary: Dictionary) -> void:
 	var year := int(summary.get("year", 1))
-	_begin("Year %d complete" % year, "")
+	_begin(Loc.f("Year %d complete", year), "")
 	_hero_icon("calendar", true)
 	_add_tiles([
 		["coin", "$%.0f" % float(summary.get("money", 0.0)), "Cash"],
 		["star", "%.2f" % float(summary.get("reputation", 0.0)), "Reputation"],
 		["book", str(int(summary.get("know_how", 0))), "Know-how"],
 		["market", str(int(summary.get("sales_count", 0))), "Sales"],
-		["fish", "%d of %d" % [int(summary.get("discovered_species", 0)), sim.species_db.filter("", "", true, "", true).size()], "Species found"],
+		["fish", Loc.f("%d of %d", [int(summary.get("discovered_species", 0)), sim.species_db.filter("", "", true, "", true).size()]), "Species found"],
 		["trophy", str(int(summary.get("festival_wins", 0))), "Festivals won"],
 	], 3)
-	_dismiss_btn = _add_button("Start Year %d" % (year + 1), _dismiss, true)
+	_dismiss_btn = _add_button(Loc.f("Start Year %d", (year + 1)), _dismiss, true)
 
 
 ## The boat is home: the haul as tiles, then only the news that is not in them.
 func show_trip_report(report: Dictionary) -> void:
-	_begin("Trip report: %s" % str(report.get("ground_name", "Harbor")), "", "The boat is home")
+	_begin(Loc.f("Trip report: %s", str(report.get("ground_name", "Harbor"))), "", "The boat is home")
 	_hero_icon("boat")
 	var tiles: Array = [
 		["fish", str(int(report.get("fish", 0))), "Fish landed"],
-		["crate", "%.2f kg" % float(report.get("weight_kg", 0.0)), "Weight"],
+		["crate", Loc.f("%.2f kg", float(report.get("weight_kg", 0.0))), "Weight"],
 	]
 	var alive := int(report.get("alive", 0))
 	if alive > 0:
@@ -419,18 +420,28 @@ func show_trip_report(report: Dictionary) -> void:
 		_add_line("storm", "Storm hit: the haul is cut and the crew is soaked")
 	for raw: Variant in lines:
 		var line := str(raw)
-		if line.begins_with("Landed ") or (xp > 0 and line.begins_with("Crew earned")):
+		if _is_line(line, "Landed ", "Landed %d fish (%.1f kg) from %s (%s).") or (xp > 0 and _is_line(line, "Crew earned", "Crew earned +%d XP.")):
 			continue # already a tile
 		_add_line(_report_icon(line), line.trim_suffix("."))
 	_dismiss_btn = _add_button("Continue", _dismiss, true)
 
 
 static func _report_icon(line: String) -> String:
-	for spec: Array in [["Storm hit", "storm"], ["Weather", "weather_cloudy"], ["Engine", "engine"], ["Hand-caught", "coin"],
-			["Skipper", "heart"], ["Trait", "staff"]]:
-		if line.begins_with(str(spec[0])):
-			return str(spec[1])
-	return "perk" if line.contains("reached level") else "check"
+	for spec: Array in [
+		["Storm hit", STORM_LINE, "storm"], ["Weather", "Weather: %s.", "weather_cloudy"],
+		["Engine", "Engine trouble at sea: hull took extra wear and the haul ran short.", "engine"],
+		["Hand-caught", "Hand-caught premium: %s +%d%%", "coin"], ["Skipper", "Skipper's presence: crew morale +10%", "heart"],
+		["Trait", "Trait revealed: %s is %s.", "staff"],
+	]:
+		if _is_line(line, str(spec[0]), str(spec[1])):
+			return str(spec[2])
+	return "perk" if line.contains("reached level") or Loc.made_from(line, "%s reached level %d!") else "check"
+
+
+## Trip report lines were written in the player's language, so look for the
+## sentence they were made with as well as the English start.
+static func _is_line(line: String, start: String, format: String) -> bool:
+	return line.begins_with(start) or Loc.made_from(line, format)
 
 
 ## Crew member reached level 3, 6 or 9: choose 1 of 2 role perks (#55).
@@ -441,7 +452,7 @@ func show_crew_perk_choice(staff_id: String, level: int) -> void:
 	var choices := sim.crew.get_perk_choices(staff_id, level)
 	if choices.is_empty():
 		return
-	_begin("%s reached Level %d!" % [str(m.get("name", staff_id)), level], "Pick one perk. It stays for good.",
+	_begin(Loc.f("%s reached Level %d!", [str(m.get("name", staff_id)), level]), "Pick one perk. It stays for good.",
 		str(m.get("role", "crew")).capitalize())
 	_hero_face(sim.crew.portrait_texture(m))
 	for c in choices:
@@ -454,14 +465,14 @@ func show_crew_perk_choice(staff_id: String, level: int) -> void:
 			var r := sim.crew.choose_perk(staff_id, level, pid)
 			visible = false
 			if bool(r.get("ok", false)):
-				hud.show_toast("%s learned %s!" % [str(m["name"]), pname])
+				hud.show_toast(Loc.f("%s learned %s!", [str(m["name"]), pname]))
 			hud.refresh()
 		).add_text(str(c.get("description", "")))
 
 
 ## A harbor tier finished: one tile for each thing that was built or opened.
 func show_tier_reveal(info: Dictionary, unlocked_plots: Array = []) -> void:
-	_begin("Harbor Upgraded: %s" % str(info.get("name", "New Harbor")), "")
+	_begin(Loc.f("Harbor Upgraded: %s", str(info.get("name", "New Harbor"))), "")
 	_hero_icon("harbor", true)
 	var pieces: Array = []
 	for piece: Variant in info.get("set_pieces", []) as Array:
@@ -471,7 +482,7 @@ func show_tier_reveal(info: Dictionary, unlocked_plots: Array = []) -> void:
 		_add_tiles(pieces)
 	var plots: Array = []
 	for raw: Variant in unlocked_plots: # "Plot E (West Quay Plot)"
-		var parts := str(raw).trim_suffix(")").split(" (")
+		var parts := Loc.t(str(raw)).trim_suffix(")").split(" (")
 		plots.append(["plot", parts[0], parts[1] if parts.size() > 1 else "Ready to build"])
 	if not plots.is_empty():
 		_add_section("New plots to build on" if plots.size() > 1 else "New plot to build on")
@@ -560,16 +571,16 @@ func show_bank_loan_offer(offer: Dictionary) -> void:
 	_add_tiles([
 		["coin", "+$%.0f" % principal, "You get now"],
 		["calendar", "$%.2f" % float(offer.get("daily_payment", 26.25)), "Paid back each day"],
-		["clock", "%d days" % days, "For"],
+		["clock", Loc.f("%d days", days), "For"],
 		["contract", "$%.0f" % float(offer.get("total_owed", 1575.0)), "In total"],
 	])
 	_add_button("Take the loan", func() -> void:
 		sim.company.take_bank_loan(principal, days)
 		visible = false
-		hud.show_toast("Accepted $%.0f Skarra Savings loan." % principal)
+		hud.show_toast(Loc.f("Accepted $%.0f Skarra Savings loan.", principal))
 		hud.refresh()
 	, true).name = "AcceptLoanBtn"
-	_add_button("See Calder's $%.0f offer" % buyout, func() -> void:
+	_add_button(Loc.f("See Calder's $%.0f offer", buyout), func() -> void:
 		visible = false
 		show_buyout_confirm(buyout)
 	).name = "LoanBuyoutBtn"
@@ -582,7 +593,7 @@ func show_bank_loan_offer(offer: Dictionary) -> void:
 ## Council Vote & Epilogue modal for Endings A, B, and C with credits, Endless and NG+ (M15 #87, #88).
 func show_ending_modal(result: Dictionary) -> void:
 	_begin(str(result.get("title", "Harbor Epilogue")), str(result.get("epilogue", "")),
-		str(result.get("subtitle", "Ending %s" % str(result.get("ending_id", "B")))))
+		str(result.get("subtitle", Loc.f("Ending %s", str(result.get("ending_id", "B"))))))
 	_hero_icon("lighthouse", true)
 	_add_section("Council lanterns")
 	_add_tiles([
@@ -593,8 +604,8 @@ func show_ending_modal(result: Dictionary) -> void:
 		_add_line("trophy", "The Harbor King won you the undecided vote")
 	_add_section("Your harbor")
 	_add_tiles([
-		["star", "%.1f of 5" % float(result.get("reputation", 0.0)), "Reputation"],
-		["hammer", "%d of %d" % [int(result.get("restoration", 0)), int(result.get("restoration_max", 10))], "Restored"],
+		["star", Loc.f("%.1f of 5", float(result.get("reputation", 0.0))), "Reputation"],
+		["hammer", Loc.f("%d of %d", [int(result.get("restoration", 0)), int(result.get("restoration_max", 10))]), "Restored"],
 		["wave", "%d%%" % int(round(float(result.get("sea_health", 0.0)))), "Sea health"],
 	])
 	_add_button("Keep playing", func() -> void:
@@ -623,7 +634,7 @@ func _tier_piece_name(piece_key: String) -> String:
 
 func _has_storm_line(lines: Array) -> bool:
 	for line in lines:
-		if str(line).begins_with("Storm hit"):
+		if _is_line(str(line), "Storm hit", STORM_LINE):
 			return true
 	return false
 
@@ -736,7 +747,7 @@ func _add_line(icon: String, text: String) -> void:
 	var row := ChoiceCard.fact_row(icon, text, HudIcons.INK, 14)
 	var lbl := row.get_child(1) as Label
 	var room := POPUP_WIDTH - 2.0 * PAGE_MARGIN - 60.0
-	if lbl.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > room:
+	if lbl.get_theme_font("font").get_string_size(Loc.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > room:
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.custom_minimum_size.x = room
 	_add_to(_content, row)

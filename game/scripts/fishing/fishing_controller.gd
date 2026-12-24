@@ -272,7 +272,7 @@ func start(config: Dictionary = {}) -> void:
 		"absent_species": config.get("absent_species", []),
 	}, _rng)
 	if lure_list.is_empty():
-		message.emit("Out of lures: fishing a bare %s." % str(lure.data.get("name", "spoon")), "warn")
+		message.emit(Loc.f("Out of lures: fishing a bare %s.", str(lure.data.get("name", "spoon"))), "warn")
 	biter = null
 	fight = null
 	charging = false
@@ -394,7 +394,7 @@ func select_lure(index: int) -> bool:
 	lure = _make_lure(list[index])
 	if pond != null:
 		pond.active_lure_id = lure.id()
-	message.emit("Lure: %s" % str(list[index].get("name", "")), "info")
+	message.emit(Loc.f("Lure: %s", str(list[index].get("name", ""))), "info")
 	return true
 
 
@@ -678,9 +678,9 @@ func _land_cast() -> void:
 	var spooked := pond.splash(cast_to, float(FishingCast.SPLASH[cast_quality]))
 	cast_landed.emit(cast_to, spooked)
 	if spooked > 0 and cast_quality == "poor":
-		message.emit("A hard splash! You scared off %d fish. Let go at the marker." % spooked, "warn")
+		message.emit(Loc.f("A hard splash! You scared off %d fish. Let go at the marker.", spooked), "warn")
 	elif spooked > 0:
-		message.emit("Splash! You spooked %d fish. Cast beside them, not on them." % spooked, "warn")
+		message.emit(Loc.f("Splash! You spooked %d fish. Cast beside them, not on them.", spooked), "warn")
 	elif cast_quality == "perfect":
 		message.emit("Perfect cast into a hot spot!" if pond.in_hot_spot(cast_to) else "Perfect cast! It lands without a sound.", "good")
 	elif pond.in_hot_spot(cast_to):
@@ -722,7 +722,7 @@ func _strike() -> void:
 	fish_hooked.emit(biter, fight)
 	if fight.is_legendary:
 		var pb := fight.consume_phase_banner()
-		message.emit(pb if pb != "" else ("Legend on the line: %s!" % str(biter.species.get("name", "Legend"))), "warn")
+		message.emit(pb if pb != "" else (Loc.f("Legend on the line: %s!", str(biter.species.get("name", "Legend")))), "warn")
 	elif fight.stamina >= 0.99:
 		message.emit("Fish on! Hold to fill the gauge, stay in the green.", "good")
 
@@ -819,15 +819,15 @@ func match_clues(a: FishAgent) -> Array[Dictionary]:
 		if likes.has(lid) or (lid == "bait" and likes.has("bait_rig")):
 			names.append(str(l.get("name", lid)))
 	var likes_lure := likes.has(lure.id()) or (lure.is_bait() and likes.has("bait_rig"))
-	out.append({"id": "lure", "text": " or ".join(names), "names": names, "ok": likes_lure})
+	out.append({"id": "lure", "text": Loc.join(" or ", names), "names": names, "ok": likes_lure})
 	var working := state in [State.RETRIEVE, State.STRIKE]
-	out.append({"id": "depth", "text": "%s water" % a.band().capitalize(), "names": [a.band().capitalize()], "ok": working and lure.band() == a.band()})
+	out.append({"id": "depth", "text": Loc.f("%s water", a.band().capitalize()), "names": [a.band().capitalize()], "ok": working and lure.band() == a.band()})
 	var wf := pond.weather_fit(a.id())
 	if wf != 0:
 		out.append({"id": "weather", "text": "Likes this weather" if wf > 0 else "Dislikes this weather", "ok": wf > 0})
 	var tf := pond.time_fit(sp)
 	if tf != 0:
-		out.append({"id": "time", "text": "Feeds at %s" % str(sp.get("time_of_day", "any")), "ok": tf > 0})
+		out.append({"id": "time", "text": Loc.f("Feeds at %s", str(sp.get("time_of_day", "any"))), "ok": tf > 0})
 	return out
 
 
@@ -844,7 +844,7 @@ func _lose_lure() -> void:
 	if not unlimited_lures:
 		_lure_counts[id] = maxi(0, int(_lure_counts.get(id, 0)) - 1)
 	var lure_name := str(lure.data.get("name", id))
-	message.emit("The line snapped! You lost the %s." % lure_name, "bad")
+	message.emit(Loc.f("The line snapped! You lost the %s.", lure_name), "bad")
 
 
 ## After a loss, switch to something the box still has; if the box is empty,
@@ -858,13 +858,13 @@ func _ensure_lure_available() -> void:
 		lure_index = 0
 		if pond != null:
 			pond.active_lure_id = lure.id()
-		message.emit("Switched to %s." % str(list[0].get("name", "")), "info")
+		message.emit(Loc.f("Switched to %s.", str(list[0].get("name", ""))), "info")
 	else:
 		lure = _make_lure(_fallback_lure())
 		lure_index = 0
 		if pond != null:
 			pond.active_lure_id = lure.id()
-		message.emit("Out of lures: fishing a bare %s." % str(lure.data.get("name", "spoon")), "warn")
+		message.emit(Loc.f("Out of lures: fishing a bare %s.", str(lure.data.get("name", "spoon"))), "warn")
 
 
 func _land_success() -> void:

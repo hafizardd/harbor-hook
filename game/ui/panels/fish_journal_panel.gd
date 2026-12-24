@@ -356,7 +356,7 @@ func _add_rail_entry(parent: GridContainer, label_text: String, filter_id: Strin
 	overlay.flat = true
 	overlay.text = ""
 	overlay.name = "Ground_%s" % (filter_id if filter_id != "" else "all")
-	overlay.tooltip_text = "Show %s" % label_text
+	overlay.tooltip_text = Loc.f("Show %s", label_text)
 	overlay.pressed.connect(func() -> void:
 		_ground_filter = filter_id
 		refresh()
@@ -391,16 +391,16 @@ func _build_hero(parent: VBoxContainer) -> void:
 	stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stats.add_theme_constant_override("separation", 2)
 	row.add_child(stats)
-	var line := _make_label(stats, "%d of %d pages. %d of %d sets complete." % [
+	var line := _make_label(stats, Loc.f("%d of %d pages. %d of %d sets complete.", [
 		filled, all_species.size(), completed, sim.grounds.size(),
-	], HarborHUD.INK_MUTED, true)
+	]), HarborHUD.INK_MUTED, true)
 	line.add_theme_font_size_override("font_size", 14)
 	stats.alignment = BoxContainer.ALIGNMENT_CENTER
 	var title := str(sim.company.active_title)
 	if title == "" and not sim.company.titles.is_empty():
 		title = str(sim.company.titles[0])
 	if title != "":
-		var title_lbl := _make_label(stats, "Title: %s" % title, HarborHUD.INK_MUTED, true)
+		var title_lbl := _make_label(stats, Loc.f("Title: %s", title), HarborHUD.INK_MUTED, true)
 		title_lbl.name = "ActiveTitle"
 		title_lbl.add_theme_font_size_override("font_size", 12)
 
@@ -437,7 +437,7 @@ func _build_ground_section(parent: VBoxContainer, ground: Dictionary) -> void:
 	name_lbl.add_theme_font_override("font", HEADING_FONT)
 	name_lbl.add_theme_font_size_override("font_size", 16)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_make_label(heading, "%d/%d caught" % [int(progress["discovered"]), int(progress["total"])], HarborHUD.INK_MUTED)
+	_make_label(heading, Loc.f("%d/%d caught", [int(progress["discovered"]), int(progress["total"])]), HarborHUD.INK_MUTED)
 	if bool(progress["claimed"]):
 		_add_complete_stamp(heading, "Complete")
 	elif bool(progress["complete"]):
@@ -465,13 +465,13 @@ func _build_ground_section(parent: VBoxContainer, ground: Dictionary) -> void:
 		_make_label(parent, "No pages." if not _card_filter == "all" else "No species here yet.", HarborHUD.INK_MUTED)
 	var reward: Dictionary = ground.get("journal", {})
 	if _ground_filter == gid and not reward.is_empty():
-		var parts: Array[String] = ["Title \"%s\"" % reward.get("title", ""), "+%d know-how" % int(reward.get("know_how", 0))]
+		var parts: Array[String] = [Loc.f("Title \"%s\"", reward.get("title", "")), Loc.f("+%d know-how", int(reward.get("know_how", 0)))]
 		if float(reward.get("reputation", 0.0)) > 0.0:
-			parts.append("+%.2f reputation" % float(reward["reputation"]))
+			parts.append(Loc.f("+%.2f reputation", float(reward["reputation"])))
 		if str(reward.get("lure", "")) != "":
 			parts.append(_lure_name(str(reward["lure"])))
 		_add_heading(parent, "Set reward earned" if bool(progress["claimed"]) else "Reward for the full set")
-		var line := _make_label(parent, ", ".join(parts), HarborHUD.INK_MUTED, true)
+		var line := _make_label(parent, Loc.join(", ", parts), HarborHUD.INK_MUTED, true)
 		line.name = "SetReward"
 
 
@@ -586,7 +586,7 @@ func _add_card(grid: GridContainer, sp: Dictionary, known: bool, silhouette: boo
 			star.custom_minimum_size = Vector2(15, 15)
 			star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			star.tooltip_text = "Record: %s" % record
+			star.tooltip_text = Loc.f("Record: %s", record)
 			star.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			foot.add_child(star)
 
@@ -678,8 +678,8 @@ func _build_fish_page(sp: Dictionary, page: Dictionary, known: bool) -> void:
 	var facts := HBoxContainer.new()
 	facts.add_theme_constant_override("separation", 8)
 	_left.add_child(facts)
-	_add_fact(facts, "Record weight", "%.2f kg" % weight if weight > 0.0 else "No record yet", "star" if weight > 0.0 else "")
-	_add_fact(facts, "Record length", "%.1f cm" % length if length > 0.0 else "No record yet")
+	_add_fact(facts, "Record weight", Loc.f("%.2f kg", weight) if weight > 0.0 else "No record yet", "star" if weight > 0.0 else "")
+	_add_fact(facts, "Record length", Loc.f("%.1f cm", length) if length > 0.0 else "No record yet")
 	_add_fact(facts, "Times caught", str(int(page["caught"])))
 	var filler := Control.new()
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -733,7 +733,7 @@ func _build_field_notes(sp: Dictionary, page: Dictionary, known: bool) -> void:
 
 	var flavor := str(sp.get("flavor", ""))
 	if known and flavor != "":
-		var note_lbl := _make_label(notes, "\"%s\" — Solveig" % flavor, HarborHUD.INK_MUTED, true)
+		var note_lbl := _make_label(notes, Loc.f("\"%s\" — Solveig", flavor), HarborHUD.INK_MUTED, true)
 		note_lbl.name = "SolveigNote"
 		note_lbl.add_theme_font_size_override("font_size", 13)
 
@@ -743,7 +743,7 @@ func _build_field_notes(sp: Dictionary, page: Dictionary, known: bool) -> void:
 		if not leg_data.is_empty():
 			var clue_txt := str(leg_data.get("clue", hint))
 			var cond_txt := str(leg_data.get("condition_summary", ""))
-			_add_clue(notes, "%s (%s)" % [clue_txt, cond_txt] if cond_txt != "" else clue_txt)
+			_add_clue(notes, Loc.f("%s (%s)", [clue_txt, cond_txt]) if cond_txt != "" else clue_txt)
 			if sim.aquarium != null and sim.aquarium.trophies.any(func(t: Dictionary) -> bool: return str(t.get("species_id", "")) == _selected):
 				var mounted := _make_label(notes, "Mounted on the Aquarium Trophy Wall", HarborHUD.GOOD_GREEN)
 				mounted.add_theme_font_size_override("font_size", 12)
@@ -760,7 +760,7 @@ func _liked_weather(species_id: String) -> String:
 	var names: Array[String] = []
 	for id: Variant in likes.slice(0, 2):
 		names.append(str(id).capitalize())
-	return ", ".join(names)
+	return Loc.join(", ", names)
 
 
 ## A labelled row of options with the fitting ones inked in. No options = any.
@@ -806,7 +806,7 @@ func _add_page_turner(step: int) -> void:
 		btn.text = str(sim.species_db.get_by_id(order[target]).get("name", "")) if caught else "???"
 		btn.tooltip_text = "Previous page (Left arrow)" if step < 0 else "Next page (Right arrow)"
 	btn.pressed.connect(turn_to.bind(step))
-	var number := _make_label(row, "Page %d of %d" % [at + 1, order.size()] if step < 0 else _filter_name(), HarborHUD.INK_MUTED)
+	var number := _make_label(row, Loc.f("Page %d of %d", [at + 1, order.size()]) if step < 0 else _filter_name(), HarborHUD.INK_MUTED)
 	number.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if step < 0 else HORIZONTAL_ALIGNMENT_LEFT
 	number.add_theme_font_size_override("font_size", 12)
@@ -916,11 +916,11 @@ func _add_morph_gallery(parent: Node, page: Dictionary) -> void:
 		tex.custom_minimum_size = MORPH_CARD_SIZE
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tex.tooltip_text = "%s morph: %d seen" % [morph.capitalize(), count] if seen else "%s morph: not seen yet" % morph.capitalize()
+		tex.tooltip_text = Loc.f("%s morph: %d seen", [morph.capitalize(), count]) if seen else Loc.f("%s morph: not seen yet", morph.capitalize())
 		if not seen:
 			tex.modulate = CARD_DIM
 		col.add_child(tex)
-		var lbl := _make_label(col, "%s %d" % [morph.capitalize(), count] if seen else "?")
+		var lbl := _make_label(col, Loc.f("%s %d", [morph.capitalize(), count]) if seen else "?")
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.add_theme_font_size_override("font_size", 11)
 		if not seen:
@@ -932,7 +932,7 @@ func _add_new_page_banner(parent: Node, sp: Dictionary) -> void:
 	ribbon.name = "NewPage"
 	ribbon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ribbon.add_theme_stylebox_override("panel", _pill_style(HarborHUD.ACCENT_ORANGE_HOVER, 1))
-	var lbl := _make_label(ribbon, "New page: %s" % str(sp.get("name", "Fish")), Color.WHITE)
+	var lbl := _make_label(ribbon, Loc.f("New page: %s", str(sp.get("name", "Fish"))), Color.WHITE)
 	lbl.add_theme_font_override("font", HEADING_FONT)
 	lbl.add_theme_font_size_override("font_size", 14)
 	parent.add_child(ribbon)
@@ -1037,12 +1037,12 @@ func _build_angler() -> void:
 	var title_row := HBoxContainer.new()
 	title_row.add_theme_constant_override("separation", 8)
 	col.add_child(title_row)
-	var title := _make_label(title_row, "Angler level %d" % level, HarborHUD.ACCENT_ORANGE)
+	var title := _make_label(title_row, Loc.f("Angler level %d", level), HarborHUD.ACCENT_ORANGE)
 	title.add_theme_font_override("font", HEADING_FONT)
 	title.add_theme_font_size_override("font_size", 20)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_make_label(title_row, "Unspent %d" % angler.perk_points(), HarborHUD.ACCENT_ORANGE)
-	var xp_text := "Maximum level." if level >= SimAngler.MAX_LEVEL else "XP: %d / %d to level %d" % [in_level, span, level + 1]
+	_make_label(title_row, Loc.f("Unspent %d", angler.perk_points()), HarborHUD.ACCENT_ORANGE)
+	var xp_text := "Maximum level." if level >= SimAngler.MAX_LEVEL else Loc.f("XP: %d / %d to level %d", [in_level, span, level + 1])
 	_make_label(col, xp_text, HarborHUD.INK_MUTED)
 	var xp_bar := ProgressBar.new()
 	xp_bar.show_percentage = false
@@ -1057,9 +1057,9 @@ func _build_angler() -> void:
 	col.add_child(respec_row)
 	var respec := Button.new()
 	respec.name = "RespecButton"
-	respec.text = "Confirm reforge ($%d)" % angler.respec_cost() if _confirm_respec else "Reforge perks ($%d)" % angler.respec_cost()
+	respec.text = Loc.f("Confirm reforge ($%d)", angler.respec_cost()) if _confirm_respec else Loc.f("Reforge perks ($%d)", angler.respec_cost())
 	respec.disabled = angler.spent_points() <= 0
-	respec.tooltip_text = "Return every perk point for $%d." % angler.respec_cost() if not _confirm_respec else "Click again to reforge and return all points."
+	respec.tooltip_text = Loc.f("Return every perk point for $%d.", angler.respec_cost()) if not _confirm_respec else "Click again to reforge and return all points."
 	respec.pressed.connect(_on_respec)
 	respec_row.add_child(respec)
 	if _confirm_respec:
@@ -1076,14 +1076,14 @@ func _build_angler() -> void:
 	for branch in SimAngler.BRANCHES:
 		var spent := sim.angler.branch_spent(branch)
 		var tab := Button.new()
-		tab.text = "%s: %d point%s" % [branch.capitalize(), spent, "" if spent == 1 else "s"]
+		tab.text = Loc.f("%s: %d point%s", [branch.capitalize(), spent, "" if spent == 1 else "s"])
 		tab.toggle_mode = true
 		tab.button_pressed = _angler_branch == branch
 		tab.icon = HudIcons.get_icon(str(BRANCH_ICONS.get(branch, "perk")), Color.WHITE if _angler_branch == branch else INK)
 		tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		tab.add_theme_constant_override("icon_max_width", 18)
 		tab.name = "BranchTab_%s" % branch
-		tab.tooltip_text = "Show the %s perks" % branch.capitalize()
+		tab.tooltip_text = Loc.f("Show the %s perks", branch.capitalize())
 		tab.pressed.connect(func() -> void:
 			_angler_branch = branch
 			refresh()
@@ -1118,7 +1118,7 @@ func _build_branch_card(branch: String) -> PanelContainer:
 	title.add_theme_font_override("font", HEADING_FONT)
 	title.add_theme_font_size_override("font_size", 16)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_make_label(head, "%d point%s" % [sim.angler.branch_spent(branch), "" if sim.angler.branch_spent(branch) == 1 else "s"], HarborHUD.INK_MUTED)
+	_make_label(head, Loc.f("%d point%s", [sim.angler.branch_spent(branch), "" if sim.angler.branch_spent(branch) == 1 else "s"]), HarborHUD.INK_MUTED)
 
 	for perk in sim.angler.perks:
 		if str(perk.get("branch", "")) != branch:
@@ -1179,7 +1179,7 @@ func _build_perk_row(perk: Dictionary) -> PanelContainer:
 	buy.tooltip_text = _perk_reason(perk, owned)
 	buy.pressed.connect(func() -> void:
 		var res := sim.angler.buy_perk(perk_id)
-		hud.show_toast(("Learned %s." % str(perk.get("name", perk_id))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot learn")))
+		hud.show_toast((Loc.f("Learned %s.", str(perk.get("name", perk_id)))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot learn")))
 		if not bool(res.get("ok", false)):
 			refresh()
 	)
@@ -1195,7 +1195,7 @@ func _perk_reason(perk: Dictionary, owned: bool) -> String:
 	var req := str(perk.get("requires", ""))
 	if req != "" and sim.angler.perk_rank(req) <= 0:
 		var req_perk: Dictionary = sim.angler.perks_by_id.get(req, {})
-		return "Requires %s first." % str(req_perk.get("name", req))
+		return Loc.f("Requires %s first.", str(req_perk.get("name", req)))
 	return str(perk.get("description", ""))
 
 
@@ -1305,7 +1305,7 @@ func _ground_names(sp: Dictionary) -> String:
 				break
 		if not found:
 			names.append(gid.replace("_", " ").capitalize())
-	return ", ".join(names)
+	return Loc.join(", ", names)
 
 
 func _best_lure(sp: Dictionary, page: Dictionary) -> String:
@@ -1333,8 +1333,8 @@ func _record_of(sp_id: String) -> String:
 		return ""
 	var length := float(record.get("length_cm", 0.0))
 	if length > 0.0:
-		return "%.2f kg, %.1f cm" % [weight, length]
-	return "%.2f kg" % weight
+		return Loc.f("%.2f kg, %.1f cm", [weight, length])
+	return Loc.f("%.2f kg", weight)
 
 
 func _status_text(sp: Dictionary, known: bool, legendary: bool) -> String:

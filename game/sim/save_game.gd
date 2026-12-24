@@ -38,7 +38,7 @@ static func slot_path(slot: String) -> String:
 static func slot_label(slot: String) -> String:
 	if slot == AUTOSAVE_SLOT:
 		return "Autosave"
-	return "Slot %s" % slot.trim_prefix("slot_")
+	return Loc.f("Slot %s", slot.trim_prefix("slot_"))
 
 
 ## The manual slot a save belongs to. The autosave remembers whose it is; ""

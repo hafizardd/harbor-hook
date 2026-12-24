@@ -82,14 +82,14 @@ func _gear_card(slot: String) -> PanelContainer:
 	buy.custom_minimum_size = Vector2(92, 30)
 	buy.add_theme_font_size_override("font_size", 13)
 	buy.disabled = sim.money < float(cost)
-	buy.tooltip_text = ("Need $%d." % cost if buy.disabled else "Buy the %s." % sim.gear.tier_name(slot, next)) + ("\nThen: " + ", ".join(delta_parts) if not delta_parts.is_empty() else "")
+	buy.tooltip_text = (Loc.f("Need $%d.", cost) if buy.disabled else Loc.f("Buy the %s.", sim.gear.tier_name(slot, next))) + ("\n" + Loc.f("Then: %s", Loc.join(", ", delta_parts)) if not delta_parts.is_empty() else "")
 	var unlock_key := "%s:%d" % [slot, next]
 	if add_task_rows(card.body, sim, unlock_key):
 		buy.disabled = true
-		buy.tooltip_text = "%s to unlock." % sim.unlocks.reason(unlock_key)
+		buy.tooltip_text = Loc.f("%s to unlock.", sim.unlocks.reason(unlock_key))
 	buy.pressed.connect(func() -> void:
 		var res := sim.gear.buy(slot)
-		hud.show_toast(("Bought the %s." % str(res.get("name", slot))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot buy")))
+		hud.show_toast((Loc.f("Bought the %s.", str(res.get("name", slot)))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot buy")))
 	)
 	card.add_action_row("$%d" % cost, buy)
 	return card
@@ -105,11 +105,11 @@ func _add_gear_stat_bars(card: UpgradeCard, slot: String, cur: Dictionary, nxt: 
 		var before_txt := ""
 		var after_txt := ""
 		if key == "cast_range":
-			before_txt = "%.1f m" % a
-			after_txt = "%.1f m" % b
+			before_txt = Loc.f("%.1f m", a)
+			after_txt = Loc.f("%.1f m", b)
 		elif key == "capacity":
-			before_txt = "%.0f m" % a
-			after_txt = "%.0f m" % b
+			before_txt = Loc.f("%.0f m", a)
+			after_txt = Loc.f("%.0f m", b)
 		elif bool(info.get("pct", false)):
 			before_txt = "%d%%" % int(round(a * 100.0))
 			after_txt = "%d%%" % int(round(b * 100.0))
@@ -117,8 +117,8 @@ func _add_gear_stat_bars(card: UpgradeCard, slot: String, cur: Dictionary, nxt: 
 			before_txt = "%d%%" % int(round(a * 100.0))
 			after_txt = "%d%%" % int(round(b * 100.0))
 		elif bool(info.get("ratio_pct", false)):
-			before_txt = "%.2fx" % a
-			after_txt = "%.2fx" % b
+			before_txt = Loc.f("%.2fx", a)
+			after_txt = Loc.f("%.2fx", b)
 		else:
 			before_txt = "%.2f" % a
 			after_txt = "%.2f" % b
@@ -128,7 +128,7 @@ func _add_gear_stat_bars(card: UpgradeCard, slot: String, cur: Dictionary, nxt: 
 func _gear_master_rod(card: UpgradeCard) -> void:
 	var found := mini(sim.inventory.discovered_species.size(), SimQuests.MASTER_ROD_SPECIES)
 	var ready := sim.quests.master_rod_ready()
-	var progress := _label(card.body, "Gunnar's master rod: %d/%d species" % [found, SimQuests.MASTER_ROD_SPECIES],
+	var progress := _label(card.body, Loc.f("Gunnar's master rod: %d/%d species", [found, SimQuests.MASTER_ROD_SPECIES]),
 		HarborHUD.GOOD_GREEN if ready else HarborHUD.INK_MUTED)
 	progress.add_theme_font_size_override("font_size", 13)
 	var claim := Button.new()
@@ -157,15 +157,15 @@ func _gear_delta_parts(slot: String, next: int) -> Array[String]:
 		var info: Dictionary = GEAR_STAT_INFO.get(key, {"label": key})
 		var lbl := str(info.get("label", key)).to_lower()
 		if key in ["cast_range"]:
-			parts.append("+%.1f m %s" % [b - a, lbl])
+			parts.append(Loc.f("+%.1f m %s", [b - a, lbl]))
 		elif key in ["capacity"]:
-			parts.append("+%.0f m %s" % [b - a, lbl])
+			parts.append(Loc.f("+%.0f m %s", [b - a, lbl]))
 		elif key in ["band_bonus", "aim_steady", "line_strength", "stealth"]:
-			parts.append("+%d%% %s" % [int(round((b - a) * 100.0)), lbl])
+			parts.append(Loc.f("+%d%% %s", [int(round((b - a) * 100.0)), lbl]))
 		elif key in ["reel_speed", "drag"] and a > 0.0:
-			parts.append("+%d%% %s" % [int(round((b / a - 1.0) * 100.0)), lbl])
+			parts.append(Loc.f("+%d%% %s", [int(round((b / a - 1.0) * 100.0)), lbl]))
 		else:
-			parts.append("+%.2f %s" % [b - a, lbl])
+			parts.append(Loc.f("+%.2f %s", [b - a, lbl]))
 	return parts
 
 
@@ -209,11 +209,11 @@ func _lure_card(lure: Dictionary) -> PanelContainer:
 	meta_lbl.add_theme_font_size_override("font_size", 13)
 	meta_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if bool(lure.get("bait", false)):
-		var bait := _label(col, "%d cut and %d live" % [sim.tackle.bait_cut, sim.tackle.bait_live], HarborHUD.INK_MUTED, true)
+		var bait := _label(col, Loc.f("%d cut and %d live", [sim.tackle.bait_cut, sim.tackle.bait_live]), HarborHUD.INK_MUTED, true)
 		bait.add_theme_font_size_override("font_size", 13)
 		return card
 	var count := int(lure.get("count", 0))
-	var stock := _label(col, "You have %d" % count if count > 0 else "None left", HarborHUD.INK_MUTED if count > 0 else HarborHUD.ACCENT_ORANGE_HOVER)
+	var stock := _label(col, Loc.f("You have %d", count) if count > 0 else "None left", HarborHUD.INK_MUTED if count > 0 else HarborHUD.ACCENT_ORANGE_HOVER)
 	stock.add_theme_font_size_override("font_size", 13)
 	if float(lure.get("wear", 0.0)) > 0.0:
 		col.add_child(_wear_row(float(lure.get("wear", 0.0))))
@@ -221,17 +221,17 @@ func _lure_card(lure: Dictionary) -> PanelContainer:
 	var cost := int(lure.get("cost", 10))
 	var buy := Button.new()
 	buy.name = "LureBuy_%s" % lure_id
-	buy.text = "Buy ($%d)" % cost
+	buy.text = Loc.f("Buy ($%d)", cost)
 	buy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buy.add_theme_font_size_override("font_size", 13)
 	buy.disabled = sim.money < float(cost)
-	buy.tooltip_text = "Need $%d." % cost if buy.disabled else "Add one to the tackle box."
+	buy.tooltip_text = Loc.f("Need $%d.", cost) if buy.disabled else "Add one to the tackle box."
 	if add_task_rows(stack, sim, "lure:" + lure_id):
 		buy.disabled = true
-		buy.tooltip_text = "%s to unlock." % sim.unlocks.reason("lure:" + lure_id)
+		buy.tooltip_text = Loc.f("%s to unlock.", sim.unlocks.reason("lure:" + lure_id))
 	buy.pressed.connect(func() -> void:
 		var res := sim.tackle.buy_lure(lure_id)
-		hud.show_toast(("Bought a %s." % str(lure.get("name", lure_id))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot buy")))
+		hud.show_toast((Loc.f("Bought a %s.", str(lure.get("name", lure_id)))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot buy")))
 		hud.refresh()
 	)
 	stack.add_child(buy)
@@ -260,11 +260,11 @@ func _wear_row(wear: float) -> HBoxContainer:
 func _build_pots() -> void:
 	add_section("Pots")
 	var top := SimPots.number("max_per_harbor")
-	var text := "You have %d of %d pots" % [sim.pots.owned, top]
+	var text := Loc.f("You have %d of %d pots", [sim.pots.owned, top])
 	if sim.pots.pots_out() > 0:
-		text += ", %d in the water" % sim.pots.pots_out()
+		text += Loc.f(", %d in the water", sim.pots.pots_out())
 	var why := sim.pots.buy_reason()
-	var buy := add_row(text, "Buy ($%d)" % SimPots.number("cost"), func() -> void:
+	var buy := add_row(text, Loc.f("Buy ($%d)", SimPots.number("cost")), func() -> void:
 		var res := sim.pots.buy()
 		hud.show_toast("Bought a pot. Set it from the Sea Chart (M)." if bool(res["ok"]) else str(res["reason"]))
 	, why != "", why if why != "" else "Crab and lobster go in pots. Set them from the Sea Chart (M).")
@@ -278,13 +278,13 @@ func _build_pots() -> void:
 func _build_bait_station() -> void:
 	add_section("Bait Station")
 	if not sim.layout.bait_station_unlocked:
-		var build := add_button("Build Bait Station ($%d)" % int(SimHarborLayout.BAIT_STATION_COST), _on_build_station,
+		var build := add_button(Loc.f("Build Bait Station ($%d)", int(SimHarborLayout.BAIT_STATION_COST)), _on_build_station,
 			sim.money < SimHarborLayout.BAIT_STATION_COST,
-			"Need $%d." % int(SimHarborLayout.BAIT_STATION_COST) if sim.money < SimHarborLayout.BAIT_STATION_COST else "Turns grade-D and small hand-caught fish into bait.")
+			Loc.f("Need $%d.", int(SimHarborLayout.BAIT_STATION_COST)) if sim.money < SimHarborLayout.BAIT_STATION_COST else "Turns grade-D and small hand-caught fish into bait.")
 		build.name = "BuildBaitStation"
 		if add_task_rows(content, sim, "building:bait_station"):
 			build.disabled = true
-			build.tooltip_text = "%s to unlock." % sim.unlocks.reason("building:bait_station")
+			build.tooltip_text = Loc.f("%s to unlock.", sim.unlocks.reason("building:bait_station"))
 		return
 
 	var listed := 0
@@ -294,7 +294,7 @@ func _build_bait_station() -> void:
 			listed += 1
 			var cut_btn := add_row(_crate_text(crate), "Cut bait", func() -> void:
 				var res := sim.tackle.craft_cut_bait(cid)
-				hud.show_toast(("Cut %d bait." % int(res.get("count", 0))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot craft bait")))
+				hud.show_toast((Loc.f("Cut %d bait.", int(res.get("count", 0)))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot craft bait")))
 				hud.refresh()
 			)
 			cut_btn.name = "CraftCut_%d" % cid
@@ -303,7 +303,7 @@ func _build_bait_station() -> void:
 			listed += 1
 			var live_btn := add_row(_crate_text(crate), "Live bait", func() -> void:
 				var res := sim.tackle.craft_live_bait(cid)
-				hud.show_toast(("Live bait: +%d." % int(res.get("count", 0))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot craft bait")))
+				hud.show_toast((Loc.f("Live bait: +%d.", int(res.get("count", 0)))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot craft bait")))
 				hud.refresh()
 			)
 			live_btn.name = "CraftLive_%d" % cid
@@ -316,7 +316,7 @@ func _on_build_station() -> void:
 	if sim.unlock_bait_station():
 		hud.show_toast("Bait Station built: grade-D fish can become bait.")
 	else:
-		hud.show_toast("Need $%d for the Bait Station." % int(SimHarborLayout.BAIT_STATION_COST))
+		hud.show_toast(Loc.f("Need $%d for the Bait Station.", int(SimHarborLayout.BAIT_STATION_COST)))
 
 
 func _can_cut(crate: Dictionary) -> bool:
@@ -332,10 +332,10 @@ func _can_live(crate: Dictionary) -> bool:
 
 
 func _crate_text(crate: Dictionary) -> String:
-	return "Grade %s: %dx %s (%.1f kg)%s" % [
+	return Loc.f("Grade %s: %dx %s (%.1f kg)%s", [
 		str(crate.get("grade", "C")), int(crate.get("qty", 1)), str(crate.get("species_name", "Fish")),
 		float(crate.get("weight_kg", 0.0)), " (hand-caught)" if bool(crate.get("hand_caught", false)) else "",
-	]
+	])
 
 
 # --- Small helpers ---

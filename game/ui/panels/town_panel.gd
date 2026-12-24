@@ -265,13 +265,13 @@ func _build_npc_entry(npc: Dictionary) -> void:
 	else:
 		var sp_name := str(gift_crate.get("species_name", "fish"))
 		var is_fav := sim.town.is_favorite_fish(nid, str(gift_crate.get("species_id", "")))
-		gift_btn.text = "Gift %s (Favorite)" % sp_name if is_fav else "Gift %s" % sp_name
+		gift_btn.text = Loc.f("Gift %s (Favorite)", sp_name) if is_fav else Loc.f("Gift %s", sp_name)
 		gift_btn.tooltip_text = "Favorite fish gives +1.0 heart; other fresh fish give +0.35."
 		var cid := int(gift_crate.get("id", -1))
 		gift_btn.pressed.connect(func() -> void:
 			var r := sim.town.gift_fish(nid, cid)
 			if bool(r.get("ok", false)):
-				var msg := "%s loved the %s (+%.2f heart)" % [str(r["npc_name"]), str(r["species_name"]), float(r["delta"])] if bool(r["favorite"]) else "Gifted %s to %s (+%.2f heart)" % [str(r["species_name"]), str(r["npc_name"]), float(r["delta"])]
+				var msg := Loc.f("%s loved the %s (+%.2f heart)", [str(r["npc_name"]), str(r["species_name"]), float(r["delta"])]) if bool(r["favorite"]) else Loc.f("Gifted %s to %s (+%.2f heart)", [str(r["species_name"]), str(r["npc_name"]), float(r["delta"])])
 				hud.show_toast(msg)
 			else:
 				hud.show_toast(str(r.get("reason", "Could not gift fish.")))
@@ -324,14 +324,14 @@ func _build_board_tab() -> void:
 		head.add_child(tl)
 		var dleft := int(offer.get("days_left", 0))
 		var dl := Label.new()
-		dl.text = "%dd left" % dleft
+		dl.text = Loc.f("%dd left", dleft)
 		dl.add_theme_font_override("font", HEADING_FONT)
 		dl.add_theme_font_size_override("font_size", 11)
 		dl.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE if dleft <= 2 else HarborHUD.INK_MUTED)
 		head.add_child(dl)
 
 		var giver_lbl := Label.new()
-		giver_lbl.text = "From %s" % str(npc.get("name", str(offer.get("giver", "Town"))))
+		giver_lbl.text = Loc.f("From %s", str(npc.get("name", str(offer.get("giver", "Town")))))
 		giver_lbl.add_theme_font_size_override("font_size", 11)
 		giver_lbl.add_theme_color_override("font_color", HudIcons.TEAL)
 		vb.add_child(giver_lbl)
@@ -349,7 +349,7 @@ func _build_board_tab() -> void:
 		if float(rew.get("money", 0.0)) > 0.0:
 			_inline_metric(foot, "coin", "$%.0f" % float(rew["money"]), HarborHUD.GOOD_GREEN)
 		if int(rew.get("know_how", 0)) > 0:
-			_inline_metric(foot, "book", "%d KH" % int(rew["know_how"]), HudIcons.TEAL)
+			_inline_metric(foot, "book", Loc.f("%d KH", int(rew["know_how"])), HudIcons.TEAL)
 		var sp := Control.new()
 		sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		foot.add_child(sp)
@@ -360,7 +360,7 @@ func _build_board_tab() -> void:
 		acc.pressed.connect(func() -> void:
 			var r := sim.quests.accept_board_offer(oid)
 			if bool(r.get("ok", false)):
-				hud.show_toast("Accepted request: %s" % str(offer.get("title", oid)))
+				hud.show_toast(Loc.f("Accepted request: %s", str(offer.get("title", oid))))
 			else:
 				hud.show_toast(str(r.get("reason", "Could not accept request.")))
 			hud.refresh()
@@ -377,7 +377,7 @@ func _build_board_tab() -> void:
 		content.add_child(eh)
 		for ex: Dictionary in sim.quests.expired_log:
 			var el := Label.new()
-			el.text = "%s: %s" % [str(ex.get("title", "Request")), str(ex.get("reason", "Expired."))]
+			el.text = Loc.f("%s: %s", [str(ex.get("title", "Request")), str(ex.get("reason", "Expired."))])
 			el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			el.add_theme_font_size_override("font_size", 11)
 			el.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
@@ -415,7 +415,7 @@ func _build_town_tab() -> void:
 	guide.add_theme_font_size_override("font_size", 11)
 	if ending_id != "":
 		var endless_txt := " (Endless Mode)" if bool(meters.get("endless_mode", false)) else ""
-		guide.text = "Story complete: Ending %s%s" % [ending_id, endless_txt]
+		guide.text = Loc.f("Story complete: Ending %s%s", [ending_id, endless_txt])
 		guide.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN if ending_id == "A" else HarborHUD.ACCENT_ORANGE)
 	else:
 		guide.text = "Best ending: 4.0 rep, 8 restored projects, 60% sea health, buyout refused."
@@ -426,7 +426,7 @@ func _build_town_tab() -> void:
 	if sim.company != null and sim.company.has_active_loan():
 		var loan_lbl := Label.new()
 		loan_lbl.name = "ActiveLoanStatus"
-		loan_lbl.text = "Bank loan balance: $%.0f remaining" % sim.company.get_total_debt()
+		loan_lbl.text = Loc.f("Bank loan balance: $%.0f remaining", sim.company.get_total_debt())
 		loan_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		loan_lbl.add_theme_font_size_override("font_size", 11)
 		loan_lbl.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
@@ -435,7 +435,7 @@ func _build_town_tab() -> void:
 	# New Game+ badge when continuing a veteran lineage.
 	if sim.story != null and sim.story.ng_plus_count > 0:
 		var ng_lbl := Label.new()
-		ng_lbl.text = "New Game+ Cycle %d (journal and perks carried over)" % sim.story.ng_plus_count
+		ng_lbl.text = Loc.f("New Game+ Cycle %d (journal and perks carried over)", sim.story.ng_plus_count)
 		ng_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ng_lbl.add_theme_font_size_override("font_size", 11)
 		ng_lbl.add_theme_color_override("font_color", HudIcons.TEAL)
@@ -484,15 +484,15 @@ func _build_town_tab() -> void:
 			var can_res := sim.town.can_restore_project(pid)
 			var rbtn := Button.new()
 			rbtn.name = "RestoreBtn_%s" % pid
-			rbtn.text = ("Restore $%.0f" % cost) if cost > 0.0 else "Quest"
+			rbtn.text = (Loc.f("Restore $%.0f", cost)) if cost > 0.0 else "Quest"
 			rbtn.custom_minimum_size = Vector2(96, 24)
 			rbtn.disabled = not bool(can_res.get("ok", false))
-			rbtn.tooltip_text = "Fund and open %s." % str(proj.get("name", pid)) if bool(can_res.get("ok", false)) else str(can_res.get("reason", "Locked."))
+			rbtn.tooltip_text = Loc.f("Fund and open %s.", str(proj.get("name", pid))) if bool(can_res.get("ok", false)) else str(can_res.get("reason", "Locked."))
 			var cap_pid := pid
 			rbtn.pressed.connect(func() -> void:
 				var res := sim.town.restore_project(cap_pid)
 				if bool(res.get("ok", false)):
-					hud.show_toast("Restored %s!" % str(res.get("name", cap_pid)))
+					hud.show_toast(Loc.f("Restored %s!", str(res.get("name", cap_pid))))
 				else:
 					hud.show_toast(str(res.get("reason", "Cannot restore.")))
 				hud.refresh()

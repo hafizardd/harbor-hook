@@ -156,14 +156,14 @@ func play_grade_flip(from_grade: String, to_grade: String, species_name: String,
 	row.add_child(badge)
 
 	var glbl := Label.new()
-	glbl.text = to_grade if reduced else from_grade
+	glbl.text = to_grade.capitalize() if reduced else from_grade
 	glbl.add_theme_font_override("font", HEADING_FONT)
 	glbl.add_theme_font_size_override("font_size", 14)
 	glbl.add_theme_color_override("font_color", Color.WHITE)
 	badge.add_child(glbl)
 
 	var txt := Label.new()
-	txt.text = "%s: %s to %s" % [species_name, from_grade, to_grade]
+	txt.text = Loc.f("%s: %s to %s", [species_name, from_grade, to_grade])
 	txt.add_theme_font_override("font", HEADING_FONT)
 	txt.add_theme_font_size_override("font_size", 12)
 	txt.add_theme_color_override("font_color", Color(0.11, 0.17, 0.19))
@@ -176,6 +176,8 @@ func play_grade_flip(from_grade: String, to_grade: String, species_name: String,
 		var r := anchor_ctrl.get_global_rect()
 		pos = Vector2(clampf(r.position.x - 18.0, 16.0, vp_sz.x - 240.0), clampf(r.position.y, 76.0, vp_sz.y - 120.0))
 	card.global_position = pos
+	# "Spoiled" is wider than the letter it replaces.
+	card.resized.connect(func() -> void: card.position.x = minf(card.position.x, vp_sz.x - card.size.x - 16.0))
 
 	if reduced:
 		sb.border_color = to_col
@@ -196,7 +198,7 @@ func play_grade_flip(from_grade: String, to_grade: String, species_name: String,
 	tw.tween_callback(func() -> void:
 		if not is_instance_valid(glbl):
 			return
-		glbl.text = to_grade
+		glbl.text = to_grade.capitalize()
 		badge_sb.bg_color = to_col
 		badge_sb.border_color = to_col.darkened(0.25)
 		sb.border_color = to_col

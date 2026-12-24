@@ -48,13 +48,13 @@ func _build(_box: VBoxContainer) -> void:
 
 func _build_fleet_section() -> void:
 	var max_b := sim.fleet.get_max_berths()
-	add_section("Your fleet (%d of %d berths)" % [sim.fleet.boats.size(), max_b])
+	add_section(Loc.f("Your fleet (%d of %d berths)", [sim.fleet.boats.size(), max_b]))
 	var mech := sim.crew.mechanic_effects()
 	if bool(mech["has_mechanic"]):
-		var m_lbl := _label(content, "Mechanic: repairs %d%%, breakdowns %d%%" % [
+		var m_lbl := _label(content, Loc.f("Mechanic: repairs %d%%, breakdowns %d%%", [
 			int(round(float(mech["repair_cost_mult"]) * 100.0)),
 			int(round(float(mech["breakdown_mult"]) * 100.0)),
-		], HarborHUD.GOOD_GREEN, true)
+		]), HarborHUD.GOOD_GREEN, true)
 		m_lbl.add_theme_font_size_override("font_size", 13)
 	if sim.town != null and sim.town.is_open("slipway"):
 		var s_lbl := _label(content, "Slipway: repairs at half price", HarborHUD.GOOD_GREEN, true)
@@ -91,7 +91,7 @@ func _build_fleet_section() -> void:
 		if hname.to_lower() != str(boat.get("name", bid)).to_lower():
 			var htag := _label(head, hname, HarborHUD.INK_MUTED)
 			htag.add_theme_font_size_override("font_size", 13)
-		var berth_lbl := _label(head, "Berth %d" % (int(boat.get("berth_index", 0)) + 1), HudIcons.TEAL)
+		var berth_lbl := _label(head, Loc.f("Berth %d", (int(boat.get("berth_index", 0)) + 1)), HudIcons.TEAL)
 		berth_lbl.add_theme_font_size_override("font_size", 12)
 		var bar := ProgressBar.new()
 		bar.max_value = 100.0
@@ -110,11 +110,11 @@ func _build_fleet_section() -> void:
 		var stats_row := HBoxContainer.new()
 		stats_row.add_theme_constant_override("separation", 8)
 		col.add_child(stats_row)
-		var c_lbl := _label(stats_row, "%d%% hull" % int(round(cond)), HarborHUD.INK_MUTED)
+		var c_lbl := _label(stats_row, Loc.f("%d%% hull", int(round(cond))), HarborHUD.INK_MUTED)
 		c_lbl.add_theme_font_size_override("font_size", 12)
-		var h_lbl := _label(stats_row, "Hold %d" % int(boat.get("hold_size", 8)), HarborHUD.INK_MUTED)
+		var h_lbl := _label(stats_row, Loc.f("Hold %d", int(boat.get("hold_size", 8))), HarborHUD.INK_MUTED)
 		h_lbl.add_theme_font_size_override("font_size", 12)
-		var d_lbl := _label(stats_row, "Min %d crew" % int(boat.get("min_deckhands", 0)), HarborHUD.INK_MUTED)
+		var d_lbl := _label(stats_row, Loc.f("Min %d crew", int(boat.get("min_deckhands", 0))), HarborHUD.INK_MUTED)
 		d_lbl.add_theme_font_size_override("font_size", 12)
 		if at_sea:
 			var s_lbl := _label(stats_row, "At sea", HudIcons.TEAL)
@@ -132,11 +132,11 @@ func _build_fleet_section() -> void:
 			rep.text = "At sea"
 			rep.disabled = true
 		else:
-			rep.text = "Repair ($%.0f)" % rep_cost
+			rep.text = Loc.f("Repair ($%.0f)", rep_cost)
 			rep.disabled = sim.money < rep_cost
 			rep.pressed.connect(func() -> void:
 				var r := sim.fleet.repair_boat(bid)
-				hud.show_toast("Repaired %s!" % str(boat["name"]) if bool(r.get("ok", false)) else str(r.get("reason", "")))
+				hud.show_toast(Loc.f("Repaired %s!", str(boat["name"])) if bool(r.get("ok", false)) else str(r.get("reason", "")))
 				refresh()
 			)
 		row.add_child(rep)
@@ -171,21 +171,21 @@ func _build_buy_hulls_section() -> void:
 		var specs := VBoxContainer.new()
 		specs.add_theme_constant_override("separation", 5)
 		col.add_child(specs)
-		for spec: Array in [["crate", "Hold %d" % int(hull.get("hold_size", 8))], ["staff", "%d to %d crew" % [int(hull.get("min_deckhands", 0)), int(hull.get("max_deckhands", 1))]], ["wrench", "%d part slots" % int(hull.get("part_slots", 3))]]:
+		for spec: Array in [["crate", Loc.f("Hold %d", int(hull.get("hold_size", 8)))], ["staff", Loc.f("%d to %d crew", [int(hull.get("min_deckhands", 0)), int(hull.get("max_deckhands", 1))])], ["wrench", Loc.f("%d part slots", int(hull.get("part_slots", 3)))]]:
 			var spec_row := ChoiceCard.fact_row(str(spec[0]), str(spec[1]))
 			spec_row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			specs.add_child(spec_row)
 		var buy := Button.new()
 		buy.name = "BuyHull_%s" % hid
-		buy.text = "Buy ($%.0f)" % price
+		buy.text = Loc.f("Buy ($%.0f)", price)
 		buy.disabled = (not has_berth) or sim.money < price
-		buy.tooltip_text = "No free berth" if not has_berth else ("Need $%.0f" % price if sim.money < price else "Order a new %s" % str(hull["name"]))
+		buy.tooltip_text = "No free berth" if not has_berth else (Loc.f("Need $%.0f", price) if sim.money < price else Loc.f("Order a new %s", str(hull["name"])))
 		if HudPanel.add_task_rows(col, sim, "hull:" + hid):
 			buy.disabled = true
-			buy.tooltip_text = "%s to unlock." % sim.unlocks.reason("hull:" + hid)
+			buy.tooltip_text = Loc.f("%s to unlock.", sim.unlocks.reason("hull:" + hid))
 		buy.pressed.connect(func() -> void:
 			var r := sim.fleet.buy_boat(hid)
-			hud.show_toast("Bought %s!" % str((r.get("boat", {}) as Dictionary).get("name", hid)) if bool(r.get("ok", false)) else str(r.get("reason", "")))
+			hud.show_toast(Loc.f("Bought %s!", str((r.get("boat", {}) as Dictionary).get("name", hid))) if bool(r.get("ok", false)) else str(r.get("reason", "")))
 			refresh()
 		)
 		col.add_child(buy)
@@ -212,23 +212,23 @@ func _build_used_section() -> void:
 		var head := HBoxContainer.new()
 		head.add_theme_constant_override("separation", 6)
 		col.add_child(head)
-		var t := _label(head, "%s (%s)" % [str(item["name"]), str(item["hull_name"])], HarborHUD.ACCENT_ORANGE)
+		var t := _label(head, Loc.f("%s (%s)", [str(item["name"]), str(item["hull_name"])]), HarborHUD.ACCENT_ORANGE)
 		t.add_theme_font_override("font", HEADING_FONT)
-		var disc := _label(head, "%d%% off" % int(item["discount_pct"]), HarborHUD.GOOD_GREEN)
+		var disc := _label(head, Loc.f("%d%% off", int(item["discount_pct"])), HarborHUD.GOOD_GREEN)
 		disc.add_theme_font_size_override("font_size", 13)
-		var sub := _label(col, "%d%% hull, was $%.0f" % [int(round(float(item["condition"]))), float(item["full_price"])], HarborHUD.INK_MUTED)
+		var sub := _label(col, Loc.f("%d%% hull, was $%.0f", [int(round(float(item["condition"]))), float(item["full_price"])]), HarborHUD.INK_MUTED)
 		sub.add_theme_font_size_override("font_size", 12)
 		var buy := Button.new()
 		buy.name = "BuyUsed_%s" % lid
-		buy.text = "Buy ($%.0f)" % price
+		buy.text = Loc.f("Buy ($%.0f)", price)
 		buy.disabled = (not has_berth) or sim.money < price
 		var hull_key := "hull:" + str(item["hull"])
 		if HudPanel.add_task_rows(col, sim, hull_key):
 			buy.disabled = true
-			buy.tooltip_text = "%s to unlock." % sim.unlocks.reason(hull_key)
+			buy.tooltip_text = Loc.f("%s to unlock.", sim.unlocks.reason(hull_key))
 		buy.pressed.connect(func() -> void:
 			var r := sim.fleet.buy_used_boat(lid)
-			hud.show_toast("Bought %s!" % str(item["name"]) if bool(r.get("ok", false)) else str(r.get("reason", "")))
+			hud.show_toast(Loc.f("Bought %s!", str(item["name"])) if bool(r.get("ok", false)) else str(r.get("reason", "")))
 			refresh()
 		)
 		row.add_child(buy)
@@ -267,13 +267,13 @@ func _part_card(slot: String) -> PanelContainer:
 	install.text = "Install"
 	install.custom_minimum_size = Vector2(92, 30)
 	install.disabled = sim.money < float(cost)
-	install.tooltip_text = "Need $%d." % cost if install.disabled else "Install the %s." % str(next_entry.get("name", slot))
+	install.tooltip_text = Loc.f("Need $%d.", cost) if install.disabled else Loc.f("Install the %s.", str(next_entry.get("name", slot)))
 	if locked:
 		install.disabled = true
-		install.tooltip_text = "%s to unlock." % sim.unlocks.reason(unlock_key)
+		install.tooltip_text = Loc.f("%s to unlock.", sim.unlocks.reason(unlock_key))
 	install.pressed.connect(func() -> void:
 		var res := sim.fleet.install_part(slot)
-		hud.show_toast(("Installed %s." % str(res.get("name", slot))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot install")))
+		hud.show_toast((Loc.f("Installed %s.", str(res.get("name", slot)))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot install")))
 	)
 	card.add_action_row("$%d" % cost, install)
 	return card
@@ -285,11 +285,11 @@ func _add_part_stat_bars(card: UpgradeCard, slot: String, cur: Dictionary, nxt: 
 		"engine":
 			var a_t := float(cur.get("time_bonus", 0.0))
 			var b_t := float(nxt.get("time_bonus", 0.0))
-			card.add_stat_bar("Trip fishing time", a_t, b_t, 45.0, "+%.0fs" % a_t, "+%.0fs" % b_t, only_changes)
+			card.add_stat_bar("Trip fishing time", a_t, b_t, 45.0, Loc.f("+%.0fs", a_t), Loc.f("+%.0fs", b_t), only_changes)
 			var a_d := int(cur.get("travel_days", 1))
 			var b_d := int(nxt.get("travel_days", 1))
-			var a_lbl := "Same-day" if a_d <= 0 else "%d day" % a_d
-			var b_lbl := "Same-day" if b_d <= 0 else "%d day" % b_d
+			var a_lbl := "Same-day" if a_d <= 0 else Loc.f("%d day", a_d)
+			var b_lbl := "Same-day" if b_d <= 0 else Loc.f("%d day", b_d)
 			card.add_stat_bar("Travel speed", 1.0 - float(a_d), 1.0 - float(b_d), 1.0, a_lbl, b_lbl, only_changes)
 		"hull":
 			var a_r := float(cur.get("rocking", 1.0))
@@ -304,7 +304,7 @@ func _add_part_stat_bars(card: UpgradeCard, slot: String, cur: Dictionary, nxt: 
 		"sonar":
 			var a_d := float(cur.get("detail", 1))
 			var b_d := float(nxt.get("detail", 1))
-			card.add_stat_bar("Sonar detail", a_d, b_d, 3.0, "Tier %d" % int(a_d), "Tier %d" % int(b_d), only_changes)
+			card.add_stat_bar("Sonar detail", a_d, b_d, 3.0, Loc.f("Tier %d", int(a_d)), Loc.f("Tier %d", int(b_d)), only_changes)
 			var a_f := 1.0 - float(cur.get("haul_range", 1.0))
 			var b_f := 1.0 - float(nxt.get("haul_range", 1.0))
 			card.add_stat_bar("Sharper forecast", a_f, b_f, 0.75, "%d%%" % int(round(a_f * 100.0)), "%d%%" % int(round(b_f * 100.0)), only_changes)
@@ -322,7 +322,7 @@ func _add_part_stat_bars(card: UpgradeCard, slot: String, cur: Dictionary, nxt: 
 			var a_lb := float(cur.get("landing_bonus", 0.0))
 			var b_lb := float(nxt.get("landing_bonus", 0.0))
 			var reach := SimFleet.LAND_REACH
-			card.add_stat_bar("Heavy fish reach", a_lb, b_lb, 0.35, "+%.1f m" % (a_lb * reach), "+%.1f m" % (b_lb * reach), only_changes)
+			card.add_stat_bar("Heavy fish reach", a_lb, b_lb, 0.35, Loc.f("+%.1f m", (a_lb * reach)), Loc.f("+%.1f m", (b_lb * reach)), only_changes)
 		"lights":
 			var a_nt := 1.0 if bool(cur.get("night_trips", false)) else 0.0
 			var b_nt := 1.0 if bool(nxt.get("night_trips", false)) else 0.0

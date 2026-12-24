@@ -228,6 +228,7 @@ func _ready() -> void:
 	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	right.offset_left = -390
 	right.offset_right = -16
+	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN # longer words push to the left
 	right.offset_top = 14
 	right.alignment = BoxContainer.ALIGNMENT_END
 	right.add_theme_constant_override("separation", 8)
@@ -426,7 +427,7 @@ func _classify_banner(text: String) -> String:
 	var low := text.to_lower()
 	if low.contains("bolts away"):
 		return "move_warn"
-	if low.contains("snapped") or low.contains("got away"):
+	if low.contains("snapped") or low.contains("got away") or Loc.made_from(text, "The line snapped! You lost the %s."):
 		return "loss"
 	if low.contains("fish on") or low.contains("last stand") or low.contains("strikes"):
 		return "fight"
@@ -467,10 +468,10 @@ func _process(delta: float) -> void:
 	else:
 		_clock.remove_theme_color_override("font_color")
 	var n_fish := c.result.catches.size()
-	_catch_count.text = "%d fish" % n_fish
+	_catch_count.text = Loc.f("%d fish", n_fish)
 	_catch_weight.visible = n_fish > 0
 	if n_fish > 0:
-		_catch_weight.text = "%.2f kg" % c.result.total_weight_kg()
+		_catch_weight.text = Loc.f("%.2f kg", c.result.total_weight_kg())
 	var in_fight_ui := c.state == S.FIGHT
 	var lure_ui_visible := c.state in [S.READ, S.CAST, S.RETRIEVE, S.STRIKE]
 	if _lure_button_card != null:
@@ -478,7 +479,7 @@ func _process(delta: float) -> void:
 	if not lure_ui_visible:
 		close_lure_bag()
 	_refresh_clue_panel()
-	var controls_sig := "%d %s %s %s %s" % [c.state, c.lure.id(), c.lure.held, c.assists.get("toggle_reel", false), c.charging]
+	var controls_sig := Loc.f("%d %s %s %s %s", [c.state, c.lure.id(), c.lure.held, c.assists.get("toggle_reel", false), c.charging])
 	if controls_sig != _controls_sig:
 		_controls_sig = controls_sig
 		_update_controls_bar(c.state)
@@ -494,7 +495,7 @@ func _process(delta: float) -> void:
 	_end_btn.disabled = c.state == S.SUMMARY
 	if _card.visible:
 		var hold := c.result_hold_left()
-		_card_hint.text = "Continue in %d" % ceili(hold) if hold > 0.0 else "Click or press Space to continue"
+		_card_hint.text = Loc.f("Continue in %d", ceili(hold)) if hold > 0.0 else "Click or press Space to continue"
 	if _turntable != null and _card.visible and not HudMotion.is_reduced(self):
 		_turntable.rotation.y += delta * 0.65
 	queue_redraw()
@@ -835,7 +836,7 @@ func _refresh_clue_panel() -> void:
 	_clue_panel.custom_minimum_size.x = maxf(236.0, _top_card.size.x)
 	var clues := controller.match_clues(fish)
 	var working := controller.state == FishingController.State.RETRIEVE
-	var sig := "%s %d %s %s %s" % [fish.id(), fish.mood if working else 9, working, colorblind, clues]
+	var sig := Loc.f("%s %d %s %s %s", [fish.id(), fish.mood if working else 9, working, colorblind, clues])
 	if sig == _clue_sig:
 		return
 	_clue_sig = sig
@@ -882,7 +883,7 @@ func _refresh_clue_panel() -> void:
 		var edge := Color(tint.r, tint.g, tint.b, 0.35 if ok or open else 0.8)
 		tile.add_theme_stylebox_override("panel", _make_box(bg, edge, 8, 8, 5, 1, 1))
 		(parts["kind"] as TextureRect).texture = HudIcons.get_icon({"lure": "bait", "depth": "wave", "weather": "weather_cloudy"}.get(id, "clock"), PAPER)
-		(parts["text"] as Label).text = "\n".join(clue.get("names", [clue["text"]]))
+		(parts["text"] as Label).text = Loc.join("\n", clue.get("names", [clue["text"]]) as Array)
 		(parts["text"] as Label).add_theme_color_override("font_color", PAPER)
 		var mark: TextureRect = parts["icon"]
 		mark.texture = HudIcons.get_icon("check" if ok else ("ring" if open else "close"), tint)
@@ -1041,7 +1042,7 @@ func _refresh_lure_ui() -> void:
 		count_text = "Inf" if count < 0 else ("x%d" % count)
 		if current.is_bait():
 			var quality := controller.bait_quality()
-			count_text = "%s %d" % [quality.to_upper(), count] if quality != "" and count > 0 else "0"
+			count_text = Loc.f("%s %d", [Loc.word(quality).to_upper(), count]) if quality != "" and count > 0 else "0"
 		swatch_col = Color.html(str(current.data.get("color", "#d9dee2")))
 		wear = current.wear
 	_lure_name_lbl.text = name_text
@@ -1050,17 +1051,17 @@ func _refresh_lure_ui() -> void:
 	var luck_pct := int(round((float(controller.gear.get("rare_luck", 1.0)) * float(controller.perks.get("rare_luck", 1.0)) - 1.0) * 100.0))
 	if _lure_luck_lbl != null:
 		_lure_luck_lbl.visible = luck_pct > 0
-		_lure_luck_lbl.text = "Rare +%d%%" % luck_pct
+		_lure_luck_lbl.text = Loc.f("Rare +%d%%", luck_pct)
 	if _bag_gear_lbl != null:
 		_bag_gear_lbl.visible = luck_pct > 0
-		_bag_gear_lbl.text = "Gear & perks boost rare odds by +%d%%." % luck_pct
+		_bag_gear_lbl.text = Loc.f("Gear & perks boost rare odds by +%d%%.", luck_pct)
 	_lure_swatch_box.bg_color = swatch_col
 	_lure_swatch_box.border_color = swatch_col.darkened(0.4)
 	var filled := int(round(clampf(wear, 0.0, 1.0) * 5.0))
 	for i in _lure_pips.size():
 		_lure_pips[i].add_theme_stylebox_override("panel", _pip_on if i < filled else _pip_off)
-	var gear_tip := ("  Rare odds +%d%%" % luck_pct) if luck_pct > 0 else ""
-	_lure_button.tooltip_text = "Tackle bag (Tab): %s%s" % [name_text, gear_tip]
+	var gear_tip := (Loc.f("  Rare odds +%d%%", luck_pct)) if luck_pct > 0 else ""
+	_lure_button.tooltip_text = Loc.f("Tackle bag (Tab): %s%s", [name_text, gear_tip])
 
 	var styles := {
 		"normal": _lure_box_normal,
@@ -1078,7 +1079,7 @@ func _refresh_lure_ui() -> void:
 		var row_count := "Inf" if count < 0 else ("0" if count == 0 else ("x%d" % count))
 		if is_bait:
 			var quality := controller.bait_quality()
-			row_count = "%s %d" % [quality.to_upper(), count] if quality != "" and count > 0 else "0"
+			row_count = Loc.f("%s %d", [Loc.word(quality).to_upper(), count]) if quality != "" and count > 0 else "0"
 		var row_wear := float(controller.tackle_wear.get(lure_id, 0.0))
 		if selected and controller.lure != null and not is_bait:
 			row_wear = controller.lure.wear
@@ -1088,10 +1089,10 @@ func _refresh_lure_ui() -> void:
 		row.add_theme_stylebox_override("panel", styles[style_key])
 		hit.disabled = not on
 		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if on else Control.CURSOR_ARROW
-		hit.tooltip_text = "%s. %s" % [
+		hit.tooltip_text = Loc.f("%s. %s", [
 			str((meta["name_lbl"] as Label).text),
-			"Press %s to select." % key_text if on else "Out of stock.",
-		]
+			Loc.f("Press %s to select.", key_text) if on else "Out of stock.",
+		])
 		var fg := Color(0.11, 0.17, 0.19) if on else INK_MUTED
 		(meta["key_lbl"] as Label).text = key_text
 		(meta["name_lbl"] as Label).add_theme_color_override("font_color", fg)
@@ -1231,6 +1232,7 @@ func _draw_pill(r: Rect2, bg: Color, border_col: Color, radius: int, border_w: i
 
 
 func _draw_text(font: Font, pos: Vector2, text: String, align: HorizontalAlignment, width: float, font_size: int, col: Color, outline_px: int = 0) -> void:
+	text = Loc.t(text)
 	if outline_px > 0:
 		draw_string_outline(font, pos, text, align, width, font_size, outline_px, OUTLINE)
 	draw_string(font, pos, text, align, width, font_size, col)
@@ -1280,7 +1282,7 @@ func _draw_power(r: Rect2) -> void:
 func _draw_wind(at: Vector2) -> void:
 	var w := controller.wind
 	_draw_panel(Rect2(at - Vector2(40, 40), Vector2(80, 92)))
-	draw_string(BODY_FONT, at + Vector2(-40, -26), "Wind", HORIZONTAL_ALIGNMENT_CENTER, 80, 14, PAPER)
+	draw_string(BODY_FONT, at + Vector2(-40, -26), Loc.t("Wind"), HORIZONTAL_ALIGNMENT_CENTER, 80, 14, PAPER)
 	# Screen space: +x right, +z (out to sea) is up.
 	var v := Vector2(w.x, -w.y)
 	var len := clampf(v.length() / 2.0, 0.55, 1.0) * 30.0
@@ -1290,7 +1292,7 @@ func _draw_wind(at: Vector2) -> void:
 		var back := -v.normalized() * 8.0
 		draw_line(tip, tip + back.rotated(0.5), PAPER, 3.0)
 		draw_line(tip, tip + back.rotated(-0.5), PAPER, 3.0)
-	draw_string(BODY_FONT, at + Vector2(-40, 44), "%.1f m/s" % w.length(), HORIZONTAL_ALIGNMENT_CENTER, 80, 13, PAPER)
+	draw_string(BODY_FONT, at + Vector2(-40, 44), Loc.f("%.1f m/s", w.length()), HORIZONTAL_ALIGNMENT_CENTER, 80, 13, PAPER)
 
 
 func _draw_depth(r: Rect2) -> void:
@@ -1311,7 +1313,7 @@ func _draw_depth(r: Rect2) -> void:
 	for d_mark: int in [0, 2, 4, 6]:
 		var my := r.position.y + r.size.y * (float(d_mark) / max_d)
 		draw_line(Vector2(r.position.x - 3, my), Vector2(r.end.x + 3, my), Color(PAPER.r, PAPER.g, PAPER.b, 0.65), 1.2)
-		_draw_text(BODY_FONT, Vector2(r.end.x + 5, my + 4), "%dm" % d_mark, HORIZONTAL_ALIGNMENT_LEFT, 26, 10, Color(0.86, 0.92, 0.94))
+		_draw_text(BODY_FONT, Vector2(r.end.x + 5, my + 4), Loc.f("%dm", d_mark), HORIZONTAL_ALIGNMENT_LEFT, 26, 10, Color(0.86, 0.92, 0.94))
 	# Seabed limit shaded below max_depth
 	var limit := r.position.y + r.size.y * clampf(c.lure.max_depth / max_d, 0.0, 1.0)
 	if limit < r.end.y - 1.0:
@@ -1320,7 +1322,7 @@ func _draw_depth(r: Rect2) -> void:
 	# Current lure position marker
 	var ly := r.position.y + r.size.y * clampf(c.lure.depth() / max_d, 0.0, 1.0)
 	draw_rect(Rect2(r.position.x - 6, ly - 3, r.size.x + 12, 6), GOLD)
-	_draw_text(HEADING_FONT, Vector2(card.position.x, r.end.y + 16), "%.1f m" % maxf(c.lure.depth(), 0.0), HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 11, GOLD)
+	_draw_text(HEADING_FONT, Vector2(card.position.x, r.end.y + 16), Loc.f("%.1f m", maxf(c.lure.depth(), 0.0)), HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 11, GOLD)
 	_draw_text(BODY_FONT, Vector2(card.position.x, r.end.y + 30), "Hold: reel in", HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 10, Color(0.82, 0.88, 0.90))
 	_draw_text(BODY_FONT, Vector2(card.position.x, r.end.y + 42), "Let go: sink", HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 10, Color(0.82, 0.88, 0.90))
 
@@ -1459,7 +1461,7 @@ func _draw_fight_deck(cx: float, deck_y: float, sc: float) -> void:
 	# Right: how far out it is. The green mark is where it gets caught.
 	var far := clampf(f.line_out / maxf(f.capacity, 1.0), 0.0, 1.0)
 	_draw_meter(Rect2(cx + hub_r + 12.0 * sc, deck_y - 29.0 * sc, wing_w, 58.0 * sc), "fish", "Distance",
-		"%.1f m" % f.line_out, far, bad if far > 0.7 else Color(0.38, 0.78, 0.86), f.land_distance / maxf(f.capacity, 1.0), sc)
+		Loc.f("%.1f m", f.line_out), far, bad if far > 0.7 else Color(0.38, 0.78, 0.86), f.land_distance / maxf(f.capacity, 1.0), sc)
 
 	# Center: the reel. It says what the current move wants from it.
 	var hub_c := Vector2(cx, deck_y)
@@ -1589,7 +1591,7 @@ func _draw_sonar(r: Rect2) -> void:
 	var c := controller
 	_draw_panel(r)
 	var title := "Sonar (species, sizes)" if c.sonar_tier >= 3 else ("Sonar (species)" if c.sonar_tier >= 2 else "Sonar")
-	draw_string(BODY_FONT, r.position + Vector2(2, 12), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
+	draw_string(BODY_FONT, r.position + Vector2(2, 12), Loc.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
 	var plot := Rect2(r.position + Vector2(0, 20), r.size - Vector2(0, 20))
 	var max_d := 6.0
 	var range_m := c.sonar_range()
@@ -1598,7 +1600,7 @@ func _draw_sonar(r: Rect2) -> void:
 	for d: float in [2.0, 4.0]:
 		var y := plot.position.y + plot.size.y * d / max_d
 		draw_dashed_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), Color(0.35, 0.6, 0.65, 0.5), 1.0, 5.0)
-		draw_string(BODY_FONT, Vector2(plot.position.x + 3, y - 3), "%d m" % int(d), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.6, 0.8, 0.85, 0.8))
+		draw_string(BODY_FONT, Vector2(plot.position.x + 3, y - 3), Loc.f("%d m", int(d)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.6, 0.8, 0.85, 0.8))
 	# Seabed
 	var bed := PackedVector2Array()
 	var floor_d := c.lure.max_depth if c.lure != null else max_d
@@ -1628,7 +1630,7 @@ func _draw_sonar(r: Rect2) -> void:
 		var ld := c.lure.distance_to(c.origin)
 		var lp := Vector2(plot.position.x + plot.size.x * clampf(ld / range_m, 0.0, 1.0), plot.position.y + plot.size.y * clampf(c.lure.depth() / max_d, 0.0, 1.0))
 		draw_circle(lp, 3.5, PAPER)
-	draw_string(BODY_FONT, Vector2(plot.end.x - 60, plot.end.y - 4), "%d m" % int(range_m), HORIZONTAL_ALIGNMENT_RIGHT, 56, 11, Color(0.8, 0.9, 0.9, 0.8))
+	draw_string(BODY_FONT, Vector2(plot.end.x - 60, plot.end.y - 4), Loc.f("%d m", int(range_m)), HORIZONTAL_ALIGNMENT_RIGHT, 56, 11, Color(0.8, 0.9, 0.9, 0.8))
 
 
 func _draw_ink(amount: float) -> void:
@@ -1819,11 +1821,11 @@ func show_result(e: Dictionary) -> void:
 	_badge_record.visible = is_record
 	var clean := int(e.get("clean", 0))
 	_badge_clean.visible = clean > 0
-	_badge_clean_lbl.text = "CLEAN x%d, +%d%% PRICE" % [clean, int(round(CatchResult.CLEAN_PRICE * 100.0 * float(clean)))]
+	_badge_clean_lbl.text = Loc.f("CLEAN x%d, +%d%% PRICE", [clean, int(round(CatchResult.CLEAN_PRICE * 100.0 * float(clean)))])
 	_card_badges_row.visible = is_first or is_record or clean > 0
 	var morph := str(e.get("morph", "normal"))
 	var fish_name := str(e.get("species_name", "Fish"))
-	_card_title.text = ("%s %s" % [morph.capitalize(), fish_name]) if morph != "normal" and morph != "" else fish_name
+	_card_title.text = (Loc.f("%s %s", [morph.capitalize(), fish_name])) if morph != "normal" and morph != "" else fish_name
 	var rarity: String = str(e.get("rarity", "common"))
 	var stars: int = clampi(int(SpeciesDB.RARITY_STARS.get(rarity, 1)), 1, 5)
 	var r_label: String = str(SpeciesDB.RARITY_LABEL.get(rarity, "Common"))
@@ -1846,8 +1848,8 @@ func show_result(e: Dictionary) -> void:
 	else:
 		_card_morph_pill.visible = false
 
-	_card_weight_lbl.text = "%.2f kg" % float(e.get("weight_kg", 0.0))
-	_card_length_lbl.text = "%.1f cm" % float(e.get("length_cm", 0.0))
+	_card_weight_lbl.text = Loc.f("%.2f kg", float(e.get("weight_kg", 0.0)))
+	_card_length_lbl.text = Loc.f("%.1f cm", float(e.get("length_cm", 0.0)))
 	var grade := str(e.get("grade", "C"))
 	var g_col: Color = GRADE_COLORS.get(grade, GRADE_COLORS["C"])
 	_card_grade_box.add_theme_stylebox_override("panel", _make_box(g_col, g_col.darkened(0.25), 8, 0, 0, 1, 3))
@@ -1856,7 +1858,7 @@ func show_result(e: Dictionary) -> void:
 	var hpct := int(round(handling * 100.0))
 	_card_handling_lbl.text = "%d%%" % hpct
 	_card_handling_lbl.add_theme_color_override("font_color", GRADE_COLORS["A"] if hpct >= 80 else Color(0.11, 0.17, 0.19))
-	_card_xp_lbl.text = "+%d XP" % int(e.get("xp", 0))
+	_card_xp_lbl.text = Loc.f("+%d XP", int(e.get("xp", 0)))
 
 	if _turntable_mesh != null and controller != null and controller.db != null:
 		var sp := controller.db.get_by_id(str(e.get("species_id", "")))
@@ -1966,7 +1968,7 @@ func set_summary_options(again_text: String, note: String) -> void:
 	_again_text = again_text
 	_summary_note = note
 	if _again_btn != null:
-		_again_btn.text = again_text + " (Space)"
+		_again_btn.text = Loc.f("%s (Space)", again_text)
 		_again_btn.visible = again_text != ""
 	if _last_summary != null and _summary.visible:
 		show_summary(_last_summary)
@@ -1996,17 +1998,17 @@ func show_summary(r: CatchResult) -> void:
 		_summary_headline.text = "No fish landed"
 	else:
 		var auto_tag := " (Auto-fished)" if r.auto_fished else ""
-		_summary_headline.text = "Landed %d fish (%.2f kg)%s" % [r.catches.size(), r.total_weight_kg(), auto_tag]
+		_summary_headline.text = Loc.f("Landed %d fish (%.2f kg)%s", [r.catches.size(), r.total_weight_kg(), auto_tag])
 	var gc := r.grade_counts()
 	_summary_grades_row.visible = not r.catches.is_empty()
 	for gp in _summary_grade_pills:
 		var g := str(gp["grade"])
 		var cnt := int(gc.get(g, 0))
 		(gp["pill"] as PanelContainer).visible = cnt > 0
-		(gp["label"] as Label).text = "Grade %s: %d" % [g, cnt]
+		(gp["label"] as Label).text = Loc.f("Grade %s: %d", [g, cnt])
 	_sum_casts_lbl.text = "%d" % r.bait_used
 	_sum_strikes_lbl.text = "%d/%d" % [hits, r.strike_log.size()]
-	_sum_lost_lbl.text = "%d (%d snap)" % [r.lost_fish, r.line_snaps] if r.line_snaps > 0 else "%d" % r.lost_fish
+	_sum_lost_lbl.text = Loc.f("%d (%d snap)", [r.lost_fish, r.line_snaps]) if r.line_snaps > 0 else "%d" % r.lost_fish
 	_sum_xp_lbl.text = "+%d" % r.total_xp()
 	_summary_note_lbl.text = _summary_note
 	_summary_note_lbl.visible = _summary_note != ""

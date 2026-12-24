@@ -103,6 +103,14 @@ Logs go to `game/.godot/test-logs/`.
 9. Every input works with **mouse and keyboard**. Add actions to `project.godot`
    `[input]` or follow how the fishing controller reads keys. Update the
    controls table in `README.md` when you add one.
+10. **Every text must be translatable (#114).** English is the key.
+    - Plain text on a Label, Button, tooltip or Label3D: just set it.
+    - Text with values: `Loc.f("Sold %d %s", [n, fish])`, never `"…" % x` or `"a" + b`.
+    - Text you draw, measure, upper-case or split: `Loc.t("Wind")` first. Lists: `Loc.join(", ", parts)`.
+    - Never compare or save shown text. Use the id, or `Loc.made_from(line, format)`.
+    - Then run `node tools/i18n-collect.mjs`. CI runs it with `--check`. A string no player
+      reads goes into `game/locale/not_text.txt`.
+    - Text a player typed (a name) gets `auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED`.
 
 ## 5. See your change (don't trust tests alone for visuals)
 

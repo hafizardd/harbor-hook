@@ -178,7 +178,7 @@ func _live_goals() -> Array[Dictionary]:
 		{"id": "enter_festival", "label": "Enter the Harbor Festival", "done": s.events.festival_entries > 0},
 		{
 			"id": "master_rod",
-			"label": "Gunnar's master rod: catch 10 species (%d/%d)" % [mini(found, MASTER_ROD_SPECIES), MASTER_ROD_SPECIES],
+			"label": Loc.f("Gunnar's master rod: catch 10 species (%d/%d)", [mini(found, MASTER_ROD_SPECIES), MASTER_ROD_SPECIES]),
 			"done": master_rod_ready(),
 		},
 	]
@@ -1001,14 +1001,14 @@ func _reward_extras(def: Dictionary) -> Dictionary:
 		if pid != "":
 			opened.append(str((s.town.projects_by_id.get(pid, {}) as Dictionary).get("name", pid)))
 		for gid: Variant in (after.get("unlock_grounds", []) as Array):
-			opened.append("%s on the Sea Chart" % str((s.home.fleet.grounds_by_id.get(str(gid), {}) as Dictionary).get("name", gid)))
+			opened.append(Loc.f("%s on the Sea Chart", str((s.home.fleet.grounds_by_id.get(str(gid), {}) as Dictionary).get("name", gid))))
 		var bid := str(after.get("unlock_branch", ""))
 		if bid != "":
-			opened.append("%s ferry route" % str(s.branches.get_def(bid).get("name", bid)))
+			opened.append(Loc.f("%s ferry route", str(s.branches.get_def(bid).get("name", bid))))
 		var chapter_done := str(after.get("complete_chapter", ""))
 		for info in s.home.layout.get_tiers():
 			if chapter_done != "" and str(info.get("chapter", "")) == chapter_done and int(info["tier"]) > s.home.layout.tier:
-				opened.append("Tier %d %s" % [int(info["tier"]), str(info["name"])])
+				opened.append(Loc.f("Tier %d %s", [int(info["tier"]), str(info["name"])]))
 		if str(after.get("start_chapter", "")) != "":
 			opened.append("New side quests")
 	return {"next_quest_title": next_title, "unlocks": opened}
@@ -1156,12 +1156,12 @@ func _template_def(tpl: Dictionary) -> Dictionary:
 		"chapter": str(tpl.get("chapter", "")),
 		"title": str(tpl.get("title", "Harbor Request")),
 		"giver": str(tpl.get("giver", "pella")),
-		"description": "Deliver %d Grade %s+ %s before the deadline." % [qty, grade, fish],
-		"tip": "Any buyer in the Market will do. Smoked %s counts too." % fish,
+		"description": Loc.f("Deliver %d Grade %s+ %s before the deadline.", [qty, grade, fish]),
+		"tip": Loc.f("Any buyer in the Market will do. Smoked %s counts too.", fish),
 		"objectives": [{
 			"id": "obj",
 			"kind": "deliver",
-			"label": "Sell %d Grade %s+ %s" % [qty, grade, fish],
+			"label": Loc.f("Sell %d Grade %s+ %s", [qty, grade, fish]),
 			"species_id": species,
 			"min_grade": grade,
 			"target": qty,
@@ -1333,9 +1333,9 @@ func contract_block_reason(contract_id: String) -> String:
 	if species == "":
 		return ""
 	if not is_objective_reachable({"species_id": species}):
-		return "Your boats cannot reach any %s yet." % str(def.get("species_name", species)).to_lower()
+		return Loc.f("Your boats cannot reach any %s yet.", str(def.get("species_name", species)).to_lower())
 	if species_season_days(species) < int(def.get("interval_days", 7)):
-		return "%s is out of season." % str(def.get("species_name", species))
+		return Loc.f("%s is out of season.", str(def.get("species_name", species)))
 	return ""
 
 
@@ -1367,7 +1367,7 @@ func get_contract_view(c: Dictionary) -> Dictionary:
 		"objectives": [{
 			"id": "delivery",
 			"kind": "deliver",
-			"label": "Sell %d %s to %s" % [need, fish, str(c.get("buyer_name", ""))],
+			"label": Loc.f("Sell %d %s to %s", [need, fish, str(c.get("buyer_name", ""))]),
 			"buyer_id": str(c.get("buyer_id", "")),
 			"species_id": str(c.get("species_id", "")),
 			"is_smoked": bool(c.get("is_smoked", false)),
@@ -1476,7 +1476,7 @@ func _tick_contracts(today: int) -> void:
 		else:
 			contracts_breached += 1
 			var penalty := float(c.get("breach_rep_penalty", 0.2))
-			var reason := "Missed %s delivery (%d/%d delivered)." % [str(c.get("title", "contract")), have, need]
+			var reason := Loc.f("Missed %s delivery (%d/%d delivered).", [str(c.get("title", "contract")), have, need])
 			expired_log.append({"title": str(c.get("title", "Contract")), "reason": reason, "day": today})
 			if s != null:
 				s.company.add_reputation(-penalty)
@@ -1561,7 +1561,7 @@ func tick_day() -> void:
 		if dl > 0 and today > dl:
 			st["state"] = "expired"
 			var title := str(get_quest_def(qid).get("title", qid))
-			var reason := "Deadline expired on day %d." % dl
+			var reason := Loc.f("Deadline expired on day %d.", dl)
 			expired_log.append({"title": title, "reason": reason, "day": today})
 			s.quest_failed.emit(get_quest_view(qid), reason)
 

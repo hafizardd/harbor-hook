@@ -93,17 +93,17 @@ func buy(slot: String) -> Dictionary:
 		return {"ok": false, "reason": "Unknown gear slot."}
 	var next := next_tier(slot)
 	if next <= 0:
-		return {"ok": false, "reason": "Already the best %s." % slot}
+		return {"ok": false, "reason": Loc.f("Already the best %s.", slot)}
 	var s := sim()
 	if slot == "rod" and next == 4 and (s == null or not s.quests.master_rod_ready()):
 		var found := s.home.inventory.discovered_species.size() if s != null else 0
-		return {"ok": false, "reason": "Gunnar's master rod: catch 10 species (%d/10)." % mini(found, 10)}
+		return {"ok": false, "reason": Loc.f("Gunnar's master rod: catch 10 species (%d/10).", mini(found, 10))}
 	var task := s.unlocks.reason("%s:%d" % [slot, next]) if s != null else ""
 	if task != "":
-		return {"ok": false, "reason": "%s." % task}
+		return {"ok": false, "reason": Loc.f("%s.", task)}
 	var price := cost(slot)
 	if s == null or s.company.money < float(price):
-		return {"ok": false, "reason": "Need $%d for the %s." % [price, tier_name(slot, next)]}
+		return {"ok": false, "reason": Loc.f("Need $%d for the %s.", [price, tier_name(slot, next)])}
 	s.company.add_money(-float(price))
 	tiers[slot] = next
 	s.upgrades_changed.emit()

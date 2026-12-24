@@ -131,9 +131,9 @@ static func crew_need_text(min_dh: int, max_dh: int) -> String:
 	if max_dh <= 0:
 		return "Takes a skipper"
 	if min_dh == 0:
-		return "Takes a skipper and up to %d deckhand%s" % [max_dh, "" if max_dh == 1 else "s"]
-	var count := str(min_dh) if min_dh == max_dh else "%d to %d" % [min_dh, max_dh]
-	return "Takes a skipper and %s deckhand%s" % [count, "" if max_dh == 1 else "s"]
+		return Loc.f("Takes a skipper and up to %d deckhand%s", [max_dh, "" if max_dh == 1 else "s"])
+	var count := str(min_dh) if min_dh == max_dh else Loc.f("%d to %d", [min_dh, max_dh])
+	return Loc.f("Takes a skipper and %s deckhand%s", [count, "" if max_dh == 1 else "s"])
 
 
 func _step_header(step_num: int, title_txt: String) -> Control:
@@ -181,7 +181,7 @@ func _build_boat_selector() -> void:
 		btn.icon = HudIcons.get_icon("wave" if at_sea else "boat", Color.WHITE if active else (HudIcons.TEAL if at_sea else HudIcons.INK))
 		btn.add_theme_constant_override("icon_max_width", 13)
 		btn.add_theme_font_size_override("font_size", 13)
-		btn.text = "%s %d%%" % [str(b.get("name", bid)), cond]
+		btn.text = Loc.f("%s %d%%", [str(b.get("name", bid)), cond])
 		btn.tooltip_text = "Currently at sea" if at_sea else "Ready at berth"
 		btn.pressed.connect(func() -> void:
 			if bid != _boat_id:
@@ -256,10 +256,10 @@ func _boat_card(boat_id: String, min_dh: int) -> PanelContainer:
 	grid.add_theme_constant_override("v_separation", 10)
 	col.add_child(grid)
 	var short_values := [
-		"Same day" if int(p["engine_travel_days"]) <= 0 else "%dd travel" % int(p["engine_travel_days"]),
-		"-%d%% sway" % int(round((1.0 - float(p["rocking"])) * 100.0)) if float(p["rocking"]) < 0.999 else "Standard",
-		"Tier %d" % int(p["sonar_tier"]),
-		"+%d grade" % int(p["ice_box_tier"]) if int(p["ice_box_tier"]) > 0 else "None",
+		"Same day" if int(p["engine_travel_days"]) <= 0 else Loc.f("%dd travel", int(p["engine_travel_days"])),
+		Loc.f("-%d%% sway", int(round((1.0 - float(p["rocking"])) * 100.0))) if float(p["rocking"]) < 0.999 else "Standard",
+		Loc.f("Tier %d", int(p["sonar_tier"])),
+		Loc.f("+%d grade", int(p["ice_box_tier"])) if int(p["ice_box_tier"]) > 0 else "None",
 		"Deep ready" if bool(p["winch"]) else "Shallow",
 		"Night OK" if bool(p["lights"]) else "Day only",
 	]
@@ -379,11 +379,11 @@ func _crew_card(crew: SimCrew, skippers: Array[Dictionary], deckhands: Array[Dic
 			if ptex != null:
 				b.icon = ptex
 				b.add_theme_constant_override("icon_max_width", 20)
-			b.text = "%s Lv.%d" % [m["name"], int(m.get("level", 1))]
+			b.text = Loc.f("%s Lv.%d", [m["name"], int(m.get("level", 1))])
 			b.add_theme_font_size_override("font_size", 13)
 			b.disabled = busy
 			b.button_pressed = mid == _skipper_id
-			b.tooltip_text = crew.assignment_label(crew.get_assignment(mid)) if busy else "Skill %d%%" % int(round(float(m.get("skill", 0.0)) * 100.0))
+			b.tooltip_text = crew.assignment_label(crew.get_assignment(mid)) if busy else Loc.f("Skill %d%%", int(round(float(m.get("skill", 0.0)) * 100.0)))
 			b.pressed.connect(func() -> void:
 				_skipper_id = mid
 				refresh()
@@ -405,7 +405,7 @@ func _crew_card(crew: SimCrew, skippers: Array[Dictionary], deckhands: Array[Dic
 			b.add_theme_font_size_override("font_size", 13)
 			b.button_pressed = picked
 			b.disabled = busy or mid == _skipper_id
-			b.tooltip_text = crew.assignment_label(crew.get_assignment(mid)) if busy else "Deckhand Lv.%d" % int(m.get("level", 1))
+			b.tooltip_text = crew.assignment_label(crew.get_assignment(mid)) if busy else Loc.f("Deckhand Lv.%d", int(m.get("level", 1)))
 			b.pressed.connect(_toggle_deckhand.bind(mid, picked_dh))
 			chips.add_child(b)
 
@@ -519,7 +519,7 @@ func _ground_card(g: Dictionary, gid: String, ground_name: String, skipper_id: S
 	title_box.add_theme_constant_override("separation", 6)
 	head.add_child(title_box)
 	_label(title_box, 16, true, Color(0.11, 0.17, 0.19)).text = ground_name
-	title_box.add_child(_soft_tag("Grade %s" % str(forecast.get("expected_grade", "C")), HarborHUD.ACCENT_ORANGE))
+	title_box.add_child(_soft_tag(Loc.f("Grade %s", str(forecast.get("expected_grade", "C"))), HarborHUD.ACCENT_ORANGE))
 	if bool(forecast.get("deep_band", false)):
 		title_box.add_child(_soft_tag("Deep", HudIcons.TEAL))
 	if bool(forecast.get("night_trips", false)):
@@ -533,7 +533,7 @@ func _ground_card(g: Dictionary, gid: String, ground_name: String, skipper_id: S
 	sail.disabled = not can_sail
 	sail.add_theme_font_size_override("font_size", 13)
 	sail.custom_minimum_size = Vector2(88, 34)
-	sail.tooltip_text = "\n".join(reasons) if not reasons.is_empty() else "Sail for %s" % ground_name
+	sail.tooltip_text = Loc.join("\n", reasons) if not reasons.is_empty() else Loc.f("Sail for %s", ground_name)
 	sail.pressed.connect(func() -> void:
 		var res := sim.plan_trip(gid, "", skipper_id, {}, picked, boat_id)
 		if bool(res.get("ok", false)):
@@ -553,13 +553,13 @@ func _ground_card(g: Dictionary, gid: String, ground_name: String, skipper_id: S
 	var stats := HBoxContainer.new()
 	stats.add_theme_constant_override("separation", 10)
 	col.add_child(stats)
-	_metric(stats, "Time", "%d days" % days)
+	_metric(stats, "Time", Loc.f("%d days", days))
 	stats.add_child(VSeparator.new())
 	_metric(stats, "Cost", "$%.0f" % cost)
 	stats.add_child(VSeparator.new())
 	_metric(stats, "Fish", "%d-%d" % [ymin, ymax])
 	stats.add_child(VSeparator.new())
-	_metric(stats, "Risk", "%d%% storm" % int(round(float(forecast.get("storm_odds", 0.0)) * 100.0)))
+	_metric(stats, "Risk", Loc.f("%d%% storm", int(round(float(forecast.get("storm_odds", 0.0)) * 100.0))))
 
 	# What holds every trip back (no skipper, a worn hull) is said once, in step 2.
 	var own := reasons.filter(func(r: Variant) -> bool: return not shared.has(r))

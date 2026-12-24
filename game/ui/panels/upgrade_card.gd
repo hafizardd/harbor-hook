@@ -115,7 +115,7 @@ static func build_tier_badge(tier: int, prefix: String = "T") -> PanelContainer:
 	badge.add_theme_stylebox_override("panel", sb)
 
 	var lbl := Label.new()
-	lbl.text = "%s%d" % [prefix, tier]
+	lbl.text = Loc.f("%s%d", [prefix, tier])
 	lbl.add_theme_font_override("font", HEADING_FONT)
 	lbl.add_theme_font_size_override("font_size", 12)
 	lbl.add_theme_color_override("font_color", tone["text"] as Color)

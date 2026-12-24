@@ -112,14 +112,14 @@ func buy_lure(lure_id: String) -> Dictionary:
 	var s := sim()
 	var task := s.unlocks.reason("lure:" + id) if s != null else ""
 	if task != "":
-		return {"ok": false, "reason": "%s." % task}
+		return {"ok": false, "reason": Loc.f("%s.", task)}
 	var price := base_price
 	if s != null and s.town != null:
 		var disc := s.town.get_lure_discount()
 		if disc > 0.0:
 			price = maxi(1, int(round(float(base_price) * (1.0 - disc))))
 	if s == null or s.company.money < float(price):
-		return {"ok": false, "reason": "Need $%d for the %s." % [price, str(lure_data(id).get("name", id))]}
+		return {"ok": false, "reason": Loc.f("Need $%d for the %s.", [price, str(lure_data(id).get("name", id))])}
 	s.company.add_money(-float(price))
 	stock[id] = int(stock.get(id, 0)) + 1
 	# A fresh lure is a fresh lure: buying also retires the stack's wear.
@@ -166,7 +166,7 @@ func _craft(crate_id: int, live: bool) -> Dictionary:
 	if s == null:
 		return {"ok": false, "reason": "No harbor."}
 	if not s.home.layout.bait_station_unlocked:
-		return {"ok": false, "reason": "Build the Bait Station ($%d)." % int(SimHarborLayout.BAIT_STATION_COST)}
+		return {"ok": false, "reason": Loc.f("Build the Bait Station ($%d).", int(SimHarborLayout.BAIT_STATION_COST))}
 	var idx := SimInventory.find_item_index(s.home.inventory.cold_store, crate_id)
 	if idx < 0:
 		return {"ok": false, "reason": "Crate not found in cold store."}

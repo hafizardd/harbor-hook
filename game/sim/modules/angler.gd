@@ -117,7 +117,7 @@ func buy_perk(perk_id: String) -> Dictionary:
 	var req := str(perk.get("requires", ""))
 	if req != "" and perk_rank(req) <= 0:
 		var req_perk: Dictionary = perks_by_id.get(req, {})
-		return {"ok": false, "reason": "Requires %s first." % str(req_perk.get("name", req))}
+		return {"ok": false, "reason": Loc.f("Requires %s first.", str(req_perk.get("name", req)))}
 	if perk_rank(perk_id) >= int(perk.get("max_rank", 1)):
 		return {"ok": false, "reason": "Already learned."}
 	if perk_points() <= 0:
@@ -142,7 +142,7 @@ func respec() -> Dictionary:
 		return {"ok": false, "reason": "No perks to reforge."}
 	var price := respec_cost()
 	if s.company.money < float(price):
-		return {"ok": false, "reason": "Need $%d to reforge perks." % price}
+		return {"ok": false, "reason": Loc.f("Need $%d to reforge perks.", price)}
 	s.company.add_money(-float(price))
 	ranks.clear()
 	respec_count += 1

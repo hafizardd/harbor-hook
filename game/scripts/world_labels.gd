@@ -121,6 +121,7 @@ func show_hover(key: String, text: String, at: Vector3, follow: Node3D = null) -
 
 
 func set_hover_text(text: String) -> void:
+	text = Loc.t(text)
 	var cut := text.find("\n")
 	_title.text = text if cut < 0 else text.substr(0, cut)
 	_detail.text = "" if cut < 0 else text.substr(cut + 1)
@@ -274,7 +275,7 @@ static func _size(camera: Camera3D, l: Label3D, px: float) -> void:
 static func rect_of(camera: Camera3D, l: Label3D) -> Rect2:
 	var px := _px_per_metre(camera, l.global_position) * l.pixel_size * l.global_basis.get_scale().y
 	var font := l.font if l.font != null else ThemeDB.fallback_font
-	var lines := l.text.split("\n")
+	var lines := Loc.t(l.text).split("\n")
 	var size := Vector2.ZERO
 	for line in lines:
 		size.x = maxf(size.x, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x)

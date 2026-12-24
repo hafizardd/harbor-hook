@@ -117,7 +117,7 @@ func _connect_sim() -> void:
 	sim.catch_landed.connect(func(c: Array[Dictionary]) -> void:
 		if is_live():
 			sync_crates()
-			_popup(BranchSet.BERTHS[0] + Vector3(0, 2.4, -1), "+%d crate%s" % [c.size(), "" if c.size() == 1 else "s"], Color(0.62, 0.88, 1.0)))
+			_popup(BranchSet.BERTHS[0] + Vector3(0, 2.4, -1), Loc.f("+%d crate%s", [c.size(), "" if c.size() == 1 else "s"]), Color(0.62, 0.88, 1.0)))
 	sim.spoil_occurred.connect(func(_e: Array[Dictionary]) -> void:
 		if is_live():
 			sync_crates()
@@ -269,7 +269,7 @@ func sync_plot_c() -> void:
 		var info := sim.get_building_info(building)
 		fresh = _add_room("c", str(info.get("room_kind", building)))
 		action = "crew" if building in ["crew_mess", "training_shed"] else "build"
-		label = "%s\nCrew" % str(info.get("name", building)) if action == "crew" else str(info.get("name", building))
+		label = Loc.f("%s\nCrew", str(info.get("name", building))) if action == "crew" else str(info.get("name", building))
 	var sb: StaticBody3D = _hitboxes["PlotHitbox"]
 	sb.set_meta("diorama_action", action)
 	sb.set_meta("hover_text", label)
@@ -440,7 +440,7 @@ func sync_boats() -> void:
 			chip.text = ""
 			_labels.want(chip, false)
 		else:
-			chip.text = "%s\n%s (%dd)" % [str(trip["ground_name"]), str(trip["phase"]).capitalize(), int(trip["days_remaining"])]
+			chip.text = Loc.f("%s\n%s (%dd)", [str(trip["ground_name"]), str(trip["phase"]).capitalize(), int(trip["days_remaining"])])
 			_labels.set_height(chip, BoatModel.label_height(hull_id))
 			_labels.want(chip, true)
 	for raw: Variant in _boats.keys():
@@ -459,8 +459,8 @@ func sync_boats() -> void:
 func _boat_hover_text(b: Dictionary, trip: Dictionary) -> String:
 	var bname := str(b.get("name", "Boat"))
 	if trip.is_empty():
-		return "%s\nPlan a trip" % bname
-	return "%s\n%s, %s (%dd)" % [bname, str(trip.get("ground_name", "At sea")), str(trip.get("phase", "")).capitalize(), int(trip.get("days_remaining", 0))]
+		return Loc.f("%s\nPlan a trip", bname)
+	return Loc.f("%s\n%s, %s (%dd)", [bname, str(trip.get("ground_name", "At sea")), str(trip.get("phase", "")).capitalize(), int(trip.get("days_remaining", 0))])
 
 
 func _make_boat(b: Dictionary, tiers: Dictionary) -> Dictionary:
@@ -566,9 +566,9 @@ func _make_figure(m: Dictionary, is_manager: bool) -> Dictionary:
 	var sid := str(m.get("id", ""))
 	if _labels != null:
 		var tag := _labels.add("Nameplate", WorldLabels.Kind.NAME, "Staff_" + sid, root, root, 1.75 if is_manager else 1.55)
-		tag.text = "%s\nHarbor manager" % text if is_manager else text
+		tag.text = Loc.f("%s\nHarbor manager", text) if is_manager else text
 	else:
-		var tag := HarborArt.world_label("%s\nHarbor manager" % text if is_manager else text, 26, WorldLabels.CREAM, WorldLabels.INK)
+		var tag := HarborArt.world_label(Loc.f("%s\nHarbor manager", text) if is_manager else text, 26, WorldLabels.CREAM, WorldLabels.INK)
 		tag.outline_size = 18
 		tag.position = Vector3(0, 1.75 if is_manager else 1.62, 0)
 		tag.pixel_size = 0.006
@@ -646,7 +646,7 @@ func _on_freight_arrived(shipment: Dictionary) -> void:
 		return
 	var crates := (shipment["crates"] as Array).size() + (shipment["smoked"] as Array).size()
 	var crew := (shipment["staff"] as Array).size()
-	_ferry_message = "+%d crate%s by ferry" % [crates, "" if crates == 1 else "s"] if crates > 0 else "+%d crew by ferry" % crew
+	_ferry_message = Loc.f("+%d crate%s by ferry", [crates, "" if crates == 1 else "s"]) if crates > 0 else Loc.f("+%d crew by ferry", crew)
 	_ferry.position = BranchSet.FERRY_AWAY
 	_ferry_cargo.visible = crates > 0
 	_ferry_target = BranchSet.FERRY_DOCK

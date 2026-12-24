@@ -105,9 +105,9 @@ func can_restore_project(project_id: String) -> Dictionary:
 		return {"ok": false, "reason": "No harbor."}
 	if cost <= 0.0:
 		var qlabel := str(proj.get("quest_label", "complete its story quest"))
-		return {"ok": false, "reason": "Unlock through quest: %s" % qlabel}
+		return {"ok": false, "reason": Loc.f("Unlock through quest: %s", qlabel)}
 	if s.company.money < cost:
-		return {"ok": false, "reason": "Need $%.0f to restore %s." % [cost, str(proj.get("name", project_id))]}
+		return {"ok": false, "reason": Loc.f("Need $%.0f to restore %s.", [cost, str(proj.get("name", project_id))])}
 	return {"ok": true, "cost": cost}
 
 
@@ -357,17 +357,17 @@ func get_heart_bonus_summary(npc_id: String) -> String:
 	var h := get_hearts_int(npc_id)
 	match npc_id:
 		"pella":
-			return "+%d%% hand-caught price at café" % int(round(get_cafe_hand_bonus() * 100.0)) if h > 0 else "Earn hearts for higher café prices"
+			return Loc.f("+%d%% hand-caught price at café", int(round(get_cafe_hand_bonus() * 100.0))) if h > 0 else "Earn hearts for higher café prices"
 		"gunnar":
-			return "-%d%% gear and boat parts" % int(round(get_shop_discount() * 100.0)) if h > 0 else "Earn hearts for workshop discounts"
+			return Loc.f("-%d%% gear and boat parts", int(round(get_shop_discount() * 100.0))) if h > 0 else "Earn hearts for workshop discounts"
 		"old_ebbe":
-			return "%d-day weather forecast" % get_forecast_days()
+			return Loc.f("%d-day weather forecast", get_forecast_days())
 		"noor_haddad":
 			return "Stock survey data unlocked" if is_stock_info_unlocked() else "Unlocks stock data at 2 hearts"
 		"juno_park":
-			return "-%d%% ferry freight cost" % int(round(get_ferry_discount() * 100.0)) if h > 0 else "Earn hearts for cheaper ferry freight"
+			return Loc.f("-%d%% ferry freight cost", int(round(get_ferry_discount() * 100.0))) if h > 0 else "Earn hearts for cheaper ferry freight"
 		"mayor_moen":
-			return "+%d%% reputation gains" % int(round((get_rep_bonus_mult() - 1.0) * 100.0)) if h > 0 else "Earn hearts for council backing"
+			return Loc.f("+%d%% reputation gains", int(round((get_rep_bonus_mult() - 1.0) * 100.0))) if h > 0 else "Earn hearts for council backing"
 		_:
 			return str((npcs_by_id.get(npc_id, {}) as Dictionary).get("heart_bonus_short", ""))
 

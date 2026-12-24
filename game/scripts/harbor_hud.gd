@@ -157,19 +157,19 @@ func setup(p_sim: HarborSim) -> void:
 	sim.day_advanced.connect(func(_i: Dictionary) -> void: refresh())
 	sim.trip_updated.connect(func(_t: Dictionary) -> void: refresh())
 	sim.catch_landed.connect(func(crates: Array[Dictionary]) -> void:
-		show_toast("Landed %d crate(s) in Cold Store!" % crates.size())
+		show_toast(Loc.f("Landed %d crate(s) in Cold Store!", crates.size()))
 		refresh()
 	)
 	sim.spoil_occurred.connect(func(ev: Array[Dictionary]) -> void:
 		if not ev.is_empty():
-			show_toast("Spoil clock: %s dropped to %s" % [ev[0]["species"], ev[0]["to"]])
+			show_toast(Loc.f("Spoil clock: %s dropped to %s", [ev[0]["species"], ev[0]["to"]]))
 			if _motion != null:
 				var anchor := _stock_card_lbl.get_parent().get_parent() as Control if _stock_card_lbl != null else null
 				_motion.play_grade_flip(str(ev[0].get("from", "A")), str(ev[0].get("to", "B")), str(ev[0].get("species", "Crate")), anchor)
 		refresh()
 	)
 	sim.sale_completed.connect(func(rep: Dictionary) -> void:
-		show_toast("Sold %dx %s for $%.2f (%s)" % [int(rep["qty"]), rep["species_name"], float(rep["net"]), rep["buyer_name"]])
+		show_toast(Loc.f("Sold %dx %s for $%.2f (%s)", [int(rep["qty"]), rep["species_name"], float(rep["net"]), rep["buyer_name"]]))
 		if _motion != null and _money_lbl != null:
 			var origin := Vector2(260.0, 280.0) if _drawer_open else get_viewport_rect().size * 0.5
 			_motion.play_coin_fly(origin, _money_lbl.get_parent() as Control, float(rep.get("net", 10.0)))
@@ -178,17 +178,17 @@ func setup(p_sim: HarborSim) -> void:
 	sim.staff_changed.connect(func(_h: Array[Dictionary]) -> void: refresh())
 	sim.crew_level_up.connect(_on_crew_level_up)
 	sim.training_completed.connect(func(info: Dictionary) -> void:
-		show_toast("%s finished %s (+%d XP)!" % [str(info.get("name", "Crew")), str(info.get("course", "training")), int(info.get("xp", 0))])
+		show_toast(Loc.f("%s finished %s (+%d XP)!", [str(info.get("name", "Crew")), str(info.get("course", "training")), int(info.get("xp", 0))]))
 		refresh()
 	)
 	sim.fleet_changed.connect(func() -> void: refresh())
 	sim.pots_changed.connect(func() -> void: refresh())
 	sim.pots_ready.connect(func(info: Dictionary) -> void: show_toast(_pots_text(info)))
 	sim.kitchen_changed.connect(func() -> void: refresh())
-	sim.dish_sold.connect(func(info: Dictionary) -> void: show_toast("Pella sold your %s for $%.0f." % [str(info["name"]), float(info["pay"])]))
+	sim.dish_sold.connect(func(info: Dictionary) -> void: show_toast(Loc.f("Pella sold your %s for $%.0f.", [str(info["name"]), float(info["pay"])])))
 	sim.pots_wrecked.connect(func(info: Dictionary) -> void: show_toast(_pots_text(info)))
 	sim.standing_order_triggered.connect(func(_bid: String, trip: Dictionary) -> void:
-		show_toast("Auto-sail: %s departed for %s" % [str(trip.get("boat_name", "Boat")), str(trip.get("ground_name", ""))])
+		show_toast(Loc.f("Auto-sail: %s departed for %s", [str(trip.get("boat_name", "Boat")), str(trip.get("ground_name", ""))]))
 		refresh()
 	)
 	sim.upgrades_changed.connect(func() -> void: refresh())
@@ -210,7 +210,7 @@ func setup(p_sim: HarborSim) -> void:
 	sim.quest_updated.connect(func(_q: Dictionary) -> void: refresh())
 	sim.quest_completed.connect(_on_quest_completed)
 	sim.quest_failed.connect(func(q: Dictionary, reason: String) -> void:
-		show_toast("%s failed: %s" % [str(q.get("title", "Quest")), reason])
+		show_toast(Loc.f("%s failed: %s", [str(q.get("title", "Quest")), reason]))
 		refresh()
 	)
 	sim.milestone_unlocked.connect(_on_milestone_unlocked)
@@ -222,24 +222,24 @@ func setup(p_sim: HarborSim) -> void:
 	sim.weather_changed.connect(func(_info: Dictionary) -> void: refresh())
 	sim.aquarium_updated.connect(func() -> void: refresh())
 	sim.legend_spotted.connect(func(leg: Dictionary) -> void:
-		show_toast("A legend stirs nearby: %s" % str(leg.get("name", "Legend")))
+		show_toast(Loc.f("A legend stirs nearby: %s", str(leg.get("name", "Legend"))))
 	)
 	sim.branch_opened.connect(func(hid: String) -> void:
-		show_completion_banner("%s is open" % sim.get_harbor(hid).name, "Sail there from the Sea Chart (M) or Harbors (B)")
+		show_completion_banner(Loc.f("%s is open", sim.get_harbor(hid).name), "Sail there from the Sea Chart (M) or Harbors (B)")
 		refresh()
 	)
 	sim.branch_changed.connect(func(_hid: String) -> void: refresh())
 	sim.branch_tier_completed.connect(func(hid: String, info: Dictionary) -> void:
-		show_completion_banner("%s: %s" % [sim.get_harbor(hid).name, str(info.get("name", ""))], str(info.get("bonus", "")))
+		show_completion_banner(Loc.f("%s: %s", [sim.get_harbor(hid).name, str(info.get("name", ""))]), str(info.get("bonus", "")))
 		refresh()
 	)
 	sim.branch_report.connect(func(r: Dictionary) -> void:
 		var net := float(r["net"])
-		show_toast("%s this week: %s$%.0f. Full report in Harbors (B)." % [str(r["harbor_name"]), "-" if net < 0.0 else "+", absf(net)])
+		show_toast(Loc.f("%s this week: %s$%.0f. Full report in Harbors (B).", [str(r["harbor_name"]), "-" if net < 0.0 else "+", absf(net)]))
 	)
 	sim.freight_departed.connect(func(_sh: Dictionary) -> void: refresh())
 	sim.freight_arrived.connect(func(sh: Dictionary) -> void:
-		show_toast("Ferry in at %s: %s." % [sim.get_harbor(str(sh["to"])).name, BranchPanel.describe_load(sh)])
+		show_toast(Loc.f("Ferry in at %s: %s.", [sim.get_harbor(str(sh["to"])).name, BranchPanel.describe_load(sh)]))
 	)
 	sim.harbor_switched.connect(_on_harbor_switched)
 	sim.remote_event.connect(_on_remote_event)
@@ -462,14 +462,14 @@ func back_from_modal() -> void:
 func save_to_slot(slot: String) -> bool:
 	var ok := sim.save_slot(slot)
 	if not ok:
-		show_toast("Could not save to %s. Your harbor is still here." % SaveGame.slot_label(slot))
+		show_toast(Loc.f("Could not save to %s. Your harbor is still here.", SaveGame.slot_label(slot)))
 	return ok
 
 
 ## Loads a slot in place. The clock runs at 1x, as after the main menu.
 func load_from_slot(slot: String) -> bool:
 	if not sim.load_slot(slot):
-		show_toast("Could not load %s." % SaveGame.slot_label(slot))
+		show_toast(Loc.f("Could not load %s.", SaveGame.slot_label(slot)))
 		return false
 	var home := SaveGame.home_slot(slot)
 	if home != "":
@@ -488,7 +488,7 @@ func load_from_slot(slot: String) -> bool:
 	refresh()
 	harbor_loaded.emit()
 	_modal.resume_event()
-	show_toast("Loaded %s: %s, %s" % [SaveGame.slot_label(slot), sim.player_name, sim.calendar.get_date_string()])
+	show_toast(Loc.f("Loaded %s: %s, %s", [SaveGame.slot_label(slot), sim.player_name, sim.calendar.get_date_string()]))
 	return true
 
 
@@ -516,12 +516,12 @@ func set_speed(level: int) -> void:
 	if _pause_btn != null:
 		_pause_btn.button_pressed = (_speed_level == 0)
 		_pause_btn.icon = HudIcons.get_icon("play", Color.WHITE) if _speed_level == 0 else HudIcons.get_icon("pause")
-		_pause_btn.tooltip_text = "The harbor is paused. Resume at %d× (Space)" % _last_play_speed if _speed_level == 0 else "Pause (Space)"
+		_pause_btn.tooltip_text = Loc.f("The harbor is paused. Resume at %d× (Space)", _last_play_speed) if _speed_level == 0 else "Pause (Space)"
 	if _speed_cycle_btn != null:
 		var shown := _speed_level if _speed_level > 0 else _last_play_speed
 		_speed_cycle_btn.text = "%d×" % shown
 		_speed_cycle_btn.button_pressed = (_speed_level > 0)
-		_speed_cycle_btn.tooltip_text = "Speed: %d× (click to cycle 1×, 2×, 3×)" % shown
+		_speed_cycle_btn.tooltip_text = Loc.f("Speed: %d× (click to cycle 1×, 2×, 3×)", shown)
 	for i in range(_speed_btns.size()):
 		_speed_btns[i].button_pressed = (i == _speed_level)
 
@@ -563,19 +563,19 @@ func _on_remote_event(harbor_id: String, event: StringName, args: Array) -> void
 		&"crew_level_up":
 			var info: Dictionary = args[0]
 			if not (info.get("perk_choices", []) as Array).is_empty():
-				show_toast("%s at %s reached level %d and can pick a perk." % [str(info["name"]), where, int(info["new_level"])])
+				show_toast(Loc.f("%s at %s reached level %d and can pick a perk.", [str(info["name"]), where, int(info["new_level"])]))
 		&"harbor_tier_completed":
-			show_toast("%s: %s is finished." % [where, str((args[0] as Dictionary).get("name", "the works"))])
+			show_toast(Loc.f("%s: %s is finished.", [where, str((args[0] as Dictionary).get("name", "the works"))]))
 		&"pots_ready", &"pots_wrecked":
-			show_toast("%s: %s" % [where, _pots_text(args[0])])
+			show_toast(Loc.f("%s: %s", [where, _pots_text(args[0])]))
 		&"branch_tier_completed":
-			show_toast("%s: %s is finished." % [where, str((args[1] as Dictionary).get("name", "the works"))])
+			show_toast(Loc.f("%s: %s is finished.", [where, str((args[1] as Dictionary).get("name", "the works"))]))
 
 
 func _pots_text(info: Dictionary) -> String:
 	if info.has("lost"):
-		return "The storm wrecked %d pot%s at %s." % [int(info["lost"]), "" if int(info["lost"]) == 1 else "s", str(info["ground_name"])]
-	return "Pots ready at %s. Haul them from the Sea Chart (M)." % str(info["ground_name"])
+		return Loc.f("The storm wrecked %d pot%s at %s.", [int(info["lost"]), "" if int(info["lost"]) == 1 else "s", str(info["ground_name"])])
+	return Loc.f("Pots ready at %s. Haul them from the Sea Chart (M).", str(info["ground_name"]))
 
 
 ## Camera view buttons follow the harbor on screen: [name, icon] per bookmark.
@@ -584,7 +584,7 @@ func set_view_names(names: Dictionary) -> void:
 		var spec: Array = names[bookmark]
 		var btn: Button = _view_btns[bookmark]
 		btn.icon = HudIcons.get_icon(str(spec[1]))
-		btn.tooltip_text = "Camera view: %s (%s)" % [str(spec[0]), str(btn.get_meta("key"))]
+		btn.tooltip_text = Loc.f("Camera view: %s (%s)", [str(spec[0]), str(btn.get_meta("key"))])
 
 
 func open_panel(panel_id: String) -> void:
@@ -718,7 +718,7 @@ func _place_popups() -> void:
 		var pill := _level_lbl.get_parent() as Control
 		if pill.get_global_rect().position.x > 40.0:
 			_level_burst_pending = false
-			_motion.play_level_up_burst(pill, "Lv.%d!" % sim.angler.level())
+			_motion.play_level_up_burst(pill, Loc.f("Lv.%d!", sim.angler.level()))
 	var modal := is_modal_open()
 	var busy := modal or _drawer_open or (_sea_chart != null and _sea_chart.visible)
 	var left := 0.0
@@ -735,7 +735,7 @@ func _place_popups() -> void:
 	if not _toast_panel.visible and _banner_timer <= 0.0:
 		return
 	# Long messages wrap instead of running over the bar.
-	var text_w := HEADING_FONT.get_string_size(_toast_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _toast_label.get_theme_font_size("font_size")).x + 2.0
+	var text_w := HEADING_FONT.get_string_size(Loc.t(_toast_label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, _toast_label.get_theme_font_size("font_size")).x + 2.0
 	var room := size.x + right - left - 40.0
 	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if text_w > room else TextServer.AUTOWRAP_OFF
 	_toast_label.custom_minimum_size.x = minf(text_w, room) if text_w > room else 0.0
@@ -748,22 +748,22 @@ func refresh() -> void:
 		return
 	_money_lbl.text = "$%.0f" % sim.money
 	if sim.aquarium != null and sim.aquarium.is_open():
-		(_money_lbl.get_parent() as Control).tooltip_text = "Cash (Aquarium: +$%.0f/d, $%.0f total)" % [sim.aquarium.daily_income, sim.aquarium.total_income]
+		(_money_lbl.get_parent() as Control).tooltip_text = Loc.f("Cash (Aquarium: +$%.0f/d, $%.0f total)", [sim.aquarium.daily_income, sim.aquarium.total_income])
 	else:
 		(_money_lbl.get_parent() as Control).tooltip_text = "Cash"
 	_rep_lbl.text = "%.1f" % sim.reputation
-	_kh_lbl.text = "%d KH" % sim.know_how
+	_kh_lbl.text = Loc.f("%d KH", sim.know_how)
 	_harbor_chip.visible = sim.get_harbors().size() > 1
 	_harbor_chip.text = sim.view_harbor().name
-	_date_lbl.text = "Y%d %s D%d" % [sim.year, sim.get_season().capitalize(), sim.day_of_season]
+	_date_lbl.text = Loc.f("Y%d %s D%d", [sim.year, sim.get_season().capitalize(), sim.day_of_season])
 	if _weather_icon != null and sim.weather != null:
 		var w_info := sim.weather.get_state_info()
 		_weather_icon.texture = HudIcons.get_icon(str(w_info.get("icon", "weather_clear")))
-		var tip_lines: Array[String] = ["Today: %s" % sim.weather.summary_line()]
+		var tip_lines: Array[String] = [Loc.f("Today: %s", sim.weather.summary_line())]
 		var fc := sim.weather.get_forecast()
 		for f: Dictionary in fc:
-			tip_lines.append("+%dd: %s" % [int(f["day_offset"]), str(f["name"])])
-		_weather_icon.tooltip_text = "\n".join(tip_lines)
+			tip_lines.append(Loc.f("+%dd: %s", [int(f["day_offset"]), str(f["name"])]))
+		_weather_icon.tooltip_text = Loc.join("\n", tip_lines)
 		_date_lbl.tooltip_text = _weather_icon.tooltip_text
 
 	var level := sim.angler.level()
@@ -772,22 +772,22 @@ func refresh() -> void:
 	_last_angler_level = level
 	var xp_now := sim.angler.xp_in_level()
 	var xp_span := SimAngler.xp_for_level(level + 1) - SimAngler.xp_for_level(level) if level < SimAngler.MAX_LEVEL else 0
-	_level_lbl.text = "Lv.%d" % level
-	(_level_lbl.get_parent() as Control).tooltip_text = "Angler level %d. %s Logbook (J)." % [
-		level, "Maximum level." if level >= SimAngler.MAX_LEVEL else "%d/%d XP to level %d." % [xp_now, xp_span, level + 1],
-	]
-	var xp_line := "Level %d: maximum" % level if level >= SimAngler.MAX_LEVEL else "Level %d: %d/%d XP" % [level, xp_now, xp_span]
+	_level_lbl.text = Loc.f("Lv.%d", level)
+	(_level_lbl.get_parent() as Control).tooltip_text = Loc.f("Angler level %d. %s Logbook (J).", [
+		level, "Maximum level." if level >= SimAngler.MAX_LEVEL else Loc.f("%d/%d XP to level %d.", [xp_now, xp_span, level + 1]),
+	])
+	var xp_line := Loc.f("Level %d: maximum", level) if level >= SimAngler.MAX_LEVEL else Loc.f("Level %d: %d/%d XP", [level, xp_now, xp_span])
 	var points := sim.angler.perk_points()
-	_angler_card_lbl.text = "%s\n%d unspent perk point%s\nRod T%d  Reel T%d  Line T%d" % [
+	_angler_card_lbl.text = Loc.f("%s\n%d unspent perk point%s\nRod T%d  Reel T%d  Line T%d", [
 		xp_line, points, "" if points == 1 else "s",
 		sim.gear.tier("rod"), sim.gear.tier("reel"), sim.gear.tier("line"),
-	]
+	])
 	_rebuild_angler_card(level, xp_now, xp_span, points)
 	var rod_ready := sim.quests.master_rod_ready() and sim.gear.next_tier("rod") == 4
 	_perk_badge.visible = points > 0 or rod_ready
 	_perk_badge_lbl.text = str(points) if points > 0 else "!"
 	if points > 0:
-		_perk_badge.tooltip_text = "%d unspent perk point%s. Open the Logbook (J)." % [points, "" if points == 1 else "s"]
+		_perk_badge.tooltip_text = Loc.f("%d unspent perk point%s. Open the Logbook (J).", [points, "" if points == 1 else "s"])
 	else:
 		_perk_badge.tooltip_text = "Gunnar's master rod is ready to claim in the Net Loft (L)."
 
@@ -795,27 +795,27 @@ func refresh() -> void:
 		_trip_card_lbl.text = "Idle at berth"
 	elif sim.fleet.trips.size() == 1:
 		var t0: Dictionary = sim.fleet.trips[0]
-		_trip_card_lbl.text = "%s\n%s (%dd)" % [
+		_trip_card_lbl.text = Loc.f("%s\n%s (%dd)", [
 			str(t0["ground_name"]),
 			str(t0["phase"]).capitalize(),
 			int(t0["days_remaining"]),
-		]
+		])
 	else:
-		_trip_card_lbl.text = "%d of %d sailing" % [sim.fleet.trips.size(), sim.fleet.boats.size()]
+		_trip_card_lbl.text = Loc.f("%d of %d sailing", [sim.fleet.trips.size(), sim.fleet.boats.size()])
 	_rebuild_trip_card()
 
 	var gc := {"A": 0, "B": 0, "C": 0, "D": 0}
 	for c in sim.cold_store:
 		var g := str(c["grade"])
 		gc[g] = int(gc.get(g, 0)) + int(c["qty"])
-	_stock_card_lbl.text = "%d fresh crates" % sim.cold_store.size()
+	_stock_card_lbl.text = Loc.f("%d fresh crates", sim.cold_store.size())
 	_rebuild_stock_card(gc)
 
 	var m_lines: Array[String] = []
 	for b in sim.buyers:
 		var bid := str(b["id"])
-		m_lines.append("%s %d%%" % [b["name"], int(round(sim.get_buyer_saturation_mult(bid) * 100.0))])
-	_market_card_lbl.text = "\n".join(m_lines)
+		m_lines.append(Loc.f("%s %d%%", [b["name"], int(round(sim.get_buyer_saturation_mult(bid) * 100.0))]))
+	_market_card_lbl.text = Loc.join("\n", m_lines)
 	_rebuild_market_card()
 
 	if _harbor_card_lbl != null:
@@ -834,7 +834,7 @@ func refresh() -> void:
 			m_sum += sim.get_buyer_saturation_mult(str(b["id"])) * 100.0
 		m_avg = int(round(m_sum / float(sim.buyers.size())))
 	_set_card_summary("MarketCard", "%d%%" % m_avg)
-	_set_card_summary("AnglerCard", "Lv.%d" % level)
+	_set_card_summary("AnglerCard", Loc.f("Lv.%d", level))
 
 	# Contextual-only right rail: show cards only when actionable so idle view stays clear.
 	var trip_card := _trip_card_lbl.get_parent().get_parent() as Control
@@ -1352,7 +1352,7 @@ func _build_views_card(parent: HBoxContainer) -> void:
 		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		btn.add_theme_constant_override("icon_max_width", 13)
 		_tighten_button_style(btn, false, 4.0, 2.0)
-		btn.tooltip_text = "Camera view: %s (%s)" % [str(spec[1]), str(spec[3])]
+		btn.tooltip_text = Loc.f("Camera view: %s (%s)", [str(spec[1]), str(spec[3])])
 		btn.set_meta("key", spec[3])
 		_view_btns[bookmark] = btn
 		btn.mouse_entered.connect(func() -> void: pc.modulate.a = 1.0)
@@ -1451,7 +1451,7 @@ func _rebuild_tracker_card(focused: Dictionary) -> void:
 		var dleft := int(focused.get("days_left", -1))
 		if dleft >= 0:
 			var dl := Label.new()
-			dl.text = "%dd" % dleft
+			dl.text = Loc.f("%dd", dleft)
 			dl.add_theme_font_override("font", HEADING_FONT)
 			dl.add_theme_font_size_override("font_size", 10)
 			dl.add_theme_color_override("font_color", ACCENT_ORANGE if dleft <= 2 else INK_MUTED)
@@ -1539,8 +1539,8 @@ func _show_unlocks() -> void:
 	for def in _pending_unlocks:
 		names.append(str(def["name"]))
 	var single := _pending_unlocks.size() == 1
-	var body := str(_pending_unlocks[0]["where"]) if single else ", ".join(names.slice(0, 3)) + ("" if names.size() <= 3 else " and %d more" % (names.size() - 3))
-	show_completion_banner("Unlocked: %s" % names[0] if single else "%d new unlocks" % names.size(), body)
+	var body := str(_pending_unlocks[0]["where"]) if single else Loc.join(", ", names.slice(0, 3)) + ("" if names.size() <= 3 else Loc.f(" and %d more", (names.size() - 3)))
+	show_completion_banner(Loc.f("Unlocked: %s", names[0]) if single else Loc.f("%d new unlocks", names.size()), body)
 	_pending_unlocks.clear()
 
 
@@ -1550,8 +1550,8 @@ func _on_quest_completed(quest: Dictionary, rewards: Dictionary) -> void:
 	if str(quest.get("type", "")) == "milestone":
 		var parts: Array[String] = []
 		for spec in QuestCompleteCard.reward_specs(rewards, sim):
-			parts.append("%s %s" % [spec[1], spec[2]])
-		show_completion_banner("Complete: %s" % str(quest.get("title", "Quest")), ", ".join(parts))
+			parts.append(Loc.f("%s %s", [spec[1], spec[2]]))
+		show_completion_banner(Loc.f("Complete: %s", str(quest.get("title", "Quest"))), Loc.join(", ", parts))
 	else:
 		queue_modal(func() -> void:
 			_modal.show_quest_complete(quest, rewards)
@@ -1854,7 +1854,7 @@ func _on_crew_level_up(info: Dictionary) -> void:
 	var new_lv := int(info.get("new_level", 1))
 	if sid != "":
 		_recent_crew_level_ups[sid] = new_lv
-	show_toast("%s reached Level %d!" % [m_name, new_lv])
+	show_toast(Loc.f("%s reached Level %d!", [m_name, new_lv]))
 	var choices: Array = info.get("perk_choices", [])
 	if not choices.is_empty():
 		present_modal(_modal.show_crew_perk_choice.bind(sid, new_lv))
@@ -1871,9 +1871,9 @@ func _on_harbor_tier_completed(tier_info: Dictionary) -> void:
 		for raw_id in (raw_plots as Array):
 			var plot := sim.get_plot(str(raw_id))
 			if not plot.is_empty():
-				opened_plots.append("Plot %s (%s)" % [str(plot.get("label", "")), str(plot.get("name", ""))])
+				opened_plots.append(Loc.f("Plot %s (%s)", [str(plot.get("label", "")), str(plot.get("name", ""))]))
 	present_modal(_modal.show_tier_reveal.bind(tier_info.duplicate(true), opened_plots))
-	show_toast("Harbor upgraded to %s!" % str(tier_info.get("name", "the next tier")))
+	show_toast(Loc.f("Harbor upgraded to %s!", str(tier_info.get("name", "the next tier"))))
 	refresh()
 
 
@@ -1940,11 +1940,11 @@ func _rebuild_trip_card() -> void:
 		idle.add_theme_color_override("font_color", INK_MUTED)
 		_trip_box.add_child(idle)
 		return
-	_kv_row(_trip_box, "At sea", "%d of %d" % [sim.fleet.trips.size(), sim.fleet.boats.size()], HudIcons.TEAL)
+	_kv_row(_trip_box, "At sea", Loc.f("%d of %d", [sim.fleet.trips.size(), sim.fleet.boats.size()]), HudIcons.TEAL)
 	for i in range(mini(3, sim.fleet.trips.size())):
 		var ti: Dictionary = sim.fleet.trips[i]
 		var days_left := int(ti.get("days_remaining", 0))
-		_kv_row(_trip_box, str(ti.get("boat_name", "Boat")), "%dd" % days_left, ACCENT_ORANGE)
+		_kv_row(_trip_box, str(ti.get("boat_name", "Boat")), Loc.f("%dd", days_left), ACCENT_ORANGE)
 	if sim.needs_owner_sea_day():
 		var fish_prompt := Label.new()
 		fish_prompt.text = "Press F to fish today"
@@ -1960,13 +1960,13 @@ func _rebuild_harbor_card() -> void:
 		return
 	var tier_num := sim.get_harbor_tier()
 	var tier_count := maxi(sim.get_tiers().size(), tier_num)
-	_kv_row(_harbor_box, "Tier %d/%d" % [tier_num, tier_count], str(sim.get_tier_info(tier_num).get("name", "")), HudIcons.TEAL)
+	_kv_row(_harbor_box, Loc.f("Tier %d/%d", [tier_num, tier_count]), str(sim.get_tier_info(tier_num).get("name", "")), HudIcons.TEAL)
 	if sim.is_constructing():
 		var cons := sim.get_construction()
 		var left := int(cons.get("days_left", 0))
 		var tot := maxi(1, int(cons.get("days_total", 1)))
 		var cname := str((cons.get("info", {}) as Dictionary).get("name", "Upgrade"))
-		_kv_row(_harbor_box, "Building %s" % cname, "%dd left" % left, ACCENT_ORANGE)
+		_kv_row(_harbor_box, Loc.f("Building %s", cname), Loc.f("%dd left", left), ACCENT_ORANGE)
 		_card_bar(_harbor_box, float(tot - left), float(tot), ACCENT_ORANGE)
 		return
 	var next_info := sim.get_next_tier_info()
@@ -1979,7 +1979,7 @@ func _rebuild_harbor_card() -> void:
 	elif bool(sim.can_upgrade_tier().get("ok", false)):
 		_kv_row(_harbor_box, str(next_info.get("name", "Next")), "Ready", GOOD_GREEN)
 	else:
-		_kv_row(_harbor_box, "Next: %s" % str(next_info.get("name", "Next")), _tier_shortfall(), INK_MUTED)
+		_kv_row(_harbor_box, Loc.f("Next: %s", str(next_info.get("name", "Next"))), _tier_shortfall(), INK_MUTED)
 
 
 func _rebuild_stock_card(gc: Dictionary) -> void:
@@ -2003,7 +2003,7 @@ func _rebuild_stock_card(gc: Dictionary) -> void:
 		sb.content_margin_bottom = 2.0
 		pc.add_theme_stylebox_override("panel", sb)
 		var l := Label.new()
-		l.text = "%s %d" % [g, int(gc.get(g, 0))]
+		l.text = Loc.f("%s %d", [g, int(gc.get(g, 0))])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_font_override("font", HEADING_FONT)
 		l.add_theme_font_size_override("font_size", 10)
@@ -2014,13 +2014,13 @@ func _rebuild_stock_card(gc: Dictionary) -> void:
 	row.add_theme_constant_override("separation", 8)
 	_stock_box.add_child(row)
 	var s1 := Label.new()
-	s1.text = "Smoking %d" % sim.processing_batches.size()
+	s1.text = Loc.f("Smoking %d", sim.processing_batches.size())
 	s1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s1.add_theme_font_size_override("font_size", 10)
 	s1.add_theme_color_override("font_color", INK_MUTED)
 	row.add_child(s1)
 	var s2 := Label.new()
-	s2.text = "Smoked %d" % sim.smoked_stock.size()
+	s2.text = Loc.f("Smoked %d", sim.smoked_stock.size())
 	s2.add_theme_font_size_override("font_size", 10)
 	s2.add_theme_color_override("font_color", INK_MUTED)
 	row.add_child(s2)
@@ -2033,7 +2033,7 @@ func _rebuild_market_card() -> void:
 	for b in sim.buyers:
 		var bid := str(b["id"])
 		var pct := int(round(sim.get_buyer_saturation_mult(bid) * 100.0))
-		var short_name := str(b["name"]).replace("Harbor ", "").replace("Restaurant ", "")
+		var short_name := Loc.t(str(b["name"])).replace("Harbor ", "").replace("Restaurant ", "")
 		_kv_row(_market_box, short_name, "%d%%" % pct, GOOD_GREEN if pct >= 85 else (HudIcons.GOLD.darkened(0.2) if pct >= 60 else HudIcons.RED))
 
 
@@ -2041,14 +2041,14 @@ func _rebuild_angler_card(level: int, xp_now: int, xp_span: int, points: int) ->
 	_clear_box(_angler_box)
 	if _angler_box == null:
 		return
-	_kv_row(_angler_box, "Level %d" % level, "%d/%d XP" % [xp_now, xp_span] if level < SimAngler.MAX_LEVEL else "MAX", ACCENT_ORANGE if points > 0 else Color(0.11, 0.17, 0.19))
+	_kv_row(_angler_box, Loc.f("Level %d", level), Loc.f("%d/%d XP", [xp_now, xp_span]) if level < SimAngler.MAX_LEVEL else "MAX", ACCENT_ORANGE if points > 0 else Color(0.11, 0.17, 0.19))
 	_card_bar(_angler_box, float(xp_span if level >= SimAngler.MAX_LEVEL else xp_now), float(maxi(1, xp_span)), ACCENT_ORANGE)
 	var gear_row := HBoxContainer.new()
 	gear_row.add_theme_constant_override("separation", 6)
 	_angler_box.add_child(gear_row)
 	for pair in [["Rod", sim.gear.tier("rod")], ["Reel", sim.gear.tier("reel")], ["Line", sim.gear.tier("line")]]:
 		var l := Label.new()
-		l.text = "%s T%d" % [pair[0], int(pair[1])]
+		l.text = Loc.f("%s T%d", [pair[0], int(pair[1])])
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_font_size_override("font_size", 10)
@@ -2061,26 +2061,26 @@ func _harbor_card_text() -> String:
 	var tier_num := sim.get_harbor_tier()
 	var tier_count := maxi(sim.get_tiers().size(), tier_num)
 	var info := sim.get_tier_info(tier_num)
-	var tier_name := str(info.get("name", "Tier %d" % tier_num))
-	var lines: Array[String] = ["Tier %d of %d: %s" % [tier_num, tier_count, tier_name]]
+	var tier_name := str(info.get("name", Loc.f("Tier %d", tier_num)))
+	var lines: Array[String] = [Loc.f("Tier %d of %d: %s", [tier_num, tier_count, tier_name])]
 	if sim.is_constructing():
 		var cons := sim.get_construction()
 		var cons_info: Dictionary = {}
 		var raw_info: Variant = cons.get("info", {})
 		if typeof(raw_info) == TYPE_DICTIONARY:
 			cons_info = raw_info as Dictionary
-		lines.append("Building %s (%d of %d days left)" % [
+		lines.append(Loc.f("Building %s (%d of %d days left)", [
 			str(cons_info.get("name", "tier")), int(cons.get("days_left", 0)), int(cons.get("days_total", 0)),
-		])
-		return "\n".join(lines)
+		]))
+		return Loc.join("\n", lines)
 	var next_info := sim.get_next_tier_info()
 	if next_info.is_empty():
-		lines.append("Top tier: %s" % tier_name)
+		lines.append(Loc.f("Top tier: %s", tier_name))
 	elif bool(sim.can_upgrade_tier().get("ok", false)):
-		lines.append("Ready: build the %s" % str(next_info.get("name", "next tier")))
+		lines.append(Loc.f("Ready: build the %s", str(next_info.get("name", "next tier"))))
 	else:
-		lines.append("Next: %s (%s)" % [str(next_info.get("name", "next tier")), _tier_shortfall()])
-	return "\n".join(lines)
+		lines.append(Loc.f("Next: %s (%s)", [str(next_info.get("name", "next tier")), _tier_shortfall()]))
+	return Loc.join("\n", lines)
 
 
 ## The first unmet tier requirement in a few words, for the Harbor card.
@@ -2091,10 +2091,10 @@ func _tier_shortfall() -> String:
 		var kind := str(req.get("kind", ""))
 		if kind == "money":
 			var short := maxf(0.0, float(req.get("required", 0.0)) - float(req.get("current", 0.0)))
-			return "$%s short" % _with_commas(int(ceil(short)))
+			return Loc.f("$%s short", _with_commas(int(ceil(short))))
 		if kind == "reputation":
-			return "Rep %s needed" % str(req.get("label", "")).replace("Reputation ", "")
-		return "%s needed" % str(req.get("label", "requirement"))
+			return Loc.f("Rep %s needed", sim.layout.number_text(float(req.get("required", 0.0))))
+		return Loc.f("%s needed", str(req.get("label", "requirement")))
 	return "Upgrade available"
 
 

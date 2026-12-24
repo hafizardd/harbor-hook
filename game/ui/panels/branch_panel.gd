@@ -74,7 +74,7 @@ func _build_harbor_row() -> void:
 		b.button_pressed = hid == here
 		b.disabled = hid == here
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.tooltip_text = "You are here" if hid == here else "Sail to %s (V for the next harbor)" % h.name
+		b.tooltip_text = "You are here" if hid == here else Loc.f("Sail to %s (V for the next harbor)", h.name)
 		if hid == here:
 			# "You are here" is a state, not a dead button.
 			var st := _flat(Color(1.0, 0.97, 0.90), 7, 6.0, 5.0)
@@ -144,21 +144,21 @@ func _build_home() -> void:
 
 
 func _build_open_branch(col: VBoxContainer, head: HBoxContainer, h: SimHarbor) -> void:
-	var sail := _button("Sail there", func() -> void: hud.sail_requested.emit(h.id), "Switch to %s (V)" % h.name)
+	var sail := _button("Sail there", func() -> void: hud.sail_requested.emit(h.id), Loc.f("Switch to %s (V)", h.name))
 	sail.name = "SailTo_%s" % h.id
 	head.add_child(sail)
 	var net := SimHarbor.ledger_net(h.week)
 	_tiles(col, [
 		["This week", _signed(net), HarborHUD.GOOD_GREEN if net >= 0.0 else HudIcons.RED],
-		["In stock", "%d fish" % h.fish_in_stock(), INK],
-		["Boats", "%d/%d out" % [h.fleet.trips.size(), h.fleet.boats.size()], INK],
+		["In stock", Loc.f("%d fish", h.fish_in_stock()), INK],
+		["Boats", Loc.f("%d/%d out", [h.fleet.trips.size(), h.fleet.boats.size()]), INK],
 		["Crew", str(h.crew.hired_staff.size()), INK],
 	])
 	var mgr := sim.branches.get_manager(h)
 	if mgr.is_empty():
 		_text(col, "No manager: nobody sells or sails while you are away.", 12, HarborHUD.ACCENT_ORANGE_HOVER, false, true)
 	else:
-		_text(col, "%s runs the office." % str(mgr["name"]), 12, HarborHUD.GOOD_GREEN)
+		_text(col, Loc.f("%s runs the office.", str(mgr["name"])), 12, HarborHUD.GOOD_GREEN)
 
 
 func _build_charter(col: VBoxContainer, head: HBoxContainer, def: Dictionary) -> void:
@@ -179,9 +179,9 @@ static func make_charter_button(p_hud: HarborHUD, p_sim: HarborSim, branch_id: S
 	var branch_name := str(p_sim.branches.get_def(branch_id)["name"])
 	var b := Button.new()
 	b.name = "Charter_%s" % branch_id
-	b.text = "Charter ($%d)" % int(info["cost"])
+	b.text = Loc.f("Charter ($%d)", int(info["cost"]))
 	b.disabled = not bool(info["ok"])
-	b.tooltip_text = "Open %s as a branch harbor" % branch_name if bool(info["ok"]) else str((info["reasons"] as Array)[0])
+	b.tooltip_text = Loc.f("Open %s as a branch harbor", branch_name) if bool(info["ok"]) else str((info["reasons"] as Array)[0])
 	b.pressed.connect(func() -> void:
 		var res := p_sim.branches.buy_charter(branch_id)
 		if not bool(res["ok"]):
@@ -203,9 +203,9 @@ func _build_manager(h: SimHarbor) -> void:
 		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		col.add_theme_constant_override("separation", 1)
 		row.add_child(col)
-		_text(col, "%s, Clerk Lv.%d" % [str(mgr["name"]), int(mgr["level"])], 14, INK, true)
-		var perk := "Harbor Manager perk: sales +%d%%, freight -%d%%." % [
-			int(round(SimBranches.MANAGER_SALE_BONUS * 100.0)), int(round(SimFreight.MANAGER_DISCOUNT * 100.0))]
+		_text(col, Loc.f("%s, Clerk Lv.%d", [str(mgr["name"]), int(mgr["level"])]), 14, INK, true)
+		var perk := Loc.f("Harbor Manager perk: sales +%d%%, freight -%d%%.", [
+			int(round(SimBranches.MANAGER_SALE_BONUS * 100.0)), int(round(SimFreight.MANAGER_DISCOUNT * 100.0))])
 		_text(col, perk if sim.branches.has_qualified_manager(h) else "Follows your rules every day, home or away.", 11, HarborHUD.INK_MUTED, false, true)
 		var off := _button("Relieve", func() -> void: sim.branches.dismiss_manager(h.id), "Take them out of the office")
 		off.name = "DismissManager"
@@ -216,7 +216,7 @@ func _build_manager(h: SimHarbor) -> void:
 	var card := _card("ManagerCard")
 	if candidates.is_empty():
 		_text(card, "The desk is empty", 14, INK, true)
-		_text(card, "A Clerk of level %d or higher can run this harbor by your rules. Hire one here, or send one from another harbor on the ferry." % SimBranches.MANAGER_MIN_LEVEL, 12, HarborHUD.INK_MUTED, false, true)
+		_text(card, Loc.f("A Clerk of level %d or higher can run this harbor by your rules. Hire one here, or send one from another harbor on the ferry.", SimBranches.MANAGER_MIN_LEVEL), 12, HarborHUD.INK_MUTED, false, true)
 		var hire := _button("Open the hiring board", func() -> void:
 			hud.open_panel("staff")
 			(hud.get_panel("staff") as CrewPanel).set_tab("hire"), "Crew: this week's candidates")
@@ -227,11 +227,11 @@ func _build_manager(h: SimHarbor) -> void:
 		var sid := str(m["id"])
 		var row := _row(card, 10)
 		_portrait(row, m, 40)
-		var name_lbl := _text(row, "%s, Clerk Lv.%d" % [str(m["name"]), int(m["level"])], 13, INK, true)
+		var name_lbl := _text(row, Loc.f("%s, Clerk Lv.%d", [str(m["name"]), int(m["level"])]), 13, INK, true)
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var b := _button("Appoint", func() -> void:
 			var res := sim.branches.appoint_manager(h.id, sid)
-			hud.show_toast("%s now runs %s." % [str(m["name"]), h.name] if bool(res["ok"]) else str(res["reason"])), "Give them the office and your standing rules")
+			hud.show_toast(Loc.f("%s now runs %s.", [str(m["name"]), h.name]) if bool(res["ok"]) else str(res["reason"])), "Give them the office and your standing rules")
 		b.name = "AppointManager_%s" % sid
 		HarborHUD.style_primary(b)
 		row.add_child(b)
@@ -250,7 +250,7 @@ func _build_rules(h: SimHarbor) -> void:
 	var card := _card("RulesCard")
 	var grades: Dictionary = h.rules["grades"]
 	for g in SimHarbor.GRADES:
-		_rule_row(card, h, g, "Grade %s" % g, GRADE_COLORS[g], grades[g], ["sell", "smoke", "ship", "hold"])
+		_rule_row(card, h, g, Loc.f("Grade %s", g), GRADE_COLORS[g], grades[g], ["sell", "smoke", "ship", "hold"])
 	_rule_row(card, h, "smoked", "Smoked", SMOKED_COLOR, h.rules["smoked"], ["sell", "ship", "hold"])
 	if not h.layout.smoker_unlocked and str(grades).contains("smoke"):
 		_text(card, "There is no smoker here yet. Build one on the free plot (H).", 12, HarborHUD.ACCENT_ORANGE_HOVER, false, true)
@@ -273,7 +273,7 @@ func _build_rules(h: SimHarbor) -> void:
 	ground.select(maxi(0, ids.find(str(h.rules["ground"]))))
 	ground.item_selected.connect(func(i: int) -> void: _set_rule(h, "ground", ids[i]))
 	sail_row.add_child(ground)
-	_toggle(_row(ops, 8), "AutoRepair", "Repair hulls below %d%%" % int(SimBranches.REPAIR_BELOW), bool(h.rules["auto_repair"]), func(on: bool) -> void: _set_rule(h, "auto_repair", on))
+	_toggle(_row(ops, 8), "AutoRepair", Loc.f("Repair hulls below %d%%", int(SimBranches.REPAIR_BELOW)), bool(h.rules["auto_repair"]), func(on: bool) -> void: _set_rule(h, "auto_repair", on))
 	var cash := _row(ops, 6)
 	var cash_lbl := _text(cash, "Always keep in the till", 13, INK)
 	cash_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -301,7 +301,7 @@ func _rule_row(parent: Node, h: SimHarbor, grade: String, title: String, color: 
 	act.name = "RuleAction_%s" % grade
 	act.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	act.fit_to_longest_item = false
-	act.tooltip_text = "What happens to %s fish" % title.to_lower()
+	act.tooltip_text = Loc.f("What happens to %s fish", title.to_lower())
 	for a: String in actions:
 		act.add_item(str(ACTION_NAMES[a]))
 	act.select(maxi(0, actions.find(str(rule["action"]))))
@@ -366,7 +366,7 @@ func _build_freight(h: SimHarbor) -> void:
 	if dests.size() > 1:
 		var drow := _row(content, 6)
 		for d in dests:
-			var b := _button("To %s" % d.name, func() -> void:
+			var b := _button(Loc.f("To %s", d.name), func() -> void:
 				_dest = d.id
 				refresh())
 			b.name = "FreightTo_%s" % d.id
@@ -376,12 +376,12 @@ func _build_freight(h: SimHarbor) -> void:
 			drow.add_child(b)
 	_tiles(content, [
 		["To", to.name, INK],
-		["Crossing", "%d day%s" % [int(route["days"]), "" if int(route["days"]) == 1 else "s"], INK],
+		["Crossing", Loc.f("%d day%s", [int(route["days"]), "" if int(route["days"]) == 1 else "s"]), INK],
 		["Per crate", "$%.2f" % float(route["crate_cost"]), INK],
 		["Per crew", "$%.2f" % float(route["crew_fare"]), INK],
 	])
 	if float(route["discount"]) > 0.0:
-		_text(content, "Friends on board: %d%% off every crossing." % int(round(float(route["discount"]) * 100.0)), 11, HarborHUD.GOOD_GREEN)
+		_text(content, Loc.f("Friends on board: %d%% off every crossing.", int(round(float(route["discount"]) * 100.0))), 11, HarborHUD.GOOD_GREEN)
 
 	var stock: Array[Dictionary] = []
 	stock.append_array(sim.cold_store)
@@ -413,15 +413,15 @@ func _build_quick_picks() -> void:
 	for g in SimHarbor.GRADES:
 		if not counts.has(g):
 			continue
-		var b := _button("All %s (%d)" % [g, int(counts[g])], func() -> void:
+		var b := _button(Loc.f("All %s (%d)", [g, int(counts[g])]), func() -> void:
 			for c in sim.cold_store:
 				if str(c["grade"]) == g:
 					_picked[int(c["id"])] = true
-			refresh(), "Load every grade %s crate" % g)
+			refresh(), Loc.f("Load every grade %s crate", g))
 		b.name = "PickGrade_%s" % g
 		row.add_child(b)
 	if not sim.smoked_stock.is_empty():
-		var s := _button("Smoked (%d)" % sim.smoked_stock.size(), func() -> void:
+		var s := _button(Loc.f("Smoked (%d)", sim.smoked_stock.size()), func() -> void:
 			for c in sim.smoked_stock:
 				_picked_smoked[int(c["id"])] = true
 			refresh(), "Load all smoked fish")
@@ -445,15 +445,15 @@ func _build_load_list(h: SimHarbor) -> void:
 	grid.add_theme_constant_override("v_separation", 2)
 	card.add_child(grid)
 	for c in sim.cold_store:
-		var name_txt := "%d %s, %dd" % [int(c["qty"]), str(c["species_name"]), int(c["days_until_spoil"])]
+		var name_txt := Loc.f("%d %s, %dd", [int(c["qty"]), str(c["species_name"]), int(c["days_until_spoil"])])
 		_pick_box(grid, "PickCrate_%d" % int(c["id"]), name_txt, str(c["grade"]), GRADE_COLORS.get(str(c["grade"]), HudIcons.TEAL), _picked, int(c["id"]))
 	for c in sim.smoked_stock:
-		_pick_box(grid, "PickSmoked_%d" % int(c["id"]), "%d %s" % [int(c["qty"]), str(c["species_name"])], "S", SMOKED_COLOR, _picked_smoked, int(c["id"]))
+		_pick_box(grid, "PickSmoked_%d" % int(c["id"]), Loc.f("%d %s", [int(c["qty"]), str(c["species_name"])]), "S", SMOKED_COLOR, _picked_smoked, int(c["id"]))
 	for m in h.crew.hired_staff:
 		var sid := str(m["id"])
 		if h.crew.is_at_sea(sid) or h.crew.is_training(sid):
 			continue
-		_pick_box(grid, "PickCrew_%s" % sid, "%s, %s Lv.%d" % [str(m["name"]).split(" ")[0], str(m["role"]).capitalize(), int(m["level"])], "", HudIcons.TEAL, _picked_crew, sid)
+		_pick_box(grid, "PickCrew_%s" % sid, Loc.f("%s, %s Lv.%d", [str(m["name"]).split(" ")[0], str(m["role"]).capitalize(), int(m["level"])]), "", HudIcons.TEAL, _picked_crew, sid)
 
 
 func _pick_box(grid: GridContainer, node_name: String, text: String, tag: String, color: Color, picks: Dictionary, key: Variant) -> void:
@@ -486,15 +486,15 @@ func _build_manifest(h: SimHarbor, to: SimHarbor) -> void:
 	var q := sim.freight.quote(h.id, _dest, boxes, _picked_crew.size())
 	var parts: Array[String] = []
 	if boxes > 0:
-		parts.append("%d crate%s" % [boxes, "" if boxes == 1 else "s"])
+		parts.append(Loc.f("%d crate%s", [boxes, "" if boxes == 1 else "s"]))
 	if not _picked_crew.is_empty():
-		parts.append("%d crew" % _picked_crew.size())
+		parts.append(Loc.f("%d crew", _picked_crew.size()))
 	if not _picked.is_empty():
-		_text(content, "Arrives as: %s." % arrival_text(h, int(q["days"])), 12, HarborHUD.INK_MUTED, false, true).name = "ArrivalForecast"
-	var send := _button("Send %s to %s ($%.0f)" % [" and ".join(parts), to.name, float(q["cost"])] if bool(q["ok"]) else "Pick crates or crew to send", func() -> void: _send(h))
+		_text(content, Loc.f("Arrives as: %s.", arrival_text(h, int(q["days"]))), 12, HarborHUD.INK_MUTED, false, true).name = "ArrivalForecast"
+	var send := _button(Loc.f("Send %s to %s ($%.0f)", [Loc.join(" and ", parts), to.name, float(q["cost"])]) if bool(q["ok"]) else "Pick crates or crew to send", func() -> void: _send(h))
 	send.name = "SendFreight"
 	send.disabled = not bool(q["ok"]) or sim.money < float(q["cost"])
-	send.tooltip_text = "Loads onto today's ferry" if not send.disabled else (str(q["reason"]) if not bool(q["ok"]) else "Need $%.0f for the ferry." % float(q["cost"]))
+	send.tooltip_text = "Loads onto today's ferry" if not send.disabled else (str(q["reason"]) if not bool(q["ok"]) else Loc.f("Need $%.0f for the ferry.", float(q["cost"])))
 	if not send.disabled:
 		HarborHUD.style_primary(send)
 	content.add_child(send)
@@ -513,10 +513,10 @@ func arrival_text(h: SimHarbor, days: int) -> String:
 	for g in SimHarbor.GRADES:
 		var n := load_out.filter(func(c: Dictionary) -> bool: return str(c["grade"]) == g).size()
 		if n > 0:
-			bits.append("%d %s" % [n, g])
+			bits.append(Loc.f("%d %s", [n, g]))
 	if load_out.size() < total:
-		bits.append("%d spoiled" % (total - load_out.size()))
-	return ", ".join(bits)
+		bits.append(Loc.f("%d spoiled", (total - load_out.size())))
+	return Loc.join(", ", bits)
 
 
 func _send(h: SimHarbor) -> void:
@@ -527,7 +527,7 @@ func _send(h: SimHarbor) -> void:
 	_picked.clear()
 	_picked_smoked.clear()
 	_picked_crew.clear()
-	hud.show_toast("The ferry sails for %s: %d day%s." % [sim.get_harbor(_dest).name, int(res["days"]), "" if int(res["days"]) == 1 else "s"])
+	hud.show_toast(Loc.f("The ferry sails for %s: %d day%s.", [sim.get_harbor(_dest).name, int(res["days"]), "" if int(res["days"]) == 1 else "s"]))
 	refresh()
 
 
@@ -539,8 +539,8 @@ func _build_shipments() -> void:
 		var card := _card("Shipment_%d" % int(sh["id"]))
 		var head := _row(card, 6)
 		_icon(head, "boat", 16)
-		_text(head, "%s to %s" % [sim.get_harbor(str(sh["from"])).name, sim.get_harbor(str(sh["to"])).name], 13, INK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_text(head, "%d day%s left" % [int(sh["days_left"]), "" if int(sh["days_left"]) == 1 else "s"], 12, HarborHUD.ACCENT_ORANGE, true)
+		_text(head, Loc.f("%s to %s", [sim.get_harbor(str(sh["from"])).name, sim.get_harbor(str(sh["to"])).name]), 13, INK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_text(head, Loc.f("%d day%s left", [int(sh["days_left"]), "" if int(sh["days_left"]) == 1 else "s"]), 12, HarborHUD.ACCENT_ORANGE, true)
 		card.add_child(_bar(float(int(sh["days_total"]) - int(sh["days_left"])) + 0.35, float(sh["days_total"]), HudIcons.TEAL))
 		_text(card, describe_load(sh), 11, HarborHUD.INK_MUTED, false, true)
 
@@ -550,14 +550,14 @@ static func describe_load(sh: Dictionary) -> String:
 	var crates := (sh["crates"] as Array).size()
 	var smoked := (sh["smoked"] as Array).size()
 	if crates > 0:
-		bits.append("%d crate%s" % [crates, "" if crates == 1 else "s"])
+		bits.append(Loc.f("%d crate%s", [crates, "" if crates == 1 else "s"]))
 	if smoked > 0:
-		bits.append("%d smoked" % smoked)
+		bits.append(Loc.f("%d smoked", smoked))
 	for m: Dictionary in sh["staff"]:
 		bits.append(str(m["name"]))
 	if int(sh["spoiled"]) > 0:
-		bits.append("%d fish spoiled on board" % int(sh["spoiled"]))
-	return ", ".join(bits) if not bits.is_empty() else "Empty hold"
+		bits.append(Loc.f("%d fish spoiled on board", int(sh["spoiled"])))
+	return Loc.join(", ", bits) if not bits.is_empty() else "Empty hold"
 
 
 # --- Reports ---
@@ -571,12 +571,12 @@ func _build_reports(h: SimHarbor) -> void:
 	else:
 		shown.append(h)
 	if shown.is_empty():
-		_text(content, "Branch harbors file a report every %d days." % SimBranches.REPORT_DAYS, 12, HarborHUD.INK_MUTED, false, true)
+		_text(content, Loc.f("Branch harbors file a report every %d days.", SimBranches.REPORT_DAYS), 12, HarborHUD.INK_MUTED, false, true)
 	for b in shown:
-		add_section("%s, this week so far" % b.name)
+		add_section(Loc.f("%s, this week so far", b.name))
 		_ledger_card(b.week, "WeekSoFar_%s" % b.id)
 		if b.reports.is_empty():
-			_text(content, "The first weekly report is due in %d day%s." % [_days_to_report(), "" if _days_to_report() == 1 else "s"], 12, HarborHUD.INK_MUTED, false, true)
+			_text(content, Loc.f("The first weekly report is due in %d day%s.", [_days_to_report(), "" if _days_to_report() == 1 else "s"]), 12, HarborHUD.INK_MUTED, false, true)
 			continue
 		var chart_card := _card("NetChart_%s" % b.id)
 		_text(chart_card, "Net per week", 12, INK, true)
@@ -607,7 +607,7 @@ func _ledger_card(ledger: Dictionary, node_name: String) -> void:
 func _report_card(r: Dictionary) -> void:
 	var card := _card("Report_%d" % int(r["day"]))
 	var head := _row(card, 6)
-	_text(head, "Week to %s" % str(r["date"]), 13, INK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_text(head, Loc.f("Week to %s", str(r["date"])), 13, INK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var net := float(r["net"])
 	_text(head, _signed(net), 15, HarborHUD.GOOD_GREEN if net >= 0.0 else HudIcons.RED, true)
 	var fish: Dictionary = r["fish"]
@@ -616,8 +616,8 @@ func _report_card(r: Dictionary) -> void:
 	var costs: Array[String] = []
 	for k: Variant in money:
 		if str(k) != "sales" and float(money[k]) > 0.0:
-			costs.append("%s $%.0f" % [str(k), float(money[k])])
-	_text(card, "Sales $%.0f. Costs $%.0f: %s." % [float(r["sales"]), float(r["costs"]), ", ".join(costs)] if not costs.is_empty() else "Sales $%.0f, no costs." % float(r["sales"]), 11, HarborHUD.INK_MUTED, false, true)
+			costs.append(Loc.f("%s $%.0f", [str(k), float(money[k])]))
+	_text(card, Loc.f("Sales $%.0f. Costs $%.0f: %s.", [float(r["sales"]), float(r["costs"]), ", ".join(costs)]) if not costs.is_empty() else Loc.f("Sales $%.0f, no costs.", float(r["sales"])), 11, HarborHUD.INK_MUTED, false, true)
 	if int(fish["shipped"]) > 0:
 		_text(card, "Shipped fish earn at the harbor that sells them, so they are not in this net.", 11, HarborHUD.INK_MUTED, false, true)
 	for tip: Variant in r["tips"]:
@@ -627,7 +627,7 @@ func _report_card(r: Dictionary) -> void:
 # --- Small builders ---
 
 func _signed(v: float) -> String:
-	return "%s$%.0f" % ["-" if v < 0.0 else "+", absf(v)]
+	return Loc.f("%s$%.0f", ["-" if v < 0.0 else "+", absf(v)])
 
 
 func _flat(bg: Color, radius: int, pad_x: float, pad_y: float) -> StyleBoxFlat:
@@ -788,5 +788,5 @@ class NetChart extends Control:
 			var y := zero - h if net >= 0.0 else zero
 			draw_rect(Rect2(x, y, slot * 0.6, h), HarborHUD.GOOD_GREEN if net >= 0.0 else HudIcons.RED)
 			var label_y := y - 3.0 if net >= 0.0 else y + h + 11.0
-			draw_string(font, Vector2(slot * float(i), label_y), "%s$%d" % ["-" if net < 0.0 else "", absi(roundi(net))], HORIZONTAL_ALIGNMENT_CENTER, slot, 10, BranchPanel.INK)
+			draw_string(font, Vector2(slot * float(i), label_y), Loc.f("%s$%d", ["-" if net < 0.0 else "", absi(roundi(net))]), HORIZONTAL_ALIGNMENT_CENTER, slot, 10, BranchPanel.INK)
 		draw_line(Vector2(0, zero), Vector2(size.x, zero), BranchPanel.PLATE_BORDER, 1.0)

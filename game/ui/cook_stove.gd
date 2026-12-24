@@ -63,7 +63,7 @@ func _gui_input(event: InputEvent) -> void:
 func status() -> String:
 	var button := "Click or press Space" if gauge.toggle else "Hold the mouse or Space"
 	if not gauge.lit:
-		return "%s to light the stove" % button
+		return Loc.f("%s to light the stove", button)
 	if gauge.is_warming():
 		return "Warming up"
 	if gauge.in_band():
@@ -123,7 +123,7 @@ func _bar(r: Rect2, share: float, col: Color) -> void:
 
 
 func _text(font: Font, at: Vector2, words: String, px: int, col: Color) -> void:
-	draw_string(font, at - Vector2(170.0, 0.0), words, HORIZONTAL_ALIGNMENT_CENTER, 340.0, px, col)
+	draw_string(font, at - Vector2(170.0, 0.0), Loc.t(words), HORIZONTAL_ALIGNMENT_CENTER, 340.0, px, col)
 
 
 func _backing() -> StyleBoxFlat:

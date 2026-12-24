@@ -386,7 +386,7 @@ func _catch_shot() -> Dictionary:
 		"keep_inside": func(at: Vector3) -> Vector3: return middle + (at - middle).limit_length(1.2),
 		"moved": _on_photo_moved,
 		"place": sim.view_harbor().name,
-		"caption": "%s, %.1f kg" % [str(fish.get("species_name", "Fish")), float(fish.get("weight_kg", 0.0))],
+		"caption": Loc.f("%s, %.1f kg", [str(fish.get("species_name", "Fish")), float(fish.get("weight_kg", 0.0))]),
 	}
 
 
@@ -1038,10 +1038,10 @@ func fishing_config() -> Dictionary:
 		"look": LOOK_MODELS.get(sim.player_look if sim != null else "oilskin", "character-worker"),
 	}
 	if at_branch:
-		cfg["title"] = "%s: %s" % [sim.view_harbor().name, str((sim.fleet.grounds_by_id[ground] as Dictionary)["name"])]
+		cfg["title"] = Loc.f("%s: %s", [sim.view_harbor().name, str((sim.fleet.grounds_by_id[ground] as Dictionary)["name"])])
 		cfg["location"] = ground
 	if not trip_info.is_empty():
-		cfg["title"] = "%s (sea day %d/%d)" % [trip_info["ground_name"], int(trip_info["day"]), int(trip_info["total_days"])]
+		cfg["title"] = Loc.f("%s (sea day %d/%d)", [trip_info["ground_name"], int(trip_info["day"]), int(trip_info["total_days"])])
 		cfg["location"] = trip_info["ground_id"]
 		cfg["net_helpers"] = int(trip_info["deckhands"])
 	return cfg
@@ -1106,7 +1106,7 @@ func _on_fishing_completed(result: CatchResult) -> void:
 		if at_sea and _fishing != null:
 			if sim.needs_owner_sea_day():
 				var info := sim.owner_sea_day_info()
-				_fishing.hud.set_summary_options("Next sea day (%d/%d)" % [int(info["day"]), int(info["total_days"])],
+				_fishing.hud.set_summary_options(Loc.f("Next sea day (%d/%d)", [int(info["day"]), int(info["total_days"])]),
 					"Iced in the hold: it lands with the boat.")
 			else:
 				_fishing.hud.set_summary_options("", "The boat is home: the whole trip's catch is in the cold store.")
@@ -1206,18 +1206,18 @@ func _on_journal_reward(reward: Dictionary) -> void:
 	var bits: Array[String] = []
 	var title := str(reward.get("title", ""))
 	if title != "":
-		bits.append("title \"%s\"" % title)
+		bits.append(Loc.f("title \"%s\"", title))
 	var lure := str(reward.get("lure", ""))
 	if lure != "":
-		bits.append("the %s lure" % lure.replace("_", " "))
+		bits.append(Loc.f("the %s lure", lure.replace("_", " ")))
 	var know_how := int(reward.get("know_how", 0))
 	if know_how > 0:
-		bits.append("+%d know-how" % know_how)
+		bits.append(Loc.f("+%d know-how", know_how))
 	var reputation := float(reward.get("reputation", 0.0))
 	if reputation > 0.0:
-		bits.append("+%.2f rep" % reputation)
-	var suffix := ": " + ", ".join(bits) if not bits.is_empty() else ""
-	_harbor_hud.show_toast("%s journal complete%s" % [str(reward.get("ground_name", "Ground")), suffix])
+		bits.append(Loc.f("+%.2f rep", reputation))
+	var suffix := ": " + Loc.join(", ", bits) if not bits.is_empty() else ""
+	_harbor_hud.show_toast(Loc.f("%s journal complete%s", [str(reward.get("ground_name", "Ground")), suffix]))
 
 
 func _setup_weather_vfx() -> void:

@@ -132,7 +132,7 @@ func _build(_box: VBoxContainer) -> void:
 		aq_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		aq_row.add_child(aq_ic)
 		var aq_lbl := _label(aq_row, 13, false)
-		aq_lbl.text = "Aquarium income: +$%.0f/d ($%.0f total)" % [sim.aquarium.daily_income, sim.aquarium.total_income]
+		aq_lbl.text = Loc.f("Aquarium income: +$%.0f/d ($%.0f total)", [sim.aquarium.daily_income, sim.aquarium.total_income])
 		aq_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		aq_lbl.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN)
 		var aq_btn := Button.new()
@@ -167,8 +167,8 @@ func _build_tabs() -> void:
 	tabs.add_theme_constant_override("separation", 3)
 	seg_wrap.add_child(tabs)
 	for spec in [
-		["market", "Market (%d)" % (sim.cold_store.size() + sim.smoked_stock.size())],
-		["stock", "Cold Store (%d)" % sim.cold_store.size()],
+		["market", Loc.f("Market (%d)", (sim.cold_store.size() + sim.smoked_stock.size()))],
+		["stock", Loc.f("Cold Store (%d)", sim.cold_store.size())],
 	]:
 		var tid := str(spec[0])
 		var active := _tab == tid
@@ -283,15 +283,15 @@ func _build_sell_all_bar() -> void:
 		var d_name := str(deliver_plan["buyer_name"])
 		var d_count := int(deliver_plan["total_crates"])
 		var d_total := float(deliver_plan["total_net"])
-		title.text = "Deliver to %s" % d_name
-		sub.text = "%d crate%s for your quest" % [d_count, "" if d_count == 1 else "s"]
+		title.text = Loc.f("Deliver to %s", d_name)
+		sub.text = Loc.f("%d crate%s for your quest", [d_count, "" if d_count == 1 else "s"])
 		sub.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN)
 		var deliv_btn := Button.new()
 		deliv_btn.name = "DeliverHeldButton"
-		deliv_btn.text = "Deliver ($%d)" % int(round(d_total))
+		deliv_btn.text = Loc.f("Deliver ($%d)", int(round(d_total)))
 		deliv_btn.custom_minimum_size = Vector2(104, 30)
 		deliv_btn.add_theme_font_size_override("font_size", 13)
-		deliv_btn.tooltip_text = "Delivers the held quest crate%s directly to %s." % ["" if d_count == 1 else "s", d_name]
+		deliv_btn.tooltip_text = Loc.f("Delivers the held quest crate%s directly to %s.", ["" if d_count == 1 else "s", d_name])
 		HarborHUD.style_primary(deliv_btn)
 		var dsb := deliv_btn.get_theme_stylebox("normal") as StyleBoxFlat
 		if dsb != null:
@@ -304,11 +304,11 @@ func _build_sell_all_bar() -> void:
 			var res := sim.market.deliver_held_crates()
 			var sold := int(res.get("sold_count", 0))
 			if sold > 0:
-				_last_bulk_summary = "Delivered %d crate%s (%d fish) to %s for $%.2f" % [
+				_last_bulk_summary = Loc.f("Delivered %d crate%s (%d fish) to %s for $%.2f", [
 					sold, "" if sold == 1 else "s", int(res.get("fish_count", 0)),
 					str(res.get("buyer_name", d_name)), float(res.get("total_net", 0.0)),
-				]
-				hud.show_toast("Delivered %d crate%s to %s for $%.2f" % [sold, "" if sold == 1 else "s", str(res.get("buyer_name", d_name)), float(res.get("total_net", 0.0))])
+				])
+				hud.show_toast(Loc.f("Delivered %d crate%s to %s for $%.2f", [sold, "" if sold == 1 else "s", str(res.get("buyer_name", d_name)), float(res.get("total_net", 0.0))]))
 			else:
 				hud.show_toast(str(res.get("blocked_reason", "Could not deliver crates.")))
 			hud.refresh()
@@ -317,7 +317,7 @@ func _build_sell_all_bar() -> void:
 	else:
 		title.text = "Sell everything"
 		if count > 0:
-			sub.text = "%d crate%s to %d buyer%s, best price each" % [count, "" if count == 1 else "s", by_buyer.size(), "" if by_buyer.size() == 1 else "s"]
+			sub.text = Loc.f("%d crate%s to %d buyer%s, best price each", [count, "" if count == 1 else "s", by_buyer.size(), "" if by_buyer.size() == 1 else "s"])
 			sub.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN)
 		elif not reserved.is_empty():
 			var why_blocked := str(deliver_plan.get("blocked_reason", ""))
@@ -329,7 +329,7 @@ func _build_sell_all_bar() -> void:
 
 		var sell_all := Button.new()
 		sell_all.name = "SellAllBestPriceButton"
-		sell_all.text = "Sell All ($%d)" % int(round(total)) if count > 0 else "Sell All"
+		sell_all.text = Loc.f("Sell All ($%d)", int(round(total))) if count > 0 else "Sell All"
 		sell_all.disabled = count == 0
 		sell_all.custom_minimum_size = Vector2(104, 30)
 		sell_all.add_theme_font_size_override("font_size", 13)
@@ -351,13 +351,13 @@ func _build_sell_all_bar() -> void:
 				var bb: Dictionary = res.get("by_buyer", {}) as Dictionary
 				for bid_var: Variant in bb:
 					var st: Dictionary = bb[bid_var] as Dictionary
-					parts.append("%s $%.0f" % [str(st["name"]), float(st["net"])])
-				var msg := "Sold %d crate%s (%d fish) for $%.2f: %s" % [
+					parts.append(Loc.f("%s $%.0f", [str(st["name"]), float(st["net"])]))
+				var msg := Loc.f("Sold %d crate%s (%d fish) for $%.2f: %s", [
 					sold, "" if sold == 1 else "s", int(res.get("fish_count", 0)),
-					float(res.get("total_net", 0.0)), ", ".join(parts),
-				]
+					float(res.get("total_net", 0.0)), Loc.join(", ", parts),
+				])
 				_last_bulk_summary = msg
-				hud.show_toast("Sold %d crates for $%.2f" % [sold, float(res.get("total_net", 0.0))])
+				hud.show_toast(Loc.f("Sold %d crates for $%.2f", [sold, float(res.get("total_net", 0.0))]))
 			else:
 				hud.show_toast("Nothing sold.")
 			hud.refresh()
@@ -399,7 +399,7 @@ func _build_sell_all_bar() -> void:
 			if qt != "" and not q_titles.has(qt):
 				q_titles.append(qt)
 		var rnote := _label(vb, 12, false, true)
-		rnote.text = "Holding %d crate%s for %s" % [reserved.size(), "" if reserved.size() == 1 else "s", ", ".join(q_titles)]
+		rnote.text = Loc.f("Holding %d crate%s for %s", [reserved.size(), "" if reserved.size() == 1 else "s", Loc.join(", ", q_titles)])
 		rnote.add_theme_color_override("font_color", HudIcons.TEAL)
 
 
@@ -446,12 +446,12 @@ func _crate_card(item: Dictionary) -> PanelContainer:
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(body)
 	var name_lbl := _label(body, 13, true)
-	name_lbl.text = _item_name(item) if int(item.get("qty", 1)) < 2 else "%d %s" % [int(item["qty"]), _item_name(item)]
+	name_lbl.text = _item_name(item) if int(item.get("qty", 1)) < 2 else Loc.f("%d %s", [int(item["qty"]), _item_name(item)])
 	name_lbl.add_theme_color_override("font_color", Color(0.11, 0.17, 0.19))
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var smoked := bool(item.get("_smoked", false))
 	var meta := _label(body, 12, false)
-	meta.text = "%s, %.1f kg" % ["Smoked" if smoked else "Grade " + grade, float(item.get("weight_kg", 0.0))]
+	meta.text = Loc.f("%s, %.1f kg", ["Smoked" if smoked else Loc.f("Grade %s", grade), float(item.get("weight_kg", 0.0))])
 	meta.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 	var badges := HBoxContainer.new()
 	badges.add_theme_constant_override("separation", 3)
@@ -470,7 +470,7 @@ func _crate_card(item: Dictionary) -> PanelContainer:
 		foot.visible = false
 		_add_badge(body, "Spoils today!" if days_left <= 0 else "Spoils tomorrow!", HudIcons.RED, 11)
 	else:
-		foot.text = "Fresh for %d days" % days_left
+		foot.text = Loc.f("Fresh for %d days", days_left)
 		foot.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 
 	var hit := Button.new()
@@ -560,10 +560,10 @@ func _offer_card(item: Dictionary, buyer: Dictionary, best: float, best_buyer: S
 			_tag(tags, "Best", HarborHUD.GOOD_GREEN)
 		var hand := float(q.get("hand_caught_premium", 0.0)) + float(q.get("angler_hand_premium", 0.0))
 		if hand > 0.0:
-			_tag(tags, "hand +%d%%" % int(round(hand * 100.0)), HarborHUD.ACCENT_ORANGE)
+			_tag(tags, Loc.f("hand +%d%%", int(round(hand * 100.0))), HarborHUD.ACCENT_ORANGE)
 		var alive := float(q.get("alive_premium", 0.0))
 		if alive > 0.0:
-			_tag(tags, "alive +%d%%" % int(round(alive * 100.0)), HarborHUD.GOOD_GREEN)
+			_tag(tags, Loc.f("alive +%d%%", int(round(alive * 100.0))), HarborHUD.GOOD_GREEN)
 	tags.visible = tags.get_child_count() > 0
 
 	var right := HBoxContainer.new()
@@ -583,7 +583,7 @@ func _offer_card(item: Dictionary, buyer: Dictionary, best: float, best_buyer: S
 	sell.disabled = not ok
 	sell.set_meta("guide_pick", ok and bid == best_buyer)
 	sell.custom_minimum_size = Vector2(58, 30)
-	sell.tooltip_text = "\n".join(why) + "\n" + str(buyer.get("description", "")) if ok else str(q.get("reason", "Locked"))
+	sell.tooltip_text = Loc.join("\n", why) + "\n" + Loc.t(str(buyer.get("description", ""))) if ok else str(q.get("reason", "Locked"))
 	sell.pressed.connect(func() -> void:
 		sim.sell_item(iid, bid, smoked)
 	)
@@ -698,4 +698,4 @@ func _pill_style(bg: Color) -> StyleBoxFlat:
 static func _item_name(item: Dictionary) -> String:
 	var morph := str(item.get("morph", "normal"))
 	var species_name := str(item.get("species_name", "Fish"))
-	return "%s %s" % [morph.capitalize(), species_name] if morph != "normal" and morph != "" else species_name
+	return Loc.f("%s %s", [morph.capitalize(), species_name]) if morph != "normal" and morph != "" else species_name
