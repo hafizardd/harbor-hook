@@ -68,6 +68,9 @@ func _fill() -> void:
 	for c in _box.get_children():
 		_box.remove_child(c)
 		c.queue_free()
+	_heading(_box, "Language", 16)
+	_add_languages()
+
 	_heading(_box, "Sound", 16)
 	_add_setting_check("Mute all sound", "audio/muted")
 	_add_volume_slider("Master", "audio/master_volume")
@@ -121,6 +124,31 @@ func _heading(parent: Node, text: String, font_size: int) -> Label:
 	lbl.add_theme_color_override("font_color", ACCENT_ORANGE)
 	parent.add_child(lbl)
 	return lbl
+
+
+## One button per language, each in its own words.
+func _add_languages() -> void:
+	var row := HBoxContainer.new()
+	row.name = "Languages"
+	row.add_theme_constant_override("separation", 8)
+	_box.add_child(row)
+	var one := ButtonGroup.new()
+	for id: String in Loc.LANGUAGES:
+		var b := Button.new()
+		b.name = "Language_" + id
+		b.text = str(Loc.LANGUAGES[id])
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.toggle_mode = true
+		b.button_group = one
+		b.button_pressed = id == str(_settings.call("get_language"))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void: _store("ui/language", id))
+		row.add_child(b)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _scroll != null:
+		_fit.call_deferred() # longer words may need another line
 
 
 func _add_setting_check(text: String, key: String) -> CheckButton:

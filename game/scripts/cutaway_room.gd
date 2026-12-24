@@ -370,15 +370,7 @@ func _add_door_batched(wall: Node3D, tb: WorldBatch, gb: WorldBatch, along_x: bo
 	var sign_size := Vector3(board_len, 0.34, 0.06) if along_x else Vector3(0.06, 0.34, board_len)
 	tb.box_at(sign_size + (Vector3(0.10, 0.08, 0.02) if along_x else Vector3(0.02, 0.08, 0.10)), sign_pos, HarborArt.TIMBER_DARK)
 	tb.box_at(sign_size, sign_pos + normal * 0.012, HarborArt.CREAM)
-	var label := Label3D.new()
-	label.text = label_text
-	label.font_size = 40 if label_text.length() <= 11 else 32
-	label.pixel_size = 0.005
-	label.modulate = HarborArt.TIMBER_DARK
-	label.outline_size = 0
-	var f := load("res://ui/fonts/Nunito-800.ttf") as Font
-	if f != null:
-		label.font = f
+	var label := SignLabel.make(label_text, 40 if label_text.length() <= 11 else 32, 0.005, board_len)
 	label.position = sign_pos + normal * 0.055
 	label.basis = Basis.looking_at(-normal, Vector3.UP)
 	wall.add_child(label)

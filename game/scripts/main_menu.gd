@@ -52,6 +52,8 @@ var _preview_root: Node3D
 var _preview_model: Node3D
 var _cam_blend: float = 0.0 # 0 = orbiting harbor hero, 1 = close pier skipper preview
 var _last_view_btn: Button
+var _language_btn: Button
+var _offered_name: String = ""
 
 var _new_view: VBoxContainer
 var _load_view: VBoxContainer
@@ -102,6 +104,15 @@ func _ready() -> void:
 	quit_btn.visible = not OS.has_feature("web") # browsers close the tab instead
 	quit_btn.pressed.connect(func() -> void: _quit_game())
 	mute_btn.pressed.connect(_on_toggle_mute)
+	_language_btn = Button.new()
+	_language_btn.name = "LanguageBtn"
+	_language_btn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_language_btn.custom_minimum_size = mute_btn.custom_minimum_size
+	_style_quiet_button(_language_btn, "")
+	_language_btn.add_theme_font_size_override("font_size", 12)
+	_language_btn.pressed.connect(func() -> void: get_node("/root/Settings").call("next_language"))
+	_footer_row.add_child(_language_btn)
+	_refresh_language()
 
 	_refresh_continue_state()
 	_refresh_mute_label()
@@ -264,7 +275,7 @@ func _on_start_harbor_pressed() -> void:
 func _launch_new_harbor(slot: String) -> void:
 	var pname := name_input.text.strip_edges() if name_input != null else ""
 	if pname == "":
-		pname = "Skipper"
+		pname = Loc.t("Skipper")
 	var router := get_node_or_null("/root/SceneRouter")
 	if router != null:
 		router.call("go_to", "diorama", {
@@ -316,6 +327,25 @@ func _refresh_continue_state() -> void:
 		new_btn.icon = HudIcons.get_icon("boat", Color.WHITE)
 	continue_btn.add_theme_font_override("font", HEADING_FONT)
 	new_btn.add_theme_font_override("font", HEADING_FONT)
+
+
+## The name in the box until the player types one.
+func _offer_name() -> void:
+	if name_input.text in ["", _offered_name]:
+		_offered_name = Loc.t("Skipper")
+		name_input.text = _offered_name
+
+
+## The name of the language now, with its own word for "language".
+func _refresh_language() -> void:
+	_language_btn.text = str(Loc.LANGUAGES[get_node("/root/Settings").call("get_language")])
+	_language_btn.tooltip_text = Loc.t("Switch language")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _language_btn != null:
+		_refresh_language()
+		_offer_name()
 
 
 func _refresh_mute_label() -> void:
@@ -451,7 +481,7 @@ func _build_new_harbor_view() -> void:
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_input = LineEdit.new()
 	name_input.name = "NameInput"
-	name_input.text = "Skipper"
+	_offer_name()
 	name_input.placeholder_text = "Enter skipper name"
 	name_input.max_length = 24
 	name_input.text_submitted.connect(func(_t: String) -> void:

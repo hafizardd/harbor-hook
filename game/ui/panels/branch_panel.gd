@@ -428,7 +428,7 @@ func _build_quick_picks() -> void:
 		s.name = "PickSmoked"
 		row.add_child(s)
 	if _picked.size() + _picked_smoked.size() + _picked_crew.size() > 0:
-		var clear := _button("Clear", func() -> void:
+		var clear := _button("Unload", func() -> void:
 			_picked.clear()
 			_picked_smoked.clear()
 			_picked_crew.clear()

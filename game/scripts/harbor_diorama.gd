@@ -438,6 +438,12 @@ static func _glide(from: Vector3, to: Vector3, rate: float, delta: float, work_d
 	return out
 
 
+## Another language: name tags and signs with values in them are made again.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and sim != null and is_node_ready():
+		sync_all.call_deferred()
+
+
 func sync_all() -> void:
 	sync_crates()
 	sync_upgrades()

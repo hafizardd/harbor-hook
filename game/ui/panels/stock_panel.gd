@@ -30,7 +30,7 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 	stats.add_theme_constant_override("separation", 6)
 	target.add_child(stats)
 	_stat_tile(stats, "Store", Loc.f("Lv.%d", p_sim.cold_store_level), HudIcons.TEAL)
-	_stat_tile(stats, "Cut Bait", str(p_sim.tackle.bait_cut), HarborHUD.INK_MUTED)
+	_stat_tile(stats, "Bait cut", str(p_sim.tackle.bait_cut), HarborHUD.INK_MUTED)
 	_stat_tile(stats, "Live Bait", str(p_sim.tackle.bait_live), HarborHUD.GOOD_GREEN)
 
 	_section_label(target, Loc.f("Fresh crates (%d)", p_sim.cold_store.size()))

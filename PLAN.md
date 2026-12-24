@@ -799,7 +799,8 @@ busywork.
 
 Decided 2026-12-23: these five ship before release, in this order: lobster and crab
 pots, cooking in Pella's café, seasonal harbor decorations, photo mode, localization
-(English + Bahasa Indonesia). Plans: `docs/plans/pre-release-features.md`.
+(English + Bahasa Indonesia). Plans: `docs/plans/pre-release-features.md`. All five are built
+(2026-12-24).
 
 Not scheduled: gamepad support; Steam achievements and cloud save.
 

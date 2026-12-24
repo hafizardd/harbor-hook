@@ -384,7 +384,7 @@ func _build_hero(parent: VBoxContainer) -> void:
 	var ring := HudProgressRing.new()
 	ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ring.set_progress(float(filled) / maxf(1.0, float(all_species.size())),
-		"%d/%d" % [filled, all_species.size()], "pages", filled >= all_species.size())
+		"%d/%d" % [filled, all_species.size()], Loc.t("pages"), filled >= all_species.size())
 	row.add_child(ring)
 	ring.custom_minimum_size = Vector2(86, 86)
 	var stats := VBoxContainer.new()
@@ -557,7 +557,10 @@ func _add_card(grid: GridContainer, sp: Dictionary, known: bool, silhouette: boo
 		HarborHUD.INK_MUTED if silhouette else Color(0.11, 0.17, 0.19))
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_lbl.add_theme_font_override("font", HEADING_FONT)
-	name_lbl.add_theme_font_size_override("font_size", 12)
+	var name_size := 12
+	while name_size > 10 and HEADING_FONT.get_string_size(Loc.t(name_lbl.text), HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > CARD_SIZE.x:
+		name_size -= 1
+	name_lbl.add_theme_font_size_override("font_size", name_size)
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 	var foot := HBoxContainer.new()
@@ -1028,7 +1031,7 @@ func _build_angler() -> void:
 	hero.add_child(hero_row)
 	var ring := HudProgressRing.new()
 	ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ring.set_progress(ratio, str(level), "level", level >= SimAngler.MAX_LEVEL)
+	ring.set_progress(ratio, str(level), Loc.t("level"), level >= SimAngler.MAX_LEVEL)
 	hero_row.add_child(ring)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL

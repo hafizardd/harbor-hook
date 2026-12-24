@@ -5922,7 +5922,7 @@ msgstr ""
 msgid "Handling"
 msgstr ""
 
-#: scripts/fishing/fishing_hud.gd ui/panels/sea_chart_panel.gd
+#: scripts/fishing/fishing_hud.gd
 msgid "Haul"
 msgstr ""
 
@@ -6336,6 +6336,10 @@ msgstr ""
 
 #: scripts/harbor_hud.gd ui/panels/sea_chart_panel.gd
 msgid "+%dd: %s"
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "+1d"
 msgstr ""
 
 #: scripts/harbor_hud.gd
@@ -6960,6 +6964,10 @@ msgstr ""
 
 #: scripts/main_menu.gd
 msgid "Starting here replaces that harbor."
+msgstr ""
+
+#: scripts/main_menu.gd
+msgid "Switch language"
 msgstr ""
 
 #: scripts/main_menu.gd
@@ -9063,6 +9071,10 @@ msgid "Feed fish and scrub glass back to 100%"
 msgstr ""
 
 #: ui/panels/aquarium_panel.gd
+msgid "Fill"
+msgstr ""
+
+#: ui/panels/aquarium_panel.gd
 msgid "Finances"
 msgstr ""
 
@@ -9111,11 +9123,11 @@ msgid "Reach Tier 3 Harbor and build the Aquarium on an open plot in the Harbor 
 msgstr ""
 
 #: ui/panels/aquarium_panel.gd
-msgid "Release fish to free this tank"
+msgid "Release"
 msgstr ""
 
-#: ui/panels/aquarium_panel.gd ui/panels/sea_chart_panel.gd
-msgid "Stock"
+#: ui/panels/aquarium_panel.gd
+msgid "Release fish to free this tank"
 msgstr ""
 
 #: ui/panels/aquarium_panel.gd
@@ -9300,6 +9312,10 @@ msgstr ""
 
 #: ui/panels/boat_shed_panel.gd ui/panels/crew_panel.gd ui/panels/net_loft_panel.gd
 msgid "Need $%d."
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "New part"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
@@ -9752,6 +9768,10 @@ msgstr ""
 
 #: ui/panels/branch_panel.gd
 msgid "To %s"
+msgstr ""
+
+#: ui/panels/branch_panel.gd
+msgid "Unload"
 msgstr ""
 
 #: ui/panels/branch_panel.gd
@@ -10558,6 +10578,14 @@ msgstr ""
 msgid "XP: %d / %d to level %d"
 msgstr ""
 
+#: ui/panels/fish_journal_panel.gd
+msgid "level"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
+msgid "pages"
+msgstr ""
+
 #: ui/panels/hud_panel.gd ui/panels/kitchen_tab.gd
 msgid "Close"
 msgstr ""
@@ -11075,6 +11103,10 @@ msgid "Cannot launch"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
+msgid "Catch"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
 msgid "Chart (M)"
 msgstr ""
 
@@ -11519,6 +11551,10 @@ msgid "Harbors & Freight (B)"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
+msgid "Haul in"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
 msgid "Home. The cove, the town of Lyngvik and the lighthouse on the headland."
 msgstr ""
 
@@ -11627,6 +11663,10 @@ msgid "Species Seen"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
+msgid "Stock"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
 msgid "Stock (Locked)"
 msgstr ""
 
@@ -11684,6 +11724,10 @@ msgstr ""
 
 #: ui/panels/stock_panel.gd
 msgid "%d fish, %.1f kg, fresh for %d days"
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "Bait cut"
 msgstr ""
 
 #: ui/panels/stock_panel.gd ui/quest_jump.gd
@@ -12252,6 +12296,10 @@ msgstr ""
 
 #: ui/settings_page.gd
 msgid "High effects (shadows, glow)"
+msgstr ""
+
+#: ui/settings_page.gd
+msgid "Language"
 msgstr ""
 
 #: ui/settings_page.gd

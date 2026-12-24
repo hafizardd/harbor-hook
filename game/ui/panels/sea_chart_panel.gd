@@ -651,7 +651,7 @@ func _add_string_row(section: VBoxContainer, string: Dictionary) -> void:
 	_label(col, str(notes[state][0]), 12, true, notes[state][1] as Color)
 	var btn := Button.new()
 	btn.name = "HaulPots_%d" % id
-	btn.text = "Haul" if state != "soaking" else "Take in"
+	btn.text = "Haul in" if state != "soaking" else "Take in"
 	btn.tooltip_text = "Bring the catch to the Cold Store" if state != "soaking" else "Nothing in them yet, and the bait is lost"
 	if state == "best":
 		_style_primary_btn(btn)

@@ -282,6 +282,10 @@ toggle_day_night={
 )]
 }
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://locale/id.po")
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

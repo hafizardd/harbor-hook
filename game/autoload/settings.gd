@@ -30,6 +30,7 @@ const DEFAULTS := {
 	"assists/fishing_toggle_reel": false,
 	"story/skip_cutscenes": false,
 	"story/suppressed_cutscenes": "",
+	"ui/language": "", # a key of Loc.LANGUAGES; empty follows the computer
 	"help/tips": true,
 	"help/seen_tips": "", # tip ids from data/tutorial.json, comma separated
 }
@@ -39,8 +40,6 @@ var _values: Dictionary = {}
 
 
 func _ready() -> void:
-	# Without this Godot takes the language of the computer.
-	TranslationServer.set_locale(Loc.SOURCE)
 	_ensure_buses()
 	load_settings()
 	apply_all()
@@ -68,6 +67,21 @@ func is_muted() -> bool:
 
 func set_muted(value: bool, persist: bool = true) -> void:
 	set_value("audio/muted", value, persist)
+
+
+## The chosen language, or the computer's own when the game speaks it.
+func get_language() -> String:
+	var chosen := str(get_value("ui/language"))
+	if Loc.LANGUAGES.has(chosen):
+		return chosen
+	# Tests read English texts, whatever the computer speaks.
+	var own := Loc.SOURCE if DisplayServer.get_name() == "headless" else OS.get_locale_language()
+	return own if Loc.LANGUAGES.has(own) else Loc.SOURCE
+
+
+func next_language() -> void:
+	var all: Array = Loc.LANGUAGES.keys()
+	set_value("ui/language", all[(all.find(get_language()) + 1) % all.size()])
 
 
 func get_effects_quality() -> String:
@@ -168,6 +182,8 @@ func _apply(key: String) -> void:
 			_apply_bus("SFX", float(get_value(key)), false)
 		"audio/ui_volume":
 			_apply_bus("UI", float(get_value(key)), false)
+		"ui/language":
+			TranslationServer.set_locale(get_language())
 		"video/window_mode":
 			_apply_window_mode(str(get_value(key)))
 

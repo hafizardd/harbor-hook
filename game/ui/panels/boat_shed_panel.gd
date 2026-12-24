@@ -256,7 +256,7 @@ func _part_card(slot: String) -> PanelContainer:
 		return card
 
 	var next_entry: Dictionary = sim.fleet.part_entry(slot, next)
-	card.add_transition_line("Next", str(next_entry.get("name", slot.capitalize())))
+	card.add_transition_line("New part", str(next_entry.get("name", slot.capitalize())))
 	_add_part_stat_bars(card, slot, cur_entry, next_entry)
 
 	var cost := int(next_entry.get("cost", 0))

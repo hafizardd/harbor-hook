@@ -209,7 +209,7 @@ func _show_line(index: int) -> void:
 	_text_lbl.text = _full_text
 	_text_lbl.visible_characters = 0
 
-	_history.append({"speaker": speaker, "text": _full_text})
+	_history.append({"speaker": speaker, "text": str(line.get("text", ""))})
 	_rebuild_history()
 
 	var eff: Variant = line.get("effects", [])
@@ -235,6 +235,15 @@ func _show_line(index: int) -> void:
 		_next_btn.visible = true
 		_next_btn.text = "Done" if bool(line.get("end", false)) or index >= _lines.size() - 1 else "Next"
 		_focus_control.call_deferred(_next_btn)
+
+
+## Another language in the middle of a line: the line goes on in it.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_TRANSLATION_CHANGED or not _active:
+		return
+	_full_text = Loc.t(str((_lines[_line_idx] as Dictionary).get("text", "")))
+	_text_lbl.text = _full_text
+	_rebuild_history()
 
 
 func _build_choice_button(idx: int, label_text: String) -> Button:
