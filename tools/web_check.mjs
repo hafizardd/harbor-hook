@@ -38,6 +38,8 @@ if (!exe) {
 }
 fs.mkdirSync(outDir, { recursive: true });
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "harbor-web-"));
+// Firefox has no --mute-audio: without this the hidden game is heard on the speakers.
+fs.writeFileSync(path.join(profile, "user.js"), 'user_pref("media.volume_scale", "0.0");\n');
 const port = 20000 + Math.floor(Math.random() * 20000);
 const args = browser === "firefox"
   ? ["--headless", "--no-remote", "--profile", profile, `--remote-debugging-port=${port}`, "--width=1280", "--height=720", "about:blank"]
