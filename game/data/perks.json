@@ -157,9 +157,9 @@
       "id": "contract_book",
       "branch": "trader",
       "name": "Contract Book",
-      "description": "Contracts arrive in M13; this reserves a slot.",
+      "description": "Contracts pay 15% more per delivery.",
       "requires": "premium_contact",
-      "effects": {"contract_slots": 1}
+      "effects": {"contract_pay": 0.15}
     }
   ]
 }

@@ -22,7 +22,7 @@ const BASE_EFFECTS := {
 	"legend_clues": false,
 	"haggle": 0.0,
 	"hand_premium": 0.0,
-	"contract_slots": 0,
+	"contract_pay": 0.0,
 }
 
 var perks: Array[Dictionary] = []
@@ -30,8 +30,6 @@ var perks_by_id: Dictionary = {}
 ## perk id -> rank bought.
 var ranks: Dictionary = {}
 var respec_count: int = 0
-## Read by the HUD and by contract systems (M13). Kept in sync with effects().
-var contract_slots: int = 0
 
 
 func module_id() -> String:
@@ -40,7 +38,6 @@ func module_id() -> String:
 
 func load_data() -> void:
 	SimModule.load_json_list(DATA_PATH, "perks", perks, perks_by_id)
-	_recompute()
 
 
 func total_xp() -> int:
@@ -123,7 +120,6 @@ func buy_perk(perk_id: String) -> Dictionary:
 	if perk_points() <= 0:
 		return {"ok": false, "reason": "No perk points: fish to level up."}
 	ranks[perk_id] = perk_rank(perk_id) + 1
-	_recompute()
 	var s := sim()
 	if s != null:
 		s.upgrades_changed.emit()
@@ -146,7 +142,6 @@ func respec() -> Dictionary:
 	s.company.add_money(-float(price))
 	ranks.clear()
 	respec_count += 1
-	_recompute()
 	s.upgrades_changed.emit()
 	return {"ok": true, "reason": "", "cost": price, "points": perk_points()}
 
@@ -168,7 +163,6 @@ func effects() -> Dictionary:
 				out[k] = bool(value)
 			else:
 				out[k] = float(out.get(k, 0.0)) + float(value) * float(rank)
-	out["contract_slots"] = int(out.get("contract_slots", 0))
 	return out
 
 
@@ -188,10 +182,6 @@ func perk_catalog() -> Array[Dictionary]:
 	return out
 
 
-func _recompute() -> void:
-	contract_slots = int(effects().get("contract_slots", 0))
-
-
 func to_dict() -> Dictionary:
 	return {
 		"ranks": ranks.duplicate(true),
@@ -202,4 +192,3 @@ func to_dict() -> Dictionary:
 func from_dict(data: Dictionary) -> void:
 	ranks = SimModule.copy_dict(data.get("ranks", {}))
 	respec_count = int(data.get("respec_count", 0))
-	_recompute()

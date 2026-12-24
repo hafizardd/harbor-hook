@@ -14,6 +14,7 @@ func _run_checks() -> void:
 	_check_rivals()
 	_check_rival_save()
 	_check_reputation()
+	_check_vote_day()
 	_finish()
 
 
@@ -73,6 +74,30 @@ func _check_reputation() -> void:
 	sim.company.reputation = 5.0
 	_sell_crate(sim)
 	_assert(is_equal_approx(sim.company.reputation, 5.0), "Five stars is the top")
+
+
+## The council votes at the first festival after the Finale opens, in any year.
+func _check_vote_day() -> void:
+	var sim := HarborSim.new(3)
+	sim.autosave_enabled = false
+	var seen := {"festivals": 0, "votes": 0}
+	sim.festival_ready.connect(func(_r: Array[Dictionary]) -> void: seen["festivals"] = int(seen["festivals"]) + 1)
+	sim.council_vote_ready.connect(func(_r: Dictionary) -> void: seen["votes"] = int(seen["votes"]) + 1)
+	sim.calendar.year = 5
+	_to_festival(sim)
+	_assert(int(seen["votes"]) == 0 and int(seen["festivals"]) == 1, "No vote before the Finale, not even in year 5")
+	sim.calendar.year = 2
+	sim.quests.activate_quest(SimStory.FINALE_QUEST)
+	_to_festival(sim)
+	_assert(int(seen["votes"]) == 1 and sim.story.ending_reached != "", "The first festival after the Finale opens is the vote")
+	_to_festival(sim)
+	_assert(int(seen["votes"]) == 1 and int(seen["festivals"]) == 2, "The year after, the festival is a contest again")
+
+
+func _to_festival(sim: HarborSim) -> void:
+	sim.calendar.season_index = 2
+	sim.calendar.day_of_season = 15
+	sim.events.tick_day()
 
 
 func _sell_crate(sim: HarborSim) -> void:

@@ -230,13 +230,17 @@ func _test_legendary_fish_and_phases() -> void:
 
 	_assert(sim.aquarium.trophies.size() == 6, "All 6 legends mount onto the Aquarium Trophy Wall")
 
-	# Verify natural spawn matching for Harbor King (Y5, rep >= 4.0)
+	# Verify natural spawn matching for Harbor King (Finale open, rep >= 4.0)
 	var sim2 := HarborSim.new(1504)
 	sim2.unlocks.open_all()
 	sim2.calendar.year = 5
 	sim2.company.reputation = 4.2
+	var early := sim2.story.matching_legend_for({"ground": "harbor_shallows", "season": "autumn", "weather": "clear", "time_of_day": "day"})
+	_assert(str(early.get("id", "")) != "harbor_king", "Harbor King waits for the Finale")
+	sim2.calendar.year = 2
+	sim2.quests.activate_quest(SimStory.FINALE_QUEST)
 	var m_king := sim2.story.matching_legend_for({"ground": "harbor_shallows", "season": "autumn", "weather": "clear", "time_of_day": "day"})
-	_assert(str(m_king.get("id", "")) == "harbor_king", "Harbor King matches naturally in Y5 at 4.2 rep")
+	_assert(str(m_king.get("id", "")) == "harbor_king", "Harbor King matches once the Finale is open at 4.2 rep")
 
 
 func _test_endings_and_swing_vote() -> void:

@@ -31,7 +31,7 @@ Skarra Isle is a small cold-water island whose village, **Lyngvik**, dimmed when
 | **Chapter 4** | Y4 | *The Ferry Home* | Can Lyngvik reach out to the mainland on its own terms? | Clear high **day**; bright sails, bustle, pride |
 | **Finale** | Y5 | *The Council Vote* | Whose harbor is Skarra Isle? | Amber **sunset** into lantern-lit **night**; all windows glowing |
 
-### Three Endings (evaluated at the Year 5 Autumn Festival)
+### Three Endings (evaluated at the first Autumn Festival after the Finale opens)
 
 - **Ending A — "The Lantern Harbor":** Buyout refused, rep >= 4.0, restoration >= 8/10, sea health >= 60%. The council charters a cooperative harbor. Old fleet families return, the aquarium hums, and the lighthouse sweeps over full berths.
 - **Ending B — "Our Little Cove":** Buyout refused, rep >= 2.5, restoration >= 5/10. Northgate takes the outer banks, while Lyngvik keeps its sheltered cove — modest, stubborn, alive.
