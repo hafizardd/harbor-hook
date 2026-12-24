@@ -6,13 +6,15 @@ extends Node3D
 ##
 ## Controls: mouse or WASD aims, left click or Space casts, strikes and reels
 ## (the whole fight is that one button), Tab opens the lure bag and 1-7 select a
-## lure, right click or R winds the lure in at once (or lets the fish go), Esc
+## lure, K takes a picture with the fish on the catch card, right click or R winds the lure in at once (or lets the fish go), Esc
 ## ends the day.
 
 signal session_completed(result: CatchResult)
 signal fish_landed(entry: Dictionary)
 signal again_requested
 signal exit_requested
+## A picture with the fish just landed (#110).
+signal photo_requested
 ## Sound cues the harbor's audio plays: name, pitch jitter, volume (dB).
 signal sfx_requested(sfx_name: String, jitter: float, volume_db: float)
 
@@ -65,6 +67,7 @@ func _ready() -> void:
 	hud.recall_pressed.connect(func() -> void: controller.recall())
 	hud.end_day_pressed.connect(func() -> void: controller.finish())
 	hud.again_pressed.connect(func() -> void: again_requested.emit())
+	hud.photo_pressed.connect(func() -> void: photo_requested.emit())
 	hud.return_pressed.connect(func() -> void: exit_requested.emit())
 	controller.session_completed.connect(func(r: CatchResult) -> void:
 		if play_log_path != "":
@@ -254,6 +257,10 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 			KEY_R:
 				if k.pressed and c.recall():
+					get_viewport().set_input_as_handled()
+			KEY_K:
+				if k.pressed and c.state == S.RESULT:
+					photo_requested.emit()
 					get_viewport().set_input_as_handled()
 			KEY_Q:
 				if k.pressed and c.is_running():

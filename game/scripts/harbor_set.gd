@@ -113,6 +113,11 @@ func _process(delta: float) -> void:
 	_update_jump_fish(delta)
 
 
+## Photo mode changes the hour while the harbor stands still.
+func refresh_lighthouse() -> void:
+	_update_lighthouse(1.0)
+
+
 ## The beam turns and the lamp flares each time it sweeps past the camera.
 func _update_lighthouse(delta: float) -> void:
 	if _beam == null or time_of_day == null:
@@ -324,10 +329,12 @@ func _build_lighthouse() -> void:
 	rock.position = Vector3(0.0, -0.32, 0.0)
 	lh.add_child(rock)
 	HarborArt.set_cast_shadow(rock, false)
+	for part in rock.find_children("*", "MeshInstance3D", true, false): # the kit's dirt color turns black away from the sun
+		(part as MeshInstance3D).material_override = HarborArt.mat(HarborArt.STONE.darkened(0.12), 0.95)
 	var white := HarborArt.mat(HarborArt.CREAM, 0.85)
 	var red := HarborArt.mat(HarborArt.SHED_RED, 0.85)
 	var stone := HarborArt.mat(HarborArt.STONE, 0.95)
-	lh.add_child(HarborArt.cylinder("Plinth", 0.92, 0.5, Vector3(0.0, 0.2, 0.0), stone, 14))
+	lh.add_child(HarborArt.cylinder("Plinth", 0.92, 0.95, Vector3(0.0, 0.42, 0.0), stone, 14))
 	var y := 0.85
 	for i in range(4):
 		var seg := HarborArt.cylinder("Band%d" % i, 0.72 - float(i) * 0.075, 1.0, Vector3(0.0, y + 0.5, 0.0), red if i % 2 == 0 else white, 14)

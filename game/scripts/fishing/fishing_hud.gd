@@ -10,6 +10,7 @@ signal end_day_pressed
 signal recall_pressed
 signal again_pressed
 signal return_pressed
+signal photo_pressed
 
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
 const BODY_FONT := preload("res://ui/fonts/Nunito-600.ttf")
@@ -1795,6 +1796,15 @@ func _build_card() -> void:
 	_card_xp_lbl = _label(fh, 14, true)
 	_card_xp_lbl.add_theme_color_override("font_color", ACCENT_ORANGE)
 
+	var photo := Button.new()
+	photo.name = "PhotoButton"
+	photo.text = "Take a Photo (K)"
+	photo.icon = HudIcons.get_icon("camera")
+	photo.add_theme_constant_override("icon_max_width", 18)
+	photo.focus_mode = Control.FOCUS_NONE
+	photo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	photo.pressed.connect(func() -> void: photo_pressed.emit())
+	v.add_child(photo)
 	_card_hint = _label(v, 12, false)
 	_card_hint.name = "ContinueHint"
 	_card_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

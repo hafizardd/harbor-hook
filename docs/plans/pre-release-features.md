@@ -1,7 +1,7 @@
 # Feature plans for #116, #114, #112, #111 and #110
 
 Plans for the five parked ideas (PLAN.md §12.5), checked against the code on 2026-12-23.
-#112, #111 and #116 are built; the rest is not. Numbers are starting points for the balance pass.
+#112, #111, #116 and #110 are built; the rest is not. Numbers are starting points for the balance pass.
 
 ## Order
 
@@ -154,8 +154,8 @@ world, and key `K` is free.
 
 - `K` or the harbor menu opens it in the harbor (and branches). Also from the catch card,
   with the fish held up. Not during dialogue, events or a fight.
-- The world stops and all HUD hides. A thin bar at the bottom holds the controls; `Tab`
-  hides that too.
+- The world stops and all HUD hides. A thin bar at the top holds the controls (the frames keep
+  their words at the bottom); `Tab` hides that too.
 - Camera: pan, orbit, free zoom and tilt, inside the same bounds so the edge of the world
   never shows.
 - Options: time of day, 6 filters, vignette, frame (none, postcard, square), logo on or off.

@@ -18,6 +18,8 @@ const FISHING_STATE_MAP := {
 }
 const ROD_LENGTH: float = 2.2
 const HAND_OFFSET := Vector3(0.2, 0.62, 0.18)
+const CATCH_IN_HANDS := Vector3(0.0, 0.50, 0.66)
+const PHOTO_STEP: float = 0.42 # onto the thwart, clear of the gunwale
 const CHARACTER_SCALE: float = 1.75
 const BOAT_DECK_Y: float = 0.25
 const FOV: float = 48.0
@@ -81,6 +83,7 @@ var _punch: float = 0.0 # quick zoom on impacts, decays
 var _shake: float = 0.0
 var _rod_kick: float = 0.0
 var _tell_splash_t: float = 0.0
+var _posing: bool = false
 var _calm: bool = false # reduce motion: no zoom punches, no shake
 
 
@@ -753,6 +756,43 @@ func _update_fish(delta: float) -> void:
 			_fish_model.visible = true
 			_fish_model.position = _tip() + Vector3(0.0, -0.7, 0.0)
 			_fish_model.rotation = Vector3(PI * 0.5, _time * 1.5, 0.0)
+
+
+## The angler holds up the fish just landed, for photo mode (#110). The view
+## stands still meanwhile, so everything put away here comes back by itself on
+## the next frame; only the turn and the pose are given back.
+func pose_catch(on: bool) -> void:
+	var at_sea := _boat != null
+	if on == _posing:
+		return
+	_posing = on
+	if at_sea: # with the open sea behind instead of the bow
+		angler.rotation.y += PI if on else -PI
+		angler.position.y += PHOTO_STEP if on else -PHOTO_STEP
+	rod_pivot.visible = not on
+	_line_inst.visible = not on
+	if _owner_anim != null:
+		_owner_anim.clear_procedural_offsets()
+		_owner_anim.set_state("Carry" if on else "FishHoldRod", true)
+		_last_anim_state = "FishHoldRod"
+		_owner_anim.anim_tree.advance(0.0)
+	if not on:
+		return
+	for prop: Node3D in [_lure_air, _lure_dot, _reticle, _power_ring, _net_prop, _gaff_prop, _jump_fish]:
+		if prop != null:
+			prop.visible = false
+	for shadow: Dictionary in _shadows.values(): # drawn over everything, hulls too
+		(shadow["mesh"] as Node3D).visible = false
+		(shadow["icon"] as Node3D).visible = false
+	var sp := controller.db.get_by_id(str(controller.last_entry.get("species_id", "")))
+	if sp.is_empty():
+		return
+	_set_model_fish(_fish_model, sp, str(controller.last_entry.get("morph", "normal")), float(controller.last_entry.get("length_cm", 0.0)), 0.85)
+	_fish_model.visible = true
+	_fish_model.position = angler.transform * CATCH_IN_HANDS
+	_fish_model.rotation = Vector3(0.0, angler.rotation.y, 0.0)
+	if str(sp.get("body", "")) == "flat": # its broad side to the camera
+		_fish_model.rotate_object_local(Vector3.RIGHT, PI * 0.5)
 
 
 ## Places the generated fish mesh on a model node, scaled to the catch length.

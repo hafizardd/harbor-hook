@@ -200,6 +200,24 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			c = _over(c, Color(0.72, 0.52, 0.32), _cov(_box(p, Vector2(0, 0.0), Vector2(0.76, 0.58), 0.08)))
 			c = _over(c, Color(0.56, 0.38, 0.22), _cov(_seg(p, Vector2(-0.7, -0.2), Vector2(0.7, -0.2), 0.06)))
 			c = _over(c, Color(0.56, 0.38, 0.22), _cov(_seg(p, Vector2(-0.7, 0.2), Vector2(0.7, 0.2), 0.06)))
+		"camera":
+			c = _over(c, ink, _cov(_box(p, Vector2(0.0, 0.12), Vector2(0.84, 0.52), 0.14)))
+			c = _over(c, ink, _cov(_box(p, Vector2(-0.08, -0.46), Vector2(0.32, 0.16), 0.07)))
+			c.a *= 1.0 - _cov(absf(_circle(p, Vector2(0.0, 0.12), 0.30)) - 0.08)
+		"filter":
+			# Three overlapping lenses.
+			for i in range(3):
+				var fa := -PI * 0.5 + float(i) * TAU / 3.0
+				c = _over(c, ink, _cov(absf(_circle(p, Vector2(cos(fa), sin(fa)) * 0.36 + Vector2(0.0, 0.08), 0.44)) - 0.09))
+		"frame":
+			c = _over(c, ink, _cov(absf(_box(p, Vector2.ZERO, Vector2(0.72, 0.60), 0.06)) - 0.09))
+			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(-0.52, 0.40), Vector2(-0.14, -0.16), Vector2(0.12, 0.18), Vector2(0.26, 0.02), Vector2(0.54, 0.40)]))))
+			c = _over(c, ink, _cov(_circle(p, Vector2(0.30, -0.24), 0.11)))
+		"vignette":
+			c = _over(c, ink, _cov(maxf(_box(p, Vector2.ZERO, Vector2(0.82, 0.70), 0.08), -(Vector2(p.x / 0.62, p.y / 0.50).length() - 1.0) * 0.5)))
+		"eye":
+			c = _over(c, ink, _cov(maxf(_circle(p, Vector2(0.0, 0.52), 0.98), _circle(p, Vector2(0.0, -0.52), 0.98))))
+			c.a *= 1.0 - _cov(absf(_circle(p, Vector2.ZERO, 0.24)) - 0.08)
 		"clock":
 			c = _over(c, ink, _cov(absf(_circle(p, Vector2.ZERO, 0.72)) - 0.11))
 			c = _over(c, ink, _cov(_seg(p, Vector2.ZERO, Vector2(0.0, -0.45), 0.08)))

@@ -231,6 +231,10 @@ func set_weather_wind(wind: Vector2, wave_height: float = 0.07) -> void:
 		m.set_shader_parameter("wind_strength", clampf(wind.length(), 0.2, 3.5))
 
 
+func refresh_lighthouse() -> void:
+	_process(0.0)
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	var speed := clampf(_wind.length(), 0.25, 3.5)

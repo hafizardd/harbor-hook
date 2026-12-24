@@ -56,12 +56,13 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Sail to the next harbor | Sea Chart → harbor → Sail, or Harbors & Freight | `V` |
   | Camera bookmarks: cove / town / headland | Left column's Camera Views buttons | `1` / `2` / `3` |
   | Pause / resume the harbor (clock, light, crew and boats) | Top bar's Pause button | `Space` |
-  | Harbor menu: resume, save or load a slot, settings, help, return to title | Top bar's menu button | `Esc` with nothing open |
+  | Photo mode: free camera, hour, filters, frames; on the catch card you pose with the fish | Harbor menu → Photo Mode, or the catch card's button | `K`; `Enter` takes the picture, `Tab` hides the bar, `Esc` leaves |
+  | Harbor menu: resume, save or load a slot, photo mode, settings, help, return to title | Top bar's menu button | `Esc` with nothing open |
   | Save or load: pick slot 1–3 (Autosave can be loaded) | Top bar's Save button | `Esc` → Save / Load |
   | Summary | Buttons | `Space` fish again or next sea day, `Esc` back to the harbor |
 
   In the harbor, `Tab` moves a focus ring over the dock, the top bar and the open panel, and `Enter` presses. Menus and harbor prompts take arrows + `Enter`/`Space`. Assists (auto-strike, wider band, no snap, slower fish, toggle reel, colorblind-safe cues), 5 audio bus volumes (`Master`/`Music`/`Ambience`/`SFX`/`UI`), and **Reduce UI motion** are under Settings and apply live.
-- **Run all headless tests (M0–M23 + exit-leak check):**
+- **Run all headless tests (M0–M26 + exit-leak check):**
 
 ```bash
 GODOT=/path/to/godot_console tools/run_godot_tests.sh            # every game/tests/verify_*.gd

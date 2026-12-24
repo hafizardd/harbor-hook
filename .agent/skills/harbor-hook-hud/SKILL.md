@@ -153,6 +153,7 @@ numbers are `Nunito-800.ttf`, which is `HEADING_FONT` in each script.
 | Short feedback | `hud.show_toast("Sold 3x Cod for $42.00")`, one line, 3.2 s | |
 | The one main action on a bar | `_style_primary_button(btn)` with a white-tinted icon | Only one per bar |
 | Feedback at a place in the world | `HarborArt.popup(parent, pos, "+$120", color)` or `world_label()` | |
+| New HUD layer or floating label | Photo mode must hide it: add the layer to the list in `harbor_spike.gd` `open_photo_mode()`, and make labels with `world_label()` (they join its group) | `scripts/photo_mode.gd` |
 | Harbor switch, manager rules, freight, reports | `BranchPanel` (id `branch`, key `B`); emit `hud.sail_requested(id)` to sail | `ui/panels/branch_panel.gd` |
 | A check row | `CheckBox` with soft styles (see `BranchPanel._soft_check`); the theme's default turns orange when checked and competes with the primary button | |
 | Fishing readout | Draw it in `FishingHUD._draw()` with `_draw_panel(rect)` + `PAPER` text, or add a label through `_label()` | |
