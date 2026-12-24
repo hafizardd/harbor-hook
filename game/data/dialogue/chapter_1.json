@@ -249,6 +249,24 @@
         }
       ]
     },
+    "pella_first_dish": {
+      "id": "pella_first_dish",
+      "title": "First Plate",
+      "lines": [
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/character-female-b.png",
+          "text": "Look at that. The first plate out of this kitchen since Solveig used to stand where you are standing."
+        },
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/character-female-b.png",
+          "text": "Cook a dish well and I will learn it from you. Come by often, and I will show you a few of mine. And change the menu now and then: people here get bored of the same supper."
+        }
+      ]
+    },
     "hal_chat": {
       "id": "hal_chat",
       "title": "Old Sea Tales",

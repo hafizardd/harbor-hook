@@ -244,6 +244,20 @@ func get_record_weight(species_id: String) -> float:
 	return float((species_records.get(species_id, {}) as Dictionary).get("weight_kg", 0.0))
 
 
+## Takes `qty` fish out of a fresh crate; an emptied crate is gone.
+func take_fish(crate_id: int, qty: int) -> void:
+	var index := find_item_index(cold_store, crate_id)
+	var crate := cold_store[index]
+	var had := int(crate["qty"])
+	if qty >= had:
+		cold_store.remove_at(index)
+		return
+	var left := float(had - qty) / float(had)
+	crate["qty"] = had - qty
+	crate["weight_kg"] = snappedf(float(crate.get("weight_kg", 0.0)) * left, 0.01)
+	crate["cost_basis"] = snappedf(float(crate.get("cost_basis", 0.0)) * left, 0.01)
+
+
 func start_smoking(crate_id: int) -> Dictionary:
 	var s := sim()
 	if not s.layout.smoker_unlocked:

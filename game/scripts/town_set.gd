@@ -8,6 +8,7 @@ signal project_toggled(id: String, open: bool)
 const Ground := preload("res://scripts/skarra_ground.gd")
 const IslandSetScript := preload("res://scripts/island_set.gd")
 const PROJECTS_PATH := "res://data/town_projects.json"
+const CAFE_CHIMNEY := 4 # its place in _build_chimney_smoke()
 const FALLBACK_IDS: Array[String] = ["pella_cafe", "lighthouse", "slipway", "fish_market_hall", "ice_house",
 	"net_makers_cottage", "ferry_pier", "aquarium", "festival_stage", "boat_club"]
 const TERRACE_Y: Array[float] = [1.85, 3.05, 4.25]
@@ -80,6 +81,8 @@ var _villagers: Array[Dictionary] = []
 var _villager_shadows: MultiMeshInstance3D
 var _smoke_mm: MultiMesh
 var _smoke_puffs: Array[Dictionary] = []
+var _kitchen_smoke: float = 1.0
+var _dishes_node: Node3D
 var _cloth_mats: Array[ShaderMaterial] = []
 var _life_open1: Node3D
 var _life_open2: Node3D
@@ -676,6 +679,8 @@ func _build_projects() -> void:
 					g_idx += 1
 		HarborArt.merge_static(closed, "ClosedMesh")
 		HarborArt.merge_static(open, "OpenMesh")
+		if id == "pella_cafe":
+			open.add_child(_dishes_node)
 		node.set_meta("open", false)
 		_projects[id] = node
 		_open_state[id] = false
@@ -769,6 +774,16 @@ func _p_pella_cafe(closed: Node3D, open: Node3D) -> void:
 	_sized_box(open, "SignBack", Vector3(1.12, 0.36, 0.06), Vector3(0.35, 1.76, 1.08), dark_m)
 	_sized_box(open, "Sign", Vector3(1.00, 0.26, 0.07), Vector3(0.35, 1.76, 1.10), cream_m)
 	_add_project_lantern(open, Vector3(-1.18, 1.24, 1.12))
+
+	# One merged batch, shown only while the stove is on.
+	var plates := Node3D.new()
+	for tx: float in [-0.52, 0.82]:
+		plates.add_child(HarborArt.cylinder("Plate", 0.17, 0.03, Vector3(tx - 0.06, 0.60, 1.76), HarborArt.mat(HarborArt.SHED_SLATE, 0.7), 12))
+		plates.add_child(HarborArt.cylinder("Pie", 0.12, 0.07, Vector3(tx - 0.06, 0.64, 1.76), HarborArt.mat(HarborArt.SHED_OCHRE, 0.8), 10))
+	HarborArt.merge_static(plates, "TerraceDishesMesh")
+	_dishes_node = plates # _build_projects() adds it once the café itself is merged
+	_dishes_node.name = "TerraceDishes"
+	_dishes_node.visible = false
 
 
 func _p_lighthouse(closed: Node3D, open: Node3D) -> void:
@@ -1218,6 +1233,12 @@ func _refresh_activity() -> void:
 		_fest_cloth_group.visible = open_count >= 4 or is_project_open("festival_stage")
 
 
+## A dish on Pella's stove: more smoke from the chimney and plates on the terrace.
+func set_cooking(on: bool) -> void:
+	_kitchen_smoke = 1.7 if on else 1.0
+	_dishes_node.visible = on
+
+
 func _build_chimney_smoke() -> void:
 	var settings := get_node_or_null("/root/Settings")
 	if settings != null and settings.has_method("is_low_effects") and bool(settings.call("is_low_effects")):
@@ -1247,6 +1268,7 @@ func _build_chimney_smoke() -> void:
 		for p in range(2):
 			_smoke_puffs.append({
 				"base": base,
+				"chimney": ci,
 				"phase": float(p) * 0.5 + float(ci) * 0.19,
 			})
 	_smoke_mm = MultiMesh.new()
@@ -1414,7 +1436,7 @@ func _process(delta: float) -> void:
 			var ph := fposmod(_life_time * 0.22 + float(s["phase"]), 1.0)
 			var base: Vector3 = s["base"]
 			var pos := base + Vector3(ph * 1.15 + sin(_life_time * 1.3 + ph * 5.0) * 0.14, ph * 1.85, -ph * 0.45)
-			var sc := 0.35 + ph * 1.05
+			var sc := (0.35 + ph * 1.05) * (_kitchen_smoke if int(s["chimney"]) == CAFE_CHIMNEY else 1.0)
 			var fade := sin(ph * PI)
 			_smoke_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * sc * maxf(0.05, fade)), pos))
 

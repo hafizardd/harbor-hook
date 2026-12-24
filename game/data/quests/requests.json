@@ -422,6 +422,30 @@
       "rewards": { "money": 300, "know_how": 6, "hearts": { "gunnar": 1.0 } }
     },
     {
+      "id": "req_pella_soup_1",
+      "type": "request",
+      "chapter": "ch2",
+      "title": "Soup for the Slope",
+      "giver": "pella",
+      "description": "A cold wind is on the way and Pella's big pot is empty. She would like you at the stove.",
+      "tip": "Open the Kitchen in Town (T) and choose Harbor Fish Soup.",
+      "objectives": [{ "id": "obj", "kind": "cook", "label": "Make 1 Harbor Fish Soup", "recipe_id": "fish_soup", "target": 1 }],
+      "deadline_days": 14,
+      "rewards": { "money": 140, "know_how": 4, "hearts": { "pella": 0.5 } }
+    },
+    {
+      "id": "req_moen_dinner_1",
+      "type": "request",
+      "chapter": "ch3",
+      "title": "Dinner for the Council",
+      "giver": "mayor_moen",
+      "description": "Three council members are coming to look at the harbor. The mayor wants them well fed before they ask questions.",
+      "tip": "Cook at Pella's in Town (T). Keep the heat in the green for a good plate.",
+      "objectives": [{ "id": "obj", "kind": "cook", "label": "Cook 3 good dishes", "min_tier": "good", "target": 3 }],
+      "deadline_days": 18,
+      "rewards": { "money": 240, "reputation": 0.2, "hearts": { "mayor_moen": 0.7 } }
+    },
+    {
       "id": "req_pella_ledger_1",
       "type": "request",
       "chapter": "ch4",

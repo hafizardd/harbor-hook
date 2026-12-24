@@ -283,13 +283,7 @@ func gift_fish(npc_id: String, crate_id: int) -> Dictionary:
 	var fav := is_favorite_fish(npc_id, sp_id)
 	var delta := FAVORITE_GIFT_HEARTS if fav else NORMAL_GIFT_HEARTS
 
-	var qty := int(crate.get("qty", 1))
-	if qty <= 1:
-		s.home.inventory.cold_store.remove_at(idx)
-	else:
-		var per_fish_w := float(crate.get("weight_kg", 0.0)) / float(qty)
-		crate["qty"] = qty - 1
-		crate["weight_kg"] = maxf(0.0, snappedf(float(crate.get("weight_kg", 0.0)) - per_fish_w, 0.01))
+	s.home.inventory.take_fish(crate_id, 1)
 
 	npc_gifted_day[npc_id] = s.calendar.total_days
 	npc_met[npc_id] = true

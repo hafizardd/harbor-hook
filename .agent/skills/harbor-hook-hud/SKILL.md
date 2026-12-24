@@ -156,6 +156,7 @@ numbers are `Nunito-800.ttf`, which is `HEADING_FONT` in each script.
 | Harbor switch, manager rules, freight, reports | `BranchPanel` (id `branch`, key `B`); emit `hud.sail_requested(id)` to sail | `ui/panels/branch_panel.gd` |
 | A check row | `CheckBox` with soft styles (see `BranchPanel._soft_check`); the theme's default turns orange when checked and competes with the primary button | |
 | Fishing readout | Draw it in `FishingHUD._draw()` with `_draw_panel(rect)` + `PAPER` text, or add a label through `_label()` | |
+| A curved gauge | `GaugeArc` (the fight and Pella's stove share it): segments, ticks and the colorblind-aware good and bad colors | `ui/gauge_arc.gd` |
 | Icon | `HudIcons.get_icon(name, tint)` | Add new shapes to `_shade()` |
 
 Panel behavior: open fades from alpha 0 and scale 0.97 to full in 0.16 s

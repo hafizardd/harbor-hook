@@ -12,7 +12,9 @@ const HOME := "skarra"
 const HOME_NAME := "Skarra Isle"
 const MAX_REPORTS: int = 12
 const MAX_LOG: int = 6
-const MONEY_KINDS: Array[String] = ["sales", "wages", "overhead", "trips", "smoking", "repairs", "freight", "storms", "building", "hiring", "pots"]
+const MONEY_KINDS: Array[String] = ["sales", "wages", "overhead", "trips", "smoking", "repairs", "freight", "storms", "building", "hiring", "pots", "dishes"]
+## Every other kind of money is a cost.
+const INCOME_KINDS: Array[String] = ["sales", "dishes"]
 const FISH_KINDS: Array[String] = ["landed", "sold", "smoked", "spoiled", "shipped", "received"]
 const GRADES: Array[String] = ["A", "B", "C", "D"]
 
@@ -110,13 +112,16 @@ static func ledger_costs(ledger: Dictionary) -> float:
 	var total := 0.0
 	var money: Dictionary = ledger.get("money", {})
 	for k: Variant in money:
-		if str(k) != "sales":
+		if not INCOME_KINDS.has(str(k)):
 			total += float(money[k])
 	return snappedf(total, 0.01)
 
 
 static func ledger_net(ledger: Dictionary) -> float:
-	return snappedf(float((ledger.get("money", {}) as Dictionary).get("sales", 0.0)) - ledger_costs(ledger), 0.01)
+	var income := 0.0
+	for k in INCOME_KINDS:
+		income += float((ledger.get("money", {}) as Dictionary).get(k, 0.0))
+	return snappedf(income - ledger_costs(ledger), 0.01)
 
 
 ## Fish on hand: fresh, in the smoker and smoked.

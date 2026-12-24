@@ -117,6 +117,21 @@ func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dict
 	return _quote_item(list[idx], buyer_id, is_smoked, buyer_pressure)
 
 
+## The price for `qty` fish out of a crate. The crate stays whole.
+func quote_part(crate: Dictionary, buyer_id: String, qty: int) -> Dictionary:
+	var part := crate.duplicate()
+	var share := float(qty) / float(crate["qty"])
+	part["qty"] = qty
+	part["weight_kg"] = float(crate.get("weight_kg", 0.0)) * share
+	part["cost_basis"] = float(crate.get("cost_basis", 0.0)) * share
+	return _quote_item(part, buyer_id, false, buyer_pressure)
+
+
+## A buyer that has taken in `fish` pays less for a while.
+func add_pressure(buyer_id: String, fish: int) -> void:
+	buyer_pressure[buyer_id] = snappedf(float(buyer_pressure.get(buyer_id, 0.0)) + float(fish) * 0.22, 0.001)
+
+
 ## Shared pricing logic so bulk sell-all previews match real sale payouts exactly.
 func _quote_item(item: Dictionary, buyer_id: String, is_smoked: bool, pressure_map: Dictionary) -> Dictionary:
 	var s := sim()
@@ -275,7 +290,7 @@ func sell_item(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dicti
 	q["weight_kg"] = sold_weight
 
 	s.company.add_money(float(q["net"]))
-	buyer_pressure[buyer_id] = snappedf(float(buyer_pressure.get(buyer_id, 0.0)) + float(q["qty"]) * 0.22, 0.001)
+	add_pressure(buyer_id, int(q["qty"]))
 
 	s.book("sales", float(q["net"]))
 	s.book("sold", float(q["qty"]))
@@ -560,6 +575,11 @@ func deliver_held_crates() -> Dictionary:
 		"quest_titles": plan["quest_titles"],
 		"sales": executed,
 	}
+
+
+## The delivery a fresh crate is wanted for, or {}.
+func match_need(crate: Dictionary, needs: Array[Dictionary]) -> Dictionary:
+	return _match_delivery_need(crate, false, needs)
 
 
 func _match_delivery_need(item: Dictionary, is_smoked: bool, needs: Array[Dictionary]) -> Dictionary:

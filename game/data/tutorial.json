@@ -84,6 +84,7 @@
     {"id": "chart", "group": "Company", "title": "Sea Chart", "panel": "chart", "text": "Pick a ground to see its fish, depth and weather. A ground fished too hard needs rest before it pays again."},
     {"id": "sea_day", "group": "Company", "title": "Skipper a trip yourself", "event": "sea_day", "text": "You're aboard, so each sea day is yours to fish by hand. Or let the boat drift-fish while you rest."},
     {"id": "town", "group": "Harbor life", "title": "Lyngvik", "panel": "town", "text": "The first chat of the day warms a friendship a little. Gifts and favors do far more. The Notice Board pays for deliveries."},
+    {"id": "kitchen", "group": "Harbor life", "title": "Pella's kitchen", "event": "kitchen", "text": "Pella's stove is lit again. Bring good fish to the Kitchen in Town, keep the heat between the white lines, and the dish sells the next day for more than the raw fish."},
     {"id": "storm", "group": "Harbor life", "title": "Storms", "event": "storm", "text": "Storm coming in. Boats at sea can take damage and lose days. Check the storm odds on a ground before you set sail."},
     {"id": "crew_level", "group": "Harbor life", "title": "Crew levels", "event": "crew_level", "text": "Your crew learns by sailing. At some levels you pick a perk for them, so choose what suits their job. Tired crew need a rest ashore."},
     {"id": "aquarium", "group": "Harbor life", "title": "Aquarium", "panel": "aquarium", "text": "Put living fish on show and visitors pay every day. Rare fish and variety draw the bigger crowds."},

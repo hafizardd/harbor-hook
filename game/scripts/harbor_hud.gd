@@ -182,6 +182,8 @@ func setup(p_sim: HarborSim) -> void:
 	sim.fleet_changed.connect(func() -> void: refresh())
 	sim.pots_changed.connect(func() -> void: refresh())
 	sim.pots_ready.connect(func(info: Dictionary) -> void: show_toast(_pots_text(info)))
+	sim.kitchen_changed.connect(func() -> void: refresh())
+	sim.dish_sold.connect(func(info: Dictionary) -> void: show_toast("Pella sold your %s for $%.0f." % [str(info["name"]), float(info["pay"])]))
 	sim.pots_wrecked.connect(func(info: Dictionary) -> void: show_toast(_pots_text(info)))
 	sim.standing_order_triggered.connect(func(_bid: String, trip: Dictionary) -> void:
 		show_toast("Auto-sail: %s departed for %s" % [str(trip.get("boat_name", "Boat")), str(trip.get("ground_name", ""))])

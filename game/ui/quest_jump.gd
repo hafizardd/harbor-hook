@@ -87,6 +87,17 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 				"bookmark": "",
 				"tooltip": tip,
 			}
+		"cook":
+			return {
+				"ok": true,
+				"label": "Pella's Kitchen",
+				"panel": "town",
+				"tab": "kitchen",
+				"target_id": str(obj.get("recipe_id", "")),
+				"target_node_name": "Recipe_%s" % str(obj["recipe_id"]) if obj.has("recipe_id") else "KitchenTab",
+				"bookmark": "",
+				"tooltip": "Open Pella's kitchen in Town and pick a dish.",
+			}
 		"sell_total":
 			var sbuyer_id := str(obj.get("buyer_id", ""))
 			var sbname := _buyer_name(sim, sbuyer_id)
@@ -300,6 +311,8 @@ static func perform(hud: HarborHUD, obj: Dictionary) -> Dictionary:
 		"town":
 			if tab == "npcs" and tid != "" and panel.has_method("focus_npc"):
 				panel.call("focus_npc", tid)
+			elif tab == "kitchen" and panel.has_method("focus_recipe"):
+				panel.call("focus_recipe", tid)
 			elif tab == "town" and tid != "" and panel.has_method("focus_project"):
 				panel.call("focus_project", tid)
 			elif tab != "" and panel.has_method("set_tab"):

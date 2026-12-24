@@ -50,7 +50,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Boat Shed: boat parts, fleet, buy & repair | Plan Trip → Open Boat Shed | — |
   | Sea Chart: grounds, routes, live fleet, set and haul pots | Dock's Chart button | `M` |
   | Harbor Board: tiers, plots, buildings | Dock's Harbor button | `H` |
-  | Lyngvik Town: townsfolk, notice board, restoration | Dock's Town button | `T` |
+  | Lyngvik Town: townsfolk, Pella's kitchen, notice board, restoration | Dock's Town button | `T` |
   | Quest Journal: story, requests, contracts, awards | Tracker card button | `G` |
   | Harbors & Freight: manager rules, ferry, weekly reports | Harbor name in the top bar | `B` |
   | Sail to the next harbor | Sea Chart → harbor → Sail, or Harbors & Freight | `V` |

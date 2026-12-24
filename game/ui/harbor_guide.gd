@@ -102,6 +102,10 @@ func setup(p_sim: HarborSim, p_hud: HarborHUD, p_fishing: Fishing3D, p_rig: Dior
 	)
 	sim.unlocks_opened.connect(func(_d: Array[Dictionary]) -> void: on_event("unlocks"))
 	sim.crew_level_up.connect(func(_i: Dictionary) -> void: on_event("crew_level"))
+	sim.town_changed.connect(func(project_id: String, open: bool) -> void:
+		if open and project_id == SimKitchen.PROJECT:
+			on_event("kitchen")
+	)
 	sim.weather_changed.connect(func(_i: Dictionary) -> void:
 		if sim.weather.current_state == "storm":
 			on_event("storm")

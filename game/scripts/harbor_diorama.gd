@@ -198,6 +198,7 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 	sim.staff_changed.connect(func(_h: Array[Dictionary]) -> void: sync_staff())
 	sim.fleet_changed.connect(func() -> void: sync_fleet_boats())
 	sim.pots_changed.connect(sync_pots)
+	sim.kitchen_changed.connect(sync_kitchen)
 	sim.upgrades_changed.connect(func() -> void: sync_upgrades())
 	if sim.town != null:
 		sim.town_changed.connect(func(project_id: String, open: bool) -> void:
@@ -445,6 +446,12 @@ func sync_all() -> void:
 	sync_staff()
 	sync_aquarium_display()
 	sync_pots()
+	sync_kitchen()
+
+
+func sync_kitchen() -> void:
+	if _harbor_set != null:
+		_harbor_set.set_cooking(not sim.kitchen.dishes.is_empty())
 
 
 func sync_pots() -> void:

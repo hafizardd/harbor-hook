@@ -957,6 +957,11 @@ func apply_town_state(open_ids: Array) -> void:
 		_town.call("set_open_projects", open_ids)
 
 
+func set_cooking(on: bool) -> void:
+	if _town != null:
+		_town.call("set_cooking", on)
+
+
 # ---------------------------------------------------------- tier pieces ----
 
 func apply_tier(tier: int, animate: bool = true) -> void:

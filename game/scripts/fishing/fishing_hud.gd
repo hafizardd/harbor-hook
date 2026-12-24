@@ -29,8 +29,6 @@ const GRADE_COLORS := {
 	"C": Color(0.78, 0.54, 0.18),
 	"D": Color(0.45, 0.48, 0.50),
 }
-const ARC_A0: float = -2.4783675 # -142 deg
-const ARC_A1: float = -0.6632251 # -38 deg
 const ARC_MAX_TENSION: float = 1.2
 
 var controller: FishingController
@@ -1204,11 +1202,11 @@ func _draw() -> void:
 
 
 func _good_color() -> Color:
-	return Color(0.3, 0.6, 0.95) if colorblind else Color(0.3, 0.78, 0.5)
+	return GaugeArc.good_color(colorblind)
 
 
 func _bad_color() -> Color:
-	return Color(0.98, 0.6, 0.12) if colorblind else Color(0.92, 0.32, 0.28)
+	return GaugeArc.bad_color(colorblind)
 
 
 func _draw_panel(r: Rect2) -> void:
@@ -1238,21 +1236,11 @@ func _draw_text(font: Font, pos: Vector2, text: String, align: HorizontalAlignme
 
 
 func _arc_dir(norm: float) -> Vector2:
-	var a := lerpf(ARC_A0, ARC_A1, clampf(norm, 0.0, 1.0))
-	return Vector2(cos(a), sin(a))
+	return GaugeArc.dir(norm)
 
 
 func _draw_arc_seg(center: Vector2, radius: float, n0: float, n1: float, width: float, col: Color, cap_ends: bool = false) -> void:
-	if n1 <= n0:
-		return
-	var a0 := lerpf(ARC_A0, ARC_A1, clampf(n0, 0.0, 1.0))
-	var a1 := lerpf(ARC_A0, ARC_A1, clampf(n1, 0.0, 1.0))
-	var segs := maxi(6, int(ceil((a1 - a0) * 18.0)))
-	draw_arc(center, radius, a0, a1, segs, col, width, true)
-	if cap_ends:
-		var cap_r := width * 0.5
-		draw_circle(center + Vector2(cos(a0), sin(a0)) * radius, cap_r, col, true, -1.0, true)
-		draw_circle(center + Vector2(cos(a1), sin(a1)) * radius, cap_r, col, true, -1.0, true)
+	GaugeArc.segment(self, center, radius, n0, n1, width, col, cap_ends)
 
 
 func _draw_chevrons(at: Vector2, dir: Vector2, col: Color, sc: float) -> void:

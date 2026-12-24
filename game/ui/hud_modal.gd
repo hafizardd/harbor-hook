@@ -479,6 +479,56 @@ func show_tier_reveal(info: Dictionary, unlocked_plots: Array = []) -> void:
 	_dismiss_btn = _add_button("Continue", _dismiss, true)
 
 
+## The player at Pella's stove. Nothing closes this but the end of the dish or
+## walking away from it.
+func show_cooking(dish: Dictionary) -> void:
+	var recipe: Dictionary = sim.kitchen.recipes_by_id[dish["recipe_id"]]
+	_begin(str(recipe["name"]), "Hold to raise the heat, let go to cool it. Stay between the white lines.", "Pella's kitchen")
+	var settings := get_node("/root/Settings")
+	var assists := {}
+	for pair: Array in [["slow_fish", "fishing_slow_fight"], ["wide_band", "fishing_wide_band"], ["no_snap", "fishing_no_snap"],
+			["toggle_reel", "fishing_toggle_reel"], ["auto_strike", "fishing_auto_strike"]]:
+		assists[pair[0]] = bool(settings.call("get_value", "assists/" + str(pair[1])))
+	var stove := CookStove.new()
+	stove.setup(recipe, assists, bool(settings.call("get_value", "assists/colorblind_cues")))
+	_add_to(_content, stove)
+	stove.done.connect(func(score: float) -> void: _show_dish_result(sim.kitchen.finish_dish(int(dish["id"]), score)))
+	var leave := _add_quiet("Leave the stove", stove.finish)
+	leave.name = "LeaveStoveBtn"
+	leave.tooltip_text = "Pella serves the dish as it is."
+	stove.grab_focus.call_deferred()
+
+
+func _show_dish_result(result: Dictionary) -> void:
+	if not bool(result["ok"]):
+		visible = false
+		return
+	var dish: Dictionary = result["dish"]
+	var tier := str(dish["tier"])
+	var recipe_id := str(dish["recipe_id"])
+	_begin(str((sim.kitchen.recipes_by_id[recipe_id] as Dictionary)["name"]), {
+		"rough": "A bit rough. Pella says it still eats well.",
+		"good": "A good plate. Pella puts it on the menu.",
+		"perfect": "Perfect! Pella wants to know how you did that.",
+	}[tier] as String, "Pella's kitchen")
+	_hero_icon("galley", tier == "perfect")
+	_add_tiles([
+		["star", str(KitchenTab.TIER_NAMES[tier]), "Cooked"],
+		["coin", "$%.0f" % float(dish["pay"]), "Sells tomorrow"],
+		["crate", "$%.0f" % float(dish["raw"]), "Raw fish"],
+	])
+	if bool(result["taught"]):
+		_add_line("staff", "Pella can cook this one for you now")
+	var first := bool(result["first"])
+	_dismiss_btn = _add_button("Continue", func() -> void:
+		visible = false
+		if first:
+			sim.story.request_dialogue("pella_first_dish")
+		hud.refresh()
+	, true)
+	_dismiss_btn.name = "DishDoneBtn"
+
+
 ## Calder Voss buyout confirmation dialog showing payout and irreversible Ending C cost (M15 #87).
 func show_buyout_confirm(amount: float) -> void:
 	_begin("Sell Skarra Bay?", "Calder Voss wants the whole bay for Northgate.", "Northgate buyout offer")

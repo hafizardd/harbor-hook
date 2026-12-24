@@ -9,6 +9,7 @@ const RULE_COLOR := Color(0.82, 0.74, 0.60, 0.75)
 const TINT_BG := Color(0.96, 0.92, 0.84, 0.55)
 
 var _tab: String = "npcs"
+var _kitchen_choice: Dictionary = {} # see KitchenTab.choice
 
 
 func _init() -> void:
@@ -38,6 +39,15 @@ func focus_npc(npc_id: String) -> void:
 			QuestJump.scroll_and_pulse.call_deferred(self, "NpcCard_%s" % npc_id)
 
 
+## Opens the Kitchen with one recipe's card unfolded.
+func focus_recipe(recipe_id: String) -> void:
+	_tab = "kitchen"
+	_kitchen_choice = {"recipe": recipe_id}
+	if visible:
+		refresh()
+		QuestJump.scroll_and_pulse.call_deferred(self, "Recipe_%s" % recipe_id if recipe_id != "" else "KitchenTab")
+
+
 ## Switches to Restoration, scrolls to one project card and pulses it briefly.
 func focus_project(project_id: String) -> void:
 	_tab = "town"
@@ -52,6 +62,10 @@ func _build(_box: VBoxContainer) -> void:
 	match _tab:
 		"npcs":
 			_build_npcs_tab()
+		"kitchen":
+			var kitchen := KitchenTab.new()
+			content.add_child(kitchen)
+			kitchen.setup(hud, sim, _kitchen_choice)
 		"board":
 			_build_board_tab()
 		"town":
@@ -68,6 +82,7 @@ func _build_tab_bar() -> void:
 	wrap.add_child(row)
 	for spec in [
 		["npcs", "Townsfolk"],
+		["kitchen", "Kitchen"],
 		["board", "Notice Board"],
 		["town", "Restoration"],
 	]:
