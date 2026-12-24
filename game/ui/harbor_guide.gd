@@ -423,8 +423,8 @@ func _fill_card() -> void:
 	var count := ""
 	if is_running():
 		var step := current_step()
-		text = _fishing_text() if _in_fishing() else str(step["text"]).replace("{name}", sim.player_name)
-		count = "Step %d of %d" % [step_index() + 1, _steps.size()]
+		text = _fishing_text() if _in_fishing() else Loc.t(str(step["text"])).replace("{name}", sim.player_name)
+		count = Loc.f("Step %d of %d", [step_index() + 1, _steps.size()])
 		next_text = str(step.get("next", "Next" if _replay else ""))
 		if _is_wide_open():
 			# No step happens in the Logbook or on the Sea Chart, and a whole step
@@ -436,7 +436,7 @@ func _fill_card() -> void:
 		count = str(_tip["title"])
 		next_text = "Got it"
 	if next_text != "" and not _in_fishing():
-		next_text += " (Enter)"
+		next_text = Loc.f("%s (Enter)", next_text)
 	var wide := _is_wide_open()
 	var sig := "%s|%s|%s|%s|%s" % [text, count, next_text, wide, size]
 	if sig == _sig:

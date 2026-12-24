@@ -38,7 +38,7 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 			if night:
 				tip = "Press N for night, then open Go Fishing (F) to catch a night-active fish."
 			elif sp_name != "":
-				tip = "Open Go Fishing to catch %s." % sp_name
+				tip = Loc.f("Open Go Fishing to catch %s.", sp_name)
 			return {
 				"ok": true,
 				"label": "Go Fish",
@@ -76,7 +76,7 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 				}
 			var bname := _buyer_name(sim, buyer_id)
 			var label := bname if bname != "" else "Market"
-			var tip := "Open Market and highlight %s." % bname if bname != "" else "Open Market to sell your catch."
+			var tip := Loc.f("Open Market and highlight %s.", bname) if bname != "" else "Open Market to sell your catch."
 			return {
 				"ok": true,
 				"label": label,
@@ -109,7 +109,7 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 				"target_id": sbuyer_id,
 				"target_node_name": "",
 				"bookmark": "",
-				"tooltip": "Open Market and sell to %s." % sbname if sbname != "" else "Open Market to sell fish.",
+				"tooltip": Loc.f("Open Market and sell to %s.", sbname) if sbname != "" else "Open Market to sell fish.",
 			}
 		"build":
 			var bid := str(obj.get("building_id", ""))
@@ -123,7 +123,7 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 				"target_id": bid,
 				"target_node_name": ("PlotPin_%s" % plot_id) if plot_id != "" else "TierBanner",
 				"bookmark": "cove",
-				"tooltip": "Open the Harbor Board to build the %s." % b_label,
+				"tooltip": Loc.f("Open the Harbor Board to build the %s.", b_label),
 			}
 		"upgrade":
 			var ut := str(obj.get("upgrade_target", ""))
@@ -136,7 +136,7 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 					"target_id": ut,
 					"target_node_name": "",
 					"bookmark": "",
-					"tooltip": "Open the Net Loft to upgrade your %s." % ut,
+					"tooltip": Loc.f("Open the Net Loft to upgrade your %s.", ut),
 				}
 			var uplot := _find_plot_for_building(sim, ut)
 			var u_label := ut.replace("_", " ").capitalize() if ut != "" else "Harbor"
@@ -148,7 +148,7 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 				"target_id": ut,
 				"target_node_name": ("PlotPin_%s" % uplot) if uplot != "" else "TierBanner",
 				"bookmark": "cove",
-				"tooltip": "Open the Harbor Board to upgrade the %s." % u_label,
+				"tooltip": Loc.f("Open the Harbor Board to upgrade the %s.", u_label),
 			}
 		"reach_tier":
 			var tier := int(obj.get("tier", 2))
@@ -160,7 +160,7 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 				"target_id": "tier_%d" % tier,
 				"target_node_name": "TierBanner",
 				"bookmark": "cove",
-				"tooltip": "Open the Harbor Board to progress toward Tier %d." % tier,
+				"tooltip": Loc.f("Open the Harbor Board to progress toward Tier %d.", tier),
 			}
 		"hire":
 			var role := str(obj.get("role", ""))
@@ -172,7 +172,7 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 				"target_id": role,
 				"target_node_name": "CrewTab_hire",
 				"bookmark": "",
-				"tooltip": "Open Crew Hiring%s." % (" to hire a %s" % role if role != "" else ""),
+				"tooltip": Loc.f("Open Crew Hiring%s.", (Loc.f(" to hire a %s", role) if role != "" else "")),
 			}
 		"trip":
 			var gid := str(obj.get("ground_id", ""))
@@ -185,7 +185,7 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 				"target_id": gid,
 				"target_node_name": ("GroundCard_%s" % gid) if gid != "" else "",
 				"bookmark": "",
-				"tooltip": "Open Plan Trip for %s." % gname if gname != "" else "Open Plan Trip to launch a voyage.",
+				"tooltip": Loc.f("Open Plan Trip for %s.", gname) if gname != "" else "Open Plan Trip to launch a voyage.",
 			}
 		"keep_stock":
 			var kgid := str(obj.get("ground_id", ""))
@@ -198,7 +198,7 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 				"target_id": kgid,
 				"target_node_name": "",
 				"bookmark": "",
-				"tooltip": "Open the Sea Chart to check %s fish stock." % (kgname if kgname != "" else "ground"),
+				"tooltip": Loc.f("Open the Sea Chart to check %s fish stock.", (kgname if kgname != "" else "ground")),
 			}
 		"festival_place":
 			return {
@@ -222,20 +222,20 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 				"target_id": jgid,
 				"target_node_name": "",
 				"bookmark": "",
-				"tooltip": "Open the Logbook%s." % (" to track %s species" % jgname if jgname != "" else ""),
+				"tooltip": Loc.f("Open the Logbook%s.", (Loc.f(" to track %s species", jgname) if jgname != "" else "")),
 			}
 		"talk":
 			var npc_id := str(obj.get("npc_id", ""))
 			var npc_name := _npc_first_name(sim, npc_id)
 			return {
 				"ok": true,
-				"label": ("Talk: %s" % npc_name) if npc_name != "" else "Town",
+				"label": (Loc.f("Talk: %s", npc_name)) if npc_name != "" else "Town",
 				"panel": "town",
 				"tab": "npcs",
 				"target_id": npc_id,
 				"target_node_name": ("NpcCard_%s" % npc_id) if npc_id != "" else "",
 				"bookmark": "town",
-				"tooltip": "Open Town and find %s." % (npc_name if npc_name != "" else "townsfolk"),
+				"tooltip": Loc.f("Open Town and find %s.", (npc_name if npc_name != "" else "townsfolk")),
 			}
 		"restore_project":
 			var pid := str(obj.get("project_id", ""))
@@ -243,13 +243,13 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 			var bm := "headland" if pid == "lighthouse" else "town"
 			return {
 				"ok": true,
-				"label": ("Restore %s" % pname) if pname != "" else "Restoration",
+				"label": (Loc.f("Restore %s", pname)) if pname != "" else "Restoration",
 				"panel": "town",
 				"tab": "town",
 				"target_id": pid,
 				"target_node_name": ("ProjectCard_%s" % pid) if pid != "" else "",
 				"bookmark": bm,
-				"tooltip": "Open Town Restoration for %s." % (pname if pname != "" else "this project"),
+				"tooltip": Loc.f("Open Town Restoration for %s.", (pname if pname != "" else "this project")),
 			}
 	return {
 		"ok": false,

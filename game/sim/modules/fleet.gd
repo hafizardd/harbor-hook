@@ -158,7 +158,7 @@ func _generate_boat_name(idx: int) -> String:
 		var candidate := BOAT_NAMES[(idx + i) % BOAT_NAMES.size()]
 		if not used.has(candidate):
 			return candidate
-	return "Boat %d" % idx
+	return Loc.f("Boat %d", idx)
 
 
 func buy_boat(hull_id: String, custom_name: String = "") -> Dictionary:
@@ -172,9 +172,9 @@ func buy_boat(hull_id: String, custom_name: String = "") -> Dictionary:
 	var s := sim()
 	var task := s.unlocks.reason("hull:" + hull_id) if s != null else ""
 	if task != "":
-		return {"ok": false, "reason": "%s." % task}
+		return {"ok": false, "reason": Loc.f("%s.", task)}
 	if s == null or s.company.money < price:
-		return {"ok": false, "reason": "Need $%.0f for a %s." % [price, str(hull.get("name", hull_id))]}
+		return {"ok": false, "reason": Loc.f("Need $%.0f for a %s.", [price, str(hull.get("name", hull_id))])}
 	s.company.add_money(-price)
 	s.book("building", price)
 	var b_id := "boat_%d" % _next_boat_num
@@ -241,9 +241,9 @@ func buy_used_boat(listing_id: String) -> Dictionary:
 	var s := sim()
 	var task := s.unlocks.reason("hull:" + str(listing.get("hull", "skiff"))) if s != null else ""
 	if task != "":
-		return {"ok": false, "reason": "%s." % task}
+		return {"ok": false, "reason": Loc.f("%s.", task)}
 	if s == null or s.company.money < price:
-		return {"ok": false, "reason": "Need $%.0f for %s." % [price, str(listing.get("name", "boat"))]}
+		return {"ok": false, "reason": Loc.f("Need $%.0f for %s.", [price, str(listing.get("name", "boat"))])}
 	var hull_id := str(listing.get("hull", "skiff"))
 	var hull: Dictionary = hulls_by_id.get(hull_id, {})
 	s.company.add_money(-price)
@@ -297,11 +297,11 @@ func repair_boat(boat_id: String) -> Dictionary:
 	if is_boat_at_sea(boat_id):
 		return {"ok": false, "reason": "Cannot repair while at sea."}
 	if float(b.get("condition", 100.0)) >= 99.9:
-		return {"ok": false, "reason": "%s is already shipshape." % b["name"]}
+		return {"ok": false, "reason": Loc.f("%s is already shipshape.", b["name"])}
 	var cost := get_repair_cost(boat_id)
 	var s := sim()
 	if s == null or s.company.money < cost:
-		return {"ok": false, "reason": "Need $%.0f to repair %s." % [cost, b["name"]]}
+		return {"ok": false, "reason": Loc.f("Need $%.0f to repair %s.", [cost, b["name"]])}
 	s.company.add_money(-cost)
 	s.book("repairs", cost)
 	b["condition"] = 100.0
@@ -338,19 +338,19 @@ func install_part(slot: String) -> Dictionary:
 		return {"ok": false, "reason": "Unknown boat part."}
 	var next := part_tier(slot) + 1
 	if next > max_part_tier(slot):
-		return {"ok": false, "reason": "Already the best %s." % slot}
+		return {"ok": false, "reason": Loc.f("Already the best %s.", slot)}
 	var entry := part_entry(slot, next)
 	var price := int(entry.get("cost", 0))
 	var s := sim()
 	var task := s.unlocks.reason("part:%s:%d" % [slot, next]) if s != null else ""
 	if task != "":
-		return {"ok": false, "reason": "%s." % task}
+		return {"ok": false, "reason": Loc.f("%s.", task)}
 	if s != null and s.town != null:
 		var disc := s.town.get_shop_discount()
 		if disc > 0.0:
 			price = maxi(0, int(round(float(price) * (1.0 - disc))))
 	if s == null or s.company.money < float(price):
-		return {"ok": false, "reason": "Need $%d for the %s." % [price, str(entry.get("name", slot))]}
+		return {"ok": false, "reason": Loc.f("Need $%d for the %s.", [price, str(entry.get("name", slot))])}
 	s.company.add_money(-float(price))
 	parts[slot] = next
 	s.emit_local(&"upgrades_changed")
@@ -387,46 +387,46 @@ func part_lines(bands: Array = []) -> Array[String]:
 	var lines: Array[String] = []
 	var engine := part_entry("engine")
 	var travel := int(engine.get("travel_days", 1))
-	lines.append("Engine %s: %s travel, +%d s per hand-fishing day" % [
+	lines.append(Loc.f("Engine %s: %s travel, +%d s per hand-fishing day", [
 		str(engine.get("name", "Outboard")),
-		"same-day" if travel <= 0 else "%d day" % travel,
+		"same-day" if travel <= 0 else Loc.f("%d day", travel),
 		int(engine.get("time_bonus", 0.0)),
-	])
+	]))
 	var hull := part_entry("hull")
-	lines.append("Hull %s: rocking %d%%, hold +%d%%, storm safety +%d%%" % [
+	lines.append(Loc.f("Hull %s: rocking %d%%, hold +%d%%, storm safety +%d%%", [
 		str(hull.get("name", "Hull")),
 		int(round((1.0 - float(hull.get("rocking", 1.0))) * 100.0)),
 		int(round(float(hull.get("hold_bonus", 0.0)) * 100.0)),
 		int(round(float(hull.get("storm_safety", 0.0)) * 100.0)),
-	])
+	]))
 	var sonar := part_entry("sonar")
-	lines.append("Sonar %s: detail tier %d, haul forecast %d%% tighter" % [
+	lines.append(Loc.f("Sonar %s: detail tier %d, haul forecast %d%% tighter", [
 		str(sonar.get("name", "Sonar")),
 		int(sonar.get("detail", 1)),
 		int(round((1.0 - float(sonar.get("haul_range", 1.0))) * 100.0)),
-	])
+	]))
 	var icebox := part_entry("icebox")
-	lines.append("Ice box %s: hand grade +%d step%s" % [
+	lines.append(Loc.f("Ice box %s: hand grade +%d step%s", [
 		str(icebox.get("name", "Ice")),
 		int(icebox.get("grade_tier", 0)),
 		"" if int(icebox.get("grade_tier", 0)) == 1 else "s",
-	])
+	]))
 	var winch := part_entry("winch")
 	var winch_ready := bool(winch.get("deep_band", false))
 	var has_deep := winch_ready and (bands.is_empty() or bands.has("deep"))
 	var winch_text := "deep band" if has_deep else ("deep-ready, no deep water here" if winch_ready else "no deep band")
-	lines.append("Winch %s: %s, heavy fish landed %.1f m farther out" % [
+	lines.append(Loc.f("Winch %s: %s, heavy fish landed %.1f m farther out", [
 		str(winch.get("name", "Winch")),
 		winch_text,
 		float(winch.get("landing_bonus", 0.0)) * LAND_REACH,
-	])
+	]))
 	var lights := part_entry("lights")
 	var night_bonus := float(lights.get("night_bonus", 0.0))
-	lines.append("Lights %s: %s%s" % [
+	lines.append(Loc.f("Lights %s: %s%s", [
 		str(lights.get("name", "Lights")),
 		"night trips" if bool(lights.get("night_trips", false)) else "day trips only",
-		", night haul +%d%%" % int(round(night_bonus * 100.0)) if night_bonus > 0.0 else "",
-	])
+		Loc.f(", night haul +%d%%", int(round(night_bonus * 100.0))) if night_bonus > 0.0 else "",
+	]))
 	return lines
 
 
@@ -554,7 +554,7 @@ func ground_lock_reason(ground_id: String) -> String:
 	if is_ground_unlocked(ground_id):
 		return ""
 	var task := sim().unlocks.reason("ground:" + ground_id)
-	return task if task != "" else "Reach %d know-how" % int((grounds_by_id.get(ground_id, {}) as Dictionary).get("unlock_know_how", 0))
+	return task if task != "" else Loc.f("Reach %d know-how", int((grounds_by_id.get(ground_id, {}) as Dictionary).get("unlock_know_how", 0)))
 
 
 ## Boats only reach the grounds of their own harbor.
@@ -670,9 +670,9 @@ func can_launch_trip(boat_id: String, skipper_id: String, crew_ids: Array = []) 
 		if skipper.is_empty():
 			reasons.append("Needs a skipper")
 		elif not crew.can_skipper_hull(skipper_id, hull):
-			reasons.append("%s is not a skipper" % skipper["name"])
+			reasons.append(Loc.f("%s is not a skipper", skipper["name"]))
 		elif crew.is_busy(skipper_id):
-			reasons.append(("%s is at sea" % skipper["name"]) if crew.is_at_sea(skipper_id) else ("%s is busy (%s)" % [skipper["name"], crew.assignment_label(crew.get_assignment(skipper_id))]))
+			reasons.append((Loc.f("%s is at sea", skipper["name"])) if crew.is_at_sea(skipper_id) else (Loc.f("%s is busy (%s)", [skipper["name"], crew.assignment_label(crew.get_assignment(skipper_id))])))
 
 	var deckhands := 0
 	var seen: Dictionary = {}
@@ -683,19 +683,19 @@ func can_launch_trip(boat_id: String, skipper_id: String, crew_ids: Array = []) 
 		seen[id] = true
 		var m := crew.get_member(id)
 		if m.is_empty():
-			reasons.append("%s is not hired" % id)
+			reasons.append(Loc.f("%s is not hired", id))
 		elif str(m.get("role", "")) != "deckhand":
-			reasons.append("%s is not a deckhand" % m["name"])
+			reasons.append(Loc.f("%s is not a deckhand", m["name"]))
 		elif crew.is_busy(id):
-			reasons.append(("%s is at sea" % m["name"]) if crew.is_at_sea(id) else ("%s is busy (%s)" % [m["name"], crew.assignment_label(crew.get_assignment(id))]))
+			reasons.append((Loc.f("%s is at sea", m["name"])) if crew.is_at_sea(id) else (Loc.f("%s is busy (%s)", [m["name"], crew.assignment_label(crew.get_assignment(id))])))
 		else:
 			deckhands += 1
 	var missing := get_min_deckhands(boat_id) - deckhands
 	if missing > 0:
-		reasons.append("Needs %d more deckhand%s" % [missing, "" if missing == 1 else "s"])
+		reasons.append(Loc.f("Needs %d more deckhand%s", [missing, "" if missing == 1 else "s"]))
 	var room := get_max_deckhands(boat_id)
 	if deckhands > room:
-		reasons.append("Takes at most %d deckhand%s" % [room, "" if room == 1 else "s"])
+		reasons.append(Loc.f("Takes at most %d deckhand%s", [room, "" if room == 1 else "s"]))
 
 	return {"ok": reasons.is_empty(), "reasons": reasons}
 
@@ -708,8 +708,8 @@ func owner_busy_reason() -> String:
 		if t.is_empty():
 			continue
 		if h.id == harbor_id:
-			return "You are already at sea on %s." % str(t.get("boat_name", "another boat"))
-		return "You are already sailing from %s." % h.name
+			return Loc.f("You are already at sea on %s.", str(t.get("boat_name", "another boat")))
+		return Loc.f("You are already sailing from %s.", h.name)
 	return ""
 
 
@@ -734,15 +734,15 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 	if not grounds_by_id.has(ground_id):
 		return _blocked(["Unknown fishing ground."])
 	if not is_local_ground(grounds_by_id[ground_id]):
-		return _blocked(["%s is out of reach from this harbor." % str((grounds_by_id[ground_id] as Dictionary).get("name", ground_id))])
+		return _blocked([Loc.f("%s is out of reach from this harbor.", str((grounds_by_id[ground_id] as Dictionary).get("name", ground_id)))])
 	if not is_ground_unlocked(ground_id):
-		return _blocked(["%s." % ground_lock_reason(ground_id)])
+		return _blocked([Loc.f("%s.", ground_lock_reason(ground_id))])
 
 	var ground: Dictionary = grounds_by_id[ground_id]
 	var p := part_stats()
 	var bands := _bands_for_ground(ground, p)
 	if bands.is_empty():
-		return _blocked(["The %s is deep water: install the winch first." % str(ground.get("name", ground_id))])
+		return _blocked([Loc.f("The %s is deep water: install the winch first.", str(ground.get("name", ground_id)))])
 
 	var skipper_id := skipper
 	var deckhand_ids: Array = crew_ids.duplicate()
@@ -765,7 +765,7 @@ func plan_trip(ground_id: String, target_species_id: String = "", skipper: Strin
 	var total_cost := snappedf(fuel_cost + ice_cost + bait_cost, 0.01)
 
 	if s.company.money < total_cost:
-		return _blocked(["Not enough funds ($%.2f needed)." % total_cost])
+		return _blocked([Loc.f("Not enough funds ($%.2f needed).", total_cost)])
 
 	var is_owner := skipper_id == OWNER
 	var sailing: Array[String] = []
@@ -890,7 +890,7 @@ func tick_standing_orders() -> void:
 		if is_boat_at_sea(boat_id):
 			continue
 		if float(b.get("condition", 100.0)) < float(order.get("condition_limit", 30.0)):
-			order["paused_reason"] = "Condition below %.0f%% — repair needed." % float(order.get("condition_limit", 30.0))
+			order["paused_reason"] = Loc.f("Condition below %.0f%% — repair needed.", float(order.get("condition_limit", 30.0)))
 			continue
 		var skipper_id := str(order.get("skipper_id", "crew"))
 		var crew_ids: Array = order.get("crew_ids", [])
@@ -912,7 +912,7 @@ func tick_standing_orders() -> void:
 				too_tired = str(m.get("name", cid))
 				break
 		if too_tired != "":
-			order["paused_reason"] = "%s is too tired (fatigue limit %.0f%%)." % [too_tired, f_lim]
+			order["paused_reason"] = Loc.f("%s is too tired (fatigue limit %.0f%%).", [too_tired, f_lim])
 			continue
 		var res := plan_trip(str(order.get("ground_id", "")), "", skipper_id, order.get("budgets", {}), crew_ids, boat_id)
 		if bool(res.get("ok", false)):
@@ -1343,25 +1343,25 @@ func _build_trip_report(trip: Dictionary, result: CatchResult, xp_gain: int = 0,
 			alive += 1
 	var s := sim()
 	var lines: Array[String] = []
-	lines.append("Landed %d fish (%.1f kg) from %s (%s)." % [
+	lines.append(Loc.f("Landed %d fish (%.1f kg) from %s (%s).", [
 		result.catches.size(), weight,
 		str(trip.get("ground_name", trip.get("ground_id", "the sea"))),
 		str(trip.get("boat_name", trip.get("boat_id", "boat"))),
-	])
+	]))
 	var w_id := str(trip.get("weather", s.weather.current_state if s.weather != null else "clear"))
 	var w_name := s.weather.get_state_name(w_id) if s.weather != null else w_id.capitalize()
-	lines.append("Weather: %s." % w_name)
+	lines.append(Loc.f("Weather: %s.", w_name))
 	if str(trip.get("skipper", "")) == OWNER and not (trip.get("crew_ids", []) as Array).is_empty():
 		lines.append("Skipper's presence: crew morale +10%")
 	if bool(trip.get("storm_hit", false)):
 		var sev: Dictionary = trip.get("storm_events", {}) as Dictionary
-		var bits: Array[String] = ["hull -%.0f%%" % float(sev.get("extra_wear", 6.0))]
+		var bits: Array[String] = [Loc.f("hull -%.0f%%", float(sev.get("extra_wear", 6.0)))]
 		if float(sev.get("gear_loss", 0.0)) > 0.0:
-			bits.append("lost $%.0f rigging" % float(sev["gear_loss"]))
+			bits.append(Loc.f("lost $%.0f rigging", float(sev["gear_loss"])))
 		if str(sev.get("injured_name", "")) != "":
-			bits.append("%s resting %dd" % [str(sev["injured_name"]), int(sev.get("rest_days", 1))])
+			bits.append(Loc.f("%s resting %dd", [str(sev["injured_name"]), int(sev.get("rest_days", 1))]))
 		var mit_pct := int(round(float(sev.get("mitigation", 0.0)) * 100.0))
-		lines.append("Storm hit: %s (hull & skipper cut impact %d%%)." % [", ".join(bits), mit_pct])
+		lines.append(Loc.f("Storm hit: %s (hull & skipper cut impact %d%%).", [Loc.join(", ", bits), mit_pct]))
 	if s.ecology != null:
 		var g_id := str(trip.get("ground_id", ""))
 		var g_avg := s.ecology.get_ground_stock_avg(g_id)
@@ -1370,15 +1370,15 @@ func _build_trip_report(trip: Dictionary, result: CatchResult, xp_gain: int = 0,
 	if bool(trip.get("breakdown_hit", false)):
 		lines.append("Engine trouble at sea: hull took extra wear and the haul ran short.")
 	if xp_gain > 0 and not (trip.get("crew_ids", []) as Array).is_empty():
-		lines.append("Crew earned +%d XP." % xp_gain)
+		lines.append(Loc.f("Crew earned +%d XP.", xp_gain))
 	for eff: Dictionary in trip.get("pair_effects", []):
 		var msg := str(eff.get("message", ""))
 		if msg != "":
 			lines.append(msg)
 	for rev: Dictionary in revealed:
-		lines.append("Trait revealed: %s is %s." % [str(rev.get("name", "")), str(rev.get("trait_name", ""))])
+		lines.append(Loc.f("Trait revealed: %s is %s.", [str(rev.get("name", "")), str(rev.get("trait_name", ""))]))
 	for lv_info: Dictionary in leveled:
-		lines.append("%s reached level %d!" % [str(lv_info.get("name", "")), int(lv_info.get("new_level", 1))])
+		lines.append(Loc.f("%s reached level %d!", [str(lv_info.get("name", "")), int(lv_info.get("new_level", 1))]))
 	if hand > 0:
 		var best_buyer: Dictionary = {}
 		var best_premium := 0.0
@@ -1391,7 +1391,7 @@ func _build_trip_report(trip: Dictionary, result: CatchResult, xp_gain: int = 0,
 			best_buyer = buyer
 			best_premium = premium
 		if not best_buyer.is_empty():
-			lines.append("Hand-caught premium: %s +%d%%" % [str(best_buyer.get("name", best_buyer.get("id", ""))), int(round(best_premium * 100.0))])
+			lines.append(Loc.f("Hand-caught premium: %s +%d%%", [str(best_buyer.get("name", best_buyer.get("id", ""))), int(round(best_premium * 100.0))]))
 	return {
 		"trip_id": int(trip.get("id", 0)),
 		"harbor_id": harbor_id,

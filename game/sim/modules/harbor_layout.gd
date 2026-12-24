@@ -181,7 +181,7 @@ func get_tier_requirements(p_tier: int = -1) -> Array[Dictionary]:
 	})
 	out.append({
 		"kind": "reputation",
-		"label": "Reputation %s" % _format_number(req_rep),
+		"label": Loc.f("Reputation %s", number_text(req_rep)),
 		"required": req_rep,
 		"current": reputation,
 		"met": achieved or reputation >= req_rep,
@@ -206,13 +206,13 @@ func can_upgrade_tier() -> Dictionary:
 				continue
 			var kind := str(req.get("kind", ""))
 			if kind == "chapter":
-				reasons.append("Needs %s complete." % str(req.get("label", "")))
+				reasons.append(Loc.f("Needs %s complete.", str(req.get("label", ""))))
 			elif kind == "money":
 				reasons.append(_need_money_reason(target_name, float(req.get("required", 0.0)), float(req.get("current", 0.0))))
 			elif kind == "reputation":
 				var rep_req := float(req.get("required", 0.0))
 				var rep_have := float(req.get("current", 0.0))
-				reasons.append("Needs %s reputation (have %s)." % [_format_number(rep_req), _format_number(rep_have)])
+				reasons.append(Loc.f("Needs %s reputation (have %s).", [number_text(rep_req), number_text(rep_have)]))
 	return {
 		"ok": reasons.is_empty(),
 		"reasons": reasons,
@@ -320,7 +320,7 @@ func get_plot(plot_id: String) -> Dictionary:
 	var locked_reason := ""
 	if not unlocked:
 		var unlock_info := get_tier_info(unlock_tier)
-		locked_reason = "Unlocks at %s" % str(unlock_info.get("name", "Tier %d" % unlock_tier))
+		locked_reason = Loc.f("Unlocks at %s", str(unlock_info.get("name", Loc.f("Tier %d", unlock_tier))))
 	raw["unlocked"] = unlocked
 	raw["building_id"] = building_id
 	raw["building_name"] = str(building_info.get("name", ""))
@@ -382,28 +382,28 @@ func build_on_plot(plot_id: String, building_id: String) -> Dictionary:
 	if not bool(plot_info.get("unlocked", false)):
 		var unlock_info := get_tier_info(int(plot_info.get("unlock_tier", 1)))
 		var unlock_name := str(unlock_info.get("name", "a higher tier"))
-		result["reason"] = "Plot %s unlocks at %s." % [label, unlock_name]
+		result["reason"] = Loc.f("Plot %s unlocks at %s.", [label, unlock_name])
 		return result
 	if str(plot_buildings.get(plot_id, "")) != "":
-		result["reason"] = "Plot %s is occupied." % label
+		result["reason"] = Loc.f("Plot %s is occupied.", label)
 		return result
 	var building := get_building_info(building_id)
 	var building_name := str(building.get("name", building_id))
 	if bool(building.get("starter", false)):
-		result["reason"] = "%s is a starter building and cannot be rebuilt." % building_name
+		result["reason"] = Loc.f("%s is a starter building and cannot be rebuilt.", building_name)
 		return result
 	var building_tier := int(building.get("unlock_tier", 1))
 	if building_tier > tier:
 		var tier_info := get_tier_info(building_tier)
 		var tier_name := str(tier_info.get("name", "a higher tier"))
-		result["reason"] = "%s unlocks at %s." % [building_name, tier_name]
+		result["reason"] = Loc.f("%s unlocks at %s.", [building_name, tier_name])
 		return result
 	var placed := _placed_plot_for(building_id)
 	var already := _is_building_built(building_id)
 	if building_id == "bait_station" and bait_station_unlocked and placed == "":
 		already = false
 	if already:
-		result["reason"] = "%s is already built." % building_name
+		result["reason"] = Loc.f("%s is already built.", building_name)
 		return result
 	var s := sim()
 	if s == null:
@@ -411,7 +411,7 @@ func build_on_plot(plot_id: String, building_id: String) -> Dictionary:
 		return result
 	var task := s.unlocks.reason("building:" + building_id)
 	if task != "" and not (building_id == "bait_station" and bait_station_unlocked):
-		result["reason"] = "%s." % task
+		result["reason"] = Loc.f("%s.", task)
 		return result
 	if building_id == "bait_station":
 		if not bait_station_unlocked:
@@ -586,7 +586,7 @@ func _chapter_label(chapter_id: String) -> String:
 	return chapter_id.capitalize()
 
 
-func _format_number(value: float) -> String:
+func number_text(value: float) -> String:
 	if is_equal_approx(value, round(value)):
 		return str(int(round(value)))
 	var text := "%.2f" % value
@@ -615,4 +615,4 @@ func _with_commas(amount: int) -> String:
 
 
 func _need_money_reason(building_name: String, cost: float, have: float) -> String:
-	return "Need $%s for the %s (have $%s)." % [_format_number(cost), building_name, _format_number(have)]
+	return Loc.f("Need $%s for the %s (have $%s).", [number_text(cost), building_name, number_text(have)])

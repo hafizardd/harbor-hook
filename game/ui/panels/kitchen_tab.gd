@@ -24,7 +24,7 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim, p_choice: Dictionary) -> void:
 	add_theme_constant_override("separation", 10)
 	var closed := kitchen.closed_reason()
 	if not sim.is_home_view():
-		closed = "Pella cooks at home on %s." % SimHarbor.HOME_NAME
+		closed = Loc.f("Pella cooks at home on %s.", SimHarbor.HOME_NAME)
 	if closed != "":
 		_fact(self, "lock", closed, HarborHUD.INK_MUTED)
 		return
@@ -38,7 +38,7 @@ func _build_stove() -> void:
 	var head := HBoxContainer.new()
 	card.add_child(head)
 	_label(head, "On the stove", 14, HudIcons.INK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label(head, "%d of %d pots used" % [kitchen.dishes.size(), kitchen.pots()], 12, HarborHUD.INK_MUTED)
+	_label(head, Loc.f("%d of %d pots used", [kitchen.dishes.size(), kitchen.pots()]), 12, HarborHUD.INK_MUTED)
 	for dish in kitchen.dishes:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
@@ -46,7 +46,7 @@ func _build_stove() -> void:
 		row.add_child(ChoiceCard.icon_rect("galley", 16.0))
 		_label(row, str((kitchen.recipes_by_id[dish["recipe_id"]] as Dictionary)["name"]), 13, HudIcons.INK).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_label(row, str(TIER_NAMES[dish["tier"]]), 12, HudIcons.TEAL)
-		_label(row, "$%.0f tomorrow" % float(dish["pay"]), 13, HarborHUD.GOOD_GREEN, true)
+		_label(row, Loc.f("$%.0f tomorrow", float(dish["pay"])), 13, HarborHUD.GOOD_GREEN, true)
 	if kitchen.dishes.is_empty():
 		_label(card, "Empty. Pick a dish below.", 12, HarborHUD.INK_MUTED)
 	card.tooltip_text = BUYER_NOTE
@@ -69,16 +69,16 @@ func _build_recipe(recipe: Dictionary) -> void:
 	head.add_child(words)
 	_label(words, str(recipe["name"]), 15, HudIcons.INK if known else HarborHUD.INK_MUTED, true)
 	if not known:
-		_fact(words, "heart", "Pella teaches this at %d hearts" % int(recipe["hearts"]), HarborHUD.INK_MUTED)
+		_fact(words, "heart", Loc.f("Pella teaches this at %d hearts", int(recipe["hearts"])), HarborHUD.INK_MUTED)
 		return
 	var tags := HBoxContainer.new()
 	tags.add_theme_constant_override("separation", 12)
 	words.add_child(tags)
 	if kitchen.special == id:
-		_fact(tags, "star", "Dish of the week +%d%%" % int(float(kitchen.rules["special_bonus"]) * 100.0), HarborHUD.ACCENT_ORANGE)
+		_fact(tags, "star", Loc.f("Dish of the week +%d%%", int(float(kitchen.rules["special_bonus"]) * 100.0)), HarborHUD.ACCENT_ORANGE)
 	var made := kitchen.repeats(id)
 	if made > 0:
-		_fact(tags, "repeat", "Made %dx this week, pays less" % made, HarborHUD.INK_MUTED)
+		_fact(tags, "repeat", Loc.f("Made %dx this week, pays less", made), HarborHUD.INK_MUTED)
 	if tags.get_child_count() == 0:
 		_fact(tags, "check" if kitchen.learned.has(id) else "galley",
 			"Pella can make it too" if kitchen.learned.has(id) else "Cook it well to teach Pella", HarborHUD.INK_MUTED)
@@ -114,7 +114,7 @@ func _build_order(card: VBoxContainer, recipe: Dictionary) -> void:
 		tiles.add_theme_constant_override("separation", 8)
 		card.add_child(tiles)
 		_tile(tiles, "crate", "$%.0f" % float(quote["raw"]), "Raw fish")
-		_tile(tiles, "galley", "$%.0f to $%.0f" % [float(quote["rough"]), float(quote["perfect"])], "You cook")
+		_tile(tiles, "galley", Loc.f("$%.0f to $%.0f", [float(quote["rough"]), float(quote["perfect"])]), "You cook")
 		if kitchen.learned.has(id):
 			_tile(tiles, "staff", "$%.0f" % float(quote["pella"]), "Pella cooks")
 
@@ -162,7 +162,7 @@ func _build_slot(card: VBoxContainer, recipe: Dictionary, slot: int, picks: Arra
 	var head := HBoxContainer.new()
 	card.add_child(head)
 	_label(head, str(need["label"]), 13, HudIcons.INK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label(head, "%d fish, Grade %s or better" % [int(need["qty"]), str(need["min_grade"])], 12, HarborHUD.INK_MUTED)
+	_label(head, Loc.f("%d fish, Grade %s or better", [int(need["qty"]), str(need["min_grade"])]), 12, HarborHUD.INK_MUTED)
 	if options.is_empty():
 		_label(card, "No crate in the Cold Store fits.", 12, HarborHUD.ACCENT_ORANGE)
 		return
@@ -176,11 +176,11 @@ func _build_slot(card: VBoxContainer, recipe: Dictionary, slot: int, picks: Arra
 		var chosen := slot < picks.size() and picks[slot] == crate_id
 		var btn := Button.new()
 		btn.name = "Crate_%d_%d" % [slot, crate_id]
-		btn.text = "%dx %s, %s" % [int(crate["qty"]), str(crate["species_name"]), str(crate["grade"])]
+		btn.text = Loc.f("%dx %s, %s", [int(crate["qty"]), str(crate["species_name"]), str(crate["grade"])])
 		btn.add_theme_font_size_override("font_size", 12)
 		btn.toggle_mode = true
 		btn.button_pressed = chosen
-		btn.tooltip_text = "Grade %s, %d in the crate. The dish takes %d." % [str(crate["grade"]), int(crate["qty"]), int(need["qty"])]
+		btn.tooltip_text = Loc.f("Grade %s, %d in the crate. The dish takes %d.", [str(crate["grade"]), int(crate["qty"]), int(need["qty"])])
 		if bool(option["reserved"]):
 			btn.icon = HudIcons.get_icon("quest")
 			btn.add_theme_constant_override("icon_max_width", 13)
@@ -206,7 +206,7 @@ func _cook(id: String, picks: Array[int], by: String) -> void:
 	if by == "hand":
 		hud.get_modal().show_cooking(dish)
 	else:
-		hud.show_toast("Pella is cooking. It sells for $%.0f tomorrow." % float(dish["pay"]))
+		hud.show_toast(Loc.f("Pella is cooking. It sells for $%.0f tomorrow.", float(dish["pay"])))
 	hud.refresh()
 
 

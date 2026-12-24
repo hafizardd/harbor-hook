@@ -204,7 +204,7 @@ func _show_line(index: int) -> void:
 	else:
 		_portrait.texture = null
 
-	_full_text = str(line.get("text", ""))
+	_full_text = Loc.t(str(line.get("text", "")))
 	_visible_chars = 0.0
 	_text_lbl.text = _full_text
 	_text_lbl.visible_characters = 0
@@ -216,7 +216,7 @@ func _show_line(index: int) -> void:
 	if typeof(eff) == TYPE_ARRAY and not (eff as Array).is_empty() and sim != null:
 		var notes := sim.story.apply_effects(eff as Array)
 		if hud != null and not notes.is_empty():
-			hud.show_toast(", ".join(notes))
+			hud.show_toast(Loc.join(", ", notes))
 
 	for c in _choices_box.get_children():
 		_choices_box.remove_child(c)
@@ -227,7 +227,7 @@ func _show_line(index: int) -> void:
 		_next_btn.visible = false
 		for i in range(choices.size()):
 			var ch: Dictionary = choices[i] as Dictionary
-			var btn := _build_choice_button(i, str(ch.get("label", "Option %d" % (i + 1))))
+			var btn := _build_choice_button(i, str(ch.get("label", Loc.f("Option %d", (i + 1)))))
 			_choices_box.add_child(btn)
 		if _choices_box.get_child_count() > 0:
 			_focus_control.call_deferred(_choices_box.get_child(0) as Control)
@@ -430,7 +430,7 @@ func choose(choice_index: int) -> void:
 	if not effects.is_empty() and sim != null:
 		var notes := sim.story.apply_effects(effects)
 		if hud != null and not notes.is_empty():
-			hud.show_toast(", ".join(notes))
+			hud.show_toast(Loc.join(", ", notes))
 	var next_idx := int(ch.get("next_line", _line_idx + 1))
 	if next_idx >= _lines.size() or bool(ch.get("end", false)):
 		finish()
@@ -458,7 +458,7 @@ func _rebuild_history() -> void:
 		c.queue_free()
 	for entry: Dictionary in _history:
 		var l := Label.new()
-		l.text = "%s: %s" % [str(entry.get("speaker", "")), str(entry.get("text", ""))]
+		l.text = Loc.f("%s: %s", [str(entry.get("speaker", "")), str(entry.get("text", ""))])
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.add_theme_font_size_override("font_size", 12)
 		_history_list.add_child(l)

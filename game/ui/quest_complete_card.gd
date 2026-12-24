@@ -52,8 +52,9 @@ class Ribbon extends Control:
 		draw_rect(Rect2(l, h - 3.0, r - l, 3.0), FACE.darkened(0.12))
 		for y: float in [4.0, h - 7.0]:
 			draw_dashed_line(Vector2(l + 6.0, y), Vector2(r - 6.0, y), Color(1, 1, 1, 0.45), 1.5, 6.0)
-		var w := HEADING_FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-		draw_string(HEADING_FONT, Vector2((size.x - w) * 0.5, 23.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
+		var shown := Loc.t(text)
+		var w := HEADING_FONT.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+		draw_string(HEADING_FONT, Vector2((size.x - w) * 0.5, 23.0), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
 
 
 ## Soft rays behind the portrait.
@@ -143,16 +144,16 @@ static func reward_specs(rewards: Dictionary, sim: HarborSim) -> Array[Array]:
 		out.append(["coin", "+$%.0f" % money, "Cash"])
 	var know_how := int(rewards.get("know_how", 0))
 	if know_how > 0:
-		out.append(["book", "+%d" % know_how, "Know-How"])
+		out.append(["book", "+%d" % know_how, "Know-how"])
 	var rep := float(rewards.get("reputation", 0.0))
 	if rep > 0.0:
-		out.append(["star", "+%s" % String.num(rep, 2), "Reputation"])
+		out.append(["star", Loc.f("+%s", String.num(rep, 2)), "Reputation"])
 	var hearts: Variant = rewards.get("hearts", {})
 	if typeof(hearts) == TYPE_DICTIONARY:
 		for npc_id: Variant in (hearts as Dictionary):
 			var amount := float((hearts as Dictionary)[npc_id])
 			if amount > 0.0:
-				out.append(["heart", "+%s" % String.num(amount, 1), sim.town.short_name(str(npc_id))])
+				out.append(["heart", Loc.f("+%s", String.num(amount, 1)), sim.town.short_name(str(npc_id))])
 	return out
 
 
@@ -230,19 +231,19 @@ func _add_rewards(rewards: Dictionary) -> void:
 func _add_next(rewards: Dictionary) -> void:
 	var lines: Array[Array] = []
 	for raw: Variant in rewards.get("unlocks", []) as Array:
-		lines.append(["unlock", "Unlocked: %s" % str(raw)])
+		lines.append(["unlock", Loc.f("Unlocked: %s", str(raw))])
 	if lines.is_empty():
 		var project := str(rewards.get("open_project", ""))
 		for p in hud.sim.town.get_projects():
 			if project != "" and str(p.get("id", "")) == project:
-				lines.append(["unlock", "Unlocked: %s" % str(p.get("name", project.capitalize()))])
+				lines.append(["unlock", Loc.f("Unlocked: %s", str(p.get("name", project.capitalize())))])
 	if lines.size() > 3:
 		var more := lines.size() - 2
 		lines = lines.slice(0, 2)
-		lines.append(["unlock", "and %d more" % more])
+		lines.append(["unlock", Loc.f("and %d more", more)])
 	var next := str(rewards.get("next_quest_title", ""))
 	if next != "":
-		lines.append(["quest", "Next: %s" % next])
+		lines.append(["quest", Loc.f("Next: %s", next)])
 	if lines.is_empty():
 		return
 	var strip := PanelContainer.new()
@@ -279,7 +280,7 @@ func _icon_line(parent: Control, icon: String, text: String, font_size: int, col
 	var lbl := _label(row, text, font_size, color, heavy)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	# Long labels wrap inside the card instead of widening it.
-	var w := lbl.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 2.0
+	var w := lbl.get_theme_font("font").get_string_size(Loc.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 2.0
 	if w > CARD_WIDTH - 90.0:
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.custom_minimum_size.x = CARD_WIDTH - 90.0

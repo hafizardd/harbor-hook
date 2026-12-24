@@ -108,8 +108,8 @@ func _build_tab_bar() -> void:
 	wrap.add_child(row)
 	var aq := sim.aquarium
 	for spec in [
-		["tanks", "Tanks (%d/%d)" % [aq.filled_tank_count(), aq.tank_capacity]],
-		["trophies", "Trophies (%d)" % aq.trophies.size()],
+		["tanks", Loc.f("Tanks (%d/%d)", [aq.filled_tank_count(), aq.tank_capacity])],
+		["trophies", Loc.f("Trophies (%d)", aq.trophies.size())],
 		["ledger", "Finances"],
 	]:
 		var tid := str(spec[0])
@@ -145,7 +145,7 @@ func _build_tanks_tab() -> void:
 	var tend_btn := Button.new()
 	tend_btn.name = "AquariumTendButton"
 	var auto_keeper := aq.has_auto_keeper()
-	tend_btn.text = "Auto-kept by Crew" if auto_keeper else ("Tend Tanks ($%.0f)" % SimAquarium.TEND_COST)
+	tend_btn.text = "Auto-kept by Crew" if auto_keeper else (Loc.f("Tend Tanks ($%.0f)", SimAquarium.TEND_COST))
 	tend_btn.icon = HudIcons.get_icon("check" if auto_keeper else "wrench")
 	tend_btn.add_theme_constant_override("icon_max_width", 14)
 	tend_btn.add_theme_font_size_override("font_size", 12)
@@ -165,18 +165,18 @@ func _build_tanks_tab() -> void:
 		var up_cost := aq.get_next_upgrade_cost()
 		var up_btn := Button.new()
 		up_btn.name = "AquariumUpgradeButton"
-		up_btn.text = "+3 Tanks ($%.0f)" % up_cost
+		up_btn.text = Loc.f("+3 Tanks ($%.0f)", up_cost)
 		up_btn.icon = HudIcons.get_icon("build")
 		up_btn.add_theme_constant_override("icon_max_width", 14)
 		up_btn.add_theme_font_size_override("font_size", 12)
 		up_btn.custom_minimum_size = Vector2(0, 32)
 		up_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		up_btn.disabled = sim.money < up_cost
-		up_btn.tooltip_text = "Expand from %d to %d display tanks" % [aq.tank_capacity, aq.tank_capacity + 3]
+		up_btn.tooltip_text = Loc.f("Expand from %d to %d display tanks", [aq.tank_capacity, aq.tank_capacity + 3])
 		up_btn.pressed.connect(func() -> void:
 			var r := aq.upgrade_tanks()
 			if hud != null:
-				hud.show_toast("Expanded to %d tanks!" % int(r.get("capacity", aq.tank_capacity)) if bool(r.get("ok", false)) else str(r.get("reason", "")))
+				hud.show_toast(Loc.f("Expanded to %d tanks!", int(r.get("capacity", aq.tank_capacity))) if bool(r.get("ok", false)) else str(r.get("reason", "")))
 			refresh()
 		)
 		controls.add_child(up_btn)
@@ -201,8 +201,8 @@ func _build_tanks_tab() -> void:
 		for i in range(live_crates.size()):
 			var c: Dictionary = live_crates[i]
 			var morph := str(c.get("morph", "normal"))
-			var mtag := (" (%s)" % morph.capitalize()) if morph != "normal" else ""
-			picker.add_item("%s%s  x%d" % [str(c.get("species_name", "")), mtag, int(c.get("qty", 1))], int(c.get("id", -1)))
+			var mtag := (Loc.f(" (%s)", morph.capitalize())) if morph != "normal" else ""
+			picker.add_item(Loc.f("%s%s  x%d", [str(c.get("species_name", "")), mtag, int(c.get("qty", 1))]), int(c.get("id", -1)))
 			if int(c.get("id", -1)) == _selected_crate_id:
 				sel_idx = i
 		picker.selected = sel_idx
@@ -253,7 +253,7 @@ func _build_tank_card(idx: int, tank: Dictionary, has_live: bool) -> void:
 		var empty_info := VBoxContainer.new()
 		empty_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(empty_info)
-		_label(empty_info, 13, true).text = "Tank %d" % (idx + 1)
+		_label(empty_info, 13, true).text = Loc.f("Tank %d", (idx + 1))
 		var el := _label(empty_info, 11, false)
 		el.text = "Empty display tank"
 		el.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
@@ -265,7 +265,7 @@ func _build_tank_card(idx: int, tank: Dictionary, has_live: bool) -> void:
 		stock_btn.pressed.connect(func() -> void:
 			var r := sim.aquarium.stock_tank(idx, _selected_crate_id)
 			if hud != null:
-				hud.show_toast("Stocked Tank %d!" % (idx + 1) if bool(r.get("ok", false)) else str(r.get("reason", "")))
+				hud.show_toast(Loc.f("Stocked Tank %d!", (idx + 1)) if bool(r.get("ok", false)) else str(r.get("reason", "")))
 			refresh()
 		)
 		row.add_child(stock_btn)
@@ -298,7 +298,7 @@ func _build_tank_card(idx: int, tank: Dictionary, has_live: bool) -> void:
 		m_lbl.text = morph.capitalize()
 		m_lbl.add_theme_color_override("font_color", mc)
 	var wt := _label(head, 11, false)
-	wt.text = "%.2f kg" % float(tank.get("weight_kg", 0.0))
+	wt.text = Loc.f("%.2f kg", float(tank.get("weight_kg", 0.0)))
 	wt.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 
 	var fresh := sim.aquarium.fish_freshness(tank)
@@ -307,7 +307,7 @@ func _build_tank_card(idx: int, tank: Dictionary, has_live: bool) -> void:
 	fresh_row.add_theme_constant_override("separation", 6)
 	info.add_child(fresh_row)
 	var fl := _label(fresh_row, 10, false)
-	fl.text = "Appeal %d%%" % fresh_pct if fresh < 0.99 else "Fresh display"
+	fl.text = Loc.f("Appeal %d%%", fresh_pct) if fresh < 0.99 else "Fresh display"
 	fl.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN if fresh >= 0.85 else (HudIcons.GOLD if fresh >= 0.65 else HarborHUD.ACCENT_ORANGE_HOVER))
 	var bar := ProgressBar.new()
 	bar.max_value = 100.0
@@ -357,7 +357,7 @@ func _ask_swap(idx: int, tank: Dictionary) -> void:
 			crate = c
 	hud.get_modal().show_tank_swap(tank, crate, func() -> void:
 		var r := sim.aquarium.stock_tank(idx, crate_id)
-		hud.show_toast("Swapped Tank %d display!" % (idx + 1) if bool(r.get("ok", false)) else str(r.get("reason", "")))
+		hud.show_toast(Loc.f("Swapped Tank %d display!", (idx + 1)) if bool(r.get("ok", false)) else str(r.get("reason", "")))
 		refresh()
 	)
 
@@ -388,7 +388,7 @@ func _build_trophies_tab() -> void:
 		hl.text = str(tr.get("species_name", ""))
 		hl.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
 		var dl := _label(col, 11, false)
-		dl.text = "%.2f kg  %.1f cm" % [float(tr.get("weight_kg", 0.0)), float(tr.get("length_cm", 0.0))]
+		dl.text = Loc.f("%.2f kg  %.1f cm", [float(tr.get("weight_kg", 0.0)), float(tr.get("length_cm", 0.0))])
 		dl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 		var badge := TextureRect.new()
 		badge.texture = HudIcons.get_icon("trophy")
@@ -426,10 +426,10 @@ func _build_ledger_tab() -> void:
 		r.add_theme_constant_override("separation", 6)
 		content.add_child(r)
 		var d_lbl := _label(r, 11, true)
-		d_lbl.text = "Day %d (%s)" % [int(rec.get("day", 0)), str(rec.get("weather", "Clear"))]
+		d_lbl.text = Loc.f("Day %d (%s)", [int(rec.get("day", 0)), str(rec.get("weather", "Clear"))])
 		d_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var v_lbl := _label(r, 11, false)
-		v_lbl.text = "%d visitors" % int(rec.get("visitors", 0))
+		v_lbl.text = Loc.f("%d visitors", int(rec.get("visitors", 0)))
 		v_lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 		var m_lbl := _label(r, 12, true)
 		m_lbl.text = "+$%.2f" % float(rec.get("income", 0.0))

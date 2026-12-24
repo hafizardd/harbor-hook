@@ -149,12 +149,12 @@ static func local_time_text(saved_at: int, now: int = -1) -> String:
 	var bias := int(Time.get_time_zone_from_system().get("bias", 0)) * 60
 	var t := Time.get_datetime_dict_from_unix_time(saved_at + bias)
 	var today := Time.get_datetime_dict_from_unix_time((now if now >= 0 else int(Time.get_unix_time_from_system())) + bias)
-	var day := "%d %s" % [int(t["day"]), MONTHS[int(t["month"]) - 1]]
+	var day := Loc.f("%d %s", [int(t["day"]), MONTHS[int(t["month"]) - 1]])
 	if t["year"] != today["year"]:
 		day += " %d" % int(t["year"])
 	elif t["month"] == today["month"] and t["day"] == today["day"]:
 		day = "Today"
-	return "%s, %02d:%02d" % [day, int(t["hour"]), int(t["minute"])]
+	return Loc.f("%s, %02d:%02d", [day, int(t["hour"]), int(t["minute"])])
 
 
 func _ask(slot: String, loading: bool) -> void:
@@ -237,8 +237,10 @@ func _fill_facts(parent: Control, info: Dictionary, lit: bool) -> void:
 
 	var top := _line(col)
 	var who := str(info.get("player_name", "")) if exists else ("Unreadable save" if bool(info["damaged"]) else "Empty")
+	who = who if exists and slot != LEGACY else Loc.t(who)
 	var who_lbl := _text(top, who, 14, HudIcons.INK if exists else HarborHUD.INK_MUTED, true)
 	who_lbl.name = "SlotName"
+	who_lbl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED # a name the player typed
 	who_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	who_lbl.clip_text = true
 	who_lbl.custom_minimum_size.x = minf(HEADING_FONT.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 2.0, 120.0)
@@ -297,19 +299,19 @@ func _fill_question(parent: Control, info: Dictionary) -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 2)
 	row.add_child(col)
-	var question := "Replace %s's harbor in %s?" % [str(info.get("player_name", "Skipper")), label]
-	var note := "%s, $%.0f. %s" % [str(info.get("date", "")), float(info.get("money", 0.0)), replace_note]
+	var question := Loc.f("Replace %s's harbor in %s?", [str(info.get("player_name", "Skipper")), label])
+	var note := Loc.f("%s, $%.0f. %s", [str(info.get("date", "")), float(info.get("money", 0.0)), replace_note])
 	var yes := "Replace"
 	if _asking_load:
-		question = "Load %s?" % label
+		question = Loc.f("Load %s?", label)
 		note = "What you did since your last save is lost."
 		yes = "Load"
 	elif bool(info["damaged"]):
-		question = "Replace the unreadable save in %s?" % label
+		question = Loc.f("Replace the unreadable save in %s?", label)
 		note = "The file can't be opened, so nothing playable is lost."
 	elif slot == current_slot:
-		question = "Save over %s?" % label
-		note = "Your save from %s is replaced by today." % str(info.get("date", "earlier"))
+		question = Loc.f("Save over %s?", label)
+		note = Loc.f("Your save from %s is replaced by today.", str(info.get("date", "earlier")))
 		yes = "Save Over"
 	for spec: Array in [[question, 13, HudIcons.INK, true], [note, 11, HarborHUD.INK_MUTED, false]]:
 		var lbl := _text(col, spec[0], spec[1], spec[2], spec[3])

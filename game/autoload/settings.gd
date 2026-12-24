@@ -39,6 +39,8 @@ var _values: Dictionary = {}
 
 
 func _ready() -> void:
+	# Without this Godot takes the language of the computer.
+	TranslationServer.set_locale(Loc.SOURCE)
 	_ensure_buses()
 	load_settings()
 	apply_all()

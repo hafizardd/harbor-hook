@@ -327,13 +327,13 @@ func apply_effects(effects: Array) -> Array[String]:
 				var delta := float(eff.get("delta", 0.0))
 				if s.town != null and nid != "" and not is_zero_approx(delta):
 					s.town.add_hearts(nid, delta)
-					notes.append("%s%.2f hearts" % ["+" if delta >= 0.0 else "", delta])
+					notes.append(Loc.f("%s%.2f hearts", ["+" if delta >= 0.0 else "", delta]))
 			"talk_hearts":
 				# Everyday chats: a small gain, once a day per person.
 				if s.town != null:
 					var gain := s.town.gain_talk_hearts(str(eff.get("npc_id", "")))
 					if gain > 0.0:
-						notes.append("+%.2f hearts" % gain)
+						notes.append(Loc.f("+%.2f hearts", gain))
 			"money":
 				var amt := float(eff.get("amount", 0.0))
 				if not is_zero_approx(amt):
@@ -343,12 +343,12 @@ func apply_effects(effects: Array) -> Array[String]:
 				var rep := float(eff.get("amount", 0.0))
 				if not is_zero_approx(rep):
 					s.company.add_reputation(rep)
-					notes.append("%s%.2f rep" % ["+" if rep >= 0.0 else "", rep])
+					notes.append(Loc.f("%s%.2f rep", ["+" if rep >= 0.0 else "", rep]))
 			"know_how":
 				var kh := int(eff.get("amount", 0))
 				if kh != 0:
 					s.company.know_how += kh
-					notes.append("%s%d KH" % ["+" if kh >= 0 else "", kh])
+					notes.append(Loc.f("%s%d KH", ["+" if kh >= 0 else "", kh]))
 			"open_project":
 				var pid := str(eff.get("project_id", ""))
 				if s.town != null and pid != "":
@@ -368,13 +368,13 @@ func apply_effects(effects: Array) -> Array[String]:
 				var dep := float(eff.get("amount", 15.0))
 				if s.ecology != null:
 					s.ecology.apply_scripted_depletion(gid, dep)
-					notes.append("Stock -%d%%" % int(round(dep)))
+					notes.append(Loc.f("Stock -%d%%", int(round(dep))))
 			"restore_stock":
 				var rgid := str(eff.get("ground_id", "outer_shelf"))
 				var boost := float(eff.get("amount", 15.0))
 				if s.ecology != null:
 					s.ecology.apply_scripted_depletion(rgid, -boost)
-					notes.append("Stock +%d%%" % int(round(boost)))
+					notes.append(Loc.f("Stock +%d%%", int(round(boost))))
 			"unlock_branch":
 				var bid := str(eff.get("branch_id", ""))
 				if s.branches != null and bid != "":

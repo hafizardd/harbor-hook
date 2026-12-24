@@ -51,12 +51,12 @@ func buyer_lock_reason(buyer_id: String) -> String:
 		return "Unknown buyer."
 	var min_rep := float(buyer.get("min_reputation", 0.0))
 	if s.company.reputation < min_rep:
-		return "Needs %.1f reputation (you have %.1f)." % [min_rep, floorf(s.company.reputation * 10.0) / 10.0]
+		return Loc.f("Needs %.1f reputation (you have %.1f).", [min_rep, floorf(s.company.reputation * 10.0) / 10.0])
 	var project := str(buyer.get("requires_project", ""))
 	if project != "" and (s.town == null or not s.town.is_open(project)):
-		return "Restore the %s in Town first." % str((s.town.projects_by_id.get(project, {}) as Dictionary).get("name", project))
+		return Loc.f("Restore the %s in Town first.", str((s.town.projects_by_id.get(project, {}) as Dictionary).get("name", project)))
 	var task := s.unlocks.reason("buyer:" + buyer_id)
-	return "" if task == "" else "%s." % task
+	return "" if task == "" else Loc.f("%s.", task)
 
 
 func init_market() -> void:
@@ -141,16 +141,16 @@ func _quote_item(item: Dictionary, buyer_id: String, is_smoked: bool, pressure_m
 
 	var buyer: Dictionary = buyers_by_id[buyer_id]
 	if str(buyer.get("harbor", SimHarbor.HOME)) != s.active_harbor().id:
-		return {"ok": false, "reason": "%s does not buy at this harbor." % buyer["name"]}
+		return {"ok": false, "reason": Loc.f("%s does not buy at this harbor.", buyer["name"])}
 	var lock := buyer_lock_reason(buyer_id)
 	if lock != "":
 		return {"ok": false, "locked": s.unlocks.reason("buyer:" + buyer_id) == lock.trim_suffix("."), "reason": lock}
 
 	if is_smoked and bool(buyer.get("no_smoked", false)):
-		return {"ok": false, "reason": "%s does not take smoked stock." % buyer["name"]}
+		return {"ok": false, "reason": Loc.f("%s does not take smoked stock.", buyer["name"])}
 	var min_grade := str(buyer.get("min_grade", "D"))
 	if not is_smoked and GRADE_ORDER.find(str(item["grade"])) > GRADE_ORDER.find(min_grade):
-		return {"ok": false, "reason": "%s requires Grade %s or better." % [buyer["name"], min_grade]}
+		return {"ok": false, "reason": Loc.f("%s requires Grade %s or better.", [buyer["name"], min_grade])}
 
 	var sp_id := str(item["species_id"])
 	var base_p := float(item["base_price"])
@@ -212,36 +212,36 @@ func _quote_item(item: Dictionary, buyer_id: String, is_smoked: bool, pressure_m
 	if is_smoked:
 		why.append("Smoked stock: +45% base value & no spoilage")
 	else:
-		why.append("Grade %s: ×%.2f" % [item["grade"], g_mult])
+		why.append(Loc.f("Grade %s: ×%.2f", [item["grade"], g_mult]))
 		if floor_mult > float(GRADE_MULT.get(str(item["grade"]), 1.0)):
 			why.append("Tins any grade: pays at least the Grade C rate")
 	if trophy > 0.0:
-		why.append("Trophy size: +%d%%" % int(round(trophy * 100.0)))
+		why.append(Loc.f("Trophy size: +%d%%", int(round(trophy * 100.0))))
 	if manager_bonus > 0.0:
-		why.append("Harbor manager: +%d%%" % int(round(manager_bonus * 100.0)))
+		why.append(Loc.f("Harbor manager: +%d%%", int(round(manager_bonus * 100.0))))
 	if d_mult >= 1.08:
-		why.append("High %s demand (+%d%%)" % [item["species_name"], int(round((d_mult - 1.0) * 100))])
+		why.append(Loc.f("High %s demand (+%d%%)", [item["species_name"], int(round((d_mult - 1.0) * 100))]))
 	elif d_mult <= 0.92:
-		why.append("Soft %s demand (%d%%)" % [item["species_name"], int(round((d_mult - 1.0) * 100))])
+		why.append(Loc.f("Soft %s demand (%d%%)", [item["species_name"], int(round((d_mult - 1.0) * 100))]))
 	if s_mult < 0.92:
-		why.append("%s saturated (%d%% price)" % [buyer["name"], int(round(s_mult * 100))])
+		why.append(Loc.f("%s saturated (%d%% price)", [buyer["name"], int(round(s_mult * 100))]))
 	if comm_rate > 0.0:
-		why.append("Broker cut: -%d%% ($%.2f)" % [int(round(comm_rate * 100)), commission])
+		why.append(Loc.f("Broker cut: -%d%% ($%.2f)", [int(round(comm_rate * 100)), commission]))
 	if alive and alive_premium > 0.0:
-		why.append("Alive delivery: %s +%d%%" % [str(buyer["name"]), int(round(alive_premium * 100.0))])
+		why.append(Loc.f("Alive delivery: %s +%d%%", [str(buyer["name"]), int(round(alive_premium * 100.0))]))
 	if hand:
 		if buyer_premium > 0.0:
-			why.append("Hand-caught premium: %s +%d%%" % [str(buyer["name"]), int(round(buyer_premium * 100.0))])
+			why.append(Loc.f("Hand-caught premium: %s +%d%%", [str(buyer["name"]), int(round(buyer_premium * 100.0))]))
 		if angler_hand > 0.0:
-			why.append("Angler hand-catch boost: +%d%%" % int(round(angler_hand * 100.0)))
+			why.append(Loc.f("Angler hand-catch boost: +%d%%", int(round(angler_hand * 100.0))))
 		if buyer_premium <= 0.0 and angler_hand <= 0.0:
 			why.append("Hand-caught haul")
 	if haggle > 0.0:
-		why.append("Angler haggle: +%d%%" % int(round(haggle * 100.0)))
+		why.append(Loc.f("Angler haggle: +%d%%", int(round(haggle * 100.0))))
 	if crew_sale_bonus > 0.0:
-		why.append("Clerk haggling: +%d%%" % int(round(crew_sale_bonus * 100.0)))
+		why.append(Loc.f("Clerk haggling: +%d%%", int(round(crew_sale_bonus * 100.0))))
 	if crew_smoked_bonus > 0.0:
-		why.append("Processor cure: +%d%%" % int(round(crew_smoked_bonus * 100.0)))
+		why.append(Loc.f("Processor cure: +%d%%", int(round(crew_smoked_bonus * 100.0))))
 
 	return {
 		"ok": true,

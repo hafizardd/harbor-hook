@@ -97,11 +97,11 @@ func crates_for(recipe_id: String, slot: int) -> Array[Dictionary]:
 func crate_reason(recipe_id: String, slot: int, crate: Dictionary) -> String:
 	var need: Dictionary = (recipes_by_id[recipe_id]["ingredients"] as Array)[slot]
 	if not (need["species"] as Array).has(str(crate["species_id"])):
-		return "This dish needs %s." % str(need["label"]).to_lower()
+		return Loc.f("This dish needs %s.", str(need["label"]).to_lower())
 	if SimMarket.GRADE_ORDER.find(str(crate["grade"])) > SimMarket.GRADE_ORDER.find(str(need["min_grade"])):
-		return "This dish needs Grade %s or better." % str(need["min_grade"])
+		return Loc.f("This dish needs Grade %s or better.", str(need["min_grade"]))
 	if int(crate["qty"]) < int(need["qty"]):
-		return "This dish needs %d fish from one crate." % int(need["qty"])
+		return Loc.f("This dish needs %d fish from one crate.", int(need["qty"]))
 	return ""
 
 
@@ -136,7 +136,7 @@ func quote_dish(recipe_id: String, crate_ids: Array[int]) -> Dictionary:
 	if not recipes_by_id.has(recipe_id):
 		return {"ok": false, "reason": "Unknown recipe."}
 	if not is_known(recipe_id):
-		return {"ok": false, "reason": "Pella teaches this at %d hearts." % int(recipes_by_id[recipe_id]["hearts"])}
+		return {"ok": false, "reason": Loc.f("Pella teaches this at %d hearts.", int(recipes_by_id[recipe_id]["hearts"]))}
 	var ingredients: Array = recipes_by_id[recipe_id]["ingredients"]
 	if crate_ids.size() != ingredients.size():
 		return {"ok": false, "reason": "Pick a crate for every ingredient."}

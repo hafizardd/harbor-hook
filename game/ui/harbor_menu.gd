@@ -167,15 +167,16 @@ func _add_header() -> void:
 	col.add_theme_constant_override("separation", -1)
 	row.add_child(col)
 	var who := _label(col, sim.player_name, 20, HudIcons.INK, true)
+	who.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	who.clip_text = true
 	who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_label(col, "%s is paused" % sim.view_harbor().name, 12, HarborHUD.INK_MUTED)
+	_label(col, Loc.f("%s is paused", sim.view_harbor().name), 12, HarborHUD.INK_MUTED)
 
 	var unsaved := hud.has_unsaved_progress()
 	var tiles := HBoxContainer.new()
 	tiles.add_theme_constant_override("separation", 6)
 	add_child(tiles)
-	_fact(tiles, "calendar", "%s %d" % [sim.get_season().capitalize(), sim.day_of_season], "Year %d" % sim.year)
+	_fact(tiles, "calendar", Loc.f("%s %d", [sim.get_season().capitalize(), sim.day_of_season]), Loc.f("Year %d", sim.year))
 	_fact(tiles, "coin", "$%.0f" % sim.money, "Cash")
 	_fact(tiles, "save", SaveGame.slot_label(sim.current_slot), "Not saved yet" if unsaved else "Saved", HarborHUD.ACCENT_ORANGE if unsaved else HarborHUD.GOOD_GREEN).name = "MenuSlotBadge"
 

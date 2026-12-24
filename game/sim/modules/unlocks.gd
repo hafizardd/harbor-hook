@@ -43,7 +43,7 @@ func tasks_for(key: String) -> Array[Dictionary]:
 	var tasks: Array = (defs_by_id[key] as Dictionary)["tasks"]
 	var know_how := _ground_know_how(key)
 	if know_how > 0:
-		tasks = tasks + [{"metric": "know_how", "target": know_how, "label": "Reach %d know-how" % know_how}]
+		tasks = tasks + [{"metric": "know_how", "target": know_how, "label": Loc.f("Reach %d know-how", know_how)}]
 	for task: Dictionary in tasks:
 		var target := float(task["target"])
 		var current := minf(_value(task), target)
@@ -52,7 +52,7 @@ func tasks_for(key: String) -> Array[Dictionary]:
 			"current": current,
 			"target": target,
 			"done": current >= target - 0.001,
-			"text": "%s/%s" % [_number(current), _number(target)],
+			"text": Loc.f("%s/%s", [_number(current), _number(target)]),
 		})
 	return out
 
@@ -63,7 +63,7 @@ func reason(key: String) -> String:
 		return ""
 	for t in tasks_for(key):
 		if not bool(t["done"]):
-			return "%s (%s)" % [t["label"], t["text"]]
+			return Loc.f("%s (%s)", [t["label"], t["text"]])
 	return ""
 
 

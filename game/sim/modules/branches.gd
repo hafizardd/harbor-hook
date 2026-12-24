@@ -84,12 +84,12 @@ func charter_info(branch_id: String) -> Dictionary:
 	else:
 		var needs := str(charter.get("requires", ""))
 		if needs != "" and not harbors.has(needs):
-			reasons.append("Open %s first." % str(get_def(needs).get("name", needs)))
+			reasons.append(Loc.f("Open %s first.", str(get_def(needs).get("name", needs))))
 		var rep := float(charter.get("reputation", 0.0))
 		if s.company.reputation < rep:
-			reasons.append("Needs %.1f reputation (have %.1f)." % [rep, s.company.reputation])
+			reasons.append(Loc.f("Needs %.1f reputation (have %.1f).", [rep, s.company.reputation]))
 		if s.company.money < float(charter.get("cost", 0.0)):
-			reasons.append("Needs $%.0f." % float(charter.get("cost", 0.0)))
+			reasons.append(Loc.f("Needs $%.0f.", float(charter.get("cost", 0.0))))
 	return {
 		"ok": reasons.is_empty(),
 		"reasons": reasons,
@@ -169,7 +169,7 @@ func appoint_manager(harbor_id_: String, staff_id: String) -> Dictionary:
 	if m.is_empty():
 		return {"ok": false, "reason": "Not on this harbor's crew."}
 	if not can_manage(m):
-		return {"ok": false, "reason": "Needs a Clerk of level %d or higher." % MANAGER_MIN_LEVEL}
+		return {"ok": false, "reason": Loc.f("Needs a Clerk of level %d or higher.", MANAGER_MIN_LEVEL)}
 	var res: Dictionary = s.with_harbor(h.id, func() -> Dictionary: return h.crew.assign_to_room(staff_id, "office"))
 	if not bool(res.get("ok", false)):
 		return res
@@ -284,15 +284,15 @@ func _manage_stock(h: SimHarbor) -> void:
 				sold += 1
 				takings += net
 	if sold > 0:
-		h.note("Sold %d crate%s for $%.0f." % [sold, "" if sold == 1 else "s", takings])
+		h.note(Loc.f("Sold %d crate%s for $%.0f.", [sold, "" if sold == 1 else "s", takings]))
 	if smoking > 0:
-		h.note("Put %d crate%s in the smoker." % [smoking, "" if smoking == 1 else "s"])
+		h.note(Loc.f("Put %d crate%s in the smoker.", [smoking, "" if smoking == 1 else "s"]))
 	if to_ship.size() + ship_smoked.size() > 0:
 		var q := s.freight.quote(h.id, SimHarbor.HOME, to_ship.size() + ship_smoked.size())
 		if _can_spend(h, float(q["cost"])):
 			var res := s.freight.ship(h.id, SimHarbor.HOME, to_ship, ship_smoked, [], "manager")
 			if bool(res.get("ok", false)):
-				h.note("Shipped %d crates to %s." % [to_ship.size() + ship_smoked.size(), SimHarbor.HOME_NAME])
+				h.note(Loc.f("Shipped %d crates to %s.", [to_ship.size() + ship_smoked.size(), SimHarbor.HOME_NAME]))
 
 
 ## Net takings, or -1 when the buyer refuses. "best" asks every buyer here.
@@ -314,7 +314,7 @@ func _manage_repairs(h: SimHarbor) -> void:
 			continue
 		var cost := h.fleet.get_repair_cost(bid)
 		if _can_spend(h, cost) and bool(h.fleet.repair_boat(bid).get("ok", false)):
-			h.note("Repaired %s for $%.0f." % [str(boat["name"]), cost])
+			h.note(Loc.f("Repaired %s for $%.0f.", [str(boat["name"]), cost]))
 
 
 ## Sends idle boats out with rested crew. Boats on a standing order are left
@@ -332,20 +332,20 @@ func _manage_boats(h: SimHarbor) -> void:
 			return
 		var skipper := h.crew.best_skipper_id(_rested(h, "skipper"))
 		if skipper == "":
-			h.note("%s waits for a rested skipper." % str(h.fleet.get_boat(bid)["name"]))
+			h.note(Loc.f("%s waits for a rested skipper.", str(h.fleet.get_boat(bid)["name"])))
 			return
 		var hands := _rested(h, "deckhand")
 		var share := maxi(h.fleet.get_min_deckhands(bid), ceili(float(hands.size()) / float(idle.size() - i)))
 		var crew_ids: Array = hands.slice(0, mini(share, h.fleet.get_max_deckhands(bid)))
 		var cost := float(h.fleet.trip_forecast(gid, skipper, crew_ids, bid).get("total_cost", 0.0))
 		if not _can_spend(h, cost):
-			h.note("Trips paused to keep $%.0f in the till." % float(h.rules["cash_floor"]))
+			h.note(Loc.f("Trips paused to keep $%.0f in the till.", float(h.rules["cash_floor"])))
 			return
 		var res := h.fleet.plan_trip(gid, "", skipper, {}, crew_ids, bid)
 		if bool(res.get("ok", false)):
-			h.note("%s sailed for %s." % [str(h.fleet.get_boat(bid)["name"]), str(res["trip"]["ground_name"])])
+			h.note(Loc.f("%s sailed for %s.", [str(h.fleet.get_boat(bid)["name"]), str(res["trip"]["ground_name"])]))
 		else:
-			h.note("%s: %s" % [str(h.fleet.get_boat(bid)["name"]), str(res.get("reason", ""))])
+			h.note(Loc.f("%s: %s", [str(h.fleet.get_boat(bid)["name"]), str(res.get("reason", ""))]))
 
 
 func _rested(h: SimHarbor, role: String) -> Array[String]:
@@ -383,7 +383,7 @@ func _file_report(h: SimHarbor) -> void:
 	var mgr := get_manager(h)
 	var tips: Array[String] = []
 	if int(fish["spoiled"]) > 0:
-		tips.append("%d fish spoiled. Sell or smoke lower grades sooner." % int(fish["spoiled"]))
+		tips.append(Loc.f("%d fish spoiled. Sell or smoke lower grades sooner.", int(fish["spoiled"])))
 	if mgr.is_empty():
 		tips.append("No manager in the office: stock waits for you.")
 	elif int(h.week["trips"]) == 0:

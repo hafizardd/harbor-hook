@@ -86,7 +86,7 @@ func _build_tab_bar() -> void:
 	tabs.add_theme_constant_override("separation", 3)
 	seg_wrap.add_child(tabs)
 	for spec in [
-		["roster", "Roster (%d)" % sim.hired_staff.size()],
+		["roster", Loc.f("Roster (%d)", sim.hired_staff.size())],
 		["hire", "Hiring"],
 		["train", "Training"],
 	]:
@@ -121,17 +121,17 @@ func _build_meta_bar() -> void:
 	row.add_theme_constant_override("separation", 6)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	content.add_child(row)
-	var s1 := _mini_stat_wrap("staff", "%d free" % free_count, HarborHUD.INK_MUTED)
+	var s1 := _mini_stat_wrap("staff", Loc.f("%d free", free_count), HarborHUD.INK_MUTED)
 	s1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(s1)
 	row.add_child(VSeparator.new())
-	var s2 := _mini_stat_wrap("coin", "$%.0f/day" % sim.get_daily_wages(), HarborHUD.INK_MUTED)
+	var s2 := _mini_stat_wrap("coin", Loc.f("$%.0f/day", sim.get_daily_wages()), HarborHUD.INK_MUTED)
 	s2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(s2)
 	var pending_count := sim.crew.pending_perks.size()
 	if pending_count > 0:
 		row.add_child(VSeparator.new())
-		var s3 := _mini_stat_wrap("perk", "%d perk ready" % pending_count, HarborHUD.ACCENT_ORANGE)
+		var s3 := _mini_stat_wrap("perk", Loc.f("%d perk ready", pending_count), HarborHUD.ACCENT_ORANGE)
 		s3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(s3)
 
@@ -166,11 +166,11 @@ func _build_roster_tab() -> void:
 		buff_row.add_theme_constant_override("separation", 8)
 		content.add_child(buff_row)
 		if bool(mech["has_mechanic"]):
-			var mb := _mini_stat_wrap("wrench", "Repairs %d%%" % int(round(float(mech["repair_cost_mult"]) * 100.0)), HudIcons.TEAL)
+			var mb := _mini_stat_wrap("wrench", Loc.f("Repairs %d%%", int(round(float(mech["repair_cost_mult"]) * 100.0))), HudIcons.TEAL)
 			mb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			buff_row.add_child(mb)
 		if bool(cook["has_cook"]):
-			var cb := _mini_stat_wrap("galley", "Recovery +%d%%" % int(round(float(cook["fatigue_recovery_mult"]) * 100.0)), HarborHUD.GOOD_GREEN)
+			var cb := _mini_stat_wrap("galley", Loc.f("Recovery +%d%%", int(round(float(cook["fatigue_recovery_mult"]) * 100.0))), HarborHUD.GOOD_GREEN)
 			cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			buff_row.add_child(cb)
 
@@ -206,7 +206,7 @@ func _member_card(m: Dictionary) -> PanelContainer:
 	top.add_child(portrait)
 	var burst_lv := hud.consume_recent_crew_level_up(sid) if hud != null else 0
 	if burst_lv > 0 and hud != null and hud.get_motion() != null:
-		hud.get_motion().play_level_up_burst.call_deferred(portrait, "Lv.%d!" % burst_lv)
+		hud.get_motion().play_level_up_burst.call_deferred(portrait, Loc.f("Lv.%d!", burst_lv))
 
 	# Center identity + XP + Skill/Wage columns.
 	var body := VBoxContainer.new()
@@ -230,7 +230,7 @@ func _member_card(m: Dictionary) -> PanelContainer:
 		var p_lv: int = pending[0]
 		var pbtn := Button.new()
 		pbtn.name = "PickPerk_%s_%d" % [sid, p_lv]
-		pbtn.text = "Lv.%d Perk" % p_lv
+		pbtn.text = Loc.f("Lv.%d Perk", p_lv)
 		pbtn.icon = HudIcons.get_icon("perk", Color.WHITE)
 		pbtn.add_theme_constant_override("icon_max_width", 13)
 		pbtn.add_theme_font_size_override("font_size", 13)
@@ -238,7 +238,7 @@ func _member_card(m: Dictionary) -> PanelContainer:
 		pbtn.pressed.connect(func() -> void: hud.show_crew_perk_choice(sid, p_lv))
 		head.add_child(pbtn)
 	else:
-		var wage_lbl := _label(head, "$%.0f/d" % float(m.get("daily_wage", 4.0)), 13, true, HarborHUD.INK_MUTED)
+		var wage_lbl := _label(head, Loc.f("$%.0f/d", float(m.get("daily_wage", 4.0))), 13, true, HarborHUD.INK_MUTED)
 		wage_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	# Clean XP progress row with skill readout aligned right (no pipe separators!).
@@ -250,8 +250,8 @@ func _member_card(m: Dictionary) -> PanelContainer:
 	xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	xp_row.add_child(xp_bar)
-	_label(xp_row, "MAX" if lv >= SimCrew.MAX_LEVEL else "%d/%d XP" % [xp_now, xp_span], 12, false, HarborHUD.INK_MUTED)
-	_label(xp_row, "Skill %d%%" % int(round(float(m.get("skill", 0.72)) * 100.0)), 12, true, rcol)
+	_label(xp_row, "MAX" if lv >= SimCrew.MAX_LEVEL else Loc.f("%d/%d XP", [xp_now, xp_span]), 12, false, HarborHUD.INK_MUTED)
+	_label(xp_row, Loc.f("Skill %d%%", int(round(float(m.get("skill", 0.72)) * 100.0))), 12, true, rcol)
 
 	# Morale & Fatigue clean side-by-side compact meters.
 	var meters := HBoxContainer.new()
@@ -342,7 +342,7 @@ func _build_hiring_tab() -> void:
 	content.add_child(hdr)
 	var title := _label(hdr, "This Week", 13, true, HarborHUD.ACCENT_ORANGE)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label(hdr, "New faces in %d days" % maxi(1, sim.crew.days_until_refresh), 13, false, HarborHUD.INK_MUTED)
+	_label(hdr, Loc.f("New faces in %d days", maxi(1, sim.crew.days_until_refresh)), 13, false, HarborHUD.INK_MUTED)
 	var pad := Control.new()
 	pad.custom_minimum_size = Vector2(8, 0)
 	hdr.add_child(pad)
@@ -398,8 +398,8 @@ func _candidate_card(cand: Dictionary) -> PanelContainer:
 	var stats := HBoxContainer.new()
 	stats.add_theme_constant_override("separation", 8)
 	info.add_child(stats)
-	_label(stats, "%d%% skill" % int(round(float(cand.get("skill", 0.7)) * 100.0)), 13, true, rcol)
-	_label(stats, "$%d/d" % int(cand.get("daily_wage", 4)), 13, false, HarborHUD.INK_MUTED)
+	_label(stats, Loc.f("%d%% skill", int(round(float(cand.get("skill", 0.7)) * 100.0))), 13, true, rcol)
+	_label(stats, Loc.f("$%d/d", int(cand.get("daily_wage", 4))), 13, false, HarborHUD.INK_MUTED)
 	var t_list: Array = cand.get("traits", [])
 	if not t_list.is_empty():
 		var tinfo := sim.crew.get_trait_info(str(t_list[0]))
@@ -416,9 +416,9 @@ func _candidate_card(cand: Dictionary) -> PanelContainer:
 
 	var hire := Button.new()
 	hire.name = "Hire_%s" % cid
-	hire.text = "Hire $%d" % int(cost)
+	hire.text = Loc.f("Hire $%d", int(cost))
 	hire.disabled = sim.money < cost
-	hire.tooltip_text = "Need $%d." % int(cost) if hire.disabled else "Hire %s" % str(cand["name"])
+	hire.tooltip_text = Loc.f("Need $%d.", int(cost)) if hire.disabled else Loc.f("Hire %s", str(cand["name"]))
 	hire.custom_minimum_size = Vector2(76, 30)
 	hire.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hire.add_theme_font_size_override("font_size", 13)
@@ -459,7 +459,7 @@ func _build_training_tab() -> void:
 			h.add_child(info)
 			_label(info, str(m.get("name", ts["staff_id"])), 14, true, Color(0.11, 0.17, 0.19))
 			_label(info, str(ts.get("course_label", "")), 13, false, HarborHUD.INK_MUTED)
-			_label(h, "%dd left" % int(ts.get("days_left", 1)), 13, true, HarborHUD.ACCENT_ORANGE)
+			_label(h, Loc.f("%dd left", int(ts.get("days_left", 1))), 13, true, HarborHUD.ACCENT_ORANGE)
 			content.add_child(card)
 
 	add_section("Enroll Free Crew")
@@ -488,14 +488,14 @@ func _build_training_tab() -> void:
 			var cost := float(course["cost"])
 			var b := Button.new()
 			b.name = "Train_%s_%s" % [sid, cid]
-			b.text = "%s\n$%d  +%d XP" % [str(course["label"]).replace(" ", " "), int(cost), int(course["xp"])]
-			b.tooltip_text = "%d days" % int(course["days"])
+			b.text = Loc.f("%s\n$%d  +%d XP", [str(course["label"]).replace(" ", " "), int(cost), int(course["xp"])])
+			b.tooltip_text = Loc.f("%d days", int(course["days"]))
 			b.add_theme_font_size_override("font_size", 12)
 			b.disabled = sim.money < cost
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.pressed.connect(func() -> void:
 				var r := sim.crew.start_training(sid, cid)
-				hud.show_toast(("%s started %s" % [m["name"], course["label"]]) if bool(r.get("ok", false)) else str(r.get("reason", "")))
+				hud.show_toast((Loc.f("%s started %s", [m["name"], course["label"]])) if bool(r.get("ok", false)) else str(r.get("reason", "")))
 				refresh()
 			)
 			btns.add_child(b)
@@ -506,7 +506,7 @@ func _build_training_tab() -> void:
 
 func _on_hire(staff_id: String, staff_name: String) -> void:
 	var r := sim.hire_staff(staff_id)
-	hud.show_toast(("Hired %s" % staff_name) if bool(r.get("ok", false)) else str(r.get("reason", "Cannot hire")))
+	hud.show_toast((Loc.f("Hired %s", staff_name)) if bool(r.get("ok", false)) else str(r.get("reason", "Cannot hire")))
 
 
 # --- Tactile portrait & mini visual helpers ---
@@ -553,7 +553,7 @@ func _portrait_frame(m: Dictionary, px: int, level: int, role: String) -> Contro
 		lsb.content_margin_bottom = 1.0
 		lv_pill.add_theme_stylebox_override("panel", lsb)
 		lv_pill.position = Vector2(px * 0.5 - 16, px - 9)
-		_label(lv_pill, "Lv.%d" % level, 12, true, Color.WHITE)
+		_label(lv_pill, Loc.f("Lv.%d", level), 12, true, Color.WHITE)
 		holder.add_child(lv_pill)
 	return holder
 

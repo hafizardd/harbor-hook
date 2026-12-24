@@ -270,7 +270,7 @@ func hire_staff(staff_id: String) -> Dictionary:
 		return {"ok": false, "reason": "Already hired."}
 	var cost := float(cand.get("hire_cost", 50))
 	if s.company.money < cost:
-		return {"ok": false, "reason": "Need $%.0f to hire %s." % [cost, cand["name"]]}
+		return {"ok": false, "reason": Loc.f("Need $%.0f to hire %s.", [cost, cand["name"]])}
 	s.company.add_money(-cost)
 	var member := _normalize_member(cand.duplicate(true))
 	member["traits_revealed"] = 1 # reveal 1 before hire; rest revealed after first trip
@@ -439,7 +439,7 @@ func choose_perk(staff_id: String, level: int, perk_id: String) -> Dictionary:
 	if m.is_empty():
 		return {"ok": false, "reason": "Crew member not hired."}
 	if int(m.get("level", 1)) < level:
-		return {"ok": false, "reason": "Not yet level %d." % level}
+		return {"ok": false, "reason": Loc.f("Not yet level %d.", level)}
 	var choices := get_perk_choices(staff_id, level)
 	var picked: Dictionary = {}
 	for c in choices:
@@ -734,7 +734,7 @@ func assignment_label(assignment: String) -> String:
 	if s != null and s.fleet != null:
 		var boat := s.fleet.get_boat(assignment)
 		if not boat.is_empty():
-			return "On %s" % str(boat.get("name", assignment))
+			return Loc.f("On %s", str(boat.get("name", assignment)))
 	return "At sea"
 
 
@@ -768,9 +768,9 @@ func assign_to_room(staff_id: String, room_id: String) -> Dictionary:
 	if m.is_empty():
 		return {"ok": false, "reason": "Crew member not hired."}
 	if is_at_sea(staff_id):
-		return {"ok": false, "reason": "%s is at sea." % m["name"]}
+		return {"ok": false, "reason": Loc.f("%s is at sea.", m["name"])}
 	if is_training(staff_id):
-		return {"ok": false, "reason": "%s is in training." % m["name"]}
+		return {"ok": false, "reason": Loc.f("%s is in training.", m["name"])}
 	if room_id != "" and not (room_id in ASSIGNABLE_ROOMS):
 		return {"ok": false, "reason": "Unknown room."}
 	m["assignment"] = ("room:" + room_id) if room_id != "" else ""
@@ -785,9 +785,9 @@ func assign_to_rest(staff_id: String) -> Dictionary:
 	if m.is_empty():
 		return {"ok": false, "reason": "Crew member not hired."}
 	if is_at_sea(staff_id):
-		return {"ok": false, "reason": "%s is at sea." % m["name"]}
+		return {"ok": false, "reason": Loc.f("%s is at sea.", m["name"])}
 	if is_training(staff_id):
-		return {"ok": false, "reason": "%s is in training." % m["name"]}
+		return {"ok": false, "reason": Loc.f("%s is in training.", m["name"])}
 	m["assignment"] = "rest"
 	var s := sim()
 	if s != null:
@@ -800,9 +800,9 @@ func clear_assignment(staff_id: String) -> Dictionary:
 	if m.is_empty():
 		return {"ok": false, "reason": "Crew member not hired."}
 	if is_at_sea(staff_id):
-		return {"ok": false, "reason": "%s is at sea." % m["name"]}
+		return {"ok": false, "reason": Loc.f("%s is at sea.", m["name"])}
 	if is_training(staff_id):
-		return {"ok": false, "reason": "%s is in training." % m["name"]}
+		return {"ok": false, "reason": Loc.f("%s is in training.", m["name"])}
 	m["assignment"] = ""
 	var s := sim()
 	if s != null:
@@ -820,13 +820,13 @@ func start_training(staff_id: String, course_id: String = "drill") -> Dictionary
 	if m.is_empty():
 		return {"ok": false, "reason": "Crew member not hired."}
 	if is_busy(staff_id):
-		return {"ok": false, "reason": "%s is busy (%s)." % [m["name"], assignment_label(get_assignment(staff_id))]}
+		return {"ok": false, "reason": Loc.f("%s is busy (%s).", [m["name"], assignment_label(get_assignment(staff_id))])}
 	if not TRAINING_COURSES.has(course_id):
 		return {"ok": false, "reason": "Unknown training course."}
 	var course: Dictionary = TRAINING_COURSES[course_id]
 	var cost := float(course["cost"])
 	if s != null and s.company.money < cost:
-		return {"ok": false, "reason": "Need $%.0f for %s." % [cost, course["label"]]}
+		return {"ok": false, "reason": Loc.f("Need $%.0f for %s.", [cost, course["label"]])}
 	if s != null:
 		s.company.add_money(-cost)
 	m["assignment"] = "training"

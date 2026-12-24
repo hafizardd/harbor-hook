@@ -175,7 +175,7 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 			return
 		sync_crates()
 		_queue_crate_hauls(c)
-		HarborArt.popup(self, _berth_pos + Vector3(0.0, 2.6, -1.0), "+%d crate%s" % [c.size(), "" if c.size() == 1 else "s"], Color(0.62, 0.88, 1.0))
+		HarborArt.popup(self, _berth_pos + Vector3(0.0, 2.6, -1.0), Loc.f("+%d crate%s", [c.size(), "" if c.size() == 1 else "s"]), Color(0.62, 0.88, 1.0))
 	)
 	sim.spoil_occurred.connect(func(ev: Array[Dictionary]) -> void:
 		if not is_live():
@@ -488,11 +488,11 @@ func _ensure_primary_boat_model(animate: bool) -> void:
 func _boat_hover_text(boat: Dictionary, trip: Dictionary) -> String:
 	var bname := str(boat.get("name", "Fishing boat"))
 	if trip.is_empty():
-		return "%s\nPlan a trip" % bname
+		return Loc.f("%s\nPlan a trip", bname)
 	var gname := str(trip.get("ground_name", "At sea"))
 	var phase := str(trip.get("phase", "")).capitalize()
 	var days := int(trip.get("days_remaining", 0))
-	return "%s\n%s, %s (%dd)" % [bname, gname, phase, days]
+	return Loc.f("%s\n%s, %s (%dd)", [bname, gname, phase, days])
 
 
 func sync_fleet_boats() -> void:
@@ -727,11 +727,11 @@ func sync_boat_and_chip() -> void:
 			else:
 				_berth_chip.visible = false
 		else:
-			_berth_chip.text = "%s\n%s (%dd)" % [
+			_berth_chip.text = Loc.f("%s\n%s (%dd)", [
 				str(primary_trip["ground_name"]),
 				str(primary_trip["phase"]).capitalize(),
 				int(primary_trip["days_remaining"]),
-			]
+			])
 			if _labels != null:
 				_labels.set_height(_berth_chip, BoatModel.label_height(_primary_hull_id))
 				_labels.want(_berth_chip, true)
@@ -760,11 +760,11 @@ func sync_boat_and_chip() -> void:
 				if _labels != null:
 					_labels.want(e_chip, false)
 			else:
-				e_chip.text = "%s\n%s (%dd)" % [
+				e_chip.text = Loc.f("%s\n%s (%dd)", [
 					str(tr["ground_name"]),
 					str(tr["phase"]).capitalize(),
 					int(tr["days_remaining"]),
-				]
+				])
 				if _labels != null:
 					_labels.want(e_chip, true)
 
@@ -1352,11 +1352,11 @@ func sync_construction() -> void:
 		var scaffold := _construction_site.get_node_or_null("ScaffoldGroup") as Node3D
 		if scaffold != null:
 			scaffold.scale.y = lerpf(0.55, 1.0, progress)
-		_construction_label.text = "%s works\n%d day%s left" % [
+		_construction_label.text = Loc.f("%s works\n%d day%s left", [
 			str(info.get("name", "Harbor")),
 			days_left,
 			"" if days_left == 1 else "s",
-		]
+		])
 		if _labels != null:
 			_labels.want(_construction_label, true)
 

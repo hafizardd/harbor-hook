@@ -399,7 +399,7 @@ func _draw_frame() -> void:
 		var inner := Rect2(edge, edge, area.x - edge * 2.0, area.y - edge - foot)
 		_frame.draw_rect(inner.grow(0.5 * u), HarborHUD.ACCENT_ORANGE, false, maxf(1.0, 0.28 * u))
 		var base := area.y - foot
-		_text(Vector2(edge + 0.4 * u, base + 6.6 * u), "Greetings from %s" % _place, 5.2 * u, HarborArt.SHED_SLATE.darkened(0.35))
+		_text(Vector2(edge + 0.4 * u, base + 6.6 * u), Loc.f("Greetings from %s", _place), 5.2 * u, HarborArt.SHED_SLATE.darkened(0.35))
 		_text(Vector2(edge + 0.5 * u, base + 10.6 * u), _caption, 2.7 * u, HarborHUD.INK_MUTED)
 		if logo:
 			_draw_logo(Vector2(area.x - edge - 0.4 * u, base + 8.2 * u), 4.6 * u, HarborHUD.ACCENT_ORANGE, false)
@@ -421,6 +421,7 @@ func _draw_logo(right_foot: Vector2, px: float, col: Color, outline: bool) -> vo
 
 
 func _text(at: Vector2, words: String, px: float, col: Color, outline: bool = false) -> void:
+	words = Loc.t(words)
 	if outline:
 		_frame.draw_string_outline(HEADING_FONT, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px), int(px * 0.24), Color(0.05, 0.09, 0.12, 0.55))
 	_frame.draw_string(HEADING_FONT, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px), col)
@@ -465,7 +466,7 @@ func store(image: Image) -> Dictionary:
 	var dir := pictures_folder()
 	DirAccess.make_dir_recursive_absolute(dir)
 	if not DirAccess.dir_exists_absolute(dir):
-		return {"ok": false, "text": "Can't write to %s" % dir, "path": ""}
+		return {"ok": false, "text": Loc.f("Can't write to %s", dir), "path": ""}
 	var stem := dir.path_join(_file_name())
 	var path := stem + ".png"
 	var n := 2
@@ -473,9 +474,9 @@ func store(image: Image) -> Dictionary:
 		path = "%s (%d).png" % [stem, n]
 		n += 1
 	if image.save_png(path) != OK:
-		return {"ok": false, "text": "Can't write to %s" % dir, "path": ""}
+		return {"ok": false, "text": Loc.f("Can't write to %s", dir), "path": ""}
 	last_path = path
-	return {"ok": true, "text": "Saved in your Pictures, folder %s" % FOLDER if folder_override == "" else "Saved", "path": path}
+	return {"ok": true, "text": Loc.f("Saved in your Pictures, folder %s", FOLDER) if folder_override == "" else "Saved", "path": path}
 
 
 func pictures_folder() -> String:
@@ -487,7 +488,7 @@ func pictures_folder() -> String:
 
 static func _file_name() -> String:
 	var t := Time.get_datetime_dict_from_system()
-	return "Harbor Hook %04d-%02d-%02d %02d.%02d.%02d" % [t["year"], t["month"], t["day"], t["hour"], t["minute"], t["second"]]
+	return Loc.f("Harbor Hook %04d-%02d-%02d %02d.%02d.%02d", [t["year"], t["month"], t["day"], t["hour"], t["minute"], t["second"]])
 
 
 # ------------------------------------------------------------------- bar ----

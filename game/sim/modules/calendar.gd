@@ -39,7 +39,7 @@ func get_season() -> String:
 
 
 func get_date_string() -> String:
-	return "Year %d, %s Day %d" % [year, get_season().capitalize(), day_of_season]
+	return Loc.f("Year %d, %s Day %d", [year, get_season().capitalize(), day_of_season])
 
 
 func to_dict() -> Dictionary:

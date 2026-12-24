@@ -73,7 +73,7 @@ static func run_species(sp: Dictionary, skill: String, gear: Dictionary, trials:
 	var ends := {}
 	for i in trials:
 		var rng := RandomNumberGenerator.new()
-		rng.seed = hash("%s %d" % [sp["id"], i])
+		rng.seed = hash(Loc.f("%s %d", [sp["id"], i]))
 		var weight := float(sp["base_weight_kg"]) * pow(rng.randf_range(0.8, 1.2), 3.0)
 		var r := play(sp, weight, skill, gear, rng, assists)
 		if bool(r["landed"]):

@@ -102,7 +102,7 @@ func _build_tab_bar() -> void:
 	row.add_theme_constant_override("separation", 6)
 	wrap.add_child(row)
 	var side_active_count := sim.quests.get_side_quests("active").size()
-	var side_label := "Side (%d)" % side_active_count if side_active_count > 0 else "Side Quests"
+	var side_label := Loc.f("Side (%d)", side_active_count) if side_active_count > 0 else "Side Quests"
 	for spec in [
 		["story", "Story"],
 		["side", side_label],
@@ -153,7 +153,7 @@ func _build_story_tab() -> void:
 
 	var done := sim.quests.get_quests_by_type("story", "completed")
 	if not done.is_empty():
-		_ledger_heading("Completed Steps (%d)" % done.size())
+		_ledger_heading(Loc.f("Completed Steps (%d)", done.size()))
 		for q: Dictionary in done:
 			_build_quest_card(q, "completed")
 
@@ -181,9 +181,9 @@ func _build_side_tab() -> void:
 	row.add_theme_constant_override("separation", 3)
 	seg_wrap.add_child(row)
 	for spec in [
-		["available", "Available (%d)" % avail.size()],
-		["active", "Active (%d)" % active.size()],
-		["completed", "Completed (%d)" % done.size()],
+		["available", Loc.f("Available (%d)", avail.size())],
+		["active", Loc.f("Active (%d)", active.size())],
+		["completed", Loc.f("Completed (%d)", done.size())],
 	]:
 		var fid := str(spec[0])
 		var is_sel := (_side_filter == fid)
@@ -224,7 +224,7 @@ func _build_side_tab() -> void:
 			var locked := sim.quests.locked_side_quest_count()
 			if locked > 0:
 				var more := Label.new()
-				more.text = "%d more side quest%s open in later story chapters." % [locked, "" if locked == 1 else "s"]
+				more.text = Loc.f("%d more side quest%s open in later story chapters.", [locked, "" if locked == 1 else "s"])
 				more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				more.add_theme_font_size_override("font_size", 11)
@@ -290,16 +290,16 @@ func _build_quest_card(q: Dictionary, mode: String) -> void:
 
 	if is_done:
 		var times := int(q.get("times", 1))
-		head.add_child(_pill("Done x%d" % times if times > 1 else "Done", HarborHUD.GOOD_GREEN))
+		head.add_child(_pill(Loc.f("Done x%d", times) if times > 1 else "Done", HarborHUD.GOOD_GREEN))
 	else:
 		if qtype != "story":
 			head.add_child(_pill(_type_label(qtype), stripe))
 		var days_left := int(q.get("days_left", -1))
 		if is_active and days_left >= 0:
 			var urgent := days_left <= 2
-			head.add_child(_pill("%dd left" % days_left, HudIcons.RED if urgent else HarborHUD.INK_MUTED))
+			head.add_child(_pill(Loc.f("%dd left", days_left), HudIcons.RED if urgent else HarborHUD.INK_MUTED))
 		elif is_avail and qtype == "request" and days_left >= 0:
-			head.add_child(_pill("Board %dd" % days_left, HarborHUD.ACCENT_ORANGE if days_left <= 2 else HarborHUD.INK_MUTED))
+			head.add_child(_pill(Loc.f("Board %dd", days_left), HarborHUD.ACCENT_ORANGE if days_left <= 2 else HarborHUD.INK_MUTED))
 
 	# Compact subtitle for giver / contract cycle / deadline
 	var sub_bits: Array[String] = []
@@ -309,17 +309,17 @@ func _build_quest_card(q: Dictionary, mode: String) -> void:
 			sub_bits.append(giver)
 		else:
 			var npc := sim.town.get_npc(giver)
-			sub_bits.append("From %s" % str(npc.get("name", giver.capitalize())))
+			sub_bits.append(Loc.f("From %s", str(npc.get("name", giver.capitalize()))))
 	if qtype == "contract" and not is_done:
 		if is_active:
-			sub_bits.append("Cycle %d of %d" % [int(q.get("cycle", 1)), int(q.get("cycles_total", 1))])
+			sub_bits.append(Loc.f("Cycle %d of %d", [int(q.get("cycle", 1)), int(q.get("cycles_total", 1))]))
 		else:
-			sub_bits.append("%d cycles (%dd each)" % [int(q.get("cycles_total", 1)), int(q.get("interval_days", 7))])
+			sub_bits.append(Loc.f("%d cycles (%dd each)", [int(q.get("cycles_total", 1)), int(q.get("interval_days", 7))]))
 	elif is_avail and int(q.get("deadline_days", 0)) > 0:
-		sub_bits.append("%dd to finish after accepting" % int(q["deadline_days"]))
+		sub_bits.append(Loc.f("%dd to finish after accepting", int(q["deadline_days"])))
 	if not sub_bits.is_empty():
 		var sub := Label.new()
-		sub.text = ", ".join(sub_bits)
+		sub.text = Loc.join(", ", sub_bits)
 		sub.add_theme_font_size_override("font_size", 11)
 		sub.add_theme_color_override("font_color", stripe if qtype == "contract" else HudIcons.TEAL)
 		vb.add_child(sub)
@@ -367,14 +367,14 @@ func _build_quest_card(q: Dictionary, mode: String) -> void:
 		var tip := str(q.get("tip", ""))
 		if is_avail:
 			var note := SimQuests.fairness_note(q)
-			tip = ("%s %s" % [tip, note]).strip_edges() if tip != "" else note
+			tip = (Loc.f("%s %s", [tip, note])).strip_edges() if tip != "" else note
 		if tip != "":
 			vb.add_child(_hint_box("book", "Logbook Hint", tip, HINT_BG, HINT_BORDER, HudIcons.TEAL))
 		if blocked != "":
 			vb.add_child(_hint_box("lock", "Locked", blocked, WARN_BG, HarborHUD.ACCENT_ORANGE, HarborHUD.ACCENT_ORANGE_HOVER))
 		elif is_avail and qtype == "contract":
 			var pen := Label.new()
-			pen.text = "Missed cycle penalty: -%.2f reputation" % float(q.get("breach_rep_penalty", 0.2))
+			pen.text = Loc.f("Missed cycle penalty: -%.2f reputation", float(q.get("breach_rep_penalty", 0.2)))
 			pen.add_theme_font_size_override("font_size", 10)
 			pen.add_theme_color_override("font_color", HudIcons.RED)
 			vb.add_child(pen)
@@ -466,7 +466,7 @@ func _build_quest_card(q: Dictionary, mode: String) -> void:
 		accept_btn.pressed.connect(func() -> void:
 			var res := sim.quests.accept_side_quest(qid)
 			if bool(res.get("ok", false)):
-				hud.show_toast("Accepted: %s" % str(q.get("title", qid)))
+				hud.show_toast(Loc.f("Accepted: %s", str(q.get("title", qid))))
 			else:
 				hud.show_toast(str(res.get("reason", "Could not accept quest.")))
 			hud.refresh()
@@ -499,7 +499,7 @@ func _hint_box(icon_name: String, heading: String, text: String, bg: Color, bord
 	ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(ic)
 	var lbl := Label.new()
-	lbl.text = "%s: %s" % [heading, text]
+	lbl.text = Loc.f("%s: %s", [heading, text])
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl.add_theme_font_size_override("font_size", 11)
@@ -512,14 +512,14 @@ func _reward_line(parent: Node, rewards: Dictionary) -> void:
 	if float(rewards.get("money", 0.0)) > 0.0:
 		_inline_metric(parent, "coin", "$%.0f" % float(rewards["money"]), HarborHUD.GOOD_GREEN)
 	if int(rewards.get("know_how", 0)) > 0:
-		_inline_metric(parent, "book", "%d KH" % int(rewards["know_how"]), HudIcons.TEAL)
+		_inline_metric(parent, "book", Loc.f("%d KH", int(rewards["know_how"])), HudIcons.TEAL)
 	if float(rewards.get("reputation", 0.0)) > 0.0:
-		_inline_metric(parent, "star", "%.2f Rep" % float(rewards["reputation"]), HudIcons.GOLD.darkened(0.28))
+		_inline_metric(parent, "star", Loc.f("%.2f Rep", float(rewards["reputation"])), HudIcons.GOLD.darkened(0.28))
 	var hearts: Variant = rewards.get("hearts", {})
 	if typeof(hearts) == TYPE_DICTIONARY:
 		for nid_var: Variant in (hearts as Dictionary):
 			var nname := sim.town.short_name(str(nid_var))
-			_inline_metric(parent, "heart", "%s +%.1f" % [nname, float((hearts as Dictionary)[nid_var])], HudIcons.RED)
+			_inline_metric(parent, "heart", Loc.f("%s +%.1f", [nname, float((hearts as Dictionary)[nid_var])]), HudIcons.RED)
 
 
 func _inline_metric(parent: Node, icon_name: String, text: String, col: Color) -> void:
@@ -546,7 +546,7 @@ func _inline_metric(parent: Node, icon_name: String, text: String, col: Color) -
 func _build_unlocks_tab() -> void:
 	var defs := sim.unlocks.defs
 	var opened := defs.filter(func(d: Dictionary) -> bool: return sim.unlocks.is_open(str(d["id"]))).size()
-	_kv_banner("Unlocked", "%d of %d" % [opened, defs.size()])
+	_kv_banner("Unlocked", Loc.f("%d of %d", [opened, defs.size()]))
 	var list := sim.unlocks.upcoming()
 	if list.is_empty():
 		add_label("Everything in reach is open.", HarborHUD.INK_MUTED)
@@ -584,7 +584,7 @@ func _build_milestones_tab() -> void:
 	for m: Dictionary in list:
 		if bool(m.get("unlocked", false)):
 			unlocked_count += 1
-	_kv_banner("Milestones Unlocked", "%d of %d" % [unlocked_count, list.size()])
+	_kv_banner("Milestones Unlocked", Loc.f("%d of %d", [unlocked_count, list.size()]))
 	for m: Dictionary in list:
 		var unlocked := bool(m.get("unlocked", false))
 		var cur := float(m.get("current", 0.0))
@@ -627,7 +627,7 @@ func _kv_banner(label_txt: String, value_txt: String) -> void:
 	var row := HBoxContainer.new()
 	content.add_child(row)
 	var l := Label.new()
-	l.text = label_txt.to_upper()
+	l.text = Loc.t(label_txt).to_upper()
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.add_theme_font_override("font", HEADING_FONT)
 	l.add_theme_font_size_override("font_size", 10)
@@ -644,7 +644,7 @@ func _kv_banner(label_txt: String, value_txt: String) -> void:
 
 func _ledger_heading(text: String) -> void:
 	var l := Label.new()
-	l.text = text.to_upper()
+	l.text = Loc.t(text).to_upper()
 	l.add_theme_font_override("font", HEADING_FONT)
 	l.add_theme_font_size_override("font_size", 10)
 	l.add_theme_color_override("font_color", HarborHUD.INK_MUTED)

@@ -226,6 +226,8 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 - Empty states say what to do: "Empty. Land a catch to fill it." Disabled buttons
   get a tooltip that says why.
 - Failure messages come from the sim's `reason` string and show as a toast.
+- Other languages are up to 40% longer. Let labels wrap or grow, and write sentences
+  with values through `Loc.f()` (dev skill §4.10).
 
 ## 8. Input and accessibility
 

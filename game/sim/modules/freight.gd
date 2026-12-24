@@ -68,7 +68,7 @@ func ship(from_id: String, to_id: String, crate_ids: Array, smoked_ids: Array = 
 	if not bool(q["ok"]):
 		return q
 	if s.company.money < float(q["cost"]):
-		return {"ok": false, "reason": "Need $%.0f for the ferry." % float(q["cost"])}
+		return {"ok": false, "reason": Loc.f("Need $%.0f for the ferry.", float(q["cost"]))}
 	var from := s.get_harbor(from_id)
 	# Check the whole load first so a refused shipment moves nothing.
 	for pair: Array in [[crate_ids, from.inventory.cold_store], [smoked_ids, from.inventory.smoked_stock]]:
@@ -83,7 +83,7 @@ func ship(from_id: String, to_id: String, crate_ids: Array, smoked_ids: Array = 
 		if m.is_empty() or seen_staff.has(str(sid)):
 			return {"ok": false, "reason": "That crew member is not here."}
 		if from.crew.is_at_sea(str(sid)) or from.crew.is_training(str(sid)):
-			return {"ok": false, "reason": "%s is %s." % [str(m["name"]), from.crew.assignment_label(from.crew.get_assignment(str(sid))).to_lower()]}
+			return {"ok": false, "reason": Loc.f("%s is %s.", [str(m["name"]), from.crew.assignment_label(from.crew.get_assignment(str(sid))).to_lower()])}
 		seen_staff[str(sid)] = true
 
 	var load_out := {

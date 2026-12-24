@@ -262,12 +262,12 @@ func grade_counts() -> Dictionary:
 func summary_text() -> String:
 	var lost_lures := ""
 	if lures_lost > 0:
-		lost_lures = " — %d lure%s lost" % [lures_lost, "" if lures_lost == 1 else "s"]
+		lost_lures = Loc.f(" — %d lure%s lost", [lures_lost, "" if lures_lost == 1 else "s"])
 	if catches.is_empty():
-		return "No fish landed (bait used: %d, snaps: %d)%s." % [bait_used, line_snaps, lost_lures]
+		return Loc.f("No fish landed (bait used: %d, snaps: %d)%s.", [bait_used, line_snaps, lost_lures])
 	var gc := grade_counts()
 	var mode_tag := " [Auto-fished]" if auto_fished else ""
-	var text := "Landed %d fish (%.2f kg) — A:%d B:%d C:%d D:%d%s" % [
+	var text := Loc.f("Landed %d fish (%.2f kg) — A:%d B:%d C:%d D:%d%s", [
 		catches.size(),
 		total_weight_kg(),
 		gc["A"],
@@ -275,10 +275,10 @@ func summary_text() -> String:
 		gc["C"],
 		gc["D"],
 		mode_tag,
-	]
+	])
 	var released := released_count()
 	if released > 0:
-		text += " — %d released" % released
+		text += Loc.f(" — %d released", released)
 	if lures_lost > 0:
-		text += " — %d lure%s lost" % [lures_lost, "" if lures_lost == 1 else "s"]
+		text += Loc.f(" — %d lure%s lost", [lures_lost, "" if lures_lost == 1 else "s"])
 	return text

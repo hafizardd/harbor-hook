@@ -101,13 +101,13 @@ func buy_reason() -> String:
 	var s := sim()
 	var task := s.unlocks.reason(UNLOCK)
 	if task != "":
-		return "%s." % task
+		return Loc.f("%s.", task)
 	if pot_grounds().is_empty():
 		return "No crab or lobster grounds near this harbor."
 	if owned >= number("max_per_harbor"):
-		return "This harbor has room for %d pots." % number("max_per_harbor")
+		return Loc.f("This harbor has room for %d pots.", number("max_per_harbor"))
 	if s.company.money < float(number("cost")):
-		return "Need $%d for a pot." % number("cost")
+		return Loc.f("Need $%d for a pot.", number("cost"))
 	return ""
 
 
@@ -135,11 +135,11 @@ func set_reason(ground_id: String, count: int = 1) -> String:
 	if not bool(ground.get("available", false)) or not s.get_harbor(harbor_id).fleet.is_ground_unlocked(ground_id):
 		return "This ground is not open yet."
 	if count < 1 or count > number("max_string"):
-		return "A string holds 1 to %d pots." % number("max_string")
+		return Loc.f("A string holds 1 to %d pots.", number("max_string"))
 	if pots_free() < count:
-		return "No pots yet. The Net Loft (L) sells them." if owned == 0 else "Only %d of %d pots free." % [pots_free(), owned]
+		return "No pots yet. The Net Loft (L) sells them." if owned == 0 else Loc.f("Only %d of %d pots free.", [pots_free(), owned])
 	if s.tackle.bait_total() < count:
-		return "Needs %d bait. You have %d." % [count, s.tackle.bait_total()]
+		return Loc.f("Needs %d bait. You have %d.", [count, s.tackle.bait_total()])
 	return ""
 
 
@@ -207,8 +207,8 @@ static func _haul_text(result: CatchResult) -> String:
 		counts[fish] = int(counts.get(fish, 0)) + 1
 	var parts: Array[String] = []
 	for fish: String in counts:
-		parts.append("%dx %s" % [int(counts[fish]), fish])
-	return "Hauled %s." % ", ".join(parts)
+		parts.append(Loc.f("%dx %s", [int(counts[fish]), fish]))
+	return Loc.f("Hauled %s.", Loc.join(", ", parts))
 
 
 # --- Days ---

@@ -56,7 +56,7 @@ func is_bait() -> bool:
 
 ## "Shallow water", as shown on every lure card: where it works best.
 static func depth_label(lure_data: Dictionary) -> String:
-	return "%s water" % str(lure_data.get("depth", "shallow")).capitalize()
+	return Loc.f("%s water", str(lure_data.get("depth", "shallow")).capitalize())
 
 
 func depth() -> float:

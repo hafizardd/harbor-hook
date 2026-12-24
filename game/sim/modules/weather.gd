@@ -290,8 +290,8 @@ func summary_line(state_id: String = "") -> String:
 	var info := get_state_info(sid)
 	var tag := str(info.get("name", "Clear"))
 	if heat_day and state_id == "":
-		return "%s (heatwave: unchilled fish spoils faster)" % tag
-	return "%s: %s" % [tag, str(info.get("description", ""))]
+		return Loc.f("%s (heatwave: unchilled fish spoils faster)", tag)
+	return Loc.f("%s: %s", [tag, str(info.get("description", ""))])
 
 
 func tick_day() -> void:

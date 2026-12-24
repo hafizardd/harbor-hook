@@ -29,11 +29,11 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 	var stats := HBoxContainer.new()
 	stats.add_theme_constant_override("separation", 6)
 	target.add_child(stats)
-	_stat_tile(stats, "Store", "Lv.%d" % p_sim.cold_store_level, HudIcons.TEAL)
+	_stat_tile(stats, "Store", Loc.f("Lv.%d", p_sim.cold_store_level), HudIcons.TEAL)
 	_stat_tile(stats, "Cut Bait", str(p_sim.tackle.bait_cut), HarborHUD.INK_MUTED)
 	_stat_tile(stats, "Live Bait", str(p_sim.tackle.bait_live), HarborHUD.GOOD_GREEN)
 
-	_section_label(target, "Fresh crates (%d)" % p_sim.cold_store.size())
+	_section_label(target, Loc.f("Fresh crates (%d)", p_sim.cold_store.size()))
 	if p_sim.cold_store.is_empty():
 		_muted_center(target, "Empty. Land a catch to fill it.")
 	for crate in p_sim.cold_store:
@@ -42,7 +42,7 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 		var locked := _muted_center(target, "The Bait Station turns small or grade D fish into bait.")
 		locked.mouse_filter = Control.MOUSE_FILTER_PASS
 
-	_section_label(target, "Smoking (%d)" % p_sim.processing_batches.size())
+	_section_label(target, Loc.f("Smoking (%d)", p_sim.processing_batches.size()))
 	if not p_sim.smoker_unlocked:
 		var sm_card := _card_box(HarborHUD.ACCENT_ORANGE)
 		var sm_row := HBoxContainer.new()
@@ -74,7 +74,7 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 	for batch in p_sim.processing_batches:
 		target.add_child(_batch_card(batch, false))
 
-	_section_label(target, "Smoked stock (%d)" % p_sim.smoked_stock.size())
+	_section_label(target, Loc.f("Smoked stock (%d)", p_sim.smoked_stock.size()))
 	if p_sim.smoked_stock.is_empty():
 		_muted_center(target, "None ready yet.")
 	for smoked in p_sim.smoked_stock:
@@ -107,11 +107,11 @@ static func _crate_card(crate: Dictionary, p_sim: HarborSim, p_hud: HarborHUD) -
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	top.add_child(name_lbl)
-	_badge(top, "Grade %s" % grade, gcol)
+	_badge(top, Loc.f("Grade %s", grade), gcol)
 
 	var meta := Label.new()
 	var days_left := int(crate.get("days_until_spoil", 0))
-	meta.text = "%d fish, %.1f kg, fresh for %d days" % [int(crate["qty"]), float(crate["weight_kg"]), days_left]
+	meta.text = Loc.f("%d fish, %.1f kg, fresh for %d days", [int(crate["qty"]), float(crate["weight_kg"]), days_left])
 	meta.add_theme_font_size_override("font_size", 12)
 	meta.add_theme_color_override("font_color", HudIcons.RED if days_left <= 1 else HarborHUD.INK_MUTED)
 	info.add_child(meta)
@@ -132,10 +132,10 @@ static func _crate_card(crate: Dictionary, p_sim: HarborSim, p_hud: HarborHUD) -
 	row.add_child(actions)
 	if p_sim.smoker_unlocked:
 		var smoke := Button.new()
-		smoke.text = "Smoke $%d" % int(SimInventory.SMOKING_FEE)
+		smoke.text = Loc.f("Smoke $%d", int(SimInventory.SMOKING_FEE))
 		smoke.add_theme_font_size_override("font_size", 12)
 		smoke.disabled = p_sim.money < SimInventory.SMOKING_FEE
-		smoke.tooltip_text = "Need $%d." % int(SimInventory.SMOKING_FEE) if smoke.disabled else "Smoke this crate so it never spoils."
+		smoke.tooltip_text = Loc.f("Need $%d.", int(SimInventory.SMOKING_FEE)) if smoke.disabled else "Smoke this crate so it never spoils."
 		smoke.pressed.connect(func() -> void:
 			var r := p_sim.start_smoking(cid)
 			if not bool(r.get("ok", false)):
@@ -151,10 +151,10 @@ static func _crate_card(crate: Dictionary, p_sim: HarborSim, p_hud: HarborHUD) -
 			cut.icon = HudIcons.get_icon("bait")
 			cut.add_theme_font_size_override("font_size", 12)
 			cut.add_theme_constant_override("icon_max_width", 12)
-			cut.tooltip_text = "Cut this grade-D or bycatch crate into %d bait." % int(crate["qty"])
+			cut.tooltip_text = Loc.f("Cut this grade-D or bycatch crate into %d bait.", int(crate["qty"]))
 			cut.pressed.connect(func() -> void:
 				var res := p_sim.tackle.craft_cut_bait(cid)
-				p_hud.show_toast(("Cut %d bait." % int(res.get("count", 0))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot craft bait")))
+				p_hud.show_toast((Loc.f("Cut %d bait.", int(res.get("count", 0)))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot craft bait")))
 				p_hud.refresh()
 			)
 			actions.add_child(cut)
@@ -165,10 +165,10 @@ static func _crate_card(crate: Dictionary, p_sim: HarborSim, p_hud: HarborHUD) -
 			live.icon = HudIcons.get_icon("fish")
 			live.add_theme_font_size_override("font_size", 12)
 			live.add_theme_constant_override("icon_max_width", 12)
-			live.tooltip_text = "Turn this small hand-caught fish into %d live bait." % int(crate["qty"])
+			live.tooltip_text = Loc.f("Turn this small hand-caught fish into %d live bait.", int(crate["qty"]))
 			live.pressed.connect(func() -> void:
 				var res := p_sim.tackle.craft_live_bait(cid)
-				p_hud.show_toast(("Live bait: +%d." % int(res.get("count", 0))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot craft bait")))
+				p_hud.show_toast((Loc.f("Live bait: +%d.", int(res.get("count", 0)))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot craft bait")))
 				p_hud.refresh()
 			)
 			actions.add_child(live)
@@ -182,13 +182,13 @@ static func _batch_card(item: Dictionary, ready: bool) -> PanelContainer:
 	card.add_child(row)
 	row.add_child(_fish_thumb(str(item.get("species_id", "")), 32))
 	var info := Label.new()
-	info.text = "%dx %s" % [int(item["qty"]), _item_name(item)]
+	info.text = Loc.f("%dx %s", [int(item["qty"]), _item_name(item)])
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_font_override("font", HEADING_FONT)
 	info.add_theme_font_size_override("font_size", 13)
 	row.add_child(info)
 	var tag := Label.new()
-	tag.text = ("%.1f kg ready" % float(item["weight_kg"])) if ready else ("%dd left" % int(item["days_remaining"]))
+	tag.text = (Loc.f("%.1f kg ready", float(item["weight_kg"]))) if ready else (Loc.f("%dd left", int(item["days_remaining"])))
 	tag.add_theme_font_override("font", HEADING_FONT)
 	tag.add_theme_font_size_override("font_size", 13)
 	tag.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN if ready else HarborHUD.ACCENT_ORANGE)
@@ -321,4 +321,4 @@ static func _can_live(crate: Dictionary) -> bool:
 static func _item_name(item: Dictionary) -> String:
 	var morph := str(item.get("morph", "normal"))
 	var species_name := str(item.get("species_name", "Fish"))
-	return "%s %s" % [morph.capitalize(), species_name] if morph != "normal" and morph != "" else species_name
+	return Loc.f("%s %s", [morph.capitalize(), species_name]) if morph != "normal" and morph != "" else species_name

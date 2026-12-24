@@ -80,10 +80,10 @@ func upgrade_tanks() -> Dictionary:
 	if not is_open():
 		return {"ok": false, "reason": "Build the Aquarium first (Tier 3 plot)."}
 	if tank_capacity >= MAX_TANKS:
-		return {"ok": false, "reason": "Already at maximum %d tanks." % MAX_TANKS}
+		return {"ok": false, "reason": Loc.f("Already at maximum %d tanks.", MAX_TANKS)}
 	var cost := get_next_upgrade_cost()
 	if s.company.money < cost:
-		return {"ok": false, "reason": "Need $%.0f to add 3 more tanks." % cost}
+		return {"ok": false, "reason": Loc.f("Need $%.0f to add 3 more tanks.", cost)}
 	s.company.add_money(-cost)
 	tank_capacity = mini(MAX_TANKS, tank_capacity + 3)
 	_ensure_tank_slots()
@@ -145,7 +145,7 @@ func tend_tanks() -> Dictionary:
 	if care_pct >= 99.5:
 		return {"ok": false, "reason": "Tanks are already spotless and fed."}
 	if s.company.money < TEND_COST:
-		return {"ok": false, "reason": "Need $%.0f for feed and filter salt." % TEND_COST}
+		return {"ok": false, "reason": Loc.f("Need $%.0f for feed and filter salt.", TEND_COST)}
 	s.company.add_money(-TEND_COST)
 	care_pct = 100.0
 	s.aquarium_updated.emit()

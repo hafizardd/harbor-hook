@@ -184,21 +184,26 @@ autosave is not triggered; 1024×768 to 2560×1440.
 
 **Player story:** I choose Bahasa Indonesia in Settings and the whole game follows.
 
-**Already there:** nothing is prepared: no `tr()` call in the game code. Roughly 1,180
-texts (9,100 words) in the data files and up to 960 literals in code. Nunito already covers
+**Already there:** nothing is prepared: no `tr()` call in the game code. About 3,100 texts
+(16,600 words) in data files and code. Nunito already covers
 Indonesian, which only uses basic Latin letters.
 
-**PR 1: make text translatable (no visible change)**
+**PR 1: make text translatable (no visible change), as built**
 
-1. `locale/en.po` and `locale/id.po`. Code uses `tr("English text")` and `tr_n()`
-   for counts. Data texts get a key from file, id and field, such as `species.cod.name`.
-2. A script collects texts from code and data into the template. CI fails when a text is
-   missing from it.
-3. Sentences built from pieces become one sentence with named places: `{crew} caught {count} {fish}`.
-4. **Never store shown text.** Crates store `species_name` in saves today, so keep the id
-   and look the name up on screen. Same for shown text used in comparisons.
-5. One helper for money, dates and decimal signs.
-6. A pseudo-language with 40% longer text, to find cut-off labels early.
+1. The English text is the key, for code and data alike. English needs no file, and a
+   missing translation shows the English line. (The first plan had keys such as
+   `species.cod.name`; that would have added 3,100 names to keep in step.)
+2. Plain texts on labels, buttons and tooltips are translated by Godot itself and follow a
+   language switch. `Loc` (`game/scripts/loc.gd`) does the rest: `Loc.f("Sold %d %s", [n, fish])`
+   for sentences with values, `Loc.t()` for text that is drawn or measured, `Loc.join()` for lists.
+   A translation may move values (`%2$s`) or leave them out, such as the plural s.
+3. `tools/i18n-collect.mjs` collects the texts into `game/locale/harbor.pot` (about 3,100).
+   CI fails when one is missing, or when a translation has other values than the English line.
+4. Saves keep ids and English names, and names are translated on screen. Sentences that
+   were written into a save (a request's description, notes) stay in the language of that day.
+5. Numbers stay as they are: `$1,200` and `2.5 kg` in both languages.
+6. `verify_m27_language` plays the game in a made-up language, 40% longer and with other letters.
+   It fails on any English word left on screen.
 
 **PR 2: Indonesian**
 

@@ -157,7 +157,7 @@ func activity_for(sp: Dictionary) -> float:
 
 func _setup_hot_spots(count: int) -> void:
 	hot_spots.clear()
-	_hot_rng.seed = hash("%d %s" % [_rng.seed, region])
+	_hot_rng.seed = hash(Loc.f("%d %s", [_rng.seed, region]))
 	for i in maxi(0, count):
 		hot_spots.append(_new_hot_spot())
 
@@ -501,7 +501,7 @@ static func sonar_label(contact: Dictionary, tier: int) -> Dictionary:
 	var sp_name := str(contact.get("species_name", ""))
 	return {
 		"icon": sp_name.substr(0, 1).to_upper() if tier >= 2 and sp_name != "" else "",
-		"size": ("%.1f kg" % float(contact.get("weight_kg", 0.0))) if tier >= 3 else "",
+		"size": (Loc.f("%.1f kg", float(contact.get("weight_kg", 0.0)))) if tier >= 3 else "",
 	}
 
 

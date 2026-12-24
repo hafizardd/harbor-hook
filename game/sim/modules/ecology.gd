@@ -263,12 +263,12 @@ func tick_day() -> void:
 func status_summary(ground_id: String) -> String:
 	var avg := get_ground_stock_avg(ground_id)
 	if avg < 40.0:
-		return "Overfished (%.0f%% stock): small hauls; rest this ground to recover." % avg
+		return Loc.f("Overfished (%.0f%% stock): small hauls; rest this ground to recover.", avg)
 	if avg < 70.0:
-		return "Strained stock (%.0f%%): lighter catch and fewer rares." % avg
+		return Loc.f("Strained stock (%.0f%%): lighter catch and fewer rares.", avg)
 	if is_resting(ground_id):
-		return "Thriving rested waters (%.0f%% stock)." % avg
-	return "Healthy stock (%.0f%%)." % avg
+		return Loc.f("Thriving rested waters (%.0f%% stock).", avg)
+	return Loc.f("Healthy stock (%.0f%%).", avg)
 
 
 func to_dict() -> Dictionary:
