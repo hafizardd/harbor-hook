@@ -286,6 +286,10 @@ msgstr ""
 msgid "Contract Book"
 msgstr ""
 
+#: data/crew_perks.json data/perks.json
+msgid "Contracts pay 15% more per delivery."
+msgstr ""
+
 #: data/crew_perks.json
 msgid "Coordinates every boat over radio: +5% haul fleet-wide."
 msgstr ""
@@ -432,10 +436,6 @@ msgstr ""
 
 #: data/crew_perks.json
 msgid "Renowned smoke: smoked sales earn double reputation."
-msgstr ""
-
-#: data/crew_perks.json
-msgid "Reserves +1 extra contract slot for town buyers."
 msgstr ""
 
 #: data/crew_perks.json
@@ -2200,10 +2200,6 @@ msgstr ""
 
 #: data/perks.json
 msgid "Reel another 8% faster."
-msgstr ""
-
-#: data/perks.json
-msgid "Room for one more contract."
 msgstr ""
 
 #: data/perks.json
