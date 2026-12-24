@@ -6194,22 +6194,6 @@ msgstr ""
 msgid "Wrong lure"
 msgstr ""
 
-#: scripts/fishing/fishing_hud.gd
-msgid "bolts away"
-msgstr ""
-
-#: scripts/fishing/fishing_hud.gd
-msgid "fish on"
-msgstr ""
-
-#: scripts/fishing/fishing_hud.gd
-msgid "got away"
-msgstr ""
-
-#: scripts/fishing/fishing_hud.gd
-msgid "last stand"
-msgstr ""
-
 #: scripts/harbor_diorama.gd
 msgid "%s works\n%d day%s left"
 msgstr ""
@@ -8631,10 +8615,6 @@ msgid "Crew XP"
 msgstr ""
 
 #: ui/hud_modal.gd
-msgid "Crew earned"
-msgstr ""
-
-#: ui/hud_modal.gd
 msgid "Ending %s"
 msgstr ""
 
@@ -8728,10 +8708,6 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "Land the heaviest haul in 60 seconds."
-msgstr ""
-
-#: ui/hud_modal.gd
-msgid "Landed "
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -8887,10 +8863,6 @@ msgid "Start over and keep your Logbook and perks"
 msgstr ""
 
 #: ui/hud_modal.gd
-msgid "Storm hit"
-msgstr ""
-
-#: ui/hud_modal.gd
 msgid "Storm hit: the haul is cut and the crew is soaked"
 msgstr ""
 
@@ -8980,10 +8952,6 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "Your haul"
-msgstr ""
-
-#: ui/hud_modal.gd
-msgid "reached level"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -10224,14 +10192,6 @@ msgstr ""
 
 #: ui/panels/crew_panel.gd ui/panels/sea_chart_panel.gd
 msgid "boat"
-msgstr ""
-
-#: ui/panels/crew_panel.gd ui/panels/sea_chart_panel.gd
-msgid "lock"
-msgstr ""
-
-#: ui/panels/crew_panel.gd
-msgid "perk"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -11667,14 +11627,6 @@ msgid "Weather: %s"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "check"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
-msgid "clock"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
 msgid "fish"
 msgstr ""
 
@@ -11683,19 +11635,7 @@ msgid "harbor"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "icon"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
 msgid "in %d days"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
-msgid "repeat"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
-msgid "wave"
 msgstr ""
 
 #: ui/panels/stock_panel.gd

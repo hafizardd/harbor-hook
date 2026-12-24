@@ -49,3 +49,19 @@ FPS: %d  |  WASD/Drag: Pan  |  Q/E: Rotate  |  Wheel: Zoom
 View: %s  |  Yaw: %d°  |  Zoom: %d/3\nHidden walls: %s%s
 Hand Fishing
 Harbor Diorama
+bolts away
+fish on
+got away
+last stand
+snapped
+reached level
+Storm hit
+Landed 
+Crew earned
+check
+clock
+icon
+lock
+perk
+repeat
+wave
