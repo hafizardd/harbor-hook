@@ -24,7 +24,7 @@
       "rewards": {
         "money": 900,
         "know_how": 16,
-        "reputation": 0.5,
+        "reputation": 0.15,
         "hearts": { "juno_park": 1.5 }
       },
       "on_complete": {
@@ -57,7 +57,7 @@
       "rewards": {
         "money": 1100,
         "know_how": 18,
-        "reputation": 0.45,
+        "reputation": 0.14,
         "hearts": { "juno_park": 1 }
       },
       "on_complete": {
@@ -89,7 +89,7 @@
       "rewards": {
         "money": 1500,
         "know_how": 24,
-        "reputation": 0.65,
+        "reputation": 0.2,
         "hearts": { "mayor_moen": 1.25 }
       },
       "on_complete": {

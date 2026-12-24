@@ -10,7 +10,7 @@
     "hand_bonus": { "good": 0.08, "perfect": 0.15 },
     "good_at": 0.5,
     "perfect_at": 0.8,
-    "reputation": { "rough": 0.0, "good": 0.04, "perfect": 0.08 },
+    "reputation": { "rough": 0.0, "good": 0.01, "perfect": 0.02 },
     "second_pot_hearts": 3,
     "first_dish_hearts": 0.1
   },

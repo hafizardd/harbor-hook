@@ -2,6 +2,7 @@ class_name SimEvents
 extends SimModule
 ## Random harbor events with choices, and the yearly Harbor Festival.
 
+const RIVAL_GROWTH: float = 0.6 # kg a year
 const EVENT_INTERVAL_DAYS: int = 20
 
 var events_pool: Array[Dictionary] = []
@@ -10,6 +11,9 @@ var pending_event: Dictionary = {}
 var days_since_event: int = 0
 var festival_wins: int = 0
 var festival_entries: int = 0
+var festival_podiums: int = 0
+## Contests without a place since the last one with.
+var festival_misses: int = 0
 
 
 func module_id() -> String:
@@ -112,12 +116,14 @@ func resolve_event(choice_index: int) -> Dictionary:
 
 
 func get_festival_rivals() -> Array[Dictionary]:
-	var scale := float(maxi(0, sim().calendar.year - 1)) * 0.45
+	# They get better once you have shown what you can do, and never before: the
+	# story waits for a place in the top 3.
+	var scale := float(festival_podiums) * RIVAL_GROWTH - float(festival_misses) * RIVAL_GROWTH
 	var out: Array[Dictionary] = []
 	for rv in festival_rivals:
 		out.append({
 			"name": str(rv["name"]),
-			"weight_kg": snappedf(float(rv["base_weight_kg"]) + scale, 0.1),
+			"weight_kg": snappedf(maxf(0.5, float(rv["base_weight_kg"]) + scale), 0.1),
 		})
 	return out
 
@@ -132,6 +138,11 @@ func submit_festival_result(result: CatchResult) -> Dictionary:
 		if float(rv["weight_kg"]) > player_kg:
 			rank += 1
 
+	if rank <= 3:
+		festival_podiums += 1
+		festival_misses = 0
+	else:
+		festival_misses += 1
 	var won := (rank == 1)
 	var prize := 120.0 if won else 40.0
 	var rep_gain := 0.50 if won else 0.15
@@ -168,6 +179,8 @@ func to_dict() -> Dictionary:
 	return {
 		"festival_wins": festival_wins,
 		"festival_entries": festival_entries,
+		"festival_podiums": festival_podiums,
+		"festival_misses": festival_misses,
 		"days_since_event": days_since_event,
 		"pending_event": str(pending_event.get("id", "")),
 	}
@@ -176,6 +189,8 @@ func to_dict() -> Dictionary:
 func from_dict(data: Dictionary) -> void:
 	festival_wins = int(data.get("festival_wins", 0))
 	festival_entries = int(data.get("festival_entries", 0))
+	festival_podiums = int(data.get("festival_podiums", festival_wins))
+	festival_misses = int(data.get("festival_misses", 0))
 	days_since_event = int(data.get("days_since_event", 0))
 	pending_event = {}
 	var open_id := str(data.get("pending_event", ""))

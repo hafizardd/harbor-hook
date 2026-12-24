@@ -25,7 +25,7 @@
       "rewards": {
         "money": 180,
         "know_how": 6,
-        "reputation": 0.35,
+        "reputation": 0.11,
         "hearts": { "pella": 1 },
         "open_project": "pella_cafe"
       },
@@ -65,7 +65,7 @@
       "rewards": {
         "money": 220,
         "know_how": 8,
-        "reputation": 0.35
+        "reputation": 0.11
       },
       "on_complete": {
         "unlock_quests": ["ch1_03_festival_place"],
@@ -96,7 +96,7 @@
       "rewards": {
         "money": 400,
         "know_how": 10,
-        "reputation": 0.6,
+        "reputation": 0.18,
         "hearts": { "mara_quinn": 1, "mayor_moen": 1 }
       },
       "on_complete": {
@@ -130,7 +130,7 @@
       "rewards": {
         "money": 500,
         "know_how": 12,
-        "reputation": 0.5
+        "reputation": 0.15
       },
       "on_complete": {
         "start_chapter": "ch2_active",

@@ -8,7 +8,7 @@
       "achievement_id": "ACH_FIRST_CATCH",
       "metric": "hand_catches",
       "target": 1,
-      "rewards": { "reputation": 0.1, "know_how": 2 }
+      "rewards": { "reputation": 0.02, "know_how": 2 }
     },
     {
       "id": "ms_ten_hand_catches",
@@ -17,7 +17,7 @@
       "achievement_id": "ACH_HAND_10",
       "metric": "hand_catches",
       "target": 10,
-      "rewards": { "reputation": 0.2, "know_how": 4 }
+      "rewards": { "reputation": 0.05, "know_how": 4 }
     },
     {
       "id": "ms_sell_one_tonne",
@@ -26,7 +26,7 @@
       "achievement_id": "ACH_SELL_1000KG",
       "metric": "sold_weight_kg",
       "target": 1000,
-      "rewards": { "reputation": 0.6, "money": 500, "title": "Tonne Captain" }
+      "rewards": { "reputation": 0.14, "money": 500, "title": "Tonne Captain" }
     },
     {
       "id": "ms_sell_hundred_kg",
@@ -35,7 +35,7 @@
       "achievement_id": "ACH_SELL_100KG",
       "metric": "sold_weight_kg",
       "target": 100,
-      "rewards": { "reputation": 0.25, "money": 120 }
+      "rewards": { "reputation": 0.06, "money": 120 }
     },
     {
       "id": "ms_clean_trips_10",
@@ -44,7 +44,7 @@
       "achievement_id": "ACH_CLEAN_TRIPS_10",
       "metric": "clean_trips",
       "target": 10,
-      "rewards": { "reputation": 0.45, "know_how": 10, "title": "Ice Keeper" }
+      "rewards": { "reputation": 0.11, "know_how": 10, "title": "Ice Keeper" }
     },
     {
       "id": "ms_golden_morph",
@@ -53,7 +53,7 @@
       "achievement_id": "ACH_GOLDEN_MORPH",
       "metric": "golden_morphs",
       "target": 1,
-      "rewards": { "reputation": 0.5, "know_how": 12, "title": "Golden Angler" }
+      "rewards": { "reputation": 0.12, "know_how": 12, "title": "Golden Angler" }
     },
     {
       "id": "ms_species_10",
@@ -62,7 +62,7 @@
       "achievement_id": "ACH_SPECIES_10",
       "metric": "species_count",
       "target": 10,
-      "rewards": { "reputation": 0.4, "know_how": 10 }
+      "rewards": { "reputation": 0.1, "know_how": 10 }
     },
     {
       "id": "ms_species_20",
@@ -71,7 +71,7 @@
       "achievement_id": "ACH_SPECIES_20",
       "metric": "species_count",
       "target": 20,
-      "rewards": { "reputation": 0.65, "know_how": 15, "title": "Skarra Naturalist" }
+      "rewards": { "reputation": 0.16, "know_how": 15, "title": "Skarra Naturalist" }
     },
     {
       "id": "ms_festival_win",
@@ -80,7 +80,7 @@
       "achievement_id": "ACH_FESTIVAL_WIN",
       "metric": "festival_wins",
       "target": 1,
-      "rewards": { "reputation": 0.4, "money": 200 }
+      "rewards": { "reputation": 0.1, "money": 200 }
     },
     {
       "id": "ms_contracts_3",
@@ -89,7 +89,7 @@
       "achievement_id": "ACH_CONTRACTS_3",
       "metric": "contracts_completed",
       "target": 3,
-      "rewards": { "reputation": 0.45, "money": 250 }
+      "rewards": { "reputation": 0.11, "money": 250 }
     },
     {
       "id": "ms_town_5",
@@ -98,7 +98,7 @@
       "achievement_id": "ACH_TOWN_5",
       "metric": "town_projects",
       "target": 5,
-      "rewards": { "reputation": 0.5, "know_how": 10 }
+      "rewards": { "reputation": 0.12, "know_how": 10 }
     },
     {
       "id": "ms_tier_4",
@@ -107,7 +107,7 @@
       "achievement_id": "ACH_TIER_4",
       "metric": "harbor_tier",
       "target": 4,
-      "rewards": { "reputation": 1.0, "money": 1000, "title": "Harbor Master" }
+      "rewards": { "reputation": 0.24, "money": 1000, "title": "Harbor Master" }
     }
   ]
 }

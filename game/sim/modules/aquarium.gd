@@ -309,7 +309,7 @@ func tick_day() -> void:
 		total_visitors += daily_visitors
 		var rep_gain := float(fc["rep_gain"])
 		if rep_gain > 0.0:
-			s.company.add_reputation(rep_gain)
+			s.company.add_reputation(rep_gain * s.company.reputation_room())
 		history.append({
 			"day": s.calendar.total_days,
 			"visitors": daily_visitors,

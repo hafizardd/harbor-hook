@@ -10,7 +10,7 @@
       "giver": "solveig",
       "description": "Catch and log every regular species living inside the home cove.",
       "objectives": [{ "id": "log_all", "kind": "journal", "label": "Log all 5 Harbor Shallows species", "ground_id": "harbor_shallows", "target": 5 }],
-      "rewards": { "money": 150, "know_how": 8, "reputation": 0.25 }
+      "rewards": { "money": 150, "know_how": 8, "reputation": 0.06 }
     },
     {
       "id": "col_outer_shelf",
@@ -21,7 +21,7 @@
       "giver": "noor_haddad",
       "description": "Record every species along the windswept outer shelf.",
       "objectives": [{ "id": "log_all", "kind": "journal", "label": "Log all 5 Outer Shelf species", "ground_id": "outer_shelf", "target": 5 }],
-      "rewards": { "money": 240, "know_how": 10, "reputation": 0.35 }
+      "rewards": { "money": 240, "know_how": 10, "reputation": 0.08 }
     },
     {
       "id": "col_kelp_trench",
@@ -32,7 +32,7 @@
       "giver": "noor_haddad",
       "description": "Catalog the secretive dwellers of the deep kelp beds.",
       "objectives": [{ "id": "log_all", "kind": "journal", "label": "Log all 4 Kelp Trench species", "ground_id": "kelp_trench", "target": 4 }],
-      "rewards": { "money": 320, "know_how": 12, "reputation": 0.4 }
+      "rewards": { "money": 320, "know_how": 12, "reputation": 0.1 }
     },
     {
       "id": "col_seal_rocks",
@@ -43,7 +43,7 @@
       "giver": "captain_hal",
       "description": "Bring back specimens of every fish patrolling the outer rocks.",
       "objectives": [{ "id": "log_all", "kind": "journal", "label": "Log all 4 Seal Rocks species", "ground_id": "seal_rocks", "target": 4 }],
-      "rewards": { "money": 400, "know_how": 14, "reputation": 0.45 }
+      "rewards": { "money": 400, "know_how": 14, "reputation": 0.11 }
     },
     {
       "id": "col_northern_banks",
@@ -54,7 +54,7 @@
       "giver": "captain_hal",
       "description": "Survey the cold northern drift grounds in full.",
       "objectives": [{ "id": "log_all", "kind": "journal", "label": "Log all 4 Northern Banks species", "ground_id": "northern_banks", "target": 4 }],
-      "rewards": { "money": 520, "know_how": 16, "reputation": 0.55 }
+      "rewards": { "money": 520, "know_how": 16, "reputation": 0.13 }
     },
     {
       "id": "col_the_deep",
@@ -65,7 +65,7 @@
       "giver": "noor_haddad",
       "description": "Record every bottom-dwelling creature from the darkest shelf.",
       "objectives": [{ "id": "log_all", "kind": "journal", "label": "Log all 4 The Deep species", "ground_id": "the_deep", "target": 4 }],
-      "rewards": { "money": 650, "know_how": 20, "reputation": 0.7 }
+      "rewards": { "money": 650, "know_how": 20, "reputation": 0.17 }
     }
   ]
 }

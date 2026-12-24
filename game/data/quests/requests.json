@@ -144,7 +144,7 @@
       "description": "Mayor Moen is hosting a modest supper to remind councilors what the bay still yields.",
       "objectives": [{ "id": "obj", "kind": "deliver", "label": "Sell 2 flounder", "species_id": "flounder", "target": 2, "metric": "count" }],
       "deadline_days": 8,
-      "rewards": { "money": 105, "reputation": 0.15, "hearts": { "mayor_moen": 0.7 } }
+      "rewards": { "money": 105, "reputation": 0.04, "hearts": { "mayor_moen": 0.7 } }
     },
     {
       "id": "req_moen_sales_1",
@@ -155,7 +155,7 @@
       "description": "Move $150 of fish through the market to show the council Lyngvik is waking up.",
       "objectives": [{ "id": "obj", "kind": "sell_total", "label": "Earn $150 from fish sales", "target": 150, "metric": "money" }],
       "deadline_days": 12,
-      "rewards": { "money": 125, "reputation": 0.25, "hearts": { "mayor_moen": 0.7 } }
+      "rewards": { "money": 125, "reputation": 0.06, "hearts": { "mayor_moen": 0.7 } }
     },
     {
       "id": "req_juno_pollock_1",
@@ -199,7 +199,7 @@
       "description": "Mara swears the garfish have left the cove. Prove her wrong with one hand-caught.",
       "objectives": [{ "id": "obj", "kind": "catch", "label": "Hand-catch 1 garfish", "species_id": "garfish", "hand_caught": true, "target": 1 }],
       "deadline_days": 9,
-      "rewards": { "money": 110, "reputation": 0.15, "know_how": 3, "hearts": { "mara_quinn": 0.7 } }
+      "rewards": { "money": 110, "reputation": 0.04, "know_how": 3, "hearts": { "mara_quinn": 0.7 } }
     },
     {
       "id": "req_mara_bass_1",
@@ -210,7 +210,7 @@
       "description": "Bring a sea bass to the scales at Grade B or better.",
       "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 1 Grade B+ sea bass", "species_id": "sea_bass", "min_grade": "B", "target": 1 }],
       "deadline_days": 11,
-      "rewards": { "money": 140, "reputation": 0.2, "hearts": { "mara_quinn": 0.7 } }
+      "rewards": { "money": 140, "reputation": 0.05, "hearts": { "mara_quinn": 0.7 } }
     },
     {
       "id": "req_hal_lumpfish_1",
@@ -254,7 +254,7 @@
       "description": "Pella's Sunday regulars ask for one pristine Grade A fish landed by hand.",
       "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 1 Grade A fish by hand", "min_grade": "A", "hand_caught": true, "target": 1 }],
       "deadline_days": 7,
-      "rewards": { "money": 115, "reputation": 0.15, "hearts": { "pella": 0.7 } }
+      "rewards": { "money": 115, "reputation": 0.04, "hearts": { "pella": 0.7 } }
     },
     {
       "id": "req_moen_hire_2",
@@ -265,7 +265,7 @@
       "description": "Hire a deckhand or skipper so the island youth see a future on the quay.",
       "objectives": [{ "id": "obj", "kind": "hire", "label": "Hire 1 crew member", "target": 1 }],
       "deadline_days": 14,
-      "rewards": { "money": 120, "reputation": 0.25, "hearts": { "mayor_moen": 0.7 } }
+      "rewards": { "money": 120, "reputation": 0.06, "hearts": { "mayor_moen": 0.7 } }
     },
     {
       "id": "req_gunnar_bream_1",
@@ -359,7 +359,7 @@
       "tip": "Fund it in Town under Restoration. If it already stands, the job is done.",
       "objectives": [{ "id": "obj", "kind": "restore_project", "label": "Restore the Ice House", "project_id": "ice_house", "target": 1 }],
       "deadline_days": 40,
-      "rewards": { "money": 260, "reputation": 0.3, "hearts": { "mayor_moen": 0.9 } }
+      "rewards": { "money": 260, "reputation": 0.07, "hearts": { "mayor_moen": 0.9 } }
     },
     {
       "id": "req_juno_ling_1",
@@ -383,7 +383,7 @@
       "tip": "Redfish come from the Northern Banks. Any buyer will do.",
       "objectives": [{ "id": "obj", "kind": "deliver", "label": "Sell 3 redfish", "species_id": "redfish", "target": 3, "metric": "count" }],
       "deadline_days": 16,
-      "rewards": { "money": 230, "reputation": 0.2, "hearts": { "mayor_moen": 0.7 } }
+      "rewards": { "money": 230, "reputation": 0.05, "hearts": { "mayor_moen": 0.7 } }
     },
     {
       "id": "req_mara_tuna_1",
@@ -395,7 +395,7 @@
       "tip": "Bluefin tuna pass the Northern Banks in summer only. Bring strong line.",
       "objectives": [{ "id": "obj", "kind": "catch", "label": "Catch 1 bluefin tuna", "species_id": "bluefin_tuna", "target": 1 }],
       "deadline_days": 20,
-      "rewards": { "money": 340, "reputation": 0.3, "hearts": { "mara_quinn": 0.9 } }
+      "rewards": { "money": 340, "reputation": 0.07, "hearts": { "mara_quinn": 0.9 } }
     },
     {
       "id": "req_juno_smoked_1",
@@ -443,7 +443,7 @@
       "tip": "Cook at Pella's in Town (T). Keep the heat in the green for a good plate.",
       "objectives": [{ "id": "obj", "kind": "cook", "label": "Cook 3 good dishes", "min_tier": "good", "target": 3 }],
       "deadline_days": 18,
-      "rewards": { "money": 240, "reputation": 0.2, "hearts": { "mayor_moen": 0.7 } }
+      "rewards": { "money": 240, "reputation": 0.05, "hearts": { "mayor_moen": 0.7 } }
     },
     {
       "id": "req_pella_ledger_1",
@@ -454,7 +454,7 @@
       "description": "Pella has a wager with the auctioneer that Lyngvik can sell $600 of fish in two weeks. The stake is a wheel of cheese.",
       "objectives": [{ "id": "obj", "kind": "sell_total", "label": "Earn $600 from fish sales", "target": 600, "metric": "money" }],
       "deadline_days": 14,
-      "rewards": { "money": 220, "reputation": 0.2, "hearts": { "pella": 0.7 } }
+      "rewards": { "money": 220, "reputation": 0.05, "hearts": { "pella": 0.7 } }
     },
     {
       "id": "req_haddad_tusk_1",
@@ -502,7 +502,7 @@
       "tip": "Sell them to Pella's Café in the Market.",
       "objectives": [{ "id": "obj", "kind": "deliver", "label": "Sell 4 smoked fish to Pella's Café", "buyer_id": "cafe", "is_smoked": true, "target": 4, "metric": "count", "count_qty": true }],
       "deadline_days": 16,
-      "rewards": { "money": 320, "reputation": 0.25, "hearts": { "pella": 1.0 } }
+      "rewards": { "money": 320, "reputation": 0.06, "hearts": { "pella": 1.0 } }
     },
     {
       "id": "req_moen_books_1",
@@ -513,7 +513,7 @@
       "description": "The council counts coins before it counts hands. Show them $1,500 of honest fish.",
       "objectives": [{ "id": "obj", "kind": "sell_total", "label": "Earn $1,500 from fish sales", "target": 1500, "metric": "money" }],
       "deadline_days": 20,
-      "rewards": { "money": 360, "reputation": 0.3, "hearts": { "mayor_moen": 0.9 } }
+      "rewards": { "money": 360, "reputation": 0.07, "hearts": { "mayor_moen": 0.9 } }
     }
   ],
   "templates": [
