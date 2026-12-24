@@ -1557,6 +1557,8 @@ func _on_quest_completed(quest: Dictionary, rewards: Dictionary) -> void:
 			_modal.show_quest_complete(quest, rewards)
 			quest_celebrated.emit(quest)
 		)
+		if Demo.active() and str(quest.get("id", "")) == Demo.LAST_QUEST:
+			queue_modal(_modal.show_demo_end)
 	refresh()
 
 

@@ -6915,6 +6915,10 @@ msgid "Enter skipper name"
 msgstr ""
 
 #: scripts/main_menu.gd
+msgid "Free demo: play the Prologue and Chapter 1."
+msgstr ""
+
+#: scripts/main_menu.gd
 msgid "Harbor Knit"
 msgstr ""
 
@@ -8571,6 +8575,10 @@ msgid "A rescue loan"
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "A small file about your fishing days. Send it only if a tester asked you to."
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "Accepted $%.0f Skarra Savings loan."
 msgstr ""
 
@@ -8612,6 +8620,14 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "Crew XP"
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "Days"
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "End of the demo"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -8660,6 +8676,10 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "For Northgate"
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "Get the Full Game"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -8720,6 +8740,14 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "Let the lines work"
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "Main Menu"
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "Money"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -8815,6 +8843,10 @@ msgid "Restored"
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "Save play log"
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "Sea day"
 msgstr ""
 
@@ -8875,6 +8907,14 @@ msgid "Take the loan"
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "Tell us what you think"
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "Thank you for playing!"
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "The Harbor King won you the undecided vote"
 msgstr ""
 
@@ -8884,6 +8924,10 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "The boat is home"
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "The café is lit and the Dock stands. Four more chapters wait in the full game."
 msgstr ""
 
 #: ui/hud_modal.gd

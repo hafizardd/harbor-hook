@@ -349,6 +349,8 @@ func _style_chrome() -> void:
 	_title_lbl.add_theme_font_size_override("font_size", 56)
 	_title_lbl.add_theme_color_override("font_color", CREAM)
 	_apply_text_shadow(_title_lbl, 8)
+	if Demo.active():
+		_subtitle_lbl.text = "Free demo: play the Prologue and Chapter 1."
 	_subtitle_lbl.add_theme_font_size_override("font_size", 15)
 	_subtitle_lbl.add_theme_color_override("font_color", CREAM_SOFT)
 	_apply_text_shadow(_subtitle_lbl, 4)

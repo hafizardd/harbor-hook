@@ -58,6 +58,9 @@ Last updated: 2026-12-15
 - **Career:** 20 years → **5-year story + endless mode**.
 - **Web demo:** stays, but only as a **demo of Year 1** (prologue + Chapter 1).
   The full game is the Windows build. The web demo has its own size budget (§15).
+  It ends once the Dock stands ("Raise the Dock"): a thank-you card leads back to the
+  main menu, and loading that harbor shows the card again. Rules in `Demo`
+  (`game/scripts/demo.gd`); the `Web` export preset carries the feature tag `demo`.
 - **Still out of scope:** multiplayer, accounts, cloud save, mobile, AI rival
   companies, modding, paid DLC.
 
@@ -971,6 +974,14 @@ last checked, and web runs swing by about 10 fps.
 
 #182 did not slow anything down. The web build misses its 60 fps target on this
 iGPU; fishing also has single hitches of about 145 ms.
+
+**Web loading (#106, measured 2026-12-24).** Godot compiles every material once with
+all light types and lightmaps on, a version this game never draws. On the Intel iGPU
+that took about 5 s each and blocked the page for about 100 s on a first visit. A
+script in the `Web` preset's `html/head_include` strips those parts before the browser
+compiles them; the versions that are drawn stay as they are. First visit now: about 20 s
+in headless Chrome and 24 s in Firefox. Remove the script if the game ever uses lightmaps.
+Download: 44.9 MB raw, about 19 MB with Brotli.
 
 **Tier 4 diorama gate (#53, measured 2026-12-15).** `M11Bench`
 (`index.html?bench=m11` on web, `-- --bench=m11` on desktop) seeds a built
