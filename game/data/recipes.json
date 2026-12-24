@@ -1,0 +1,60 @@
+{
+  "rules": {
+    "days_to_sell": 1,
+    "repeat_days": 7,
+    "repeat_cut": 0.15,
+    "week_days": 7,
+    "special_bonus": 0.2,
+    "rough_mult": 1.08,
+    "floor_mult": 1.02,
+    "hand_bonus": { "good": 0.08, "perfect": 0.15 },
+    "good_at": 0.5,
+    "perfect_at": 0.8,
+    "reputation": { "rough": 0.0, "good": 0.04, "perfect": 0.08 },
+    "second_pot_hearts": 3,
+    "first_dish_hearts": 0.1
+  },
+  "recipes": [
+    {
+      "id": "pan_herring", "name": "Pan-Fried Herring", "hearts": 0, "mult": 1.25, "seconds": 11.0, "center": 0.60, "sway": 0.10, "pace": 0.8,
+      "ingredients": [{ "label": "Herring or sardine", "species": ["herring", "sardine", "sprat"], "qty": 3, "min_grade": "B" }]
+    },
+    {
+      "id": "grilled_mackerel", "name": "Grilled Mackerel", "hearts": 0, "mult": 1.25, "seconds": 12.0, "center": 0.70, "sway": 0.10, "pace": 0.9,
+      "ingredients": [{ "label": "Mackerel or garfish", "species": ["mackerel", "garfish"], "qty": 2, "min_grade": "B" }]
+    },
+    {
+      "id": "fish_soup", "name": "Harbor Fish Soup", "hearts": 0, "mult": 1.3, "seconds": 14.0, "center": 0.45, "sway": 0.12, "pace": 0.7,
+      "ingredients": [
+        { "label": "White fish", "species": ["flounder", "plaice", "whiting", "pollock", "haddock", "hake", "wrasse"], "qty": 2, "min_grade": "B" },
+        { "label": "Small oily fish", "species": ["herring", "sardine", "sprat", "mackerel"], "qty": 1, "min_grade": "B" }
+      ]
+    },
+    {
+      "id": "crab_toast", "name": "Crab on Toast", "hearts": 1, "mult": 1.3, "seconds": 12.0, "center": 0.55, "sway": 0.14, "pace": 0.9,
+      "ingredients": [{ "label": "Brown crab", "species": ["crab"], "qty": 2, "min_grade": "B" }]
+    },
+    {
+      "id": "fish_cakes", "name": "Pella's Fish Cakes", "hearts": 2, "mult": 1.35, "seconds": 13.0, "center": 0.65, "sway": 0.14, "pace": 1.0,
+      "ingredients": [{ "label": "Cod, pollock or haddock", "species": ["cod", "pollock", "pollack", "haddock", "coalfish", "hake"], "qty": 2, "min_grade": "B" }]
+    },
+    {
+      "id": "herb_baked", "name": "Herb-Baked Bream", "hearts": 3, "mult": 1.35, "seconds": 15.0, "center": 0.50, "sway": 0.16, "pace": 0.9,
+      "ingredients": [{ "label": "Bream, sea bass or sea trout", "species": ["bream", "sea_bass", "sea_trout", "john_dory"], "qty": 2, "min_grade": "B" }]
+    },
+    {
+      "id": "black_stew", "name": "Black Harbor Stew", "hearts": 4, "mult": 1.4, "seconds": 16.0, "center": 0.45, "sway": 0.18, "pace": 1.0,
+      "ingredients": [
+        { "label": "Squid or cuttlefish", "species": ["squid", "cuttlefish"], "qty": 1, "min_grade": "B" },
+        { "label": "Brown crab", "species": ["crab"], "qty": 1, "min_grade": "B" }
+      ]
+    },
+    {
+      "id": "lantern_supper", "name": "Lantern Supper", "hearts": 5, "mult": 1.45, "seconds": 18.0, "center": 0.58, "sway": 0.20, "pace": 1.1,
+      "ingredients": [
+        { "label": "Lobster", "species": ["lobster"], "qty": 1, "min_grade": "A" },
+        { "label": "Halibut, turbot, monkfish or cod", "species": ["halibut", "turbot", "monkfish", "cod"], "qty": 1, "min_grade": "A" }
+      ]
+    }
+  ]
+}

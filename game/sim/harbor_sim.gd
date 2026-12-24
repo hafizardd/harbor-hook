@@ -52,6 +52,9 @@ signal milestone_unlocked(milestone: Dictionary)
 signal unlocks_opened(defs: Array[Dictionary])
 signal chapter_changed(chapter_id: String)
 signal story_flag_set(flag: String, value: Variant)
+## Pella's kitchen (#111). A sold dish is {recipe_id, name, tier, pay}.
+signal kitchen_changed
+signal dish_sold(info: Dictionary)
 ## M14 weather, ecology & aquarium.
 signal weather_changed(info: Dictionary)
 signal aquarium_updated
@@ -104,6 +107,7 @@ var aquarium: SimAquarium
 var branches: SimBranches
 var freight: SimFreight
 var unlocks: SimUnlocks
+var kitchen: SimKitchen
 
 # --- Harbors (M16 #91) ---
 ## The home harbor. Company-wide modules (quests, town, events...) use it.
@@ -147,6 +151,7 @@ func _init(seed_val: int = 2026) -> void:
 	freight = SimFreight.new(self)
 	branches = SimBranches.new(self)
 	unlocks = SimUnlocks.new(self)
+	kitchen = SimKitchen.new(self)
 
 	layout.load_data()
 	town.load_data()
@@ -161,6 +166,7 @@ func _init(seed_val: int = 2026) -> void:
 	story.load_data()
 	weather.load_data()
 	branches.load_data()
+	kitchen.load_data()
 	unlocks.load_data()
 	ecology.ensure_initialized()
 	market.init_market()
@@ -169,7 +175,7 @@ func _init(seed_val: int = 2026) -> void:
 
 ## Every module in save / tick order.
 func get_modules() -> Array[SimModule]:
-	return [calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, home.pots, events, quests, story, town, ecology, weather, aquarium, branches, freight, unlocks]
+	return [calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, home.pots, events, quests, story, town, ecology, weather, aquarium, branches, freight, kitchen, unlocks]
 
 
 # --- Harbors: context and view (M16 #91) ---
@@ -634,6 +640,9 @@ func tick_day() -> Dictionary:
 
 	# Crab and lobster pots soak; a storm can wreck them
 	pots.tick_day()
+
+	# Dishes from Pella's kitchen sell
+	kitchen.tick_day()
 
 	# Fish stock logistic regrowth (M14 #79)
 	ecology.tick_day()

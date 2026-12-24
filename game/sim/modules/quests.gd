@@ -5,7 +5,7 @@ extends SimModule
 ## - Side quests (townsfolk requests, atlases, buyer contracts) are offers: they
 ##   open chapter by chapter and count only once the player accepts them
 ## - Objective types: catch, deliver, sell_total, build, upgrade, reach_tier,
-##   hire, trip, keep_stock, festival_place, journal, talk, restore_project
+##   hire, trip, keep_stock, festival_place, journal, talk, restore_project, cook
 ## - One focused quest for the HUD, a notice board (offers with deadlines),
 ##   recurring buyer contracts (with breach penalty), and career milestones
 ## - Preserves legacy get_goals() compatibility for M4/M7/M10 tests.
@@ -803,6 +803,20 @@ func on_talk(npc_id: String, dialogue_id: String = "") -> void:
 			_emit_and_check(qid)
 
 
+## A dish from Pella's kitchen is ready. "min_tier" asks for one cooked that well.
+func on_dish_cooked(recipe_id: String, tier: String) -> void:
+	for qid in _active_ids():
+		var changed := false
+		for obj: Dictionary in get_quest_def(qid).get("objectives", []) as Array:
+			if str(obj.get("kind", "")) != "cook" or not str(obj.get("recipe_id", "")) in ["", recipe_id]:
+				continue
+			if SimKitchen.TIERS.find(tier) < SimKitchen.TIERS.find(str(obj.get("min_tier", "rough"))):
+				continue
+			changed = _add_progress(qid, str(obj.get("id", "obj")), 1.0) or changed
+		if changed:
+			_emit_and_check(qid)
+
+
 func on_town_project_opened(project_id: String) -> void:
 	for qid in _active_ids():
 		var def := get_quest_def(qid)
@@ -1179,6 +1193,9 @@ func _can_offer(def: Dictionary) -> bool:
 ## The harbor has what an objective needs: the ground, the buyer, the smoker.
 func is_objective_reachable(obj: Dictionary) -> bool:
 	var s := sim()
+	if str(obj.get("kind", "")) == "cook":
+		if s.kitchen.closed_reason() != "" or (obj.has("recipe_id") and not s.kitchen.is_known(str(obj["recipe_id"]))):
+			return false
 	var species := str(obj.get("species_id", ""))
 	if species != "":
 		var grounds: Array = s.species_db.get_by_id(species).get("grounds", []) as Array

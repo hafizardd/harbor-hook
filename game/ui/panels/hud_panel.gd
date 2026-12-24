@@ -130,6 +130,14 @@ func refresh() -> void:
 		_restore_scroll.call_deferred(keep)
 
 
+## Scrolls so all of a card can be seen, or its top when it is taller than the list.
+func reveal(node_name: String) -> void:
+	await get_tree().process_frame # a rebuilt list has no sizes before this
+	var card := content.find_child(node_name, true, false) as Control
+	if card != null:
+		scroll_box.ensure_control_visible(card)
+
+
 ## What Tab can reach under `top`, in tree order.
 static func focus_stops(top: Node) -> Array[Control]:
 	var out: Array[Control] = []
