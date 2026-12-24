@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless M9 fish-catalogue checks (#34 #35 #37): 40 species, 10 grounds,
+## Headless M9 fish-catalogue checks (#34 #35 #37): 41 species, 10 grounds,
 ## size/morph variants, catch-and-release, journal progress and rewards.
 ## Run with: godot --headless --path game -s res://tests/verify_m9_fish.gd
 
@@ -11,7 +11,7 @@ const REQUIRED: Array[String] = [
 	"bird_bait", "grounds", "body", "time_of_day", "catchable", "release_only",
 	"legendary", "flavor", "hint",
 ]
-const BODIES: Array[String] = ["round", "slim", "flat", "eel", "tuna", "shark", "angler", "blob", "squid", "lobster"]
+const BODIES: Array[String] = ["round", "slim", "flat", "eel", "tuna", "shark", "angler", "blob", "squid", "lobster", "crab"]
 const PATTERNS: Array[String] = ["none", "stripes", "spots", "bands", "mottled", "speckles"]
 const FIGHTS: Array[String] = ["steady", "darting", "heavy", "inker", "diver", "jumper"]
 const TIMES: Array[String] = ["any", "night", "dawn"]
@@ -48,7 +48,7 @@ func _run_checks() -> void:
 
 func _check_catalogue() -> void:
 	var all := _db.all_species()
-	_assert(all.size() == 40, "40 species in species.json, got %d" % all.size())
+	_assert(all.size() == 41, "41 species in species.json, got %d" % all.size())
 	var legendary := 0
 	var seen: Dictionary = {}
 	for sp in all:
@@ -84,7 +84,7 @@ func _check_catalogue() -> void:
 		_assert(int(sp.get("base_price", -1)) >= 0, "%s has a price" % sp_id)
 
 	_assert(legendary == 6, "6 legendaries, got %d" % legendary)
-	_assert(all.size() - legendary == 34, "34 roster fish")
+	_assert(all.size() - legendary == 35, "34 roster fish and the crab")
 	_assert(not seen.has("snapper") and not seen.has("jellyfish"), "snapper is replaced and jellyfish stays a hazard")
 	_assert(str(_db.get_by_id("bream").get("name", "")) == "Black Bream", "bream is renamed Black Bream")
 	_assert(str(_db.get_by_id("squid").get("time_of_day", "")) == "night", "squid is a night fish")

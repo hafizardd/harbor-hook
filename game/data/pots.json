@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "cost": 40,
+  "max_per_harbor": 6,
+  "max_string": 3,
+  "ready_day": 3,
+  "best_until": 5,
+  "empty_after": 10,
+  "fade_per_day": 0.16,
+  "storm_wreck_chance": 0.15,
+  "live_bait_mult": 1.25,
+  "stock_pressure": 1.0,
+  "per_pot": {
+    "crab": 1.3,
+    "lobster": 0.55
+  }
+}

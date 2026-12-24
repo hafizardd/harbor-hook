@@ -134,6 +134,7 @@ func _tick_harbor(h: SimHarbor) -> void:
 	h.crew.tick_day()
 	h.fleet.tick_day()
 	h.fleet.tick_standing_orders()
+	h.pots.tick_day()
 	h.layout.tick_day()
 
 

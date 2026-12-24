@@ -51,7 +51,7 @@ func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[
 		if not discovered_species.has(sp_id):
 			discovered_species[sp_id] = true
 			s.company.know_how += 3 if hand else 1
-		if hand:
+		if hand or SpeciesDB.is_pot_only(s.species_db.get_by_id(sp_id)):
 			update_record(c)
 		s.company.owner_xp += int(c.get("xp", 0))
 		if s.quests != null:

@@ -35,6 +35,7 @@ func _check_data() -> void:
 		match kind:
 			"ground": known = sim.home.fleet.grounds_by_id.has(id)
 			"rod", "reel", "line": known = int(id) >= 2 and int(id) <= 4
+			"gear": known = key == SimPots.UNLOCK
 			"lure": known = sim.tackle.lures_by_id.has(id)
 			"hull": known = sim.fleet.hulls_by_id.has(id)
 			"part": known = id in SimFleet.PART_SLOTS and int(key.get_slice(":", 2)) <= sim.fleet.max_part_tier(id)

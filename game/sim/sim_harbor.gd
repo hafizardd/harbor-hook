@@ -12,7 +12,7 @@ const HOME := "skarra"
 const HOME_NAME := "Skarra Isle"
 const MAX_REPORTS: int = 12
 const MAX_LOG: int = 6
-const MONEY_KINDS: Array[String] = ["sales", "wages", "overhead", "trips", "smoking", "repairs", "freight", "storms", "building", "hiring"]
+const MONEY_KINDS: Array[String] = ["sales", "wages", "overhead", "trips", "smoking", "repairs", "freight", "storms", "building", "hiring", "pots"]
 const FISH_KINDS: Array[String] = ["landed", "sold", "smoked", "spoiled", "shipped", "received"]
 const GRADES: Array[String] = ["A", "B", "C", "D"]
 
@@ -22,6 +22,7 @@ var inventory: SimInventory
 var crew: SimCrew
 var fleet: SimFleet
 var layout: SimHarborLayout
+var pots: SimPots
 
 ## Harbor manager (#95): a hired Clerk of level 5+ who stands in the office.
 var manager_id: String = ""
@@ -42,13 +43,14 @@ func _init(p_sim: RefCounted, def: Dictionary = {}) -> void:
 	inventory = SimInventory.new(p_sim)
 	crew = SimCrew.new(p_sim)
 	fleet = SimFleet.new(p_sim)
+	pots = SimPots.new(p_sim)
 	if def.is_empty():
 		layout = SimHarborLayout.new(p_sim)
 	else:
 		var branch_layout := SimBranchLayout.new(p_sim)
 		branch_layout.branch_def = def
 		layout = branch_layout
-	for m: SimModule in [inventory, crew, fleet, layout]:
+	for m: SimModule in [inventory, crew, fleet, layout, pots]:
 		m.harbor_id = id
 
 
@@ -146,6 +148,7 @@ func to_dict() -> Dictionary:
 		"crew": crew.to_dict(),
 		"fleet": fl,
 		"harbor_layout": layout.to_dict(),
+		"pots": pots.to_dict(),
 		"manager_id": manager_id,
 		"rules": rules.duplicate(true),
 		"log": log_lines.duplicate(),
@@ -161,6 +164,7 @@ func to_dict() -> Dictionary:
 func from_dict(data: Dictionary, home: SimHarbor) -> void:
 	if data.has("harbor_layout"):
 		layout.from_dict(SimModule.copy_dict(data["harbor_layout"]))
+	pots.from_dict(SimModule.copy_dict(data.get("pots", {})))
 	if data.has("inventory"):
 		inventory.from_dict(SimModule.copy_dict(data["inventory"]))
 	if data.has("fleet"):

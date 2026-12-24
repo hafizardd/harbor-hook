@@ -176,7 +176,7 @@ func _check_logbook(sim: HarborSim, hud: HarborHUD) -> void:
 	await process_frame
 	var text := _text_of(panel)
 	_assert(text.contains("Fish Journal") and text.contains("Angler"), "Logbook shows the Journal and Angler tabs")
-	_assert(text.contains("of 40 pages") and text.contains("of 10 sets complete"), "the hero shows one compact completion line")
+	_assert(text.contains("of 41 pages") and text.contains("of 10 sets complete"), "the hero shows one compact completion line")
 	_assert(text.contains("All grounds") and text.contains("Legends"), "the ground rail has All grounds and Legends")
 	_assert(panel.find_child("TitlesLine", true, false) == null, "the long all-titles line is gone")
 	for ground in sim.grounds:
@@ -233,7 +233,7 @@ func _check_logbook(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(unknown.contains(str(halibut.get("hint", ""))), "an undiscovered page shows the hint")
 	panel.select_species("lobster")
 	await process_frame
-	_assert(_text_of(panel).contains("Pots, later."), "Lobster's page says Pots, later.")
+	_assert(_text_of(panel).contains("Pots only"), "Lobster's page says it needs pots")
 
 	# Complete the shallows set: the rail and section mark it.
 	for sp in sim.species_db.catchable_species("harbor_shallows"):

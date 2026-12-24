@@ -9,7 +9,8 @@ extends SceneTree
 ##   godot --path game --rendering-driver opengl3 -s res://tools/render_fish_cards.gd -- game/assets/fish 256
 ## Then import the new PNGs so their .import files exist:
 ##   godot --headless --path game --import
-## Args: [output_dir] [card_size]; defaults res://assets/fish and 256.
+## Args: [output_dir] [card_size] [species_id]; defaults res://assets/fish, 256
+## and every species.
 
 const MORPHS: Array[String] = ["normal", "golden", "albino", "spotted", "dusk"]
 
@@ -100,6 +101,8 @@ func _run() -> void:
 
 	var db := SpeciesDB.new()
 	var all := db.all_species()
+	if args.size() > 2:
+		all = all.filter(func(sp: Dictionary) -> bool: return str(sp["id"]) == args[2])
 	var done := 0
 	var failed := 0
 	for sp in all:
@@ -137,6 +140,9 @@ func _frame_camera(mesh: ArrayMesh, length_m: float, body: String) -> void:
 		dir = Vector3(0.45, 1.05, 0.95).normalized()
 	elif body == "lobster":
 		dir = Vector3(0.70, 0.70, 1.10).normalized()
+	elif body == "crab":
+		dir = Vector3(1.20, 0.85, 0.55).normalized()
+		dist *= 0.72 # the legs make its bounds roomier than it looks
 	elif body == "squid":
 		dir = Vector3(0.25, 0.30, 1.55).normalized()
 	_cam.position = center + dir * dist

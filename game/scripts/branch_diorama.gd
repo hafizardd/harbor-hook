@@ -34,6 +34,12 @@ const BRANCH_SEA_SPOTS: Array[Vector3] = [
 	Vector3(10.5, 0.15, 17.5),
 ]
 
+const POT_STACK := Vector3(6.6, 1.0, 1.6)
+const POT_BUOYS: Array[Vector3] = [
+	Vector3(-10.4, 0.05, 3.2), Vector3(-11.6, 0.05, 5.0), Vector3(-10.2, 0.05, 6.4),
+	Vector3(-12.6, 0.05, 3.4), Vector3(-11.8, 0.05, 7.2), Vector3(-13.2, 0.05, 5.4),
+]
+
 var sim: HarborSim
 var harbor_id: String = ""
 var scenery: BranchSet
@@ -59,6 +65,7 @@ var _ferry_message: String = ""
 var _hitboxes: Dictionary = {} # name -> StaticBody3D
 var _labels: WorldLabels
 var _dressing: UpgradeDressing
+var _pots: PotDressing
 var _hovered: String = ""
 var _time: float = 0.0
 var _paused: bool = false
@@ -76,6 +83,9 @@ func setup(p_sim: HarborSim, p_harbor_id: String, p_time_of_day: TimeOfDay) -> v
 	add_child(_labels)
 	_dressing = UpgradeDressing.new()
 	add_child(_dressing)
+	_pots = PotDressing.new()
+	add_child(_pots)
+	_pots.setup(Transform3D(Basis.IDENTITY, POT_STACK), POT_BUOYS)
 	_build_rooms()
 	_staff_root = _group("Staff")
 	_build_ferry()
@@ -96,6 +106,7 @@ func _connect_sim() -> void:
 		sync_boats()
 		sync_staff())
 	sim.fleet_changed.connect(sync_boats)
+	sim.pots_changed.connect(sync_pots)
 	sim.staff_changed.connect(func(_h: Array[Dictionary]) -> void: sync_staff())
 	sim.branch_changed.connect(func(_id: String) -> void: sync_staff())
 	sim.upgrades_changed.connect(func() -> void:
@@ -128,6 +139,12 @@ func sync_all(animate: bool = true) -> void:
 	sync_crates()
 	sync_boats()
 	sync_staff()
+	sync_pots()
+
+
+func sync_pots() -> void:
+	if is_live():
+		_pots.sync(sim.pots)
 
 
 func _sync_upgrade_dressing() -> void:

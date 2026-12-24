@@ -16,12 +16,12 @@ func _initialize() -> void:
 func _run_checks() -> void:
 	# 1. SpeciesDB checks
 	var db := SpeciesDB.new()
-	_assert(db.all_species().size() == 40, "Expected 40 species in species.json, got %d" % db.all_species().size())
+	_assert(db.all_species().size() == 41, "Expected 41 species in species.json, got %d" % db.all_species().size())
 	var legendary := 0
 	for sp in db.all_species():
 		if SpeciesDB.is_legendary(sp):
 			legendary += 1
-	_assert(legendary == 6 and db.all_species().size() - legendary == 34, "34 catchable roster fish + 6 legendaries")
+	_assert(legendary == 6 and db.all_species().size() - legendary == 35, "34 roster fish, the crab and 6 legendaries")
 	_assert(db.filter("deep", "", true).size() == 6, "Expected 6 deep roster fish, got %d" % db.filter("deep", "", true).size())
 	var deep_hand_only := db.filter("deep", "", false)
 	_assert(deep_hand_only.size() == 3, "Deep hand-only fish: wolffish, halibut, anglerfish (%d)" % deep_hand_only.size())

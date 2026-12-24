@@ -38,9 +38,14 @@ static func rarity_of(species: Dictionary) -> String:
 
 
 ## A species the player can actually catch (all legendaries are catchable;
-## lobster is not until the pots arrive).
+## crab and lobster only come up in pots).
 static func is_catchable(species: Dictionary) -> bool:
 	return not species.is_empty() and bool(species.get("catchable", true))
+
+
+## Caught in pots (SimPots), never on a rod or in a net.
+static func is_pot_only(species: Dictionary) -> bool:
+	return bool(species.get("pot_only", false))
 
 
 static func is_legendary(species: Dictionary) -> bool:
@@ -116,3 +121,8 @@ func filter(depth_band: String = "", season: String = "", allow_hand_only: bool 
 ## Catchable, non-legendary species (hand-only ones included) for a ground.
 func catchable_species(ground_id: String = "") -> Array[Dictionary]:
 	return filter("", "", true, ground_id, false)
+
+
+## What the pots catch at a ground.
+func pot_species(ground_id: String) -> Array[Dictionary]:
+	return _species.filter(func(sp: Dictionary) -> bool: return is_pot_only(sp) and grounds_for(sp).has(ground_id))

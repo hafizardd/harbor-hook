@@ -600,5 +600,8 @@ func to_dict() -> Dictionary:
 
 func from_dict(data: Dictionary) -> void:
 	demand = SimModule.copy_dict(data.get("demand", {}))
+	if not demand.is_empty():
+		for sp in sim().species_db.all_species(): # species added after the save
+			demand.get_or_add(str(sp["id"]), 1.0)
 	buyer_pressure = SimModule.copy_dict(data.get("buyer_pressure", {}))
 	sale_history = SimModule.copy_dict_array(data.get("sale_history", []))

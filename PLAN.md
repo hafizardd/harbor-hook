@@ -130,6 +130,15 @@ These replace the older rules where they differ.
 | Crew places | **Everybody stands where their job is** (`CrewJobs`): clerk at the office desk, mechanic in the boat shed, cook at the stove, trainees in the training shed, resting crew seated, the others on rounds between their own spots. A new day does not move them. |
 | Lighthouse | A soft, warm, additive beam that sweeps at night; stronger, and lighting the ground, once the lighthouse is restored. |
 
+### 0g. Pre-release features (interview, 2026-12-23)
+
+Rules and numbers: [docs/plans/pre-release-features.md](docs/plans/pre-release-features.md).
+
+| Topic | Decision |
+| --- | --- |
+| Crab and lobster pots | Bought at the Net Loft ($40, six per harbor, opens after 12 fish by hand), set and hauled from the Sea Chart without a boat. One bait per pot, ready on day 3, best until day 5, empty after day 10. A storm over the ground can wreck pots; the chart warns first. Numbers in `data/pots.json`, rules in `SimPots`. |
+| Debt | An event choice may put you in debt, but its card says so and by how much. |
+
 ---
 
 ## 1. Goal
@@ -592,7 +601,7 @@ Owner level 1–20, one perk point per level, four short branches (5 perks each)
 | Northern Banks | Ling, Redfish | Bluefin Tuna (late summer) | Halibut |
 | The Deep | Tusk, Monkfish | Conger Eel (night) | Anglerfish |
 | Saltbridge waters | Plaice, Hake | Sprat (winter) | Turbot |
-| Kestrel Rock waters | Pollack, Coalfish | Porbeagle (catch-and-release only) | Lobster (pots, later) |
+| Kestrel Rock waters | Pollack, Coalfish | Porbeagle (catch-and-release only) | Lobster (pots only) |
 
 Existing species (sardine, mackerel, bream, snapper, cod, squid, jellyfish)
 carry over; **snapper is renamed or replaced** (not a northern fish), and
@@ -620,7 +629,8 @@ know-how, lures, a title, and rep.
 
 **Shipped (M9).** The catalogue ships all 34 §9.2 names plus the six §9.3
 legendaries. 32 fish are rod-catchable; the porbeagle is catch-and-release and
-the lobster is data-only until pots. Eight grounds are in data, the first three
+the lobster and the Brown Crab (Harbor Shallows, Outer Shelf) only go into pots
+(§0g) and are not part of a ground's set. Eight grounds are in data, the first three
 playable. Each catch rolls a 0.72–1.28× length, derives weight from it, and has
 a 1/150 chance of a 2–3× morph. Meshes are original code-built geometry (the
 Quaternius pack is a shape reference only, CC0, not shipped), animated by

@@ -19,6 +19,7 @@
     {"id": "lure:popper", "name": "Surface popper", "where": "Buy it at the Net Loft (Gear, L)", "tasks": [{"metric": "lure_fish", "target": 4, "label": "Land 4 fish on the Soft shad", "lure": "shad"}]},
     {"id": "lure:squid_jig", "name": "Squid jig", "where": "Buy it at the Net Loft (Gear, L)", "tasks": [{"metric": "hand_fish", "target": 3, "label": "Land 3 fish at Kelp Trench by hand", "ground": "kelp_trench"}]},
     {"id": "lure:deep_jig", "name": "Deep rig", "where": "Buy it at the Net Loft (Gear, L)", "tasks": [{"metric": "lure_fish", "target": 8, "label": "Land 8 fish on the Lead jig", "lure": "jig"}]},
+    {"id": "gear:pots", "name": "Crab and lobster pots", "where": "Buy them at the Net Loft (Gear, L)", "tasks": [{"metric": "hand_fish", "target": 12, "label": "Land 12 fish by hand"}]},
     {"id": "hull:cutter", "name": "Cutter", "where": "Buy it at the Boat Shed", "tasks": [{"metric": "trips", "target": 4, "label": "Finish 4 boat trips"}]},
     {"id": "hull:longliner", "name": "Longliner", "where": "Buy it at the Boat Shed", "tasks": [{"metric": "trips", "target": 12, "label": "Finish 12 boat trips"}, {"metric": "hearts", "target": 2, "label": "Reach 2 hearts with Gunnar", "npc": "gunnar"}]},
     {"id": "hull:trawler", "name": "Trawler", "where": "Buy it at the Boat Shed", "tasks": [{"metric": "trips", "target": 25, "label": "Finish 25 boat trips"}, {"metric": "sold_kg", "target": 1500, "label": "Sell 1,500 kg of fish"}]},

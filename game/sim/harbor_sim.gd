@@ -16,6 +16,12 @@ signal staff_changed(hired: Array[Dictionary])
 signal crew_level_up(info: Dictionary)
 signal training_completed(info: Dictionary)
 signal fleet_changed
+## Pots bought, set, hauled or lost at the harbor on screen.
+signal pots_changed
+## A string has soaked long enough: {ground_name, count}.
+signal pots_ready(info: Dictionary)
+## A storm took pots: {ground_name, lost}.
+signal pots_wrecked(info: Dictionary)
 signal standing_order_triggered(boat_id: String, trip: Dictionary)
 signal upgrades_changed
 signal harbor_tier_started(tier_info: Dictionary)
@@ -115,6 +121,8 @@ var inventory: SimInventory:
 	get: return _active.inventory
 var fleet: SimFleet:
 	get: return _active.fleet
+var pots: SimPots:
+	get: return _active.pots
 
 
 func _init(seed_val: int = 2026) -> void:
@@ -161,7 +169,7 @@ func _init(seed_val: int = 2026) -> void:
 
 ## Every module in save / tick order.
 func get_modules() -> Array[SimModule]:
-	return [calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, events, quests, story, town, ecology, weather, aquarium, branches, freight, unlocks]
+	return [calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, home.pots, events, quests, story, town, ecology, weather, aquarium, branches, freight, unlocks]
 
 
 # --- Harbors: context and view (M16 #91) ---
@@ -623,6 +631,9 @@ func tick_day() -> Dictionary:
 
 	# Standing orders re-launch idle boats whose crew are rested (M12 #64)
 	fleet.tick_standing_orders()
+
+	# Crab and lobster pots soak; a storm can wreck them
+	pots.tick_day()
 
 	# Fish stock logistic regrowth (M14 #79)
 	ecology.tick_day()

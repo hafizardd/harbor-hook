@@ -229,6 +229,12 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			c = _over(c, ink, _cov(_seg(p, Vector2(0.36, 0.38), Vector2(0.78, 0.86), 0.11)))
 			c = _over(c, ink, _cov(_seg(p, Vector2(-0.4, -0.1), Vector2(0.4, -0.1), 0.05)))
 			c = _over(c, ink, _cov(_seg(p, Vector2(0, -0.68), Vector2(0, 0.48), 0.05)))
+		"pot":
+			c = _over(c, ink, _cov(absf(_box(p, Vector2(0, 0.2), Vector2(0.72, 0.42), 0.16)) - 0.08))
+			c = _over(c, ink, _cov(maxf(absf(_circle(p, Vector2(0, -0.2), 0.52)) - 0.08, p.y + 0.2)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(-0.36, -0.16), Vector2(-0.36, 0.6), 0.05)))
+			c = _over(c, ink, _cov(_seg(p, Vector2(0.36, -0.16), Vector2(0.36, 0.6), 0.05)))
+			c = _over(c, ink, _cov(_circle(p, Vector2(0, 0.24), 0.2)))
 		"bait":
 			c = _over(c, ink, _cov(_seg(p, Vector2(0.1, -0.8), Vector2(0.1, 0.1), 0.1)))
 			var hook := absf(_circle(p, Vector2(-0.08, 0.2), 0.36)) - 0.09
