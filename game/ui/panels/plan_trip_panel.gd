@@ -557,7 +557,7 @@ func _ground_card(g: Dictionary, gid: String, ground_name: String, skipper_id: S
 	stats.add_child(VSeparator.new())
 	_metric(stats, "Cost", "$%.0f" % cost)
 	stats.add_child(VSeparator.new())
-	_metric(stats, "Fish", "%d-%d" % [ymin, ymax])
+	_metric(stats, "Catch", "%d-%d" % [ymin, ymax])
 	stats.add_child(VSeparator.new())
 	_metric(stats, "Risk", Loc.f("%d%% storm", int(round(float(forecast.get("storm_odds", 0.0)) * 100.0))))
 

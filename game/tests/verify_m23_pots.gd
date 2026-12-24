@@ -330,7 +330,7 @@ func _test_harbor_scene() -> void:
 	sim.pots.strings[0]["set_day"] = sim.calendar.total_days - 3
 	chart.refresh()
 	var haul := chart.find_child("HaulPots_%d" % id, true, false) as Button
-	_assert(haul.text == "Haul", "ready to haul")
+	_assert(haul.text == "Haul in", "ready to haul")
 	haul.pressed.emit()
 	await _frames(1)
 	_assert(sim.pots.strings.is_empty() and not sim.cold_store.is_empty() and dressing.shown() == Vector2i(4, 0), "hauled from the Sea Chart")

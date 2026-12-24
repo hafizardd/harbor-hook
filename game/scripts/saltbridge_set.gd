@@ -654,20 +654,13 @@ func _build_piers() -> void:
 		_b.box("trim", Vector3(0.14, 2.0, 0.14), Vector3(x, 1.78, 0.3), HarborArt.SHED_RED)
 	_b.box("trim", Vector3(f.size.x + 0.3, 0.42, 0.12), Vector3(f.get_center().x, 2.72, 0.3), HarborArt.CREAM)
 	_gable(Vector3(f.get_center().x, 2.93, 0.3), 0.55, f.size.x + 0.3, 0.26, PI * 0.5, ROOFS[0], HarborArt.CREAM, "mass", 0.1)
-	_sign("FERRY", Vector3(f.get_center().x, 2.72, 0.37), 0.0, 0.0052)
+	_sign("FERRY", Vector3(f.get_center().x, 2.72, 0.37), 0.0, 0.0052, f.size.x + 0.3)
 	_bollard(Vector3(f.position.x + 0.35, 0.78, 0.45))
 	_bollard(Vector3(f.end.x - 0.35, 0.78, 0.45))
 
 
-func _sign(text: String, pos: Vector3, yaw: float, pixel: float) -> void:
-	var l := Label3D.new()
-	l.name = "Sign"
-	l.text = text
-	l.font = load("res://ui/fonts/Nunito-800.ttf") as Font
-	l.font_size = 64
-	l.pixel_size = pixel
-	l.outline_size = 0
-	l.modulate = HarborArt.TIMBER_DARK
+func _sign(text: String, pos: Vector3, yaw: float, pixel: float, board_width: float) -> void:
+	var l := SignLabel.make(text, 64, pixel, board_width)
 	l.shaded = true
 	l.double_sided = false
 	l.position = pos
@@ -895,7 +888,7 @@ func _build_cannery() -> void:
 		_b.cyl("trim", 0.68 if y < 3.0 else 0.50, 0.68 if y < 3.0 else 0.50, 0.18, Vector3(-0.9, y, -2.7), HarborArt.CREAM, 10, true)
 	_b.cyl("mass", 0.5, 0.55, 0.36, Vector3(-0.9, 8.5, -2.7), BRICK.darkened(0.3), 10, true)
 	_b.xf = keep
-	_sign("SALTBRIDGE CANNERY", Vector3(x0 + bay * 1.6, 3.60, -9.83), 0.0, 0.0076)
+	_sign("SALTBRIDGE CANNERY", Vector3(x0 + bay * 1.6, 3.60, -9.83), 0.0, 0.0076, 5.54)
 	# Office wing closes the row on the east side.
 	_townhouse(Vector3(13.25, 1.0, -12.2), 0.0, 2.7, 3.0, 2, WALLS[0], ROOFS[3], 1, false)
 	_light(Vector3(5.65, 3.0, -8.7), 1.5, 6.5)

@@ -130,6 +130,12 @@ func _connect_sim() -> void:
 	sim.freight_arrived.connect(_on_freight_arrived)
 
 
+## Another language: name tags and signs with values in them are made again.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and sim != null and is_node_ready():
+		sync_all.call_deferred()
+
+
 func sync_all(animate: bool = true) -> void:
 	if not is_live():
 		return
@@ -297,13 +303,7 @@ func _build_free_plot() -> Node3D:
 	var planks := HarborArt.model("survival-kit", "resource-planks", 1.2)
 	planks.position = Vector3(-0.8, 0.0, -0.6)
 	root.add_child(planks)
-	var text := Label3D.new()
-	text.text = "TO LET"
-	text.font = load("res://ui/fonts/Nunito-800.ttf") as Font
-	text.font_size = 44
-	text.pixel_size = 0.006
-	text.modulate = HarborArt.TIMBER_DARK
-	text.outline_size = 0
+	var text := SignLabel.make("TO LET", 44, 0.006, 1.25)
 	text.position = Vector3(0, 1.0, 0.43)
 	root.add_child(text)
 	return root

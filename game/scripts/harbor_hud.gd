@@ -92,6 +92,8 @@ var _perk_badge_lbl: Label
 var _date_lbl: Label
 var _harbor_chip: Button
 var _view_btns: Dictionary = {} # bookmark name -> Button
+var _view_names: Dictionary = {}
+var _step_btn: Button
 var _weather_icon: TextureRect
 var _day_night_btn: Button
 var _pause_btn: Button
@@ -580,6 +582,7 @@ func _pots_text(info: Dictionary) -> String:
 
 ## Camera view buttons follow the harbor on screen: [name, icon] per bookmark.
 func set_view_names(names: Dictionary) -> void:
+	_view_names = names
 	for bookmark: String in _view_btns:
 		var spec: Array = names[bookmark]
 		var btn: Button = _view_btns[bookmark]
@@ -741,6 +744,20 @@ func _place_popups() -> void:
 	_toast_label.custom_minimum_size.x = minf(text_w, room) if text_w > room else 0.0
 	if _banner_timer > 0.0:
 		_banner_panel.visible = not modal and not (busy and _toast_panel.visible)
+
+
+## Another language: labels follow by themselves, sentences with values are made again.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and sim != null and is_node_ready():
+		_on_language_changed.call_deferred()
+
+
+func _on_language_changed() -> void:
+	refresh()
+	set_speed(_speed_level)
+	_step_btn.text = Loc.t("+1d")
+	if not _view_names.is_empty():
+		set_view_names(_view_names)
 
 
 func refresh() -> void:
@@ -987,7 +1004,8 @@ func _build_layout() -> void:
 
 	var step_btn := Button.new()
 	step_btn.name = "StepDayButton"
-	step_btn.text = "+1d"
+	step_btn.text = Loc.t("+1d")
+	_step_btn = step_btn
 	step_btn.tooltip_text = "Advance one day"
 	step_btn.custom_minimum_size = Vector2(0, 26)
 	step_btn.add_theme_font_size_override("font_size", 11)
@@ -1338,6 +1356,7 @@ func _build_views_card(parent: HBoxContainer) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 2)
 	pc.add_child(row)
+	var names: Dictionary = {}
 	for spec in [
 		["cove", "Cove", "wave", "1"],
 		["town", "Town", "town", "2"],
@@ -1352,13 +1371,14 @@ func _build_views_card(parent: HBoxContainer) -> void:
 		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		btn.add_theme_constant_override("icon_max_width", 13)
 		_tighten_button_style(btn, false, 4.0, 2.0)
-		btn.tooltip_text = Loc.f("Camera view: %s (%s)", [str(spec[1]), str(spec[3])])
 		btn.set_meta("key", spec[3])
+		names[bookmark] = [spec[1], spec[2]]
 		_view_btns[bookmark] = btn
 		btn.mouse_entered.connect(func() -> void: pc.modulate.a = 1.0)
 		btn.mouse_exited.connect(func() -> void: pc.modulate.a = 0.72)
 		btn.pressed.connect(func() -> void: bookmark_requested.emit(bookmark))
 		row.add_child(btn)
+	set_view_names(names)
 	row.add_child(VSeparator.new())
 	for cam_spec in [
 		["rot_left", "Rotate left (Q)", func() -> void: rotate_requested.emit(-1)],
@@ -1444,7 +1464,7 @@ func _rebuild_tracker_card(focused: Dictionary) -> void:
 		var title := Label.new()
 		title.text = str(focused.get("title", "Quest"))
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		title.clip_text = true
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART # long titles take a second line
 		title.add_theme_font_override("font", HEADING_FONT)
 		title.add_theme_font_size_override("font_size", 12)
 		row.add_child(title)

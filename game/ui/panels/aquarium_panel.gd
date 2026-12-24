@@ -259,7 +259,7 @@ func _build_tank_card(idx: int, tank: Dictionary, has_live: bool) -> void:
 		el.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 		var stock_btn := Button.new()
 		stock_btn.name = "StockTankBtn_%d" % idx
-		stock_btn.text = "Stock"
+		stock_btn.text = "Fill"
 		stock_btn.disabled = not has_live or _selected_crate_id < 0
 		stock_btn.tooltip_text = "Place selected live fish in this tank" if has_live else "Need a live fish from the Live Well"
 		stock_btn.pressed.connect(func() -> void:
@@ -338,7 +338,7 @@ func _build_tank_card(idx: int, tank: Dictionary, has_live: bool) -> void:
 		swap_btn.pressed.connect(_ask_swap.bind(idx, tank))
 		actions.add_child(swap_btn)
 	var rel_btn := Button.new()
-	rel_btn.text = "Clear"
+	rel_btn.text = "Release"
 	rel_btn.custom_minimum_size = Vector2(58, 24)
 	rel_btn.add_theme_font_size_override("font_size", 11)
 	rel_btn.tooltip_text = "Release fish to free this tank"

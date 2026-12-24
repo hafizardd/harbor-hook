@@ -58,7 +58,7 @@ func _run() -> void:
 	root.get_node("App").call("quit", 1 if not _failures.is_empty() else 0)
 
 
-## Loc on its own, with a few words of Indonesian.
+## Loc on its own, with a few words of another language.
 func _test_loc() -> void:
 	_assert(TranslationServer.get_locale() == "en", "the game starts in English, whatever the computer speaks")
 	_assert(Loc.f("Sold %d fish%s", [3, "!"]) == "Sold 3 fish!", "English is filled in as before")
@@ -66,12 +66,12 @@ func _test_loc() -> void:
 	_assert(Loc.made_from("Weather: Windy.", "Weather: %s."), "a line is known by its sentence")
 	_assert(not Loc.made_from("Whether: Windy.", "Weather: %s."), "another line is not")
 	var some := Translation.new()
-	some.locale = "id"
+	some.locale = "fr"
 	for pair: Array in [["Cod", "Kod"], ["Herring", "Haring"], ["%d crate%s of %s", "%3$s sebanyak %1$d peti"], ["Weather: %s.", "Cuaca: %s."],
 			["Windy", "Berangin"], ["%s +%d%% (%s)", "%1$s +%2$d%%"], [" and ", " dan "]]:
 		some.add_message(pair[0], pair[1])
 	TranslationServer.add_translation(some)
-	TranslationServer.set_locale("id")
+	TranslationServer.set_locale("fr")
 	_assert(Loc.f("%d crate%s of %s", [2, "s", "Cod"]) == "Kod sebanyak 2 peti", "values change places, the plural s drops out")
 	_assert(Loc.f("%s +%d%% (%s)", ["Cod", 5, "x"]) == "Kod +5%", "percent signs stay")
 	_assert(Loc.word("herring") == "haring", "small letters find the big word")
@@ -356,7 +356,7 @@ func _look(where: String) -> void:
 		elif node is Label or node is Button or node is Label3D or node is RichTextLabel:
 			texts.append(str(node.get("text")))
 		for text in texts:
-			_judge(node.tr(text) if node.can_auto_translate() else ("" if node.name in [&"SlotName", &"PlayerName"] else text), "%s (%s)" % [where, node.name])
+			_judge(node.tr(text) if node.can_auto_translate() else ("" if node.name in [&"SlotName", &"PlayerName", &"LanguageBtn"] or str(node.name).begins_with("Language_") else text), "%s (%s)" % [where, node.name])
 		_judge_place(node, where)
 
 

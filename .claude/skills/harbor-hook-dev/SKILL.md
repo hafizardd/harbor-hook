@@ -110,6 +110,12 @@ Logs go to `game/.godot/test-logs/`.
     - Never compare or save shown text. Use the id, or `Loc.made_from(line, format)`.
     - Then run `node tools/i18n-collect.mjs`. CI runs it with `--check`. A string no player
       reads goes into `game/locale/not_text.txt`.
+    - A new text needs its Indonesian line in `game/locale/id.po` in the same PR (`--missing`
+      lists what is open; words from `docs/locale/glossary-id.md`). Leave a value out or move it
+      with `%1$s`, and then number all of them. The same English word with another meaning needs
+      another English text.
+    - Something you build once with `Loc.f()` must be made again on `NOTIFICATION_TRANSLATION_CHANGED`.
+      Words on a 3D board: `SignLabel.make()`.
     - Text a player typed (a name) gets `auto_translate_mode = AUTO_TRANSLATE_MODE_DISABLED`.
 
 ## 5. See your change (don't trust tests alone for visuals)

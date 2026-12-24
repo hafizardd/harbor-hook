@@ -205,13 +205,16 @@ Indonesian, which only uses basic Latin letters.
 6. `verify_m27_language` plays the game in a made-up language, 40% longer and with other letters.
    It fails on any English word left on screen.
 
-**PR 2: Indonesian**
+**PR 2: Indonesian, as built**
 
 1. Glossary first: fish, gear, grades, tone. Names of people and places stay. Use *kamu*.
    Warm and casual, no slang. The owner approves the glossary before the rest is translated.
-2. Translate UI, then tutorial and quests, then dialogue. The owner plays a chapter in Indonesian and checks it.
-3. Language choice in Settings and on the main menu, applied at once, first guess from the system.
-4. Fix layouts at 1280×720. Words painted on 3D signs (Harbor Office, Cold Store) follow too.
+   Approved on 2026-12-24: [the glossary](../locale/glossary-id.md).
+2. All texts are in `game/locale/id.po`. Open: the owner plays a chapter in Indonesian and checks it.
+3. Language choice in Settings and on the main menu, applied at once. Until the player chooses,
+   the game follows the computer when that is Indonesian, else English (`ui/language` in Settings).
+4. Words painted on 3D signs are a `SignLabel`: they follow the language and shrink to fit the board.
+5. One English word with two meanings needs two English texts ("Stock" the button is now "Fill").
 
 **Tests:** both files have the same keys and placeholders; every panel opens in both
 languages without cut-off text; a save made in one language loads in the other; switching
