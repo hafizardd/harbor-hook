@@ -9,7 +9,7 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "../game");
 const locale = path.join(root, "locale");
-const SKIP_CODE = /sim_debug|_bench|play_log|scripts\/loc\.gd/;
+const SKIP_CODE = /sim_debug|_bench|play_log|scripts\/loc\.gd|dev_mode|dev_overlay/;
 // Files whose one-word strings are words for the player, not node names.
 const WORDS_IN = /^(ui\/|sim\/|scripts\/(harbor_hud|harbor_spike|main_menu|photo_mode|hud_motion|cutscene_player|world_labels|fishing\/fishing_(hud|controller|lure)|fishing\/fish_fight))/;
 // Data fields the player reads.
