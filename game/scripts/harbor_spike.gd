@@ -898,6 +898,8 @@ func _build_fishing() -> void:
 			_audio.play_sfx("coin")
 			_audio.play_sfx("coin_bag", 0.06, -4.0)
 	)
+	if _harbor_hud != null:
+		_harbor_hud.get_dialogue_box().voice.connect(_audio.play_voice)
 	var cp := _harbor_hud.get_cutscene_player() if _harbor_hud != null else null
 	if cp != null:
 		cp.cutscene_started.connect(func(_id: String) -> void: _sync_music_state())

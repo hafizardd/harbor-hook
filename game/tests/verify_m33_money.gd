@@ -18,6 +18,7 @@ func _is(got: String, want: String) -> void:
 
 
 func _run() -> void:
+	TranslationServer.set_locale("en") # the player may have picked another language
 	for pair: Array in [[0, "$0"], [7, "$7"], [7.5, "$7.50"], [-20, "-$20"], [12.35, "$12"], [1400, "$1,400"], [-1234567, "-$1,234,567"], [-0.001, "$0"]]:
 		_is(Money.text(float(pair[0])), str(pair[1]))
 	for pair: Array in [[139.6, "$139"], [9999, "$9,999"], [10000, "$10K"], [12480, "$12.4K"], [35000, "$35K"], [999999, "$999.9K"],

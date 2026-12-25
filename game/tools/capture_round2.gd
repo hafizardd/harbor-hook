@@ -1,0 +1,83 @@
+extends SceneTree
+## Pictures of the round 2 work: dialogue looks, money, Pella's café, the tour.
+## Run hidden: tools/godot_hidden.ps1 res://tools/capture_round2.gd <out_dir> [en|id] [part ...]
+
+var _out: String = ""
+var _parts: PackedStringArray = []
+var _scene: Node
+var _sim: HarborSim
+var _hud: HarborHUD
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _wants(part: String) -> bool:
+	return _parts.is_empty() or _parts.has(part)
+
+
+func _frames(n: int) -> void:
+	for _i in n:
+		await process_frame
+
+
+func _shot(shot: String) -> void:
+	await _frames(2)
+	root.get_texture().get_image().save_png(_out.path_join(shot + ".png"))
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	_out = args[0]
+	DirAccess.make_dir_recursive_absolute(_out)
+	var lang := args[1] if args.size() > 1 else "en"
+	_parts = args.slice(2)
+	root.size = Vector2i(1280, 720)
+	SaveGame.save_dir = "user://capture_round2"
+	TranslationServer.set_locale(lang)
+	_scene = (load("res://scenes/harbor_spike.tscn") as PackedScene).instantiate()
+	root.add_child(_scene)
+	await _frames(10)
+	_sim = _scene.get("sim")
+	_sim.autosave_enabled = false
+	_sim.player_name = "Astrid"
+	_hud = _scene.get_node("HUD/HarborHUD") as HarborHUD
+	_hud.get_cutscene_player().skip()
+	_hud.get_dialogue_box().finish()
+	await _frames(4)
+	if _wants("dialogue"):
+		await _dialogue()
+	if _wants("money"):
+		await _money()
+	root.get_node("App").call("quit")
+
+
+func _dialogue() -> void:
+	var box := _hud.get_dialogue_box()
+	_hud.get_cutscene_player().play_cutscene("s1_ferry_arrival", true)
+	await _frames(40)
+	for i in 4:
+		box.reveal_instant()
+		await _frames(20)
+		await _shot("dialogue_%d" % (i + 1))
+		box.advance()
+	_hud.get_cutscene_player().skip()
+	await _frames(10)
+	box.start_dialogue("s2_the_shack")
+	box.advance()
+	await _frames(10)
+	await _shot("dialogue_logbook")
+	box.finish()
+	box.start_dialogue("gunnar_chat")
+	box.reveal_instant()
+	await _shot("dialogue_chat")
+	box.finish()
+
+
+func _money() -> void:
+	_sim.story.set_flag(SimStory.TUTORIAL_FLAG, HarborGuide.FINISHED)
+	for amount: float in [3068.0, 48250.0, 1284000.0]:
+		_sim.company.money = amount
+		_hud.refresh()
+		await _shot("money_%d" % int(amount))

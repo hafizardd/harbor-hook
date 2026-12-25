@@ -3,17 +3,50 @@ extends Control
 ## Lightweight branching dialogue overlay (M13 #68):
 ## Portrait, speaker nameplate, typewriter reveal, branching choices,
 ## effects runner (via SimStory.apply_effects), Skip, and scrollable History log.
+##
+## A line has a "kind", so the player sees at once who is really there:
+## - speech (the default): somebody in front of you. Parchment card and face.
+## - letter, logbook: words on paper. Ruled page, no face, a pen that scratches.
+## - thought, memory: inside your head. Dark card, slanted text, a soft voice.
 
 signal dialogue_finished(dialogue_id: String)
+## One tick of the typewriter: "speech", "page" or "thought", and how high.
+signal voice(sound: String, pitch: float)
 
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
-const CHARS_PER_SEC := 50.0
+const BODY_FONT := preload("res://ui/fonts/Nunito-600.ttf")
+const CHARS_PER_SEC := 46.0
+## The typewriter breathes at the end of a sentence, and a little at a comma.
+const PAUSES := {".": 0.24, "!": 0.24, "?": 0.24, ",": 0.08, ";": 0.1, ":": 0.1}
+const LETTERS_PER_TICK := 3
+const PAPER_KINDS: Array[String] = ["letter", "logbook"]
+const HEAD_KINDS: Array[String] = ["thought", "memory"]
+## What stands beside the name when nobody is there to say it.
+const KIND_CAPTIONS := {"letter": "A letter", "logbook": "From her logbook", "thought": "To yourself", "memory": "You remember"}
+const KIND_ICONS := {"letter": "contract", "logbook": "book"}
+const VOICES := {
+	"pella": 1.26, "juno_park": 1.18, "mara_quinn": 1.12, "noor_haddad": 1.06, "mayor_moen": 0.98,
+	"calder_voss": 0.84, "gunnar": 0.78, "captain_hal": 0.72, "old_ebbe": 0.68,
+}
+const LOOK_FACES := {
+	"oilskin": "res://assets/crew/character-worker.png",
+	"knit": "res://assets/crew/character-female-c.png",
+	"captain": "res://assets/crew/character-male-c.png",
+}
+const NIGHT := Color(0.075, 0.130, 0.165, 0.96)
+const RULE := Color(0.36, 0.52, 0.62, 0.30)
 
 var sim: HarborSim
 var hud: HarborHUD
 
 var _panel: PanelContainer
+var _face_frame: PanelContainer
 var _portrait: TextureRect
+var _slanted: FontVariation
+var _kind: String = "speech"
+var _pitch: float = 1.0
+var _hold: float = 0.0
+var _ticked_at: int = 0
 var _speaker_lbl: Label
 var _title_lbl: Label
 var _text_lbl: Label
@@ -25,6 +58,7 @@ var _history_panel: PanelContainer
 var _history_list: VBoxContainer
 
 var _current_id: String = ""
+var _title: String = ""
 var _lines: Array = []
 var _line_idx: int = 0
 var _full_text: String = ""
@@ -97,6 +131,7 @@ func _build_ui() -> void:
 	psb.set_border_width_all(2)
 	psb.set_corner_radius_all(53)
 	pframe.add_theme_stylebox_override("panel", psb)
+	_face_frame = pframe
 	root_h.add_child(pframe)
 	_portrait = TextureRect.new()
 	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -142,8 +177,12 @@ func _build_ui() -> void:
 	_text_lbl.name = "DialogueText"
 	_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_text_lbl.add_theme_font_size_override("font_size", 15)
+	_text_lbl.add_theme_font_size_override("font_size", 17)
+	_text_lbl.draw.connect(_draw_ruled_lines)
 	main_v.add_child(_text_lbl)
+	_slanted = FontVariation.new()
+	_slanted.base_font = BODY_FONT
+	_slanted.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(0.18, 1.0), Vector2.ZERO)
 
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 8)
@@ -182,8 +221,10 @@ func start_dialogue(dialogue_id: String) -> bool:
 	_lines = (data.get("lines", []) as Array).duplicate(true)
 	if _lines.is_empty():
 		return false
-	_title_lbl.text = str(data.get("title", ""))
+	_title = str(data.get("title", ""))
 	_line_idx = 0
+	# In a scene the button up there skips everything, so one is enough.
+	_skip_btn.visible = not _in_scene()
 	_active = true
 	visible = true
 	_history_panel.visible = false
@@ -196,16 +237,12 @@ func _show_line(index: int) -> void:
 		finish()
 		return
 	var line: Dictionary = _lines[index] as Dictionary
-	var speaker := str(line.get("speaker", ""))
-	_speaker_lbl.text = speaker
-	var portrait_path := str(line.get("portrait", ""))
-	if portrait_path != "" and ResourceLoader.exists(portrait_path):
-		_portrait.texture = load(portrait_path) as Texture2D
-	else:
-		_portrait.texture = null
-
+	_show_kind(line)
+	var speaker := _speaker_lbl.text
 	_full_text = Loc.t(str(line.get("text", "")))
 	_visible_chars = 0.0
+	_hold = 0.0
+	_ticked_at = 0
 	_text_lbl.text = _full_text
 	_text_lbl.visible_characters = 0
 
@@ -214,10 +251,7 @@ func _show_line(index: int) -> void:
 
 	var eff: Variant = line.get("effects", [])
 	if typeof(eff) == TYPE_ARRAY and not (eff as Array).is_empty() and sim != null:
-		var notes := sim.story.apply_effects(eff as Array)
-		if hud != null and not notes.is_empty():
-			hud.show_toast(Loc.join(", ", notes))
-			hud.refresh()
+		_tell(sim.story.apply_effects(eff as Array))
 
 	for c in _choices_box.get_children():
 		_choices_box.remove_child(c)
@@ -236,6 +270,60 @@ func _show_line(index: int) -> void:
 		_next_btn.visible = true
 		_next_btn.text = "Done" if bool(line.get("end", false)) or index >= _lines.size() - 1 else "Next"
 		_focus_control.call_deferred(_next_btn)
+
+
+## Dresses the card for who, or what, is talking.
+func _show_kind(line: Dictionary) -> void:
+	_kind = str(line.get("kind", "speech"))
+	var on_paper := _kind in PAPER_KINDS
+	var in_head := _kind in HEAD_KINDS
+	var me := _kind == "thought"
+	_pitch = float(VOICES.get(str(line.get("npc_id", "")), 1.0))
+	_speaker_lbl.text = sim.player_name if me else str(line.get("speaker", ""))
+	_speaker_lbl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if me else Node.AUTO_TRANSLATE_MODE_INHERIT
+	_title_lbl.text = str(line.get("source", KIND_CAPTIONS.get(_kind, _title)))
+
+	var face := str(LOOK_FACES.get(sim.player_look, "")) if me else str(line.get("portrait", ""))
+	if on_paper:
+		_portrait.texture = HudIcons.get_icon(str(KIND_ICONS[_kind]), Color(0.47, 0.35, 0.22))
+	else:
+		_portrait.texture = load(face) as Texture2D if face != "" and ResourceLoader.exists(face) else null
+	_portrait.modulate = Color(1, 1, 1, 0.72) if in_head else Color.WHITE
+	var frame := _face_frame.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
+	frame.set_corner_radius_all(6 if on_paper else 53)
+	frame.set_content_margin_all(26.0 if on_paper else 0.0)
+	frame.bg_color = Color(0.965, 0.930, 0.840) if on_paper else (Color(0.16, 0.24, 0.29) if in_head else Color(0.92, 0.87, 0.78))
+	frame.border_color = Color(0.33, 0.44, 0.50) if in_head else Color(0.78, 0.67, 0.50)
+	_face_frame.add_theme_stylebox_override("panel", frame)
+
+	if not on_paper and not in_head:
+		_panel.remove_theme_stylebox_override("panel")
+		_text_lbl.remove_theme_font_override("font")
+		_text_lbl.remove_theme_color_override("font_color")
+		_text_lbl.remove_theme_constant_override("line_spacing")
+	else:
+		var card := (_panel.get_theme_stylebox("panel", "PanelContainer") as StyleBoxFlat).duplicate() as StyleBoxFlat
+		card.bg_color = NIGHT if in_head else Color(0.992, 0.978, 0.925)
+		card.border_color = Color(0.30, 0.42, 0.48, 0.8) if in_head else Color(0.72, 0.60, 0.42)
+		card.set_corner_radius_all(26 if in_head else 3)
+		_panel.add_theme_stylebox_override("panel", card)
+		_text_lbl.add_theme_font_override("font", _slanted)
+		_text_lbl.add_theme_color_override("font_color", HudIcons.CREAM if in_head else Color(0.24, 0.20, 0.36))
+		_text_lbl.add_theme_constant_override("line_spacing", 6 if on_paper else 3)
+	_speaker_lbl.add_theme_color_override("font_color", Color(1.0, 0.76, 0.52) if in_head else HarborHUD.ACCENT_ORANGE)
+	_title_lbl.add_theme_color_override("font_color", Color(0.72, 0.80, 0.84) if in_head else HarborHUD.INK_MUTED)
+	_text_lbl.queue_redraw()
+
+
+## The lines of the page, under every row of writing it has room for.
+func _draw_ruled_lines() -> void:
+	if not _kind in PAPER_KINDS:
+		return
+	var step := float(_text_lbl.get_line_height() + _text_lbl.get_theme_constant("line_spacing"))
+	var y := float(_text_lbl.get_line_height()) + 1.0
+	while y < _text_lbl.size.y:
+		_text_lbl.draw_line(Vector2(0.0, y), Vector2(_text_lbl.size.x, y), RULE, 1.0)
+		y += step
 
 
 ## Another language in the middle of a line: the line goes on in it.
@@ -399,12 +487,28 @@ func _keycap_style(active: bool) -> StyleBoxFlat:
 func _process(delta: float) -> void:
 	if not _active:
 		return
-	if _text_lbl.visible_characters >= 0 and _text_lbl.visible_characters < _full_text.length():
-		_visible_chars += delta * CHARS_PER_SEC
-		if int(_visible_chars) >= _full_text.length():
-			_text_lbl.visible_characters = -1
-		else:
-			_text_lbl.visible_characters = int(_visible_chars)
+	if _text_lbl.visible_characters < 0 or _text_lbl.visible_characters >= _full_text.length():
+		return
+	_hold -= delta
+	if _hold > 0.0:
+		return
+	var before := int(_visible_chars)
+	_visible_chars += minf(delta, 0.1) * CHARS_PER_SEC
+	var now := mini(int(_visible_chars), _full_text.length())
+	for i in range(before, now):
+		# A pause belongs to the end of a word: "1,400" and "..." read on.
+		if PAUSES.has(_full_text[i]) and i + 1 < _full_text.length() and _full_text[i + 1] == " ":
+			now = i + 1
+			_visible_chars = float(now)
+			_hold = float(PAUSES[_full_text[i]])
+			break
+	if now >= _full_text.length():
+		_text_lbl.visible_characters = -1
+	else:
+		_text_lbl.visible_characters = now
+	if now - _ticked_at >= LETTERS_PER_TICK or (before == 0 and now > 0):
+		_ticked_at = now
+		voice.emit("page" if _kind in PAPER_KINDS else ("thought" if _kind in HEAD_KINDS else "speech"), _pitch)
 
 
 func reveal_instant() -> void:
@@ -438,10 +542,7 @@ func choose(choice_index: int) -> void:
 	var ch: Dictionary = choices[choice_index] as Dictionary
 	var effects: Array = ch.get("effects", []) as Array
 	if not effects.is_empty() and sim != null:
-		var notes := sim.story.apply_effects(effects)
-		if hud != null and not notes.is_empty():
-			hud.show_toast(Loc.join(", ", notes))
-			hud.refresh()
+		_tell(sim.story.apply_effects(effects))
 	var next_idx := int(ch.get("next_line", _line_idx + 1))
 	if next_idx >= _lines.size() or bool(ch.get("end", false)):
 		finish()
@@ -450,11 +551,69 @@ func choose(choice_index: int) -> void:
 		_show_line(_line_idx)
 
 
-func skip_dialogue() -> void:
+## Straight to the end. Nothing is lost: what the lines still had to give is
+## given, and a question answers itself with its first, friendly answer. Only a
+## decision that shapes the story ("decide") stops it; then this is false.
+func skip_dialogue() -> bool:
 	if not _active:
-		return
-	# Apply any choice-free effects on remaining lines? Just jump to finish cleanly.
-	finish()
+		return true
+	var stop := _run_rest(_lines, _line_idx, true)
+	if stop < 0:
+		finish()
+		return true
+	if stop != _line_idx:
+		_line_idx = stop
+		_show_line(stop)
+	reveal_instant()
+	return false
+
+
+## The same for a dialogue that never got to open. False: it has a decision.
+func skip_unopened(dialogue_id: String) -> bool:
+	var lines: Array = sim.story.get_dialogue(dialogue_id).get("lines", []) as Array
+	for line: Dictionary in lines:
+		if bool(line.get("decide", false)):
+			return false
+	_run_rest(lines, 0, false)
+	sim.story.mark_dialogue_seen(dialogue_id)
+	return true
+
+
+## Walks the lines from `at` without showing them. `opened`: that first line is
+## already on screen, so its effects are done. Returns the line of a decision, or -1.
+func _run_rest(lines: Array, at: int, opened: bool) -> int:
+	var notes: Array[String] = []
+	var stop := -1
+	for _i in lines.size() * 2: # never in circles
+		if at >= lines.size():
+			break
+		var line: Dictionary = lines[at]
+		if bool(line.get("decide", false)):
+			stop = at
+			break
+		if not opened:
+			notes.append_array(sim.story.apply_effects(line.get("effects", []) as Array))
+		opened = false
+		var step := line
+		var choices: Array = line.get("choices", []) as Array
+		if not choices.is_empty():
+			step = choices[0]
+			notes.append_array(sim.story.apply_effects(step.get("effects", []) as Array))
+		if bool(step.get("end", false)):
+			break
+		at = int(step.get("next_line", at + 1))
+	_tell(notes)
+	return stop
+
+
+func _tell(notes: Array[String]) -> void:
+	if hud != null and not notes.is_empty():
+		hud.show_toast(Loc.join(", ", notes))
+		hud.refresh()
+
+
+func _in_scene() -> bool:
+	return hud != null and hud.get_cutscene_player() != null and hud.get_cutscene_player().is_playing()
 
 
 func toggle_history() -> void:
@@ -497,7 +656,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		advance()
 		get_viewport().set_input_as_handled()
 	elif key.physical_keycode == KEY_ESCAPE:
-		skip_dialogue()
+		if _in_scene():
+			hud.get_cutscene_player().skip()
+		else:
+			skip_dialogue()
 		get_viewport().set_input_as_handled()
 	elif key.physical_keycode >= KEY_1 and key.physical_keycode <= KEY_4:
 		choose(key.physical_keycode - KEY_1)

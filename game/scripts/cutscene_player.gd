@@ -37,6 +37,7 @@ var _never_check: CheckBox
 var _skip_btn: Button
 
 var _playing: bool = false
+var _skipping: bool = false
 var _current_id: String = ""
 var _current_data: Dictionary = {}
 var _keyframes: Array = []
@@ -254,12 +255,16 @@ func _on_dialogue_finished(_dialogue_id: String) -> void:
 	finish()
 
 
+## Ends the scene, what it says, and every scene that would follow by itself.
 func skip() -> void:
 	if not _playing:
 		return
-	if dialogue_box != null and dialogue_box.is_active():
-		dialogue_box.skip_dialogue()
-	finish()
+	_skipping = true
+	var this_one := _current_id
+	var over := dialogue_box == null or dialogue_box.skip_dialogue() # false: it stopped at a decision
+	if over and _current_id == this_one:
+		finish()
+	_skipping = false
 
 
 func finish() -> void:
@@ -267,6 +272,7 @@ func finish() -> void:
 		return
 	var done_id := _current_id
 	var next_cs := str(_current_data.get("next_cutscene", ""))
+	var goes_on := next_cs != "" and not _skipping and not _never_check.button_pressed
 	if _never_check != null and _never_check.button_pressed:
 		var settings := get_node_or_null("/root/Settings")
 		if settings != null and settings.has_method("suppress_cutscene"):
@@ -280,12 +286,26 @@ func finish() -> void:
 		camera_rig.camera.global_transform = _saved_xform
 		camera_rig.set_process(true)
 	visible = false
-	if time_of_day != null and _saved_tod >= 0.0 and next_cs == "":
+	if time_of_day != null and _saved_tod >= 0.0 and not goes_on:
 		time_of_day.set_time(_saved_tod)
 		time_of_day.running = _saved_tod_running
 		_saved_tod = -1.0
 	if hud != null:
 		hud.set_cutscene_chrome_hidden(false)
 	cutscene_finished.emit(done_id)
-	if next_cs != "" and not _never_check.button_pressed:
-		play_cutscene(next_cs)
+	if next_cs != "" and not (goes_on and play_cutscene(next_cs)):
+		_pass_over(next_cs)
+
+
+## A scene the player does not see still happened: it counts as seen and gives
+## what it gives. One with a decision in it plays after all.
+func _pass_over(cutscene_id: String) -> void:
+	while cutscene_id != "":
+		var data := sim.story.get_cutscene(cutscene_id)
+		var talk := str(data.get("dialogue_id", ""))
+		if talk != "" and dialogue_box != null and not dialogue_box.skip_unopened(talk):
+			play_cutscene(cutscene_id, true)
+			return
+		sim.story.mark_cutscene_seen(cutscene_id)
+		cutscene_finished.emit(cutscene_id)
+		cutscene_id = str(data.get("next_cutscene", ""))

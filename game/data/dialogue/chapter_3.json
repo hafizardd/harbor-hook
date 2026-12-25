@@ -22,6 +22,11 @@
           "npc_id": "noor_haddad",
           "portrait": "res://assets/crew/character-female-a.png",
           "text": "Sail to three grounds so I can confirm the baseline. I will share my stock overlay on your Sea Chart right away."
+        },
+        {
+          "speaker": "You",
+          "kind": "thought",
+          "text": "If the Shelf goes quiet, the whole harbor goes quiet with it. I can't just sail past this."
         }
       ]
     },
@@ -33,6 +38,7 @@
           "speaker": "Dr. Noor Haddad",
           "npc_id": "noor_haddad",
           "portrait": "res://assets/crew/character-female-a.png",
+          "decide": true,
           "text": "The numbers are clear. Slow fish like cod and ling need quiet water to rebuild. Will you publicly rest the Outer Shelf, or keep fishing it through the rush?",
           "choices": [
             {
