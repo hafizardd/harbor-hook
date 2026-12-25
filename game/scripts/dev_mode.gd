@@ -5,6 +5,7 @@ extends RefCounted
 ## builds. When off, zero dev UI nodes are created.
 
 const FLAG := "--dev"
+const ENV_VAR := "HARBOR_DEV"
 
 ## Tests switch dev mode on here without touching CLI args.
 static var forced: bool = false
@@ -13,4 +14,6 @@ static var forced: bool = false
 static func active() -> bool:
 	if Demo.active():
 		return false
-	return forced or FLAG in OS.get_cmdline_user_args()
+	if forced or OS.get_environment(ENV_VAR) == "1":
+		return true
+	return FLAG in OS.get_cmdline_user_args() or FLAG in OS.get_cmdline_args()
