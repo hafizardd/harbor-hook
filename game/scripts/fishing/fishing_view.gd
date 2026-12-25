@@ -249,9 +249,32 @@ func get_backdrop() -> SeaBackdrop:
 	return _backdrop
 
 
+func set_backdrop_visible(on: bool) -> void:
+	if _backdrop != null:
+		_backdrop.visible = on
+
+
+func get_cam_base() -> Transform3D:
+	return _cam_base
+
+
+func get_cam_focus() -> Vector3:
+	return _cam_focus
+
+
+func get_current_look() -> Vector3:
+	return _look
+
+
 ## The shot opens a little higher and further back, then eases in.
-func make_current() -> void:
+## Pass instant = true when a camera handoff already swooped straight to _cam_base.
+func make_current(instant: bool = false) -> void:
 	camera.current = true
+	camera.fov = FOV
+	if instant or _calm:
+		camera.global_transform = _cam_base
+		_look = _cam_focus
+		return
 	camera.global_transform = _cam_base.translated(Vector3(0.0, 1.6, -2.4))
 	var tw := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(camera, "global_transform", _cam_base, 0.9)

@@ -25,7 +25,8 @@ enum ViewMode {
 @export var pan_speed: float = 11.0
 @export var pan_bounds: Rect2 = Rect2(-7.5, -7.5, 15.0, 14.0)
 @export var transition_duration: float = 0.65
-const FISHING_HANDOFF_TIME: float = 0.45
+const FISHING_HANDOFF_TIME: float = 0.72
+const HANDOFF_ARC_LIFT: float = 1.4
 ## Matches Fishing3D.SPOTS opening shoulder poses for a seamless camera handoff.
 const FISHING_HANDOFF_SPOTS: Dictionary = {
 	"pier": Vector3(4.2, 0.8, 6.6),
@@ -73,6 +74,8 @@ var _dragging: bool = false
 var _last_mouse_pos: Vector2 = Vector2.ZERO
 var _transition_tween: Tween = null
 var _transition_target: Transform3D = Transform3D.IDENTITY
+var _transition_target_fov: float = 30.0
+var _handoff_fog_shift: float = -1.0
 var _transition_skippable: bool = false
 
 @onready var camera: Camera3D = $Camera3D
@@ -99,6 +102,7 @@ func _exit_tree() -> void:
 		_transition_tween.kill()
 	_transition_tween = null
 	_transition_skippable = false
+	_handoff_fog_shift = -1.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -214,6 +218,7 @@ func set_view_mode(next_mode: ViewMode, instant: bool = false) -> void:
 	mode = next_mode
 	_dragging = false
 	_transition_skippable = false
+	_handoff_fog_shift = -1.0
 	if _transition_tween != null and _transition_tween.is_valid():
 		_transition_tween.kill()
 	_transition_tween = null
@@ -226,9 +231,11 @@ func set_view_mode(next_mode: ViewMode, instant: bool = false) -> void:
 		_target_pan = clamp_pan(_target_pan)
 		_current_pan = clamp_pan(_current_pan)
 		_current_view_height = _target_view_height
+		camera.fov = fov_degrees
 		target_transform = _compute_diorama_transform(_target_pan, _target_yaw_deg, _target_pitch_deg, _target_view_height)
 
 	_transition_target = target_transform
+	_transition_target_fov = camera.fov
 	if instant:
 		camera.global_transform = target_transform
 	else:
@@ -238,14 +245,28 @@ func set_view_mode(next_mode: ViewMode, instant: bool = false) -> void:
 	view_mode_changed.emit(mode)
 
 
-## Exact opening frame of FishingView.make_current() for the given spot.
+## Exact final frame of FishingView._cam_base for the given spot.
 func fishing_handoff_transform(spot: String = "pier") -> Transform3D:
 	var angler_pos: Vector3 = FISHING_HANDOFF_SPOTS.get(spot, FISHING_HANDOFF_SPOTS["pier"])
 	var base := Transform3D(Basis.IDENTITY, angler_pos)
 	var eye := base * Vector3(2.2, 4.45, -3.4)
 	var focus := base * Vector3(-0.35, -0.55, 10.0)
-	var cam_base := Transform3D(Basis.IDENTITY, eye).looking_at(focus, Vector3.UP)
-	return cam_base.translated(Vector3(0.0, 1.6, -2.4))
+	return Transform3D(Basis.IDENTITY, eye).looking_at(focus, Vector3.UP)
+
+
+func fishing_handoff_focus(spot: String = "pier") -> Vector3:
+	var angler_pos: Vector3 = FISHING_HANDOFF_SPOTS.get(spot, FISHING_HANDOFF_SPOTS["pier"])
+	var base := Transform3D(Basis.IDENTITY, angler_pos)
+	return base * Vector3(-0.35, -0.55, 10.0)
+
+
+func diorama_handoff_focus() -> Vector3:
+	return clamp_pan(_target_pan)
+
+
+func current_look_point() -> Vector3:
+	var dist := maxf(camera.global_transform.origin.distance_to(_current_pan), 1.0)
+	return camera.global_transform.origin + (-camera.global_transform.basis.z).normalized() * dist
 
 
 func diorama_handoff_transform() -> Transform3D:
@@ -257,13 +278,17 @@ func diorama_handoff_transform() -> Transform3D:
 	return _compute_diorama_transform(_target_pan, _target_yaw_deg, _target_pitch_deg, _target_view_height)
 
 
-func snap_to_transform(xf: Transform3D) -> void:
+func snap_to_transform(xf: Transform3D, p_fov: float = -1.0) -> void:
 	if _transition_tween != null and _transition_tween.is_valid():
 		_transition_tween.kill()
 	_transition_tween = null
 	_transition_skippable = false
+	_handoff_fog_shift = -1.0
 	_transition_target = xf
 	camera.global_transform = xf
+	if p_fov > 0.0:
+		camera.fov = p_fov
+	_transition_target_fov = camera.fov
 
 
 ## Leaves FISHING without snapping the camera away from the fishing shot.
@@ -285,7 +310,9 @@ func skip_transition() -> void:
 		_transition_tween.kill()
 	_transition_tween = null
 	_transition_skippable = false
+	_handoff_fog_shift = -1.0
 	camera.global_transform = _transition_target
+	camera.fov = _transition_target_fov
 	_emit_transition_completed.call_deferred(mode)
 
 
@@ -293,30 +320,62 @@ func _emit_transition_completed(completed_mode: ViewMode) -> void:
 	transition_completed.emit(completed_mode)
 
 
-## Smooth, skippable camera glide used for in-host diorama <-> fishing switches.
-func glide_handoff(target_xf: Transform3D, duration: float = FISHING_HANDOFF_TIME) -> void:
+## Smooth, skippable POV-to-POV camera swoop interpolating eye position (with a
+## gentle arc), look target, FOV and optional fog shift without basis warping.
+func glide_pov(from_xf: Transform3D, from_look: Vector3, from_fov: float, to_xf: Transform3D, to_look: Vector3, to_fov: float, duration: float = FISHING_HANDOFF_TIME, arc_lift: float = HANDOFF_ARC_LIFT, from_fog: float = -1.0, to_fog: float = -1.0) -> void:
 	if _transition_tween != null and _transition_tween.is_valid():
 		_transition_tween.kill()
 	_transition_tween = null
 	_dragging = false
-	_transition_target = target_xf
+	_transition_target = to_xf
+	_transition_target_fov = to_fov
+	camera.global_transform = from_xf
+	camera.fov = from_fov
 	if duration <= 0.0:
 		_transition_skippable = false
-		camera.global_transform = target_xf
+		_handoff_fog_shift = -1.0
+		camera.global_transform = to_xf
+		camera.fov = to_fov
 		transition_completed.emit(mode)
 		return
 	_transition_skippable = true
+	if from_fog >= 0.0 and to_fog >= 0.0:
+		_handoff_fog_shift = from_fog
 	var tw := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_transition_tween = tw
-	tw.tween_property(camera, "global_transform", target_xf, duration)
+	var fallback_dir := (-to_xf.basis.z).normalized()
+	tw.tween_method(func(u: float) -> void:
+		var pos := from_xf.origin.lerp(to_xf.origin, u) + Vector3(0.0, sin(u * PI) * arc_lift, 0.0)
+		var look := from_look.lerp(to_look, u)
+		var dir := look - pos
+		if dir.length_squared() < 0.0001:
+			dir = fallback_dir
+		var up := Vector3.UP if absf(dir.normalized().dot(Vector3.UP)) <= 0.995 else Vector3.FORWARD
+		camera.global_transform = Transform3D(Basis.IDENTITY, pos).looking_at(pos + dir, up)
+		camera.fov = lerpf(from_fov, to_fov, u)
+		if from_fog >= 0.0 and to_fog >= 0.0:
+			_handoff_fog_shift = lerpf(from_fog, to_fog, u)
+	, 0.0, 1.0, duration)
 	tw.finished.connect(func() -> void:
 		if _transition_tween != tw:
 			return
 		_transition_tween = null
 		_transition_skippable = false
+		_handoff_fog_shift = -1.0
+		camera.global_transform = to_xf
+		camera.fov = to_fov
 		transition_completed.emit(mode)
 	)
 	await transition_completed
+
+
+## Smooth, skippable camera glide kept for backwards compatibility.
+func glide_handoff(target_xf: Transform3D, duration: float = FISHING_HANDOFF_TIME) -> void:
+	var from_xf := camera.global_transform
+	var dist := maxf(from_xf.origin.distance_to(target_xf.origin), 10.0)
+	var from_look := from_xf.origin + (-from_xf.basis.z).normalized() * dist
+	var to_look := target_xf.origin + (-target_xf.basis.z).normalized() * dist
+	await glide_pov(from_xf, from_look, camera.fov, target_xf, to_look, camera.fov, duration, HANDOFF_ARC_LIFT)
 
 
 func get_canonical_yaw_degrees() -> float:
@@ -468,6 +527,8 @@ func _distance_for_height(view_height: float) -> float:
 ## How much farther the camera stands than at the middle zoom. The fog starts
 ## that much later, so bad weather is as thick zoomed out as in the usual view.
 func fog_shift() -> float:
+	if _handoff_fog_shift >= 0.0:
+		return _handoff_fog_shift
 	if mode != ViewMode.DIORAMA or not is_processing(): # fishing, or a cutscene has the camera
 		return 0.0
 	return fog_shift_for(_current_view_height)

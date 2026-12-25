@@ -54,6 +54,7 @@ var _is_new_game: bool = false
 var _is_loaded_game: bool = false
 var _last_catch_summary: String = ""
 var _pending_post_catch_grades: Array[String] = []
+var _handoff_prepared: bool = false
 var _sea_mat: ShaderMaterial
 var _boat_pivot: Node3D
 var _set: HarborSet
@@ -189,7 +190,7 @@ func enter_view(view: String, params: Dictionary = {}) -> void:
 			camera_rig.set_view_mode(DioramaCamera.ViewMode.DIORAMA, Settings.is_reduce_motion())
 
 
-## Smooth camera-driven transition for in-host diorama <-> fishing switches.
+## Smooth POV-to-POV camera swoop for in-host diorama <-> fishing switches.
 func run_camera_transition(view: String, params: Dictionary = {}) -> void:
 	if view == "fishing":
 		_fishing_is_festival = bool(params.get("festival", false))
@@ -201,21 +202,49 @@ func run_camera_transition(view: String, params: Dictionary = {}) -> void:
 		camera_rig.set_input_locked(true)
 		if _harbor_hud != null:
 			_harbor_hud.visible = false
+		var from_xf := camera_rig.camera.global_transform
+		var from_look := camera_rig.current_look_point()
+		var from_fov := camera_rig.camera.fov
+		var from_fog := camera_rig.fog_shift()
+		var to_xf := camera_rig.fishing_handoff_transform(spot)
+		var to_look := camera_rig.fishing_handoff_focus(spot)
+		var to_fov := FishingView.FOV
+		if _fishing != null:
+			_pending_post_catch_grades.clear()
+			_fishing.hud.set_summary_options("Fish another day", "")
+			_fishing.begin(fishing_config(), true)
+			_handoff_prepared = true
+			to_xf = _fishing.view.get_cam_base()
+			to_look = _fishing.view.get_cam_focus()
 		for n in [_angler_root, _fishing_line, _bobber]:
 			if n != null:
 				n.visible = false
-		await camera_rig.glide_handoff(camera_rig.fishing_handoff_transform(spot), DioramaCamera.FISHING_HANDOFF_TIME)
+		await camera_rig.glide_pov(from_xf, from_look, from_fov, to_xf, to_look, to_fov, DioramaCamera.FISHING_HANDOFF_TIME, DioramaCamera.HANDOFF_ARC_LIFT, from_fog, 0.0)
 		camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING, true)
+		camera_rig.camera.fov = camera_rig.fov_degrees
 		camera_rig.set_input_locked(false)
 	elif view == "diorama":
-		var from_xf := camera_rig.camera.global_transform
-		if _fishing != null and _fishing.view != null and _fishing.view.camera != null and _fishing.view.camera.current:
-			from_xf = _fishing.view.camera.global_transform
 		if params.has("harbor"):
 			sim.set_view_harbor(str(params["harbor"]))
+		var from_xf := camera_rig.camera.global_transform
+		var from_look := camera_rig.current_look_point()
+		var from_fov := FishingView.FOV
+		if _fishing != null:
+			var snap: Dictionary = _fishing.prepare_exit_handoff()
+			if not snap.is_empty():
+				from_xf = snap["transform"] as Transform3D
+				from_look = snap["look"] as Vector3
+				from_fov = float(snap["fov"])
 		camera_rig.set_input_locked(true)
-		camera_rig.begin_diorama_handoff(from_xf)
-		await camera_rig.glide_handoff(camera_rig.diorama_handoff_transform(), DioramaCamera.FISHING_HANDOFF_TIME)
+		camera_rig.snap_to_transform(from_xf, from_fov)
+		camera_rig.camera.current = true
+		apply_ground_water(null)
+		var to_xf := camera_rig.diorama_handoff_transform()
+		var to_look := camera_rig.diorama_handoff_focus()
+		var to_fov := camera_rig.fov_degrees
+		var to_fog := camera_rig.fog_shift_for(camera_rig.get_view_height())
+		await camera_rig.glide_pov(from_xf, from_look, from_fov, to_xf, to_look, to_fov, DioramaCamera.FISHING_HANDOFF_TIME, DioramaCamera.HANDOFF_ARC_LIFT, 0.0, to_fog)
+		camera_rig.set_view_mode(DioramaCamera.ViewMode.DIORAMA, true)
 		camera_rig.set_input_locked(false)
 
 
@@ -1225,8 +1254,14 @@ func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 	SceneRouter.notify_view("fishing" if in_fishing else "diorama")
 	if _fishing != null:
 		if in_fishing:
-			_start_fishing()
+			if _handoff_prepared:
+				_handoff_prepared = false
+				_fishing.complete_handoff()
+				apply_ground_water(_fishing.view.get_backdrop())
+			else:
+				_start_fishing()
 		else:
+			_handoff_prepared = false
 			_fishing.end()
 			apply_ground_water(null)
 			camera_rig.camera.current = true
