@@ -153,24 +153,35 @@ func _test_auction_bell_and_audio(tod: TimeOfDay, audio: Node, hud: HarborHUD, s
 	_assert(str(hud.get_last_auction_cue().get("kind", "")) == "ferry", "ferry closing cue activates for queued shipments")
 
 
-func _test_camera_handoff(router: Node, settings: Node, cam_rig: DioramaCamera, _scene: Node) -> void:
+func _test_camera_handoff(router: Node, settings: Node, cam_rig: DioramaCamera, scene: Node) -> void:
 	# 1. Smooth camera handoff (reduce_motion = false)
 	settings.call("set_reduce_motion", false, false)
 	var views: Array[String] = []
 	var view_cb := func(v: String, _p: Dictionary) -> void: views.append(v)
 	router.connect("view_changed", view_cb)
 
+	var diorama_origin := cam_rig.camera.global_transform.origin
+	var pier_target_origin := cam_rig.fishing_handoff_transform("pier").origin
 	_assert(bool(router.call("go_to", "fishing", {"mode": "pier"})), "smooth router transition to fishing starts")
 	await _frames(2)
+	await create_timer(0.14).timeout
 	_assert(cam_rig.is_transitioning(), "camera rig glides smoothly into fishing when reduce_motion is false")
+	var mid_to_fish := cam_rig.camera.global_transform.origin
+	_assert(mid_to_fish.distance_to(diorama_origin) > 0.1 and mid_to_fish.distance_to(pier_target_origin) > 0.1,
+		"mid-glide diorama->fishing camera moved smoothly away from start (moved %.2fm, remaining %.2fm)" % [mid_to_fish.distance_to(diorama_origin), mid_to_fish.distance_to(pier_target_origin)])
 	cam_rig.skip_transition() # verifies skippability without hanging
 	await router.transition_finished
 	_assert(str(router.get("current_view")) == "fishing", "router reports fishing view after smooth handoff")
 	_assert(cam_rig.mode == DioramaCamera.ViewMode.FISHING, "camera rig enters FISHING mode")
 
+	var fish_origin := (scene._fishing.view.camera as Camera3D).global_transform.origin
 	_assert(bool(router.call("go_to", "diorama")), "smooth router return to diorama starts")
 	await _frames(2)
+	await create_timer(0.14).timeout
 	_assert(cam_rig.is_transitioning(), "camera rig glides smoothly back to diorama")
+	var mid_to_diorama := cam_rig.camera.global_transform.origin
+	_assert(mid_to_diorama.distance_to(fish_origin) > 0.1 and mid_to_diorama.distance_to(diorama_origin) > 0.1,
+		"mid-glide fishing->diorama camera moved smoothly away from fishing pose (moved %.2fm, remaining %.2fm)" % [mid_to_diorama.distance_to(fish_origin), mid_to_diorama.distance_to(diorama_origin)])
 	await router.transition_finished
 	_assert(str(router.get("current_view")) == "diorama", "router reports diorama view after smooth return")
 	_assert(cam_rig.mode == DioramaCamera.ViewMode.DIORAMA, "camera rig returns to DIORAMA mode")

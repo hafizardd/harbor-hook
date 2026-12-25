@@ -156,6 +156,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if is_transitioning():
+		return
 	if mode == ViewMode.DIORAMA:
 		var move_input := Vector2.ZERO if _input_locked else Vector2(
 			Input.get_axis("cam_pan_left", "cam_pan_right"),

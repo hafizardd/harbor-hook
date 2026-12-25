@@ -641,6 +641,7 @@ func get_hitbox(hitbox_name: String) -> StaticBody3D:
 func sync_crates() -> void:
 	if _crates_root == null or not is_live():
 		return
+	_low_fx = _low_effects()
 	for c in _crates_root.get_children():
 		_crates_root.remove_child(c)
 		c.queue_free()
