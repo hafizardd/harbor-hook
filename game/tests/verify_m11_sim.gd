@@ -193,7 +193,7 @@ func _check_tier_flow() -> void:
 	_assert(not bool(blocked.get("ok", true)) and int(blocked.get("from_tier", 0)) == 1 and int(blocked.get("to_tier", 0)) == 2, "fresh sim cannot upgrade to Dock")
 	var blocked_reasons: Array = blocked.get("reasons", []) as Array
 	_assert(blocked_reasons.size() == 2, "fresh sim has two unmet requirements (%s)" % str(blocked_reasons))
-	_assert(blocked_reasons.has("Need $3000 for the Dock (have $220)."), "money refusal wording: %s" % str(blocked_reasons))
+	_assert(blocked_reasons.has("Need $3,000 for the Dock (have $220)."), "money refusal wording: %s" % str(blocked_reasons))
 	_assert(blocked_reasons.has("Needs 1.5 reputation (have 0.6)."), "reputation refusal wording: %s" % str(blocked_reasons))
 	_assert(str((blocked.get("info", {}) as Dictionary).get("name", "")) == "Dock", "can_upgrade_tier exposes target tier info")
 
