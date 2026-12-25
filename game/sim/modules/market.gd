@@ -371,7 +371,7 @@ func plan_sell_all(reserve_for_quests: bool = true) -> Dictionary:
 		var is_smoked := bool(item.get("_is_smoked", false))
 		var iid := int(item.get("id", 0))
 		var qty := int(item.get("qty", 1))
-		var sp_name := str(item.get("species_name", "Fish"))
+		var sp_name := str(item.get("species_name", "Unknown fish"))
 		var matched_need := _match_delivery_need(item, is_smoked, needs)
 		if not matched_need.is_empty():
 			var by_weight := bool(matched_need.get("by_weight", false))

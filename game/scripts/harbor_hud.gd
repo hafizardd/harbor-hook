@@ -1590,7 +1590,7 @@ func _on_quest_completed(quest: Dictionary, rewards: Dictionary) -> void:
 	if str(quest.get("type", "")) == "milestone":
 		var parts: Array[String] = []
 		for spec in QuestCompleteCard.reward_specs(rewards, sim):
-			parts.append(Loc.f("%s %s", [spec[1], spec[2]]))
+			parts.append(Loc.join(" ", [spec[1], spec[2]]))
 		show_completion_banner(Loc.f("Complete: %s", str(quest.get("title", "Quest"))), Loc.join(", ", parts))
 	else:
 		queue_modal(func() -> void:
@@ -2076,7 +2076,7 @@ func _rebuild_market_card() -> void:
 	for b in sim.buyers:
 		var bid := str(b["id"])
 		var pct := int(round(sim.get_buyer_saturation_mult(bid) * 100.0))
-		var short_name := Loc.t(str(b["name"])).replace("Harbor ", "").replace("Restaurant ", "")
+		var short_name := Loc.t(str(b["name"]))
 		_kv_row(_market_box, short_name, "%d%%" % pct, GOOD_GREEN if pct >= 85 else (HudIcons.GOLD.darkened(0.2) if pct >= 60 else HudIcons.RED))
 
 

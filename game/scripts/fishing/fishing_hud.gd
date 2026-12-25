@@ -326,6 +326,7 @@ func _ready() -> void:
 	_banner.add_theme_color_override("font_outline_color", Color(0.05, 0.09, 0.12))
 	_banner.add_theme_constant_override("outline_size", 8)
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_banner)
 
 	_build_card()
@@ -489,6 +490,10 @@ func _process(delta: float) -> void:
 		_update_controls_bar(c.state)
 	_update_contextual_tip(delta)
 	_update_recall_button()
+	# Between the day card and the day buttons, as wide as those leave it.
+	var half := minf(330.0, _auto_btn.get_global_rect().position.x - size.x * 0.5 - 12.0) if in_fight_ui else 330.0
+	_banner.offset_left = -half
+	_banner.offset_right = half
 	_banner.offset_top = 14 if in_fight_ui else 92
 	_banner.offset_bottom = 52 if in_fight_ui else 132
 	if in_fight_ui and c.fight != null:
@@ -845,7 +850,7 @@ func _refresh_clue_panel() -> void:
 		return
 	_clue_sig = sig
 	var known := not clues.is_empty()
-	_clue_name.text = str(fish.species.get("name", "Fish")) if known else "Unknown fish"
+	_clue_name.text = str(fish.species.get("name", "Unknown fish")) if known else "Unknown fish"
 	var picture := "res://assets/fish/%s.png" % fish.id()
 	var has_picture := known and ResourceLoader.exists(picture)
 	_clue_picture.texture = load(picture) as Texture2D if has_picture else HudIcons.get_icon("fish", INK_MUTED)
@@ -1828,8 +1833,8 @@ func show_result(e: Dictionary) -> void:
 	_badge_clean_lbl.text = Loc.f("CLEAN x%d, +%d%% PRICE", [clean, int(round(CatchResult.CLEAN_PRICE * 100.0 * float(clean)))])
 	_card_badges_row.visible = is_first or is_record or clean > 0
 	var morph := str(e.get("morph", "normal"))
-	var fish_name := str(e.get("species_name", "Fish"))
-	_card_title.text = (Loc.f("%s %s", [morph.capitalize(), fish_name])) if morph != "normal" and morph != "" else fish_name
+	var fish_name := str(e.get("species_name", "Unknown fish"))
+	_card_title.text = SpeciesDB.display_name(fish_name, morph)
 	var rarity: String = str(e.get("rarity", "common"))
 	var stars: int = clampi(int(SpeciesDB.RARITY_STARS.get(rarity, 1)), 1, 5)
 	var r_label: String = str(SpeciesDB.RARITY_LABEL.get(rarity, "Common"))

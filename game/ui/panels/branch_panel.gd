@@ -179,7 +179,7 @@ static func make_charter_button(p_hud: HarborHUD, p_sim: HarborSim, branch_id: S
 	var branch_name := str(p_sim.branches.get_def(branch_id)["name"])
 	var b := Button.new()
 	b.name = "Charter_%s" % branch_id
-	b.text = Loc.f("Charter ($%d)", int(info["cost"]))
+	b.text = Loc.f("Open ($%d)", int(info["cost"]))
 	b.disabled = not bool(info["ok"])
 	b.tooltip_text = Loc.f("Open %s as a branch harbor", branch_name) if bool(info["ok"]) else str((info["reasons"] as Array)[0])
 	b.pressed.connect(func() -> void:

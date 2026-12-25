@@ -52,6 +52,7 @@ var hud: HarborHUD
 
 var _canvas: _SeaChartCanvas
 var _inspector_box: VBoxContainer
+var _inspector_foot: VBoxContainer
 var _fleet_ribbon: HBoxContainer
 var _header_pills: HBoxContainer
 var _selected_ground: String = "harbor_shallows"
@@ -240,12 +241,23 @@ func _build_ui() -> void:
 
 	var insp_scroll := ScrollContainer.new()
 	insp_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	insp_frame.add_child(insp_scroll)
+	insp_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var insp_col := VBoxContainer.new()
+	insp_col.add_theme_constant_override("separation", 6)
+	insp_frame.add_child(insp_col)
+	insp_col.add_child(insp_scroll)
+	_inspector_foot = VBoxContainer.new()
+	_inspector_foot.name = "ChartInspectorFoot"
+	insp_col.add_child(_inspector_foot)
+	var insp_pad := MarginContainer.new()
+	insp_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	insp_pad.add_theme_constant_override("margin_right", 12)
+	insp_scroll.add_child(insp_pad)
 
 	_inspector_box = VBoxContainer.new()
 	_inspector_box.add_theme_constant_override("separation", 4)
 	_inspector_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	insp_scroll.add_child(_inspector_box)
+	insp_pad.add_child(_inspector_box)
 
 	# --- Bottom Fleet Ribbon ---
 	var ribbon_frame := PanelContainer.new()
@@ -333,6 +345,9 @@ func _rebuild_header_pills() -> void:
 
 
 func _rebuild_inspector() -> void:
+	for c in _inspector_foot.get_children():
+		_inspector_foot.remove_child(c)
+		c.queue_free()
 	for c in _inspector_box.get_children():
 		_inspector_box.remove_child(c)
 		c.queue_free()
@@ -542,7 +557,6 @@ func _build_ground_inspector(g: Dictionary) -> void:
 			sp_flow.add_child(_pill("fish", chip_text, INK_DARK if seen else HarborHUD.INK_MUTED))
 
 	# Actions
-	_inspector_box.add_child(HSeparator.new())
 	var plan_btn := Button.new()
 	plan_btn.name = "ChartPlanTripButton"
 	plan_btn.text = "Plan Trip Here"
@@ -563,7 +577,7 @@ func _build_ground_inspector(g: Dictionary) -> void:
 		close()
 		hud.open_panel("trip")
 	)
-	_inspector_box.add_child(plan_btn)
+	_inspector_foot.add_child(plan_btn)
 
 	var journal_btn := Button.new()
 	journal_btn.text = "Open Fish Journal (J)"

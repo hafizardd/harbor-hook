@@ -705,6 +705,4 @@ func _pill_style(bg: Color) -> StyleBoxFlat:
 
 ## "Golden Mackerel" for a rare morph, plain species name otherwise.
 static func _item_name(item: Dictionary) -> String:
-	var morph := str(item.get("morph", "normal"))
-	var species_name := str(item.get("species_name", "Fish"))
-	return Loc.f("%s %s", [morph.capitalize(), species_name]) if morph != "normal" and morph != "" else species_name
+	return SpeciesDB.display_name(str(item.get("species_name", "Unknown fish")), str(item.get("morph", "normal")))

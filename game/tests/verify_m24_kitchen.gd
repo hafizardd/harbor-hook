@@ -142,7 +142,7 @@ func _test_refusals() -> void:
 	var wrong: Array[int] = [_stock(sim, "cod", 5)]
 	_assert(str(sim.kitchen.start_dish("pan_herring", wrong)["reason"]).contains("herring"), "the wrong fish is refused")
 	_assert(not bool(sim.kitchen.quote_dish("nothing", wrong)["ok"]), "an unknown recipe is refused")
-	_assert(str(sim.kitchen.start_dish("crab_toast", [_stock(sim, "crab", 2)] as Array[int])["reason"]).contains("1 hearts"), "an untaught recipe is refused")
+	_assert(str(sim.kitchen.start_dish("crab_toast", [_stock(sim, "crab", 2)] as Array[int])["reason"]).contains("1 heart"), "an untaught recipe is refused")
 	var gone: Array[int] = [_stock(sim, "herring", 3)]
 	_assert(sim.kitchen.start_reason("pan_herring", gone, "hand") == "", "a good crate is fine")
 	sim.sell_item(gone[0], "cafe")

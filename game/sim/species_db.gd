@@ -30,6 +30,21 @@ var _species: Array[Dictionary] = []
 var _by_id: Dictionary = {}
 
 
+## "Golden Mackerel" for a rare morph, the plain name otherwise. Whole phrases,
+## because other languages put the color behind the fish.
+static func display_name(species_name: String, morph: String) -> String:
+	match morph:
+		"golden":
+			return Loc.f("Golden %s", species_name)
+		"albino":
+			return Loc.f("Albino %s", species_name)
+		"melanistic":
+			return Loc.f("Melanistic %s", species_name)
+		"giant":
+			return Loc.f("Giant %s", species_name)
+	return species_name
+
+
 static func rarity_of(species: Dictionary) -> String:
 	if bool(species.get("legendary", false)):
 		return "legendary"

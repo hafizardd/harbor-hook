@@ -4690,7 +4690,7 @@ msgstr ""
 msgid "Fish lose a grade every few days in the cold store. Open Market, pick a crate and sell it to whoever pays best."
 msgstr ""
 
-#: data/tutorial.json ids
+#: data/tutorial.json
 msgid "Fishing"
 msgstr ""
 
@@ -5163,6 +5163,10 @@ msgid "Any"
 msgstr ""
 
 #: ids
+msgid "At Sea"
+msgstr ""
+
+#: ids
 msgid "Autumn"
 msgstr ""
 
@@ -5275,10 +5279,6 @@ msgid "Normal"
 msgstr ""
 
 #: ids
-msgid "Outbound"
-msgstr ""
-
-#: ids
 msgid "Overhead"
 msgstr ""
 
@@ -5288,6 +5288,10 @@ msgstr ""
 
 #: ids
 msgid "Processor"
+msgstr ""
+
+#: ids
+msgid "Provision"
 msgstr ""
 
 #: ids sim/species_db.gd
@@ -5300,10 +5304,6 @@ msgstr ""
 
 #: ids
 msgid "Repairs"
-msgstr ""
-
-#: ids
-msgid "Returning"
 msgstr ""
 
 #: ids scripts/harbor_hud.gd
@@ -5734,6 +5734,10 @@ msgstr ""
 msgid "  Rare odds +%d%%"
 msgstr ""
 
+#: scripts/fishing/fishing_hud.gd
+msgid " (Auto-fished)"
+msgstr ""
+
 #: scripts/fishing/fishing_hud.gd ui/panels/fish_journal_panel.gd
 msgid "%.1f cm"
 msgstr ""
@@ -5807,6 +5811,10 @@ msgid "CLEAN x%d, +%d%% PRICE"
 msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
+msgid "CUT"
+msgstr ""
+
+#: scripts/fishing/fishing_hud.gd
 msgid "Cast"
 msgstr ""
 
@@ -5872,10 +5880,6 @@ msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
 msgid "Festival contest"
-msgstr ""
-
-#: scripts/fishing/fishing_hud.gd scripts/harbor_hud.gd scripts/harbor_spike.gd
-msgid "Fish"
 msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
@@ -5992,6 +5996,10 @@ msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
 msgid "LET GO"
+msgstr ""
+
+#: scripts/fishing/fishing_hud.gd
+msgid "LIVE"
 msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
@@ -6162,7 +6170,7 @@ msgstr ""
 msgid "Time left"
 msgstr ""
 
-#: scripts/fishing/fishing_hud.gd
+#: scripts/fishing/fishing_hud.gd scripts/harbor_spike.gd sim/modules/market.gd
 msgid "Unknown fish"
 msgstr ""
 
@@ -6474,6 +6482,10 @@ msgstr ""
 msgid "Ferry pier"
 msgstr ""
 
+#: scripts/harbor_hud.gd ui/panels/fish_journal_panel.gd ui/panels/net_loft_panel.gd
+msgid "Fish"
+msgstr ""
+
 #: scripts/harbor_hud.gd
 msgid "Fleet"
 msgstr ""
@@ -6492,10 +6504,6 @@ msgstr ""
 
 #: scripts/harbor_hud.gd
 msgid "Gunnar's master rod is ready to claim in the Net Loft (L)."
-msgstr ""
-
-#: scripts/harbor_hud.gd
-msgid "Harbor "
 msgstr ""
 
 #: scripts/harbor_hud.gd
@@ -6535,7 +6543,7 @@ msgid "Know-how"
 msgstr ""
 
 #: scripts/harbor_hud.gd
-msgid "Landed %d crate(s) in Cold Store!"
+msgid "Landed %d crate%s in the Cold Store!"
 msgstr ""
 
 #: scripts/harbor_hud.gd
@@ -6672,10 +6680,6 @@ msgstr ""
 
 #: scripts/harbor_hud.gd ui/hud_modal.gd ui/panels/town_panel.gd
 msgid "Reputation"
-msgstr ""
-
-#: scripts/harbor_hud.gd
-msgid "Restaurant "
 msgstr ""
 
 #: scripts/harbor_hud.gd
@@ -6935,11 +6939,11 @@ msgid "No saved harbor yet. Start a new harbor first."
 msgstr ""
 
 #: scripts/main_menu.gd
-msgid "Oilskin"
+msgid "Pick a saved harbor to continue right where you left off."
 msgstr ""
 
 #: scripts/main_menu.gd
-msgid "Pick a saved harbor to continue right where you left off."
+msgid "Rain Jacket"
 msgstr ""
 
 #: scripts/main_menu.gd
@@ -6968,10 +6972,6 @@ msgstr ""
 
 #: scripts/main_menu.gd
 msgid "Switch language"
-msgstr ""
-
-#: scripts/main_menu.gd
-msgid "Yellow Oilskin"
 msgstr ""
 
 #: scripts/photo_mode.gd
@@ -7571,6 +7571,10 @@ msgid "Not enough funds ($%.2f needed)."
 msgstr ""
 
 #: sim/modules/fleet.gd
+msgid "Only boats from %s reach this ground."
+msgstr ""
+
+#: sim/modules/fleet.gd
 msgid "Outboard"
 msgstr ""
 
@@ -7839,7 +7843,7 @@ msgid "Cook it well once and Pella can make it too."
 msgstr ""
 
 #: sim/modules/kitchen.gd
-msgid "Pella teaches this at %d hearts."
+msgid "Pella teaches this at %d heart%s."
 msgstr ""
 
 #: sim/modules/kitchen.gd
@@ -8007,7 +8011,7 @@ msgid "Need $%d for a pot."
 msgstr ""
 
 #: sim/modules/pots.gd
-msgid "Needs %d bait. You have %d."
+msgid "Needs %d bait, you have %d. The Net Loft (L) makes bait from fish."
 msgstr ""
 
 #: sim/modules/pots.gd
@@ -8354,6 +8358,22 @@ msgstr ""
 msgid "Skarra Isle"
 msgstr ""
 
+#: sim/species_db.gd
+msgid "Albino %s"
+msgstr ""
+
+#: sim/species_db.gd
+msgid "Giant %s"
+msgstr ""
+
+#: sim/species_db.gd
+msgid "Golden %s"
+msgstr ""
+
+#: sim/species_db.gd
+msgid "Melanistic %s"
+msgstr ""
+
 #: ui/cook_stove.gd
 msgid "%s to light the stove"
 msgstr ""
@@ -8568,6 +8588,10 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "A bit rough. Pella says it still eats well."
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "A day of fishing takes the whole day."
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -8790,7 +8814,7 @@ msgstr ""
 msgid "Northgate buyout offer"
 msgstr ""
 
-#: ui/hud_modal.gd
+#: ui/hud_modal.gd ui/panels/market_panel.gd
 msgid "Not now"
 msgstr ""
 
@@ -8815,6 +8839,10 @@ msgid "Pella serves the dish as it is."
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "Pella's raw price"
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "Perfect! Pella wants to know how you did that."
 msgstr ""
 
@@ -8828,10 +8856,6 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "Puts you $%.0f in debt"
-msgstr ""
-
-#: ui/hud_modal.gd ui/panels/kitchen_tab.gd
-msgid "Raw fish"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -8932,10 +8956,6 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "The café is lit and the Dock stands. Four more chapters wait in the full game."
-msgstr ""
-
-#: ui/hud_modal.gd
-msgid "The harbor clock waits while you fish."
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -9499,10 +9519,6 @@ msgid "Branch harbors run beside Skarra with their own crew, boats and cold stor
 msgstr ""
 
 #: ui/panels/branch_panel.gd
-msgid "Charter ($%d)"
-msgstr ""
-
-#: ui/panels/branch_panel.gd
 msgid "Crew: this week's candidates"
 msgstr ""
 
@@ -9616,6 +9632,10 @@ msgstr ""
 
 #: ui/panels/branch_panel.gd
 msgid "Open %s as a branch harbor"
+msgstr ""
+
+#: ui/panels/branch_panel.gd
+msgid "Open ($%d)"
 msgstr ""
 
 #: ui/panels/branch_panel.gd
@@ -9823,7 +9843,7 @@ msgid "%s is fully built out."
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "%s is under construction (%d day(s) left)."
+msgid "%s is under construction, %d day%s left."
 msgstr ""
 
 #: ui/panels/build_panel.gd
@@ -10615,6 +10635,10 @@ msgid "%dx %s, %s"
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
+msgid "Best price raw"
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
 msgid "Choose"
 msgstr ""
 
@@ -10635,7 +10659,7 @@ msgid "Empty. Pick a dish below."
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
-msgid "Fish in a dish leaves the Cold Store. It sells tomorrow and always pays more than the raw fish."
+msgid "Fish in a dish leaves the Cold Store. Pella sells the dish tomorrow."
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
@@ -10683,7 +10707,7 @@ msgid "Pella is cooking. It sells for $%.0f tomorrow."
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
-msgid "Pella teaches this at %d hearts"
+msgid "Pella teaches this at %d heart%s"
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
@@ -10771,6 +10795,10 @@ msgid "Go fishing (F) or send the boat out."
 msgstr ""
 
 #: ui/panels/market_panel.gd
+msgid "Grade %s+"
+msgstr ""
+
+#: ui/panels/market_panel.gd
 msgid "Holding %d crate%s for %s"
 msgstr ""
 
@@ -10840,14 +10868,6 @@ msgstr ""
 
 #: ui/panels/market_panel.gd
 msgid "Sold %d crates for $%.2f"
-msgstr ""
-
-#: ui/panels/market_panel.gd ui/panels/stock_panel.gd
-msgid "Spoils today!"
-msgstr ""
-
-#: ui/panels/market_panel.gd ui/panels/stock_panel.gd
-msgid "Spoils tomorrow!"
 msgstr ""
 
 #: ui/panels/market_panel.gd
@@ -11028,6 +11048,10 @@ msgstr ""
 
 #: ui/panels/net_loft_panel.gd
 msgid "Steady aim"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "The Bait Station is on %s. Bait is shared by all harbors."
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
@@ -11571,6 +11595,10 @@ msgid "Inspect %s"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
+msgid "Lose the bait?"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
 msgid "Moored at Berth %d"
 msgstr ""
 
@@ -11671,11 +11699,15 @@ msgid "Stock (Locked)"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Storm %s. It can wreck pots."
+msgid "Storm Odds"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Storm Odds"
+msgid "Storm in %d days. It can wreck pots."
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "Storm tomorrow. It can wreck pots."
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -11712,10 +11744,6 @@ msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
 msgid "harbor"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
-msgid "in %d days"
 msgstr ""
 
 #: ui/panels/stock_panel.gd
@@ -11763,6 +11791,14 @@ msgid "Live Bait"
 msgstr ""
 
 #: ui/panels/stock_panel.gd
+msgid "Loses a grade today"
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "Loses a grade tomorrow"
+msgstr ""
+
+#: ui/panels/stock_panel.gd
 msgid "No active batches."
 msgstr ""
 
@@ -11792,6 +11828,14 @@ msgstr ""
 
 #: ui/panels/stock_panel.gd
 msgid "Smoking (%d)"
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "Spoils today!"
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "Spoils tomorrow!"
 msgstr ""
 
 #: ui/panels/stock_panel.gd
@@ -11908,6 +11952,10 @@ msgstr ""
 
 #: ui/panels/town_panel.gd
 msgid "No fresh fish to gift"
+msgstr ""
+
+#: ui/panels/town_panel.gd
+msgid "No offer"
 msgstr ""
 
 #: ui/panels/town_panel.gd

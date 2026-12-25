@@ -654,7 +654,7 @@ func _test_ui_panels() -> void:
 	await process_frame
 	var mp := hud.get_panel("market") as MarketPanel
 	_assert(mp.find_child("DeliverHeldButton", true, false) != null, "Market offers Deliver button when all crates are held for one quest buyer")
-	_assert(_contains_label_text(mp, "Spoils tomorrow!"), "Market shows Spoils tomorrow! badge")
+	_assert(_contains_label_text(mp, "Loses a grade tomorrow"), "Market warns before a grade is lost")
 	sim.quests._complete_quest("ch1_01_meet_pella")
 	mp.refresh()
 	await process_frame
@@ -663,7 +663,7 @@ func _test_ui_panels() -> void:
 	# StockPanel (Cold Store tab): Spoils tomorrow! badge & Smoker link to Harbor Board.
 	mp.set_tab("stock")
 	await process_frame
-	_assert(_contains_label_text(mp, "Spoils tomorrow!"), "Cold Store shows Spoils tomorrow! badge")
+	_assert(_contains_label_text(mp, "Loses a grade tomorrow"), "the Cold Store warns before a grade is lost")
 	_assert(mp.find_child("OpenHarborBoardSmokerBtn", true, false) != null, "Cold Store links to Harbor Board when Smoker is unbuilt")
 
 	hud.close_panel()

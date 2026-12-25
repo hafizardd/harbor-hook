@@ -1,94 +1,108 @@
 # Daftar istilah Bahasa Indonesia (#114)
 
-Status: approved on 2026-12-24.
+Status: second version, 2026-12-25. The owner played the first one and found it too stiff and too
+close to the English. This version replaces it.
 
-## Tone
+## Rules
 
-- *Kamu*, warm and casual, no slang (*nggak*, *banget*, *gue* are out).
-- Short sentences, like the English lines. Buttons are one or two words.
-- Old sailors talk plainly, with a little salt. Nobody talks like a manual.
+1. **Write what an Indonesian player would say**, not what the English line says. Read the English for
+   the meaning, forget its words, then write the line. Change the order, split or join sentences freely.
+2. **A term players know better in English stays English**: Quest-game words, gear and place types such as
+   *perk, level, upgrade, tier, grade, trip, lure, reel, strike, mouse, cold storage, net loft, logbook*.
+   Don't invent a translation for them, and don't put them in quotes.
+3. *Kamu*, warm and casual. No slang (*nggak*, *banget*, *gue*) and no office language either:
+   *memugar, tetikus, senantiasa, merupakan, dikarenakan, adapun* are out. *Tak* only in dialogue.
+4. Short. Buttons are one or two words, a verb first: *Jual*, *Asapi*, *Perbaiki*. A label must make sense
+   without its English twin: the fish trap is a *bubu*, the cooking pot is a *panci*.
+5. Old sailors talk plainly, with a little salt. An idiom gets an Indonesian idiom or a plain line,
+   never a word-for-word copy. A boat is *kapal ini*, not *dia*.
+6. Never one letter for a unit: *1 hari*, not *1h* (that reads as an hour).
 
-| English | Indonesia |
-| --- | --- |
-| Mind the rope, heir. Skarra Isle does not look much like the postcards after ten quiet years. | Awas talinya, pewaris. Setelah sepuluh tahun sepi, Skarra Isle sudah tak mirip lagi dengan kartu posnya. |
-| The sea still gives, if you listen. | Laut masih mau memberi, asal kamu mau mendengar. |
-| Fish on! Hold to fill the gauge, stay in the green. | Kena! Tahan untuk mengisi meteran, jaga di zona hijau. |
-| Empty. Land a catch to fill it. | Kosong. Tangkap ikan dulu untuk mengisinya. |
-| Too early! It was only nibbling. | Terlalu cepat! Ikannya baru mencicipi. |
+| English | Too stiff | Natural |
+| --- | --- | --- |
+| Restore $1400 | Pugar $1400 | Perbaiki $1400 |
+| Mind the rope, heir. | Awas talinya, pewaris. | Awas talinya, pewaris. |
+| Hold the mouse or Space | Tahan tetikus atau Spasi | Tahan mouse atau Spasi |
+| Fish on! Hold to fill the gauge, stay in the green. | Kena! Tahan untuk mengisi meteran, jaga di zona hijau. | Strike! Tahan, jaga di zona hijau. |
+| A bit rough. Pella says it still eats well. | Agak kasar. Kata Pella tetap enak dimakan. | Masakannya seadanya, tapi kata Pella tetap enak. |
+| Keep the Salt Moving | Jaga Garam Tetap Bergerak | Jangan Sampai Menumpuk |
 
-## Stays as it is
+## Stays in English
 
-People (Gunnar, Pella, Aunt Solveig → *Bibi Solveig*), places (Skarra Isle, Lyngvik, Saltbridge,
-Kestrel Rock), boat names, the company Northgate, the game title, keys (Esc, Space), kg, cm, XP, `$`.
+- People (Aunt Solveig is *Bibi Solveig*), places and fishing grounds (Skarra Isle, Harbor Shallows, The Deep,
+  Widow's Drop, Kestrel Haven), boat names, Northgate, the game title, keys (Esc, Space is *Spasi*), kg, cm, XP, `$`.
+- The three outfits: *Rain Jacket, Harbor Knit, Captain Coat*.
+- Fish without a common Indonesian name (see below).
 
 ## The harbor
 
 | English | Indonesia | English | Indonesia |
 | --- | --- | --- | --- |
-| Harbor | Pelabuhan | Pier | Dermaga |
-| Quay | Dermaga batu | Berth | Tambatan |
-| Office | Kantor | Cold Store | Gudang Dingin |
-| Smokehouse | Rumah Asap | Net Loft | Loteng Jala |
+| Harbor | Pelabuhan | Pier / Quay | Dermaga |
+| Office | Kantor | Cold Store | Cold Storage |
+| Smokehouse | Rumah Asap | Net Loft | Net Loft |
 | Bait Station | Pos Umpan | Crew Mess | Ruang Makan Kru |
-| Training Shed | Balai Latihan | Boat Shed | Galangan Kapal |
+| Training Shed | Tempat Latihan | Boat Shed | Galangan Kapal |
 | Sales Counter | Loket Penjualan | Aquarium | Akuarium |
-| Cannery | Pabrik Pengalengan | Lighthouse | Mercusuar |
-| Ice House | Rumah Es | Slipway | Landasan Kapal |
-| Plot | Lahan | Tier | Tingkat |
+| Cannery | Pabrik Ikan Kaleng | Lighthouse | Mercusuar |
+| Ice House | Pabrik Es | Slipway | Slipway |
+| Fish Market Hall | Pasar Ikan | Berth | Tambatan |
+| Plot | Lahan | Tier | Tier |
+| Restore (a town building) | Perbaiki | Restoration | Perbaikan Kota |
+| Upgrade | Upgrade | Harbor Board | Papan Pelabuhan |
 
 ## People and work
 
 | English | Indonesia | English | Indonesia |
 | --- | --- | --- | --- |
 | Crew | Kru | Skipper | Nakhoda |
-| Deckhand | Awak dek | Mechanic | Mekanik |
-| Cook | Koki | Processor | Pengolah |
-| Clerk | Juru tulis | Harbor manager | Kepala pelabuhan |
+| Deckhand | ABK | Mechanic | Mekanik |
+| Cook | Koki | Processor | Pengolah Ikan |
+| Clerk | Admin | Harbor manager | Kepala Pelabuhan |
 | Angler | Pemancing | Hire | Rekrut |
 | Wages | Gaji | Morale | Semangat |
-| Fatigue | Kelelahan | Reputation | Reputasi |
-| Know-how | Keahlian | Perk | Keunggulan |
+| Fatigue | Lelah | Reputation | Reputasi |
+| Know-how, KH | Ilmu | Perk | Perk |
 | Trait | Sifat | Quest | Misi |
 | Contract | Kontrak | Request | Permintaan |
+| Townsfolk | Warga | Trophy | Trofi |
+| Unlock | Buka | Reforge perks | Atur Ulang Perk |
 
 ## Fishing
 
 | English | Indonesia | English | Indonesia |
 | --- | --- | --- | --- |
-| Cast | Lempar | Strike | Sentak |
+| Cast | Lempar | Strike | Strike |
 | Reel in | Gulung | Let go | Lepas |
-| Rod | Joran | Reel (gear) | Ril |
-| Line | Senar | Lure | Umpan tiruan |
-| Bait | Umpan | Tackle bag | Tas pancing |
-| Pot | Bubu | Catch / Haul | Tangkapan |
-| Shallow / Mid / Deep | Dangkal / Tengah / Dalam | Grade A | Mutu A |
+| Rod | Joran | Reel (gear) | Reel |
+| Line | Senar | Lure | Lure |
+| Bait | Umpan | Cut bait / Live bait | Umpan potong / Umpan hidup |
+| Tackle bag | Tas Pancing | Gauge | Bar |
+| Pot (crab, lobster) | Bubu | Pot (Pella's stove) | Panci |
+| Catch / Haul | Tangkapan | Hand-caught | Hasil pancing |
+| Shallow / Mid / Deep | Dangkal / Tengah / Dalam | Grade A | Grade A |
 | Common / Uncommon / Rare | Umum / Jarang / Langka | Epic / Legendary | Epik / Legendaris |
-| Trip | Pelayaran | Fishing ground | Perairan |
-| Logbook | Buku Catatan | Sea Chart | Peta Laut |
+| Trip | Trip | Fishing ground | Perairan |
+| Logbook | Logbook | Sea Chart | Peta Laut |
 | Sell / Buyer | Jual / Pembeli | Spoiled | Busuk |
-| Smoked | Asap | Crate | Peti |
+| Smoked | Asap (*Cod asap*) | Smoke (button) | Asapi |
+| Crate | Peti | Auto-fish | Pancing otomatis |
 
 Weather: Cerah, Berawan, Kabut, Hujan, Berangin, Badai.
 Seasons: Musim Semi, Musim Panas, Musim Gugur, Musim Dingin.
 
 ## Fish
 
-A fish gets its Indonesian name when people know one. Otherwise the English name stays,
-because an invented name helps nobody.
+Indonesian only when people really use that name. Everything else stays English.
 
 | English | Indonesia | English | Indonesia |
 | --- | --- | --- | --- |
-| Sardine | Sarden | Mackerel | Makerel |
-| Herring | Haring | Cod | Kod |
-| Squid | Cumi-cumi | Cuttlefish | Sotong |
-| Lobster | Lobster | Brown Crab | Kepiting Cokelat |
-| Garfish | Cendro | Flounder | Ikan Sebelah |
-| Bluefin Tuna | Tuna Sirip Biru | Conger Eel | Belut Konger |
-| Sea Trout | Trout Laut | Sea Bass | Bass Laut |
-| Black Bream | Bream Hitam | Wolffish | Ikan Serigala |
-| Redfish | Ikan Merah | Porbeagle | Hiu Porbeagle |
+| Sardine | Sarden | Squid | Cumi-cumi |
+| Cuttlefish | Sotong | Brown Crab | Kepiting |
+| Bluefin Tuna | Tuna Sirip Biru | Flounder | Ikan Sebelah |
 
-Same in both languages: Halibut, Haddock, Hake, Plaice, Turbot, Sprat, Ling, Tusk, Whiting, Pollock,
+English in both: Cod, Herring, Mackerel, Garfish, Conger Eel, Sea Trout, Sea Bass, Black Bream, Wolffish,
+Redfish, Porbeagle, Lobster, Halibut, Haddock, Hake, Plaice, Turbot, Sprat, Ling, Tusk, Whiting, Pollock,
 Pollack, Coalfish, Monkfish, Anglerfish, Lumpfish, Wrasse, John Dory.
 
 Legends: Si Tembaga Tua (Old Copperjaw), Janda Perak (The Silver Widow), Ratu Lentera (Lantern Queen),

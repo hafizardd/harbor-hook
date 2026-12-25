@@ -302,10 +302,10 @@ func _input(event: InputEvent) -> void:
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus != null and (focus is LineEdit or focus.has_focus(true)):
 		return
-	if key.physical_keycode == KEY_SPACE:
-		_harbor_hud.toggle_pause()
-	else:
-		get_viewport().gui_release_focus()
+	if key.physical_keycode != KEY_SPACE:
+		get_viewport().gui_release_focus() # and goes on to whoever waits for it
+		return
+	_harbor_hud.toggle_pause()
 	get_viewport().set_input_as_handled()
 
 
@@ -392,7 +392,7 @@ func _catch_shot() -> Dictionary:
 		"keep_inside": func(at: Vector3) -> Vector3: return middle + (at - middle).limit_length(1.2),
 		"moved": _on_photo_moved,
 		"place": sim.view_harbor().name,
-		"caption": Loc.f("%s, %.1f kg", [str(fish.get("species_name", "Fish")), float(fish.get("weight_kg", 0.0))]),
+		"caption": Loc.f("%s, %.1f kg", [str(fish.get("species_name", "Unknown fish")), float(fish.get("weight_kg", 0.0))]),
 	}
 
 

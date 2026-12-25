@@ -367,7 +367,7 @@ func _build_quest_card(q: Dictionary, mode: String) -> void:
 		var tip := str(q.get("tip", ""))
 		if is_avail:
 			var note := SimQuests.fairness_note(q)
-			tip = (Loc.f("%s %s", [tip, note])).strip_edges() if tip != "" else note
+			tip = Loc.join(" ", [tip, note]).strip_edges() if tip != "" else note
 		if tip != "":
 			vb.add_child(_hint_box("book", "Logbook Hint", tip, HINT_BG, HINT_BORDER, HudIcons.TEAL))
 		if blocked != "":

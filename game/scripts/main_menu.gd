@@ -14,8 +14,8 @@ const TEXT_SHADOW := Color(0.03, 0.08, 0.12, 0.68)
 const LOOKS: Array[Dictionary] = [
 	{
 		"id": "oilskin",
-		"label": "Yellow Oilskin",
-		"short": "Oilskin",
+		"label": "Rain Jacket",
+		"short": "Rain Jacket",
 		"model": "character-worker",
 		"portrait": "res://assets/crew/character-worker.png",
 	},
