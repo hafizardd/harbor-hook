@@ -8443,6 +8443,10 @@ msgid "Just right"
 msgstr ""
 
 #: ui/cook_stove.gd
+msgid "On hold. Space cooks on, Esc serves it as it is"
+msgstr ""
+
+#: ui/cook_stove.gd
 msgid "Too cold, raise the heat"
 msgstr ""
 
@@ -8791,10 +8795,6 @@ msgid "Harbor Upgraded: %s"
 msgstr ""
 
 #: ui/hud_modal.gd
-msgid "Hold to raise the heat, let go to cool it. Stay between the white lines."
-msgstr ""
-
-#: ui/hud_modal.gd
 msgid "In total"
 msgstr ""
 
@@ -8887,7 +8887,7 @@ msgid "Pella can cook this one for you now"
 msgstr ""
 
 #: ui/hud_modal.gd
-msgid "Pella serves the dish as it is."
+msgid "Pella serves the dish as it is. (Esc)"
 msgstr ""
 
 #: ui/hud_modal.gd

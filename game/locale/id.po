@@ -6335,6 +6335,9 @@ msgstr "Tahan mouse/Spasi"
 msgid "Just right"
 msgstr "Pas"
 
+msgid "On hold. Space cooks on, Esc serves it as it is"
+msgstr "Berhenti dulu. Space untuk lanjut, Esc untuk langsung disajikan"
+
 msgid "Too cold, raise the heat"
 msgstr "Kurang panas"
 
@@ -6596,9 +6599,6 @@ msgstr "Kredit Harbor Hook: dibuat untuk Skarra Isle. Terima kasih sudah bermain
 msgid "Harbor Upgraded: %s"
 msgstr "Pelabuhan Naik: %s"
 
-msgid "Hold to raise the heat, let go to cool it. Stay between the white lines."
-msgstr "Tahan untuk menaikkan panas, lepas untuk menurunkannya. Jaga di antara garis putih."
-
 msgid "In total"
 msgstr "Total"
 
@@ -6668,8 +6668,8 @@ msgstr "Dicicil setiap hari"
 msgid "Pella can cook this one for you now"
 msgstr "Sekarang Pella juga bisa memasak ini untukmu"
 
-msgid "Pella serves the dish as it is."
-msgstr "Pella menyajikannya apa adanya."
+msgid "Pella serves the dish as it is. (Esc)"
+msgstr "Pella menyajikan masakannya apa adanya. (Esc)"
 
 msgid "Pella's raw price"
 msgstr "Harga mentah di Pella"

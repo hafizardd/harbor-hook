@@ -50,6 +50,8 @@ func _run() -> void:
 		await _dialogue()
 	if _wants("money"):
 		await _money()
+	if _wants("cafe"):
+		await _cafe()
 	root.get_node("App").call("quit")
 
 
@@ -81,3 +83,42 @@ func _money() -> void:
 		_sim.company.money = amount
 		_hud.refresh()
 		await _shot("money_%d" % int(amount))
+
+
+func _cafe() -> void:
+	_sim.story.set_flag(SimStory.TUTORIAL_FLAG, HarborGuide.FINISHED)
+	_sim.town.set_project_open("pella_cafe", true)
+	for shot: Array in [["pan_herring", 0.35], ["black_stew", 0.72], ["lantern_supper", 0.9]]:
+		_scene.get("_time_of_day").call("set_time", float(shot[1]))
+		var recipe: Dictionary = _sim.kitchen.recipes_by_id[shot[0]]
+		var species: Array[Dictionary] = []
+		for need: Dictionary in recipe["ingredients"]:
+			for i in int(need["qty"]):
+				species.append(_sim.species_db.get_by_id(str((need["species"] as Array)[0])))
+		var dish := {"id": _sim.next_id(), "recipe_id": shot[0], "by": "hand", "tier": "rough", "raw": 60.0, "repeat": 0, "special": false, "pay": 65.0, "day": 1}
+		_sim.kitchen.dishes.append(dish)
+		_hud.get_modal().show_cooking(dish, species)
+		await _frames(30)
+		await _shot("cafe_%s_unlit" % shot[0])
+		var stove := _hud.get_modal().find_child("CookStove", true, false) as CookStove
+		stove.gauge.press()
+		while stove.gauge.progress() < 0.5:
+			if stove.gauge.heat < stove.gauge.band_center:
+				stove.gauge.press()
+			else:
+				stove.gauge.release()
+			await process_frame
+		await _shot("cafe_%s_cooking" % shot[0])
+		if shot[0] == "black_stew":
+			while stove.gauge.heat < 1.05:
+				stove.gauge.press()
+				await process_frame
+			await _frames(25)
+			await _shot("cafe_burning")
+			stove.step_back()
+			await _shot("cafe_hold")
+		stove.finish()
+		await _frames(60)
+		await _shot("cafe_%s_result" % shot[0])
+		_hud.get_modal().visible = false
+		await _frames(5)
