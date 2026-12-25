@@ -47,7 +47,7 @@
           "npc_id": "solveig",
           "portrait": "res://assets/crew/character-female-a.png",
           "kind": "logbook",
-          "text": "Never hoard fish on the quay. Every day in the cold store takes a step off the grade until you build a smoker."
+          "text": "Never hoard fish on the quay. They lose a grade every few days, even in the cold store. Sell them, or build a smoker."
         },
         {
           "speaker": "Aunt Solveig",

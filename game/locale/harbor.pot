@@ -339,6 +339,10 @@ msgid "Haggler"
 msgstr ""
 
 #: data/crew_perks.json
+msgid "Handles the fish with care: +8% on the grade of a haul."
+msgstr ""
+
+#: data/crew_perks.json
 msgid "Harbor Manager"
 msgstr ""
 
@@ -396,10 +400,6 @@ msgstr ""
 
 #: data/crew_perks.json
 msgid "Master Fitter"
-msgstr ""
-
-#: data/crew_perks.json
-msgid "Never drops a trophy: +8% haul value accuracy."
 msgstr ""
 
 #: data/crew_perks.json data/traits.json
@@ -1103,7 +1103,7 @@ msgid "Mind the rope, heir. Skarra Isle does not look much like the postcards af
 msgstr ""
 
 #: data/dialogue/prologue.json
-msgid "Never hoard fish on the quay. Every day in the cold store takes a step off the grade until you build a smoker."
+msgid "Never hoard fish on the quay. They lose a grade every few days, even in the cold store. Sell them, or build a smoker."
 msgstr ""
 
 #: data/dialogue/prologue.json
@@ -2115,10 +2115,6 @@ msgid "A little more time to strike before the fish spits the lure."
 msgstr ""
 
 #: data/perks.json
-msgid "Another 15% of notice range."
-msgstr ""
-
-#: data/perks.json
 msgid "Another 5% for the hand-caught tag."
 msgstr ""
 
@@ -2152,6 +2148,10 @@ msgstr ""
 
 #: data/perks.json
 msgid "Fish notice the lure from 15% farther away."
+msgstr ""
+
+#: data/perks.json
+msgid "Fish notice the lure from another 15% farther away."
 msgstr ""
 
 #: data/perks.json
@@ -3999,7 +3999,7 @@ msgid "A spotted fish that comes to a pause over the rocks."
 msgstr ""
 
 #: data/species.json
-msgid "A spotted flatfish over the saltbridge sand."
+msgid "A spotted flatfish over the Saltbridge sand."
 msgstr ""
 
 #: data/species.json
@@ -4359,7 +4359,7 @@ msgid "Boat Club"
 msgstr ""
 
 #: data/town_projects.json
-msgid "Boat repairs at half cost, bigger hulls."
+msgid "Boat repairs at half cost, and room for bigger boats."
 msgstr ""
 
 #: data/town_projects.json

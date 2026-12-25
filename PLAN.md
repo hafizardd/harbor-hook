@@ -157,8 +157,6 @@ captain with crew, casual) play the whole story by the real rules.
 | Measured pace | At 1× the Finale opens after about 10 hours for a daily hand fisher and 20 to 22 hours for the other two. |
 | Council vote | On the **first Autumn 15 after the Finale opens**, whatever the year (user, 2026-12-24). It used to be fixed at Year 5, 46 hours in at 1×. The Harbor King also waits for the Finale, not for Year 5. Older texts here that say "Y5" mean this. |
 
----
-
 ### 0i. Clearer for players (playtest, 2026-12-25)
 
 - Indonesian reads like an Indonesian player talks. Terms players know better in
@@ -171,6 +169,8 @@ captain with crew, casual) play the whole story by the real rules.
 - You cook in Pella's kitchen (`CafeKitchen`), not in a popup over the harbor.
 - Gunnar's tour shows instead of telling: one line why, then actions with their keys
   that tick off, and a moving picture for each fishing moment.
+
+---
 
 ## 1. Goal
 

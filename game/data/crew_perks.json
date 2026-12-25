@@ -84,7 +84,7 @@
         {
           "id": "gaff_ace",
           "name": "Gaff Ace",
-          "description": "Never drops a trophy: +8% haul value accuracy.",
+          "description": "Handles the fish with care: +8% on the grade of a haul.",
           "effects": { "grade_acc": 0.08 }
         }
       ]

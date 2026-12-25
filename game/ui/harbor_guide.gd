@@ -663,7 +663,7 @@ func _find_target() -> Control:
 			break
 	if _in_fishing():
 		root_node = fishing.hud
-		var lines: Dictionary = step.get("fishing", {}) as Dictionary
+		var lines: Dictionary = step.get("fishing", {}) as Dictionary if is_running() else {} # a tip only names a mode there
 		names = ["EndDayButton"] if not lines.is_empty() and _fishing_line() == lines.get("enough") else []
 	for pattern: String in names:
 		if pattern == "Dock_" + hud.get_active_panel():

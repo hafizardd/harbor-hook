@@ -257,6 +257,9 @@ msgstr "Tukang Oli"
 msgid "Haggler"
 msgstr "Jago Nego"
 
+msgid "Handles the fish with care: +8% on the grade of a haul."
+msgstr "Ikan ditangani hati-hati: grade tangkapan +8%."
+
 msgid "Harbor Manager"
 msgstr "Kepala Pelabuhan"
 
@@ -301,9 +304,6 @@ msgstr "Penggerak Pasar"
 
 msgid "Master Fitter"
 msgstr "Ahli Rakit"
-
-msgid "Never drops a trophy: +8% haul value accuracy."
-msgstr "Ikan besar tidak pernah lepas: nilai tangkapan 8% lebih akurat."
 
 msgid "Night Owl"
 msgstr "Anak Malam"
@@ -830,8 +830,8 @@ msgstr "Tips Logbook: Membaca Teluk"
 msgid "Mind the rope, heir. Skarra Isle does not look much like the postcards after ten quiet years."
 msgstr "Awas talinya, pewaris. Setelah sepuluh tahun sepi, Skarra Isle sudah tidak secantik di kartu pos."
 
-msgid "Never hoard fish on the quay. Every day in the cold store takes a step off the grade until you build a smoker."
-msgstr "Jangan menimbun ikan. Setiap hari di Cold Storage, grade-nya turun. Lain cerita kalau kamu sudah punya rumah asap."
+msgid "Never hoard fish on the quay. They lose a grade every few days, even in the cold store. Sell them, or build a smoker."
+msgstr "Jangan menimbun ikan. Grade-nya turun tiap beberapa hari, di cold storage pun begitu. Jual saja, atau bangun rumah asap."
 
 msgid "Now move them before the spoil clock bites. Open Market and sell your catch while the grade is still high."
 msgstr "Sekarang jual sebelum keburu busuk. Buka Pasar dan lepas tangkapanmu selagi grade-nya masih tinggi."
@@ -1589,9 +1589,6 @@ msgstr "Mesin tempel tune-up"
 msgid "A little more time to strike before the fish spits the lure."
 msgstr "Waktu untuk strike sedikit lebih lama sebelum ikan melepas lure."
 
-msgid "Another 15% of notice range."
-msgstr "Jarak ikan melihat lure bertambah 15% lagi."
-
 msgid "Another 5% for the hand-caught tag."
 msgstr "Harga hasil pancing naik 5% lagi."
 
@@ -1618,6 +1615,9 @@ msgstr "Ujung Peka"
 
 msgid "Fish notice the lure from 15% farther away."
 msgstr "Ikan melihat lure dari 15% lebih jauh."
+
+msgid "Fish notice the lure from another 15% farther away."
+msgstr "Ikan melihat lure dari 15% lebih jauh lagi."
 
 msgid "Hand Tag"
 msgstr "Asli Pancing"
@@ -3002,7 +3002,7 @@ msgstr "Si kecil pucat di atas pasir"
 msgid "A spotted fish that comes to a pause over the rocks."
 msgstr "Berbintik, diam di karang"
 
-msgid "A spotted flatfish over the saltbridge sand."
+msgid "A spotted flatfish over the Saltbridge sand."
 msgstr "Pipih bintik di Saltbridge"
 
 msgid "A strange round fish with a long shadow, fond of soft lures."
@@ -3272,8 +3272,8 @@ msgstr "Hadiah festival lebih besar, lomba tambahan."
 msgid "Boat Club"
 msgstr "Klub Kapal"
 
-msgid "Boat repairs at half cost, bigger hulls."
-msgstr "Perbaikan kapal setengah harga, palka lebih besar."
+msgid "Boat repairs at half cost, and room for bigger boats."
+msgstr "Perbaikan kapal separuh harga, dan muat kapal yang lebih besar."
 
 msgid "Branch harbor route, tourists."
 msgstr "Rute ke pelabuhan cabang, turis."
