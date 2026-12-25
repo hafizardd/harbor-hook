@@ -781,11 +781,11 @@ func _on_language_changed() -> void:
 func refresh() -> void:
 	if sim == null or _money_lbl == null:
 		return
-	_money_lbl.text = "$%.0f" % sim.money
+	_money_lbl.text = Money.short(sim.money)
 	if sim.aquarium != null and sim.aquarium.is_open():
-		(_money_lbl.get_parent() as Control).tooltip_text = Loc.f("Cash (Aquarium: +$%.0f/d, $%.0f total)", [sim.aquarium.daily_income, sim.aquarium.total_income])
+		(_money_lbl.get_parent() as Control).tooltip_text = Loc.f("Cash: %s\nAquarium: +$%.0f a day, $%.0f in total", [Money.text(sim.money), sim.aquarium.daily_income, sim.aquarium.total_income])
 	else:
-		(_money_lbl.get_parent() as Control).tooltip_text = "Cash"
+		(_money_lbl.get_parent() as Control).tooltip_text = Loc.f("Cash: %s", Money.text(sim.money))
 	_rep_lbl.text = "%.1f" % sim.reputation
 	_kh_lbl.text = Loc.f("%d KH", sim.know_how)
 	_harbor_chip.visible = sim.get_harbors().size() > 1
@@ -2134,19 +2134,9 @@ func _tier_shortfall() -> String:
 		var kind := str(req.get("kind", ""))
 		if kind == "money":
 			var short := maxf(0.0, float(req.get("required", 0.0)) - float(req.get("current", 0.0)))
-			return Loc.f("$%s short", _with_commas(int(ceil(short))))
+			return Loc.f("$%d short", ceili(short))
 		if kind == "reputation":
 			return Loc.f("Rep %s needed", sim.layout.number_text(float(req.get("required", 0.0))))
 		return Loc.f("%s needed", str(req.get("label", "requirement")))
 	return "Upgrade available"
 
-
-func _with_commas(amount: int) -> String:
-	var negative := amount < 0
-	var digits := str(absi(amount))
-	var out := ""
-	for i in range(digits.length()):
-		if i > 0 and (digits.length() - i) % 3 == 0:
-			out += ","
-		out += digits.substr(i, 1)
-	return ("-" if negative else "") + out

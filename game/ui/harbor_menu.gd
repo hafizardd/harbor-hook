@@ -177,7 +177,7 @@ func _add_header() -> void:
 	tiles.add_theme_constant_override("separation", 6)
 	add_child(tiles)
 	_fact(tiles, "calendar", Loc.f("%s %d", [sim.get_season().capitalize(), sim.day_of_season]), Loc.f("Year %d", sim.year))
-	_fact(tiles, "coin", "$%.0f" % sim.money, "Cash")
+	_fact(tiles, "coin", Money.short(sim.money), "Cash")
 	_fact(tiles, "save", SaveGame.slot_label(sim.current_slot), "Not saved yet" if unsaved else "Saved", HarborHUD.ACCENT_ORANGE if unsaved else HarborHUD.GOOD_GREEN).name = "MenuSlotBadge"
 
 

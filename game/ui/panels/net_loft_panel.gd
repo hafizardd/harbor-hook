@@ -91,7 +91,7 @@ func _gear_card(slot: String) -> PanelContainer:
 		var res := sim.gear.buy(slot)
 		hud.show_toast((Loc.f("Bought the %s.", str(res.get("name", slot)))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot buy")))
 	)
-	card.add_action_row("$%d" % cost, buy)
+	card.add_action_row(Money.text(cost), buy)
 	return card
 
 

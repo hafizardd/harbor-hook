@@ -555,7 +555,7 @@ func _ground_card(g: Dictionary, gid: String, ground_name: String, skipper_id: S
 	col.add_child(stats)
 	_metric(stats, "Time", Loc.f("%d days", days))
 	stats.add_child(VSeparator.new())
-	_metric(stats, "Cost", "$%.0f" % cost)
+	_metric(stats, "Cost", Money.text(cost))
 	stats.add_child(VSeparator.new())
 	_metric(stats, "Catch", "%d-%d" % [ymin, ymax])
 	stats.add_child(VSeparator.new())

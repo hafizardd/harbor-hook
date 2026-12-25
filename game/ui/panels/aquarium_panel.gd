@@ -90,9 +90,9 @@ func _build_kpi_strip() -> void:
 	content.add_child(strip)
 	_ledger_stat(strip, "Visitors/d", "%d" % int(fc["visitors"]))
 	_vrule(strip)
-	_ledger_stat(strip, "Income/d", "$%.0f" % float(fc["income"]))
+	_ledger_stat(strip, "Income/d", Money.text(float(fc["income"])))
 	_vrule(strip)
-	_ledger_stat(strip, "Total Earned", "$%.0f" % aq.total_income)
+	_ledger_stat(strip, "Total Earned", Money.text(aq.total_income))
 	_vrule(strip)
 	_ledger_stat(strip, "Care", "%d%%" % int(round(aq.care_pct)))
 	_hairline(content)
@@ -406,10 +406,10 @@ func _build_ledger_tab() -> void:
 	summary.add_theme_constant_override("separation", 4)
 	content.add_child(summary)
 	var fc := aq.forecast_visitors()
-	_kv_row(summary, "Projected ticket price", "$%.2f" % float(fc["ticket_price"]))
+	_kv_row(summary, "Projected ticket price", Money.text(float(fc["ticket_price"])))
 	_kv_row(summary, "Display appeal score", "%.1f" % float(fc["appeal"]))
 	_kv_row(summary, "Total visitors hosted", "%d" % aq.total_visitors)
-	_kv_row(summary, "Total ticket income", "$%.2f" % aq.total_income)
+	_kv_row(summary, "Total ticket income", Money.text(aq.total_income))
 	_hairline(content)
 
 	var h := _label(content, 11, true)
@@ -432,7 +432,7 @@ func _build_ledger_tab() -> void:
 		v_lbl.text = Loc.f("%d visitors", int(rec.get("visitors", 0)))
 		v_lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 		var m_lbl := _label(r, 12, true)
-		m_lbl.text = "+$%.2f" % float(rec.get("income", 0.0))
+		m_lbl.text = "+" + Money.text(float(rec.get("income", 0.0)))
 		m_lbl.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN)
 
 

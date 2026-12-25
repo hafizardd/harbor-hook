@@ -251,7 +251,7 @@ func _fill_facts(parent: Control, info: Dictionary, lit: bool) -> void:
 	if exists and info.has("money"):
 		var coin := _icon("coin", 13)
 		top.add_child(coin)
-		_text(top, "$%.0f" % float(info["money"]), 13, HudIcons.INK, true)
+		_text(top, Money.short(float(info["money"])), 13, HudIcons.INK, true)
 
 	var low := _line(col)
 	var line := str(info.get("date", ""))

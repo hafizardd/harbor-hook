@@ -347,7 +347,7 @@ func _build_board_tab() -> void:
 		vb.add_child(foot)
 		var rew: Dictionary = offer.get("rewards", {}) as Dictionary
 		if float(rew.get("money", 0.0)) > 0.0:
-			_inline_metric(foot, "coin", "$%.0f" % float(rew["money"]), HarborHUD.GOOD_GREEN)
+			_inline_metric(foot, "coin", Money.text(float(rew["money"])), HarborHUD.GOOD_GREEN)
 		if int(rew.get("know_how", 0)) > 0:
 			_inline_metric(foot, "book", Loc.f("%d KH", int(rew["know_how"])), HudIcons.TEAL)
 		var sp := Control.new()

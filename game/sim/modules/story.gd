@@ -341,7 +341,7 @@ func apply_effects(effects: Array) -> Array[String]:
 				var amt := float(eff.get("amount", 0.0))
 				if not is_zero_approx(amt):
 					s.company.add_money(amt)
-					notes.append("+$%.0f" % amt if amt >= 0.0 else "-$%.0f" % absf(amt))
+					notes.append(("+" if amt >= 0.0 else "") + Money.text(amt))
 			"reputation":
 				var rep := float(eff.get("amount", 0.0))
 				if not is_zero_approx(rep):

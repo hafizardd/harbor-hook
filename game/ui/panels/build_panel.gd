@@ -525,7 +525,7 @@ func _build_upgrade_action(col: VBoxContainer, kind: String, level: int, cost: i
 	else:
 		btn.tooltip_text = Loc.f("Upgrade the %s to Lv.2.", label_name)
 	btn.pressed.connect(_on_upgrade_building.bind(kind))
-	up_card.add_action_row("$%d" % cost, btn)
+	up_card.add_action_row(Money.text(cost), btn)
 
 
 func _on_upgrade_building(kind: String) -> void:
@@ -604,7 +604,7 @@ func _build_empty_plot_options(col: VBoxContainer, pid: String, plot_label: Stri
 		_icon(top, str(entry.get("icon", "build")), 16)
 		var name_lbl := _label(top, building_name, 14, Color(0, 0, 0, 0), true)
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_label(top, "$%d" % cost, 13, HarborHUD.INK_MUTED, true)
+		_label(top, Money.text(cost), 13, HarborHUD.INK_MUTED, true)
 		_label(info_col, str(entry.get("effect", "")), 13, HarborHUD.INK_MUTED, false, true)
 
 		var disabled := sim.money < float(cost)
@@ -679,7 +679,7 @@ func _building_card(entry: Dictionary, tier: int) -> PanelContainer:
 	_icon(head, str(entry.get("icon", "build")), 18)
 	var name_lbl := _label(head, str(entry.get("name", bid)), 14, Color(0, 0, 0, 0), true)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var cost_text := "Starter" if bool(entry.get("starter", false)) else "$%d" % int(entry.get("cost", 0))
+	var cost_text := "Starter" if bool(entry.get("starter", false)) else Money.text(float(entry.get("cost", 0)))
 	_label(head, cost_text, 13, HarborHUD.INK_MUTED, true)
 	var state_text := _building_state(entry, tier)
 	var state_lbl := _label(col, state_text, 13, HarborHUD.GOOD_GREEN if bool(entry.get("built", false)) and state_text != "Owned: place on a free plot" else HarborHUD.INK_MUTED, true)
@@ -811,9 +811,7 @@ func _chip(parent: Node, text: String, icon_name: String = "") -> PanelContainer
 
 
 func _money_text(value: float) -> String:
-	if not is_equal_approx(value, round(value)):
-		return "$%.2f" % value
-	return Loc.f("$%s", _with_commas(int(round(value))))
+	return Money.text(value)
 
 
 func _number_text(value: float) -> String:
@@ -825,17 +823,6 @@ func _number_text(value: float) -> String:
 	if text.ends_with("."):
 		text = text.substr(0, text.length() - 1)
 	return text
-
-
-func _with_commas(amount: int) -> String:
-	var negative := amount < 0
-	var digits := str(absi(amount))
-	var out := ""
-	for i in range(digits.length()):
-		if i > 0 and (digits.length() - i) % 3 == 0:
-			out += ","
-		out += digits.substr(i, 1)
-	return ("-" if negative else "") + out
 
 
 # --- Bespoke cove chart ---
