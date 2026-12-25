@@ -53,6 +53,7 @@ var _bench: String = ""
 var _is_new_game: bool = false
 var _is_loaded_game: bool = false
 var _last_catch_summary: String = ""
+var _pending_post_catch_grades: Array[String] = []
 var _sea_mat: ShaderMaterial
 var _boat_pivot: Node3D
 var _set: HarborSet
@@ -180,11 +181,46 @@ func enter_view(view: String, params: Dictionary = {}) -> void:
 			_fishing_mode = "festival" if _fishing_is_festival else str(params.get("mode", "pier"))
 			if _fishing_is_festival:
 				sim.set_view_harbor(SimHarbor.HOME) # the contest is held in Skarra Cove
-			camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING)
+			camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING, Settings.is_reduce_motion())
 		"diorama":
 			if params.has("harbor"):
 				sim.set_view_harbor(str(params["harbor"]))
-			camera_rig.set_view_mode(DioramaCamera.ViewMode.DIORAMA)
+			camera_rig.set_view_mode(DioramaCamera.ViewMode.DIORAMA, Settings.is_reduce_motion())
+
+
+## Smooth camera-driven transition for in-host diorama <-> fishing switches.
+func run_camera_transition(view: String, params: Dictionary = {}) -> void:
+	if view == "fishing":
+		_fishing_is_festival = bool(params.get("festival", false))
+		_fishing_mode = "festival" if _fishing_is_festival else str(params.get("mode", "pier"))
+		if _fishing_is_festival:
+			sim.set_view_harbor(SimHarbor.HOME)
+		var spot := "boat" if _fishing_mode in ["boat", "trip"] else "pier"
+		_clear_hover()
+		camera_rig.set_input_locked(true)
+		if _harbor_hud != null:
+			_harbor_hud.visible = false
+		for n in [_angler_root, _fishing_line, _bobber]:
+			if n != null:
+				n.visible = false
+		await camera_rig.glide_handoff(camera_rig.fishing_handoff_transform(spot), DioramaCamera.FISHING_HANDOFF_TIME)
+		camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING, true)
+		camera_rig.set_input_locked(false)
+	elif view == "diorama":
+		var from_xf := camera_rig.camera.global_transform
+		if _fishing != null and _fishing.view != null and _fishing.view.camera != null and _fishing.view.camera.current:
+			from_xf = _fishing.view.camera.global_transform
+		if params.has("harbor"):
+			sim.set_view_harbor(str(params["harbor"]))
+		camera_rig.set_input_locked(true)
+		camera_rig.begin_diorama_handoff(from_xf)
+		await camera_rig.glide_handoff(camera_rig.diorama_handoff_transform(), DioramaCamera.FISHING_HANDOFF_TIME)
+		camera_rig.set_input_locked(false)
+
+
+func skip_camera_transition() -> void:
+	if camera_rig != null:
+		camera_rig.skip_transition()
 
 
 # --- Harbor switching (M16 #91) ---
@@ -1105,6 +1141,7 @@ func _legend_clue_for(ground_id: String, bands: Array) -> Dictionary:
 func _start_fishing() -> void:
 	if _fishing == null:
 		return
+	_pending_post_catch_grades.clear()
 	_fishing.hud.set_summary_options("Fish another day", "")
 	_fishing.begin(fishing_config())
 	apply_ground_water(_fishing.view.get_backdrop())
@@ -1118,6 +1155,13 @@ func _on_fishing_completed(result: CatchResult) -> void:
 		var at_sea := _fishing_mode == "trip" and sim.record_owner_sea_day(result)
 		if not at_sea:
 			sim.ingest_catch_result(result)
+			var landed_grades: Array[String] = []
+			for raw_c: Variant in result.catches:
+				var entry: Dictionary = raw_c as Dictionary
+				if not bool(entry.get("released", false)):
+					landed_grades.append(str(entry.get("grade", "B")))
+			if not landed_grades.is_empty():
+				_pending_post_catch_grades = landed_grades
 		if _fishing_is_festival:
 			_fishing_is_festival = false
 			_festival_active = false
@@ -1186,6 +1230,9 @@ func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 			n.visible = not in_fishing
 	if _harbor_hud != null:
 		_harbor_hud.visible = not in_fishing
+	if not in_fishing and not _pending_post_catch_grades.is_empty() and sim != null and sim.is_home_view() and _diorama != null:
+		_diorama.queue_post_catch_hauls(_pending_post_catch_grades)
+		_pending_post_catch_grades.clear()
 	top_left_panel.visible = false
 	bottom_bar.visible = false
 	view_btn.text = "Back to Harbor (F)" if in_fishing else "Go Fishing (F)"

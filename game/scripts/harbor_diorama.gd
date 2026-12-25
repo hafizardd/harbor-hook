@@ -67,6 +67,8 @@ const POT_BUOYS: Array[Vector3] = [
 const STAFF_SPEED := 1.15
 const STAFF_SPRINT_SPEED := 1.55
 const MOORING_BOLLARD := Vector3(-4.6, 1.15, 3.95)
+const CAFE_LANE_POS := Vector3(-3.7, NAV_QUAY_Y, -9.1)
+const CAFE_LANE_YAW := PI
 
 var sim: HarborSim
 var time_of_day: TimeOfDay
@@ -117,7 +119,8 @@ var _mooring_rope: MeshInstance3D
 var _net_rack_mat: ShaderMaterial
 var _quay_cart: Node3D
 var _wave_mult: float = 1.0
-var _haul_queue: Array[String] = [] # queued crate grades to haul from berth -> cold store
+var _haul_queue: Array[Dictionary] = [] # queued {grade, dest} crate hauls from berth
+var _last_haul_destinations: Array[String] = []
 var _fleet_root: Node3D
 var _extra_boats: Dictionary = {} # boat_id -> {node, model, chip, hitbox, berth_pos, sea_pos, target_pos, phase, hull, wake, wake_mat}
 var _time: float = 0.0
@@ -398,7 +401,7 @@ func _process(delta: float) -> void:
 			continue
 		var agent: NavigationAgent3D = actor["agent"]
 		var station := str(actor["station"])
-		var spot: Dictionary = CrewJobs.STATIONS[station]
+		var spot: Dictionary = _station_info(station)
 		var target_wp: Vector3 = spot["pos"]
 		var flat_to := target_wp - node.position
 		flat_to.y = 0.0
@@ -930,6 +933,7 @@ func sync_staff() -> void:
 			"carrying": false,
 			"haul_phase": "",
 			"haul_grade": "B",
+			"haul_dest": "cold",
 			"last_delta": 0.0,
 		}
 		_staff_actors.append(actor)
@@ -987,12 +991,61 @@ func _room_xform(kind: String) -> Transform3D:
 	return Transform3D.IDENTITY
 
 
+func _station_info(station: String) -> Dictionary:
+	if station == "cafe_lane":
+		return {"pos": CAFE_LANE_POS, "yaw": CAFE_LANE_YAW, "anim": "PickUp"}
+	return CrewJobs.STATIONS.get(station, CrewJobs.STATIONS["cold"])
+
+
+func _choose_haul_destination(grade: String, a_idx: int) -> String:
+	if sim != null and sim.smoker_unlocked and grade in ["B", "C", "D"]:
+		return "smoker"
+	if sim != null and sim.town != null and sim.town.is_open("pella_cafe") and grade == "A" and a_idx % 2 == 1:
+		return "cafe_lane"
+	return "cold"
+
+
 ## Enqueues crate-hauling runs when a trip or catch lands (M17 #98).
 func _queue_crate_hauls(crates: Array[Dictionary]) -> void:
-	var count := mini(crates.size(), 6)
+	var grades: Array[String] = []
+	for i in range(mini(crates.size(), 6)):
+		grades.append(str(crates[i].get("grade", "B")))
+	queue_post_catch_hauls(grades)
+
+
+## Queues visible ashore crew hauling with grade-tagged crates toward Cold Store,
+## Smokehouse (when unlocked), or Pella's Cafe lane (when open).
+func queue_post_catch_hauls(grades: Array[String]) -> int:
+	var count := mini(grades.size(), 6)
+	_last_haul_destinations.clear()
+	var a_seen := 0
 	for i in range(count):
-		_haul_queue.append(str(crates[i].get("grade", "B")))
+		var g := grades[i]
+		var dest := _choose_haul_destination(g, a_seen)
+		if g == "A":
+			a_seen += 1
+		_haul_queue.append({"grade": g, "dest": dest})
+		_last_haul_destinations.append(dest)
 	_dispatch_haul_tasks()
+	return count
+
+
+func get_last_haul_destinations() -> Array[String]:
+	return _last_haul_destinations.duplicate()
+
+
+func get_active_haul_tasks() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for actor in _staff_actors:
+		var phase := str(actor.get("haul_phase", ""))
+		if phase != "":
+			out.append({
+				"id": str(actor.get("id", "")),
+				"phase": phase,
+				"grade": str(actor.get("haul_grade", "B")),
+				"dest": str(actor.get("haul_dest", "cold")),
+			})
+	return out
 
 
 func _dispatch_haul_tasks() -> void:
@@ -1009,9 +1062,10 @@ func _dispatch_haul_tasks() -> void:
 			continue
 		if str(actor.get("haul_phase", "")) != "" or not (actor["post"] as Dictionary).is_empty():
 			continue
-		var grade: String = _haul_queue.pop_front()
+		var task: Dictionary = _haul_queue.pop_front()
 		actor["haul_phase"] = "to_berth"
-		actor["haul_grade"] = grade
+		actor["haul_grade"] = str(task.get("grade", "B"))
+		actor["haul_dest"] = str(task.get("dest", "cold"))
 		actor["carrying"] = false
 		(actor["crate"] as Node3D).visible = false
 		actor["station"] = "berth"
@@ -1024,9 +1078,10 @@ func _dispatch_haul_tasks() -> void:
 
 func _on_staff_arrived(actor: Dictionary, station: String, anim: CharacterAnimator) -> void:
 	var haul_phase := str(actor.get("haul_phase", ""))
+	var haul_dest := str(actor.get("haul_dest", "cold"))
 	if haul_phase == "to_berth" and station == "berth":
-		# Picked up a landed crate at the berth -> carry it to the Cold Store
-		actor["haul_phase"] = "to_cold"
+		# Picked up a landed crate at the berth -> carry it to its destination.
+		actor["haul_phase"] = "to_dest"
 		actor["carrying"] = true
 		_set_crate_tag_grade(actor.get("crate_tag", null) as MeshInstance3D, str(actor.get("haul_grade", "B")))
 		(actor["crate"] as Node3D).visible = true
@@ -1034,22 +1089,24 @@ func _on_staff_arrived(actor: Dictionary, station: String, anim: CharacterAnimat
 		if anim != null:
 			anim.trigger_oneshot("PickUp", "Carry")
 		return
-	if haul_phase == "to_cold" and station == "cold":
-		# Delivered crate to Cold Store!
+	if haul_phase in ["to_cold", "to_dest"] and station == haul_dest:
+		# Delivered crate to Cold Store, Smoker, or Pella's Cafe lane!
 		var was_grade_a := str(actor.get("haul_grade", "B")) == "A"
 		actor["haul_phase"] = ""
 		actor["carrying"] = false
 		(actor["crate"] as Node3D).visible = false
 		actor["wait"] = 1.0
-		if _cold_room != null:
+		if haul_dest == "cold" and _cold_room != null:
 			HarborArt.bounce(_cold_room, 0.03)
+		elif haul_dest == "smoker" and _smoker_built_group != null and _smoker_built_group.visible:
+			HarborArt.bounce(_smoker_built_group, 0.03)
 		if anim != null:
-			anim.trigger_oneshot("Celebrate" if was_grade_a else "PickUp", "Idle")
+			anim.trigger_oneshot("Celebrate" if (was_grade_a or haul_dest == "cafe_lane") else "PickUp", "Idle")
 		return
 	# At work: deckhands take a crate from the berth along to the cold store.
 	actor["carrying"] = station == "berth" and str(actor["role"]) == "deckhand" and sim != null and not sim.cold_store.is_empty()
 	(actor["crate"] as Node3D).visible = false
-	var st := str(CrewJobs.STATIONS[station]["anim"])
+	var st := str(_station_info(station)["anim"])
 	if anim != null:
 		if st == "PickUp":
 			anim.trigger_oneshot("PickUp", "Idle")
@@ -1059,8 +1116,8 @@ func _on_staff_arrived(actor: Dictionary, station: String, anim: CharacterAnimat
 
 func _start_next_staff_leg(actor: Dictionary, anim: CharacterAnimator) -> void:
 	var haul_phase := str(actor.get("haul_phase", ""))
-	if haul_phase == "to_cold":
-		actor["station"] = "cold"
+	if haul_phase in ["to_cold", "to_dest"]:
+		actor["station"] = str(actor.get("haul_dest", "cold"))
 		actor["wait"] = 0.8
 		actor["arrived"] = false
 		actor["nav_target_key"] = ""
