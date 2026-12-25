@@ -31,6 +31,7 @@ var _branch: BranchDiorama
 var _harbor_hud: HarborHUD
 var _fishing: Fishing3D
 var _photo: PhotoMode
+var _dev_overlay: DevOverlay
 var _photo_hidden: Array = [] # what photo mode put away and gives back
 var _angler_root: Node3D
 var _owner_body_mat: StandardMaterial3D
@@ -88,6 +89,7 @@ func _ready() -> void:
 	_build_fishing()
 	_build_guide()
 	_build_photo_mode()
+	_build_dev_overlay()
 	_connect_signals()
 	_setup_weather_vfx()
 	_setup_seasons()
@@ -388,6 +390,18 @@ func get_photo_mode() -> PhotoMode:
 	return _photo
 
 
+func get_dev_overlay() -> DevOverlay:
+	return _dev_overlay
+
+
+func _build_dev_overlay() -> void:
+	if not DevMode.active():
+		return
+	_dev_overlay = DevOverlay.new()
+	add_child(_dev_overlay)
+	_dev_overlay.setup(self)
+
+
 ## K, the harbor menu or the catch card. False while something else has the player.
 func open_photo_mode() -> bool:
 	if _photo.is_open() or SceneRouter.is_busy():
@@ -400,7 +414,10 @@ func open_photo_mode() -> bool:
 		return false
 	_clear_hover()
 	_photo_hidden.clear()
-	for layer: Node in [$HUD, $GuideLayer, _fishing.hud_layer]:
+	var photo_layers: Array[Node] = [$HUD, $GuideLayer, _fishing.hud_layer]
+	if _dev_overlay != null:
+		photo_layers.append(_dev_overlay)
+	for layer: Node in photo_layers:
 		_hide_for_photo(layer)
 	for label in get_tree().get_nodes_in_group(HarborArt.WORLD_LABELS):
 		_hide_for_photo(label)
