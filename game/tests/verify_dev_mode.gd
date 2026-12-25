@@ -60,10 +60,18 @@ func _run_checks() -> void:
 	_assert(overlay != null, "DevOverlay instantiated when DevMode is active")
 	if overlay != null:
 		_assert(not overlay.is_open(), "DevOverlay starts collapsed")
-		overlay.toggle()
-		_assert(overlay.is_open(), "DevOverlay opens on toggle()")
-		overlay.set_open(false)
-		_assert(not overlay.is_open(), "DevOverlay closes via set_open(false)")
+		var ev_tilde := InputEventKey.new()
+		ev_tilde.pressed = true
+		ev_tilde.keycode = KEY_QUOTELEFT
+		ev_tilde.physical_keycode = KEY_QUOTELEFT
+		overlay._input(ev_tilde)
+		_assert(overlay.is_open(), "DevOverlay opens on backtick/tilde (`) key")
+		var ev_f12 := InputEventKey.new()
+		ev_f12.pressed = true
+		ev_f12.keycode = KEY_F12
+		ev_f12.physical_keycode = KEY_F12
+		overlay._input(ev_f12)
+		_assert(not overlay.is_open(), "DevOverlay closes on F12 key")
 		overlay.set_open(true)
 
 		# Economy & harbor

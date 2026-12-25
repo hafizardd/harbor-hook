@@ -27,6 +27,7 @@ var _stats_timer: float = 0.0
 func _init() -> void:
 	name = "DevOverlay"
 	layer = 55
+	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
 func setup(harbor_scene: Node) -> void:
@@ -34,6 +35,7 @@ func setup(harbor_scene: Node) -> void:
 	_build_ui()
 	set_open(false)
 	_refresh_stats()
+	print("DevMode: active (press ` / ~ or F12, or click DEV button)")
 
 
 func is_open() -> bool:
@@ -45,7 +47,7 @@ func set_open(on: bool) -> void:
 	if _panel != null:
 		_panel.visible = on
 	if _chip != null:
-		_chip.text = "DEV [F12] v" if not on else "DEV [F12] x"
+		_chip.text = "DEV [` / F12] v" if not on else "DEV [` / F12] x"
 	if on:
 		_refresh_stats()
 
@@ -54,9 +56,18 @@ func toggle() -> void:
 	set_open(not _open)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
 	var key := event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F12:
+	if key == null or not key.pressed or key.echo:
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit or focus is TextEdit:
+		return
+	var is_f12 := key.keycode == KEY_F12 or key.physical_keycode == KEY_F12
+	var is_tilde := key.keycode == KEY_QUOTELEFT or key.physical_keycode == KEY_QUOTELEFT
+	if is_f12 or is_tilde:
 		toggle()
 		get_viewport().set_input_as_handled()
 
@@ -97,9 +108,9 @@ func _build_ui() -> void:
 	chip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	anchor.add_child(chip_row)
 
-	_chip = _make_btn("DEV [F12] v", toggle, true)
+	_chip = _make_btn("DEV [` / F12] v", toggle, true)
 	_chip.name = "DevToggleChip"
-	_chip.custom_minimum_size = Vector2(104, 26)
+	_chip.custom_minimum_size = Vector2(126, 28)
 	chip_row.add_child(_chip)
 
 	_panel = PanelContainer.new()
@@ -205,7 +216,7 @@ func _build_ui() -> void:
 
 	_status_lbl = Label.new()
 	_status_lbl.name = "DevStatus"
-	_status_lbl.text = "Ready. Press F12 anytime to toggle."
+	_status_lbl.text = "Ready. Press ` (~) or F12 anytime to toggle."
 	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_lbl.add_theme_font_size_override("font_size", 11)
 	_status_lbl.add_theme_color_override("font_color", GOOD_COLOR)
