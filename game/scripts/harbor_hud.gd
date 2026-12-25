@@ -639,6 +639,16 @@ func open_panel(panel_id: String) -> void:
 		close_panel()
 		_modal.show_fishing_choice()
 		return
+	if panel_id == "record_board":
+		var highlight: Dictionary = sim.town.get_catch_highlight() if sim != null and sim.town != null else {}
+		var sp_id: String = str(highlight.get("species_id", ""))
+		var journal := get_panel("journal") as FishJournalPanel
+		if journal != null:
+			if _active_panel != "journal" or not journal.is_open():
+				open_panel("journal")
+			if sp_id != "":
+				journal.select_species(sp_id)
+		return
 	var target_id := panel_id
 	var market_tab := ""
 	if panel_id == "stock":

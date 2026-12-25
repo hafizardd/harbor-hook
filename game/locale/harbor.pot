@@ -7214,6 +7214,34 @@ msgstr ""
 msgid "Vivid"
 msgstr ""
 
+#: scripts/record_board.gd
+msgid "Cast a line!"
+msgstr ""
+
+#: scripts/record_board.gd
+msgid "Legend Catch"
+msgstr ""
+
+#: scripts/record_board.gd
+msgid "Pier Record"
+msgstr ""
+
+#: scripts/record_board.gd
+msgid "Pier Record Board\n%s (%.2f kg)"
+msgstr ""
+
+#: scripts/record_board.gd
+msgid "Pier Record Board\nCast a line to post your first catch"
+msgstr ""
+
+#: scripts/record_board.gd
+msgid "Pier Record Board\nLegend: %s (%.2f kg)"
+msgstr ""
+
+#: scripts/record_board.gd
+msgid "Pier Records"
+msgstr ""
+
 #: scripts/saltbridge_set.gd
 msgid "FERRY"
 msgstr ""
@@ -8391,6 +8419,30 @@ msgid "-%d%% gear and boat parts"
 msgstr ""
 
 #: sim/modules/town.gd
+msgid "A %.1f kg %s draws eyes to this quay."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "A %.1f kg %s pairs well with my stove soup."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "A %.1f kg %s will test any reel on this quay."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "A %.1f kg %s would make the lunch board shine."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "A %.1f kg %s? I'll beat that weight next tide."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "A %.1f kg %s? Worth an extra mug of tea."
+msgstr ""
+
+#: sim/modules/town.gd
 msgid "Already gifted today."
 msgstr ""
 
@@ -8415,11 +8467,71 @@ msgid "Earn hearts for workshop discounts"
 msgstr ""
 
 #: sim/modules/town.gd
+msgid "Everyone in the café is talking about %s."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Forty years out, and you're the one who landed %s."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Heard you landed a %.1f kg %s off the pier."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Kept the lamp clean for nights like %s."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Landing %s puts Lyngvik back on the map."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Logged your %s in my cove survey notes."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Mainland deckhands won't believe you landed %s."
+msgstr ""
+
+#: sim/modules/town.gd
 msgid "Need $%.0f to restore %s."
 msgstr ""
 
 #: sim/modules/town.gd
+msgid "Northgate's ledger didn't price in %s."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Proper %.1f kg %s. Reminds me of old Seal Rocks."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Rare to spot a %s on these tides."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Solid %.1f kg %s. That's honest harbor work."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Solveig's old skiff held against %s. Good timber."
+msgstr ""
+
+#: sim/modules/town.gd
 msgid "Stock survey data unlocked"
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "That %.1f kg %s is strong stock data."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "The council heard about your %.1f kg %s."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "This week's board features %s."
 msgstr ""
 
 #: sim/modules/town.gd
@@ -8436,6 +8548,18 @@ msgstr ""
 
 #: sim/modules/town.gd
 msgid "Unlocks stock data at 2 hearts"
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Wait till the ferry crew hears about that %s."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "You landed %s? Now the festival is a real race."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Your %s sighting reshapes our Skarra bank chart."
 msgstr ""
 
 #: sim/modules/town.gd

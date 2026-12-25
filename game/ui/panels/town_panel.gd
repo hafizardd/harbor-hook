@@ -194,6 +194,30 @@ func _build_npc_entry(npc: Dictionary) -> void:
 	bio.add_theme_color_override("font_color", HudIcons.INK)
 	entry.add_child(bio)
 
+	var reaction: String = sim.town.get_npc_catch_reaction(nid)
+	if reaction != "":
+		var react_box := PanelContainer.new()
+		react_box.name = "NpcCatchReaction_%s" % nid
+		react_box.add_theme_stylebox_override("panel", _entry_style(HudIcons.TEAL))
+		entry.add_child(react_box)
+		var react_row := HBoxContainer.new()
+		react_row.add_theme_constant_override("separation", 6)
+		react_box.add_child(react_row)
+		var ric := TextureRect.new()
+		ric.texture = HudIcons.get_icon("fish", HudIcons.TEAL)
+		ric.custom_minimum_size = Vector2(13, 13)
+		ric.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ric.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		react_row.add_child(ric)
+		var rlbl := Label.new()
+		rlbl.text = reaction
+		rlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rlbl.add_theme_font_size_override("font_size", 11)
+		rlbl.add_theme_color_override("font_color", HudIcons.INK)
+		react_row.add_child(rlbl)
+
 	# Real 3D fish card sprites for favorite gifts instead of orange pill badges!
 	var favs: Array = npc.get("favorite_fish", []) as Array
 	if not favs.is_empty():
