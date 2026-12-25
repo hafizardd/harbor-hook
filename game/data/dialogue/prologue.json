@@ -21,7 +21,13 @@
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/character-female-a.png",
-          "text": "From the folded letter in your pocket: If you are reading this on the quay, the salt got into your boots too. The pier shack is yours."
+          "kind": "letter", "source": "The letter in your pocket",
+          "text": "If you are reading this on the quay, the salt got into your boots too. The pier shack is yours."
+        },
+        {
+          "speaker": "You",
+          "kind": "thought",
+          "text": "Ten years, and it still smells of tar and salt. All right, Aunt. Let's see what you left me."
         }
       ]
     },
@@ -33,18 +39,21 @@
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/character-female-a.png",
+          "kind": "logbook",
           "text": "The sea still gives, if you listen. Start at the edge of the pier with a light spoon and steady hands."
         },
         {
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/character-female-a.png",
+          "kind": "logbook",
           "text": "Never hoard fish on the quay. Every day in the cold store takes a step off the grade until you build a smoker."
         },
         {
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/character-female-a.png",
+          "kind": "logbook",
           "text": "First promise to an old harbor-master: land three fish by hand today.",
           "choices": [
             {
@@ -71,6 +80,7 @@
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/character-female-a.png",
+          "kind": "logbook",
           "text": "Good. Press F whenever you are ready to step onto the pier planks."
         }
       ]
@@ -83,12 +93,14 @@
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/character-female-a.png",
+          "kind": "logbook",
           "text": "Three silver fish in the net, and the cove remembers how a splash sounds. I left space in the journal for every fin in these waters."
         },
         {
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/character-female-a.png",
+          "kind": "logbook",
           "text": "Now move them before the spoil clock bites. Open Market and sell your catch while the grade is still high.",
           "effects": [
             { "type": "set_flag", "flag": "seen_s3", "value": true }
@@ -155,12 +167,14 @@
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/character-female-a.png",
+          "kind": "logbook",
           "text": "Watch for jumpers near the buoys. Small flickers mean sardines; heavy silver arcs mean something worth holding on for."
         },
         {
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/character-female-a.png",
+          "kind": "logbook",
           "text": "If the line sings bright red, ease off reeling until the rod bows back into the safe band."
         }
       ]

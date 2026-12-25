@@ -470,7 +470,7 @@ func _build_ground_inspector(g: Dictionary) -> void:
 	_inspector_box.add_child(grid)
 	_stat_kv(grid, "Sea Days", Loc.f("%dd", int(g.get("sea_days", 2))))
 	_stat_kv(grid, "Travel", "Same day" if int(fc.get("travel_days", 1)) <= 0 else Loc.f("%dd", int(fc.get("travel_days", 1))))
-	_stat_kv(grid, "Fuel & Prep", "$%.0f" % float(fc.get("total_cost", float(g.get("fuel_cost", 20)) + 22.0)))
+	_stat_kv(grid, "Fuel & Prep", Money.text(float(fc.get("total_cost", float(g.get("fuel_cost", 20)) + 22.0))))
 	_stat_kv(grid, "Storm Odds", "%d%%" % int(round(float(fc.get("storm_odds", g.get("storm_odds", 0.1))) * 100.0)))
 
 	_build_pots_section(gid)

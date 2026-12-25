@@ -275,7 +275,7 @@ func _part_card(slot: String) -> PanelContainer:
 		var res := sim.fleet.install_part(slot)
 		hud.show_toast((Loc.f("Installed %s.", str(res.get("name", slot)))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot install")))
 	)
-	card.add_action_row("$%d" % cost, install)
+	card.add_action_row(Money.text(cost), install)
 	return card
 
 

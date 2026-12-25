@@ -879,6 +879,10 @@ msgid "Refuse: Lyngvik is not for sale"
 msgstr ""
 
 #: data/dialogue/chapter_2.json
+msgid "So this is what she saw from the pier every night."
+msgstr ""
+
+#: data/dialogue/chapter_2.json
 msgid "Ten winters dark, and look at her now. A warm finger of amber sweeping clear past Seal Rocks."
 msgstr ""
 
@@ -894,12 +898,20 @@ msgstr ""
 msgid "Windows up on the slope are lighting one by one. Night fishing is safe again, and my glass gives you two full days of storm warning."
 msgstr ""
 
+#: data/dialogue/chapter_2.json data/dialogue/chapter_3.json data/dialogue/prologue.json
+msgid "You"
+msgstr ""
+
 #: data/dialogue/chapter_3.json
 msgid "I stepped off the ferry with a box of waterproof notebooks and bad news. The Outer Shelf biomass dropped nearly in half."
 msgstr ""
 
 #: data/dialogue/chapter_3.json
 msgid "I understand payroll weighs heavy, Captain. Still, the Outer Shelf cannot absorb another winter like that."
+msgstr ""
+
+#: data/dialogue/chapter_3.json
+msgid "If the Shelf goes quiet, the whole harbor goes quiet with it. I can't just sail past this."
 msgstr ""
 
 #: data/dialogue/chapter_3.json
@@ -1055,10 +1067,6 @@ msgid "First promise to an old harbor-master: land three fish by hand today."
 msgstr ""
 
 #: data/dialogue/prologue.json
-msgid "From the folded letter in your pocket: If you are reading this on the quay, the salt got into your boots too. The pier shack is yours."
-msgstr ""
-
-#: data/dialogue/prologue.json
 msgid "Good. Press F whenever you are ready to step onto the pier planks."
 msgstr ""
 
@@ -1072,6 +1080,10 @@ msgstr ""
 
 #: data/dialogue/prologue.json
 msgid "If the line sings bright red, ease off reeling until the rod bows back into the safe band."
+msgstr ""
+
+#: data/dialogue/prologue.json
+msgid "If you are reading this on the quay, the salt got into your boots too. The pier shack is yours."
 msgstr ""
 
 #: data/dialogue/prologue.json
@@ -1107,6 +1119,10 @@ msgid "Tarp Off"
 msgstr ""
 
 #: data/dialogue/prologue.json
+msgid "Ten years, and it still smells of tar and salt. All right, Aunt. Let's see what you left me."
+msgstr ""
+
+#: data/dialogue/prologue.json
 msgid "Thank Gunnar warmly"
 msgstr ""
 
@@ -1116,6 +1132,10 @@ msgstr ""
 
 #: data/dialogue/prologue.json
 msgid "The headland lighthouse is dark, half of Lyngvik is shuttered, and the ferry only stops once a week now."
+msgstr ""
+
+#: data/dialogue/prologue.json
+msgid "The letter in your pocket"
 msgstr ""
 
 #: data/dialogue/prologue.json
@@ -6259,7 +6279,7 @@ msgid " and %d more"
 msgstr ""
 
 #: scripts/harbor_hud.gd
-msgid "$%s short"
+msgid "$%d short"
 msgstr ""
 
 #: scripts/harbor_hud.gd ui/panels/quest_panel.gd ui/panels/town_panel.gd
@@ -6435,7 +6455,11 @@ msgid "Cash"
 msgstr ""
 
 #: scripts/harbor_hud.gd
-msgid "Cash (Aquarium: +$%.0f/d, $%.0f total)"
+msgid "Cash: %s"
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "Cash: %s\nAquarium: +$%.0f a day, $%.0f in total"
 msgstr ""
 
 #: scripts/harbor_hud.gd
@@ -6972,6 +6996,18 @@ msgstr ""
 
 #: scripts/main_menu.gd
 msgid "Switch language"
+msgstr ""
+
+#: scripts/money.gd
+msgid "%sB"
+msgstr ""
+
+#: scripts/money.gd
+msgid "%sK"
+msgstr ""
+
+#: scripts/money.gd
+msgid "%sM"
 msgstr ""
 
 #: scripts/photo_mode.gd
@@ -7778,8 +7814,8 @@ msgstr ""
 msgid "Finale"
 msgstr ""
 
-#: sim/modules/harbor_layout.gd
-msgid "Need $%s for the %s (have $%s)."
+#: sim/modules/harbor_layout.gd ui/panels/build_panel.gd
+msgid "Need $%d for the %s (have $%d)."
 msgstr ""
 
 #: sim/modules/harbor_layout.gd
@@ -8419,11 +8455,19 @@ msgid "Warming up"
 msgstr ""
 
 #: ui/dialogue_box.gd
+msgid "A letter"
+msgstr ""
+
+#: ui/dialogue_box.gd
 msgid "Dialogue Log"
 msgstr ""
 
 #: ui/dialogue_box.gd ui/panels/build_panel.gd ui/panels/quest_panel.gd
 msgid "Done"
+msgstr ""
+
+#: ui/dialogue_box.gd
+msgid "From her logbook"
 msgstr ""
 
 #: ui/dialogue_box.gd
@@ -8436,6 +8480,14 @@ msgstr ""
 
 #: ui/dialogue_box.gd
 msgid "Skip"
+msgstr ""
+
+#: ui/dialogue_box.gd
+msgid "To yourself"
+msgstr ""
+
+#: ui/dialogue_box.gd
+msgid "You remember"
 msgstr ""
 
 #: ui/harbor_guide.gd
@@ -9956,10 +10008,6 @@ msgstr ""
 
 #: ui/panels/build_panel.gd
 msgid "Met"
-msgstr ""
-
-#: ui/panels/build_panel.gd
-msgid "Need $%d for the %s (have $%d)."
 msgstr ""
 
 #: ui/panels/build_panel.gd

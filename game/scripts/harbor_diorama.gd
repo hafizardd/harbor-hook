@@ -191,7 +191,7 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 		sync_crates()
 		if float(r.get("net", 0.0)) >= 25.0:
 			_emote_ashore_staff("Celebrate")
-		HarborArt.popup(self, _cold_popup_pos(), "+$%d" % int(round(float(r.get("net", 0.0)))), Color(1.0, 0.86, 0.36))
+		HarborArt.popup(self, _cold_popup_pos(), "+" + Money.text(float(r.get("net", 0.0))), Color(1.0, 0.86, 0.36))
 		if _cold_room != null:
 			HarborArt.bounce(_cold_room, 0.05)
 	)

@@ -125,7 +125,7 @@ func _connect_sim() -> void:
 	sim.sale_completed.connect(func(r: Dictionary) -> void:
 		if is_live():
 			sync_crates()
-			_popup(_cold_top(), "+$%d" % int(round(float(r.get("net", 0.0)))), Color(1.0, 0.86, 0.36)))
+			_popup(_cold_top(), "+" + Money.text(float(r.get("net", 0.0))), Color(1.0, 0.86, 0.36)))
 	sim.freight_departed.connect(_on_freight_departed)
 	sim.freight_arrived.connect(_on_freight_arrived)
 

@@ -577,7 +577,7 @@ func _offer_card(item: Dictionary, buyer: Dictionary, best: float, best_buyer: S
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(right)
 	var price := _label(right, 16, true)
-	price.text = "$%d" % int(round(net))
+	price.text = Money.text(net)
 	price.visible = ok
 	price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	price.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE if ok else HarborHUD.INK_MUTED)

@@ -380,7 +380,7 @@ func show_festival_outcome(outcome: Dictionary) -> void:
 	_hero_icon("trophy" if won else "fish", won)
 	_add_tiles([
 		["fish", Loc.f("%.2f kg", float(outcome.get("player_kg", 0.0))), "Your haul"],
-		["coin", "+$%.0f" % float(outcome.get("prize", 0.0)), "Prize"],
+		["coin", "+" + Money.text(float(outcome.get("prize", 0.0))), "Prize"],
 		["star", "+%.2f" % float(outcome.get("rep_gain", 0.0)), "Reputation"],
 		["book", "+%d" % int(outcome.get("kh_gain", 0)), "Know-how"],
 	])
@@ -393,7 +393,7 @@ func show_year_review(summary: Dictionary) -> void:
 	_begin(Loc.f("Year %d complete", year), "")
 	_hero_icon("calendar", true)
 	_add_tiles([
-		["coin", "$%.0f" % float(summary.get("money", 0.0)), "Cash"],
+		["coin", Money.text(float(summary.get("money", 0.0))), "Cash"],
 		["star", "%.2f" % float(summary.get("reputation", 0.0)), "Reputation"],
 		["book", str(int(summary.get("know_how", 0))), "Know-how"],
 		["market", str(int(summary.get("sales_count", 0))), "Sales"],
@@ -528,8 +528,8 @@ func _show_dish_result(result: Dictionary) -> void:
 	_hero_icon("galley", tier == "perfect")
 	_add_tiles([
 		["star", str(KitchenTab.TIER_NAMES[tier]), "Cooked"],
-		["coin", "$%.0f" % float(dish["pay"]), "Sells tomorrow"],
-		["crate", "$%.0f" % float(dish["raw"]), "Pella's raw price"],
+		["coin", Money.text(float(dish["pay"])), "Sells tomorrow"],
+		["crate", Money.text(float(dish["raw"])), "Pella's raw price"],
 	])
 	if bool(result["taught"]):
 		_add_line("staff", "Pella can cook this one for you now")
@@ -548,7 +548,7 @@ func show_buyout_confirm(amount: float) -> void:
 	_begin("Sell Skarra Bay?", "Calder Voss wants the whole bay for Northgate.", "Northgate buyout offer")
 	_hero_face(sim.town.npc_portrait_texture(sim.town.get_npc("calder_voss")))
 	_add_tiles([
-		["coin", "+$%.0f" % amount, "You get"],
+		["coin", "+" + Money.text(amount), "You get"],
 		["leave", "Ending C", "The story ends here"],
 		["repeat", "Endless or NG+", "You can play on"],
 	])
@@ -572,10 +572,10 @@ func show_bank_loan_offer(offer: Dictionary) -> void:
 	_begin("A rescue loan", "You have been in debt for 30 days. The bank can keep the harbor open.", "Skarra Savings")
 	_hero_icon("coin")
 	_add_tiles([
-		["coin", "+$%.0f" % principal, "You get now"],
-		["calendar", "$%.2f" % float(offer.get("daily_payment", 26.25)), "Paid back each day"],
+		["coin", "+" + Money.text(principal), "You get now"],
+		["calendar", Money.text(float(offer.get("daily_payment", 26.25))), "Paid back each day"],
 		["clock", Loc.f("%d days", days), "For"],
-		["contract", "$%.0f" % float(offer.get("total_owed", 1575.0)), "In total"],
+		["contract", Money.text(float(offer.get("total_owed", 1575.0))), "In total"],
 	])
 	_add_button("Take the loan", func() -> void:
 		sim.company.take_bank_loan(principal, days)
@@ -638,7 +638,7 @@ func show_demo_end() -> void:
 	_add_section("Your harbor")
 	_add_tiles([
 		["calendar", str(sim.calendar.total_days), "Days"],
-		["coin", "$%.0f" % sim.money, "Money"],
+		["coin", Money.text(sim.money), "Money"],
 		["star", Loc.f("%.1f of 5", sim.company.reputation), "Reputation"],
 		["fish", str(sim.inventory.discovered_species.size()), "Species found"],
 	])

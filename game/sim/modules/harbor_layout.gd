@@ -174,7 +174,7 @@ func get_tier_requirements(p_tier: int = -1) -> Array[Dictionary]:
 	})
 	out.append({
 		"kind": "money",
-		"label": _format_money(cost),
+		"label": Money.text(cost),
 		"required": cost,
 		"current": money,
 		"met": achieved or money >= cost,
@@ -597,22 +597,5 @@ func number_text(value: float) -> String:
 	return text
 
 
-func _format_money(value: float) -> String:
-	if not is_equal_approx(value, round(value)):
-		return "$%.2f" % value
-	return "$" + _with_commas(int(round(value)))
-
-
-func _with_commas(amount: int) -> String:
-	var negative := amount < 0
-	var digits := str(absi(amount))
-	var out := ""
-	for i in range(digits.length()):
-		if i > 0 and (digits.length() - i) % 3 == 0:
-			out += ","
-		out += digits.substr(i, 1)
-	return ("-" if negative else "") + out
-
-
 func _need_money_reason(building_name: String, cost: float, have: float) -> String:
-	return Loc.f("Need $%s for the %s (have $%s).", [number_text(cost), building_name, number_text(have)])
+	return Loc.f("Need $%d for the %s (have $%d).", [ceili(cost), building_name, floori(have)])

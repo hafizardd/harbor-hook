@@ -22,6 +22,11 @@
           "npc_id": "pella",
           "portrait": "res://assets/crew/character-female-b.png",
           "text": "I can see the sweep from the soup pot! Even the gulls look relieved."
+        },
+        {
+          "speaker": "You",
+          "kind": "thought",
+          "text": "So this is what she saw from the pier every night."
         }
       ]
     },

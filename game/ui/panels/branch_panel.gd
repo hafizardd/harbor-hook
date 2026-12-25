@@ -284,7 +284,7 @@ func _build_rules(h: SimHarbor) -> void:
 	less.name = "CashFloorLess"
 	less.disabled = floor_now <= 0.0
 	cash.add_child(less)
-	var amount := _text(cash, "$%d" % int(floor_now), 14, INK, true)
+	var amount := _text(cash, Money.text(floor_now), 14, INK, true)
 	amount.name = "CashFloor"
 	amount.custom_minimum_size = Vector2(54, 0)
 	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -377,8 +377,8 @@ func _build_freight(h: SimHarbor) -> void:
 	_tiles(content, [
 		["To", to.name, INK],
 		["Crossing", Loc.f("%d day%s", [int(route["days"]), "" if int(route["days"]) == 1 else "s"]), INK],
-		["Per crate", "$%.2f" % float(route["crate_cost"]), INK],
-		["Per crew", "$%.2f" % float(route["crew_fare"]), INK],
+		["Per crate", Money.text(float(route["crate_cost"])), INK],
+		["Per crew", Money.text(float(route["crew_fare"])), INK],
 	])
 	if float(route["discount"]) > 0.0:
 		_text(content, Loc.f("Friends on board: %d%% off every crossing.", int(round(float(route["discount"]) * 100.0))), 11, HarborHUD.GOOD_GREEN)
@@ -598,7 +598,7 @@ func _ledger_card(ledger: Dictionary, node_name: String) -> void:
 	var fish: Dictionary = ledger["fish"]
 	_tiles(card, [
 		["Net", _signed(net), HarborHUD.GOOD_GREEN if net >= 0.0 else HudIcons.RED],
-		["Sales", "$%.0f" % float((ledger["money"] as Dictionary)["sales"]), INK],
+		["Sales", Money.text(float((ledger["money"] as Dictionary)["sales"])), INK],
 		["Landed", str(int(fish["landed"])), INK],
 		["Spoiled", str(int(fish["spoiled"])), HudIcons.RED if int(fish["spoiled"]) > 0 else INK],
 	])

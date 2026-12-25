@@ -141,7 +141,7 @@ static func reward_specs(rewards: Dictionary, sim: HarborSim) -> Array[Array]:
 	var out: Array[Array] = []
 	var money := float(rewards.get("money", 0.0))
 	if money > 0.0:
-		out.append(["coin", "+$%.0f" % money, "Cash"])
+		out.append(["coin", "+" + Money.text(money), "Cash"])
 	var know_how := int(rewards.get("know_how", 0))
 	if know_how > 0:
 		out.append(["book", "+%d" % know_how, "Know-how"])

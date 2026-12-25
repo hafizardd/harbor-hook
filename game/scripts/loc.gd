@@ -38,13 +38,38 @@ static func t(text: String) -> String:
 
 ## `values` is what stands right of % in GDScript: an array, or one value.
 static func f(format: String, values: Variant) -> String:
-	if is_source():
+	if not is_source():
+		format = t(format)
+	elif not format.contains("$%"):
 		return format % values
-	var list: Array = values if values is Array else [values]
+	var list: Array = (values as Array).duplicate() if values is Array else [values]
+	if format.contains("$%"):
+		format = _group_money(format, list)
+	if is_source():
+		return fill(format, list)
 	var shown: Array = []
 	for v: Variant in list:
 		shown.append(word(str(v)) if v is String or v is StringName else v)
-	return fill(t(format), shown)
+	return fill(format, shown)
+
+
+## "$%d" and "$%.0f" become "$%s" with a grouped number, like "$1,400".
+static func _group_money(format: String, list: Array) -> String:
+	var out := ""
+	var from := 0
+	var turn := 0
+	for m in _any_spec_regex().search_all(format):
+		var place := m.get_string(1)
+		var at := int(place) - 1 if place != "" else turn
+		turn += 1
+		out += format.substr(from, m.get_start() - from)
+		from = m.get_end()
+		if out.ends_with("$") and not m.get_string().ends_with("s"):
+			list[at] = Money.digits(float(list[at]))
+			out += "%" + place + "s"
+		else:
+			out += m.get_string()
+	return out + format.substr(from)
 
 
 ## Fills %s, %d, %.1f in order, or %2$s by place.
@@ -58,6 +83,12 @@ static func fill(format: String, values: Array) -> String:
 		out += ("%" + m.get_string(2)) % [values[int(m.get_string(1)) - 1]]
 		from = m.get_end()
 	return out + format.substr(from).replace("%%", "%")
+
+
+static func _any_spec_regex() -> RegEx:
+	if _any_spec == null:
+		_any_spec = RegEx.create_from_string("%(\\d+\\$)?[-+0-9.]*[sdfx]")
+	return _any_spec
 
 
 static func _spec_regex() -> RegEx:
@@ -95,9 +126,7 @@ static func made_from(line: String, format: String) -> bool:
 	var pattern := ""
 	var from := 0
 	var shown := t(format)
-	if _any_spec == null:
-		_any_spec = RegEx.create_from_string("%(\\d+\\$)?[-+0-9.]*[sdfx]")
-	for m in _any_spec.search_all(shown):
+	for m in _any_spec_regex().search_all(shown):
 		pattern += _plain(shown.substr(from, m.get_start() - from)) + ".*"
 		from = m.get_end()
 	return RegEx.create_from_string("(?s)^" + pattern + _plain(shown.substr(from)) + "$").search(line) != null

@@ -510,7 +510,7 @@ func _hint_box(icon_name: String, heading: String, text: String, bg: Color, bord
 
 func _reward_line(parent: Node, rewards: Dictionary) -> void:
 	if float(rewards.get("money", 0.0)) > 0.0:
-		_inline_metric(parent, "coin", "$%.0f" % float(rewards["money"]), HarborHUD.GOOD_GREEN)
+		_inline_metric(parent, "coin", Money.text(float(rewards["money"])), HarborHUD.GOOD_GREEN)
 	if int(rewards.get("know_how", 0)) > 0:
 		_inline_metric(parent, "book", Loc.f("%d KH", int(rewards["know_how"])), HudIcons.TEAL)
 	if float(rewards.get("reputation", 0.0)) > 0.0:

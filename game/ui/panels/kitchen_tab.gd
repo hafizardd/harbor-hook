@@ -113,10 +113,10 @@ func _build_order(card: VBoxContainer, recipe: Dictionary) -> void:
 		tiles.name = "DishPrices"
 		tiles.add_theme_constant_override("separation", 8)
 		card.add_child(tiles)
-		_tile(tiles, "crate", "$%.0f" % float(quote["best_raw"]), "Best price raw")
+		_tile(tiles, "crate", Money.text(float(quote["best_raw"])), "Best price raw")
 		_tile(tiles, "galley", Loc.f("$%.0f to $%.0f", [float(quote["rough"]), float(quote["perfect"])]), "You cook")
 		if kitchen.learned.has(id):
-			_tile(tiles, "staff", "$%.0f" % float(quote["pella"]), "Pella cooks")
+			_tile(tiles, "staff", Money.text(float(quote["pella"])), "Pella cooks")
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)

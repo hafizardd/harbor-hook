@@ -45,6 +45,7 @@
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/character-female-a.png",
+          "kind": "memory",
           "text": "The sea still gives, if you listen. Thank you for listening."
         }
       ]

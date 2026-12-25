@@ -662,6 +662,9 @@ msgstr "Northgate di Dermaga"
 msgid "Refuse: Lyngvik is not for sale"
 msgstr "Tolak: Lyngvik tidak dijual"
 
+msgid "So this is what she saw from the pier every night."
+msgstr "Jadi ini yang dilihat Bibi dari dermaga setiap malam."
+
 msgid "Ten winters dark, and look at her now. A warm finger of amber sweeping clear past Seal Rocks."
 msgstr "Sepuluh musim dingin gelap, sekarang lihat itu. Cahayanya hangat, sampai jauh melewati Seal Rocks."
 
@@ -674,11 +677,17 @@ msgstr "Semua syaratnya ada di meja. Tanda tangani hanya kalau kamu sudah siap m
 msgid "Windows up on the slope are lighting one by one. Night fishing is safe again, and my glass gives you two full days of storm warning."
 msgstr "Jendela di lereng ikut menyala satu per satu. Melaut malam sudah aman lagi, dan barometerku bisa memperingatkanmu dua hari sebelum badai datang."
 
+msgid "You"
+msgstr "Kamu"
+
 msgid "I stepped off the ferry with a box of waterproof notebooks and bad news. The Outer Shelf biomass dropped nearly in half."
 msgstr "Aku turun dari feri dengan sekotak buku catatan tahan air dan kabar buruk. Jumlah ikan di Outer Shelf turun hampir separuh."
 
 msgid "I understand payroll weighs heavy, Captain. Still, the Outer Shelf cannot absorb another winter like that."
 msgstr "Aku tahu gaji kru itu berat, Kapten. Tapi Outer Shelf tidak akan sanggup melewati satu musim dingin seperti itu lagi."
+
+msgid "If the Shelf goes quiet, the whole harbor goes quiet with it. I can't just sail past this."
+msgstr "Kalau Outer Shelf sepi, seluruh pelabuhan ikut sepi. Aku tidak bisa pura-pura tidak tahu."
 
 msgid "Juvenile cod are back over the gravel ledge, and the Northern Banks charts are open. Even Mayor Moen smiled when she saw the graph."
 msgstr "Cod muda sudah kembali ke dasar kerikilnya, dan peta Northern Banks sudah terbuka. Wali Kota Moen saja sampai tersenyum melihat grafiknya."
@@ -794,9 +803,6 @@ msgstr "Tangkapan Pertama"
 msgid "First promise to an old harbor-master: land three fish by hand today."
 msgstr "Janji pertamamu untuk kepala pelabuhan tua ini: pancing tiga ikan sendiri hari ini."
 
-msgid "From the folded letter in your pocket: If you are reading this on the quay, the salt got into your boots too. The pier shack is yours."
-msgstr "Dari surat terlipat di sakumu: Kalau kamu membaca ini di dermaga, berarti laut sudah memanggilmu juga. Pondok di dermaga itu sekarang milikmu."
-
 msgid "Good. Press F whenever you are ready to step onto the pier planks."
 msgstr "Bagus. Tekan F kalau kamu sudah siap turun ke dermaga."
 
@@ -808,6 +814,9 @@ msgstr "Papannya sudah kukencangkan waktu kamu sibuk menghitung uang. Mampir ke 
 
 msgid "If the line sings bright red, ease off reeling until the rod bows back into the safe band."
 msgstr "Kalau senarnya memerah, berhenti menggulung dulu sampai kembali ke zona aman."
+
+msgid "If you are reading this on the quay, the salt got into your boots too. The pier shack is yours."
+msgstr "Kalau kamu membaca ini di dermaga, berarti garam laut sudah masuk ke sepatumu juga. Pondok di dermaga itu sekarang milikmu."
 
 msgid "Joke about the probably part"
 msgstr "Bercanda soal \"mungkin\" tadi"
@@ -833,6 +842,9 @@ msgstr "Berjanji menghidupkan dermaga ini"
 msgid "Tarp Off"
 msgstr "Terpal Dibuka"
 
+msgid "Ten years, and it still smells of tar and salt. All right, Aunt. Let's see what you left me."
+msgstr "Sepuluh tahun, dan baunya masih sama: ter dan garam. Baiklah, Bibi. Kita lihat apa yang Bibi tinggalkan."
+
 msgid "Thank Gunnar warmly"
 msgstr "Berterima kasih pada Gunnar"
 
@@ -841,6 +853,9 @@ msgstr "Feri Tiba"
 
 msgid "The headland lighthouse is dark, half of Lyngvik is shuttered, and the ferry only stops once a week now."
 msgstr "Mercusuar di tanjung mati, separuh Lyngvik tutup, dan sekarang feri cuma mampir seminggu sekali."
+
+msgid "The letter in your pocket"
+msgstr "Surat di sakumu"
 
 msgid "The sea still gives, if you listen. Start at the edge of the pier with a light spoon and steady hands."
 msgstr "Laut masih murah hati, asal kamu mau mendengarkan. Mulai saja dari ujung dermaga, pakai spoon yang ringan, dan jangan gugup."
@@ -4697,8 +4712,8 @@ msgstr "Tempat Latihan\nPapan Pelabuhan"
 msgid " and %d more"
 msgstr " dan %d lagi"
 
-msgid "$%s short"
-msgstr "Kurang $%s"
+msgid "$%d short"
+msgstr "Kurang $%d"
 
 msgid "%d KH"
 msgstr "%d Ilmu"
@@ -4829,8 +4844,11 @@ msgstr "Sudut kamera: %s (%s)"
 msgid "Cash"
 msgstr "Uang"
 
-msgid "Cash (Aquarium: +$%.0f/d, $%.0f total)"
-msgstr "Uang (Akuarium: +$%.0f/hari, total $%.0f)"
+msgid "Cash: %s"
+msgstr "Uang: %s"
+
+msgid "Cash: %s\nAquarium: +$%.0f a day, $%.0f in total"
+msgstr "Uang: %s\nAkuarium: +$%.0f per hari, total $%.0f"
 
 msgid "Chapter start: autosaved."
 msgstr "Bab baru dimulai: tersimpan otomatis."
@@ -5233,6 +5251,15 @@ msgstr "Pelabuhan di slot ini akan tertimpa."
 
 msgid "Switch language"
 msgstr "Ganti bahasa"
+
+msgid "%sB"
+msgstr "%s M"
+
+msgid "%sK"
+msgstr "%s rb"
+
+msgid "%sM"
+msgstr "%s jt"
 
 msgid "Can't write to %s"
 msgstr "Tidak bisa menulis ke %s"
@@ -5837,8 +5864,8 @@ msgstr "Pembangunan sedang berjalan."
 msgid "Finale"
 msgstr "Akhir"
 
-msgid "Need $%s for the %s (have $%s)."
-msgstr "Perlu $%s untuk %s (punya $%s)."
+msgid "Need $%d for the %s (have $%d)."
+msgstr "Butuh $%d untuk %s (punya $%d)."
 
 msgid "Needs %s complete."
 msgstr "Selesaikan %s dulu."
@@ -6317,11 +6344,17 @@ msgstr "Terlalu panas"
 msgid "Warming up"
 msgstr "Mulai hangat"
 
+msgid "A letter"
+msgstr "Surat"
+
 msgid "Dialogue Log"
 msgstr "Riwayat Dialog"
 
 msgid "Done"
 msgstr "Selesai"
+
+msgid "From her logbook"
+msgstr "Dari Logbook-nya"
 
 msgid "Log"
 msgstr "Riwayat"
@@ -6331,6 +6364,12 @@ msgstr "Pilihan %d"
 
 msgid "Skip"
 msgstr "Lewati"
+
+msgid "To yourself"
+msgstr "Dalam hati"
+
+msgid "You remember"
+msgstr "Kamu teringat"
 
 msgid "%s (Enter)"
 msgstr "%s (Enter)"
@@ -7471,9 +7510,6 @@ msgstr "Kota Lyngvik: %d dari %d proyek dibuka"
 
 msgid "Met"
 msgstr "Terpenuhi"
-
-msgid "Need $%d for the %s (have $%d)."
-msgstr "Perlu $%d untuk %s (punya $%d)."
 
 msgid "Need $%d for the %s upgrade (have $%d)."
 msgstr "Perlu $%d untuk upgrade %s (punya $%d)."

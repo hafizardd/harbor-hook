@@ -164,7 +164,7 @@ func _test_main_menu_flows() -> void:
 		_assert(load_picker.find_child("Slot_" + s, true, false) != null, "Load picker lists %s" % s)
 	var s1_card := load_picker.find_child("Slot_slot_1", true, false) as Control
 	var s1_text := _all_text(s1_card)
-	_assert(s1_text.contains("Astrid") and s1_text.contains("$1240"), "slot card shows skipper name and cash (%s)" % s1_text)
+	_assert(s1_text.contains("Astrid") and s1_text.contains("$1,240"), "slot card shows skipper name and cash (%s)" % s1_text)
 	var s1_time := s1_card.find_child("SlotTime", true, false) as Label
 	_assert(s1_time != null and s1_time.text != "", "slot card shows local timestamp")
 	var s3_btn := load_picker.find_child("SlotPick_slot_3", true, false) as Button
