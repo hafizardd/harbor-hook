@@ -28,6 +28,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
 
 ## Quick commands
 
+- **Play the game (Windows):** run `.\play` in the repo root, or double-click `play.cmd`. It runs the Godot import first, so classes added by a pull or merge are found, then starts the game. Set `GODOT` if your Godot 4.8 console exe is not in `D:\tools\godot\`.
 - **Godot 4.8 harbor diorama:** open `game/project.godot` in Godot 4.8-stable and run `scenes/harbor_spike.tscn` (`WASD`/right-drag pan, `Q`/`E` 90° rotate with cut-away walls, mouse wheel 3-step zoom on a narrow-FOV perspective camera, `1`/`2`/`3` cove/town/headland camera bookmarks, `F` fishing view, `H` Harbor Board, `N` skip to night/morning; hover buildings for labels). The Harbor Board handles tier upgrades (`Pier Shack → Dock → Harbor → Port`), plots A–H, new buildings and town restoration progress; upgrades pay the tier cost, run a 5/7/10-day construction site and open a camera reveal. Web builds default to Low effects (no sun shadows/bloom); raise High effects in Settings if wanted.
 - **Fishing controls** (`F` or the toolbar's Go Fishing in the harbor; every step works with mouse or keyboard alone):
 
