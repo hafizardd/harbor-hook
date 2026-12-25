@@ -139,10 +139,14 @@ func _run_checks() -> void:
 	var gunnar_rec := sim.town.get_npc_catch_reaction("gunnar")
 	_assert(gunnar_rec.contains("Cod"), "Gunnar reacts to favorite cod record (got: %s)" % gunnar_rec)
 
-	# Dish of the week takes priority for Pella.
+	# Dish of the week only applies while Pella's Café is open.
 	sim.kitchen.special = "grilled_mackerel"
+	var pella_closed := sim.town.get_npc_catch_reaction("pella")
+	_assert(not pella_closed.contains("Grilled Mackerel"),
+		"Pella ignores dish of the week while café is closed (got: %s)" % pella_closed)
+	sim.town.set_project_open("pella_cafe", true)
 	var pella_dish := sim.town.get_npc_catch_reaction("pella")
-	_assert(pella_dish.contains("Grilled Mackerel"), "Pella highlights dish of the week (got: %s)" % pella_dish)
+	_assert(pella_dish.contains("Grilled Mackerel"), "Pella highlights dish of the week once café is open (got: %s)" % pella_dish)
 
 	# Town panel renders catch reaction line without breaking node names.
 	hud.open_panel("town")
@@ -180,7 +184,7 @@ func _run_checks() -> void:
 			"RecordBoard shows Legend Catch header (got: %s)" % leg_txt.replace("\n", " / "))
 		var crest := board.get_node_or_null("LegendCrest") as Node3D
 		_assert(crest != null and crest.visible, "LegendCrest visible for legendary")
-	for nid: String in ["gunnar", "old_ebbe", "noor_haddad", "mayor_moen", "juno_park", "mara_quinn", "captain_hal", "calder_voss"]:
+	for nid: String in ["pella", "gunnar", "old_ebbe", "noor_haddad", "mayor_moen", "juno_park", "mara_quinn", "captain_hal", "calder_voss"]:
 		var line := sim.town.get_npc_catch_reaction(nid)
 		_assert(line != "" and line.contains("Old Copperjaw"), "%s reacts to legendary catch (got: %s)" % [nid, line])
 
@@ -200,8 +204,8 @@ func _run_checks() -> void:
 	var fresh_hl := fresh.town.get_catch_highlight()
 	_assert(str(fresh_hl.get("species_id", "")) == "old_copperjaw", "highlight survives save/load round-trip")
 	_assert(bool(fresh_hl.get("is_legendary", false)), "legendary highlight flag survives round-trip")
-	_assert(fresh.town.get_npc_catch_reaction("pella").contains("Grilled Mackerel"),
-		"Pella dish reaction survives round-trip")
+	_assert(fresh.town.get_npc_catch_reaction("pella").contains("Old Copperjaw"),
+		"Pella legendary reaction survives round-trip")
 
 	scene.queue_free()
 	await _frames(3)

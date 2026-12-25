@@ -353,13 +353,13 @@ func get_npc_catch_reaction(npc_id: String) -> String:
 
 	match npc_id:
 		"pella":
-			if s.kitchen != null and s.kitchen.special != "" and s.kitchen.recipes_by_id.has(s.kitchen.special):
+			if not leg.is_empty():
+				return Loc.f("Everyone in the café is talking about %s.", str(leg["species_name"]))
+			if is_open("pella_cafe") and s.kitchen != null and s.kitchen.special != "" and s.kitchen.recipes_by_id.has(s.kitchen.special):
 				var recipe: Dictionary = s.kitchen.recipes_by_id[s.kitchen.special] as Dictionary
 				return Loc.f("This week's board features %s.", str(recipe.get("name", "")))
 			if not fav_rec.is_empty():
 				return Loc.f("A %.1f kg %s would make the lunch board shine.", [float(fav_rec["weight_kg"]), str(fav_rec["species_name"])])
-			if not leg.is_empty():
-				return Loc.f("Everyone in the café is talking about %s.", str(leg["species_name"]))
 			if not rec.is_empty():
 				return Loc.f("Heard you landed a %.1f kg %s off the pier.", [float(rec["weight_kg"]), str(rec["species_name"])])
 		"gunnar":
