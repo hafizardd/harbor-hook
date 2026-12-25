@@ -23,6 +23,8 @@ const GULL_PERCH_SPOTS: Array[Vector3] = [
 	Vector3(-1.4, 1.38, 3.95),
 ]
 const GULL_STEAL_SPOT := Vector3(0.2, 1.35, 3.6)
+const GULL_STALE_STEAL_SPOT := Vector3(2.4, 1.38, 1.85)
+const COLD_STORE_ORBIT := Vector3(3.0, 0.0, 1.2)
 
 var time_of_day: TimeOfDay
 var _island: Node3D
@@ -44,6 +46,8 @@ var _rng := RandomNumberGenerator.new()
 var _bobbers: Array[Dictionary] = []     # { node, base_y, phase, amp, roll }
 var _gulls: Array[Dictionary] = []       # { node, center, radius, height, speed, phase, wings, state, ... }
 var _gull_steal_cooldown: float = 34.0
+var _stale_crate_count: int = 0
+var _d_grade_present: bool = false
 var _flags: Array[Node3D] = []
 var _flag_mats: Array[ShaderMaterial] = []
 var _cranes: Array[Dictionary] = []      # { jib, hook_pivot, base_yaw, amp, speed, phase }
@@ -804,17 +808,40 @@ func _build_gulls() -> void:
 			"state_t": _rng.randf_range(6.0, 14.0),
 			"perch_idx": i % GULL_PERCH_SPOTS.size(),
 			"from_pos": Vector3.ZERO,
+			"steal_target": GULL_STEAL_SPOT,
+			"base_center": Vector3(_rng.randf_range(-4.0, 6.0), 0.0, _rng.randf_range(-1.0, 6.0)),
 		})
 
 
-## Triggers the rare gull fish-stealing gag immediately (used by tests & captures).
-func trigger_gull_steal() -> bool:
+## Updates gull attraction based on aging/D-grade Cold Store stock.
+func set_crate_interest(stale_count: int, has_d_grade: bool = false) -> void:
+	_stale_crate_count = maxi(0, stale_count)
+	_d_grade_present = has_d_grade
+	if _stale_crate_count > 0 or _d_grade_present:
+		_gull_steal_cooldown = minf(_gull_steal_cooldown, get_gull_steal_interval())
+
+
+func get_gull_interest() -> float:
+	if _stale_crate_count <= 0 and not _d_grade_present:
+		return 0.0
+	return clampf(float(_stale_crate_count) * 0.28 + (0.25 if _d_grade_present else 0.0), 0.0, 1.0)
+
+
+func get_gull_steal_interval() -> float:
+	return lerpf(38.0, 14.0, get_gull_interest())
+
+
+## Triggers the gull fish-stealing gag immediately (used by tests, captures & aging crates).
+func trigger_gull_steal(prefer_stale: bool = false) -> bool:
+	var target := GULL_STALE_STEAL_SPOT if (prefer_stale or _stale_crate_count > 0 or _d_grade_present) else GULL_STEAL_SPOT
 	for g in _gulls:
 		if str(g["state"]) == "circle":
 			g["state"] = "steal_dive"
 			g["state_t"] = 0.0
 			g["from_pos"] = (g["node"] as Node3D).position
-			_gull_steal_cooldown = _rng.randf_range(30.0, 48.0)
+			g["steal_target"] = target
+			var interval := get_gull_steal_interval()
+			_gull_steal_cooldown = _rng.randf_range(interval * 0.82, interval * 1.18)
 			return true
 	return false
 
@@ -834,15 +861,22 @@ func _update_gulls(delta: float) -> void:
 	_gull_steal_cooldown -= delta
 	if _gull_steal_cooldown <= 0.0:
 		trigger_gull_steal()
-	for g in _gulls:
+	var interest := get_gull_interest()
+	for idx in range(_gulls.size()):
+		var g: Dictionary = _gulls[idx]
 		var node: Node3D = g["node"]
 		var wings: Array = g["wings"]
 		var stolen: Node3D = g["stolen_fish"]
 		var st: String = str(g["state"])
 		var a := _time * float(g["speed"]) + float(g["phase"])
-		var c: Vector3 = g["center"]
-		var r: float = g["radius"]
-		var orbit_pos := c + Vector3(cos(a) * r, float(g["height"]) + sin(a * 2.0) * 0.35, sin(a) * r)
+		var base_c: Vector3 = g.get("base_center", g["center"])
+		var want_c := base_c.lerp(COLD_STORE_ORBIT, interest * 0.75) if idx < 2 and interest > 0.0 else base_c
+		var c: Vector3 = (g["center"] as Vector3).lerp(want_c, clampf(delta * 0.8, 0.0, 1.0))
+		g["center"] = c
+		var r: float = float(g["radius"]) * (lerpf(1.0, 0.62, interest) if idx < 2 and interest > 0.0 else 1.0)
+		var orbit_h := float(g["height"]) - (interest * 1.35 if idx < 2 else 0.0)
+		var orbit_pos := c + Vector3(cos(a) * r, orbit_h + sin(a * 2.0) * 0.35, sin(a) * r)
+		var steal_target: Vector3 = g.get("steal_target", GULL_STEAL_SPOT)
 		var wing_angle := 0.0
 		match st:
 			"circle":
@@ -880,10 +914,10 @@ func _update_gulls(delta: float) -> void:
 			"steal_dive":
 				g["state_t"] = float(g["state_t"]) + delta / 1.25
 				var p := clampf(float(g["state_t"]), 0.0, 1.0)
-				var pos := (g["from_pos"] as Vector3).lerp(GULL_STEAL_SPOT, p)
+				var pos := (g["from_pos"] as Vector3).lerp(steal_target, p)
 				pos.y -= sin(p * PI) * 0.4
 				node.position = pos
-				var flat_v := GULL_STEAL_SPOT - (g["from_pos"] as Vector3)
+				var flat_v := steal_target - (g["from_pos"] as Vector3)
 				if flat_v.length_squared() > 0.01:
 					node.rotation.y = atan2(-flat_v.x, -flat_v.z)
 				wing_angle = -0.35
@@ -891,8 +925,8 @@ func _update_gulls(delta: float) -> void:
 					stolen.visible = true
 					g["state"] = "steal_escape"
 					g["state_t"] = 0.0
-					g["from_pos"] = GULL_STEAL_SPOT
-					gull_stole_fish.emit(GULL_STEAL_SPOT)
+					g["from_pos"] = steal_target
+					gull_stole_fish.emit(steal_target)
 			"steal_escape":
 				g["state_t"] = float(g["state_t"]) + delta / 2.2
 				var p := clampf(float(g["state_t"]), 0.0, 1.0)

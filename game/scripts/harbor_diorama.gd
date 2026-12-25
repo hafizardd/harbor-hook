@@ -68,6 +68,8 @@ const STAFF_SPEED := 1.15
 const STAFF_SPRINT_SPEED := 1.55
 const MOORING_BOLLARD := Vector3(-4.6, 1.15, 3.95)
 const RECORD_BOARD_POS := Vector3(0.75, 0.90, -3.95)
+const CAFE_LANE_POS := Vector3(-3.7, NAV_QUAY_Y, -9.1)
+const CAFE_LANE_YAW := PI
 
 var sim: HarborSim
 var time_of_day: TimeOfDay
@@ -95,6 +97,8 @@ var _plot_rooms: Dictionary = {} # plot id -> CutawayRoom
 var _hovered: String = ""
 var _hitboxes: Dictionary = {} # name -> StaticBody3D
 var _last_crate_count: int = 0
+var _stale_crate_count: int = 0
+var _has_d_grade: bool = false
 var _hanging_fish: Array[Node3D] = []
 var _harbor_set: HarborSet
 var _last_tier: int = 0
@@ -117,7 +121,8 @@ var _mooring_rope: MeshInstance3D
 var _net_rack_mat: ShaderMaterial
 var _quay_cart: Node3D
 var _wave_mult: float = 1.0
-var _haul_queue: Array[String] = [] # queued crate grades to haul from berth -> cold store
+var _haul_queue: Array[Dictionary] = [] # queued {grade, dest} crate hauls from berth
+var _last_haul_destinations: Array[String] = []
 var _fleet_root: Node3D
 var _extra_boats: Dictionary = {} # boat_id -> {node, model, chip, hitbox, berth_pos, sea_pos, target_pos, phase, hull, wake, wake_mat}
 var _time: float = 0.0
@@ -401,7 +406,7 @@ func _process(delta: float) -> void:
 			continue
 		var agent: NavigationAgent3D = actor["agent"]
 		var station := str(actor["station"])
-		var spot: Dictionary = CrewJobs.STATIONS[station]
+		var spot: Dictionary = _station_info(station)
 		var target_wp: Vector3 = spot["pos"]
 		var flat_to := target_wp - node.position
 		flat_to.y = 0.0
@@ -647,21 +652,36 @@ func get_hitbox(hitbox_name: String) -> StaticBody3D:
 func sync_crates() -> void:
 	if _crates_root == null or not is_live():
 		return
+	_low_fx = _low_effects()
 	for c in _crates_root.get_children():
 		_crates_root.remove_child(c)
 		c.queue_free()
 
 	# Up to 12 live crates: 3 columns x 2 rows x 2 high inside the Cold Store (local to plot C).
+	_stale_crate_count = 0
+	_has_d_grade = false
+	for raw_crate in sim.cold_store:
+		var c_data: Dictionary = raw_crate
+		var c_grade := str(c_data.get("grade", "B"))
+		var c_days := int(c_data.get("days_until_spoil", 3))
+		if c_grade == "D":
+			_has_d_grade = true
+		if crate_freshness_state(c_grade, c_days) == "stale":
+			_stale_crate_count += 1
+	if _harbor_set != null and is_instance_valid(_harbor_set):
+		_harbor_set.set_crate_interest(_stale_crate_count, _has_d_grade)
+
 	var max_crates := mini(sim.cold_store.size(), 12)
 	for i in range(max_crates):
 		var crate_data: Dictionary = sim.cold_store[i]
 		var grade := str(crate_data.get("grade", "B"))
+		var days_left := int(crate_data.get("days_until_spoil", 3))
 		var layer := i / 6
 		var slot := i % 6
 		var row := slot / 3
 		var col_i := slot % 3
 		var pos := Vector3(-0.95 + float(col_i) * 0.62, 0.16 + float(layer) * 0.40, -0.20 + float(row) * 0.78)
-		var crate := make_fish_crate("LiveCrate_%d" % i, grade)
+		var crate := make_fish_crate("LiveCrate_%d" % i, grade, days_left, _low_fx)
 		crate.position = pos
 		crate.rotation.y = randf_range(-0.08, 0.08)
 		_crates_root.add_child(crate)
@@ -670,21 +690,107 @@ func sync_crates() -> void:
 	_last_crate_count = max_crates
 
 
-static func make_fish_crate(node_name: String, grade: String) -> Node3D:
+func get_stale_crate_count() -> int:
+	return _stale_crate_count
+
+
+static func crate_freshness_state(grade: String, days_until_spoil: int) -> String:
+	if grade == "D" or days_until_spoil <= 1:
+		return "stale"
+	if grade in ["B", "C"] or days_until_spoil <= 2:
+		return "aging"
+	return "fresh"
+
+
+static func make_fish_crate(node_name: String, grade: String, days_until_spoil: int = 3, low_effects: bool = false) -> Node3D:
+	var state := crate_freshness_state(grade, days_until_spoil)
 	var root := Node3D.new()
 	root.name = node_name
+	root.set_meta("grade", grade)
+	root.set_meta("days_until_spoil", days_until_spoil)
+	root.set_meta("freshness_state", state)
 	var crate := HarborArt.model("pirate-kit", "crate", 0.44)
 	root.add_child(crate)
-	var col: Color = GRADE_COLORS.get(grade, GRADE_COLORS["B"])
-	# Grade tag on the front + ice and fish on top (tag + ice batched into one mesh)
-	root.add_child(HarborArt.box("GradeTag", Vector3(0.22, 0.14, 0.02), Vector3(0.0, 0.18, 0.3), HarborArt.mat(col, 0.6)))
-	root.add_child(HarborArt.box("Ice", Vector3(0.40, 0.04, 0.50), Vector3(0.0, 0.33, 0.0), HarborArt.mat(Color(0.88, 0.96, 1.0), 0.25)))
+	var base_col: Color = GRADE_COLORS.get(grade, GRADE_COLORS["B"])
+	var tag_col := base_col
+	var tag_pos := Vector3(0.0, 0.18, 0.3)
+	var tag_rot := Vector3.ZERO
+	var ice_size := Vector3(0.42, 0.06, 0.52)
+	var ice_pos := Vector3(0.0, 0.33, 0.0)
+	var ice_col := Color(0.88, 0.97, 1.0)
+	var ice_rough := 0.20
+	var fish_y := 0.34
+	var fish_rot := Vector3(0.0, 0.0, 90.0)
+	match state:
+		"fresh":
+			# Crisp frosted A-grade look with tiny faceted ice glints (merged into CrateDressing).
+			var glint_mat := HarborArt.mat(HarborArt.FROST.lightened(0.42), 0.15)
+			var g1 := HarborArt.box("FrostGlintA", Vector3(0.11, 0.04, 0.11), Vector3(-0.12, 0.36, -0.15), glint_mat)
+			g1.rotation_degrees = Vector3(12.0, 40.0, -8.0)
+			root.add_child(g1)
+			var g2 := HarborArt.box("FrostGlintB", Vector3(0.09, 0.035, 0.09), Vector3(0.14, 0.355, 0.14), glint_mat)
+			g2.rotation_degrees = Vector3(-10.0, 28.0, 14.0)
+			root.add_child(g2)
+		"aging":
+			# Duller/yellowing tag & thinner melting ice.
+			tag_col = base_col.lerp(Color(0.76, 0.68, 0.42), 0.30)
+			tag_rot = Vector3(0.0, 0.0, -3.5)
+			ice_size = Vector3(0.36, 0.03, 0.44)
+			ice_pos = Vector3(0.0, 0.318, 0.0)
+			ice_col = Color(0.80, 0.84, 0.78)
+			ice_rough = 0.55
+			fish_y = 0.32
+			fish_rot = Vector3(0.0, 6.0, 90.0)
+		"stale":
+			# Clearly tired look: tilted faded tag, sparse slush, dark melt patch.
+			tag_col = base_col.lerp(Color(0.48, 0.34, 0.24), 0.45)
+			tag_pos = Vector3(0.0, 0.165, 0.302)
+			tag_rot = Vector3(4.0, 0.0, -13.0)
+			ice_size = Vector3(0.24, 0.02, 0.28)
+			ice_pos = Vector3(-0.04, 0.305, -0.02)
+			ice_col = Color(0.62, 0.60, 0.50)
+			ice_rough = 0.85
+			fish_y = 0.295
+			fish_rot = Vector3(12.0, -10.0, 96.0)
+			root.add_child(HarborArt.box("MeltPatch", Vector3(0.34, 0.014, 0.40), Vector3(0.03, 0.292, 0.02), HarborArt.mat(Color(0.42, 0.38, 0.30), 0.92)))
+	var tag := HarborArt.box("GradeTag", Vector3(0.22, 0.14, 0.02), tag_pos, HarborArt.mat(tag_col, 0.62 if state == "fresh" else 0.82))
+	tag.rotation_degrees = tag_rot
+	root.add_child(tag)
+	root.add_child(HarborArt.box("Ice", ice_size, ice_pos, HarborArt.mat(ice_col, ice_rough)))
 	var fish := HarborArt.model("food-kit", "fish", 0.55)
-	fish.position = Vector3(0.0, 0.33, 0.0)
-	fish.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	fish.position = Vector3(0.0, fish_y, 0.0)
+	fish.rotation_degrees = fish_rot
 	root.add_child(fish)
 	HarborArt.set_cast_shadow(fish, false)
 	HarborArt.merge_static(root, "CrateDressing")
+	var show_cue := state == "stale" and not low_effects
+	root.set_meta("has_spoil_cue", show_cue)
+	if show_cue:
+		var cue := CPUParticles3D.new()
+		cue.name = "SpoilCue"
+		cue.position = Vector3(0.0, 0.48, 0.0)
+		cue.amount = 3
+		cue.lifetime = 1.2
+		cue.preprocess = 0.5
+		cue.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		cue.emission_box_extents = Vector3(0.18, 0.05, 0.20)
+		cue.direction = Vector3(0.0, 1.0, 0.0)
+		cue.spread = 55.0
+		cue.initial_velocity_min = 0.12
+		cue.initial_velocity_max = 0.24
+		cue.gravity = Vector3(0.0, -0.10, 0.0)
+		cue.scale_amount_min = 0.8
+		cue.scale_amount_max = 1.2
+		var speck := BoxMesh.new()
+		speck.size = Vector3(0.032, 0.032, 0.032)
+		var speck_mat := StandardMaterial3D.new()
+		speck_mat.albedo_color = Color(0.24, 0.22, 0.15)
+		speck_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		speck.material = speck_mat
+		cue.mesh = speck
+		cue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cue.emitting = true
+		root.add_child(cue)
 	return root
 
 
@@ -839,6 +945,7 @@ func sync_staff() -> void:
 			"carrying": false,
 			"haul_phase": "",
 			"haul_grade": "B",
+			"haul_dest": "cold",
 			"last_delta": 0.0,
 		}
 		_staff_actors.append(actor)
@@ -896,12 +1003,61 @@ func _room_xform(kind: String) -> Transform3D:
 	return Transform3D.IDENTITY
 
 
+func _station_info(station: String) -> Dictionary:
+	if station == "cafe_lane":
+		return {"pos": CAFE_LANE_POS, "yaw": CAFE_LANE_YAW, "anim": "PickUp"}
+	return CrewJobs.STATIONS.get(station, CrewJobs.STATIONS["cold"])
+
+
+func _choose_haul_destination(grade: String, a_idx: int) -> String:
+	if sim != null and sim.smoker_unlocked and grade in ["B", "C", "D"]:
+		return "smoker"
+	if sim != null and sim.town != null and sim.town.is_open("pella_cafe") and grade == "A" and a_idx % 2 == 1:
+		return "cafe_lane"
+	return "cold"
+
+
 ## Enqueues crate-hauling runs when a trip or catch lands (M17 #98).
 func _queue_crate_hauls(crates: Array[Dictionary]) -> void:
-	var count := mini(crates.size(), 6)
+	var grades: Array[String] = []
+	for i in range(mini(crates.size(), 6)):
+		grades.append(str(crates[i].get("grade", "B")))
+	queue_post_catch_hauls(grades)
+
+
+## Queues visible ashore crew hauling with grade-tagged crates toward Cold Store,
+## Smokehouse (when unlocked), or Pella's Cafe lane (when open).
+func queue_post_catch_hauls(grades: Array[String]) -> int:
+	var count := mini(grades.size(), 6)
+	_last_haul_destinations.clear()
+	var a_seen := 0
 	for i in range(count):
-		_haul_queue.append(str(crates[i].get("grade", "B")))
+		var g := grades[i]
+		var dest := _choose_haul_destination(g, a_seen)
+		if g == "A":
+			a_seen += 1
+		_haul_queue.append({"grade": g, "dest": dest})
+		_last_haul_destinations.append(dest)
 	_dispatch_haul_tasks()
+	return count
+
+
+func get_last_haul_destinations() -> Array[String]:
+	return _last_haul_destinations.duplicate()
+
+
+func get_active_haul_tasks() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for actor in _staff_actors:
+		var phase := str(actor.get("haul_phase", ""))
+		if phase != "":
+			out.append({
+				"id": str(actor.get("id", "")),
+				"phase": phase,
+				"grade": str(actor.get("haul_grade", "B")),
+				"dest": str(actor.get("haul_dest", "cold")),
+			})
+	return out
 
 
 func _dispatch_haul_tasks() -> void:
@@ -918,9 +1074,10 @@ func _dispatch_haul_tasks() -> void:
 			continue
 		if str(actor.get("haul_phase", "")) != "" or not (actor["post"] as Dictionary).is_empty():
 			continue
-		var grade: String = _haul_queue.pop_front()
+		var task: Dictionary = _haul_queue.pop_front()
 		actor["haul_phase"] = "to_berth"
-		actor["haul_grade"] = grade
+		actor["haul_grade"] = str(task.get("grade", "B"))
+		actor["haul_dest"] = str(task.get("dest", "cold"))
 		actor["carrying"] = false
 		(actor["crate"] as Node3D).visible = false
 		actor["station"] = "berth"
@@ -933,9 +1090,10 @@ func _dispatch_haul_tasks() -> void:
 
 func _on_staff_arrived(actor: Dictionary, station: String, anim: CharacterAnimator) -> void:
 	var haul_phase := str(actor.get("haul_phase", ""))
+	var haul_dest := str(actor.get("haul_dest", "cold"))
 	if haul_phase == "to_berth" and station == "berth":
-		# Picked up a landed crate at the berth -> carry it to the Cold Store
-		actor["haul_phase"] = "to_cold"
+		# Picked up a landed crate at the berth -> carry it to its destination.
+		actor["haul_phase"] = "to_dest"
 		actor["carrying"] = true
 		_set_crate_tag_grade(actor.get("crate_tag", null) as MeshInstance3D, str(actor.get("haul_grade", "B")))
 		(actor["crate"] as Node3D).visible = true
@@ -943,22 +1101,24 @@ func _on_staff_arrived(actor: Dictionary, station: String, anim: CharacterAnimat
 		if anim != null:
 			anim.trigger_oneshot("PickUp", "Carry")
 		return
-	if haul_phase == "to_cold" and station == "cold":
-		# Delivered crate to Cold Store!
+	if haul_phase in ["to_cold", "to_dest"] and station == haul_dest:
+		# Delivered crate to Cold Store, Smoker, or Pella's Cafe lane!
 		var was_grade_a := str(actor.get("haul_grade", "B")) == "A"
 		actor["haul_phase"] = ""
 		actor["carrying"] = false
 		(actor["crate"] as Node3D).visible = false
 		actor["wait"] = 1.0
-		if _cold_room != null:
+		if haul_dest == "cold" and _cold_room != null:
 			HarborArt.bounce(_cold_room, 0.03)
+		elif haul_dest == "smoker" and _smoker_built_group != null and _smoker_built_group.visible:
+			HarborArt.bounce(_smoker_built_group, 0.03)
 		if anim != null:
-			anim.trigger_oneshot("Celebrate" if was_grade_a else "PickUp", "Idle")
+			anim.trigger_oneshot("Celebrate" if (was_grade_a or haul_dest == "cafe_lane") else "PickUp", "Idle")
 		return
 	# At work: deckhands take a crate from the berth along to the cold store.
 	actor["carrying"] = station == "berth" and str(actor["role"]) == "deckhand" and sim != null and not sim.cold_store.is_empty()
 	(actor["crate"] as Node3D).visible = false
-	var st := str(CrewJobs.STATIONS[station]["anim"])
+	var st := str(_station_info(station)["anim"])
 	if anim != null:
 		if st == "PickUp":
 			anim.trigger_oneshot("PickUp", "Idle")
@@ -968,8 +1128,8 @@ func _on_staff_arrived(actor: Dictionary, station: String, anim: CharacterAnimat
 
 func _start_next_staff_leg(actor: Dictionary, anim: CharacterAnimator) -> void:
 	var haul_phase := str(actor.get("haul_phase", ""))
-	if haul_phase == "to_cold":
-		actor["station"] = "cold"
+	if haul_phase in ["to_cold", "to_dest"]:
+		actor["station"] = str(actor.get("haul_dest", "cold"))
 		actor["wait"] = 0.8
 		actor["arrived"] = false
 		actor["nav_target_key"] = ""

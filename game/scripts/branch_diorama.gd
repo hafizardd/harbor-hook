@@ -393,7 +393,13 @@ func sync_crates() -> void:
 		c.queue_free()
 	var count := mini(sim.cold_store.size(), MAX_CRATES)
 	for i in count:
-		var crate := HarborDiorama.make_fish_crate("LiveCrate_%d" % i, str(sim.cold_store[i].get("grade", "B")))
+		var crate_data: Dictionary = sim.cold_store[i]
+		var crate := HarborDiorama.make_fish_crate(
+			"LiveCrate_%d" % i,
+			str(crate_data.get("grade", "B")),
+			int(crate_data.get("days_until_spoil", 3)),
+			_low_effects()
+		)
 		var slot := i % 6
 		crate.position = Vector3(-0.95 + float(slot % 3) * 0.62, 0.16 + float(i / 6) * 0.40, -0.20 + float(slot / 3) * 0.78)
 		crate.rotation.y = sin(float(i) * 12.9) * 0.08

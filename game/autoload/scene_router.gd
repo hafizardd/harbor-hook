@@ -105,8 +105,34 @@ func clear() -> void:
 	_host = null
 
 
+func _uses_camera_transition(view: String, params: Dictionary, in_host: bool) -> bool:
+	if not in_host or _is_reduce_motion():
+		return false
+	if params.has("harbor"):
+		return false
+	if not (view in ["diorama", "fishing"]):
+		return false
+	if current_view == view:
+		return false
+	return _host.has_method("run_camera_transition")
+
+
+func _is_reduce_motion() -> bool:
+	var settings := get_node_or_null("/root/Settings")
+	return settings != null and settings.has_method("is_reduce_motion") and bool(settings.call("is_reduce_motion"))
+
+
 func _run_transition(view: String, params: Dictionary, in_host: bool) -> void:
 	_busy = true
+	if _uses_camera_transition(view, params, in_host):
+		if _fade_rect != null:
+			_fade_rect.color.a = 0.0
+			_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		await _host.run_camera_transition(view, params)
+		notify_view(view, params)
+		_busy = false
+		transition_finished.emit(view)
+		return
 	await _fade(1.0, FADE_TIME * (0.6 if in_host else 1.0))
 	if in_host:
 		_host.enter_view(view, params)
@@ -126,8 +152,7 @@ func _fade(to_alpha: float, duration: float) -> void:
 	if _fade_rect == null:
 		return
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_STOP if to_alpha > 0.0 else Control.MOUSE_FILTER_IGNORE
-	var settings := get_node_or_null("/root/Settings")
-	if settings != null and settings.has_method("is_reduce_motion") and bool(settings.call("is_reduce_motion")):
+	if _is_reduce_motion():
 		_fade_rect.color.a = to_alpha
 		await get_tree().process_frame
 		return

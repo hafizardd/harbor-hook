@@ -6355,7 +6355,23 @@ msgid "%d KH"
 msgstr ""
 
 #: scripts/harbor_hud.gd
+msgid "%d crate%s at risk before closing"
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "%d crate%s at risk, %d ferry load%s queued"
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "%d crate%s ready for market"
+msgstr ""
+
+#: scripts/harbor_hud.gd
 msgid "%d fresh crates"
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "%d harbor shipment%s queued"
 msgstr ""
 
 #: scripts/harbor_hud.gd
@@ -6475,6 +6491,10 @@ msgid "Atlas"
 msgstr ""
 
 #: scripts/harbor_hud.gd
+msgid "Auction Bell"
+msgstr ""
+
+#: scripts/harbor_hud.gd
 msgid "Auto-sail: %s departed for %s"
 msgstr ""
 
@@ -6560,6 +6580,10 @@ msgstr ""
 
 #: scripts/harbor_hud.gd
 msgid "Crew & Roster (C)"
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "Ferry Closing"
 msgstr ""
 
 #: scripts/harbor_hud.gd
