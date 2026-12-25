@@ -117,9 +117,11 @@ var _cutscene_player: CutscenePlayer
 ## The harbor the player was in when a story scene took them to Skarra.
 var _story_from: String = ""
 var _banner_panel: PanelContainer
+var _banner_icon: TextureRect
 var _banner_title: Label
 var _banner_body: Label
 var _banner_timer: float = 0.0
+var _last_auction_cue: Dictionary = {}
 var _pending_unlocks: Array[Dictionary] = []
 var _toast_wrap: HBoxContainer
 var _stats_panel: PanelContainer
@@ -1354,12 +1356,24 @@ func _build_layout() -> void:
 	var bvb := VBoxContainer.new()
 	bvb.add_theme_constant_override("separation", 2)
 	_banner_panel.add_child(bvb)
+	var btitle_row := HBoxContainer.new()
+	btitle_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btitle_row.add_theme_constant_override("separation", 6)
+	bvb.add_child(btitle_row)
+	_banner_icon = TextureRect.new()
+	_banner_icon.name = "BannerIcon"
+	_banner_icon.custom_minimum_size = Vector2(16, 16)
+	_banner_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_banner_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_banner_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_banner_icon.visible = false
+	btitle_row.add_child(_banner_icon)
 	_banner_title = Label.new()
 	_banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner_title.add_theme_font_override("font", HEADING_FONT)
 	_banner_title.add_theme_font_size_override("font_size", 15)
 	_banner_title.add_theme_color_override("font_color", ACCENT_ORANGE)
-	bvb.add_child(_banner_title)
+	btitle_row.add_child(_banner_title)
 	_banner_body = Label.new()
 	_banner_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner_body.add_theme_font_size_override("font_size", 12)
@@ -1590,9 +1604,15 @@ func _rebuild_tracker_card(focused: Dictionary) -> void:
 	_tracker_box.add_child(open_btn)
 
 
-func show_completion_banner(title_txt: String, body_txt: String) -> void:
+func show_completion_banner(title_txt: String, body_txt: String, icon_name: String = "", icon_tint: Color = Color(0, 0, 0, 0)) -> void:
 	if _banner_panel == null:
 		return
+	if _banner_icon != null:
+		if icon_name != "":
+			_banner_icon.texture = HudIcons.get_icon(icon_name, icon_tint)
+			_banner_icon.visible = true
+		else:
+			_banner_icon.visible = false
 	_banner_title.text = title_txt
 	_banner_body.text = body_txt
 	if _motion != null:
@@ -1600,6 +1620,28 @@ func show_completion_banner(title_txt: String, body_txt: String) -> void:
 	else:
 		_banner_panel.visible = true
 	_banner_timer = 3.8
+
+
+## Subtle late-afternoon auction bell / ferry closing cue (colorblind-safe icon + text).
+func show_auction_bell_cue(at_risk: int, total_crates: int, ferry_count: int = 0) -> void:
+	if at_risk > 0:
+		_last_auction_cue = {"kind": "risk", "at_risk": at_risk, "total_crates": total_crates, "ferry_count": ferry_count}
+		var body := Loc.f("%d crate%s at risk before closing", [at_risk, "" if at_risk == 1 else "s"])
+		if ferry_count > 0:
+			body = Loc.f("%d crate%s at risk, %d ferry load%s queued", [at_risk, "" if at_risk == 1 else "s", ferry_count, "" if ferry_count == 1 else "s"])
+		show_completion_banner("Auction Bell", body, "alert", ACCENT_ORANGE)
+	elif total_crates > 0:
+		_last_auction_cue = {"kind": "stock", "at_risk": 0, "total_crates": total_crates, "ferry_count": ferry_count}
+		show_completion_banner("Auction Bell", Loc.f("%d crate%s ready for market", [total_crates, "" if total_crates == 1 else "s"]), "crate", HudIcons.TEAL)
+	elif ferry_count > 0:
+		_last_auction_cue = {"kind": "ferry", "at_risk": 0, "total_crates": 0, "ferry_count": ferry_count}
+		show_completion_banner("Ferry Closing", Loc.f("%d harbor shipment%s queued", [ferry_count, "" if ferry_count == 1 else "s"]), "boat", HudIcons.TEAL)
+	if _banner_timer > 0.0:
+		_banner_timer = 4.5
+
+
+func get_last_auction_cue() -> Dictionary:
+	return _last_auction_cue.duplicate()
 
 
 func _show_unlocks() -> void:

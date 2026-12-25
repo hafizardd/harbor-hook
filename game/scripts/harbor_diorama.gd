@@ -93,6 +93,8 @@ var _plot_rooms: Dictionary = {} # plot id -> CutawayRoom
 var _hovered: String = ""
 var _hitboxes: Dictionary = {} # name -> StaticBody3D
 var _last_crate_count: int = 0
+var _stale_crate_count: int = 0
+var _has_d_grade: bool = false
 var _hanging_fish: Array[Node3D] = []
 var _harbor_set: HarborSet
 var _last_tier: int = 0
@@ -641,16 +643,30 @@ func sync_crates() -> void:
 		c.queue_free()
 
 	# Up to 12 live crates: 3 columns x 2 rows x 2 high inside the Cold Store (local to plot C).
+	_stale_crate_count = 0
+	_has_d_grade = false
+	for raw_crate in sim.cold_store:
+		var c_data: Dictionary = raw_crate
+		var c_grade := str(c_data.get("grade", "B"))
+		var c_days := int(c_data.get("days_until_spoil", 3))
+		if c_grade == "D":
+			_has_d_grade = true
+		if crate_freshness_state(c_grade, c_days) == "stale":
+			_stale_crate_count += 1
+	if _harbor_set != null and is_instance_valid(_harbor_set):
+		_harbor_set.set_crate_interest(_stale_crate_count, _has_d_grade)
+
 	var max_crates := mini(sim.cold_store.size(), 12)
 	for i in range(max_crates):
 		var crate_data: Dictionary = sim.cold_store[i]
 		var grade := str(crate_data.get("grade", "B"))
+		var days_left := int(crate_data.get("days_until_spoil", 3))
 		var layer := i / 6
 		var slot := i % 6
 		var row := slot / 3
 		var col_i := slot % 3
 		var pos := Vector3(-0.95 + float(col_i) * 0.62, 0.16 + float(layer) * 0.40, -0.20 + float(row) * 0.78)
-		var crate := make_fish_crate("LiveCrate_%d" % i, grade)
+		var crate := make_fish_crate("LiveCrate_%d" % i, grade, days_left, _low_fx)
 		crate.position = pos
 		crate.rotation.y = randf_range(-0.08, 0.08)
 		_crates_root.add_child(crate)
@@ -659,21 +675,107 @@ func sync_crates() -> void:
 	_last_crate_count = max_crates
 
 
-static func make_fish_crate(node_name: String, grade: String) -> Node3D:
+func get_stale_crate_count() -> int:
+	return _stale_crate_count
+
+
+static func crate_freshness_state(grade: String, days_until_spoil: int) -> String:
+	if grade == "D" or days_until_spoil <= 1:
+		return "stale"
+	if grade in ["B", "C"] or days_until_spoil <= 2:
+		return "aging"
+	return "fresh"
+
+
+static func make_fish_crate(node_name: String, grade: String, days_until_spoil: int = 3, low_effects: bool = false) -> Node3D:
+	var state := crate_freshness_state(grade, days_until_spoil)
 	var root := Node3D.new()
 	root.name = node_name
+	root.set_meta("grade", grade)
+	root.set_meta("days_until_spoil", days_until_spoil)
+	root.set_meta("freshness_state", state)
 	var crate := HarborArt.model("pirate-kit", "crate", 0.44)
 	root.add_child(crate)
-	var col: Color = GRADE_COLORS.get(grade, GRADE_COLORS["B"])
-	# Grade tag on the front + ice and fish on top (tag + ice batched into one mesh)
-	root.add_child(HarborArt.box("GradeTag", Vector3(0.22, 0.14, 0.02), Vector3(0.0, 0.18, 0.3), HarborArt.mat(col, 0.6)))
-	root.add_child(HarborArt.box("Ice", Vector3(0.40, 0.04, 0.50), Vector3(0.0, 0.33, 0.0), HarborArt.mat(Color(0.88, 0.96, 1.0), 0.25)))
+	var base_col: Color = GRADE_COLORS.get(grade, GRADE_COLORS["B"])
+	var tag_col := base_col
+	var tag_pos := Vector3(0.0, 0.18, 0.3)
+	var tag_rot := Vector3.ZERO
+	var ice_size := Vector3(0.42, 0.06, 0.52)
+	var ice_pos := Vector3(0.0, 0.33, 0.0)
+	var ice_col := Color(0.88, 0.97, 1.0)
+	var ice_rough := 0.20
+	var fish_y := 0.34
+	var fish_rot := Vector3(0.0, 0.0, 90.0)
+	match state:
+		"fresh":
+			# Crisp frosted A-grade look with tiny faceted ice glints (merged into CrateDressing).
+			var glint_mat := HarborArt.mat(HarborArt.FROST.lightened(0.42), 0.15)
+			var g1 := HarborArt.box("FrostGlintA", Vector3(0.11, 0.04, 0.11), Vector3(-0.12, 0.36, -0.15), glint_mat)
+			g1.rotation_degrees = Vector3(12.0, 40.0, -8.0)
+			root.add_child(g1)
+			var g2 := HarborArt.box("FrostGlintB", Vector3(0.09, 0.035, 0.09), Vector3(0.14, 0.355, 0.14), glint_mat)
+			g2.rotation_degrees = Vector3(-10.0, 28.0, 14.0)
+			root.add_child(g2)
+		"aging":
+			# Duller/yellowing tag & thinner melting ice.
+			tag_col = base_col.lerp(Color(0.76, 0.68, 0.42), 0.30)
+			tag_rot = Vector3(0.0, 0.0, -3.5)
+			ice_size = Vector3(0.36, 0.03, 0.44)
+			ice_pos = Vector3(0.0, 0.318, 0.0)
+			ice_col = Color(0.80, 0.84, 0.78)
+			ice_rough = 0.55
+			fish_y = 0.32
+			fish_rot = Vector3(0.0, 6.0, 90.0)
+		"stale":
+			# Clearly tired look: tilted faded tag, sparse slush, dark melt patch.
+			tag_col = base_col.lerp(Color(0.48, 0.34, 0.24), 0.45)
+			tag_pos = Vector3(0.0, 0.165, 0.302)
+			tag_rot = Vector3(4.0, 0.0, -13.0)
+			ice_size = Vector3(0.24, 0.02, 0.28)
+			ice_pos = Vector3(-0.04, 0.305, -0.02)
+			ice_col = Color(0.62, 0.60, 0.50)
+			ice_rough = 0.85
+			fish_y = 0.295
+			fish_rot = Vector3(12.0, -10.0, 96.0)
+			root.add_child(HarborArt.box("MeltPatch", Vector3(0.34, 0.014, 0.40), Vector3(0.03, 0.292, 0.02), HarborArt.mat(Color(0.42, 0.38, 0.30), 0.92)))
+	var tag := HarborArt.box("GradeTag", Vector3(0.22, 0.14, 0.02), tag_pos, HarborArt.mat(tag_col, 0.62 if state == "fresh" else 0.82))
+	tag.rotation_degrees = tag_rot
+	root.add_child(tag)
+	root.add_child(HarborArt.box("Ice", ice_size, ice_pos, HarborArt.mat(ice_col, ice_rough)))
 	var fish := HarborArt.model("food-kit", "fish", 0.55)
-	fish.position = Vector3(0.0, 0.33, 0.0)
-	fish.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	fish.position = Vector3(0.0, fish_y, 0.0)
+	fish.rotation_degrees = fish_rot
 	root.add_child(fish)
 	HarborArt.set_cast_shadow(fish, false)
 	HarborArt.merge_static(root, "CrateDressing")
+	var show_cue := state == "stale" and not low_effects
+	root.set_meta("has_spoil_cue", show_cue)
+	if show_cue:
+		var cue := CPUParticles3D.new()
+		cue.name = "SpoilCue"
+		cue.position = Vector3(0.0, 0.48, 0.0)
+		cue.amount = 3
+		cue.lifetime = 1.2
+		cue.preprocess = 0.5
+		cue.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		cue.emission_box_extents = Vector3(0.18, 0.05, 0.20)
+		cue.direction = Vector3(0.0, 1.0, 0.0)
+		cue.spread = 55.0
+		cue.initial_velocity_min = 0.12
+		cue.initial_velocity_max = 0.24
+		cue.gravity = Vector3(0.0, -0.10, 0.0)
+		cue.scale_amount_min = 0.8
+		cue.scale_amount_max = 1.2
+		var speck := BoxMesh.new()
+		speck.size = Vector3(0.032, 0.032, 0.032)
+		var speck_mat := StandardMaterial3D.new()
+		speck_mat.albedo_color = Color(0.24, 0.22, 0.15)
+		speck_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		speck.material = speck_mat
+		cue.mesh = speck
+		cue.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cue.emitting = true
+		root.add_child(cue)
 	return root
 
 

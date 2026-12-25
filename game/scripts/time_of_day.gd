@@ -9,6 +9,8 @@ extends Node
 signal phase_changed(is_night: bool)
 ## The running clock went past 00:00. Not sent by set_time() or the skips.
 signal midnight_passed
+## The running clock went past the late-afternoon auction bell (~17:00). Not sent by set_time() or the skips.
+signal auction_bell_rung
 
 ## Baked shoreline distance mask (tools/bake_shore_mask.gd). World XZ bounds: min (-48,-48), size 96x96.
 const SHORE_MASK_PATH := "res://assets/textures/shore_mask.png"
@@ -16,6 +18,8 @@ const SHORE_BOUNDS := Vector4(-48.0, -48.0, 96.0, 96.0)
 
 ## 00:00 on the `time` scale, see get_clock_string().
 const MIDNIGHT := 0.92
+## Late-afternoon auction bell (~17:05 on get_clock_string()).
+const AUCTION_BELL_TIME := 0.61
 
 @export var cycle_seconds: float = 300.0
 @export var running: bool = true
@@ -29,6 +33,7 @@ var water_material: ShaderMaterial
 var _lanterns: Array[Dictionary] = [] # { light: OmniLight3D, energy: float, glow: StandardMaterial3D }
 var _glow_materials: Array[Dictionary] = [] # { mat: StandardMaterial3D, day: float, night: float }
 var _was_night: bool = false
+var _bell_rang_today: bool = false
 
 # Weather visual blending (M14 #77)
 var _weather_id: String = "clear"
@@ -137,11 +142,19 @@ func _process(delta: float) -> void:
 	if _lightning_flash > 0.0:
 		_lightning_flash = maxf(0.0, _lightning_flash - delta * 3.8)
 	var turned := false
+	var bell_rang := false
 	if running and not paused and cycle_seconds > 0.0:
 		var next := time + delta / cycle_seconds
 		turned = time < MIDNIGHT and next >= MIDNIGHT
+		bell_rang = not _bell_rang_today and time < AUCTION_BELL_TIME and next >= AUCTION_BELL_TIME
+		if bell_rang:
+			_bell_rang_today = true
+		if turned:
+			_bell_rang_today = false
 		time = fposmod(next, 1.0)
 	apply()
+	if bell_rang:
+		auction_bell_rung.emit()
 	if turned:
 		midnight_passed.emit()
 
@@ -206,6 +219,7 @@ func is_before_midnight() -> bool:
 
 func set_time(t: float) -> void:
 	time = fposmod(t, 1.0)
+	_bell_rang_today = time >= AUCTION_BELL_TIME and time < MIDNIGHT
 	apply()
 
 

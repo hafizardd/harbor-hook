@@ -758,6 +758,7 @@ func _build_diorama_and_hud() -> void:
 	_harbor_hud.festival_fishing_requested.connect(func() -> void: SceneRouter.go_to("fishing", {"festival": true}))
 	_harbor_hud.day_night_toggled.connect(_skip_day_night)
 	_time_of_day.midnight_passed.connect(_harbor_hud.advance_day)
+	_time_of_day.auction_bell_rung.connect(_on_auction_bell_rung)
 	_harbor_hud.rotate_requested.connect(func(dir: int) -> void: camera_rig.rotate_step(dir))
 	_harbor_hud.zoom_requested.connect(func(dir: int) -> void: camera_rig.step_zoom(dir))
 	_harbor_hud.bookmark_requested.connect(func(bookmark: String) -> void: camera_rig.jump_to_bookmark(bookmark))
@@ -782,6 +783,31 @@ func _build_diorama_and_hud() -> void:
 	if _is_loaded_game:
 		_harbor_hud.mark_saved()
 		_harbor_hud.get_modal().resume_event()
+
+
+func _on_auction_bell_rung() -> void:
+	if sim == null or camera_rig.mode != DioramaCamera.ViewMode.DIORAMA:
+		return
+	if _harbor_hud != null and _harbor_hud.is_story_playing():
+		return
+	var at_risk := 0
+	var total_crates := sim.cold_store.size()
+	for c: Dictionary in sim.cold_store:
+		if int(c.get("days_until_spoil", 99)) <= 1 or str(c.get("grade", "")) == "D":
+			at_risk += 1
+	var ferry_count := 0
+	if sim.freight != null:
+		for sh: Dictionary in sim.freight.shipments:
+			if str(sh.get("from", "")) == sim.view_harbor().id:
+				ferry_count += 1
+	if total_crates <= 0 and ferry_count <= 0:
+		return
+	if _audio != null:
+		_audio.play_sfx("bell", 0.02, -2.0)
+	if _harbor_hud != null:
+		_harbor_hud.show_auction_bell_cue(at_risk, total_crates, ferry_count)
+	if at_risk > 0 and _set != null and sim.is_home_view():
+		_set.trigger_gull_steal(true)
 
 
 func _on_quest_celebrated(quest: Dictionary) -> void:

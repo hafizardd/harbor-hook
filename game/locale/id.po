@@ -9385,3 +9385,21 @@ msgstr "Suara tombol"
 
 msgid "Wider green zone"
 msgstr "Zona hijau lebih lebar"
+
+msgid "%d crate%s at risk before closing"
+msgstr "%1$d peti rawan busuk sebelum tutup"
+
+msgid "%d crate%s at risk, %d ferry load%s queued"
+msgstr "%1$d peti rawan busuk, %3$d muatan feri mengantre"
+
+msgid "%d crate%s ready for market"
+msgstr "%1$d peti siap dijual di pasar"
+
+msgid "%d harbor shipment%s queued"
+msgstr "%1$d kiriman pelabuhan mengantre"
+
+msgid "Auction Bell"
+msgstr "Lonceng Lelang"
+
+msgid "Ferry Closing"
+msgstr "Feri Hampir Berangkat"
