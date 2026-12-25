@@ -9,13 +9,19 @@ const DEBT_TRIGGER_DAYS: int = 30
 const DEFAULT_LOAN_AMOUNT: float = 1500.0
 const DEFAULT_LOAN_DAYS: int = 60
 const DEFAULT_LOAN_INTEREST: float = 0.05
+## Outfit -> Kenney Mini Character model.
+const LOOK_MODELS := {
+	"oilskin": "character-worker",
+	"knit": "character-female-c",
+	"captain": "character-male-c",
+}
 
 var money: float = 220.0
 var reputation: float = 0.6
 var know_how: int = 0
 var daily_overhead: float = 6.0
 var player_name: String = "Skipper"
-var player_look: String = "oilskin" # oilskin | knit | captain
+var player_look: String = "oilskin" # a key of LOOK_MODELS
 ## Owner XP from hand fishing; angler perks spend it from M10.
 var owner_xp: int = 0
 ## Non-starter lures earned from the fish journal.
@@ -205,3 +211,8 @@ func from_dict(data: Dictionary) -> void:
 	loan_offered = bool(data.get("loan_offered", false))
 	loans = SimModule.copy_dict_array(data.get("loans", []))
 	loans_taken = int(data.get("loans_taken", 0))
+
+
+## The character model of the player's outfit.
+func owner_model() -> String:
+	return str(LOOK_MODELS.get(player_look, LOOK_MODELS["oilskin"]))

@@ -14,7 +14,7 @@ const SKIP_CODE = /sim_debug|_bench|play_log|scripts\/loc\.gd/;
 const WORDS_IN = /^(ui\/|sim\/|scripts\/(harbor_hud|harbor_spike|main_menu|photo_mode|hud_motion|cutscene_player|world_labels|fishing\/fishing_(hud|controller|lure)|fishing\/fish_fight))/;
 // Data fields the player reads.
 const FIELDS = new Set(("name short_name title description label text tagline specialty hint bonus bonus_short clue condition_summary banner role location bio gift_note " +
-  "heart_bonus_short tip quest_label message flavor effect group cast reel strike fight result enough where speaker place next buyer_name species_name trait species_label source").split(" "));
+  "heart_bonus_short tip quest_label message flavor effect group cast reel strike fight result enough note where speaker place next buyer_name species_name trait species_label source").split(" "));
 const NOT_IN = { "data/cutscenes.json": /^(?!title$)/, "data/tutorial.json": /^place$/, "data/staff.json": /^role$/ };
 // Words made from ids with capitalize().
 const FROM_IDS = ("Spring Summer Autumn Winter Shallow Mid Deep Normal Golden Albino Melanistic Giant Finesse Strength Instinct Trader Skipper Deckhand Mechanic Cook Processor Clerk Crew " +

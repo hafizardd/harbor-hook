@@ -1,50 +1,69 @@
 {
-  "version": 1,
+  "version": 2,
   "speaker": "Gunnar",
   "portrait": "res://assets/crew/character-worker.png",
   "steps": [
     {
       "id": "welcome",
-      "title": "Look around",
-      "text": "Morning, {name}. I'm Gunnar. I kept this pier standing for your aunt. Shall I walk you through your first day? Q and E turn the view, the wheel zooms.",
-      "next": "Show me around"
+      "title": "Your first day",
+      "text": "Morning, {name}. I'm Gunnar. Let me show you the job once: catch fish, sell them, send out a boat.",
+      "do": [
+        {"text": "Turn the view", "keys": ["Q", "E"], "until": "turned"},
+        {"text": "Zoom in or out", "keys": ["wheel"], "until": "zoomed"}
+      ],
+      "next": "Let's go"
     },
     {
       "id": "catch",
       "title": "Catch three fish",
       "quest": "pro_01_catch_three",
-      "text": "Three fish by hand, that's how every harbor starts. Press Fish (F) and pick the pier.",
+      "text": "Fish pay for everything here, and you catch the first three yourself.",
+      "do": [
+        {"text": "Go fishing", "keys": ["F"], "until": "modal"},
+        {"text": "Choose the pier", "keys": ["mouse"]}
+      ],
       "targets": ["FishSpot_pier", "Dock_fish"],
       "place": "OwnerHitbox",
       "fishing": {
-        "cast": "Move the mouse to aim, then hold Space or the left button. Let go at the white line for a perfect cast.",
-        "reel": "Hold to reel the lure in, let go and it sinks. When a gold \"!\" appears, press once to strike.",
-        "strike": "Now! Press Space or click to set the hook.",
-        "fight": "Hold to fill the gauge and keep it in the green. Too long and the line snaps. Too little and the fish swims away.",
-        "result": "There's your fish. A clean fight gives a better grade and a better price.",
-        "enough": "That's plenty for today. End the day (Esc) and we'll sell them while they're fresh."
+        "cast": {"text": "Hold, and let go at the white line.", "note": "The mouse aims where the lure lands.", "demo": "cast"},
+        "reel": {"text": "Hold to reel in, let go to sink.", "note": "Fish like a lure that moves. When a gold ! appears, press once.", "demo": "reel"},
+        "strike": {"text": "Press now!", "note": "", "demo": "strike"},
+        "fight": {"text": "Keep the needle in the green.", "note": "Hold and it rises, let go and it falls. In the red the line snaps.", "demo": "fight"},
+        "enough": {"text": "That's enough for today.", "note": "End the day, then we sell them while they're fresh.", "keys": ["Esc"]}
       }
     },
     {
       "id": "sell",
       "title": "Sell the catch",
       "quest": "pro_02_first_sale",
-      "text": "Fish lose a grade every few days in the cold store. Open Market, pick a crate and sell it to whoever pays best.",
+      "text": "Fish lose value every few days, so sell them fresh.",
+      "do": [
+        {"text": "Open Market", "keys": ["X"], "until": "panel:market"},
+        {"text": "Press Sell on a crate", "keys": ["mouse"]}
+      ],
       "targets": ["Sell_*", "MarketTab_market", "Dock_market"],
       "place": "ColdStoreHitbox"
     },
     {
       "id": "talk",
-      "title": "Meet the town",
+      "title": "Get your boat fixed",
       "quest": "pro_03_fix_boat",
-      "text": "Come find me in Town (T) and press Talk. I'll have a look at that boat. Folk here remember who drops by.",
+      "text": "Your aunt's boat doesn't run. I can fix it, so come and see me in town.",
+      "do": [
+        {"text": "Open Town", "keys": ["T"], "until": "panel:town"},
+        {"text": "Press Talk next to my name", "keys": ["mouse"]}
+      ],
       "targets": ["TalkBtn_gunnar", "TownTab_npcs", "Dock_town"]
     },
     {
       "id": "hire",
       "title": "Hire a hand",
       "quest": "pro_04_hire_deckhand",
-      "text": "You can't be everywhere. Open Crew, look under Hiring and take on someone you can afford. Short of cash? Fish another day first.",
+      "text": "A boat needs crew. Not enough money yet? Fish another day first.",
+      "do": [
+        {"text": "Open Crew", "keys": ["C"], "until": "panel:staff"},
+        {"text": "Hire someone you can afford", "keys": ["mouse"]}
+      ],
       "targets": ["Hire_*", "CrewTab_hire", "Dock_staff"],
       "place": "OfficeHitbox"
     },
@@ -52,7 +71,11 @@
       "id": "sail",
       "title": "Send the boat out",
       "quest": "pro_05_first_trip",
-      "text": "Now put them to work. Open Fleet, choose a skipper and Set Sail. The card shows the days, the cost and the catch to expect.",
+      "text": "The boat brings in fish while you do something else.",
+      "do": [
+        {"text": "Open Fleet", "keys": ["Z"], "until": "panel:trip"},
+        {"text": "Choose who sails, then press Set Sail", "keys": ["mouse"]}
+      ],
       "targets": ["SetSail_*", "CrewChip_*", "Dock_trip"],
       "place": "BoatHitbox"
     },
@@ -60,34 +83,38 @@
       "id": "day",
       "title": "Let time pass",
       "event": "day",
-      "text": "The harbor runs on its own clock, and a new day starts at midnight. Space pauses it, the 1× button speeds it up, and +1d skips a day.",
+      "text": "Boats come home and buyers pay as the days go by.",
+      "do": [
+        {"text": "Stop the clock, then start it again", "keys": ["Space"], "until": "paused", "targets": ["PauseButton"]},
+        {"text": "Skip to tomorrow with +1d", "keys": ["mouse"]}
+      ],
       "targets": ["StepDayButton"]
     },
     {
       "id": "done",
       "title": "Fair winds",
-      "text": "That's the job: fish, sell, look after your people. Your tasks are in the Quests card, top left. I'll speak up when something new comes along.",
+      "text": "That's the job. Your next task is always on the Quest card, top left. I'll speak up when something is new.",
       "targets": ["TrackerCard"],
       "next": "Thanks, Gunnar"
     }
   ],
   "tips": [
-    {"id": "journal", "group": "Fishing", "title": "Logbook", "panel": "journal", "text": "Every fish you land gets a page: where it lives, when it bites and the lure it likes. Catch more to fill in the clues."},
-    {"id": "boat_fishing", "group": "Fishing", "title": "Fishing from the boat", "fishing": "boat", "text": "Deeper water, bigger fish. Bubbles mark a hot spot, so aim there. Match your lure and its depth to the fish you want."},
-    {"id": "fight_moves", "group": "Fishing", "title": "Fighting a fish", "text": "Green drains its HP and brings it closer. The weaker it gets, the faster it comes. Jump: let go. Dive: hold. Run: ease off. Head shake: short taps. A clean streak raises grade, XP and price."},
-    {"id": "netloft", "group": "Fishing", "title": "Net Loft", "panel": "netloft", "text": "Gear in the dock (L): rods, reels, lines, lures and bait. Locked gear shows its task: finish it, then you can buy the piece."},
-    {"id": "unlocks", "group": "Company", "title": "Unlock tasks", "event": "unlocks", "text": "You finished a task, so something new is for sale. The Quests card opens the journal, and its Unlocks tab lists what is close."},
-    {"id": "quests", "group": "Company", "title": "Quest Journal", "panel": "quests", "text": "Story quests come to you. Side quests wait until you accept them. Focus keeps one on the Quests card, and Go To takes you where it happens."},
-    {"id": "spoil", "group": "Company", "title": "Spoil clock", "event": "spoil", "text": "A crate just lost a grade. Sell the oldest fish first, or build a smoker: smoked fish keeps."},
-    {"id": "boatshed", "group": "Company", "title": "Boat Shed", "panel": "boatshed", "text": "Repair a worn hull before a long trip, buy more boats, and fit parts for hold space, speed and safety."},
-    {"id": "build", "group": "Company", "title": "Harbor Board", "panel": "build", "text": "Pick a plot on the map to build on it. Raising the harbor tier opens new plots, berths and bigger boats."},
-    {"id": "chart", "group": "Company", "title": "Sea Chart", "panel": "chart", "text": "Pick a ground to see its fish, depth and weather. A ground fished too hard needs rest before it pays again."},
-    {"id": "sea_day", "group": "Company", "title": "Skipper a trip yourself", "event": "sea_day", "text": "You're aboard, so each sea day is yours to fish by hand. Or let the boat drift-fish while you rest."},
-    {"id": "town", "group": "Harbor life", "title": "Lyngvik", "panel": "town", "text": "The first chat of the day warms a friendship a little. Gifts and favors do far more. The Notice Board pays for deliveries."},
-    {"id": "kitchen", "group": "Harbor life", "title": "Pella's kitchen", "event": "kitchen", "text": "Pella's stove is lit again. Bring good fish to the Kitchen in Town, keep the heat between the white lines, and the dish sells the next day for more than the raw fish."},
-    {"id": "storm", "group": "Harbor life", "title": "Storms", "event": "storm", "text": "Storm coming in. Boats at sea can take damage and lose days. Check the storm odds on a ground before you set sail."},
-    {"id": "crew_level", "group": "Harbor life", "title": "Crew levels", "event": "crew_level", "text": "Your crew learns by sailing. At some levels you pick a perk for them, so choose what suits their job. Tired crew need a rest ashore."},
-    {"id": "aquarium", "group": "Harbor life", "title": "Aquarium", "panel": "aquarium", "text": "Put living fish on show and visitors pay every day. Rare fish and variety draw the bigger crowds."},
-    {"id": "branch", "group": "Harbor life", "title": "Harbors and freight", "panel": "branch", "text": "Each harbor has its own stock, crew and buyers. Ship crates by ferry to where they sell best, but the spoil clock keeps running."}
+    {"id": "journal", "group": "Fishing", "title": "Logbook", "panel": "journal", "text": "Every fish you land gets a page here: where it lives, when it bites and the lure it likes."},
+    {"id": "boat_fishing", "group": "Fishing", "title": "Fishing from the boat", "fishing": "boat", "text": "Deep water has bigger fish. Bubbles mark a hot spot, so cast there."},
+    {"id": "fight_moves", "group": "Fishing", "title": "Fighting a fish", "text": "When it jumps, let go. When it dives, hold. When it runs, ease off. When it shakes its head, tap. A clean fight raises the grade and the price."},
+    {"id": "netloft", "group": "Fishing", "title": "Net Loft", "panel": "netloft", "text": "Rods, reels, lines, lures and bait. A locked piece shows the task that opens it."},
+    {"id": "unlocks", "group": "Company", "title": "Unlock tasks", "event": "unlocks", "text": "You finished a task, so something new is for sale. The Unlocks tab in the Quest Journal shows what comes next.", "targets": ["TrackerCard"]},
+    {"id": "quests", "group": "Company", "title": "Quest Journal", "panel": "quests", "text": "Side quests start when you accept them. Go To takes you straight to the place."},
+    {"id": "spoil", "group": "Company", "title": "Spoil clock", "event": "spoil", "text": "A crate just lost a grade. Sell the oldest fish first. A smoker makes fish last.", "targets": ["Dock_market"]},
+    {"id": "boatshed", "group": "Company", "title": "Boat Shed", "panel": "boatshed", "text": "Repair a worn hull before a long trip. Parts add room, speed and safety."},
+    {"id": "build", "group": "Company", "title": "Harbor Board", "panel": "build", "text": "Pick a plot to build on it. A higher harbor tier opens more plots and bigger boats."},
+    {"id": "chart", "group": "Company", "title": "Sea Chart", "panel": "chart", "text": "Pick a ground to see its fish and its weather. Fished too hard, it needs a rest."},
+    {"id": "sea_day", "group": "Company", "title": "Skipper a trip yourself", "event": "sea_day", "text": "You're aboard. Fish each sea day by hand, or rest and let the boat do it."},
+    {"id": "town", "group": "Harbor life", "title": "Lyngvik", "panel": "town", "text": "Talk to people every day. Gifts and favors count for more, and the Notice Board pays for deliveries."},
+    {"id": "kitchen", "group": "Harbor life", "title": "Pella's kitchen", "event": "kitchen", "text": "Pella's stove is lit again. Cook good fish in Town, under Kitchen: a dish sells for more than the raw fish.", "targets": ["TownTab_kitchen", "Dock_town"]},
+    {"id": "storm", "group": "Harbor life", "title": "Storms", "event": "storm", "text": "A storm is coming, and boats at sea can take damage. Check the storm odds before you set sail."},
+    {"id": "crew_level", "group": "Harbor life", "title": "Crew levels", "event": "crew_level", "text": "At some levels you pick a perk for your crew. Tired crew need a day ashore.", "targets": ["Dock_staff"]},
+    {"id": "aquarium", "group": "Harbor life", "title": "Aquarium", "panel": "aquarium", "text": "Visitors pay every day to see living fish. Rare fish and variety draw more of them."},
+    {"id": "branch", "group": "Harbor life", "title": "Harbors and freight", "panel": "branch", "text": "Each harbor has its own stock, crew and buyers. The ferry moves crates between them, but fish still ages on the way."}
   ]
 }

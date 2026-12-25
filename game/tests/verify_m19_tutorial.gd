@@ -19,6 +19,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	TranslationServer.set_locale("en")
 	SaveGame.save_dir = TEST_DIR
 	var settings := root.get_node("Settings")
 	settings.set("path", TEST_SETTINGS) # never the player's own settings
@@ -89,7 +90,20 @@ func _card() -> Control:
 
 
 func _text() -> String:
-	return (_guide.find_child("GuideText", true, false) as Label).text
+	var words: Array[String] = []
+	for part: String in ["GuideTitle", "GuideText", "GuideNote"]:
+		var lbl := _guide.find_child(part, true, false) as Label
+		if lbl.visible:
+			words.append(lbl.text)
+	return "\n".join(words)
+
+
+## The ticked and the open actions on the card, like "x- ".
+func _ticks() -> String:
+	var out := ""
+	for action: Dictionary in _guide.current_step().get("do", []) as Array:
+		out += "x" if _guide.is_action_done(action) else "-"
+	return out
 
 
 func _target_name() -> String:
@@ -118,6 +132,10 @@ func _test_data() -> void:
 		for b in banned:
 			_assert(not str(entry["text"]).contains(b), "%s has no '%s'" % [id, b])
 	for step: Dictionary in data["steps"]:
+		_assert(str(step["text"]).length() <= 110, "%s is said in one breath (%d)" % [step["id"], str(step["text"]).length()])
+		_assert(step.has("do") or not step.has("quest"), "%s says what to do" % step["id"])
+		for line: Dictionary in (step.get("fishing", {}) as Dictionary).values():
+			_assert(not line.has("demo") or GuideDemo.LOOPS.has(line["demo"]), "%s has a demo" % line["text"])
 		_assert(step.has("quest") or step.has("event") or step.has("next"), "%s can end" % step["id"])
 
 
@@ -143,6 +161,11 @@ func _test_first_day() -> void:
 	await _settle()
 	_assert(_step() == "welcome" and _card().visible, "a new harbor starts with Gunnar")
 	_assert(_text().contains(_sim.player_name), "he greets the player by name")
+	_assert(_ticks() == "--" and _guide.find_child("GuideActions", true, false).get_child_count() == 2, "it lists what to try (%s)" % _ticks())
+	(_scene.get("camera_rig") as DioramaCamera).rotate_step(1)
+	(_scene.get("camera_rig") as DioramaCamera).rotate_step(-1)
+	await _settle()
+	_assert(_ticks() == "x-", "turning the view ticks it off (%s)" % _ticks())
 	await _key(KEY_ENTER)
 	await _settle()
 	_assert(_step() == "catch", "Enter goes on")
@@ -165,6 +188,7 @@ func _test_first_day() -> void:
 	_hud.open_panel("market")
 	await _settle()
 	_assert(_target_name().begins_with("Sell_"), "with the market open a Sell button is ringed (%s)" % _target_name())
+	_assert(_ticks() == "x-", "opening the market is ticked off (%s)" % _ticks())
 	_assert(_guide.get_target() != null and bool(_guide.get_target().get_meta("guide_pick", false)), "it is the best offer")
 	_assert(not _card().get_global_rect().intersects(_hud.get_panel("market").get_global_rect()), "the card stays off the panel")
 	_hud.close_panel()
@@ -183,7 +207,12 @@ func _test_first_day() -> void:
 	await _finish_quest("pro_04_hire_deckhand")
 	_assert(_step() == "sail" and _target_name() == "Dock_trip", "then the boat (%s)" % _target_name())
 	await _finish_quest("pro_05_first_trip")
-	_assert(_step() == "day" and _target_name() == "StepDayButton", "then time (%s, %s)" % [_step(), _target_name()])
+	_assert(_step() == "day" and _target_name() == "PauseButton", "then time (%s, %s)" % [_step(), _target_name()])
+	_hud.toggle_pause()
+	await _frames(2)
+	_hud.toggle_pause()
+	await _settle()
+	_assert(_ticks() == "x-" and _target_name() == "StepDayButton", "then the next day (%s, %s)" % [_ticks(), _target_name()])
 	_sim.tick_day()
 	await _settle()
 	_assert(_step() == "done", "a day later the tour ends")
@@ -201,13 +230,18 @@ func _test_fishing_hints() -> void:
 	while c.state != FishingController.State.READ:
 		await process_frame
 	await _settle()
-	_assert(_card().visible and _text().contains("aim"), "the cast is explained")
+	var demo := _guide.find_child("GuideDemo", true, false) as GuideDemo
+	_assert(_card().visible and _text().contains("aim") and demo.kind == "cast", "the cast is shown")
+	demo._t = 1.0
+	_assert(demo.is_holding(), "the demo holds the button")
+	demo._t = 2.5
+	_assert(not demo.is_holding(), "and lets go")
 	_assert(c.bite_patience > 1.0, "a learner's bites wait longer")
 	c.release_cast(0.7)
 	while c.state != FishingController.State.RETRIEVE:
 		await process_frame
 	await _settle()
-	_assert(_text().contains("reel"), "then the retrieve")
+	_assert(_text().contains("reel") and demo.kind == "reel", "then the retrieve")
 	c.finish()
 	_scene.enter_view("diorama")
 	await _settle()
@@ -260,9 +294,32 @@ func _test_tips() -> void:
 	await _frames(20)
 	_assert(_card().visible and not _card().get_global_rect().intersects(_hud.get_panel("journal").get_global_rect().grow(-1.0)),
 		"the Logbook tip stays off the book (%s, %s)" % [_card().get_global_rect(), _hud.get_panel("journal").get_global_rect()])
-	_guide.confirm_tip()
 	_hud.close_panel()
 	await _settle()
+	# Indonesian runs longer: the wide panels' tips still fit in the top bar.
+	TranslationServer.set_locale("id")
+	for wide: String in ["journal", "chart"]:
+		_guide._shown_tips.clear()
+		if wide == "journal":
+			_hud.show_journal()
+		else:
+			_hud.toggle_sea_chart()
+		await _settle()
+		_hud._toast_panel.visible = false
+		_hud._banner_panel.visible = false
+		await _frames(20)
+		var panel := _hud.get_panel("journal") as Control if wide == "journal" else _hud.find_child("SeaChartPanel", true, false) as Control
+		if panel == null:
+			panel = _hud.get("_sea_chart") as Control
+		_assert(str(_guide.current_tip().get("id", "")) == wide and _card().visible and not _card().get_global_rect().intersects(panel.get_global_rect().grow(-1.0)),
+			"the %s tip fits in Indonesian (%s, %s)" % [wide, _card().get_global_rect(), panel.get_global_rect()])
+		_guide.confirm_tip()
+		if wide == "journal":
+			_hud.close_panel()
+		else:
+			_hud.toggle_sea_chart()
+		await _settle()
+	TranslationServer.set_locale("en")
 	root.get_node("Settings").call("set_value", "help/tips", false)
 	_hud.open_panel("build")
 	await _settle()

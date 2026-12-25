@@ -38,7 +38,7 @@
       "description": "Clear the old slipway so the town can haul out and repair boats.",
       "bonus_id": "slipway_bonus",
       "bonus_short": "Repairs -50% & +15% hull hold",
-      "bonus": "Boat repairs at half cost, bigger hulls."
+      "bonus": "Boat repairs at half cost, and room for bigger boats."
     },
     {
       "id": "fish_market_hall",

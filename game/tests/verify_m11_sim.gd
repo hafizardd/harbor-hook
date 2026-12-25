@@ -490,7 +490,7 @@ func _check_town() -> void:
 	var expected_bonuses: Array[String] = [
 		"Restaurant buyer, daily small orders.",
 		"Night fishing, storm warnings 2 days ahead.",
-		"Boat repairs at half cost, bigger hulls.",
+		"Boat repairs at half cost, and room for bigger boats.",
 		"New buyer with high saturation limit.",
 		"Ice budget -30%.",
 		"Cheaper gear, net repair.",

@@ -65,12 +65,6 @@ var pause_freezes_world: bool = true
 var _world_paused: bool = false
 
 const CHARACTER_SCALE := 1.75
-## Main-menu look -> Kenney Mini Character model for the owner.
-const LOOK_MODELS := {
-	"oilskin": "character-worker",
-	"knit": "character-female-c",
-	"captain": "character-male-c",
-}
 
 
 func _ready() -> void:
@@ -161,7 +155,7 @@ func _apply_launch_params(cfg: Dictionary) -> void:
 func _apply_owner_look() -> void:
 	if _owner_model == null or sim == null:
 		return
-	var model_name: String = LOOK_MODELS.get(sim.player_look, "character-worker")
+	var model_name: String = sim.company.owner_model()
 	var parent := _owner_model.get_parent()
 	var xform := _owner_model.transform
 	_owner_model.queue_free()
@@ -1043,7 +1037,7 @@ func fishing_config() -> Dictionary:
 		"legend_clue": legend,
 		"spawn_legend_id": spawn_legend_id,
 		"legend_phases": legend_phases,
-		"look": LOOK_MODELS.get(sim.player_look if sim != null else "oilskin", "character-worker"),
+		"look": sim.company.owner_model() if sim != null else "character-worker",
 	}
 	if at_branch:
 		cfg["title"] = Loc.f("%s: %s", [sim.view_harbor().name, str((sim.fleet.grounds_by_id[ground] as Dictionary)["name"])])

@@ -45,6 +45,7 @@ var _settings_page: SettingsPage
 var _help_page: HelpPage
 var _menu: HarborMenu
 var _quest: QuestCompleteCard
+var _stage: VBoxContainer # the whole screen, for the stove
 var _is_harbor_menu: bool = false
 ## Esc presses this one; null when the modal needs a real answer.
 var _dismiss_btn: Button
@@ -94,6 +95,15 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	_menu = HarborMenu.new()
 	mv.add_child(_menu)
 	_menu.setup(self, hud)
+	_stage = VBoxContainer.new()
+	_stage.name = "ModalStage"
+	_stage.visible = false
+	_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mv.add_child(_stage)
+	get_viewport().size_changed.connect(func() -> void:
+		if _stage.visible:
+			custom_minimum_size = get_viewport_rect().size
+	)
 	_quest = QuestCompleteCard.new()
 	mv.add_child(_quest)
 	_quest.setup(hud)
@@ -267,6 +277,8 @@ func close_pages() -> bool:
 ## Esc: one step back inside the pause menu, or the button that only says
 ## "I have read it". False when neither fits.
 func go_back() -> bool:
+	if _stage.visible:
+		return (_stage.find_child("CookStove", true, false) as CookStove).step_back()
 	if close_pages() or (_is_harbor_menu and _menu.go_back()):
 		return true
 	if _dismiss_btn == null:
@@ -493,11 +505,15 @@ func show_tier_reveal(info: Dictionary, unlocked_plots: Array = []) -> void:
 	_dismiss_btn = _add_button("Continue", _dismiss, true)
 
 
-## The player at Pella's stove. Nothing closes this but the end of the dish or
-## walking away from it.
-func show_cooking(dish: Dictionary) -> void:
+## The player at Pella's stove, in her kitchen: the dish on top, the heat below
+## and nothing in between. Only the end of the dish or walking away closes this.
+## species: the fish that go into the pot.
+func show_cooking(dish: Dictionary, species: Array[Dictionary] = []) -> void:
 	var recipe: Dictionary = sim.kitchen.recipes_by_id[dish["recipe_id"]]
-	_begin(str(recipe["name"]), "Hold to raise the heat, let go to cool it. Stay between the white lines.", "Pella's kitchen")
+	_begin("", "")
+	var cafe := hud.open_cafe(str(recipe["id"]), species)
+	_show_menu_parts(false)
+	_full_screen(true)
 	var settings := get_node("/root/Settings")
 	var assists := {}
 	for pair: Array in [["slow_fish", "fishing_slow_fight"], ["wide_band", "fishing_wide_band"], ["no_snap", "fishing_no_snap"],
@@ -505,12 +521,68 @@ func show_cooking(dish: Dictionary) -> void:
 		assists[pair[0]] = bool(settings.call("get_value", "assists/" + str(pair[1])))
 	var stove := CookStove.new()
 	stove.setup(recipe, assists, bool(settings.call("get_value", "assists/colorblind_cues")))
-	_add_to(_content, stove)
+	stove.cafe = cafe
 	stove.done.connect(func(score: float) -> void: _show_dish_result(sim.kitchen.finish_dish(int(dish["id"]), score)))
-	var leave := _add_quiet("Leave the stove", stove.finish)
+	var top := HBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(top)
+	var left := Control.new()
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(left)
+	top.add_child(_stage_title(str(recipe["name"])))
+	var right := MarginContainer.new()
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("margin_right", 12)
+	right.add_theme_constant_override("margin_top", 10)
+	top.add_child(right)
+	var leave := Button.new()
 	leave.name = "LeaveStoveBtn"
-	leave.tooltip_text = "Pella serves the dish as it is."
+	leave.text = "Leave the stove"
+	leave.tooltip_text = "Pella serves the dish as it is. (Esc)"
+	leave.focus_mode = Control.FOCUS_NONE # Space belongs to the stove
+	leave.size_flags_horizontal = Control.SIZE_SHRINK_END
+	leave.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	leave.pressed.connect(stove.step_back)
+	right.add_child(leave)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(gap)
+	_stage.add_child(stove)
 	stove.grab_focus.call_deferred()
+
+
+## Takes the whole screen without paper, for what plays in a scene of its own.
+func _full_screen(on: bool) -> void:
+	for c in _stage.get_children():
+		_stage.remove_child(c)
+		c.queue_free()
+	_stage.visible = on
+	if on:
+		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	else:
+		remove_theme_stylebox_override("panel")
+	custom_minimum_size = get_viewport_rect().size if on else Vector2(POPUP_WIDTH, 0)
+
+
+func _stage_title(text: String) -> PanelContainer:
+	var plate := PanelContainer.new()
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	plate.add_child(v)
+	for pair: Array in [["Pella's kitchen", 13, HudIcons.TEAL], [text, 22, HarborHUD.ACCENT_ORANGE]]:
+		var lbl := Label.new()
+		lbl.text = str(pair[0])
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_override("font", HEADING_FONT)
+		lbl.add_theme_font_size_override("font_size", int(pair[1]))
+		lbl.add_theme_color_override("font_color", pair[2] as Color)
+		v.add_child(lbl)
+	return plate
 
 
 func _show_dish_result(result: Dictionary) -> void:
@@ -520,6 +592,7 @@ func _show_dish_result(result: Dictionary) -> void:
 	var dish: Dictionary = result["dish"]
 	var tier := str(dish["tier"])
 	var recipe_id := str(dish["recipe_id"])
+	hud.serve_in_cafe(tier)
 	_begin(str((sim.kitchen.recipes_by_id[recipe_id] as Dictionary)["name"]), {
 		"rough": "A bit rough. Pella says it still eats well.",
 		"good": "A good plate. Pella puts it on the menu.",
@@ -677,7 +750,7 @@ func _begin(title: String, body: String, tag: String = "") -> void:
 	_menu.close()
 	_quest.close()
 	_show_menu_parts(true)
-	custom_minimum_size.x = POPUP_WIDTH
+	_full_screen(false)
 	for box: Container in [_hero, _head, _content, _buttons, _footer]:
 		for c in box.get_children():
 			box.remove_child(c)

@@ -136,6 +136,8 @@ var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_timer: float = 0.0
 var _modal_backdrop: ColorRect
+var _center_layer: CenterContainer
+var _cafe: CafeKitchen
 var _backdrop_tween: Tween
 var _sea_chart: SeaChartPanel
 var _sea_chart_backdrop: ColorRect
@@ -400,6 +402,7 @@ func _on_modal_visibility_changed() -> void:
 	if _modal.visible or not _modal_up:
 		return
 	_modal_up = false
+	close_cafe()
 	_set_reachable(true)
 	_fade_backdrop(false)
 	set_speed(_resume_speed)
@@ -424,6 +427,30 @@ func focus_first() -> bool:
 			stops[0].grab_focus()
 			return true
 	return false
+
+
+## Pella's kitchen behind the popup, until that popup closes.
+func open_cafe(recipe_id: String, species: Array[Dictionary]) -> CafeKitchen:
+	close_cafe()
+	_cafe = CafeKitchen.new()
+	_cafe.setup(recipe_id, species, sim.company.owner_model(), str(sim.town.get_npc("pella").get("model", "")), _cutscene_player.time_of_day.time if _cutscene_player.time_of_day != null else 0.4)
+	add_child(_cafe)
+	move_child(_cafe, _modal_backdrop.get_index() + 1)
+	return _cafe
+
+
+## The dish is done: the kitchen makes room for the card on the right.
+func serve_in_cafe(tier: String) -> void:
+	if _cafe != null:
+		_cafe.serve(tier)
+		_center_layer.offset_left = size.x * 0.36
+
+
+func close_cafe() -> void:
+	if _cafe != null:
+		_cafe.queue_free()
+		_cafe = null
+		_center_layer.offset_left = 0.0
 
 
 ## The dimmed bars and panels behind a modal take no keyboard focus either.
@@ -1268,6 +1295,7 @@ func _build_layout() -> void:
 	center_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center_layer)
+	_center_layer = center_layer
 
 	_modal = HudModal.new()
 	center_layer.add_child(_modal)

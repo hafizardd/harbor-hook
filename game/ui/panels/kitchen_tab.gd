@@ -196,6 +196,14 @@ func _build_slot(card: VBoxContainer, recipe: Dictionary, slot: int, picks: Arra
 
 
 func _cook(id: String, picks: Array[int], by: String) -> void:
+	var species: Array[Dictionary] = []
+	for slot in picks.size():
+		for option in kitchen.crates_for(id, slot):
+			var crate: Dictionary = option["crate"]
+			if int(crate["id"]) == picks[slot]:
+				var need: Dictionary = (kitchen.recipes_by_id[id]["ingredients"] as Array)[slot]
+				for i in int(need["qty"]):
+					species.append(sim.species_db.get_by_id(str(crate["species_id"])))
 	var result := kitchen.start_dish(id, picks, by)
 	if not bool(result["ok"]):
 		hud.show_toast(str(result["reason"]))
@@ -204,7 +212,7 @@ func _cook(id: String, picks: Array[int], by: String) -> void:
 	choice["crates"] = [] as Array[int]
 	var dish: Dictionary = result["dish"]
 	if by == "hand":
-		hud.get_modal().show_cooking(dish)
+		hud.get_modal().show_cooking(dish, species)
 	else:
 		hud.show_toast(Loc.f("Pella is cooking. It sells for $%.0f tomorrow.", float(dish["pay"])))
 	hud.refresh()

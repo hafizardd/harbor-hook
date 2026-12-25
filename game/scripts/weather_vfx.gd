@@ -167,8 +167,6 @@ func set_season(season: String) -> void:
 	ramp.gradient = tones
 	pm.color_initial_ramp = ramp
 	_drift.process_material = pm
-	var quad := QuadMesh.new()
-	quad.size = look["size"]
 	var draw := StandardMaterial3D.new()
 	draw.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	draw.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
@@ -176,11 +174,28 @@ func set_season(season: String) -> void:
 	draw.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	if season == "winter":
 		draw.albedo_texture = _soft_puff()
-	quad.material = draw
-	_drift.draw_pass_1 = quad
+		var quad := QuadMesh.new()
+		quad.size = look["size"]
+		quad.material = draw
+		_drift.draw_pass_1 = quad
+	else:
+		_drift.draw_pass_1 = _leaf_mesh(look["size"], draw)
 	_drift.position = Vector3(0.0, 10.0, -5.0)
 	add_child(_drift)
 	_sync_drift()
+
+
+## A pointed oval, so a leaf or a petal does not fall as a square.
+static func _leaf_mesh(leaf_size: Vector2, material: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rim := PackedVector2Array([Vector2(-0.62, 0.0), Vector2(-0.25, 0.42), Vector2(0.20, 0.40), Vector2(0.62, 0.0), Vector2(0.20, -0.40), Vector2(-0.25, -0.42)])
+	for i in rim.size():
+		for p: Vector2 in [Vector2.ZERO, rim[(i + 1) % rim.size()], rim[i]]:
+			st.set_color(Color.WHITE)
+			st.add_vertex(Vector3(p.x * leaf_size.x, p.y * leaf_size.y, 0.0) * 1.15)
+	st.set_material(material)
+	return st.commit()
 
 
 ## Rain washes the air clear; the wind carries what falls.

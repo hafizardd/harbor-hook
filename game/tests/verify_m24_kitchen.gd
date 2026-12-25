@@ -416,8 +416,21 @@ func _test_harbor_scene() -> void:
 	key.pressed = false
 	root.push_input(key)
 	_assert(not stove.gauge.holding and hud.get_modal().visible, "letting go cools it")
+	var cafe := hud.find_child("CafeKitchen", true, false) as CafeKitchen
+	_assert(cafe != null and cafe.fish.size() == 3 and root.disable_3d, "cooking happens in Pella's kitchen, with the fish from the crate")
 	hud.back_from_modal()
-	_assert(hud.is_modal_open(), "Esc does not throw the dish away")
+	_assert(hud.is_modal_open() and stove.held, "Esc does not throw the dish away")
+	var held_at := stove.gauge.time
+	await _frames(3)
+	_assert(stove.gauge.time == held_at, "the pot waits while on hold")
+	var leave := hud.get_modal().find_child("LeaveStoveBtn", true, false) as Button
+	_assert(leave != null and leave.focus_mode == Control.FOCUS_NONE, "the mouse can leave, Space cannot")
+	key.pressed = true
+	root.push_input(key)
+	key = key.duplicate() as InputEventKey
+	key.pressed = false
+	root.push_input(key)
+	_assert(not stove.held, "Space cooks on")
 	stove.gauge.time = 999.0
 	await _frames(3)
 	var done := hud.get_modal().find_child("DishDoneBtn", true, false) as Button
@@ -425,6 +438,7 @@ func _test_harbor_scene() -> void:
 	done.pressed.emit()
 	await _frames(2)
 	_assert(not hud.is_modal_open() and hud.get_dialogue_box().is_active(), "Pella has a word about the first dish")
+	_assert(hud.find_child("CafeKitchen", true, false) == null and not root.disable_3d, "the harbor is back")
 	hud.get_dialogue_box().finish()
 	sim.tick_day()
 	await _frames(1)

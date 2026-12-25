@@ -93,7 +93,7 @@
       "id": "eagle_eye",
       "branch": "instinct",
       "name": "Eagle Eye",
-      "description": "Another 15% of notice range.",
+      "description": "Fish notice the lure from another 15% farther away.",
       "requires": "far_sight",
       "effects": {"notice_radius": 0.15}
     },
