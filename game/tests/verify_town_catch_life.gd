@@ -6,6 +6,7 @@ extends SceneTree
 
 var _failures: PackedStringArray = PackedStringArray()
 var _checks: int = 0
+var _prev_lang: String = ""
 
 
 func _initialize() -> void:
@@ -25,6 +26,10 @@ func _frames(count: int) -> void:
 
 
 func _run_checks() -> void:
+	var settings := root.get_node_or_null("Settings")
+	if settings != null:
+		_prev_lang = str(settings.call("get_value", "ui/language"))
+		settings.call("set_value", "ui/language", "en", false)
 	SaveGame.save_dir = "user://verify_town_catch_life_saves"
 	var packed := load("res://scenes/harbor_spike.tscn") as PackedScene
 	_assert(packed != null, "harbor_spike.tscn loads")
@@ -213,6 +218,9 @@ func _run_checks() -> void:
 
 
 func _finish() -> void:
+	var settings := root.get_node_or_null("Settings")
+	if settings != null:
+		settings.call("set_value", "ui/language", _prev_lang, false)
 	if _failures.is_empty():
 		print("TOWN_CATCH_LIFE_OK: all %d checks passed" % _checks)
 		root.get_node("App").call("quit", 0)
