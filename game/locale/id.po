@@ -5169,7 +5169,7 @@ msgid "Upgrade available"
 msgstr "Bisa di-upgrade"
 
 msgid "Y%d %s D%d"
-msgstr "Th%d %s H%d"
+msgstr "Tahun %d, %s %d"
 
 msgid "Y1 Spring D1"
 msgstr "Th1 Musim Semi H1"
@@ -6387,7 +6387,7 @@ msgid "Just right"
 msgstr "Pas"
 
 msgid "On hold. Space cooks on, Esc serves it as it is"
-msgstr "Berhenti dulu. Space untuk lanjut, Esc untuk langsung disajikan"
+msgstr "Jeda dulu. Spasi untuk lanjut, Esc untuk disajikan"
 
 msgid "Too cold, raise the heat"
 msgstr "Kurang panas"
