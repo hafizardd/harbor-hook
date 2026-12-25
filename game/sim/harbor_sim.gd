@@ -737,7 +737,7 @@ func to_dict() -> Dictionary:
 		"saved_at": int(Time.get_unix_time_from_system()),
 		"meta": {
 			"player_name": company.player_name,
-			"date": calendar.get_date_string(),
+			"date": [calendar.year, calendar.season_index, calendar.day_of_season],
 			"money": company.money,
 			"slot": current_slot,
 		},

@@ -277,6 +277,9 @@ func _build_pots() -> void:
 
 func _build_bait_station() -> void:
 	add_section("Bait Station")
+	if not sim.is_home_view():
+		add_label(Loc.f("The Bait Station is on %s. Bait is shared by all harbors.", SimHarbor.HOME_NAME), HarborHUD.INK_MUTED)
+		return
 	if not sim.layout.bait_station_unlocked:
 		var build := add_button(Loc.f("Build Bait Station ($%d)", int(SimHarborLayout.BAIT_STATION_COST)), _on_build_station,
 			sim.money < SimHarborLayout.BAIT_STATION_COST,

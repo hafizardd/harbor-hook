@@ -295,7 +295,7 @@ func show_fishing_choice() -> void:
 		_hero_icon("boat")
 		_dismiss_btn = _add_button("OK", _dismiss, true)
 		return
-	_begin("Go fishing", "The harbor clock waits while you fish.")
+	_begin("Go fishing", "A day of fishing takes the whole day.")
 	var pier := _add_card("Pier", "", _choose_spot.bind("pier"))
 	pier.name = "FishSpot_pier"
 	_fill_spot(pier, "pier")
@@ -425,7 +425,7 @@ func show_trip_report(report: Dictionary) -> void:
 		var line := str(raw)
 		if _is_line(line, "Landed ", "Landed %d fish (%.1f kg) from %s (%s).") or (xp > 0 and _is_line(line, "Crew earned", "Crew earned +%d XP.")):
 			continue # already a tile
-		_add_line(_report_icon(line), line.trim_suffix("."))
+		_add_line(_report_icon(line), Loc.t(line).trim_suffix("."))
 	_dismiss_btn = _add_button("Continue", _dismiss, true)
 
 
@@ -529,7 +529,7 @@ func _show_dish_result(result: Dictionary) -> void:
 	_add_tiles([
 		["star", str(KitchenTab.TIER_NAMES[tier]), "Cooked"],
 		["coin", "$%.0f" % float(dish["pay"]), "Sells tomorrow"],
-		["crate", "$%.0f" % float(dish["raw"]), "Raw fish"],
+		["crate", "$%.0f" % float(dish["raw"]), "Pella's raw price"],
 	])
 	if bool(result["taught"]):
 		_add_line("staff", "Pella can cook this one for you now")

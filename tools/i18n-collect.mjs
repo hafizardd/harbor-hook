@@ -18,7 +18,7 @@ const FIELDS = new Set(("name short_name title description label text tagline sp
 const NOT_IN = { "data/cutscenes.json": /^(?!title$)/, "data/tutorial.json": /^place$/, "data/staff.json": /^role$/ };
 // Words made from ids with capitalize().
 const FROM_IDS = ("Spring Summer Autumn Winter Shallow Mid Deep Normal Golden Albino Melanistic Giant Finesse Strength Instinct Trader Skipper Deckhand Mechanic Cook Processor Clerk Crew " +
-  "Outbound Fishing Returning Rod Reel Line Engine Hull Sonar Winch Lights Common Uncommon Rare Epic Legendary Dawn Day Night Any " +
+  "Provision Rod Reel Line Engine Hull Sonar Winch Lights Common Uncommon Rare Epic Legendary Dawn Day Night Any " +
   "Sales Wages Overhead Trips Smoking Repairs Freight Storms Building Hiring Pots Dishes Spoiled").split(" ");
 
 const found = new Map(); // text -> Set of places
@@ -77,7 +77,7 @@ for (const dir of ["scripts", "ui", "sim", "autoload"])
   for (const f of walk(path.join(root, dir))) if (f.endsWith(".gd") && !SKIP_CODE.test(rel(f))) collectCode(f);
 for (const f of walk(path.join(root, "data"))) if (f.endsWith(".json")) collectData(JSON.parse(fs.readFileSync(f, "utf8")), rel(f));
 for (const f of walk(path.join(root, "scenes"))) if (f.endsWith(".tscn")) collectScene(f);
-for (const w of FROM_IDS) add(w, "ids");
+for (const w of [...FROM_IDS, "At Sea"]) add(w, "ids");
 
 const quote = (s) => '"' + s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n") + '"';
 const skipFile = path.join(locale, "not_text.txt");

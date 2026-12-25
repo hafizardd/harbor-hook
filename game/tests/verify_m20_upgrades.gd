@@ -303,6 +303,8 @@ func _check_building_dressing(sim: HarborSim, diorama: HarborDiorama, cam: Diora
 
 func _check_upgrade_ui(sim: HarborSim, hud: HarborHUD) -> void:
 	sim.company.money = 8000.0
+	hud.get_cutscene_player().skip() # no panel opens under a story scene
+	hud.get_dialogue_box().finish()
 	for panel_id: String in ["netloft", "boatshed", "build"]:
 		hud.open_panel(panel_id)
 		await _frames(3)

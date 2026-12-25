@@ -102,6 +102,10 @@ func from_dict(data: Dictionary) -> void:
 	cold_store_level = clampi(int(data.get("cold_store_level", 1)), 1, 2)
 	net_loft_level = 1
 	smoker_unlocked = _placed_plot_for("smoker") != ""
+	# The home harbor keeps its smoker on plot D; a branch has no such plot.
+	for pid: Variant in plot_levels.keys():
+		if not plots_by_id.has(pid):
+			plot_levels.erase(pid)
 	_sync_starter_levels()
 
 

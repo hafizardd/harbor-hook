@@ -404,7 +404,7 @@ func _build_town_tab() -> void:
 	_vrule(grid)
 	_ledger_stat(grid, "Sea Health", "%d%%" % int(round(float(meters["sea_health"]))))
 	_vrule(grid)
-	_ledger_stat(grid, "Buyout", "Sold" if bool(meters["buyout_accepted"]) else "Refused")
+	_ledger_stat(grid, "Buyout", "Sold" if bool(meters["buyout_accepted"]) else ("Refused" if sim.story.has_flag("buyout_refused") else "No offer"))
 
 	# Threshold guide / achieved ending banner.
 	var ending_id := str(meters.get("ending_reached", ""))

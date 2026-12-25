@@ -151,6 +151,8 @@ func _apply_launch_params(cfg: Dictionary) -> void:
 		sim.player_look = str(cfg.get("player_look", "oilskin"))
 		sim.current_slot = str(cfg.get("slot", sim.current_slot))
 		_is_new_game = str(cfg.get("bench", "")) == ""
+		if _is_new_game and cfg.has("slot"):
+			sim.save_slot(sim.current_slot) # the menu asked before taking over this slot
 	_bench = str(cfg.get("bench", ""))
 	# A benchmark run never writes saves.
 	sim.autosave_enabled = _bench == ""
@@ -290,14 +292,18 @@ func _harbor_takes_keys() -> bool:
 ## Space pauses. It has to look before the GUI does: the last button clicked
 ## with the mouse still holds an invisible focus and would swallow the key. A
 ## button reached with Tab shows its focus ring and keeps Space for itself.
+## Enter lets go of that invisible focus, so it never clicks a button nobody sees.
 func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo or key.physical_keycode != KEY_SPACE:
+	if key == null or not key.pressed or key.echo or not key.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
 		return
 	if not _harbor_takes_keys() or _harbor_hud.is_modal_open():
 		return
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus != null and (focus is LineEdit or focus.has_focus(true)):
+		return
+	if key.physical_keycode != KEY_SPACE:
+		get_viewport().gui_release_focus() # and goes on to whoever waits for it
 		return
 	_harbor_hud.toggle_pause()
 	get_viewport().set_input_as_handled()
@@ -386,7 +392,7 @@ func _catch_shot() -> Dictionary:
 		"keep_inside": func(at: Vector3) -> Vector3: return middle + (at - middle).limit_length(1.2),
 		"moved": _on_photo_moved,
 		"place": sim.view_harbor().name,
-		"caption": Loc.f("%s, %.1f kg", [str(fish.get("species_name", "Fish")), float(fish.get("weight_kg", 0.0))]),
+		"caption": Loc.f("%s, %.1f kg", [str(fish.get("species_name", "Unknown fish")), float(fish.get("weight_kg", 0.0))]),
 	}
 
 

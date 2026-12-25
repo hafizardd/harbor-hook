@@ -139,7 +139,7 @@ func set_reason(ground_id: String, count: int = 1) -> String:
 	if pots_free() < count:
 		return "No pots yet. The Net Loft (L) sells them." if owned == 0 else Loc.f("Only %d of %d pots free.", [pots_free(), owned])
 	if s.tackle.bait_total() < count:
-		return Loc.f("Needs %d bait. You have %d.", [count, s.tackle.bait_total()])
+		return Loc.f("Needs %d bait, you have %d. The Net Loft (L) makes bait from fish.", [count, s.tackle.bait_total()])
 	return ""
 
 

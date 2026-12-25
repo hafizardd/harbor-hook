@@ -5,7 +5,7 @@ extends VBoxContainer
 ## price before anything is cooked.
 
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
-const BUYER_NOTE := "Fish in a dish leaves the Cold Store. It sells tomorrow and always pays more than the raw fish."
+const BUYER_NOTE := "Fish in a dish leaves the Cold Store. Pella sells the dish tomorrow."
 const TIER_NAMES := {"rough": "Rough", "good": "Good", "perfect": "Perfect"}
 
 var hud: HarborHUD
@@ -69,7 +69,7 @@ func _build_recipe(recipe: Dictionary) -> void:
 	head.add_child(words)
 	_label(words, str(recipe["name"]), 15, HudIcons.INK if known else HarborHUD.INK_MUTED, true)
 	if not known:
-		_fact(words, "heart", Loc.f("Pella teaches this at %d hearts", int(recipe["hearts"])), HarborHUD.INK_MUTED)
+		_fact(words, "heart", Loc.f("Pella teaches this at %d heart%s", [int(recipe["hearts"]), "" if int(recipe["hearts"]) == 1 else "s"]), HarborHUD.INK_MUTED)
 		return
 	var tags := HBoxContainer.new()
 	tags.add_theme_constant_override("separation", 12)
@@ -113,7 +113,7 @@ func _build_order(card: VBoxContainer, recipe: Dictionary) -> void:
 		tiles.name = "DishPrices"
 		tiles.add_theme_constant_override("separation", 8)
 		card.add_child(tiles)
-		_tile(tiles, "crate", "$%.0f" % float(quote["raw"]), "Raw fish")
+		_tile(tiles, "crate", "$%.0f" % float(quote["best_raw"]), "Best price raw")
 		_tile(tiles, "galley", Loc.f("$%.0f to $%.0f", [float(quote["rough"]), float(quote["perfect"])]), "You cook")
 		if kitchen.learned.has(id):
 			_tile(tiles, "staff", "$%.0f" % float(quote["pella"]), "Pella cooks")

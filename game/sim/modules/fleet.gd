@@ -553,8 +553,12 @@ func is_ground_unlocked(ground_id: String) -> bool:
 func ground_lock_reason(ground_id: String) -> String:
 	if is_ground_unlocked(ground_id):
 		return ""
+	var g: Dictionary = grounds_by_id.get(ground_id, {})
+	if not is_local_ground(g):
+		var port := sim().get_harbor(str(g["harbor"]))
+		return Loc.f("Only boats from %s reach this ground.", port.name if port != null else str(sim().branches.get_def(str(g["harbor"])).get("name", "")))
 	var task := sim().unlocks.reason("ground:" + ground_id)
-	return task if task != "" else Loc.f("Reach %d know-how", int((grounds_by_id.get(ground_id, {}) as Dictionary).get("unlock_know_how", 0)))
+	return task if task != "" else Loc.f("Reach %d know-how", int(g.get("unlock_know_how", 0)))
 
 
 ## Boats only reach the grounds of their own harbor.

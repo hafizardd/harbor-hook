@@ -394,7 +394,7 @@ func _file_report(h: SimHarbor) -> void:
 		"harbor_id": h.id,
 		"harbor_name": h.name,
 		"day": s.calendar.total_days,
-		"date": s.calendar.get_date_string(),
+		"date": [s.calendar.year, s.calendar.season_index, s.calendar.day_of_season],
 		"manager": str(mgr.get("name", "")),
 		"sales": float(money["sales"]),
 		"costs": SimHarbor.ledger_costs(h.week),

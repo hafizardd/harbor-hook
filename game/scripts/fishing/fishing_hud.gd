@@ -326,6 +326,7 @@ func _ready() -> void:
 	_banner.add_theme_color_override("font_outline_color", Color(0.05, 0.09, 0.12))
 	_banner.add_theme_constant_override("outline_size", 8)
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_banner)
 
 	_build_card()
@@ -375,6 +376,10 @@ func _on_state_changed(s: int) -> void:
 		clear_banner()
 	_active_tip_id = ""
 	_active_tip_t = 0.0
+
+
+static func _bait_word(quality: String) -> String:
+	return Loc.t("LIVE" if quality == "live" else "CUT")
 
 
 func clear_banner() -> void:
@@ -485,6 +490,10 @@ func _process(delta: float) -> void:
 		_update_controls_bar(c.state)
 	_update_contextual_tip(delta)
 	_update_recall_button()
+	# Between the day card and the day buttons, as wide as those leave it.
+	var half := minf(330.0, _auto_btn.get_global_rect().position.x - size.x * 0.5 - 12.0) if in_fight_ui else 330.0
+	_banner.offset_left = -half
+	_banner.offset_right = half
 	_banner.offset_top = 14 if in_fight_ui else 92
 	_banner.offset_bottom = 52 if in_fight_ui else 132
 	if in_fight_ui and c.fight != null:
@@ -841,7 +850,7 @@ func _refresh_clue_panel() -> void:
 		return
 	_clue_sig = sig
 	var known := not clues.is_empty()
-	_clue_name.text = str(fish.species.get("name", "Fish")) if known else "Unknown fish"
+	_clue_name.text = str(fish.species.get("name", "Unknown fish")) if known else "Unknown fish"
 	var picture := "res://assets/fish/%s.png" % fish.id()
 	var has_picture := known and ResourceLoader.exists(picture)
 	_clue_picture.texture = load(picture) as Texture2D if has_picture else HudIcons.get_icon("fish", INK_MUTED)
@@ -1042,7 +1051,7 @@ func _refresh_lure_ui() -> void:
 		count_text = "Inf" if count < 0 else ("x%d" % count)
 		if current.is_bait():
 			var quality := controller.bait_quality()
-			count_text = Loc.f("%s %d", [Loc.word(quality).to_upper(), count]) if quality != "" and count > 0 else "0"
+			count_text = "%s %d" % [_bait_word(quality), count] if quality != "" and count > 0 else "0"
 		swatch_col = Color.html(str(current.data.get("color", "#d9dee2")))
 		wear = current.wear
 	_lure_name_lbl.text = name_text
@@ -1079,7 +1088,7 @@ func _refresh_lure_ui() -> void:
 		var row_count := "Inf" if count < 0 else ("0" if count == 0 else ("x%d" % count))
 		if is_bait:
 			var quality := controller.bait_quality()
-			row_count = Loc.f("%s %d", [Loc.word(quality).to_upper(), count]) if quality != "" and count > 0 else "0"
+			row_count = "%s %d" % [_bait_word(quality), count] if quality != "" and count > 0 else "0"
 		var row_wear := float(controller.tackle_wear.get(lure_id, 0.0))
 		if selected and controller.lure != null and not is_bait:
 			row_wear = controller.lure.wear
@@ -1824,8 +1833,8 @@ func show_result(e: Dictionary) -> void:
 	_badge_clean_lbl.text = Loc.f("CLEAN x%d, +%d%% PRICE", [clean, int(round(CatchResult.CLEAN_PRICE * 100.0 * float(clean)))])
 	_card_badges_row.visible = is_first or is_record or clean > 0
 	var morph := str(e.get("morph", "normal"))
-	var fish_name := str(e.get("species_name", "Fish"))
-	_card_title.text = (Loc.f("%s %s", [morph.capitalize(), fish_name])) if morph != "normal" and morph != "" else fish_name
+	var fish_name := str(e.get("species_name", "Unknown fish"))
+	_card_title.text = SpeciesDB.display_name(fish_name, morph)
 	var rarity: String = str(e.get("rarity", "common"))
 	var stars: int = clampi(int(SpeciesDB.RARITY_STARS.get(rarity, 1)), 1, 5)
 	var r_label: String = str(SpeciesDB.RARITY_LABEL.get(rarity, "Common"))
@@ -1997,7 +2006,7 @@ func show_summary(r: CatchResult) -> void:
 	if r.catches.is_empty():
 		_summary_headline.text = "No fish landed"
 	else:
-		var auto_tag := " (Auto-fished)" if r.auto_fished else ""
+		var auto_tag := Loc.t(" (Auto-fished)") if r.auto_fished else ""
 		_summary_headline.text = Loc.f("Landed %d fish (%.2f kg)%s", [r.catches.size(), r.total_weight_kg(), auto_tag])
 	var gc := r.grade_counts()
 	_summary_grades_row.visible = not r.catches.is_empty()

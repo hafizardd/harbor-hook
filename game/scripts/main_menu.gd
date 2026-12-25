@@ -14,8 +14,8 @@ const TEXT_SHADOW := Color(0.03, 0.08, 0.12, 0.68)
 const LOOKS: Array[Dictionary] = [
 	{
 		"id": "oilskin",
-		"label": "Yellow Oilskin",
-		"short": "Oilskin",
+		"label": "Rain Jacket",
+		"short": "Rain Jacket",
 		"model": "character-worker",
 		"portrait": "res://assets/crew/character-worker.png",
 	},
@@ -484,6 +484,7 @@ func _build_new_harbor_view() -> void:
 	_offer_name()
 	name_input.placeholder_text = "Enter skipper name"
 	name_input.max_length = 24
+	name_input.select_all_on_focus = true # typing replaces the offered name
 	name_input.text_submitted.connect(func(_t: String) -> void:
 		if start_btn != null and not start_btn.disabled:
 			start_btn.grab_focus()

@@ -179,7 +179,7 @@ static func make_charter_button(p_hud: HarborHUD, p_sim: HarborSim, branch_id: S
 	var branch_name := str(p_sim.branches.get_def(branch_id)["name"])
 	var b := Button.new()
 	b.name = "Charter_%s" % branch_id
-	b.text = Loc.f("Charter ($%d)", int(info["cost"]))
+	b.text = Loc.f("Open ($%d)", int(info["cost"]))
 	b.disabled = not bool(info["ok"])
 	b.tooltip_text = Loc.f("Open %s as a branch harbor", branch_name) if bool(info["ok"]) else str((info["reasons"] as Array)[0])
 	b.pressed.connect(func() -> void:
@@ -607,7 +607,7 @@ func _ledger_card(ledger: Dictionary, node_name: String) -> void:
 func _report_card(r: Dictionary) -> void:
 	var card := _card("Report_%d" % int(r["day"]))
 	var head := _row(card, 6)
-	_text(head, Loc.f("Week to %s", str(r["date"])), 13, INK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_text(head, Loc.f("Week to %s", SimCalendar.date_text(r["date"] as Array) if r["date"] is Array else str(r["date"])), 13, INK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var net := float(r["net"])
 	_text(head, _signed(net), 15, HarborHUD.GOOD_GREEN if net >= 0.0 else HudIcons.RED, true)
 	var fish: Dictionary = r["fish"]

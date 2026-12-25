@@ -120,7 +120,7 @@ static func _crate_card(crate: Dictionary, p_sim: HarborSim, p_hud: HarborHUD) -
 	badges.add_theme_constant_override("separation", 4)
 	info.add_child(badges)
 	if days_left <= 1:
-		_badge(badges, "Spoils today!" if days_left <= 0 else "Spoils tomorrow!", HudIcons.RED)
+		_badge(badges, last_day_text(grade, days_left), HudIcons.RED)
 	if bool(crate.get("hand_caught", false)):
 		_badge(badges, "Hand-caught", HarborHUD.ACCENT_ORANGE)
 	if bool(crate.get("alive", false)):
@@ -173,6 +173,13 @@ static func _crate_card(crate: Dictionary, p_sim: HarborSim, p_hud: HarborHUD) -
 			)
 			actions.add_child(live)
 	return card
+
+
+## What the coming night does to a crate: D is thrown out, the rest lose a grade.
+static func last_day_text(grade: String, days_left: int) -> String:
+	if grade != "D":
+		return "Loses a grade today" if days_left <= 0 else "Loses a grade tomorrow"
+	return "Spoils today!" if days_left <= 0 else "Spoils tomorrow!"
 
 
 static func _batch_card(item: Dictionary, ready: bool) -> PanelContainer:
@@ -319,6 +326,4 @@ static func _can_live(crate: Dictionary) -> bool:
 
 ## "Golden Mackerel" for a rare morph, plain species name otherwise.
 static func _item_name(item: Dictionary) -> String:
-	var morph := str(item.get("morph", "normal"))
-	var species_name := str(item.get("species_name", "Fish"))
-	return Loc.f("%s %s", [morph.capitalize(), species_name]) if morph != "normal" and morph != "" else species_name
+	return SpeciesDB.display_name(str(item.get("species_name", "Unknown fish")), str(item.get("morph", "normal")))

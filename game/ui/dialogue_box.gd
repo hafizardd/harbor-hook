@@ -217,6 +217,7 @@ func _show_line(index: int) -> void:
 		var notes := sim.story.apply_effects(eff as Array)
 		if hud != null and not notes.is_empty():
 			hud.show_toast(Loc.join(", ", notes))
+			hud.refresh()
 
 	for c in _choices_box.get_children():
 		_choices_box.remove_child(c)
@@ -440,6 +441,7 @@ func choose(choice_index: int) -> void:
 		var notes := sim.story.apply_effects(effects)
 		if hud != null and not notes.is_empty():
 			hud.show_toast(Loc.join(", ", notes))
+			hud.refresh()
 	var next_idx := int(ch.get("next_line", _line_idx + 1))
 	if next_idx >= _lines.size() or bool(ch.get("end", false)):
 		finish()

@@ -128,7 +128,8 @@ func suggest_crates(recipe_id: String) -> Array[int]:
 # --- Prices ---
 
 ## What a dish from these crates pays: {ok, reason, raw, rough, good, perfect,
-## pella, repeat, special}. `raw` is what the café pays for the same fish uncooked.
+## pella, repeat, special}. `raw` is what the café pays for the same fish uncooked,
+## `best_raw` what the best buyer does.
 func quote_dish(recipe_id: String, crate_ids: Array[int]) -> Dictionary:
 	var why := closed_reason()
 	if why != "":
@@ -136,12 +137,13 @@ func quote_dish(recipe_id: String, crate_ids: Array[int]) -> Dictionary:
 	if not recipes_by_id.has(recipe_id):
 		return {"ok": false, "reason": "Unknown recipe."}
 	if not is_known(recipe_id):
-		return {"ok": false, "reason": Loc.f("Pella teaches this at %d hearts.", int(recipes_by_id[recipe_id]["hearts"]))}
+		return {"ok": false, "reason": Loc.f("Pella teaches this at %d heart%s.", [int(recipes_by_id[recipe_id]["hearts"]), "" if int(recipes_by_id[recipe_id]["hearts"]) == 1 else "s"])}
 	var ingredients: Array = recipes_by_id[recipe_id]["ingredients"]
 	if crate_ids.size() != ingredients.size():
 		return {"ok": false, "reason": "Pick a crate for every ingredient."}
 	var s := sim()
 	var raw := 0.0
+	var best := 0.0
 	for slot in ingredients.size():
 		var id := crate_ids[slot]
 		var index := SimInventory.find_item_index(s.home.inventory.cold_store, id)
@@ -155,11 +157,23 @@ func quote_dish(recipe_id: String, crate_ids: Array[int]) -> Dictionary:
 		if not bool(quote["ok"]):
 			return quote
 		raw += float(quote["net"])
-	var out := {"ok": true, "reason": "", "raw": snappedf(raw, 0.01), "repeat": repeats(recipe_id), "special": recipe_id == special}
+		best += _best_raw(crate, int((ingredients[slot] as Dictionary)["qty"]))
+	var out := {"ok": true, "reason": "", "raw": snappedf(raw, 0.01), "best_raw": snappedf(best, 0.01), "repeat": repeats(recipe_id), "special": recipe_id == special}
 	for tier in TIERS:
 		out[tier] = pay_for(recipe_id, raw, tier, "hand", int(out["repeat"]), bool(out["special"]))
 	out["pella"] = pay_for(recipe_id, raw, "good", COOK, int(out["repeat"]), bool(out["special"]))
 	return out
+
+
+## What any buyer at home pays for this much of the crate, uncooked.
+func _best_raw(crate: Dictionary, qty: int) -> float:
+	var s := sim()
+	var best := 0.0
+	for buyer in s.market.buyers:
+		var quote: Dictionary = s.with_harbor(SimHarbor.HOME, s.market.quote_part.bind(crate, str(buyer["id"]), qty))
+		if bool(quote["ok"]):
+			best = maxf(best, float(quote["net"]))
+	return best
 
 
 ## The café's price for the fish, times the dish. Never under the raw price.

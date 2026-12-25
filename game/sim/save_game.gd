@@ -6,7 +6,7 @@ extends RefCounted
 ##   {
 ##     "version": 2,
 ##     "saved_at": <unix seconds>,
-##     "meta": {"player_name", "date", "money", "slot"},   # for slot lists
+##     "meta": {"player_name", "date": [year, season, day], "money", "slot"},   # for slot lists
 ##     "next_id": <int>,
 ##     "rng": {"seed", "state"},
 ##     "modules": {"<module id>": <module.to_dict()>, ...}
@@ -53,6 +53,12 @@ static func home_slot(slot: String) -> String:
 
 # --- Reading and writing ---
 
+## Keys keep their order and numbers all their digits, so a loaded game goes on
+## exactly like the one that was saved.
+static func to_text(data: Dictionary) -> String:
+	return JSON.stringify(data, "\t", false, true)
+
+
 static func write_file(path: String, data: Dictionary) -> bool:
 	var dir := path.get_base_dir()
 	if not DirAccess.dir_exists_absolute(dir):
@@ -65,14 +71,14 @@ static func write_file(path: String, data: Dictionary) -> bool:
 		var wf := FileAccess.open(path, FileAccess.WRITE)
 		if wf == null:
 			return false
-		wf.store_string(JSON.stringify(data, "\t"))
+		wf.store_string(to_text(data))
 		wf.close()
 		return true
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(JSON.stringify(data, "\t"))
+	f.store_string(to_text(data))
 	f.close()
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
@@ -200,7 +206,8 @@ static func slot_info(slot: String) -> Dictionary:
 	info["version"] = version_of(data)
 	info["saved_at"] = int(data.get("saved_at", 0))
 	info["player_name"] = str(meta.get("player_name", data.get("player_name", "")))
-	info["date"] = str(meta.get("date", ""))
+	var date: Variant = meta.get("date", "")
+	info["date"] = SimCalendar.date_text(date as Array) if date is Array else str(date)
 	info["money"] = float(meta.get("money", data.get("money", 0.0)))
 	return info
 

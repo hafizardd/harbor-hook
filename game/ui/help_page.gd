@@ -111,11 +111,11 @@ func _fill() -> void:
 	for step: Dictionary in data.get("steps", []) as Array:
 		if step.has("next"):
 			continue # hello and goodbye
-		var text := str(step["text"])
+		var text := Loc.t(str(step["text"]))
 		var fishing: Dictionary = step.get("fishing", {}) as Dictionary
 		for key: String in ["cast", "reel", "fight", "land"]:
 			if fishing.has(key):
-				text += "\n" + str(fishing[key])
+				text += "\n" + Loc.t(str(fishing[key]))
 		_topic(str(step["id"]), str(step["title"]), text)
 
 
