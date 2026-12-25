@@ -157,6 +157,9 @@ numbers are `Nunito-800.ttf`, which is `HEADING_FONT` in each script.
 | Harbor switch, manager rules, freight, reports | `BranchPanel` (id `branch`, key `B`); emit `hud.sail_requested(id)` to sail | `ui/panels/branch_panel.gd` |
 | A check row | `CheckBox` with soft styles (see `BranchPanel._soft_check`); the theme's default turns orange when checked and competes with the primary button | |
 | Fishing readout | Draw it in `FishingHUD._draw()` with `_draw_panel(rect)` + `PAPER` text, or add a label through `_label()` | |
+| A key or mouse button in a sentence | `KeyHint` (pressed state included); never spell out "click LMB" | `ui/key_hint.gd` |
+| Money in a text | `Money.text()` (`$1,400`), `Money.short()` (`$1.25M`) where room is short; `Loc.f` groups `$%d` by itself | `scripts/money.gd` |
+| A line that nobody says aloud | `kind` on a dialogue line: `thought`, `memory`, `letter`, `logbook`; plain speech has none | `ui/dialogue_box.gd` |
 | A curved gauge | `GaugeArc` (the fight and Pella's stove share it): segments, ticks and the colorblind-aware good and bad colors | `ui/gauge_arc.gd` |
 | Icon | `HudIcons.get_icon(name, tint)` | Add new shapes to `_shade()` |
 
@@ -222,7 +225,7 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
   Store!"). Title Case for card, panel and button names ("Plan Trip", "Market &
   Sell").
 - Show shortcuts in tooltips on dock and icon-only buttons ("Fleet & Trips (M for Sea Chart)", "Rotate left (Q)"), and in key modal/panel labels where helpful. Keep dock buttons to crisp single words (`Fleet`, `Fish`, `Market`, `Crew`, `Gear`, `Harbor`, `Book`).
-- Never pack stats or tags into `|`, `•`, `—`, or `·` delimited strings. Use real UI structure instead: expanded centered stat tiles, `VSeparator` dividers, compact pill badges, or justify-between label/value pairs. Money is `"$%.0f"` in the HUD and `"$%.2f"` in sale details. Weight is `"%.2f kg"`.
+- Never pack stats or tags into `|`, `•`, `—`, or `·` delimited strings. Use real UI structure instead: expanded centered stat tiles, `VSeparator` dividers, compact pill badges, or justify-between label/value pairs. Money goes through `Money`. Weight is `"%.2f kg"`.
 - Empty states say what to do: "Empty. Land a catch to fill it." Disabled buttons
   get a tooltip that says why.
 - Failure messages come from the sim's `reason` string and show as a toast.
@@ -260,7 +263,9 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
   `ui/logbook_art.gd`. Everything must fit both pages at 1280x720.
 - Gunnar's guide (`ui/harbor_guide.gd`) has one card: bottom right above the camera
   pill, under the day buttons while fishing, in the top bar's gap over the Logbook
-  and Sea Chart (a running tour only says it is on hold there: steps don't fit). Its texts and targets are in `data/tutorial.json`. Targets are node
+  and Sea Chart (a running tour only says it is on hold there: steps don't fit). Its texts and targets are in `data/tutorial.json`. A step says why in one
+  line (110 characters at most) and lists actions in `do`: words, `keys` (drawn by `KeyHint`) and an
+  `until` that ticks it off. Fishing moments have a moving `GuideDemo` instead of a paragraph. Targets are node
   names, so keep `Dock_*`, `Sell_*`, `Hire_*`, `SetSail_*` and `TalkBtn_*` stable. Its
   ring and arrow pulse on purpose (still with reduced motion); nothing else does.
   A new feature gets a tip there, which also puts it on the Help page.

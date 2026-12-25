@@ -111,12 +111,21 @@ func _fill() -> void:
 	for step: Dictionary in data.get("steps", []) as Array:
 		if step.has("next"):
 			continue # hello and goodbye
-		var text := Loc.t(str(step["text"]))
+		var lines: Array[String] = [Loc.t(str(step["text"]))]
+		for action: Dictionary in step.get("do", []) as Array:
+			lines.append(_action_line(action))
 		var fishing: Dictionary = step.get("fishing", {}) as Dictionary
-		for key: String in ["cast", "reel", "fight", "land"]:
+		for key: String in ["cast", "reel", "fight"]:
 			if fishing.has(key):
-				text += "\n" + Loc.t(str(fishing[key]))
-		_topic(str(step["id"]), str(step["title"]), text)
+				lines.append(Loc.t(str(fishing[key]["text"])) + " " + Loc.t(str(fishing[key]["note"])))
+		_topic(str(step["id"]), str(step["title"]), "\n".join(lines))
+
+
+## "Open Market (X)". The mouse needs no name.
+func _action_line(action: Dictionary) -> String:
+	var keys: Array = (action.get("keys", []) as Array).filter(func(k: String) -> bool: return not k in ["mouse", "wheel", "move"])
+	var words := Loc.t(str(action["text"]))
+	return words if keys.is_empty() else "%s (%s)" % [words, ", ".join(keys.map(func(k: String) -> String: return Loc.t(k)))]
 
 
 ## A heading that folds its text out, one line of the list each.

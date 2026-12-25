@@ -4,8 +4,11 @@ extends Control
 ## one step at a time, with a ring around the real button and a marker on the
 ## real place. Afterwards it shows each first-time tip once.
 ##
-## Steps and tips are data (data/tutorial.json). A step ends when its quest is
-## done, when its event happens, or when its button is pressed. The step index
+## Steps and tips are data (data/tutorial.json). A step says why in one line and
+## lists what to do ("do"): each action has pictures of its keys and is ticked off
+## when its "until" is true. While fishing the card shows the moment instead, with
+## a moving picture of it (GuideDemo). A step ends when its quest is done, when
+## its event happens, or when its button is pressed. The step index
 ## is a story flag, so it is saved with the harbor. Seen tips are a setting, so
 ## a second harbor does not repeat them.
 
@@ -27,8 +30,11 @@ const FISHING_KEYS := {
 	FishingController.State.RETRIEVE: "reel",
 	FishingController.State.STRIKE: "strike",
 	FishingController.State.FIGHT: "fight",
-	FishingController.State.RESULT: "result",
 }
+const FISH_TO_CATCH := 3
+## The rest of the screen dims this long when the card points at something new.
+const SPOT_TIME := 1.8
+const SPOT_DIM := 0.42
 
 var sim: HarborSim
 var hud: HarborHUD
@@ -49,6 +55,9 @@ var _scan_t: float = 0.0
 var _time: float = 0.0
 var _sig: String = ""
 var _said_at: float = 0.0
+var _did: Dictionary = {} # "until" -> true for what happens once ("turned", "paused")
+var _all_done_t: float = 0.0
+var _spot_t: float = 0.0
 
 var _wrap: MarginContainer
 var _card: PanelContainer
@@ -57,7 +66,11 @@ var _row: HBoxContainer
 var _col: VBoxContainer
 var _head: HBoxContainer
 var _count_lbl: Label
+var _title_lbl: Label
 var _text_lbl: Label
+var _note_lbl: Label
+var _actions: VBoxContainer
+var _demo: GuideDemo
 var _buttons: HBoxContainer
 var _next_btn: Button
 var _skip_btn: Button
@@ -90,6 +103,9 @@ func setup(p_sim: HarborSim, p_hud: HarborHUD, p_fishing: Fishing3D, p_rig: Dior
 		if key == "help/seen_tips" and str(value) == "":
 			_shown_tips.clear()
 	)
+
+	camera_rig.yaw_step_changed.connect(func(_i: int, _deg: float) -> void: _did["turned"] = true)
+	camera_rig.zoom_step_changed.connect(func(_i: int, _height: float) -> void: _did["zoomed"] = true)
 
 	sim.day_advanced.connect(func(_i: Dictionary) -> void:
 		on_event("day")
@@ -136,6 +152,7 @@ func is_replay() -> bool:
 func start(replay: bool = false) -> void:
 	_replay = replay
 	_drop_tip()
+	_did.clear()
 	sim.story.set_flag(SimStory.TUTORIAL_FLAG, 0)
 
 
@@ -154,6 +171,8 @@ func next_step() -> void:
 		_finish()
 	else:
 		sim.story.set_flag(SimStory.TUTORIAL_FLAG, i)
+	_did.clear()
+	_all_done_t = 0.0
 	_scan_t = 0.0
 
 
@@ -178,6 +197,33 @@ func _advance_done_quests() -> void:
 		var quest := str(current_step().get("quest", ""))
 		if quest == "" or not sim.quests.is_quest_completed(quest):
 			return
+		next_step()
+
+
+## Has the player done this action of the step? Panels count while they are open.
+func is_action_done(action: Dictionary) -> bool:
+	var until := str(action.get("until", ""))
+	if until == "modal":
+		return hud.is_modal_open()
+	if until.begins_with("panel:"):
+		return hud.get_active_panel() == until.trim_prefix("panel:")
+	return until != "" and _did.has(until)
+
+
+## Hello is over once the player has tried everything in it.
+func _advance_tried(delta: float) -> void:
+	if is_running() and hud.is_clock_stopped() and not hud.is_modal_open() and not hud.is_story_playing():
+		_did["stopped"] = true
+	elif _did.has("stopped") and is_running() and not hud.is_modal_open():
+		_did["paused"] = true
+	var step := current_step()
+	if not step.has("next") or not step.has("do") or _is_busy():
+		return
+	for action: Dictionary in step["do"]:
+		if not is_action_done(action):
+			return
+	_all_done_t += delta
+	if _all_done_t > 0.9:
 		next_step()
 
 
@@ -256,6 +302,7 @@ func _process(delta: float) -> void:
 	_advance_done_quests()
 	_watch_places()
 	_teach_fishing()
+	_advance_tried(delta)
 	if not is_running() and _tip.is_empty() and not _tip_queue.is_empty() and not _is_busy():
 		_tip = _tip_queue.pop_front()
 		# The panel it was about is gone again: offer it next time instead.
@@ -265,7 +312,11 @@ func _process(delta: float) -> void:
 	_scan_t -= delta
 	if _scan_t <= 0.0:
 		_scan_t = SCAN_TIME
-		_target = _find_target()
+		var found := _find_target()
+		if found != _target and found != null:
+			_spot_t = SPOT_TIME
+		_target = found
+	_spot_t = maxf(0.0, _spot_t - delta)
 	_card.visible = _wants_card()
 	if _card.visible:
 		_fill_card()
@@ -294,8 +345,9 @@ func _wants_card() -> bool:
 		return false
 	if _in_fishing():
 		if is_running():
-			return _fishing_text() != ""
-		return not _tip.is_empty() and fishing.controller.is_running()
+			return not _fishing_line().is_empty()
+		# The catch card has the screen to itself.
+		return not _tip.is_empty() and fishing.controller.is_running() and fishing.controller.state != FishingController.State.RESULT
 	if _is_wide_open() and hud.is_popup_showing():
 		return false # they share the gap in the top bar
 	if is_running():
@@ -317,15 +369,21 @@ func _teach_fishing() -> void:
 		fishing.controller.bite_patience = LEARNER_BITE_PATIENCE if is_running() and current_step().has("fishing") else 1.0
 
 
-func _fishing_text() -> String:
+## What the card says at this moment of the fishing day: {text, note, demo, keys}.
+func _fishing_line() -> Dictionary:
 	var lines: Dictionary = current_step().get("fishing", {}) as Dictionary
 	var c := fishing.controller
 	var key := str(FISHING_KEYS.get(c.state, ""))
 	if key == "" or lines.is_empty():
-		return ""
-	if key == "cast" and c.result != null and c.result.catches.size() >= 3:
+		return {}
+	if key == "cast" and _fish_in_hand() >= FISH_TO_CATCH:
 		key = "enough"
-	return str(lines.get(key, ""))
+	return lines.get(key, {}) as Dictionary
+
+
+func _fish_in_hand() -> int:
+	var result := fishing.controller.result
+	return result.catches.size() if result != null else 0
 
 
 ## The tour is saying something that waits for Next: other modals let it finish.
@@ -383,11 +441,29 @@ func _build_card(speaker: String, portrait: String) -> void:
 	_count_lbl.add_theme_font_size_override("font_size", 11)
 	_count_lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 	_head.add_child(_count_lbl)
+	_title_lbl = Label.new()
+	_title_lbl.name = "GuideTitle"
+	_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_title_lbl.add_theme_font_override("font", HEADING_FONT)
+	_title_lbl.add_theme_font_size_override("font_size", 16)
+	_col.add_child(_title_lbl)
 	_text_lbl = Label.new()
 	_text_lbl.name = "GuideText"
 	_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text_lbl.add_theme_font_size_override("font_size", 13)
 	_col.add_child(_text_lbl)
+	_demo = GuideDemo.new()
+	_col.add_child(_demo)
+	_note_lbl = Label.new()
+	_note_lbl.name = "GuideNote"
+	_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note_lbl.add_theme_font_size_override("font_size", 12)
+	_note_lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
+	_col.add_child(_note_lbl)
+	_actions = VBoxContainer.new()
+	_actions.name = "GuideActions"
+	_actions.add_theme_constant_override("separation", 4)
+	_col.add_child(_actions)
 	_buttons = HBoxContainer.new()
 	_buttons.alignment = BoxContainer.ALIGNMENT_END
 	_buttons.add_theme_constant_override("separation", 6)
@@ -418,33 +494,60 @@ func press_next() -> void:
 
 
 func _fill_card() -> void:
+	var title := ""
 	var text := ""
+	var note := ""
+	var demo := ""
 	var next_text := ""
 	var count := ""
+	var actions: Array = []
 	if is_running():
 		var step := current_step()
-		text = _fishing_text() if _in_fishing() else Loc.t(str(step["text"])).replace("{name}", sim.player_name)
+		title = str(step["title"])
 		count = Loc.f("Step %d of %d", [step_index() + 1, _steps.size()])
+		if _in_fishing():
+			var line := _fishing_line()
+			title = str(line["text"])
+			note = str(line.get("note", ""))
+			demo = str(line.get("demo", ""))
+			count = Loc.f("%d of %d fish", [mini(_fish_in_hand(), FISH_TO_CATCH), FISH_TO_CATCH])
+			if line.has("keys"):
+				actions = [{"text": "End the day", "keys": line["keys"]}]
+		else:
+			text = Loc.t(str(step["text"])).replace("{name}", sim.player_name)
+			actions = step.get("do", []) as Array
 		next_text = str(step.get("next", "Next" if _replay else ""))
 		if _is_wide_open():
 			# No step happens in the Logbook or on the Sea Chart, and a whole step
 			# does not fit above them.
+			title = ""
+			actions = []
 			text = "The tour is on hold. Press Esc to go back to it."
 			next_text = ""
 	else:
+		title = str(_tip["title"])
 		text = str(_tip["text"])
-		count = str(_tip["title"])
 		next_text = "Got it"
 	if next_text != "" and not _in_fishing():
 		next_text = Loc.f("%s (Enter)", next_text)
 	var wide := _is_wide_open()
-	var sig := "%s|%s|%s|%s|%s" % [text, count, next_text, wide, size]
+	var ticks := actions.map(is_action_done)
+	var sig := "|".join([title, text, note, count, next_text, wide, size, ticks])
 	if sig == _sig:
 		return
+	if _text_lbl.text != text or _title_lbl.text != title:
+		_said_at = _time
 	_sig = sig
-	_said_at = _time
+	_title_lbl.text = title
+	_title_lbl.visible = title != "" and not wide
 	_text_lbl.text = text
+	_text_lbl.visible = text != ""
+	_note_lbl.text = note
+	_note_lbl.visible = note != ""
+	_demo.kind = demo
+	_demo.colorblind = bool(_setting("assists/colorblind_cues"))
 	_count_lbl.text = count
+	_fill_actions(actions, ticks)
 	_next_btn.text = next_text
 	_next_btn.visible = next_text != ""
 	# The last step has nothing left to skip.
@@ -463,6 +566,57 @@ func _fill_card() -> void:
 	var home: Node = _row if wide else _col
 	if _buttons.get_parent() != home:
 		_buttons.reparent(home, false)
+
+
+## One row per action: a tick or its number, the words, the keys. Only the one to
+## do now stands out.
+func _fill_actions(actions: Array, ticks: Array) -> void:
+	for c in _actions.get_children():
+		_actions.remove_child(c)
+		c.queue_free()
+	_actions.visible = not actions.is_empty()
+	var now := ticks.find(false)
+	for i in actions.size():
+		var action: Dictionary = actions[i]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		_actions.add_child(row)
+		row.add_child(_action_badge(i + 1, bool(ticks[i]), i == now))
+		var words := Label.new()
+		words.text = str(action["text"])
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		words.add_theme_font_size_override("font_size", 14 if i == now else 13)
+		words.add_theme_color_override("font_color", HudIcons.INK if i == now else HarborHUD.INK_MUTED)
+		if i == now:
+			words.add_theme_font_override("font", HEADING_FONT)
+		row.add_child(words)
+		var hint := KeyHint.new(PackedStringArray(action.get("keys", []) as Array))
+		hint.modulate.a = 1.0 if i == now else 0.45
+		row.add_child(hint)
+
+
+func _action_badge(number: int, done: bool, now: bool) -> Control:
+	if done:
+		var tick := ChoiceCard.icon_rect("check", 22.0)
+		tick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		return tick
+	var badge := PanelContainer.new()
+	badge.custom_minimum_size = Vector2(22, 22)
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = HarborHUD.ACCENT_ORANGE if now else Color(0.93, 0.89, 0.81)
+	sb.set_corner_radius_all(11)
+	badge.add_theme_stylebox_override("panel", sb)
+	var lbl := Label.new()
+	lbl.text = str(number)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_override("font", HEADING_FONT)
+	lbl.add_theme_font_size_override("font_size", 12)
+	lbl.add_theme_color_override("font_color", Color.WHITE if now else HarborHUD.INK_MUTED)
+	badge.add_child(lbl)
+	return badge
 
 
 ## Bottom right above the camera pill; under the day buttons while fishing; in
@@ -498,15 +652,19 @@ func get_target() -> Control:
 ## The first of the step's targets that is on screen and can be used. Names may
 ## end in "*"; of several matches, one marked "guide_pick" wins. Fishing points at End day once there is enough fish.
 func _find_target() -> Control:
-	if not is_running():
+	var step := current_step() if is_running() else _tip
+	if step.is_empty() or not (is_running() or _wants_card()):
 		return null
-	var step := current_step()
 	var root_node: Node = hud
 	var names: Array = step.get("targets", []) as Array
+	for action: Dictionary in step.get("do", []) as Array:
+		if not is_action_done(action):
+			names = action.get("targets", names) as Array # the action to do now has its own place
+			break
 	if _in_fishing():
 		root_node = fishing.hud
 		var lines: Dictionary = step.get("fishing", {}) as Dictionary
-		names = ["EndDayButton"] if not lines.is_empty() and _fishing_text() == str(lines.get("enough", "")) else []
+		names = ["EndDayButton"] if not lines.is_empty() and _fishing_line() == lines.get("enough") else []
 	for pattern: String in names:
 		if pattern == "Dock_" + hud.get_active_panel():
 			continue # pressing it again would close the panel
@@ -515,6 +673,8 @@ func _find_target() -> Control:
 			var c := node as Control
 			if not c.is_visible_in_tree() or (c is BaseButton and (c as BaseButton).disabled):
 				continue
+			if pattern.contains("Tab_") and c is BaseButton and (c as BaseButton).button_pressed:
+				continue # already there
 			if hud.is_modal_open() and not _in_fishing() and not _is_in_modal(c):
 				continue
 			if pick == null or bool(c.get_meta("guide_pick", false)):
@@ -563,12 +723,13 @@ func _place_point() -> Variant:
 
 
 func _draw() -> void:
-	if not is_running() or not _card.visible:
+	if not _card.visible or (not is_running() and get_target() == null):
 		return
 	var still := HudMotion.is_reduced(self)
 	var beat := 0.5 if still else 0.5 + 0.5 * sin(_time * 4.2)
 	var r := _target_rect()
 	if r.has_area():
+		_draw_spot(r.grow(6.0))
 		var box := StyleBoxFlat.new()
 		box.draw_center = false
 		box.set_corner_radius_all(12)
@@ -577,9 +738,37 @@ func _draw() -> void:
 		box.shadow_color = Color(HarborHUD.ACCENT_ORANGE, 0.16 + 0.16 * beat)
 		box.shadow_size = 5
 		draw_style_box(box, r.grow(3.0 + 3.0 * beat))
+		_draw_click(r, beat)
 	var at: Variant = _place_point()
 	if at != null:
 		_draw_pointer(at as Vector2 - Vector2(0.0, 6.0 + 8.0 * beat))
+
+
+## Everything but the target goes dark for a moment, so the eye finds it.
+func _draw_spot(r: Rect2) -> void:
+	var dim := SPOT_DIM * smoothstep(0.0, 0.6, _spot_t)
+	if dim <= 0.0 or not is_running():
+		return
+	var col := Color(0.03, 0.08, 0.12, dim)
+	var card := _card.get_global_rect()
+	draw_rect(Rect2(0.0, 0.0, size.x, r.position.y), col)
+	draw_rect(Rect2(0.0, r.end.y, size.x, size.y - r.end.y), col)
+	draw_rect(Rect2(0.0, r.position.y, r.position.x, r.size.y), col)
+	draw_rect(Rect2(r.end.x, r.position.y, size.x - r.end.x, r.size.y), col)
+	draw_style_box(_card.get_theme_stylebox("panel"), card) # the card itself stays bright
+
+
+## A pointer that clicks on the target again and again.
+func _draw_click(r: Rect2, beat: float) -> void:
+	var at := Vector2(minf(r.end.x - 6.0, r.get_center().x + 26.0), r.end.y - 6.0) + Vector2(5.0, 6.0) * (1.0 - beat)
+	if beat > 0.8:
+		draw_arc(at, 6.0 + 26.0 * (beat - 0.8), 0.0, TAU, 20, Color(HarborHUD.ACCENT_ORANGE, 0.8), 2.0, true)
+	var shape := PackedVector2Array([Vector2(0, 0), Vector2(0, 21), Vector2(5, 16.5), Vector2(8.5, 24), Vector2(12.5, 22), Vector2(9, 15), Vector2(15.5, 14.5)])
+	for i in shape.size():
+		shape[i] += at
+	draw_colored_polygon(shape, GaugeArc.PAPER)
+	shape.append(shape[0])
+	draw_polyline(shape, HudIcons.INK, 2.0, true)
 
 
 ## A chunky arrow over a place in the harbor.

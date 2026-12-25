@@ -159,6 +159,19 @@ captain with crew, casual) play the whole story by the real rules.
 
 ---
 
+### 0i. Clearer for players (playtest, 2026-12-25)
+
+- Indonesian reads like an Indonesian player talks. Terms players know better in
+  English stay English, the outfit names too (`docs/locale/glossary-id.md`).
+- Money is grouped, and shortened to K, M and B (rb, jt, M) from $10,000 where room
+  is short. The tooltip has the exact amount.
+- Speech, thoughts, letters and Logbook pages look different, and letters print
+  with a soft voice. Skipping a scene skips its dialogue and the scenes chained to it,
+  but stops at a choice that decides something.
+- You cook in Pella's kitchen (`CafeKitchen`), not in a popup over the harbor.
+- Gunnar's tour shows instead of telling: one line why, then actions with their keys
+  that tick off, and a moving picture for each fishing moment.
+
 ## 1. Goal
 
 - Ship a complete, original fishing-company sim with a beginning, middle and

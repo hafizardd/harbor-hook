@@ -3503,14 +3503,29 @@ msgstr "Paham Cuaca"
 msgid "Weather Wise and Steady Hand worked like clockwork."
 msgstr "Paham Cuaca dan Tangan Mantap kompak sekali."
 
-msgid "A crate just lost a grade. Sell the oldest fish first, or build a smoker: smoked fish keeps."
-msgstr "Grade satu peti baru saja turun. Jual ikan yang paling lama dulu, atau bangun rumah asap. Ikan asap tahan lama."
+msgid "A boat needs crew. Not enough money yet? Fish another day first."
+msgstr "Kapal butuh kru. Uangnya belum cukup? Memancing sehari lagi dulu."
+
+msgid "A crate just lost a grade. Sell the oldest fish first. A smoker makes fish last."
+msgstr "Grade satu peti baru saja turun. Jual ikan yang paling lama dulu. Kalau diasapi, ikan lebih tahan lama."
+
+msgid "A storm is coming, and boats at sea can take damage. Check the storm odds before you set sail."
+msgstr "Badai datang, dan kapal yang melaut bisa rusak. Cek peluang badai sebelum berlayar."
+
+msgid "At some levels you pick a perk for your crew. Tired crew need a day ashore."
+msgstr "Di level tertentu kamu memilihkan perk untuk kru. Kru yang lelah perlu sehari di darat."
+
+msgid "Boats come home and buyers pay as the days go by."
+msgstr "Kapal pulang dan pembeli membayar seiring hari berganti."
 
 msgid "Catch three fish"
 msgstr "Tangkap tiga ikan"
 
-msgid "Come find me in Town (T) and press Talk. I'll have a look at that boat. Folk here remember who drops by."
-msgstr "Temui aku di Kota (T), lalu tekan Bicara. Nanti kuperiksa kapal itu. Orang sini ingat siapa yang suka mampir."
+msgid "Choose the pier"
+msgstr "Pilih dermaga"
+
+msgid "Choose who sails, then press Set Sail"
+msgstr "Pilih siapa yang berlayar, lalu tekan Berlayar"
 
 msgid "Company"
 msgstr "Perusahaan"
@@ -3518,14 +3533,17 @@ msgstr "Perusahaan"
 msgid "Crew levels"
 msgstr "Level kru"
 
-msgid "Deeper water, bigger fish. Bubbles mark a hot spot, so aim there. Match your lure and its depth to the fish you want."
-msgstr "Makin dalam airnya, makin besar ikannya. Gelembung berarti banyak ikan, jadi lempar ke sana. Pilih lure dan kedalaman yang cocok untuk ikan incaranmu."
+msgid "Deep water has bigger fish. Bubbles mark a hot spot, so cast there."
+msgstr "Di air dalam ikannya lebih besar. Gelembung berarti banyak ikan, jadi lempar ke sana."
 
-msgid "Each harbor has its own stock, crew and buyers. Ship crates by ferry to where they sell best, but the spoil clock keeps running."
-msgstr "Tiap pelabuhan punya stok, kru, dan pembeli sendiri. Kirim peti dengan feri ke tempat yang harganya paling bagus, tapi ingat, ikannya bisa busuk di jalan."
+msgid "Each harbor has its own stock, crew and buyers. The ferry moves crates between them, but fish still ages on the way."
+msgstr "Tiap pelabuhan punya stok, kru, dan pembeli sendiri. Feri mengangkut peti antar pelabuhan, tapi ikannya tetap menua di jalan."
 
-msgid "Every fish you land gets a page: where it lives, when it bites and the lure it likes. Catch more to fill in the clues."
-msgstr "Tiap jenis ikan yang kamu tangkap punya halaman sendiri: tempatnya, jam makannya, dan lure kesukaannya. Makin sering ditangkap, makin lengkap petunjuknya."
+msgid "End the day, then we sell them while they're fresh."
+msgstr "Akhiri hari ini, lalu kita jual selagi segar."
+
+msgid "Every fish you land gets a page here: where it lives, when it bites and the lure it likes."
+msgstr "Tiap ikan yang kamu tangkap punya halaman di sini: tempatnya, jam makannya, dan lure kesukaannya."
 
 msgid "Fair winds"
 msgstr "Beres!"
@@ -3533,8 +3551,14 @@ msgstr "Beres!"
 msgid "Fighting a fish"
 msgstr "Melawan ikan"
 
-msgid "Fish lose a grade every few days in the cold store. Open Market, pick a crate and sell it to whoever pays best."
-msgstr "Grade ikan turun tiap beberapa hari di cold storage. Buka Pasar, pilih peti, lalu jual ke pembeli dengan harga terbaik."
+msgid "Fish like a lure that moves. When a gold ! appears, press once."
+msgstr "Ikan suka lure yang bergerak. Begitu muncul ! emas, tekan sekali."
+
+msgid "Fish lose value every few days, so sell them fresh."
+msgstr "Harga ikan turun tiap beberapa hari, jadi jual selagi segar."
+
+msgid "Fish pay for everything here, and you catch the first three yourself."
+msgstr "Di sini semua dibayar dari ikan, dan tiga ikan pertama kamu pancing sendiri."
 
 msgid "Fishing"
 msgstr "Memancing"
@@ -3542,11 +3566,11 @@ msgstr "Memancing"
 msgid "Fishing from the boat"
 msgstr "Memancing dari kapal"
 
-msgid "Gear in the dock (L): rods, reels, lines, lures and bait. Locked gear shows its task: finish it, then you can buy the piece."
-msgstr "Buka Alat (L) di bar bawah untuk joran, reel, senar, lure, dan umpan. Alat yang terkunci punya tugas: selesaikan dulu, baru bisa dibeli."
+msgid "Get your boat fixed"
+msgstr "Perbaiki kapalmu"
 
-msgid "Green drains its HP and brings it closer. The weaker it gets, the faster it comes. Jump: let go. Dive: hold. Run: ease off. Head shake: short taps. A clean streak raises grade, XP and price."
-msgstr "Di zona hijau, HP ikan turun dan dia makin dekat. Makin lemah, makin cepat datang. Melompat: lepas. Menyelam: tahan. Lari: kendurkan. Menggeleng: ketuk pendek-pendek. Terus rapi tanpa salah, grade, XP, dan harganya naik."
+msgid "Go fishing"
+msgstr "Pergi memancing"
 
 msgid "Harbor Board"
 msgstr "Papan Pelabuhan"
@@ -3560,59 +3584,77 @@ msgstr "Pelabuhan dan kiriman"
 msgid "Hire a hand"
 msgstr "Rekrut kru"
 
-msgid "Hold to fill the gauge and keep it in the green. Too long and the line snaps. Too little and the fish swims away."
-msgstr "Tahan untuk mengisi bar dan jaga di zona hijau. Kelamaan, senarnya putus. Kurang lama, ikannya kabur."
+msgid "Hire someone you can afford"
+msgstr "Rekrut orang yang sanggup kamu gaji"
 
-msgid "Hold to reel the lure in, let go and it sinks. When a gold \"!\" appears, press once to strike."
-msgstr "Tahan untuk menggulung lure, lepas supaya tenggelam. Begitu muncul \"!\" emas, tekan sekali untuk strike."
+msgid "Hold and it rises, let go and it falls. In the red the line snaps."
+msgstr "Tahan, jarumnya naik. Lepas, jarumnya turun. Di zona merah senarnya putus."
+
+msgid "Hold to reel in, let go to sink."
+msgstr "Tahan untuk menggulung, lepas supaya tenggelam."
+
+msgid "Hold, and let go at the white line."
+msgstr "Tahan, lalu lepas di garis putih."
+
+msgid "Keep the needle in the green."
+msgstr "Jaga jarumnya di zona hijau."
 
 msgid "Let time pass"
 msgstr "Biarkan waktu berjalan"
 
+msgid "Let's go"
+msgstr "Ayo mulai"
+
 msgid "Logbook"
 msgstr "Logbook"
-
-msgid "Look around"
-msgstr "Lihat sekeliling"
 
 msgid "Lyngvik"
 msgstr "Lyngvik"
 
-msgid "Meet the town"
-msgstr "Kenali warga"
+msgid "Morning, {name}. I'm Gunnar. Let me show you the job once: catch fish, sell them, send out a boat."
+msgstr "Pagi, {name}. Aku Gunnar. Sini, kutunjukkan caranya sekali: tangkap ikan, jual, lalu kirim kapal melaut."
 
-msgid "Morning, {name}. I'm Gunnar. I kept this pier standing for your aunt. Shall I walk you through your first day? Q and E turn the view, the wheel zooms."
-msgstr "Pagi, {name}. Aku Gunnar. Selama ini aku yang merawat dermaga bibimu. Mau kutemani di hari pertamamu? Putar pandangan dengan Q dan E, zoom dengan roda mouse."
+msgid "Open Crew"
+msgstr "Buka Kru"
 
-msgid "Move the mouse to aim, then hold Space or the left button. Let go at the white line for a perfect cast."
-msgstr "Gerakkan mouse untuk membidik, lalu tahan Spasi atau tombol kiri. Lepas di garis putih supaya lemparannya sempurna."
+msgid "Open Fleet"
+msgstr "Buka Armada"
 
-msgid "Now put them to work. Open Fleet, choose a skipper and Set Sail. The card shows the days, the cost and the catch to expect."
-msgstr "Sekarang waktunya mereka kerja. Buka Armada, pilih nakhoda, lalu Berlayar. Di kartunya ada lama trip, biaya, dan perkiraan tangkapan."
+msgid "Open Market"
+msgstr "Buka Pasar"
 
-msgid "Now! Press Space or click to set the hook."
-msgstr "Sekarang! Tekan Spasi atau klik untuk strike!"
+msgid "Open Town"
+msgstr "Buka Kota"
 
 msgid "Pella's kitchen"
 msgstr "Dapur Pella"
 
-msgid "Pella's stove is lit again. Bring good fish to the Kitchen in Town, keep the heat between the white lines, and the dish sells the next day for more than the raw fish."
-msgstr "Kompor Pella menyala lagi. Bawa ikan bagus ke Dapur di Kota dan jaga panasnya di antara garis putih. Besoknya masakan itu laku lebih mahal daripada ikan mentah."
+msgid "Pella's stove is lit again. Cook good fish in Town, under Kitchen: a dish sells for more than the raw fish."
+msgstr "Kompor Pella menyala lagi. Masak ikan bagus di Kota, tab Dapur. Masakan laku lebih mahal daripada ikan mentah."
 
-msgid "Pick a ground to see its fish, depth and weather. A ground fished too hard needs rest before it pays again."
-msgstr "Pilih perairan untuk melihat ikan, kedalaman, dan cuacanya. Kalau terlalu sering dipancing, ikannya habis. Biarkan dulu sampai pulih."
+msgid "Pick a ground to see its fish and its weather. Fished too hard, it needs a rest."
+msgstr "Pilih perairan untuk melihat ikan dan cuacanya. Kalau terlalu sering dipancing, biarkan pulih dulu."
 
-msgid "Pick a plot on the map to build on it. Raising the harbor tier opens new plots, berths and bigger boats."
-msgstr "Pilih lahan di peta untuk membangun. Naikkan tier pelabuhan untuk membuka lahan, tambatan, dan kapal yang lebih besar."
+msgid "Pick a plot to build on it. A higher harbor tier opens more plots and bigger boats."
+msgstr "Pilih lahan untuk membangun. Makin tinggi tier pelabuhan, makin banyak lahan dan makin besar kapalnya."
 
-msgid "Put living fish on show and visitors pay every day. Rare fish and variety draw the bigger crowds."
-msgstr "Pamerkan ikan hidup, dan pengunjung akan membayar setiap hari. Makin langka dan beragam ikannya, makin ramai."
+msgid "Press Sell on a crate"
+msgstr "Tekan Jual di salah satu peti"
+
+msgid "Press Talk next to my name"
+msgstr "Tekan Bicara di samping namaku"
+
+msgid "Press now!"
+msgstr "Tekan sekarang!"
 
 msgid "Quest Journal"
 msgstr "Jurnal Misi"
 
-msgid "Repair a worn hull before a long trip, buy more boats, and fit parts for hold space, speed and safety."
-msgstr "Perbaiki lambung yang rusak sebelum trip panjang, tambah kapal, dan pasang suku cadang supaya kapal lebih muat, cepat, dan aman."
+msgid "Repair a worn hull before a long trip. Parts add room, speed and safety."
+msgstr "Perbaiki lambung yang rusak sebelum trip panjang. Suku cadang membuat kapal lebih muat, cepat, dan aman."
+
+msgid "Rods, reels, lines, lures and bait. A locked piece shows the task that opens it."
+msgstr "Joran, reel, senar, lure, dan umpan. Alat yang terkunci menunjukkan tugas untuk membukanya."
 
 msgid "Sea Chart"
 msgstr "Peta Laut"
@@ -3623,8 +3665,11 @@ msgstr "Jual tangkapan"
 msgid "Send the boat out"
 msgstr "Berangkatkan kapal"
 
-msgid "Show me around"
-msgstr "Boleh"
+msgid "Side quests start when you accept them. Go To takes you straight to the place."
+msgstr "Misi sampingan mulai setelah kamu terima. Ke Sana langsung membawamu ke tempatnya."
+
+msgid "Skip to tomorrow with +1d"
+msgstr "Langsung ke besok dengan +1 hari"
 
 msgid "Skipper a trip yourself"
 msgstr "Pimpin sendiri satu trip"
@@ -3632,50 +3677,56 @@ msgstr "Pimpin sendiri satu trip"
 msgid "Spoil clock"
 msgstr "Ikan busuk"
 
-msgid "Storm coming in. Boats at sea can take damage and lose days. Check the storm odds on a ground before you set sail."
-msgstr "Badai datang. Kapal yang sedang melaut bisa rusak dan pulang terlambat. Cek dulu peluang badai di perairan tujuan sebelum berlayar."
+msgid "Stop the clock, then start it again"
+msgstr "Jeda waktunya, lalu jalankan lagi"
 
 msgid "Storms"
 msgstr "Badai"
 
-msgid "Story quests come to you. Side quests wait until you accept them. Focus keeps one on the Quests card, and Go To takes you where it happens."
-msgstr "Misi cerita datang sendiri. Misi sampingan baru mulai kalau kamu terima. Tekan Fokus supaya satu misi tetap di kartu Misi, atau Ke Sana untuk langsung ke tempatnya."
+msgid "Talk to people every day. Gifts and favors count for more, and the Notice Board pays for deliveries."
+msgstr "Ajak warga mengobrol tiap hari. Hadiah dan bantuan lebih ampuh, dan Papan Pengumuman membayar untuk kiriman."
 
 msgid "Thanks, Gunnar"
 msgstr "Makasih, Gunnar"
 
-msgid "That's plenty for today. End the day (Esc) and we'll sell them while they're fresh."
-msgstr "Cukup untuk hari ini. Akhiri hari (Esc), lalu kita jual selagi segar."
+msgid "That's enough for today."
+msgstr "Cukup untuk hari ini."
 
-msgid "That's the job: fish, sell, look after your people. Your tasks are in the Quests card, top left. I'll speak up when something new comes along."
-msgstr "Begitulah kerjanya: memancing, jualan, dan mengurus orang-orangmu. Tugasmu ada di kartu Misi, kiri atas. Kalau ada yang baru, nanti kukabari."
+msgid "That's the job. Your next task is always on the Quest card, top left. I'll speak up when something is new."
+msgstr "Begitulah kerjanya. Tugas berikutnya selalu ada di kartu Misi, kiri atas. Kalau ada yang baru, nanti kukabari."
 
-msgid "The first chat of the day warms a friendship a little. Gifts and favors do far more. The Notice Board pays for deliveries."
-msgstr "Obrolan pertama tiap hari membuat kalian sedikit lebih akrab. Hadiah dan bantuan jauh lebih ampuh. Di Papan Pengumuman ada kiriman yang dibayar."
+msgid "The boat brings in fish while you do something else."
+msgstr "Kapal mencari ikan sendiri, kamu bisa mengerjakan yang lain."
 
-msgid "The harbor runs on its own clock, and a new day starts at midnight. Space pauses it, the 1× button speeds it up, and +1d skips a day."
-msgstr "Waktu di pelabuhan jalan terus, dan hari berganti tengah malam. Spasi untuk jeda, tombol 1× untuk mempercepat, dan +1 hari untuk langsung ke besok."
+msgid "The mouse aims where the lure lands."
+msgstr "Arahkan lemparan dengan mouse."
 
-msgid "There's your fish. A clean fight gives a better grade and a better price."
-msgstr "Itu dia ikanmu. Makin rapi cara menariknya, makin bagus grade dan harganya."
-
-msgid "Three fish by hand, that's how every harbor starts. Press Fish (F) and pick the pier."
-msgstr "Pancing tiga ikan dulu. Semua pelabuhan mulainya begitu. Tekan Mancing (F), lalu pilih dermaga."
+msgid "Turn the view"
+msgstr "Putar pandangan"
 
 msgid "Unlock tasks"
 msgstr "Syarat buka"
 
-msgid "You can't be everywhere. Open Crew, look under Hiring and take on someone you can afford. Short of cash? Fish another day first."
-msgstr "Kamu tidak bisa mengerjakan semuanya sendiri. Buka Kru, lihat bagian Rekrut, dan pilih orang yang sanggup kamu gaji. Uangnya kurang? Memancing sehari lagi dulu."
+msgid "Visitors pay every day to see living fish. Rare fish and variety draw more of them."
+msgstr "Pengunjung membayar tiap hari untuk melihat ikan hidup. Makin langka dan beragam, makin ramai."
 
-msgid "You finished a task, so something new is for sale. The Quests card opens the journal, and its Unlocks tab lists what is close."
-msgstr "Satu tugas selesai, jadi ada barang baru yang bisa dibeli. Klik kartu Misi untuk membuka jurnal. Di tab Buka Kunci kelihatan apa yang sebentar lagi terbuka."
+msgid "When it jumps, let go. When it dives, hold. When it runs, ease off. When it shakes its head, tap. A clean fight raises the grade and the price."
+msgstr "Melompat: lepas. Menyelam: tahan. Lari: kendurkan. Menggeleng: ketuk pendek-pendek. Kalau rapi tanpa salah, grade dan harganya naik."
 
-msgid "You're aboard, so each sea day is yours to fish by hand. Or let the boat drift-fish while you rest."
-msgstr "Kamu ikut berlayar, jadi tiap hari di laut kamu bisa memancing sendiri. Atau istirahat saja, biar kapal yang mencari ikan."
+msgid "You finished a task, so something new is for sale. The Unlocks tab in the Quest Journal shows what comes next."
+msgstr "Satu tugas selesai, jadi ada barang baru yang dijual. Tab Buka Kunci di Jurnal Misi menunjukkan apa yang berikutnya."
 
-msgid "Your crew learns by sailing. At some levels you pick a perk for them, so choose what suits their job. Tired crew need a rest ashore."
-msgstr "Kru belajar sambil berlayar. Di level tertentu kamu memilihkan perk untuk mereka, jadi pilih yang cocok dengan tugasnya. Kru yang lelah perlu istirahat di darat."
+msgid "You're aboard. Fish each sea day by hand, or rest and let the boat do it."
+msgstr "Kamu ikut berlayar. Tiap hari di laut kamu bisa memancing sendiri, atau istirahat dan biar kapal yang bekerja."
+
+msgid "Your aunt's boat doesn't run. I can fix it, so come and see me in town."
+msgstr "Kapal bibimu mogok. Aku bisa memperbaikinya, jadi temui aku di kota."
+
+msgid "Your first day"
+msgstr "Hari pertamamu"
+
+msgid "Zoom in or out"
+msgstr "Zoom masuk atau keluar"
 
 msgid "Build it on the Harbor Board (H)"
 msgstr "Bangun di Papan Pelabuhan (H)"
@@ -6374,8 +6425,23 @@ msgstr "Dalam hati"
 msgid "You remember"
 msgstr "Kamu teringat"
 
+msgid "Press!"
+msgstr "Tekan!"
+
+msgid "Space"
+msgstr "Spasi"
+
+msgid "Wait"
+msgstr "Tunggu"
+
+msgid "%d of %d fish"
+msgstr "%d dari %d ikan"
+
 msgid "%s (Enter)"
 msgstr "%s (Enter)"
+
+msgid "End the day"
+msgstr "Akhiri hari"
 
 msgid "Got it"
 msgstr "Oke"
@@ -6442,9 +6508,6 @@ msgstr "Tampilkan semua tips lagi"
 
 msgid "Tips will show again"
 msgstr "Tips akan muncul lagi"
-
-msgid "Your first day"
-msgstr "Hari pertamamu"
 
 msgid "%+.0f fatigue"
 msgstr "%+.0f lelah"
@@ -6577,9 +6640,6 @@ msgstr "Untuk Northgate"
 
 msgid "Get the Full Game"
 msgstr "Beli Versi Penuh"
-
-msgid "Go fishing"
-msgstr "Pergi memancing"
 
 msgid "Hand-caught"
 msgstr "Hasil pancing"
@@ -8431,9 +8491,6 @@ msgstr "Bisa malam"
 
 msgid "No skipper hired yet."
 msgstr "Belum ada nakhoda."
-
-msgid "Open Crew"
-msgstr "Buka Kru"
 
 msgid "Plan Trip"
 msgstr "Atur Trip"

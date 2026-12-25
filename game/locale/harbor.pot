@@ -4667,7 +4667,23 @@ msgid "Weather Wise and Steady Hand worked like clockwork."
 msgstr ""
 
 #: data/tutorial.json
-msgid "A crate just lost a grade. Sell the oldest fish first, or build a smoker: smoked fish keeps."
+msgid "A boat needs crew. Not enough money yet? Fish another day first."
+msgstr ""
+
+#: data/tutorial.json
+msgid "A crate just lost a grade. Sell the oldest fish first. A smoker makes fish last."
+msgstr ""
+
+#: data/tutorial.json
+msgid "A storm is coming, and boats at sea can take damage. Check the storm odds before you set sail."
+msgstr ""
+
+#: data/tutorial.json
+msgid "At some levels you pick a perk for your crew. Tired crew need a day ashore."
+msgstr ""
+
+#: data/tutorial.json
+msgid "Boats come home and buyers pay as the days go by."
 msgstr ""
 
 #: data/tutorial.json
@@ -4675,7 +4691,11 @@ msgid "Catch three fish"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Come find me in Town (T) and press Talk. I'll have a look at that boat. Folk here remember who drops by."
+msgid "Choose the pier"
+msgstr ""
+
+#: data/tutorial.json
+msgid "Choose who sails, then press Set Sail"
 msgstr ""
 
 #: data/tutorial.json
@@ -4687,15 +4707,19 @@ msgid "Crew levels"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Deeper water, bigger fish. Bubbles mark a hot spot, so aim there. Match your lure and its depth to the fish you want."
+msgid "Deep water has bigger fish. Bubbles mark a hot spot, so cast there."
 msgstr ""
 
 #: data/tutorial.json
-msgid "Each harbor has its own stock, crew and buyers. Ship crates by ferry to where they sell best, but the spoil clock keeps running."
+msgid "Each harbor has its own stock, crew and buyers. The ferry moves crates between them, but fish still ages on the way."
 msgstr ""
 
 #: data/tutorial.json
-msgid "Every fish you land gets a page: where it lives, when it bites and the lure it likes. Catch more to fill in the clues."
+msgid "End the day, then we sell them while they're fresh."
+msgstr ""
+
+#: data/tutorial.json
+msgid "Every fish you land gets a page here: where it lives, when it bites and the lure it likes."
 msgstr ""
 
 #: data/tutorial.json
@@ -4707,7 +4731,15 @@ msgid "Fighting a fish"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Fish lose a grade every few days in the cold store. Open Market, pick a crate and sell it to whoever pays best."
+msgid "Fish like a lure that moves. When a gold ! appears, press once."
+msgstr ""
+
+#: data/tutorial.json
+msgid "Fish lose value every few days, so sell them fresh."
+msgstr ""
+
+#: data/tutorial.json
+msgid "Fish pay for everything here, and you catch the first three yourself."
 msgstr ""
 
 #: data/tutorial.json
@@ -4719,11 +4751,11 @@ msgid "Fishing from the boat"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Gear in the dock (L): rods, reels, lines, lures and bait. Locked gear shows its task: finish it, then you can buy the piece."
+msgid "Get your boat fixed"
 msgstr ""
 
-#: data/tutorial.json
-msgid "Green drains its HP and brings it closer. The weaker it gets, the faster it comes. Jump: let go. Dive: hold. Run: ease off. Head shake: short taps. A clean streak raises grade, XP and price."
+#: data/tutorial.json ui/hud_modal.gd
+msgid "Go fishing"
 msgstr ""
 
 #: data/tutorial.json ui/panels/build_panel.gd ui/quest_jump.gd
@@ -4743,15 +4775,31 @@ msgid "Hire a hand"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Hold to fill the gauge and keep it in the green. Too long and the line snaps. Too little and the fish swims away."
+msgid "Hire someone you can afford"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Hold to reel the lure in, let go and it sinks. When a gold \"!\" appears, press once to strike."
+msgid "Hold and it rises, let go and it falls. In the red the line snaps."
+msgstr ""
+
+#: data/tutorial.json
+msgid "Hold to reel in, let go to sink."
+msgstr ""
+
+#: data/tutorial.json
+msgid "Hold, and let go at the white line."
+msgstr ""
+
+#: data/tutorial.json
+msgid "Keep the needle in the green."
 msgstr ""
 
 #: data/tutorial.json
 msgid "Let time pass"
+msgstr ""
+
+#: data/tutorial.json
+msgid "Let's go"
 msgstr ""
 
 #: data/tutorial.json ui/panels/fish_journal_panel.gd ui/quest_jump.gd
@@ -4759,31 +4807,27 @@ msgid "Logbook"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Look around"
-msgstr ""
-
-#: data/tutorial.json
 msgid "Lyngvik"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Meet the town"
+msgid "Morning, {name}. I'm Gunnar. Let me show you the job once: catch fish, sell them, send out a boat."
+msgstr ""
+
+#: data/tutorial.json ui/panels/plan_trip_panel.gd
+msgid "Open Crew"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Morning, {name}. I'm Gunnar. I kept this pier standing for your aunt. Shall I walk you through your first day? Q and E turn the view, the wheel zooms."
+msgid "Open Fleet"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Move the mouse to aim, then hold Space or the left button. Let go at the white line for a perfect cast."
+msgid "Open Market"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Now put them to work. Open Fleet, choose a skipper and Set Sail. The card shows the days, the cost and the catch to expect."
-msgstr ""
-
-#: data/tutorial.json
-msgid "Now! Press Space or click to set the hook."
+msgid "Open Town"
 msgstr ""
 
 #: data/tutorial.json ui/hud_modal.gd
@@ -4791,19 +4835,27 @@ msgid "Pella's kitchen"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Pella's stove is lit again. Bring good fish to the Kitchen in Town, keep the heat between the white lines, and the dish sells the next day for more than the raw fish."
+msgid "Pella's stove is lit again. Cook good fish in Town, under Kitchen: a dish sells for more than the raw fish."
 msgstr ""
 
 #: data/tutorial.json
-msgid "Pick a ground to see its fish, depth and weather. A ground fished too hard needs rest before it pays again."
+msgid "Pick a ground to see its fish and its weather. Fished too hard, it needs a rest."
 msgstr ""
 
 #: data/tutorial.json
-msgid "Pick a plot on the map to build on it. Raising the harbor tier opens new plots, berths and bigger boats."
+msgid "Pick a plot to build on it. A higher harbor tier opens more plots and bigger boats."
 msgstr ""
 
 #: data/tutorial.json
-msgid "Put living fish on show and visitors pay every day. Rare fish and variety draw the bigger crowds."
+msgid "Press Sell on a crate"
+msgstr ""
+
+#: data/tutorial.json
+msgid "Press Talk next to my name"
+msgstr ""
+
+#: data/tutorial.json
+msgid "Press now!"
 msgstr ""
 
 #: data/tutorial.json ui/panels/quest_panel.gd
@@ -4811,7 +4863,11 @@ msgid "Quest Journal"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Repair a worn hull before a long trip, buy more boats, and fit parts for hold space, speed and safety."
+msgid "Repair a worn hull before a long trip. Parts add room, speed and safety."
+msgstr ""
+
+#: data/tutorial.json
+msgid "Rods, reels, lines, lures and bait. A locked piece shows the task that opens it."
 msgstr ""
 
 #: data/tutorial.json ui/panels/sea_chart_panel.gd ui/quest_jump.gd
@@ -4827,7 +4883,11 @@ msgid "Send the boat out"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Show me around"
+msgid "Side quests start when you accept them. Go To takes you straight to the place."
+msgstr ""
+
+#: data/tutorial.json
+msgid "Skip to tomorrow with +1d"
 msgstr ""
 
 #: data/tutorial.json
@@ -4839,7 +4899,7 @@ msgid "Spoil clock"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Storm coming in. Boats at sea can take damage and lose days. Check the storm odds on a ground before you set sail."
+msgid "Stop the clock, then start it again"
 msgstr ""
 
 #: data/tutorial.json ids
@@ -4847,7 +4907,7 @@ msgid "Storms"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Story quests come to you. Side quests wait until you accept them. Focus keeps one on the Quests card, and Go To takes you where it happens."
+msgid "Talk to people every day. Gifts and favors count for more, and the Notice Board pays for deliveries."
 msgstr ""
 
 #: data/tutorial.json
@@ -4855,27 +4915,23 @@ msgid "Thanks, Gunnar"
 msgstr ""
 
 #: data/tutorial.json
-msgid "That's plenty for today. End the day (Esc) and we'll sell them while they're fresh."
+msgid "That's enough for today."
 msgstr ""
 
 #: data/tutorial.json
-msgid "That's the job: fish, sell, look after your people. Your tasks are in the Quests card, top left. I'll speak up when something new comes along."
+msgid "That's the job. Your next task is always on the Quest card, top left. I'll speak up when something is new."
 msgstr ""
 
 #: data/tutorial.json
-msgid "The first chat of the day warms a friendship a little. Gifts and favors do far more. The Notice Board pays for deliveries."
+msgid "The boat brings in fish while you do something else."
 msgstr ""
 
 #: data/tutorial.json
-msgid "The harbor runs on its own clock, and a new day starts at midnight. Space pauses it, the 1× button speeds it up, and +1d skips a day."
+msgid "The mouse aims where the lure lands."
 msgstr ""
 
 #: data/tutorial.json
-msgid "There's your fish. A clean fight gives a better grade and a better price."
-msgstr ""
-
-#: data/tutorial.json
-msgid "Three fish by hand, that's how every harbor starts. Press Fish (F) and pick the pier."
+msgid "Turn the view"
 msgstr ""
 
 #: data/tutorial.json
@@ -4883,19 +4939,31 @@ msgid "Unlock tasks"
 msgstr ""
 
 #: data/tutorial.json
-msgid "You can't be everywhere. Open Crew, look under Hiring and take on someone you can afford. Short of cash? Fish another day first."
+msgid "Visitors pay every day to see living fish. Rare fish and variety draw more of them."
 msgstr ""
 
 #: data/tutorial.json
-msgid "You finished a task, so something new is for sale. The Quests card opens the journal, and its Unlocks tab lists what is close."
+msgid "When it jumps, let go. When it dives, hold. When it runs, ease off. When it shakes its head, tap. A clean fight raises the grade and the price."
 msgstr ""
 
 #: data/tutorial.json
-msgid "You're aboard, so each sea day is yours to fish by hand. Or let the boat drift-fish while you rest."
+msgid "You finished a task, so something new is for sale. The Unlocks tab in the Quest Journal shows what comes next."
 msgstr ""
 
 #: data/tutorial.json
-msgid "Your crew learns by sailing. At some levels you pick a perk for them, so choose what suits their job. Tired crew need a rest ashore."
+msgid "You're aboard. Fish each sea day by hand, or rest and let the boat do it."
+msgstr ""
+
+#: data/tutorial.json
+msgid "Your aunt's boat doesn't run. I can fix it, so come and see me in town."
+msgstr ""
+
+#: data/tutorial.json ui/help_page.gd
+msgid "Your first day"
+msgstr ""
+
+#: data/tutorial.json
+msgid "Zoom in or out"
 msgstr ""
 
 #: data/unlocks.json
@@ -5958,7 +6026,7 @@ msgstr ""
 msgid "Head shake!"
 msgstr ""
 
-#: scripts/fishing/fishing_hud.gd
+#: scripts/fishing/fishing_hud.gd ui/guide_demo.gd
 msgid "Hold"
 msgstr ""
 
@@ -6034,7 +6102,7 @@ msgstr ""
 msgid "Length"
 msgstr ""
 
-#: scripts/fishing/fishing_hud.gd
+#: scripts/fishing/fishing_hud.gd ui/guide_demo.gd
 msgid "Let go"
 msgstr ""
 
@@ -8494,8 +8562,28 @@ msgstr ""
 msgid "You remember"
 msgstr ""
 
+#: ui/guide_demo.gd
+msgid "Press!"
+msgstr ""
+
+#: ui/guide_demo.gd
+msgid "Space"
+msgstr ""
+
+#: ui/guide_demo.gd
+msgid "Wait"
+msgstr ""
+
+#: ui/harbor_guide.gd
+msgid "%d of %d fish"
+msgstr ""
+
 #: ui/harbor_guide.gd
 msgid "%s (Enter)"
+msgstr ""
+
+#: ui/harbor_guide.gd
+msgid "End the day"
 msgstr ""
 
 #: ui/harbor_guide.gd
@@ -8584,10 +8672,6 @@ msgstr ""
 
 #: ui/help_page.gd
 msgid "Tips will show again"
-msgstr ""
-
-#: ui/help_page.gd
-msgid "Your first day"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -8764,10 +8848,6 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "Get the Full Game"
-msgstr ""
-
-#: ui/hud_modal.gd
-msgid "Go fishing"
 msgstr ""
 
 #: ui/hud_modal.gd ui/panels/market_panel.gd ui/panels/stock_panel.gd
@@ -11236,10 +11316,6 @@ msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
 msgid "No skipper hired yet."
-msgstr ""
-
-#: ui/panels/plan_trip_panel.gd
-msgid "Open Crew"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd ui/panels/sea_chart_panel.gd ui/quest_jump.gd
