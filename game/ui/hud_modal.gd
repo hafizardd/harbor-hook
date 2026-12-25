@@ -443,7 +443,7 @@ func show_trip_report(report: Dictionary) -> void:
 
 static func _report_icon(line: String) -> String:
 	for spec: Array in [
-		["Storm hit", STORM_LINE, "storm"], ["Weather", "Weather: %s.", "weather_cloudy"],
+		["Storm hit", STORM_LINE, "storm"], ["Weather", "Weather at departure: %s.", "weather_cloudy"],
 		["Engine", "Engine trouble at sea: hull took extra wear and the haul ran short.", "engine"],
 		["Hand-caught", "Hand-caught premium: %s +%d%%", "coin"], ["Skipper", "Skipper's presence: crew morale +10%", "heart"],
 		["Trait", "Trait revealed: %s is %s.", "staff"],

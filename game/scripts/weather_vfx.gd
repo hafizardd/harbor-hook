@@ -198,11 +198,12 @@ static func _leaf_mesh(leaf_size: Vector2, material: Material) -> ArrayMesh:
 	return st.commit()
 
 
-## Rain washes the air clear; the wind carries what falls.
+## Rain washes the air clear, except in winter, when it comes down as sleet;
+## the wind carries what falls.
 func _sync_drift() -> void:
 	if _drift == null:
 		return
-	_drift.emitting = _rain_intensity <= 0.05
+	_drift.emitting = _rain_intensity <= 0.05 or _season == "winter"
 	var pm := _drift.process_material as ParticleProcessMaterial
 	pm.gravity = Vector3(_wind_vec.x * 0.12, -0.05, _wind_vec.y * 0.12)
 

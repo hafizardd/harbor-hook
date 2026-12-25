@@ -122,7 +122,7 @@ func _test_weather_effects_and_storms() -> void:
 	fake_res.add_catch(sim.species_db.get_by_id("cod"), 0.8, false)
 	var rep := sim.fleet._build_trip_report(fake_trip, fake_res, 35, [], [])
 	var joined := "\n".join(rep["lines"])
-	_assert(joined.find("Weather: Storm") >= 0, "Trip report mentions weather")
+	_assert(joined.find("Weather at departure: Storm") >= 0, "Trip report mentions weather")
 	_assert(joined.find("Storm hit:") >= 0, "Trip report mentions storm event consequences")
 
 	# Mitigation check: hull upgrades & Weather Eye reduce storm damage

@@ -7,7 +7,7 @@
 //   node tools/qa_play.mjs do <session_dir> "click 640 360; wait 0.5; shot menu"
 //   node tools/qa_play.mjs stop <session_dir>
 //
-// Restarting in the same session_dir keeps its saves. Commands: docs/qa/README.md
+// Restarting in the same session_dir keeps its saves. Commands: docs/qa/player-brief.md
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

@@ -4802,7 +4802,7 @@ msgstr ""
 msgid "Let's go"
 msgstr ""
 
-#: data/tutorial.json ui/panels/fish_journal_panel.gd ui/quest_jump.gd
+#: data/tutorial.json scripts/harbor_hud.gd ui/panels/fish_journal_panel.gd
 msgid "Logbook"
 msgstr ""
 
@@ -6499,10 +6499,6 @@ msgid "Big crane"
 msgstr ""
 
 #: scripts/harbor_hud.gd
-msgid "Book"
-msgstr ""
-
-#: scripts/harbor_hud.gd
 msgid "Breakwater"
 msgstr ""
 
@@ -7758,8 +7754,8 @@ msgstr ""
 msgid "Used Boat"
 msgstr ""
 
-#: sim/modules/fleet.gd
-msgid "Weather: %s."
+#: sim/modules/fleet.gd ui/hud_modal.gd
+msgid "Weather at departure: %s."
 msgstr ""
 
 #: sim/modules/fleet.gd

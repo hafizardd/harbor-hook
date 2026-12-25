@@ -1354,7 +1354,7 @@ func _build_trip_report(trip: Dictionary, result: CatchResult, xp_gain: int = 0,
 	]))
 	var w_id := str(trip.get("weather", s.weather.current_state if s.weather != null else "clear"))
 	var w_name := s.weather.get_state_name(w_id) if s.weather != null else w_id.capitalize()
-	lines.append(Loc.f("Weather: %s.", w_name))
+	lines.append(Loc.f("Weather at departure: %s.", w_name))
 	if str(trip.get("skipper", "")) == OWNER and not (trip.get("crew_ids", []) as Array).is_empty():
 		lines.append("Skipper's presence: crew morale +10%")
 	if bool(trip.get("storm_hit", false)):
