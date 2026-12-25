@@ -320,7 +320,7 @@ func sell_item(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dicti
 			s.crew.grant_xp(clerks, 14, "sale")
 
 	q["day"] = s.calendar.total_days
-	q["date"] = s.calendar.get_date_string()
+	q["date"] = [s.calendar.year, s.calendar.season_index, s.calendar.day_of_season]
 	sale_history.append(q)
 	s.emit_local(&"sale_completed", [q])
 	if s.quests != null:

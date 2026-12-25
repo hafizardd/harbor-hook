@@ -6,7 +6,7 @@ extends RefCounted
 ##   {
 ##     "version": 2,
 ##     "saved_at": <unix seconds>,
-##     "meta": {"player_name", "date", "money", "slot"},   # for slot lists
+##     "meta": {"player_name", "date": [year, season, day], "money", "slot"},   # for slot lists
 ##     "next_id": <int>,
 ##     "rng": {"seed", "state"},
 ##     "modules": {"<module id>": <module.to_dict()>, ...}
@@ -206,7 +206,8 @@ static func slot_info(slot: String) -> Dictionary:
 	info["version"] = version_of(data)
 	info["saved_at"] = int(data.get("saved_at", 0))
 	info["player_name"] = str(meta.get("player_name", data.get("player_name", "")))
-	info["date"] = str(meta.get("date", ""))
+	var date: Variant = meta.get("date", "")
+	info["date"] = SimCalendar.date_text(date as Array) if date is Array else str(date)
 	info["money"] = float(meta.get("money", data.get("money", 0.0)))
 	return info
 

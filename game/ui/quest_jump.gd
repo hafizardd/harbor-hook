@@ -345,9 +345,13 @@ static func scroll_and_pulse(panel: HudPanel, target_name: String) -> void:
 	var node := panel.find_child(target_name, true, false) as Control
 	if node == null or not is_instance_valid(node):
 		return
-	if panel.scroll_box != null and is_instance_valid(panel.scroll_box):
-		panel.scroll_box.ensure_control_visible(node)
 	pulse_node(node)
+	# A list that was just built finds its sizes over the next two frames.
+	for i in 3:
+		if not is_instance_valid(panel) or not is_instance_valid(node) or not panel.is_inside_tree():
+			return
+		panel.scroll_box.ensure_control_visible(node)
+		await panel.get_tree().process_frame
 
 
 ## Brief highlight pulse on a Control, respecting reduced motion.

@@ -456,7 +456,7 @@ func _build_locked_plot(col: VBoxContainer, plot: Dictionary) -> void:
 		if typeof(raw_info) == TYPE_DICTIONARY:
 			cons_info = raw_info as Dictionary
 		if int(cons_info.get("tier", 0)) == unlock_tier:
-			hint = Loc.f("%s is under construction (%d day(s) left).", [tier_name, int(cons.get("days_left", 0))])
+			hint = Loc.f("%s is under construction, %d day%s left.", [tier_name, int(cons.get("days_left", 0)), "" if int(cons.get("days_left", 0)) == 1 else "s"])
 	_label(col, hint, 13, HarborHUD.INK_MUTED, false, true)
 
 

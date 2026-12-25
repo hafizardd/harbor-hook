@@ -39,7 +39,12 @@ func get_season() -> String:
 
 
 func get_date_string() -> String:
-	return Loc.f("Year %d, %s Day %d", [year, get_season().capitalize(), day_of_season])
+	return date_text([year, season_index, day_of_season])
+
+
+## Saves keep a date as [year, season, day], so it reads in any language.
+static func date_text(date: Array) -> String:
+	return Loc.f("Year %d, %s Day %d", [int(date[0]), SEASONS[int(date[1])].capitalize(), int(date[2])])
 
 
 func to_dict() -> Dictionary:

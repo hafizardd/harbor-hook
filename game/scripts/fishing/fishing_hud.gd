@@ -377,6 +377,10 @@ func _on_state_changed(s: int) -> void:
 	_active_tip_t = 0.0
 
 
+static func _bait_word(quality: String) -> String:
+	return Loc.t("LIVE" if quality == "live" else "CUT")
+
+
 func clear_banner() -> void:
 	_banner_t = 0.0
 	_banner_source = ""
@@ -1042,7 +1046,7 @@ func _refresh_lure_ui() -> void:
 		count_text = "Inf" if count < 0 else ("x%d" % count)
 		if current.is_bait():
 			var quality := controller.bait_quality()
-			count_text = Loc.f("%s %d", [Loc.word(quality).to_upper(), count]) if quality != "" and count > 0 else "0"
+			count_text = "%s %d" % [_bait_word(quality), count] if quality != "" and count > 0 else "0"
 		swatch_col = Color.html(str(current.data.get("color", "#d9dee2")))
 		wear = current.wear
 	_lure_name_lbl.text = name_text
@@ -1079,7 +1083,7 @@ func _refresh_lure_ui() -> void:
 		var row_count := "Inf" if count < 0 else ("0" if count == 0 else ("x%d" % count))
 		if is_bait:
 			var quality := controller.bait_quality()
-			row_count = Loc.f("%s %d", [Loc.word(quality).to_upper(), count]) if quality != "" and count > 0 else "0"
+			row_count = "%s %d" % [_bait_word(quality), count] if quality != "" and count > 0 else "0"
 		var row_wear := float(controller.tackle_wear.get(lure_id, 0.0))
 		if selected and controller.lure != null and not is_bait:
 			row_wear = controller.lure.wear
@@ -1997,7 +2001,7 @@ func show_summary(r: CatchResult) -> void:
 	if r.catches.is_empty():
 		_summary_headline.text = "No fish landed"
 	else:
-		var auto_tag := " (Auto-fished)" if r.auto_fished else ""
+		var auto_tag := Loc.t(" (Auto-fished)") if r.auto_fished else ""
 		_summary_headline.text = Loc.f("Landed %d fish (%.2f kg)%s", [r.catches.size(), r.total_weight_kg(), auto_tag])
 	var gc := r.grade_counts()
 	_summary_grades_row.visible = not r.catches.is_empty()

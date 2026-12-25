@@ -537,7 +537,7 @@ func _ground_card(g: Dictionary, gid: String, ground_name: String, skipper_id: S
 	sail.pressed.connect(func() -> void:
 		var res := sim.plan_trip(gid, "", skipper_id, {}, picked, boat_id)
 		if bool(res.get("ok", false)):
-			hud.show_toast(("Sailing for %s" if skipper_id == SimFleet.OWNER else "Crew departed for %s") % ground_name)
+			hud.show_toast(Loc.f("Sailing for %s", ground_name) if skipper_id == SimFleet.OWNER else Loc.f("Crew departed for %s", ground_name))
 			hud.close_panel()
 		else:
 			hud.show_toast(str(res.get("reason", "Cannot launch")))

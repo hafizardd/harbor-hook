@@ -443,7 +443,7 @@ func _build_ground_inspector(g: Dictionary) -> void:
 		var bc: Color = BAND_COLORS.get(bs, HudIcons.TEAL)
 		badges.add_child(_pill("wave", bs.capitalize(), bc))
 
-	if available and not unlocked:
+	if available and not unlocked and sim.fleet.is_local_ground(g):
 		HudPanel.add_task_rows(_inspector_box, sim, "ground:" + gid)
 	_inspector_box.add_child(HSeparator.new())
 	var fc := sim.fleet.trip_forecast(gid, "crew", [], SimFleet.DEFAULT_BOAT_ID, {})
@@ -600,7 +600,7 @@ func _build_pots_section(gid: String) -> void:
 	var out_at_risk := not pots.strings_at(gid).is_empty() or pots.pots_free() > 0
 	var storm := pots.storm_in(gid)
 	if out_at_risk and storm > 0:
-		_label(section, Loc.f("Storm %s. It can wreck pots.", ("tomorrow" if storm == 1 else Loc.f("in %d days", storm))), 12, true, HudIcons.RED, true)
+		_label(section, "Storm tomorrow. It can wreck pots." if storm == 1 else Loc.f("Storm in %d days. It can wreck pots.", storm), 12, true, HudIcons.RED, true)
 	if pots.pots_free() == 0 and pots.owned > 0:
 		return
 	var row := HBoxContainer.new()
@@ -656,6 +656,10 @@ func _add_string_row(section: VBoxContainer, string: Dictionary) -> void:
 	if state == "best":
 		_style_primary_btn(btn)
 	btn.pressed.connect(func() -> void:
+		if state == "soaking" and not btn.has_meta("sure"): # the bait goes with it, so ask once
+			btn.set_meta("sure", true)
+			btn.text = "Lose the bait?"
+			return
 		var res := pots.haul(id)
 		hud.show_toast(str(res.get("text", res["reason"])) if state != "soaking" else "Pots back on the quay.")
 		refresh())

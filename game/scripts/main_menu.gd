@@ -484,6 +484,7 @@ func _build_new_harbor_view() -> void:
 	_offer_name()
 	name_input.placeholder_text = "Enter skipper name"
 	name_input.max_length = 24
+	name_input.select_all_on_focus = true # typing replaces the offered name
 	name_input.text_submitted.connect(func(_t: String) -> void:
 		if start_btn != null and not start_btn.disabled:
 			start_btn.grab_focus()

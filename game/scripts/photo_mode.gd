@@ -359,6 +359,8 @@ func toggle_bar() -> void:
 	_bar.visible = not _bar.visible
 	if not _bar.visible:
 		_show_note("Press Tab for the controls")
+	else:
+		_note.visible = false
 
 
 func _apply_look() -> void:

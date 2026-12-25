@@ -57,6 +57,10 @@ func _process(_delta: float) -> bool:
 			root.get_node("App").call("quit", 0)
 			_wait = 600
 			return false
+	if _lines.is_empty(): # an empty command file
+		return false
+	for photo in root.find_children("*", "PhotoMode", true, false):
+		(photo as PhotoMode).folder_override = _dir # never the owner's Pictures folder
 	var line := _lines[0].strip_edges()
 	_lines.remove_at(0)
 	if line != "":
@@ -80,6 +84,8 @@ func _read_turn() -> bool:
 
 func _run_line(line: String) -> void:
 	var p := line.split(" ", false)
+	if p.is_empty():
+		return
 	match p[0]:
 		"move":
 			_move(_at(p, 1))

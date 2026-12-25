@@ -86,6 +86,11 @@ func highlight_sell_all() -> void:
 		QuestJump.scroll_and_pulse.call_deferred(self, "SellAllBar")
 
 
+## Another save knows nothing of the last sale.
+func forget_sale() -> void:
+	_last_bulk_summary = ""
+
+
 func _build(_box: VBoxContainer) -> void:
 	_build_tabs()
 	if _tab == "stock":
@@ -468,7 +473,7 @@ func _crate_card(item: Dictionary) -> PanelContainer:
 		foot.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 	elif days_left <= 1:
 		foot.visible = false
-		_add_badge(body, "Spoils today!" if days_left <= 0 else "Spoils tomorrow!", HudIcons.RED, 11)
+		_add_badge(body, StockPanel.last_day_text(str(item.get("grade", "D")), days_left), HudIcons.RED, 11)
 	else:
 		foot.text = Loc.f("Fresh for %d days", days_left)
 		foot.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
@@ -578,7 +583,11 @@ func _offer_card(item: Dictionary, buyer: Dictionary, best: float, best_buyer: S
 	price.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE if ok else HarborHUD.INK_MUTED)
 	var sell := Button.new()
 	sell.name = "Sell_%d_%s" % [iid, bid]
-	sell.text = "Sell" if ok else "Locked"
+	sell.text = "Sell"
+	if not ok:
+		var needs := str(buyer.get("min_grade", "D"))
+		var too_low := not smoked and SimMarket.GRADE_ORDER.find(str(item.get("grade", "D"))) > SimMarket.GRADE_ORDER.find(needs)
+		sell.text = "Locked" if bool(q.get("locked", false)) else (Loc.f("Grade %s+", needs) if too_low else "Not now")
 	sell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sell.disabled = not ok
 	sell.set_meta("guide_pick", ok and bid == best_buyer)

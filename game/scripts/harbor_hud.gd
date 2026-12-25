@@ -114,6 +114,8 @@ var _tracker_card_lbl: Label
 var _tracker_box: VBoxContainer
 var _dialogue_box: DialogueBox
 var _cutscene_player: CutscenePlayer
+## The harbor the player was in when a story scene took them to Skarra.
+var _story_from: String = ""
 var _banner_panel: PanelContainer
 var _banner_title: Label
 var _banner_body: Label
@@ -159,7 +161,7 @@ func setup(p_sim: HarborSim) -> void:
 	sim.day_advanced.connect(func(_i: Dictionary) -> void: refresh())
 	sim.trip_updated.connect(func(_t: Dictionary) -> void: refresh())
 	sim.catch_landed.connect(func(crates: Array[Dictionary]) -> void:
-		show_toast(Loc.f("Landed %d crate(s) in Cold Store!", crates.size()))
+		show_toast(Loc.f("Landed %d crate%s in the Cold Store!", [crates.size(), "" if crates.size() == 1 else "s"]))
 		refresh()
 	)
 	sim.spoil_occurred.connect(func(ev: Array[Dictionary]) -> void:
@@ -200,8 +202,9 @@ func setup(p_sim: HarborSim) -> void:
 		present_modal(_modal.show_trip_report.bind(report))
 		refresh()
 	)
-	sim.game_saved.connect(func(_slot: String, reason: String) -> void:
-		mark_saved()
+	sim.game_saved.connect(func(slot: String, reason: String) -> void:
+		if slot == sim.current_slot: # the autosave leaves the player's own slot as old as it was
+			mark_saved()
 		if reason == "weekly":
 			show_toast("Autosaved.")
 		elif reason == "chapter_start":
@@ -251,6 +254,8 @@ func setup(p_sim: HarborSim) -> void:
 	)
 	sim.cutscene_requested.connect(func(cutscene_id: String) -> void:
 		if _cutscene_player != null and not _cutscene_player.is_playing():
+			if _story_from == "":
+				_story_from = sim.view_harbor().id
 			sim.set_view_harbor(SimHarbor.HOME) # story scenes are staged on Skarra
 			if not _cutscene_player.play_cutscene(cutscene_id):
 				var cs := sim.story.get_cutscene(cutscene_id)
@@ -331,6 +336,15 @@ func is_popup_showing() -> bool:
 ## Left and right edge of the free space in the top bar.
 func top_bar_gap() -> Vector2:
 	return Vector2(_stats_panel.get_global_rect().end.x + 10.0, _time_panel.get_global_rect().position.x - 10.0)
+
+
+## Back to the harbor the scene interrupted, once the last scene is over.
+func _leave_story() -> void:
+	if _story_from == "" or is_story_playing():
+		return
+	var back := _story_from
+	_story_from = ""
+	sim.set_view_harbor(back)
 
 
 func is_story_playing() -> bool:
@@ -477,6 +491,7 @@ func load_from_slot(slot: String) -> bool:
 	if home != "":
 		sim.current_slot = home
 	_modal_queue.clear() # news from the harbor that was left behind
+	(_panels["market"] as MarketPanel).forget_sale()
 	_pending_unlocks.clear()
 	_banner_timer = 0.0
 	_banner_panel.visible = false
@@ -591,6 +606,8 @@ func set_view_names(names: Dictionary) -> void:
 
 
 func open_panel(panel_id: String) -> void:
+	if is_story_playing():
+		return
 	if panel_id == "fish":
 		close_panel()
 		_modal.show_fishing_choice()
@@ -615,6 +632,7 @@ func open_panel(panel_id: String) -> void:
 	if _active_panel != "" and _panels.has(_active_panel):
 		(_panels[_active_panel] as HudPanel).close(true)
 	_active_panel = target_id
+	get_viewport().gui_release_focus() # Enter must not press the button behind the panel
 	if target_id == "market" and market_tab != "":
 		(panel as MarketPanel).set_tab(market_tab)
 	panel.open()
@@ -1326,6 +1344,8 @@ func _build_layout() -> void:
 	add_child(_dialogue_box)
 	_dialogue_box.setup(self, sim)
 	_cutscene_player.setup(self, sim, null, _dialogue_box)
+	_cutscene_player.cutscene_finished.connect(func(_id: String) -> void: _leave_story.call_deferred())
+	_dialogue_box.dialogue_finished.connect(func(_id: String) -> void: _leave_story.call_deferred())
 
 	# --- UI MOTION OVERLAY (M17 #100: coins, grade flips, level-up bursts) ---
 	_motion = HudMotion.new()
@@ -1836,9 +1856,10 @@ func show_festival_outcome(outcome: Dictionary) -> void:
 
 
 func open_sea_chart() -> void:
-	if _sea_chart == null:
+	if _sea_chart == null or is_story_playing():
 		return
 	close_panel()
+	get_viewport().gui_release_focus()
 	if _sea_chart_backdrop != null:
 		_sea_chart_backdrop.visible = true
 	_sea_chart.open()
