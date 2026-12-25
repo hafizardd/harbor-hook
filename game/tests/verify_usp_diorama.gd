@@ -164,27 +164,46 @@ func _test_camera_handoff(router: Node, settings: Node, cam_rig: DioramaCamera, 
 	var pier_target_origin := cam_rig.fishing_handoff_transform("pier").origin
 	_assert(bool(router.call("go_to", "fishing", {"mode": "pier"})), "smooth router transition to fishing starts")
 	await _frames(2)
-	await create_timer(0.14).timeout
+	await create_timer(0.18).timeout
 	_assert(cam_rig.is_transitioning(), "camera rig glides smoothly into fishing when reduce_motion is false")
 	var mid_to_fish := cam_rig.camera.global_transform.origin
+	var mid_enter_fov := cam_rig.camera.fov
+	var mid_enter_det := cam_rig.camera.global_transform.basis.determinant()
 	_assert(mid_to_fish.distance_to(diorama_origin) > 0.1 and mid_to_fish.distance_to(pier_target_origin) > 0.1,
 		"mid-glide diorama->fishing camera moved smoothly away from start (moved %.2fm, remaining %.2fm)" % [mid_to_fish.distance_to(diorama_origin), mid_to_fish.distance_to(pier_target_origin)])
+	_assert(mid_enter_fov > cam_rig.fov_degrees and mid_enter_fov < FishingView.FOV,
+		"mid-glide diorama->fishing FOV interpolates smoothly (got %.2f)" % mid_enter_fov)
+	_assert(absf(mid_enter_det - 1.0) < 0.05,
+		"mid-glide diorama->fishing basis stays orthonormal (det=%.3f)" % mid_enter_det)
 	cam_rig.skip_transition() # verifies skippability without hanging
 	await router.transition_finished
 	_assert(str(router.get("current_view")) == "fishing", "router reports fishing view after smooth handoff")
 	_assert(cam_rig.mode == DioramaCamera.ViewMode.FISHING, "camera rig enters FISHING mode")
+	var fish_cam := scene._fishing.view.camera as Camera3D
+	_assert(fish_cam != null and fish_cam.current, "fishing camera is active on arrival")
+	_assert(fish_cam.global_transform.origin.distance_to(scene._fishing.view.get_cam_base().origin) < 0.05,
+		"fishing camera arrives directly at _cam_base with no double-tween snap")
+	_assert(is_equal_approx(fish_cam.fov, FishingView.FOV), "fishing camera FOV matches FishingView.FOV on arrival")
 
-	var fish_origin := (scene._fishing.view.camera as Camera3D).global_transform.origin
+	var fish_origin := fish_cam.global_transform.origin
 	_assert(bool(router.call("go_to", "diorama")), "smooth router return to diorama starts")
 	await _frames(2)
-	await create_timer(0.14).timeout
+	await create_timer(0.18).timeout
 	_assert(cam_rig.is_transitioning(), "camera rig glides smoothly back to diorama")
+	_assert(bool(scene._fishing.visible), "fishing 3D scene stays visible during exit swoop (no frame-0 pop-out)")
+	_assert(not bool(scene._fishing.hud.visible), "fishing HUD hides during exit swoop")
 	var mid_to_diorama := cam_rig.camera.global_transform.origin
+	var mid_exit_fov := cam_rig.camera.fov
 	_assert(mid_to_diorama.distance_to(fish_origin) > 0.1 and mid_to_diorama.distance_to(diorama_origin) > 0.1,
 		"mid-glide fishing->diorama camera moved smoothly away from fishing pose (moved %.2fm, remaining %.2fm)" % [mid_to_diorama.distance_to(fish_origin), mid_to_diorama.distance_to(diorama_origin)])
+	_assert(mid_exit_fov > cam_rig.fov_degrees and mid_exit_fov < FishingView.FOV,
+		"mid-glide fishing->diorama FOV interpolates smoothly (got %.2f)" % mid_exit_fov)
 	await router.transition_finished
 	_assert(str(router.get("current_view")) == "diorama", "router reports diorama view after smooth return")
 	_assert(cam_rig.mode == DioramaCamera.ViewMode.DIORAMA, "camera rig returns to DIORAMA mode")
+	_assert(not bool(scene._fishing.visible), "fishing 3D scene hides after exit swoop settles")
+	_assert(bool(scene._harbor_hud.visible), "harbor HUD restores after exit swoop settles")
+	_assert(is_equal_approx(cam_rig.camera.fov, cam_rig.fov_degrees), "diorama camera FOV restores after exit swoop")
 
 	# 2. Fallback path (reduce_motion = true)
 	settings.call("set_reduce_motion", true, false)
