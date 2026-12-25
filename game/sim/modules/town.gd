@@ -319,6 +319,232 @@ func npc_portrait_texture(npc: Dictionary) -> Texture2D:
 	return null
 
 
+# --- Catch Recognition & Pier Record Board (#217) ---
+
+## Top showcase catch for the pier record board. Prioritizes the latest
+## (tie-break: heaviest) caught legendary, else the heaviest species record.
+## Returns {} when nothing has been recorded yet.
+func get_catch_highlight() -> Dictionary:
+	var s := sim()
+	if s == null or s.home == null or s.home.inventory == null:
+		return {}
+	var leg := _best_legendary_catch(s)
+	if not leg.is_empty():
+		return leg
+	var rec := _heaviest_record(s.home.inventory, s)
+	if rec.is_empty():
+		return {}
+	return rec
+
+
+## Concise, warm in-character line when a notable catch, rare morph, legendary,
+## or Pella's dish of the week applies. Returns "" when nothing notable applies.
+func get_npc_catch_reaction(npc_id: String) -> String:
+	if not npcs_by_id.has(npc_id):
+		return ""
+	var s := sim()
+	if s == null or s.home == null or s.home.inventory == null:
+		return ""
+	var inv := s.home.inventory
+	var leg := _best_legendary_catch(s)
+	var rec := _heaviest_record(inv, s)
+	var fav_rec := _favorite_record(npc_id, inv, s)
+	var morph_info := _best_rare_morph(inv, s)
+
+	match npc_id:
+		"pella":
+			if not leg.is_empty():
+				return Loc.f("Everyone in the café is talking about %s.", str(leg["species_name"]))
+			if is_open("pella_cafe") and s.kitchen != null and s.kitchen.special != "" and s.kitchen.recipes_by_id.has(s.kitchen.special):
+				var recipe: Dictionary = s.kitchen.recipes_by_id[s.kitchen.special] as Dictionary
+				return Loc.f("This week's board features %s.", str(recipe.get("name", "")))
+			if not fav_rec.is_empty():
+				return Loc.f("A %.1f kg %s would make the lunch board shine.", [float(fav_rec["weight_kg"]), str(fav_rec["species_name"])])
+			if not rec.is_empty():
+				return Loc.f("Heard you landed a %.1f kg %s off the pier.", [float(rec["weight_kg"]), str(rec["species_name"])])
+		"gunnar":
+			if not leg.is_empty():
+				return Loc.f("Solveig's old skiff held against %s. Good timber.", str(leg["species_name"]))
+			if not fav_rec.is_empty():
+				return Loc.f("Solid %.1f kg %s. That's honest harbor work.", [float(fav_rec["weight_kg"]), str(fav_rec["species_name"])])
+			if not rec.is_empty() and float(rec["weight_kg"]) >= 2.0:
+				return Loc.f("A %.1f kg %s will test any reel on this quay.", [float(rec["weight_kg"]), str(rec["species_name"])])
+		"old_ebbe":
+			if not leg.is_empty():
+				return Loc.f("Kept the lamp clean for nights like %s.", str(leg["species_name"]))
+			if not morph_info.is_empty():
+				return Loc.f("Rare to spot a %s on these tides.", SpeciesDB.display_name(str(morph_info["species_name"]), str(morph_info["morph"])))
+			if not fav_rec.is_empty():
+				return Loc.f("A %.1f kg %s pairs well with my stove soup.", [float(fav_rec["weight_kg"]), str(fav_rec["species_name"])])
+		"noor_haddad":
+			if not leg.is_empty():
+				return Loc.f("Your %s sighting reshapes our Skarra bank chart.", str(leg["species_name"]))
+			if not morph_info.is_empty():
+				return Loc.f("Logged your %s in my cove survey notes.", SpeciesDB.display_name(str(morph_info["species_name"]), str(morph_info["morph"])))
+			if not rec.is_empty():
+				return Loc.f("That %.1f kg %s is strong stock data.", [float(rec["weight_kg"]), str(rec["species_name"])])
+		"mayor_moen":
+			if not leg.is_empty():
+				return Loc.f("Landing %s puts Lyngvik back on the map.", str(leg["species_name"]))
+			if not rec.is_empty():
+				return Loc.f("The council heard about your %.1f kg %s.", [float(rec["weight_kg"]), str(rec["species_name"])])
+		"juno_park":
+			if not leg.is_empty():
+				return Loc.f("Mainland deckhands won't believe you landed %s.", str(leg["species_name"]))
+			if not morph_info.is_empty():
+				return Loc.f("Wait till the ferry crew hears about that %s.", SpeciesDB.display_name(str(morph_info["species_name"]), str(morph_info["morph"])))
+			if not fav_rec.is_empty():
+				return Loc.f("A %.1f kg %s? Worth an extra mug of tea.", [float(fav_rec["weight_kg"]), str(fav_rec["species_name"])])
+		"mara_quinn":
+			if not leg.is_empty():
+				return Loc.f("You landed %s? Now the festival is a real race.", str(leg["species_name"]))
+			if not rec.is_empty():
+				return Loc.f("A %.1f kg %s? I'll beat that weight next tide.", [float(rec["weight_kg"]), str(rec["species_name"])])
+		"captain_hal":
+			if not leg.is_empty():
+				return Loc.f("Forty years out, and you're the one who landed %s.", str(leg["species_name"]))
+			if not rec.is_empty():
+				return Loc.f("Proper %.1f kg %s. Reminds me of old Seal Rocks.", [float(rec["weight_kg"]), str(rec["species_name"])])
+		"calder_voss":
+			if not leg.is_empty():
+				return Loc.f("Northgate's ledger didn't price in %s.", str(leg["species_name"]))
+			if not rec.is_empty():
+				return Loc.f("A %.1f kg %s draws eyes to this quay.", [float(rec["weight_kg"]), str(rec["species_name"])])
+	return ""
+
+
+func _best_legendary_catch(s: HarborSim) -> Dictionary:
+	var best_id: String = ""
+	var best_name: String = ""
+	var best_weight: float = -1.0
+	var best_day: int = -1
+	var best_morph: String = "normal"
+
+	if s.aquarium != null:
+		for trophy: Dictionary in s.aquarium.trophies:
+			var sp_id := str(trophy.get("species_id", ""))
+			if sp_id == "":
+				continue
+			var day := int(trophy.get("day_mounted", 0))
+			var weight := float(trophy.get("weight_kg", 0.0))
+			var take := best_id == "" or day > best_day or (day == best_day and weight > best_weight)
+			if take:
+				best_id = sp_id
+				var sp := s.species_db.get_by_id(sp_id)
+				best_name = str(trophy.get("species_name", sp.get("name", sp_id)))
+				best_weight = weight
+				best_day = day
+				var m := str(trophy.get("morph", "normal"))
+				best_morph = m if m != "" else "normal"
+
+	if best_id == "" and s.home != null and s.home.inventory != null:
+		for raw_id: Variant in s.home.inventory.species_records:
+			var sp_id := str(raw_id)
+			var sp := s.species_db.get_by_id(sp_id)
+			if not SpeciesDB.is_legendary(sp):
+				continue
+			var entry: Dictionary = s.home.inventory.species_records[raw_id] as Dictionary
+			var weight := float(entry.get("weight_kg", 0.0))
+			if best_id == "" or weight > best_weight:
+				best_id = sp_id
+				best_name = str(sp.get("name", sp_id))
+				best_weight = weight
+				best_morph = _species_rare_morph(s.home.inventory, sp_id)
+
+	if best_id == "":
+		return {}
+	return {
+		"species_id": best_id,
+		"species_name": best_name,
+		"weight_kg": snappedf(best_weight, 0.01),
+		"is_legendary": true,
+		"morph": best_morph,
+	}
+
+
+func _heaviest_record(inv: SimInventory, s: HarborSim) -> Dictionary:
+	var best_id: String = ""
+	var best_weight: float = -1.0
+	for raw_id: Variant in inv.species_records:
+		var sp_id := str(raw_id)
+		var entry: Dictionary = inv.species_records[raw_id] as Dictionary
+		var weight := float(entry.get("weight_kg", 0.0))
+		if weight <= 0.0:
+			continue
+		if best_id == "" or weight > best_weight or (is_equal_approx(weight, best_weight) and sp_id < best_id):
+			best_id = sp_id
+			best_weight = weight
+	if best_id == "":
+		return {}
+	var sp := s.species_db.get_by_id(best_id)
+	return {
+		"species_id": best_id,
+		"species_name": str(sp.get("name", best_id)),
+		"weight_kg": snappedf(best_weight, 0.01),
+		"is_legendary": SpeciesDB.is_legendary(sp),
+		"morph": _species_rare_morph(inv, best_id),
+	}
+
+
+func _favorite_record(npc_id: String, inv: SimInventory, s: HarborSim) -> Dictionary:
+	var best_id: String = ""
+	var best_weight: float = -1.0
+	for raw_id: Variant in inv.species_records:
+		var sp_id := str(raw_id)
+		if not is_favorite_fish(npc_id, sp_id):
+			continue
+		var entry: Dictionary = inv.species_records[raw_id] as Dictionary
+		var weight := float(entry.get("weight_kg", 0.0))
+		if weight <= 0.0:
+			continue
+		if best_id == "" or weight > best_weight:
+			best_id = sp_id
+			best_weight = weight
+	if best_id == "":
+		return {}
+	var sp := s.species_db.get_by_id(best_id)
+	return {
+		"species_id": best_id,
+		"species_name": str(sp.get("name", best_id)),
+		"weight_kg": snappedf(best_weight, 0.01),
+		"is_legendary": SpeciesDB.is_legendary(sp),
+		"morph": _species_rare_morph(inv, best_id),
+	}
+
+
+func _species_rare_morph(inv: SimInventory, sp_id: String) -> String:
+	var page: Dictionary = inv.journal_entry(sp_id)
+	var morphs: Dictionary = page.get("morphs", {}) as Dictionary
+	for m: String in ["golden", "albino", "spotted", "dusk"]:
+		if int(morphs.get(m, 0)) > 0:
+			return m
+	return "normal"
+
+
+func _best_rare_morph(inv: SimInventory, s: HarborSim) -> Dictionary:
+	var best_id: String = ""
+	var best_morph: String = ""
+	var best_mult: float = 0.0
+	for raw_id: Variant in inv.journal:
+		var sp_id := str(raw_id)
+		var m := _species_rare_morph(inv, sp_id)
+		if m == "normal":
+			continue
+		var mult := float(CatchResult.MORPH_MULT.get(m, 1.0))
+		if best_id == "" or mult > best_mult or (is_equal_approx(mult, best_mult) and sp_id < best_id):
+			best_id = sp_id
+			best_morph = m
+			best_mult = mult
+	if best_id == "":
+		return {}
+	var sp := s.species_db.get_by_id(best_id)
+	return {
+		"species_id": best_id,
+		"species_name": str(sp.get("name", best_id)),
+		"morph": best_morph,
+	}
+
+
 # --- Heart Bonuses (PLAN §11.3) ---
 
 func get_cafe_hand_bonus() -> float:

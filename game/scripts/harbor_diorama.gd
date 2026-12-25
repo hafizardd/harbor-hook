@@ -67,6 +67,7 @@ const POT_BUOYS: Array[Vector3] = [
 const STAFF_SPEED := 1.15
 const STAFF_SPRINT_SPEED := 1.55
 const MOORING_BOLLARD := Vector3(-4.6, 1.15, 3.95)
+const RECORD_BOARD_POS := Vector3(0.75, 0.90, -3.95)
 
 var sim: HarborSim
 var time_of_day: TimeOfDay
@@ -84,6 +85,7 @@ var _berth_chip: Label3D
 var _labels: WorldLabels
 var _dressing: UpgradeDressing
 var _pots: PotDressing
+var _record_board: RecordBoard
 var _primary_boat_model: BoatModel
 var _primary_hull_id: String = "skiff"
 var _staff_actors: Array[Dictionary] = []
@@ -163,6 +165,7 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 	_build_nav_region()
 	_build_berth_chip()
 	_build_click_hitboxes()
+	_build_record_board()
 	_build_hover_label()
 
 	sim.day_advanced.connect(func(_i: Dictionary) -> void: sync_all())
@@ -174,6 +177,8 @@ func setup(p_sim: HarborSim, boat_pivot: Node3D, p_time_of_day: TimeOfDay = null
 		if not is_live():
 			return
 		sync_crates()
+		if _record_board != null:
+			_record_board.sync()
 		_queue_crate_hauls(c)
 		HarborArt.popup(self, _berth_pos + Vector3(0.0, 2.6, -1.0), Loc.f("+%d crate%s", [c.size(), "" if c.size() == 1 else "s"]), Color(0.62, 0.88, 1.0))
 	)
@@ -453,6 +458,8 @@ func sync_all() -> void:
 	sync_aquarium_display()
 	sync_pots()
 	sync_kitchen()
+	if _record_board != null:
+		_record_board.sync()
 
 
 func sync_kitchen() -> void:
@@ -615,6 +622,10 @@ func get_boat_model(boat_id: String = SimFleet.DEFAULT_BOAT_ID) -> BoatModel:
 
 func get_world_labels() -> WorldLabels:
 	return _labels
+
+
+func get_record_board() -> RecordBoard:
+	return _record_board
 
 
 func get_upgrade_dressing() -> UpgradeDressing:
@@ -2097,6 +2108,16 @@ func _build_berth_chip() -> void:
 		_berth_chip.pixel_size = 0.008
 		_berth_chip.visible = false
 		add_child(_berth_chip)
+
+
+func _build_record_board() -> void:
+	_record_board = RecordBoard.new()
+	_record_board.position = RECORD_BOARD_POS
+	add_child(_record_board)
+	_record_board.setup(sim)
+	var rb_hb := _record_board.get_hitbox()
+	if rb_hb != null:
+		_hitboxes[RecordBoard.HITBOX_NAME] = rb_hb
 
 
 func _build_hover_label() -> void:
