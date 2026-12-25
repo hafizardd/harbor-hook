@@ -18,7 +18,11 @@ const FISHING_STATE_MAP := {
 }
 const ROD_LENGTH: float = 2.2
 const HAND_OFFSET := Vector3(0.2, 0.62, 0.18)
-const CATCH_IN_HANDS := Vector3(0.0, 0.50, 0.66)
+const CATCH_IN_HANDS := Vector3(0.0, 0.50, 0.43) # the fingertips of the Carry pose
+const CATCH_MIN_LENGTH: float = 0.62 # a smaller fish would hover between the hands
+const CATCH_DROP: float = 0.16 # how far a fish may hang below the hands
+const CATCH_TOP: float = 0.72 # and how high it may reach before it hides the face
+const CATCH_MAX_TALL: float = 0.5 # a taller fish is shown smaller, or it covers the angler
 const PHOTO_STEP: float = 0.42 # onto the thwart, clear of the gunwale
 const CHARACTER_SCALE: float = 1.75
 const BOAT_DECK_Y: float = 0.25
@@ -788,11 +792,23 @@ func pose_catch(on: bool) -> void:
 	if sp.is_empty():
 		return
 	_set_model_fish(_fish_model, sp, str(controller.last_entry.get("morph", "normal")), float(controller.last_entry.get("length_cm", 0.0)), 0.85)
+	var flat := str(sp.get("body", "")) == "flat"
+	var size := _fish_model.mesh.get_aabb().size
+	var shown := minf(maxf(_fish_model.scale.x, CATCH_MIN_LENGTH), CATCH_MAX_TALL / maxf(size.z if flat else size.y, 0.01))
+	_fish_model.scale = Vector3.ONE * shown
 	_fish_model.visible = true
-	_fish_model.position = angler.transform * CATCH_IN_HANDS
+	_fish_model.position = angler.transform * _catch_offset(size * shown, flat)
 	_fish_model.rotation = Vector3(0.0, angler.rotation.y, 0.0)
-	if str(sp.get("body", "")) == "flat": # its broad side to the camera
+	if flat: # its broad side to the camera
 		_fish_model.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+
+
+## Where a fish of this size rests against the fingertips, seen from the angler.
+static func _catch_offset(size: Vector3, flat: bool) -> Vector3:
+	var tall := size.z if flat else size.y
+	var deep := size.y if flat else size.z
+	var lift := minf(maxf(0.0, tall * 0.5 - CATCH_DROP), CATCH_TOP - CATCH_IN_HANDS.y - tall * 0.5)
+	return CATCH_IN_HANDS + Vector3(0.0, lift, deep * 0.5)
 
 
 ## Places the generated fish mesh on a model node, scaled to the catch length.

@@ -39,6 +39,7 @@ close to the English. This version replaces it.
 | English | Indonesia | English | Indonesia |
 | --- | --- | --- | --- |
 | Harbor | Pelabuhan | Pier / Quay | Dermaga |
+| Dock (harbor tier) | Dermaga, not "dok" (a dry dock) | Logbook | Logbook |
 | Office | Kantor | Cold Store | Cold Storage |
 | Smokehouse | Rumah Asap | Net Loft | Net Loft |
 | Bait Station | Pos Umpan | Crew Mess | Ruang Makan Kru |

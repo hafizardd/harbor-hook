@@ -249,7 +249,7 @@ func _look_at_popups() -> void:
 		"buyout": m.show_buyout_confirm.bind(12000.0),
 		"loan": m.show_bank_loan_offer.bind({}),
 		"trip": m.show_trip_report.bind({"ground_name": "Outer Shelf", "fish": 9, "weight_kg": 14.2, "alive": 2, "xp_gain": 24, "storm_hit": true, "lines": [
-			Loc.f("Landed %d fish (%.1f kg) from %s (%s).", [9, 14.2, "Outer Shelf", "Skarven"]), Loc.f("Weather: %s.", "Windy")]}),
+			Loc.f("Landed %d fish (%.1f kg) from %s (%s).", [9, 14.2, "Outer Shelf", "Skarven"]), Loc.f("Weather at departure: %s.", "Windy")]}),
 	}
 	for tier: Dictionary in _sim.layout.tiers:
 		shots["tier %s" % tier["id"]] = m.show_tier_reveal.bind(tier, [])

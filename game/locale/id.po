@@ -609,7 +609,7 @@ msgid "Pella"
 msgstr "Pella"
 
 msgid "Pella's windows are glowing, the smoker chimney smells like old times, and the council has approved plans for a proper Tier 2 Dock."
-msgstr "Kafe Pella sudah terang, cerobong rumah asap mengepul seperti zaman dulu, dan dewan sudah setuju pelabuhanmu naik jadi Dok Tier 2."
+msgstr "Kafe Pella sudah terang, cerobong rumah asap mengepul seperti zaman dulu, dan dewan sudah setuju pelabuhanmu naik jadi Dermaga Tier 2."
 
 msgid "Planks swell, bolts rust, and captains always claim the rock moved. Anything rattling on the skiff?"
 msgstr "Papan memuai, baut berkarat, dan kapten selalu bilang karangnya yang pindah. Ada yang bunyi-bunyi di perahumu?"
@@ -1725,7 +1725,7 @@ msgid "A stone canning works at the end of the port."
 msgstr "Pabrik ikan kaleng dari batu di ujung pelabuhan."
 
 msgid "A sturdy dock with a quay wall, a crane and room for a second berth."
-msgstr "Dok kokoh berdinding batu, lengkap dengan derek dan tempat untuk tambatan kedua."
+msgstr "Dermaga kokoh berdinding batu, lengkap dengan derek dan tempat untuk tambatan kedua."
 
 msgid "A tidy shed of practice rods and knot boards for new deckhands."
 msgstr "Ruang latihan yang rapi, dengan joran latihan dan papan simpul untuk ABK baru."
@@ -1779,7 +1779,7 @@ msgid "Display live-well catches and legendary trophies for daily ticket income.
 msgstr "Pamerkan ikan hidup dan trofi ikan legendaris, dapat uang tiket setiap hari."
 
 msgid "Dock"
-msgstr "Dok"
+msgstr "Dermaga"
 
 msgid "E"
 msgstr "E"
@@ -1887,7 +1887,7 @@ msgid "Open Harbor (H) or use the plot upgrades to upgrade Cold Store to Lv.2 an
 msgstr "Buka Pelabuhan (H) atau klik lahannya untuk upgrade Cold Storage ke Lv.2 dan membangun Rumah Asap."
 
 msgid "Open Harbor (H) to inspect the Dock requirements and begin construction."
-msgstr "Buka Pelabuhan (H) untuk melihat syarat Dok dan mulai membangun."
+msgstr "Buka Pelabuhan (H) untuk melihat syarat Dermaga dan mulai membangun."
 
 msgid "Pella has half-raised the shutters on her café. Supply Pella's Café three times with fresh or smoked stock to get the hearth warm again."
 msgstr "Pella sudah setengah membuka kafenya. Kirim ikan segar atau ikan asap ke Kafe Pella tiga kali supaya dapurnya mengepul lagi."
@@ -1899,7 +1899,7 @@ msgid "Prove It at the Festival"
 msgstr "Unjuk Gigi di Festival"
 
 msgid "Raise the Dock"
-msgstr "Naik Jadi Dok"
+msgstr "Naik Jadi Dermaga"
 
 msgid "Sell Grade B or better crates directly to Pella's Café in Market (requires 0.8 reputation)."
 msgstr "Di Pasar, jual peti Grade B ke atas langsung ke Kafe Pella (butuh reputasi 0.8)."
@@ -1914,10 +1914,10 @@ msgid "Upgrade the Cold Store to hold fish longer and unlock the Smokehouse so c
 msgstr "Upgrade Cold Storage supaya ikan lebih awet, dan buka Rumah Asap supaya tangkapanmu bisa menunggu harga pasar yang bagus."
 
 msgid "Upgrade the harbor to Tier 2 Dock"
-msgstr "Upgrade pelabuhan ke Dok Tier 2"
+msgstr "Upgrade pelabuhan ke Dermaga Tier 2"
 
 msgid "With the café glowing and the town behind you, Chapter 1 is complete. Save $3,000 and 1.5 reputation to expand into the Tier 2 Dock."
-msgstr "Kafe sudah terang dan seluruh kota mendukungmu: Bab 1 selesai. Kumpulkan $3,000 dan reputasi 1.5 untuk naik ke Dok Tier 2."
+msgstr "Kafe sudah terang dan seluruh kota mendukungmu: Bab 1 selesai. Kumpulkan $3,000 dan reputasi 1.5 untuk naik ke Dermaga Tier 2."
 
 msgid "Answer Calder Voss's buyout offer"
 msgstr "Jawab tawaran Calder Voss"
@@ -4877,9 +4877,6 @@ msgstr "Tambatan 4"
 msgid "Big crane"
 msgstr "Crane besar"
 
-msgid "Book"
-msgstr "Buku"
-
 msgid "Breakwater"
 msgstr "Pemecah ombak"
 
@@ -5822,8 +5819,8 @@ msgstr "Jenis lambung tidak dikenal."
 msgid "Used Boat"
 msgstr "Kapal Bekas"
 
-msgid "Weather: %s."
-msgstr "Cuaca: %s."
+msgid "Weather at departure: %s."
+msgstr "Cuaca saat berangkat: %s."
 
 msgid "Winch %s: %s, heavy fish landed %.1f m farther out"
 msgstr "Derek %s: %s, ikan berat bisa diangkat dari %.1f m lebih jauh"
@@ -6819,7 +6816,7 @@ msgid "The boat is home"
 msgstr "Kapal sudah pulang"
 
 msgid "The café is lit and the Dock stands. Four more chapters wait in the full game."
-msgstr "Kafe sudah menyala dan Dok sudah berdiri. Empat bab lagi menunggu di versi penuh."
+msgstr "Kafe sudah menyala dan Dermaga sudah berdiri. Empat bab lagi menunggu di versi penuh."
 
 msgid "The story ends here"
 msgstr "Cerita berakhir di sini"

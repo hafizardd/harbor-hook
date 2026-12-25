@@ -1169,7 +1169,7 @@ func _build_layout() -> void:
 		["Gear", "netloft", false, "net", "Net Loft (L): gear, lures and bait"],
 		["Harbor", "build", false, "harbor", "Harbor (H): harbor tiers, plots and buildings. B: harbors and freight"],
 		["Town", "town", false, "town", "Lyngvik Town (T): townsfolk, notice board and restoration"],
-		["Book", "journal", false, "book", "Logbook (J): fish journal and angler perks"],
+		["Logbook", "journal", false, "book", "Logbook (J): fish journal and angler perks"],
 	]:
 		var btn := Button.new()
 		btn.name = "Dock_%s" % str(spec[1])

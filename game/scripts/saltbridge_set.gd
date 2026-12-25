@@ -1409,12 +1409,12 @@ func _build_water_life() -> void:
 		HarborArt.set_cast_shadow(b, false)
 		_bob(b, -0.05, _rng.randf() * TAU, 0.07, 0.08)
 	for spec: Array in [[Vector3(-10.6, 0, 0.7), 0.25], [Vector3(10.0, 0, -3.2), 1.45]]:
-		var row := HarborArt.model("watercraft-kit", "boat-row-small", 0.62)
+		var row := HarborArt.model("watercraft-kit", "boat-row-small", 0.72)
 		row.position = spec[0]
 		row.rotation.y = float(spec[1])
 		add_child(row)
 		HarborArt.set_cast_shadow(row, false)
-		_bob(row, 0.0, _rng.randf() * TAU, 0.04, 0.045)
+		_bob(row, 0.04, _rng.randf() * TAU, 0.035, 0.045)
 
 
 func _build_gulls() -> void:

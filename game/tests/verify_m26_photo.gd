@@ -273,6 +273,13 @@ func _test_branches() -> void:
 
 func _test_catch() -> void:
 	_sim.unlocks.open_all()
+	var hands := FishingView.CATCH_IN_HANDS
+	_assert(FishingView._catch_offset(Vector3(0.6, 0.2, 0.1), false).is_equal_approx(hands + Vector3(0.0, 0.0, 0.05)), "a small fish lies against the fingertips")
+	for flat: bool in [false, true]:
+		var tall := FishingView.CATCH_MAX_TALL
+		var big := FishingView._catch_offset(Vector3(1.0, 0.1, tall) if flat else Vector3(1.0, tall, 0.1), flat)
+		_assert(big.y - tall * 0.5 > 0.2, "a big fish does not hang down to the feet")
+		_assert(big.y + tall * 0.5 <= FishingView.CATCH_TOP + 0.001, "a big fish leaves the face free")
 	for mode: String in ["pier", "boat"]:
 		_scene.call("enter_view", "fishing", {"mode": mode})
 		await _frames(6)

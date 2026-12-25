@@ -679,12 +679,12 @@ func _build_water_life() -> void:
 		HarborArt.set_cast_shadow(b, false)
 		_bobbers.append({"node": b, "base_y": -0.05, "phase": _rng.randf_range(0.0, TAU), "amp": 0.07, "roll": 0.08})
 
-	# Moored rowboat beside the finger pier
-	var row := HarborArt.model("watercraft-kit", "boat-row-small", 0.62)
+	# Moored rowboat beside the finger pier, high enough that rain swell stays out of it
+	var row := HarborArt.model("watercraft-kit", "boat-row-small", 0.72)
 	row.position = Vector3(6.8, 0.0, 5.6)
 	row.rotation.y = 0.2
 	add_child(row)
-	_bobbers.append({"node": row, "base_y": 0.0, "phase": 1.3, "amp": 0.05, "roll": 0.05})
+	_bobbers.append({"node": row, "base_y": 0.04, "phase": 1.3, "amp": 0.035, "roll": 0.05})
 
 	# Lily-like kelp floats near the rocks
 	for p in [Vector3(-8.6, 0.06, -2.6), Vector3(9.4, 0.06, -2.4), Vector3(-10.4, 0.06, -1.6)]:
