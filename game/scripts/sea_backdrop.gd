@@ -86,6 +86,45 @@ var _rng := RandomNumberGenerator.new()
 var _quarters: Array[Node3D] = [] # harbor rings: NE, SE, SW, NW
 var _pines: Array[Transform3D] = []
 var _pine_colors: Array[Color] = []
+var _northgate_fleet: Node3D
+var _northgate_tiers: Array[MeshInstance3D] = []
+var _northgate_level: int = 0
+var _northgate_fishing: bool = false
+
+## Distant industrial Northgate trawlers moored off Skarra's open south/southeast
+## horizon, clear of RINGS["skarra"] islands and shore mask foam.
+## Grouped by tier index (0 -> level 1, 1 -> level 2, 2 -> level 3): [x, z, yaw, scale].
+const NORTHGATE_TIERS: Array = [
+	[[16.0, 44.0, 0.18, 1.0]],
+	[[4.0, 54.0, -0.22, 1.08], [28.0, 38.0, 0.40, 0.95]],
+	[[-8.0, 48.0, 0.10, 1.15], [-24.0, 42.0, -0.35, 1.05]],
+]
+
+
+## Computes Northgate trawler presence (0..3) from story progress, buyout, ending and sea health.
+static func compute_northgate_level(sim: HarborSim) -> int:
+	if sim == null:
+		return 0
+	var story: SimStory = sim.story
+	if story != null:
+		if story.ending_reached == "A":
+			return 0
+		if story.buyout_accepted or story.ending_reached == "C":
+			return 3
+	var sea_health: float = sim.ecology.get_sea_health() if sim.ecology != null else 100.0
+	var act: String = story.active_chapter if story != null else ""
+	var ch: String = story.chapter if story != null else ""
+	var ch3_or_later: bool = act in ["ch3_active", "ch4_active", "finale_active"] \
+		or ch in ["ch3", "ch4", "finale"] \
+		or (story != null and story.is_chapter_completed("ch3"))
+	if ch3_or_later or sea_health < 55.0:
+		return 2
+	var ch2_reached: bool = act == "ch2_active" \
+		or ch == "ch2" \
+		or (story != null and story.is_chapter_completed("ch1"))
+	if ch2_reached or sea_health < 75.0:
+		return 1
+	return 0
 
 
 ## The islands around a harbor. Returns null when the harbor has none.
@@ -107,6 +146,8 @@ static func harbor_ring(harbor_id: String) -> SeaBackdrop:
 		for spec: Array in by_quarter[q]:
 			s._land(b, spec)
 		s._commit(part, b)
+	if harbor_id == "skarra":
+		s._build_northgate_fleet()
 	return s
 
 
@@ -145,12 +186,98 @@ func _process(_delta: float) -> void:
 
 
 func show_for(cam: Camera3D, fishing: bool) -> void:
+	if _northgate_fleet != null:
+		_northgate_fishing = fishing
+		_northgate_fleet.visible = not fishing and _northgate_level > 0
 	if _quarters.is_empty():
 		return
 	var look := -cam.global_basis.z
 	for q in 4:
 		var side := Vector3(1.0 if q < 2 else -1.0, 0.0, -1.0 if q in [0, 3] else 1.0)
 		_quarters[q].visible = not fishing and side.normalized().dot(Vector3(look.x, 0.0, look.z).normalized()) > -0.25
+
+
+## Updates which Northgate trawler silhouette tiers are visible (0..3) without rebuilding meshes.
+func sync_northgate(level: int) -> void:
+	_northgate_level = clampi(level, 0, 3)
+	if _northgate_fleet == null:
+		return
+	_northgate_fleet.visible = _northgate_level > 0 and not _northgate_fishing
+	for i in _northgate_tiers.size():
+		_northgate_tiers[i].visible = _northgate_level > i
+
+
+func _build_northgate_fleet() -> void:
+	_northgate_fleet = Node3D.new()
+	_northgate_fleet.name = "NorthgateFleet"
+	_northgate_fleet.visible = false
+	add_child(_northgate_fleet)
+	_northgate_tiers.clear()
+	for ti in NORTHGATE_TIERS.size():
+		var b := KestrelSet.Batch.new()
+		var specs: Array = NORTHGATE_TIERS[ti]
+		for spec: Array in specs:
+			var yaw: float = float(spec[2])
+			var sc: float = float(spec[3])
+			var xf := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc)), Vector3(float(spec[0]), 0.0, float(spec[1])))
+			_add_trawler(b, xf)
+		var mi := MeshInstance3D.new()
+		mi.name = "NorthgateTier%d" % (ti + 1)
+		mi.mesh = b.mesh()
+		mi.material_override = HarborArt.batch_material(0.92)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visible = false
+		_northgate_fleet.add_child(mi)
+		_northgate_tiers.append(mi)
+
+
+## Low-poly matte industrial stern trawler silhouette (local +X = bow, +Y = up).
+func _add_trawler(b: KestrelSet.Batch, xf: Transform3D) -> void:
+	var hull_col: Color = HarborArt.ROOF_DARK
+	var iron_col: Color = HarborArt.IRON
+	var stripe_col: Color = HarborArt.SHED_RED
+	var house_col: Color = HarborArt.STONE.darkened(0.18)
+	var window_col: Color = HarborArt.IRON.darkened(0.25)
+
+	# Waterline boot-top and main steel hull.
+	b.box(Vector3(9.4, 0.55, 2.7), xf.translated_local(Vector3(0.0, 0.12, 0.0)), iron_col)
+	b.box(Vector3(9.2, 1.35, 2.95), xf.translated_local(Vector3(-0.2, 0.98, 0.0)), hull_col)
+	# Muted rust/red industrial belt stripe along both hull sides.
+	b.box(Vector3(8.8, 0.34, 3.05), xf.translated_local(Vector3(-0.1, 1.16, 0.0)), stripe_col)
+	# Tapered prow block and raised forecastle deck.
+	b.box(Vector3(2.2, 1.55, 2.4), xf.translated_local(Vector3(4.5, 1.12, 0.0)), hull_col)
+	b.prism(1.55, 2.4, 1.75, xf * Transform3D(Basis(Vector3.UP, Vector3.RIGHT, Vector3.FORWARD), Vector3(5.6, 1.12, 0.0)), hull_col)
+	b.box(Vector3(2.4, 0.30, 2.48), xf.translated_local(Vector3(4.45, 1.32, 0.0)), stripe_col)
+	# Low stern bulwark edge around working deck.
+	b.box(Vector3(0.35, 0.55, 2.85), xf.translated_local(Vector3(-4.65, 1.85, 0.0)), hull_col)
+	for side: float in [-1.32, 1.32]:
+		b.box(Vector3(4.6, 0.45, 0.22), xf.translated_local(Vector3(-2.3, 1.80, side)), hull_col)
+
+	# Forward-mid wheelhouse superstructure.
+	b.box(Vector3(3.1, 1.65, 2.35), xf.translated_local(Vector3(1.5, 2.45, 0.0)), house_col)
+	b.box(Vector3(2.3, 1.15, 2.05), xf.translated_local(Vector3(1.65, 3.78, 0.0)), house_col.lightened(0.06))
+	b.box(Vector3(2.55, 0.22, 2.25), xf.translated_local(Vector3(1.65, 4.44, 0.0)), hull_col)
+	# Dark bridge window band across front and sides.
+	b.box(Vector3(2.38, 0.42, 2.13), xf.translated_local(Vector3(1.65, 3.92, 0.0)), window_col)
+
+	# Heavy funnel with muted red industrial band.
+	b.box(Vector3(1.15, 2.35, 1.05), xf.translated_local(Vector3(-0.35, 3.15, 0.0)), iron_col)
+	b.box(Vector3(1.21, 0.48, 1.11), xf.translated_local(Vector3(-0.35, 3.65, 0.0)), stripe_col)
+
+	# Tall central mast and radar crossbar.
+	b.beam(xf * Vector3(1.65, 4.5, 0.0), xf * Vector3(1.65, 7.6, 0.0), 0.16, iron_col)
+	b.beam(xf * Vector3(1.65, 6.2, -1.15), xf * Vector3(1.65, 6.2, 1.15), 0.11, iron_col)
+	b.box(Vector3(0.24, 0.16, 1.05), xf.translated_local(Vector3(1.65, 4.95, 0.0)), hull_col)
+
+	# Twin stern trawling gantry A-frames + heavy crossbeam.
+	for side: float in [-1.18, 1.18]:
+		b.beam(xf * Vector3(-4.2, 1.6, side), xf * Vector3(-3.3, 5.4, side), 0.22, iron_col)
+		b.beam(xf * Vector3(-2.1, 1.6, side), xf * Vector3(-3.3, 5.4, side), 0.18, hull_col)
+	b.beam(xf * Vector3(-3.3, 5.35, -1.35), xf * Vector3(-3.3, 5.35, 1.35), 0.24, iron_col)
+
+	# Trawl winch blocks on the aft working deck.
+	for side: float in [-0.55, 0.55]:
+		b.box(Vector3(1.1, 0.65, 0.65), xf.translated_local(Vector3(-2.2, 1.92, side)), iron_col)
 
 
 # ------------------------------------------------------------- landforms ----

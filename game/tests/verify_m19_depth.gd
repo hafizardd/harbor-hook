@@ -59,10 +59,15 @@ func _triangles(node: Node) -> int:
 func _test_rings() -> void:
 	for id in HARBORS:
 		var ring := SeaBackdrop.harbor_ring(id)
-		_assert(ring != null and ring.get_child_count() == 4, "%s has islands in four quarters" % id)
+		var quarters: Array[Node] = []
+		if ring != null:
+			for c in ring.get_children():
+				if str(c.name).begins_with("Quarter"):
+					quarters.append(c)
+		_assert(ring != null and quarters.size() == 4, "%s has islands in four quarters" % id)
 		if ring == null:
 			continue
-		for q in ring.get_children():
+		for q in quarters:
 			_assert(_drawables(q) >= 1 and _drawables(q) <= 2, "%s %s is one land mesh and at most one pine batch" % [id, q.name])
 		var tris := _triangles(ring)
 		_assert(tris <= RING_TRIANGLES, "%s ring stays light (%d triangles)" % [id, tris])

@@ -89,6 +89,7 @@ func _ready() -> void:
 	_connect_signals()
 	_setup_weather_vfx()
 	_setup_seasons()
+	_sync_northgate()
 	_time_of_day.set_time(sim.calendar.clock)
 	_apply_weather_visuals(true)
 	_last_angler_level = sim.angler.level()
@@ -235,6 +236,7 @@ func _on_harbor_switched(harbor_id: String) -> void:
 		_harbor_hud.set_view_names({"cove": ["Quay", "wave"], "town": [scenery.landmark_name, scenery.landmark_icon], "headland": ["Ferry stage", "boat"]})
 	_sync_world_pause(true)
 	_sync_season()
+	_sync_northgate()
 	_apply_weather_visuals(true)
 
 
@@ -799,6 +801,7 @@ func _on_harbor_loaded() -> void:
 	_festival_active = false
 	_ending_active = false
 	_sync_season()
+	_sync_northgate()
 	_apply_weather_visuals(true)
 	_sync_camera_tier()
 	_sync_music_state()
@@ -865,6 +868,7 @@ func _build_fishing() -> void:
 		_play_stinger("legendary")
 	)
 	sim.chapter_changed.connect(func(ch: String) -> void:
+		_sync_northgate()
 		if ch != "" and ch != "prologue":
 			_play_stinger("chapter_complete")
 	)
@@ -879,6 +883,7 @@ func _build_fishing() -> void:
 	)
 	sim.ending_triggered.connect(func(_r: Dictionary) -> void:
 		_ending_active = true
+		_sync_northgate()
 		if _audio != null:
 			_audio.play_sfx("ending")
 		_sync_music_state()
@@ -1125,6 +1130,7 @@ func _connect_signals() -> void:
 		sim.weather_changed.connect(func(_info: Dictionary) -> void: _apply_weather_visuals(false))
 		sim.day_advanced.connect(func(_info: Dictionary) -> void:
 			_sync_season()
+			_sync_northgate()
 			_apply_weather_visuals(false))
 
 	$HUD/BottomBar/HBox/RotateLeftButton.pressed.connect(func() -> void: camera_rig.rotate_step(-1))
@@ -1253,6 +1259,14 @@ func _sync_season() -> void:
 	(_season_dressings[sim.view_harbor().id] as SeasonDressing).sync(season, sim.calendar.day_of_season)
 	_set.set_season(season)
 	_weather_vfx.set_season(season)
+
+
+func _sync_northgate() -> void:
+	if _set == null or sim == null:
+		return
+	var ring := _set.get_node_or_null("DistantIslands") as SeaBackdrop
+	if ring != null:
+		ring.sync_northgate(SeaBackdrop.compute_northgate_level(sim))
 
 
 func _apply_weather_visuals(instant: bool = false) -> void:
