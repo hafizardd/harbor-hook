@@ -25,7 +25,11 @@ func refresh() -> void:
 
 
 func _build(_box: VBoxContainer) -> void:
-	add_label("Pick the slot yourself. The autosave writes itself every 7 days and when a chapter starts.", HarborHUD.INK_MUTED, true).add_theme_font_size_override("font_size", 12)
+	var settings := get_node_or_null("/root/Settings")
+	var mins: int = int(settings.call("get_autosave_minutes")) if settings != null else 5
+	var note_text: String = "Pick the slot yourself. Autosave is off (change it in Settings)." if mins <= 0 \
+		else Loc.f("Pick the slot yourself. The autosave writes itself every %d min and when a chapter starts.", mins)
+	add_label(note_text, HarborHUD.INK_MUTED, true).add_theme_font_size_override("font_size", 12)
 	_picker = SaveSlotPicker.new(SaveSlotPicker.Mode.MANAGE)
 	_picker.current_slot = sim.current_slot
 	_picker.loses_progress = hud.has_unsaved_progress

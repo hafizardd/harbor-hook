@@ -16,6 +16,7 @@ var _settings: Node
 var _scroll: ScrollContainer
 var _box: VBoxContainer
 var _back: Button
+var _autosave_btns: Dictionary = {}
 
 
 func _ready() -> void:
@@ -65,11 +66,15 @@ func close() -> void:
 
 
 func _fill() -> void:
+	_autosave_btns.clear()
 	for c in _box.get_children():
 		_box.remove_child(c)
 		c.queue_free()
 	_heading(_box, "Language", 16)
 	_add_languages()
+
+	_heading(_box, "Autosave", 16)
+	_add_autosave_intervals()
 
 	_heading(_box, "Sound", 16)
 	_add_setting_check("Mute all sound", "audio/muted")
@@ -146,8 +151,38 @@ func _add_languages() -> void:
 		row.add_child(b)
 
 
+func _add_autosave_intervals() -> void:
+	var row := HBoxContainer.new()
+	row.name = "AutosaveIntervals"
+	row.add_theme_constant_override("separation", 8)
+	_box.add_child(row)
+	var one := ButtonGroup.new()
+	var current := int(_settings.call("get_autosave_minutes"))
+	for mins: int in [0, 5, 10, 15]:
+		var b := Button.new()
+		b.name = "Autosave_%d" % mins
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.toggle_mode = true
+		b.button_group = one
+		b.button_pressed = (mins == current)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void: _settings.call("set_autosave_minutes", mins))
+		row.add_child(b)
+		_autosave_btns[mins] = b
+	_refresh_autosave_labels()
+
+
+func _refresh_autosave_labels() -> void:
+	for mins_key: Variant in _autosave_btns.keys():
+		var mins: int = int(mins_key)
+		var b := _autosave_btns[mins_key] as Button
+		if b != null and is_instance_valid(b):
+			b.text = Loc.t("Off") if mins == 0 else Loc.f("%d min", mins)
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and _scroll != null:
+		_refresh_autosave_labels()
 		_fit.call_deferred() # longer words may need another line
 
 

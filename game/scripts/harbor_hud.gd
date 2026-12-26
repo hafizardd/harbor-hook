@@ -207,7 +207,7 @@ func setup(p_sim: HarborSim) -> void:
 	sim.game_saved.connect(func(slot: String, reason: String) -> void:
 		if slot == sim.current_slot: # the autosave leaves the player's own slot as old as it was
 			mark_saved()
-		if reason == "weekly":
+		if reason in ["weekly", "periodic"]:
 			show_toast("Autosaved.")
 		elif reason == "chapter_start":
 			show_toast("Chapter start: autosaved.")

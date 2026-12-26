@@ -84,13 +84,16 @@ func _test_settings_page() -> void:
 	_assert(view.encloses(card.get_global_rect()), "the settings card fits the window (%s in %s)" % [card.get_global_rect(), view])
 	# Tab walks through every setting, and the list scrolls to the focused one.
 	var want: Array[Control] = []
+	var tab_stops: int = 0
 	for node in menu.find_child("SettingsBox", true, false).find_children("*", "", true, false):
+		if node is Control and (node as Control).focus_mode == Control.FOCUS_ALL:
+			tab_stops += 1
 		if node is CheckButton or node is HSlider:
 			want.append(node as Control)
 	_assert(want.size() >= 13, "all settings are listed (%d)" % want.size())
 	var seen: Array[Control] = []
 	var hidden: Array[String] = []
-	for _i in want.size() + 4:
+	for _i in tab_stops + 2:
 		await _key(KEY_TAB)
 		var focus := root.gui_get_focus_owner()
 		if want.has(focus) and not seen.has(focus):
