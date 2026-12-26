@@ -79,7 +79,12 @@ func show_saves() -> void:
 	)
 	_picker.load_confirmed.connect(func(slot: String, _path: String) -> void: hud.load_from_slot(slot))
 	add_child(_picker)
-	_note("The autosave writes itself every 7 days and when a chapter starts.")
+	var settings := get_node_or_null("/root/Settings")
+	var mins: int = int(settings.call("get_autosave_minutes")) if settings != null else 5
+	if mins <= 0:
+		_note("Autosave is off (change it in Settings).")
+	else:
+		_note(Loc.f("The autosave writes itself every %d min and when a chapter starts.", mins))
 	_refit("")
 	_picker.focus_first.call_deferred()
 

@@ -6485,8 +6485,11 @@ msgstr "Simpan sebelum pergi?"
 msgid "Something changed since your last save. Pick a slot, or leave it behind."
 msgstr "Ada perubahan sejak simpanan terakhir. Pilih slot, atau keluar tanpa menyimpan."
 
-msgid "The autosave writes itself every 7 days and when a chapter starts."
-msgstr "Simpan otomatis berjalan setiap 7 hari dan setiap bab baru dimulai."
+msgid "Autosave is off (change it in Settings)."
+msgstr "Simpan otomatis mati (ubah di Pengaturan)."
+
+msgid "The autosave writes itself every %d min and when a chapter starts."
+msgstr "Simpan otomatis berjalan setiap %d menit dan setiap bab baru dimulai."
 
 msgid "Year %d"
 msgstr "Tahun %d"
@@ -8669,8 +8672,11 @@ msgstr "Terbuka"
 msgid "Unlocks"
 msgstr "Buka Kunci"
 
-msgid "Pick the slot yourself. The autosave writes itself every 7 days and when a chapter starts."
-msgstr "Pilih sendiri slotnya. Simpan otomatis berjalan setiap 7 hari dan saat bab baru dimulai."
+msgid "Pick the slot yourself. Autosave is off (change it in Settings)."
+msgstr "Pilih sendiri slotnya. Simpan otomatis mati (ubah di Pengaturan)."
+
+msgid "Pick the slot yourself. The autosave writes itself every %d min and when a chapter starts."
+msgstr "Pilih sendiri slotnya. Simpan otomatis berjalan setiap %d menit dan saat bab baru dimulai."
 
 msgid "Save & Load"
 msgstr "Simpan & Muat"
@@ -9496,3 +9502,6 @@ msgstr "Lonceng Lelang"
 
 msgid "Ferry Closing"
 msgstr "Feri Hampir Berangkat"
+
+msgid "%d min"
+msgstr "%d menit"

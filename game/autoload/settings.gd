@@ -11,6 +11,7 @@ const DEFAULT_PATH := "user://settings.cfg"
 ## Pre-M7 HarborAudio settings file; migrated once, then left alone.
 const LEGACY_AUDIO_PATH := "user://harbor_settings.json"
 const BUSES: Array[String] = ["Master", "Music", "Ambience", "SFX", "UI"]
+const AUTOSAVE_OPTIONS: Array[int] = [0, 5, 10, 15]
 
 const DEFAULTS := {
 	"audio/master_volume": 0.8, # linear 0..1
@@ -33,6 +34,7 @@ const DEFAULTS := {
 	"ui/language": "", # a key of Loc.LANGUAGES; empty follows the computer
 	"help/tips": true,
 	"help/seen_tips": "", # tip ids from data/tutorial.json, comma separated
+	"gameplay/autosave_minutes": 5, # 0 = off; 5, 10, 15 minutes
 }
 
 var path: String = DEFAULT_PATH
@@ -98,6 +100,16 @@ func is_reduce_motion() -> bool:
 
 func set_reduce_motion(value: bool, persist: bool = true) -> void:
 	set_value("ui/reduce_motion", value, persist)
+
+
+func get_autosave_minutes() -> int:
+	var mins := int(get_value("gameplay/autosave_minutes"))
+	return mins if mins in AUTOSAVE_OPTIONS else 5
+
+
+func set_autosave_minutes(minutes: int, persist: bool = true) -> void:
+	var valid := minutes if minutes in AUTOSAVE_OPTIONS else 5
+	set_value("gameplay/autosave_minutes", valid, persist)
 
 
 func is_cutscene_suppressed(cutscene_id: String) -> bool:

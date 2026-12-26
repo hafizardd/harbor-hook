@@ -51,6 +51,9 @@ var _last_angler_level: int = 1
 var _reel_click_timer: float = 0.0
 var _hammer_timer: float = 1.4
 var _bench: String = ""
+var _autosave_session_allowed: bool = false
+var _autosave_elapsed: float = 0.0
+var _autosave_due: bool = false
 var _is_new_game: bool = false
 var _is_loaded_game: bool = false
 var _last_catch_summary: String = ""
@@ -154,7 +157,63 @@ func _apply_launch_params(cfg: Dictionary) -> void:
 			sim.save_slot(sim.current_slot) # the menu asked before taking over this slot
 	_bench = str(cfg.get("bench", ""))
 	# A benchmark run never writes saves.
-	sim.autosave_enabled = _bench == ""
+	_autosave_session_allowed = _bench == ""
+	_sync_autosave_enabled()
+
+
+func _exit_tree() -> void:
+	if Settings != null and Settings.changed.is_connected(_on_settings_changed):
+		Settings.changed.disconnect(_on_settings_changed)
+
+
+func _on_settings_changed(key: String, _value: Variant) -> void:
+	if key == "gameplay/autosave_minutes":
+		_sync_autosave_enabled()
+
+
+func _sync_autosave_enabled() -> void:
+	if sim == null:
+		return
+	var mins: int = Settings.get_autosave_minutes() if Settings != null else 5
+	sim.autosave_enabled = _autosave_session_allowed and mins > 0
+	if mins <= 0:
+		_autosave_elapsed = 0.0
+		_autosave_due = false
+
+
+func _can_autosave_now() -> bool:
+	if sim == null or not sim.autosave_enabled:
+		return false
+	if camera_rig == null or camera_rig.mode != DioramaCamera.ViewMode.DIORAMA:
+		return false
+	if SceneRouter.is_busy():
+		return false
+	if _ending_active or _festival_active:
+		return false
+	if _photo != null and _photo.is_open():
+		return false
+	if _harbor_hud != null and (_harbor_hud.is_modal_open() or _harbor_hud.is_story_playing()):
+		return false
+	return true
+
+
+func _tick_periodic_autosave(delta: float) -> void:
+	if sim == null or not sim.autosave_enabled:
+		return
+	var interval_min: int = Settings.get_autosave_minutes() if Settings != null else 5
+	if interval_min <= 0:
+		_autosave_elapsed = 0.0
+		_autosave_due = false
+		return
+	var interval_sec: float = float(interval_min) * 60.0
+	if not _autosave_due:
+		_autosave_elapsed += delta
+		if _autosave_elapsed >= interval_sec:
+			_autosave_due = true
+	if _autosave_due and _can_autosave_now():
+		_autosave_due = false
+		_autosave_elapsed = 0.0
+		sim.autosave("periodic")
 
 
 func _apply_owner_look() -> void:
@@ -653,6 +712,7 @@ func _process(delta: float) -> void:
 
 	_update_ambience(delta, false)
 	_update_audio_loops(delta)
+	_tick_periodic_autosave(delta)
 	_update_perf_label()
 
 
@@ -1241,7 +1301,13 @@ func _connect_signals() -> void:
 	camera_rig.view_mode_changed.connect(_on_view_mode_changed)
 	camera_rig.yaw_step_changed.connect(func(_s: int, _y: float) -> void: _update_hud())
 	camera_rig.zoom_step_changed.connect(func(_s: int, _o: float) -> void: _update_hud())
+	if Settings != null and not Settings.changed.is_connected(_on_settings_changed):
+		Settings.changed.connect(_on_settings_changed)
 	if sim != null:
+		sim.game_saved.connect(func(_slot: String, _reason: String) -> void:
+			_autosave_elapsed = 0.0
+			_autosave_due = false
+		)
 		sim.journal_reward_claimed.connect(_on_journal_reward)
 		sim.weather_changed.connect(func(_info: Dictionary) -> void: _apply_weather_visuals(false))
 		sim.day_advanced.connect(func(_info: Dictionary) -> void:

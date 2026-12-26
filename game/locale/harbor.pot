@@ -7186,7 +7186,7 @@ msgstr ""
 msgid "Now"
 msgstr ""
 
-#: scripts/photo_mode.gd ui/panels/boat_shed_panel.gd
+#: scripts/photo_mode.gd ui/panels/boat_shed_panel.gd ui/settings_page.gd
 msgid "Off"
 msgstr ""
 
@@ -8594,7 +8594,7 @@ msgstr ""
 msgid "%s (heatwave: unchilled fish spoils faster)"
 msgstr ""
 
-#: sim/save_game.gd
+#: sim/save_game.gd ui/settings_page.gd
 msgid "Autosave"
 msgstr ""
 
@@ -8755,6 +8755,10 @@ msgid "%s is paused"
 msgstr ""
 
 #: ui/harbor_menu.gd
+msgid "Autosave is off (change it in Settings)."
+msgstr ""
+
+#: ui/harbor_menu.gd
 msgid "Leave Without Saving"
 msgstr ""
 
@@ -8791,7 +8795,7 @@ msgid "Something changed since your last save. Pick a slot, or leave it behind."
 msgstr ""
 
 #: ui/harbor_menu.gd
-msgid "The autosave writes itself every 7 days and when a chapter starts."
+msgid "The autosave writes itself every %d min and when a chapter starts."
 msgstr ""
 
 #: ui/harbor_menu.gd
@@ -11703,7 +11707,11 @@ msgid "Unlocks"
 msgstr ""
 
 #: ui/panels/saves_panel.gd
-msgid "Pick the slot yourself. The autosave writes itself every 7 days and when a chapter starts."
+msgid "Pick the slot yourself. Autosave is off (change it in Settings)."
+msgstr ""
+
+#: ui/panels/saves_panel.gd
+msgid "Pick the slot yourself. The autosave writes itself every %d min and when a chapter starts."
 msgstr ""
 
 #: ui/panels/saves_panel.gd
@@ -12576,6 +12584,10 @@ msgstr ""
 
 #: ui/save_slot_picker.gd
 msgid "Your save from %s is replaced by today."
+msgstr ""
+
+#: ui/settings_page.gd
+msgid "%d min"
 msgstr ""
 
 #: ui/settings_page.gd
