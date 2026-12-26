@@ -104,6 +104,9 @@ jobs:
       - name: Run verify_* scripts and fail on script errors or leaks at exit
         run: tools/run_godot_tests.sh
 
+      - name: Run GdUnit4 trial test suite (#233)
+        run: tools/run_gdunit_tests.sh res://tests/gdunit/test_m2_sim.gd
+
       - name: Upload test logs
         if: always()
         uses: actions/upload-artifact@v4
