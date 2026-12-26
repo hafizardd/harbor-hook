@@ -285,13 +285,17 @@ static func make_fish_crate(item: Dictionary, selected: bool, on_select: Callabl
 	var grade := str(item.get("grade", "A"))
 	var weight_kg := float(item.get("weight_kg", 0.0))
 	var smoked := bool(item.get("_smoked", item.get("smoked", false)))
+	var alive := bool(item.get("alive", false)) and not smoked
 	var days_left := int(item.get("days_until_spoil", 2))
 	var crate_w := float(opts.get("width", 118.0))
 	var fish_h := float(opts.get("fish_height", 38.0))
+	var selectable := bool(opts.get("selectable", true))
+	var colorblind := bool(opts.get("colorblind", false))
 
 	var crate := PanelContainer.new()
 	crate.name = "FishCrate_%s" % item_id
 	crate.custom_minimum_size = Vector2(crate_w, 0)
+	crate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	crate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crate.add_theme_stylebox_override("panel", surface_style("wood_crate", 7.0, 7.0))
 
@@ -300,8 +304,9 @@ static func make_fish_crate(item: Dictionary, selected: bool, on_select: Callabl
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crate.add_child(vbox)
 
-	# Top-left freshness pill
+	# Top-left freshness pill (+ optional compact Alive pill on right)
 	var top_row := HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 3)
 	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(top_row)
 	var pill := PanelContainer.new()
@@ -325,7 +330,7 @@ static func make_fish_crate(item: Dictionary, selected: bool, on_select: Callabl
 		pill_sb.bg_color = Color("#6D3F1E")
 		pill_lbl.text = "Smoked"
 	elif days_left <= 1:
-		pill_sb.bg_color = WARN_RED
+		pill_sb.bg_color = Color("#B85A00") if colorblind else WARN_RED
 		var alert_ic := TextureRect.new()
 		alert_ic.texture = HudIcons.get_icon("alert", Color.WHITE)
 		alert_ic.custom_minimum_size = Vector2(11, 11)
@@ -341,6 +346,26 @@ static func make_fish_crate(item: Dictionary, selected: bool, on_select: Callabl
 	pill.add_theme_stylebox_override("panel", pill_sb)
 	pill_hb.add_child(pill_lbl)
 	top_row.add_child(pill)
+
+	if alive:
+		var apill := PanelContainer.new()
+		apill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ap_sb := StyleBoxFlat.new()
+		ap_sb.bg_color = Color("#1B5A96") if colorblind else SAFE_GREEN
+		ap_sb.set_corner_radius_all(4)
+		ap_sb.content_margin_left = 4.0
+		ap_sb.content_margin_right = 4.0
+		ap_sb.content_margin_top = 1.0
+		ap_sb.content_margin_bottom = 2.0
+		apill.add_theme_stylebox_override("panel", ap_sb)
+		var albl := Label.new()
+		albl.text = "Alive"
+		albl.add_theme_font_override("font", font_heading())
+		albl.add_theme_font_size_override("font_size", 10)
+		albl.add_theme_color_override("font_color", Color.WHITE)
+		albl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		apill.add_child(albl)
+		top_row.add_child(apill)
 
 	# Centered fish sprite (clipped frame so 320x320 square fish cards fill the crate cleanly)
 	var fish_frame := Control.new()
@@ -407,29 +432,30 @@ static func make_fish_crate(item: Dictionary, selected: bool, on_select: Callabl
 	meta_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag_vb.add_child(meta_lbl)
 
-	# Full-rect transparent hit button for mouse + keyboard focus
-	var hit := Button.new()
-	hit.name = "CrateHit_%s" % item_id
-	hit.text = ""
-	hit.tooltip_text = str(opts.get("tooltip", name_lbl.text))
-	var empty_sb := StyleBoxFlat.new()
-	empty_sb.bg_color = Color(0, 0, 0, 0)
-	empty_sb.set_corner_radius_all(4)
-	var hover_sb := StyleBoxFlat.new()
-	hover_sb.bg_color = Color(1.0, 0.98, 0.92, 0.16)
-	hover_sb.border_color = Color(1.0, 0.98, 0.92, 0.70)
-	hover_sb.set_border_width_all(2)
-	hover_sb.set_corner_radius_all(4)
-	hit.add_theme_stylebox_override("normal", empty_sb)
-	hit.add_theme_stylebox_override("hover", hover_sb)
-	hit.add_theme_stylebox_override("pressed", hover_sb)
-	hit.add_theme_stylebox_override("hover_pressed", hover_sb)
-	hit.add_theme_stylebox_override("focus", focus_style(3.0))
-	hit.pressed.connect(func() -> void:
-		if on_select.is_valid():
-			on_select.call(item.get("id", 0))
-	)
-	crate.add_child(hit)
+	# Full-rect transparent hit button for mouse + keyboard focus (omitted for display-only crates)
+	if selectable:
+		var hit := Button.new()
+		hit.name = "CrateHit_%s" % item_id
+		hit.text = ""
+		hit.tooltip_text = str(opts.get("tooltip", name_lbl.text))
+		var empty_sb := StyleBoxFlat.new()
+		empty_sb.bg_color = Color(0, 0, 0, 0)
+		empty_sb.set_corner_radius_all(4)
+		var hover_sb := StyleBoxFlat.new()
+		hover_sb.bg_color = Color(1.0, 0.98, 0.92, 0.16)
+		hover_sb.border_color = Color(1.0, 0.98, 0.92, 0.70)
+		hover_sb.set_border_width_all(2)
+		hover_sb.set_corner_radius_all(4)
+		hit.add_theme_stylebox_override("normal", empty_sb)
+		hit.add_theme_stylebox_override("hover", hover_sb)
+		hit.add_theme_stylebox_override("pressed", hover_sb)
+		hit.add_theme_stylebox_override("hover_pressed", hover_sb)
+		hit.add_theme_stylebox_override("focus", focus_style(3.0))
+		hit.pressed.connect(func() -> void:
+			if on_select.is_valid():
+				on_select.call(item.get("id", 0))
+		)
+		crate.add_child(hit)
 
 	var wrapped := make_selection_wrapper(crate, selected)
 	wrapped.name = "CrateCard_%s" % item_id

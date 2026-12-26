@@ -1,65 +1,194 @@
 class_name StockPanel
 extends HudPanel
-## Cold store crates with fish cards, spoil countdown pips, smoking batches and smoked stock.
-## Eligible crates can also be cut into bait once the Bait Station is built.
+## Cold Store & Smokehouse chalkboard view (#227):
+## 4-wide wooden fish crate shelf (paginated when > 4), store summary,
+## Alfa Slab One bait counts, dashed empty-slot smoker & smoked shelves.
 
-const GRADE_COLORS := {
-	"A": Color(0.184, 0.561, 0.384),
-	"B": Color(0.18, 0.50, 0.54),
-	"C": Color(0.78, 0.54, 0.18),
-	"D": Color(0.45, 0.48, 0.50),
-}
+const CRATES_PER_PAGE := 4
+const CHALK_WARN := Color("#F9A391")
+const CHALK_WARN_CB := Color("#F5BE58")
+
+var _page: int = 0
 
 
 func _init() -> void:
 	panel_id = "stock"
 
 
+func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
+	super.setup(p_hud, p_sim)
+	use_object_shell("chalkboard", "chalkboard", {"frame_pad": 10.0, "body_pad_x": 12.0, "body_pad_y": 8.0})
+
+
 func get_title() -> String:
-	return "Cold Store & Smokehouse"
+	return "Cold Store"
 
 
 func _build(_box: VBoxContainer) -> void:
-	build_stock_content(content, sim, hud)
+	if bottom_slot != null:
+		bottom_slot.visible = false
+	content.add_theme_constant_override("separation", 6)
+	build_stock_content(content, sim, hud, _page, func(new_page: int) -> void:
+		_page = maxi(0, new_page)
+		refresh()
+	)
 
 
-## Shared builder used by both StockPanel and MarketPanel's Cold Store tab.
-static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: HarborHUD) -> void:
-	# Balanced 3-tile summary strip (no dash/pipe separators).
-	var stats := HBoxContainer.new()
-	stats.add_theme_constant_override("separation", 6)
-	target.add_child(stats)
-	_stat_tile(stats, "Store", Loc.f("Lv.%d", p_sim.cold_store_level), HudIcons.TEAL)
-	_stat_tile(stats, "Bait cut", str(p_sim.tackle.bait_cut), HarborHUD.INK_MUTED)
-	_stat_tile(stats, "Live Bait", str(p_sim.tackle.bait_live), HarborHUD.GOOD_GREEN)
+## Shared chalkboard builder used by both StockPanel and MarketPanel's Cold Store tab.
+static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: HarborHUD, page: int = 0, on_page_change: Callable = Callable()) -> void:
+	var cb := _is_colorblind(target)
+	var total := p_sim.cold_store.size()
+	var page_count := maxi(1, int(ceil(float(total) / float(CRATES_PER_PAGE))))
+	var cur_page := clampi(page, 0, page_count - 1)
+	var start_idx := cur_page * CRATES_PER_PAGE
+	var end_idx := mini(start_idx + CRATES_PER_PAGE, total)
 
-	_section_label(target, Loc.f("Fresh crates (%d)", p_sim.cold_store.size()))
-	if p_sim.cold_store.is_empty():
-		_muted_center(target, "Empty. Land a catch to fill it.")
-	for crate in p_sim.cold_store:
-		target.add_child(_crate_card(crate, p_sim, p_hud))
-	if not p_sim.layout.bait_station_unlocked and _has_bait_crate_static(p_sim):
-		var locked := _muted_center(target, "The Bait Station turns small or grade D fish into bait.")
-		locked.mouse_filter = Control.MOUSE_FILTER_PASS
+	# 1. Fresh crate shelf (4-wide wooden crates, matching Market tab alignment)
+	if total == 0:
+		target.add_child(_empty_slots_row(4, 48.0))
+		_chalk_muted(target, "Empty. Land a catch to fill it.")
+	else:
+		var shelf := HBoxContainer.new()
+		shelf.name = "StockCrateShelf"
+		shelf.add_theme_constant_override("separation", 6)
+		shelf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		target.add_child(shelf)
 
-	_section_label(target, Loc.f("Smoking (%d)", p_sim.processing_batches.size()))
+		for i in range(start_idx, end_idx):
+			var crate: Dictionary = p_sim.cold_store[i] as Dictionary
+			var col := VBoxContainer.new()
+			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			col.add_theme_constant_override("separation", 4)
+			col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			shelf.add_child(col)
+
+			var display_item := crate.duplicate(true)
+			display_item["species_name"] = _item_name(crate)
+			var card := HarborKit.make_fish_crate(
+				display_item,
+				false,
+				Callable(),
+				{
+					"width": 106.0,
+					"fish_height": 34.0,
+					"selectable": false,
+					"colorblind": cb,
+				}
+			)
+			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			col.add_child(card)
+			_add_crate_actions(col, crate, p_sim, p_hud)
+
+		var shown := end_idx - start_idx
+		for _pad in range(CRATES_PER_PAGE - shown):
+			var gap := Control.new()
+			gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			shelf.add_child(gap)
+
+		if total > CRATES_PER_PAGE and on_page_change.is_valid():
+			var pager := HBoxContainer.new()
+			pager.name = "StockCratePager"
+			pager.alignment = BoxContainer.ALIGNMENT_CENTER
+			pager.add_theme_constant_override("separation", 10)
+			pager.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			target.add_child(pager)
+
+			var prev_btn := Button.new()
+			prev_btn.name = "StockCratePrev"
+			prev_btn.text = "<"
+			prev_btn.theme_type_variation = &"HarborButton"
+			prev_btn.custom_minimum_size = Vector2(30, 24)
+			prev_btn.disabled = cur_page <= 0
+			prev_btn.tooltip_text = "Previous crates"
+			_compact_button(prev_btn, 8.0, 2.0, 3.0)
+			prev_btn.pressed.connect(func() -> void: on_page_change.call(cur_page - 1))
+			pager.add_child(prev_btn)
+
+			var plbl := _chalk_label(pager, 13, true)
+			plbl.text = Loc.f("%d to %d of %d crates", [start_idx + 1, end_idx, total])
+
+			var next_btn := Button.new()
+			next_btn.name = "StockCrateNext"
+			next_btn.text = ">"
+			next_btn.theme_type_variation = &"HarborButton"
+			next_btn.custom_minimum_size = Vector2(30, 24)
+			next_btn.disabled = cur_page >= page_count - 1
+			next_btn.tooltip_text = "Next crates"
+			_compact_button(next_btn, 8.0, 2.0, 3.0)
+			next_btn.pressed.connect(func() -> void: on_page_change.call(cur_page + 1))
+			pager.add_child(next_btn)
+
+	# Surface any imminent spoil/grade-loss warning clearly on the chalkboard.
+	var warn_text := _urgent_spoil_warning(p_sim.cold_store)
+	if warn_text != "":
+		var warn_col := CHALK_WARN_CB if cb else CHALK_WARN
+		var wrow := HBoxContainer.new()
+		wrow.add_theme_constant_override("separation", 5)
+		wrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		target.add_child(wrow)
+		var wic := TextureRect.new()
+		wic.texture = HudIcons.get_icon("alert", warn_col)
+		wic.custom_minimum_size = Vector2(13, 13)
+		wic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		wic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		wic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		wic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wrow.add_child(wic)
+		var wlbl := _chalk_label(wrow, 12, true)
+		wlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		wlbl.text = warn_text
+		wlbl.add_theme_color_override("font_color", warn_col)
+
+	# 2. Summary row: "4 crates, all hand-caught" left | "Store level 1" right
+	var sum_row := HBoxContainer.new()
+	sum_row.add_theme_constant_override("separation", 8)
+	sum_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	target.add_child(sum_row)
+
+	var sum_left := _chalk_label(sum_row, 13, true)
+	sum_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sum_left.text = _summary_left_text(p_sim.cold_store)
+
+	var sum_right := _chalk_label(sum_row, 13, true)
+	sum_right.text = Loc.f("Store level %d", p_sim.cold_store_level)
+
+	# 3. Bait counts section
+	target.add_child(HarborKit.make_dashed_divider(Color(HarborKit.CHALK_MUTED, 0.55), 6.0, 4.0))
+
+	var bait_row := HBoxContainer.new()
+	bait_row.add_theme_constant_override("separation", 12)
+	bait_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	target.add_child(bait_row)
+	_bait_metric(bait_row, str(p_sim.tackle.bait_cut), "cut bait")
+	_bait_metric(bait_row, str(p_sim.tackle.bait_live), "live bait")
+
+	if not p_sim.layout.bait_station_unlocked:
+		var bait_hint := _chalk_muted(target, "The Bait Station turns small or grade D fish into bait.")
+		bait_hint.mouse_filter = Control.MOUSE_FILTER_PASS
+
+	# 4. In the smoker section
+	target.add_child(HarborKit.make_dashed_divider(Color(HarborKit.CHALK_MUTED, 0.55), 6.0, 4.0))
+	_section_header(target, "In the smoker", _crates_count_text(p_sim.processing_batches.size()))
+
 	if not p_sim.smoker_unlocked:
-		var sm_card := _card_box(HarborHUD.ACCENT_ORANGE)
 		var sm_row := HBoxContainer.new()
-		sm_row.add_theme_constant_override("separation", 8)
-		sm_card.add_child(sm_row)
-		var sm_lbl := Label.new()
-		sm_lbl.text = "Smoked fish never spoils."
-		sm_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sm_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sm_lbl.add_theme_font_size_override("font_size", 13)
-		sm_lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
-		sm_row.add_child(sm_lbl)
+		sm_row.add_theme_constant_override("separation", 12)
+		sm_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		sm_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		target.add_child(sm_row)
+
+		var slots := _empty_slots_row(4, 42.0)
+		slots.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sm_row.add_child(slots)
+
 		var build_btn := Button.new()
 		build_btn.name = "OpenHarborBoardSmokerBtn"
-		build_btn.text = "Build Smokehouse"
-		build_btn.add_theme_font_size_override("font_size", 12)
-		build_btn.custom_minimum_size = Vector2(92, 26)
+		build_btn.text = Loc.f("Build Smokehouse, %s", Money.text(SimHarborLayout.SMOKER_COST))
+		build_btn.theme_type_variation = &"HarborButton"
+		build_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		build_btn.custom_minimum_size = Vector2(0, 36)
 		build_btn.tooltip_text = "Open the Harbor Board to build the Smokehouse."
 		build_btn.pressed.connect(func() -> void:
 			p_hud.open_panel("build")
@@ -68,111 +197,106 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 				bp.call("select_plot", "d")
 		)
 		sm_row.add_child(build_btn)
-		target.add_child(sm_card)
 	elif p_sim.processing_batches.is_empty():
-		_muted_center(target, "No active batches.")
-	for batch in p_sim.processing_batches:
-		target.add_child(_batch_card(batch, false))
+		target.add_child(_empty_slots_row(4, 44.0))
+		_chalk_muted(target, "No active batches.")
+	else:
+		for batch_var: Variant in p_sim.processing_batches:
+			target.add_child(_chalk_batch_row(batch_var as Dictionary, false))
 
-	_section_label(target, Loc.f("Smoked stock (%d)", p_sim.smoked_stock.size()))
+	# 5. Smoked, ready to sell section
+	target.add_child(HarborKit.make_dashed_divider(Color(HarborKit.CHALK_MUTED, 0.55), 6.0, 4.0))
+	_section_header(target, "Smoked, ready to sell", _crates_count_text(p_sim.smoked_stock.size()))
+
 	if p_sim.smoked_stock.is_empty():
-		_muted_center(target, "None ready yet.")
-	for smoked in p_sim.smoked_stock:
-		target.add_child(_batch_card(smoked, true))
+		target.add_child(_empty_slots_row(7, 40.0))
+		_chalk_muted(target, "Smoked fish never spoils.")
+	else:
+		var sm_shelf := HBoxContainer.new()
+		sm_shelf.add_theme_constant_override("separation", 6)
+		sm_shelf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		target.add_child(sm_shelf)
+		var sm_show := mini(p_sim.smoked_stock.size(), CRATES_PER_PAGE)
+		for i in range(sm_show):
+			var sm_item := (p_sim.smoked_stock[i] as Dictionary).duplicate(true)
+			sm_item["_smoked"] = true
+			sm_item["species_name"] = _item_name(sm_item)
+			var scard := HarborKit.make_fish_crate(
+				sm_item,
+				false,
+				Callable(),
+				{
+					"width": 106.0,
+					"fish_height": 34.0,
+					"selectable": false,
+					"colorblind": cb,
+				}
+			)
+			scard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sm_shelf.add_child(scard)
+		for _pad in range(CRATES_PER_PAGE - sm_show):
+			var sgap := Control.new()
+			sgap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sgap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sm_shelf.add_child(sgap)
+		if p_sim.smoked_stock.size() > CRATES_PER_PAGE:
+			_chalk_muted(target, Loc.f("+%d more smoked crates ready in Market.", p_sim.smoked_stock.size() - CRATES_PER_PAGE))
+		else:
+			_chalk_muted(target, "Smoked fish never spoils.")
 
 
-static func _crate_card(crate: Dictionary, p_sim: HarborSim, p_hud: HarborHUD) -> PanelContainer:
+static func _add_crate_actions(col: VBoxContainer, crate: Dictionary, p_sim: HarborSim, p_hud: HarborHUD) -> void:
 	var cid := int(crate["id"])
-	var grade := str(crate.get("grade", "C"))
-	var gcol: Color = GRADE_COLORS.get(grade, GRADE_COLORS["C"])
-	var card := _card_box(gcol)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	card.add_child(row)
-
-	row.add_child(_fish_thumb(str(crate.get("species_id", "")), 56))
-
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 4)
-	row.add_child(info)
-
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 5)
-	info.add_child(top)
-	var name_lbl := Label.new()
-	name_lbl.text = _item_name(crate)
-	name_lbl.add_theme_font_override("font", HEADING_FONT)
-	name_lbl.add_theme_font_size_override("font_size", 13)
-	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	top.add_child(name_lbl)
-	_badge(top, Loc.f("Grade %s", grade), gcol)
-
-	var meta := Label.new()
-	var days_left := int(crate.get("days_until_spoil", 0))
-	meta.text = Loc.f("%d fish, %.1f kg, fresh for %d days", [int(crate["qty"]), float(crate["weight_kg"]), days_left])
-	meta.add_theme_font_size_override("font_size", 12)
-	meta.add_theme_color_override("font_color", HudIcons.RED if days_left <= 1 else HarborHUD.INK_MUTED)
-	info.add_child(meta)
-
-	var badges := HBoxContainer.new()
-	badges.add_theme_constant_override("separation", 4)
-	info.add_child(badges)
-	if days_left <= 1:
-		_badge(badges, last_day_text(grade, days_left), HudIcons.RED)
-	if bool(crate.get("hand_caught", false)):
-		_badge(badges, "Hand-caught", HarborHUD.ACCENT_ORANGE)
-	if bool(crate.get("alive", false)):
-		_badge(badges, "Alive", HarborHUD.GOOD_GREEN)
-
-	var actions := VBoxContainer.new()
-	actions.add_theme_constant_override("separation", 3)
-	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(actions)
 	if p_sim.smoker_unlocked:
 		var smoke := Button.new()
+		smoke.name = "SmokeCrate_%d" % cid
 		smoke.text = Loc.f("Smoke $%d", int(SimInventory.SMOKING_FEE))
-		smoke.add_theme_font_size_override("font_size", 12)
+		smoke.theme_type_variation = &"HarborButton"
+		smoke.add_theme_font_size_override("font_size", 11)
 		smoke.disabled = p_sim.money < SimInventory.SMOKING_FEE
 		smoke.tooltip_text = Loc.f("Need $%d.", int(SimInventory.SMOKING_FEE)) if smoke.disabled else "Smoke this crate so it never spoils."
+		_compact_button(smoke, 6.0, 2.0, 3.0)
 		smoke.pressed.connect(func() -> void:
 			var r := p_sim.start_smoking(cid)
 			if not bool(r.get("ok", false)):
 				p_hud.show_toast(str(r.get("reason", "Cannot smoke")))
 			p_hud.refresh()
 		)
-		actions.add_child(smoke)
+		col.add_child(smoke)
+
 	if p_sim.layout.bait_station_unlocked:
 		if _can_cut_static(crate, p_sim):
 			var cut := Button.new()
 			cut.name = "CraftCut_%d" % cid
 			cut.text = "Cut Bait"
-			cut.icon = HudIcons.get_icon("bait")
-			cut.add_theme_font_size_override("font_size", 12)
+			cut.theme_type_variation = &"HarborButton"
+			cut.icon = HudIcons.get_icon("bait", HarborKit.INK_DARK)
+			cut.add_theme_font_size_override("font_size", 11)
 			cut.add_theme_constant_override("icon_max_width", 12)
 			cut.tooltip_text = Loc.f("Cut this grade-D or bycatch crate into %d bait.", int(crate["qty"]))
+			_compact_button(cut, 6.0, 2.0, 3.0)
 			cut.pressed.connect(func() -> void:
 				var res := p_sim.tackle.craft_cut_bait(cid)
 				p_hud.show_toast((Loc.f("Cut %d bait.", int(res.get("count", 0)))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot craft bait")))
 				p_hud.refresh()
 			)
-			actions.add_child(cut)
+			col.add_child(cut)
 		elif _can_live(crate):
 			var live := Button.new()
 			live.name = "CraftLive_%d" % cid
 			live.text = "Live Bait"
-			live.icon = HudIcons.get_icon("fish")
-			live.add_theme_font_size_override("font_size", 12)
+			live.theme_type_variation = &"HarborButton"
+			live.icon = HudIcons.get_icon("fish", HarborKit.INK_DARK)
+			live.add_theme_font_size_override("font_size", 11)
 			live.add_theme_constant_override("icon_max_width", 12)
 			live.tooltip_text = Loc.f("Turn this small hand-caught fish into %d live bait.", int(crate["qty"]))
+			_compact_button(live, 6.0, 2.0, 3.0)
 			live.pressed.connect(func() -> void:
 				var res := p_sim.tackle.craft_live_bait(cid)
 				p_hud.show_toast((Loc.f("Live bait: +%d.", int(res.get("count", 0)))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot craft bait")))
 				p_hud.refresh()
 			)
-			actions.add_child(live)
-	return card
+			col.add_child(live)
 
 
 ## What the coming night does to a crate: D is thrown out, the rest lose a grade.
@@ -182,134 +306,181 @@ static func last_day_text(grade: String, days_left: int) -> String:
 	return "Spoils today!" if days_left <= 0 else "Spoils tomorrow!"
 
 
-static func _batch_card(item: Dictionary, ready: bool) -> PanelContainer:
-	var card := _card_box(HarborHUD.GOOD_GREEN if ready else HarborHUD.ACCENT_ORANGE)
+static func _urgent_spoil_warning(crates: Array) -> String:
+	var best_grade := ""
+	var best_days := 99
+	for c_var: Variant in crates:
+		var c: Dictionary = c_var as Dictionary
+		var d := int(c.get("days_until_spoil", 99))
+		if d <= 1:
+			var g := str(c.get("grade", "D"))
+			if best_grade == "" or d < best_days or (d == best_days and g == "D"):
+				best_grade = g
+				best_days = d
+	if best_grade == "":
+		return ""
+	return last_day_text(best_grade, best_days)
+
+
+static func _summary_left_text(crates: Array) -> String:
+	var n := crates.size()
+	if n == 0:
+		return "0 crates"
+	var all_hand := true
+	for c_var: Variant in crates:
+		if not bool((c_var as Dictionary).get("hand_caught", false)):
+			all_hand = false
+			break
+	if all_hand:
+		return Loc.f("%d crate%s, all hand-caught", [n, "" if n == 1 else "s"])
+	return _crates_count_text(n)
+
+
+static func _crates_count_text(n: int) -> String:
+	return Loc.f("%d crate%s", [n, "" if n == 1 else "s"])
+
+
+static func _section_header(parent: Node, title_text: String, count_text: String) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	card.add_child(row)
-	row.add_child(_fish_thumb(str(item.get("species_id", "")), 32))
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(row)
+
+	var tl := Label.new()
+	tl.text = title_text
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tl.add_theme_font_override("font", HarborKit.font_hand())
+	tl.add_theme_font_size_override("font_size", 19)
+	tl.add_theme_color_override("font_color", HarborKit.CHALK_CREAM)
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(tl)
+
+	var cl := _chalk_label(row, 13, true)
+	cl.text = count_text
+	cl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+
+static func _bait_metric(parent: Node, value_text: String, label_text: String) -> void:
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(row)
+
+	var val := Label.new()
+	val.text = value_text
+	val.theme_type_variation = &"HarborPrice"
+	val.add_theme_font_size_override("font_size", 20)
+	val.add_theme_color_override("font_color", HarborKit.CHALK_CREAM)
+	val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	val.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(val)
+
+	var lbl := Label.new()
+	lbl.text = label_text
+	lbl.add_theme_font_override("font", HarborKit.font_hand())
+	lbl.add_theme_font_size_override("font_size", 18)
+	lbl.add_theme_color_override("font_color", HarborKit.CHALK_CREAM)
+	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(lbl)
+
+
+static func _chalk_batch_row(item: Dictionary, ready: bool) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	row.add_child(_fish_thumb(str(item.get("species_id", "")), 28))
+
 	var info := Label.new()
 	info.text = Loc.f("%dx %s", [int(item["qty"]), _item_name(item)])
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_font_override("font", HEADING_FONT)
-	info.add_theme_font_size_override("font_size", 13)
+	info.add_theme_font_override("font", HarborKit.font_hand())
+	info.add_theme_font_size_override("font_size", 18)
+	info.add_theme_color_override("font_color", HarborKit.CHALK_CREAM)
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(info)
-	var tag := Label.new()
+
+	var leader := HarborKit.make_dotted_leader(Color(HarborKit.CHALK_MUTED, 0.55), 1.1, 6.0)
+	leader.custom_minimum_size = Vector2(12, 12)
+	row.add_child(leader)
+
+	var tag := _chalk_label(row, 13, true)
 	tag.text = (Loc.f("%.1f kg ready", float(item["weight_kg"]))) if ready else (Loc.f("%dd left", int(item["days_remaining"])))
-	tag.add_theme_font_override("font", HEADING_FONT)
-	tag.add_theme_font_size_override("font_size", 13)
-	tag.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN if ready else HarborHUD.ACCENT_ORANGE)
-	row.add_child(tag)
-	return card
+	tag.add_theme_color_override("font_color", HarborKit.CHALK_GOLD)
+	return row
 
 
-static func _stat_tile(parent: Node, k: String, v: String, col: Color) -> void:
-	var pc := PanelContainer.new()
-	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.955, 0.928, 0.875)
-	sb.border_color = Color(0.84, 0.77, 0.65, 0.55)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 6.0
-	sb.content_margin_right = 6.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 5.0
-	pc.add_theme_stylebox_override("panel", sb)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 0)
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	pc.add_child(vb)
-	var kl := Label.new()
-	kl.text = k
-	kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	kl.add_theme_font_size_override("font_size", 12)
-	kl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
-	vb.add_child(kl)
-	var vl := Label.new()
-	vl.text = v
-	vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vl.add_theme_font_override("font", HEADING_FONT)
-	vl.add_theme_font_size_override("font_size", 13)
-	vl.add_theme_color_override("font_color", col)
-	vb.add_child(vl)
-	parent.add_child(pc)
+static func _empty_slots_row(count: int, slot_h: float) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for _i in range(count):
+		var slot := DashedCrateSlot.new()
+		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot.custom_minimum_size = Vector2(36.0, slot_h)
+		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(slot)
+	return row
 
 
 static func _fish_thumb(sp_id: String, px: int) -> TextureRect:
 	var rect := TextureRect.new()
 	var path := "res://assets/fish/%s.png" % sp_id
-	rect.texture = (load(path) as Texture2D) if ResourceLoader.exists(path) else HudIcons.get_icon("fish")
+	rect.texture = (load(path) as Texture2D) if ResourceLoader.exists(path) else HudIcons.get_icon("fish", HarborKit.CHALK_CREAM)
 	rect.custom_minimum_size = Vector2(px, px)
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return rect
 
 
-static func _card_box(border: Color) -> PanelContainer:
-	var pc := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.992, 0.978, 0.945, 1.0)
-	sb.border_color = Color(border.r, border.g, border.b, 0.55)
-	sb.set_border_width_all(1)
-	sb.border_width_bottom = 2
-	sb.set_corner_radius_all(9)
-	sb.content_margin_left = 13.0
-	sb.content_margin_right = 13.0
-	sb.content_margin_top = 10.0
-	sb.content_margin_bottom = 11.0
-	pc.add_theme_stylebox_override("panel", sb)
-	return pc
-
-
-static func _section_label(parent: Node, text: String) -> void:
+static func _chalk_label(parent: Node, font_sz: int, heading: bool) -> Label:
 	var l := Label.new()
-	l.text = text
-	l.add_theme_font_override("font", HEADING_FONT)
-	l.add_theme_font_size_override("font_size", 14)
-	l.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
-	parent.add_child(l)
-
-
-static func _muted_center(parent: Node, text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", 13)
-	l.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
+	l.add_theme_font_override("font", HarborKit.font_heading() if heading else HarborKit.font_body())
+	l.add_theme_font_size_override("font_size", font_sz)
+	l.add_theme_color_override("font_color", HarborKit.CHALK_CREAM)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
 	return l
 
 
-static func _badge(parent: Node, text: String, bg: Color) -> void:
-	var badge := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = bg
-	style.border_color = bg.darkened(0.25)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(5)
-	style.content_margin_left = 5.0
-	style.content_margin_right = 5.0
-	style.content_margin_top = 0.0
-	style.content_margin_bottom = 1.0
-	style.anti_aliasing_size = 1.2
-	badge.add_theme_stylebox_override("panel", style)
-	badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	parent.add_child(badge)
-	var lbl := Label.new()
-	lbl.text = text
-	lbl.add_theme_font_override("font", HEADING_FONT)
-	lbl.add_theme_font_size_override("font_size", 12)
-	lbl.add_theme_color_override("font_color", Color.WHITE)
-	badge.add_child(lbl)
+static func _chalk_muted(parent: Node, text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_override("font", HarborKit.font_body())
+	l.add_theme_font_size_override("font_size", 13)
+	l.add_theme_color_override("font_color", HarborKit.CHALK_MUTED)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
 
 
-static func _has_bait_crate_static(p_sim: HarborSim) -> bool:
-	for crate in p_sim.cold_store:
-		if _can_cut_static(crate, p_sim) or _can_live(crate):
-			return true
-	return false
+static func _compact_button(btn: Button, pad_x: float, pad_top: float, pad_bottom: float) -> void:
+	var project_theme := ThemeDB.get_project_theme()
+	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var base: StyleBox = null
+		if project_theme != null and project_theme.has_stylebox(st, btn.theme_type_variation):
+			base = project_theme.get_stylebox(st, btn.theme_type_variation)
+		else:
+			base = btn.get_theme_stylebox(st, btn.theme_type_variation)
+		if base is StyleBoxFlat:
+			var dup := (base as StyleBoxFlat).duplicate() as StyleBoxFlat
+			dup.content_margin_left = pad_x
+			dup.content_margin_right = pad_x
+			dup.content_margin_top = pad_top
+			dup.content_margin_bottom = pad_bottom
+			btn.add_theme_stylebox_override(st, dup)
+
+
+static func _is_colorblind(node: Node) -> bool:
+	var tree := node.get_tree()
+	if tree == null or tree.root == null:
+		return false
+	var settings := tree.root.get_node_or_null("Settings")
+	return settings != null and bool(settings.call("get_value", "assists/colorblind_cues"))
 
 
 static func _can_cut_static(crate: Dictionary, p_sim: HarborSim) -> bool:
@@ -327,3 +498,30 @@ static func _can_live(crate: Dictionary) -> bool:
 ## "Golden Mackerel" for a rare morph, plain species name otherwise.
 static func _item_name(item: Dictionary) -> String:
 	return SpeciesDB.display_name(str(item.get("species_name", "Unknown fish")), str(item.get("morph", "normal")))
+
+
+## Custom-drawn dashed chalk outline for an empty smoker/smoked crate slot.
+class DashedCrateSlot extends Control:
+	const STROKE := Color(0.71, 0.77, 0.75, 0.45)
+
+	func _draw() -> void:
+		var r := Rect2(Vector2(1.5, 1.5), size - Vector2(3.0, 3.0))
+		if r.size.x <= 4.0 or r.size.y <= 4.0:
+			return
+		_draw_dashed(Vector2(r.position.x, r.position.y), Vector2(r.end.x, r.position.y))
+		_draw_dashed(Vector2(r.end.x, r.position.y), Vector2(r.end.x, r.end.y))
+		_draw_dashed(Vector2(r.end.x, r.end.y), Vector2(r.position.x, r.end.y))
+		_draw_dashed(Vector2(r.position.x, r.end.y), Vector2(r.position.x, r.position.y))
+
+	func _draw_dashed(a: Vector2, b: Vector2) -> void:
+		var dist := a.distance_to(b)
+		if dist <= 0.1:
+			return
+		var dir := (b - a) / dist
+		var pos := 0.0
+		var dash := 6.0
+		var gap := 4.0
+		while pos < dist:
+			var p2 := minf(pos + dash, dist)
+			draw_line(a + dir * pos, a + dir * p2, STROKE, 1.5, true)
+			pos += dash + gap

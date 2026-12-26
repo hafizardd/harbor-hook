@@ -456,7 +456,7 @@ func _check_market(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(not text.contains("cafe "), "the market does not use buyer ids")
 	_assert(text.contains("Hand-caught"), "a hand crate carries the hand-caught badge")
 	_assert(text.contains("Alive"), "an alive crate carries the Alive badge")
-	_assert(text.contains("hand +"), "premium offers carry a hand tag")
+	_assert(text.contains("hand-caught +") or text.contains("hand +"), "premium offers carry a hand tag")
 	_assert(panel.find_child("CrateCard_%d" % hand_id, true, false) != null, "the hand crate has a crate card")
 	_assert(panel.find_child("CrateCard_%d" % alive_id, true, false) != null, "the alive crate has a crate card")
 	_assert(panel.find_child("OfferCard_%d_cafe" % hand_id, true, false) != null, "the selected crate has buyer offer cards")
