@@ -37,8 +37,11 @@ const LOOKS: Array[Dictionary] = [
 
 const SKIPPER_PREVIEW_POS := Vector3(4.2, HarborSet.FINGER_Y, 6.6)
 const HOME_PIVOT_POS := Vector3(-1.4, 0.9, 0.4)
-const SETUP_CAM_POS := Vector3(3.1, 3.6, 13.6)
+const SETUP_PIVOT_POS := Vector3(4.2, HarborSet.FINGER_Y + 0.72, 6.6)
 const HOME_CAM_POS := Vector3(0.0, 12.6, 26.2)
+const HOME_LOOK_LOCAL := Vector3(-1.4, 0.4, 0.0)
+const SETUP_CAM_POS := Vector3(-1.10, 0.72, 5.6)
+const SETUP_LOOK_LOCAL := Vector3(-1.10, -0.05, 0.0)
 
 var selected_look: String = "oilskin"
 var current_view: String = "home" # "home", "new", "load", "settings", "help"
@@ -140,14 +143,14 @@ func _process(delta: float) -> void:
 	else:
 		_cam_blend = lerpf(_cam_blend, target_blend, clampf(delta * 3.8, 0.0, 1.0))
 	if _backdrop_pivot != null:
-		var orbit_yaw := deg_to_rad(28.0) + _backdrop_t * 0.045
-		var setup_yaw := deg_to_rad(14.0) + sin(_backdrop_t * 0.35) * 0.06
+		var orbit_yaw := deg_to_rad(22.0) + sin(_backdrop_t * 0.09) * deg_to_rad(14.0)
+		var setup_yaw := deg_to_rad(14.0) + sin(_backdrop_t * 0.35) * 0.05
 		_backdrop_pivot.rotation.y = lerp_angle(orbit_yaw, setup_yaw, _cam_blend)
-		_backdrop_pivot.position = HOME_PIVOT_POS.lerp(SKIPPER_PREVIEW_POS + Vector3(-1.85, 0.55, 0.0), _cam_blend)
+		_backdrop_pivot.position = HOME_PIVOT_POS.lerp(SETUP_PIVOT_POS, _cam_blend)
 	if _backdrop_cam != null:
 		var pos := HOME_CAM_POS.lerp(SETUP_CAM_POS, _cam_blend)
-		var local_look := Vector3(-1.4, 0.4, 0.0).lerp(Vector3(-0.35, 1.15, 0.0), _cam_blend)
-		_backdrop_cam.look_at_from_position(pos, local_look, Vector3.UP)
+		var local_look := HOME_LOOK_LOCAL.lerp(SETUP_LOOK_LOCAL, _cam_blend)
+		_backdrop_cam.transform = Transform3D(Basis.IDENTITY, pos).looking_at(local_look, Vector3.UP)
 	if _preview_root != null:
 		var target_rot := lerpf(0.55, 0.18, _cam_blend)
 		_preview_root.rotation.y = lerpf(_preview_root.rotation.y, target_rot, clampf(delta * 4.5, 0.0, 1.0))
@@ -754,12 +757,12 @@ func _build_backdrop() -> void:
 
 	_backdrop_pivot = Node3D.new()
 	_backdrop_pivot.position = HOME_PIVOT_POS
+	_backdrop_pivot.rotation.y = deg_to_rad(22.0)
 	world.add_child(_backdrop_pivot)
 	_backdrop_cam = Camera3D.new()
 	_backdrop_cam.fov = 32.0
-	_backdrop_cam.position = HOME_CAM_POS
+	_backdrop_cam.transform = Transform3D(Basis.IDENTITY, HOME_CAM_POS).looking_at(HOME_LOOK_LOCAL, Vector3.UP)
 	_backdrop_pivot.add_child(_backdrop_cam)
-	_backdrop_cam.look_at_from_position(HOME_CAM_POS, Vector3(-1.4, 0.4, 0.0), Vector3.UP)
 	_backdrop_cam.current = true
 
 

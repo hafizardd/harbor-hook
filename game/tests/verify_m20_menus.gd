@@ -17,6 +17,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var settings := root.get_node("Settings")
+	var old_lang: String = str(settings.call("get_value", "ui/language"))
+	settings.call("set_value", "ui/language", "en", false)
 	SaveGame.save_dir = TEST_DIR
 	SaveGame.legacy_v1_path = TEST_DIR.path_join("legacy_v1.json")
 	_clear_saves()
@@ -40,6 +43,7 @@ func _run() -> void:
 	_scene.queue_free()
 	await _frames(3)
 	_clear_saves()
+	settings.call("set_value", "ui/language", old_lang, false)
 	if _failures.is_empty():
 		print("M20_MENUS_OK: all %d checks passed" % _checks)
 	else:
@@ -117,12 +121,32 @@ func _test_main_menu_empty_and_layout() -> void:
 	await _frames(2)
 
 	# New Harbor sub-view with no occupied slots.
+	var old_reduce_menu := bool(root.get_node("Settings").call("is_reduce_motion"))
+	root.get_node("Settings").call("set_value", "ui/reduce_motion", true, false)
 	new_b.pressed.emit()
 	await _frames(3)
 	var card := menu.find_child("SubViewCard", true, false) as Control
 	_assert(str(menu.get("current_view")) == "new" and card.visible, "New Harbor opens Skipper Setup sub-view")
 	_assert(menu.get_viewport_rect().encloses(card.get_global_rect()), "Skipper Setup fits 1280x720")
 	_assert(card.get_global_rect().end.x < 640.0, "Skipper Setup stays on the left, keeping pier clear")
+	# Skipper preview stays centered inside the open right area beside the setup card (#222).
+	var bcam := menu.get("_backdrop_cam") as Camera3D
+	var preview_root := menu.get("_preview_root") as Node3D
+	_assert(bcam != null and preview_root != null, "main menu exposes backdrop camera and skipper preview")
+	if bcam != null and preview_root != null:
+		var skipper_pos := preview_root.global_position
+		var vp_size := Vector2(bcam.get_viewport().get_visible_rect().size)
+		var feet_pt := bcam.unproject_position(skipper_pos)
+		var torso_pt := bcam.unproject_position(skipper_pos + Vector3(0.0, 0.72, 0.0))
+		var hat_pt := bcam.unproject_position(skipper_pos + Vector3(0.0, 1.48, 0.0))
+		var x_norm := torso_pt.x / maxf(vp_size.x, 1.0)
+		var hat_y := hat_pt.y / maxf(vp_size.y, 1.0)
+		var feet_y := feet_pt.y / maxf(vp_size.y, 1.0)
+		var card_right_norm := card.get_global_rect().end.x / maxf(menu.get_viewport_rect().size.x, 1.0)
+		_assert(not bcam.is_position_behind(skipper_pos), "skipper preview sits in front of camera")
+		_assert(x_norm > card_right_norm + 0.14 and x_norm < 0.80, "skipper preview is centered in open right half (x_norm=%.3f, card_end=%.3f)" % [x_norm, card_right_norm])
+		_assert(hat_y > 0.12 and feet_y < 0.86, "skipper preview stays vertically framed with headroom and feet visible (hat=%.3f, feet=%.3f)" % [hat_y, feet_y])
+	root.get_node("Settings").call("set_value", "ui/reduce_motion", old_reduce_menu, false)
 	(menu.get("knit_btn") as Button).pressed.emit()
 	await _frames(2)
 	_assert(str(menu.get("selected_look")) == "knit", "selecting Harbor Knit updates look")
