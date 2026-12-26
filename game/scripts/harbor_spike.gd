@@ -31,6 +31,7 @@ var _branch: BranchDiorama
 var _harbor_hud: HarborHUD
 var _fishing: Fishing3D
 var _photo: PhotoMode
+var _dev_overlay: DevOverlay
 var _photo_hidden: Array = [] # what photo mode put away and gives back
 var _angler_root: Node3D
 var _owner_body_mat: StandardMaterial3D
@@ -50,9 +51,14 @@ var _last_angler_level: int = 1
 var _reel_click_timer: float = 0.0
 var _hammer_timer: float = 1.4
 var _bench: String = ""
+var _autosave_session_allowed: bool = false
+var _autosave_elapsed: float = 0.0
+var _autosave_due: bool = false
 var _is_new_game: bool = false
 var _is_loaded_game: bool = false
 var _last_catch_summary: String = ""
+var _pending_post_catch_grades: Array[String] = []
+var _handoff_prepared: bool = false
 var _sea_mat: ShaderMaterial
 var _boat_pivot: Node3D
 var _set: HarborSet
@@ -86,9 +92,11 @@ func _ready() -> void:
 	_build_fishing()
 	_build_guide()
 	_build_photo_mode()
+	_build_dev_overlay()
 	_connect_signals()
 	_setup_weather_vfx()
 	_setup_seasons()
+	_sync_northgate()
 	_time_of_day.set_time(sim.calendar.clock)
 	_apply_weather_visuals(true)
 	_last_angler_level = sim.angler.level()
@@ -149,7 +157,63 @@ func _apply_launch_params(cfg: Dictionary) -> void:
 			sim.save_slot(sim.current_slot) # the menu asked before taking over this slot
 	_bench = str(cfg.get("bench", ""))
 	# A benchmark run never writes saves.
-	sim.autosave_enabled = _bench == ""
+	_autosave_session_allowed = _bench == ""
+	_sync_autosave_enabled()
+
+
+func _exit_tree() -> void:
+	if Settings != null and Settings.changed.is_connected(_on_settings_changed):
+		Settings.changed.disconnect(_on_settings_changed)
+
+
+func _on_settings_changed(key: String, _value: Variant) -> void:
+	if key == "gameplay/autosave_minutes":
+		_sync_autosave_enabled()
+
+
+func _sync_autosave_enabled() -> void:
+	if sim == null:
+		return
+	var mins: int = Settings.get_autosave_minutes() if Settings != null else 5
+	sim.autosave_enabled = _autosave_session_allowed and mins > 0
+	if mins <= 0:
+		_autosave_elapsed = 0.0
+		_autosave_due = false
+
+
+func _can_autosave_now() -> bool:
+	if sim == null or not sim.autosave_enabled:
+		return false
+	if camera_rig == null or camera_rig.mode != DioramaCamera.ViewMode.DIORAMA:
+		return false
+	if SceneRouter.is_busy():
+		return false
+	if _ending_active or _festival_active:
+		return false
+	if _photo != null and _photo.is_open():
+		return false
+	if _harbor_hud != null and (_harbor_hud.is_modal_open() or _harbor_hud.is_story_playing()):
+		return false
+	return true
+
+
+func _tick_periodic_autosave(delta: float) -> void:
+	if sim == null or not sim.autosave_enabled:
+		return
+	var interval_min: int = Settings.get_autosave_minutes() if Settings != null else 5
+	if interval_min <= 0:
+		_autosave_elapsed = 0.0
+		_autosave_due = false
+		return
+	var interval_sec: float = float(interval_min) * 60.0
+	if not _autosave_due:
+		_autosave_elapsed += delta
+		if _autosave_elapsed >= interval_sec:
+			_autosave_due = true
+	if _autosave_due and _can_autosave_now():
+		_autosave_due = false
+		_autosave_elapsed = 0.0
+		sim.autosave("periodic")
 
 
 func _apply_owner_look() -> void:
@@ -180,11 +244,74 @@ func enter_view(view: String, params: Dictionary = {}) -> void:
 			_fishing_mode = "festival" if _fishing_is_festival else str(params.get("mode", "pier"))
 			if _fishing_is_festival:
 				sim.set_view_harbor(SimHarbor.HOME) # the contest is held in Skarra Cove
-			camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING)
+			camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING, Settings.is_reduce_motion())
 		"diorama":
 			if params.has("harbor"):
 				sim.set_view_harbor(str(params["harbor"]))
-			camera_rig.set_view_mode(DioramaCamera.ViewMode.DIORAMA)
+			camera_rig.set_view_mode(DioramaCamera.ViewMode.DIORAMA, Settings.is_reduce_motion())
+
+
+## Smooth POV-to-POV camera swoop for in-host diorama <-> fishing switches.
+func run_camera_transition(view: String, params: Dictionary = {}) -> void:
+	if view == "fishing":
+		_fishing_is_festival = bool(params.get("festival", false))
+		_fishing_mode = "festival" if _fishing_is_festival else str(params.get("mode", "pier"))
+		if _fishing_is_festival:
+			sim.set_view_harbor(SimHarbor.HOME)
+		var spot := "boat" if _fishing_mode in ["boat", "trip"] else "pier"
+		_clear_hover()
+		camera_rig.set_input_locked(true)
+		if _harbor_hud != null:
+			_harbor_hud.visible = false
+		var from_xf := camera_rig.camera.global_transform
+		var from_look := camera_rig.current_look_point()
+		var from_fov := camera_rig.camera.fov
+		var from_fog := camera_rig.fog_shift()
+		var to_xf := camera_rig.fishing_handoff_transform(spot)
+		var to_look := camera_rig.fishing_handoff_focus(spot)
+		var to_fov := FishingView.FOV
+		if _fishing != null:
+			_pending_post_catch_grades.clear()
+			_fishing.hud.set_summary_options("Fish another day", "")
+			_fishing.begin(fishing_config(), true)
+			_handoff_prepared = true
+			to_xf = _fishing.view.get_cam_base()
+			to_look = _fishing.view.get_cam_focus()
+		for n in [_angler_root, _fishing_line, _bobber]:
+			if n != null:
+				n.visible = false
+		await camera_rig.glide_pov(from_xf, from_look, from_fov, to_xf, to_look, to_fov, DioramaCamera.FISHING_HANDOFF_TIME, DioramaCamera.HANDOFF_ARC_LIFT, from_fog, 0.0)
+		camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING, true)
+		camera_rig.camera.fov = camera_rig.fov_degrees
+		camera_rig.set_input_locked(false)
+	elif view == "diorama":
+		if params.has("harbor"):
+			sim.set_view_harbor(str(params["harbor"]))
+		var from_xf := camera_rig.camera.global_transform
+		var from_look := camera_rig.current_look_point()
+		var from_fov := FishingView.FOV
+		if _fishing != null:
+			var snap: Dictionary = _fishing.prepare_exit_handoff()
+			if not snap.is_empty():
+				from_xf = snap["transform"] as Transform3D
+				from_look = snap["look"] as Vector3
+				from_fov = float(snap["fov"])
+		camera_rig.set_input_locked(true)
+		camera_rig.snap_to_transform(from_xf, from_fov)
+		camera_rig.camera.current = true
+		apply_ground_water(null)
+		var to_xf := camera_rig.diorama_handoff_transform()
+		var to_look := camera_rig.diorama_handoff_focus()
+		var to_fov := camera_rig.fov_degrees
+		var to_fog := camera_rig.fog_shift_for(camera_rig.get_view_height())
+		await camera_rig.glide_pov(from_xf, from_look, from_fov, to_xf, to_look, to_fov, DioramaCamera.FISHING_HANDOFF_TIME, DioramaCamera.HANDOFF_ARC_LIFT, 0.0, to_fog)
+		camera_rig.set_view_mode(DioramaCamera.ViewMode.DIORAMA, true)
+		camera_rig.set_input_locked(false)
+
+
+func skip_camera_transition() -> void:
+	if camera_rig != null:
+		camera_rig.skip_transition()
 
 
 # --- Harbor switching (M16 #91) ---
@@ -235,6 +362,7 @@ func _on_harbor_switched(harbor_id: String) -> void:
 		_harbor_hud.set_view_names({"cove": ["Quay", "wave"], "town": [scenery.landmark_name, scenery.landmark_icon], "headland": ["Ferry stage", "boat"]})
 	_sync_world_pause(true)
 	_sync_season()
+	_sync_northgate()
 	_apply_weather_visuals(true)
 
 
@@ -321,6 +449,18 @@ func get_photo_mode() -> PhotoMode:
 	return _photo
 
 
+func get_dev_overlay() -> DevOverlay:
+	return _dev_overlay
+
+
+func _build_dev_overlay() -> void:
+	if not DevMode.active():
+		return
+	_dev_overlay = DevOverlay.new()
+	add_child(_dev_overlay)
+	_dev_overlay.setup(self)
+
+
 ## K, the harbor menu or the catch card. False while something else has the player.
 func open_photo_mode() -> bool:
 	if _photo.is_open() or SceneRouter.is_busy():
@@ -333,7 +473,10 @@ func open_photo_mode() -> bool:
 		return false
 	_clear_hover()
 	_photo_hidden.clear()
-	for layer: Node in [$HUD, $GuideLayer, _fishing.hud_layer]:
+	var photo_layers: Array[Node] = [$HUD, $GuideLayer, _fishing.hud_layer]
+	if _dev_overlay != null:
+		photo_layers.append(_dev_overlay)
+	for layer: Node in photo_layers:
 		_hide_for_photo(layer)
 	for label in get_tree().get_nodes_in_group(HarborArt.WORLD_LABELS):
 		_hide_for_photo(label)
@@ -569,6 +712,7 @@ func _process(delta: float) -> void:
 
 	_update_ambience(delta, false)
 	_update_audio_loops(delta)
+	_tick_periodic_autosave(delta)
 	_update_perf_label()
 
 
@@ -758,6 +902,7 @@ func _build_diorama_and_hud() -> void:
 	_harbor_hud.festival_fishing_requested.connect(func() -> void: SceneRouter.go_to("fishing", {"festival": true}))
 	_harbor_hud.day_night_toggled.connect(_skip_day_night)
 	_time_of_day.midnight_passed.connect(_harbor_hud.advance_day)
+	_time_of_day.auction_bell_rung.connect(_on_auction_bell_rung)
 	_harbor_hud.rotate_requested.connect(func(dir: int) -> void: camera_rig.rotate_step(dir))
 	_harbor_hud.zoom_requested.connect(func(dir: int) -> void: camera_rig.step_zoom(dir))
 	_harbor_hud.bookmark_requested.connect(func(bookmark: String) -> void: camera_rig.jump_to_bookmark(bookmark))
@@ -784,6 +929,31 @@ func _build_diorama_and_hud() -> void:
 		_harbor_hud.get_modal().resume_event()
 
 
+func _on_auction_bell_rung() -> void:
+	if sim == null or camera_rig.mode != DioramaCamera.ViewMode.DIORAMA:
+		return
+	if _harbor_hud != null and _harbor_hud.is_story_playing():
+		return
+	var at_risk := 0
+	var total_crates := sim.cold_store.size()
+	for c: Dictionary in sim.cold_store:
+		if int(c.get("days_until_spoil", 99)) <= 1 or str(c.get("grade", "")) == "D":
+			at_risk += 1
+	var ferry_count := 0
+	if sim.freight != null:
+		for sh: Dictionary in sim.freight.shipments:
+			if str(sh.get("from", "")) == sim.view_harbor().id:
+				ferry_count += 1
+	if total_crates <= 0 and ferry_count <= 0:
+		return
+	if _audio != null:
+		_audio.play_sfx("bell", 0.02, -2.0)
+	if _harbor_hud != null:
+		_harbor_hud.show_auction_bell_cue(at_risk, total_crates, ferry_count)
+	if at_risk > 0 and _set != null and sim.is_home_view():
+		_set.trigger_gull_steal(true)
+
+
 func _on_quest_celebrated(quest: Dictionary) -> void:
 	if str(quest.get("type", "")) == "story":
 		_play_stinger("chapter_complete")
@@ -799,6 +969,7 @@ func _on_harbor_loaded() -> void:
 	_festival_active = false
 	_ending_active = false
 	_sync_season()
+	_sync_northgate()
 	_apply_weather_visuals(true)
 	_sync_camera_tier()
 	_sync_music_state()
@@ -865,6 +1036,7 @@ func _build_fishing() -> void:
 		_play_stinger("legendary")
 	)
 	sim.chapter_changed.connect(func(ch: String) -> void:
+		_sync_northgate()
 		if ch != "" and ch != "prologue":
 			_play_stinger("chapter_complete")
 	)
@@ -879,6 +1051,7 @@ func _build_fishing() -> void:
 	)
 	sim.ending_triggered.connect(func(_r: Dictionary) -> void:
 		_ending_active = true
+		_sync_northgate()
 		if _audio != null:
 			_audio.play_sfx("ending")
 		_sync_music_state()
@@ -1079,6 +1252,7 @@ func _legend_clue_for(ground_id: String, bands: Array) -> Dictionary:
 func _start_fishing() -> void:
 	if _fishing == null:
 		return
+	_pending_post_catch_grades.clear()
 	_fishing.hud.set_summary_options("Fish another day", "")
 	_fishing.begin(fishing_config())
 	apply_ground_water(_fishing.view.get_backdrop())
@@ -1092,6 +1266,13 @@ func _on_fishing_completed(result: CatchResult) -> void:
 		var at_sea := _fishing_mode == "trip" and sim.record_owner_sea_day(result)
 		if not at_sea:
 			sim.ingest_catch_result(result)
+			var landed_grades: Array[String] = []
+			for raw_c: Variant in result.catches:
+				var entry: Dictionary = raw_c as Dictionary
+				if not bool(entry.get("released", false)):
+					landed_grades.append(str(entry.get("grade", "B")))
+			if not landed_grades.is_empty():
+				_pending_post_catch_grades = landed_grades
 		if _fishing_is_festival:
 			_fishing_is_festival = false
 			_festival_active = false
@@ -1120,11 +1301,18 @@ func _connect_signals() -> void:
 	camera_rig.view_mode_changed.connect(_on_view_mode_changed)
 	camera_rig.yaw_step_changed.connect(func(_s: int, _y: float) -> void: _update_hud())
 	camera_rig.zoom_step_changed.connect(func(_s: int, _o: float) -> void: _update_hud())
+	if Settings != null and not Settings.changed.is_connected(_on_settings_changed):
+		Settings.changed.connect(_on_settings_changed)
 	if sim != null:
+		sim.game_saved.connect(func(_slot: String, _reason: String) -> void:
+			_autosave_elapsed = 0.0
+			_autosave_due = false
+		)
 		sim.journal_reward_claimed.connect(_on_journal_reward)
 		sim.weather_changed.connect(func(_info: Dictionary) -> void: _apply_weather_visuals(false))
 		sim.day_advanced.connect(func(_info: Dictionary) -> void:
 			_sync_season()
+			_sync_northgate()
 			_apply_weather_visuals(false))
 
 	$HUD/BottomBar/HBox/RotateLeftButton.pressed.connect(func() -> void: camera_rig.rotate_step(-1))
@@ -1149,8 +1337,14 @@ func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 	SceneRouter.notify_view("fishing" if in_fishing else "diorama")
 	if _fishing != null:
 		if in_fishing:
-			_start_fishing()
+			if _handoff_prepared:
+				_handoff_prepared = false
+				_fishing.complete_handoff()
+				apply_ground_water(_fishing.view.get_backdrop())
+			else:
+				_start_fishing()
 		else:
+			_handoff_prepared = false
 			_fishing.end()
 			apply_ground_water(null)
 			camera_rig.camera.current = true
@@ -1160,6 +1354,9 @@ func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 			n.visible = not in_fishing
 	if _harbor_hud != null:
 		_harbor_hud.visible = not in_fishing
+	if not in_fishing and not _pending_post_catch_grades.is_empty() and sim != null and sim.is_home_view() and _diorama != null:
+		_diorama.queue_post_catch_hauls(_pending_post_catch_grades)
+		_pending_post_catch_grades.clear()
 	top_left_panel.visible = false
 	bottom_bar.visible = false
 	view_btn.text = "Back to Harbor (F)" if in_fishing else "Go Fishing (F)"
@@ -1253,6 +1450,14 @@ func _sync_season() -> void:
 	(_season_dressings[sim.view_harbor().id] as SeasonDressing).sync(season, sim.calendar.day_of_season)
 	_set.set_season(season)
 	_weather_vfx.set_season(season)
+
+
+func _sync_northgate() -> void:
+	if _set == null or sim == null:
+		return
+	var ring := _set.get_node_or_null("DistantIslands") as SeaBackdrop
+	if ring != null:
+		ring.sync_northgate(SeaBackdrop.compute_northgate_level(sim))
 
 
 func _apply_weather_visuals(instant: bool = false) -> void:

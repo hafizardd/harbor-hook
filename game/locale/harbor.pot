@@ -6355,7 +6355,23 @@ msgid "%d KH"
 msgstr ""
 
 #: scripts/harbor_hud.gd
+msgid "%d crate%s at risk before closing"
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "%d crate%s at risk, %d ferry load%s queued"
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "%d crate%s ready for market"
+msgstr ""
+
+#: scripts/harbor_hud.gd
 msgid "%d fresh crates"
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "%d harbor shipment%s queued"
 msgstr ""
 
 #: scripts/harbor_hud.gd
@@ -6475,6 +6491,10 @@ msgid "Atlas"
 msgstr ""
 
 #: scripts/harbor_hud.gd
+msgid "Auction Bell"
+msgstr ""
+
+#: scripts/harbor_hud.gd
 msgid "Auto-sail: %s departed for %s"
 msgstr ""
 
@@ -6560,6 +6580,10 @@ msgstr ""
 
 #: scripts/harbor_hud.gd
 msgid "Crew & Roster (C)"
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "Ferry Closing"
 msgstr ""
 
 #: scripts/harbor_hud.gd
@@ -7162,7 +7186,7 @@ msgstr ""
 msgid "Now"
 msgstr ""
 
-#: scripts/photo_mode.gd ui/panels/boat_shed_panel.gd
+#: scripts/photo_mode.gd ui/panels/boat_shed_panel.gd ui/settings_page.gd
 msgid "Off"
 msgstr ""
 
@@ -7212,6 +7236,34 @@ msgstr ""
 
 #: scripts/photo_mode.gd
 msgid "Vivid"
+msgstr ""
+
+#: scripts/record_board.gd
+msgid "Cast a line!"
+msgstr ""
+
+#: scripts/record_board.gd
+msgid "Legend Catch"
+msgstr ""
+
+#: scripts/record_board.gd
+msgid "Pier Record"
+msgstr ""
+
+#: scripts/record_board.gd
+msgid "Pier Record Board\n%s (%.2f kg)"
+msgstr ""
+
+#: scripts/record_board.gd
+msgid "Pier Record Board\nCast a line to post your first catch"
+msgstr ""
+
+#: scripts/record_board.gd
+msgid "Pier Record Board\nLegend: %s (%.2f kg)"
+msgstr ""
+
+#: scripts/record_board.gd
+msgid "Pier Records"
 msgstr ""
 
 #: scripts/saltbridge_set.gd
@@ -8391,6 +8443,30 @@ msgid "-%d%% gear and boat parts"
 msgstr ""
 
 #: sim/modules/town.gd
+msgid "A %.1f kg %s draws eyes to this quay."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "A %.1f kg %s pairs well with my stove soup."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "A %.1f kg %s will test any reel on this quay."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "A %.1f kg %s would make the lunch board shine."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "A %.1f kg %s? I'll beat that weight next tide."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "A %.1f kg %s? Worth an extra mug of tea."
+msgstr ""
+
+#: sim/modules/town.gd
 msgid "Already gifted today."
 msgstr ""
 
@@ -8415,11 +8491,71 @@ msgid "Earn hearts for workshop discounts"
 msgstr ""
 
 #: sim/modules/town.gd
+msgid "Everyone in the café is talking about %s."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Forty years out, and you're the one who landed %s."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Heard you landed a %.1f kg %s off the pier."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Kept the lamp clean for nights like %s."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Landing %s puts Lyngvik back on the map."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Logged your %s in my cove survey notes."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Mainland deckhands won't believe you landed %s."
+msgstr ""
+
+#: sim/modules/town.gd
 msgid "Need $%.0f to restore %s."
 msgstr ""
 
 #: sim/modules/town.gd
+msgid "Northgate's ledger didn't price in %s."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Proper %.1f kg %s. Reminds me of old Seal Rocks."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Rare to spot a %s on these tides."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Solid %.1f kg %s. That's honest harbor work."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Solveig's old skiff held against %s. Good timber."
+msgstr ""
+
+#: sim/modules/town.gd
 msgid "Stock survey data unlocked"
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "That %.1f kg %s is strong stock data."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "The council heard about your %.1f kg %s."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "This week's board features %s."
 msgstr ""
 
 #: sim/modules/town.gd
@@ -8439,6 +8575,18 @@ msgid "Unlocks stock data at 2 hearts"
 msgstr ""
 
 #: sim/modules/town.gd
+msgid "Wait till the ferry crew hears about that %s."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "You landed %s? Now the festival is a real race."
+msgstr ""
+
+#: sim/modules/town.gd
+msgid "Your %s sighting reshapes our Skarra bank chart."
+msgstr ""
+
+#: sim/modules/town.gd
 msgid "complete its story quest"
 msgstr ""
 
@@ -8446,7 +8594,7 @@ msgstr ""
 msgid "%s (heatwave: unchilled fish spoils faster)"
 msgstr ""
 
-#: sim/save_game.gd
+#: sim/save_game.gd ui/settings_page.gd
 msgid "Autosave"
 msgstr ""
 
@@ -8607,6 +8755,10 @@ msgid "%s is paused"
 msgstr ""
 
 #: ui/harbor_menu.gd
+msgid "Autosave is off (change it in Settings)."
+msgstr ""
+
+#: ui/harbor_menu.gd
 msgid "Leave Without Saving"
 msgstr ""
 
@@ -8643,7 +8795,7 @@ msgid "Something changed since your last save. Pick a slot, or leave it behind."
 msgstr ""
 
 #: ui/harbor_menu.gd
-msgid "The autosave writes itself every 7 days and when a chapter starts."
+msgid "The autosave writes itself every %d min and when a chapter starts."
 msgstr ""
 
 #: ui/harbor_menu.gd
@@ -11555,7 +11707,11 @@ msgid "Unlocks"
 msgstr ""
 
 #: ui/panels/saves_panel.gd
-msgid "Pick the slot yourself. The autosave writes itself every 7 days and when a chapter starts."
+msgid "Pick the slot yourself. Autosave is off (change it in Settings)."
+msgstr ""
+
+#: ui/panels/saves_panel.gd
+msgid "Pick the slot yourself. The autosave writes itself every %d min and when a chapter starts."
 msgstr ""
 
 #: ui/panels/saves_panel.gd
@@ -12428,6 +12584,10 @@ msgstr ""
 
 #: ui/save_slot_picker.gd
 msgid "Your save from %s is replaced by today."
+msgstr ""
+
+#: ui/settings_page.gd
+msgid "%d min"
 msgstr ""
 
 #: ui/settings_page.gd

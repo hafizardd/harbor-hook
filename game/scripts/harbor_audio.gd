@@ -106,6 +106,7 @@ func _build_streams() -> void:
 	_streams["crowd"] = _synth_chord([330.0, 440.0, 554.37], 0.45, 0.28)
 	_streams["gull_squawk"] = _synth_tone_sweep(2100.0, 1450.0, 0.22, 0.26)
 	_streams["hammer"] = _synth_tone_sweep(260.0, 90.0, 0.09, 0.34)
+	_streams["bell"] = _synth_bell(587.33, 1.15, 0.44)
 
 
 func _load_sampled_sfx() -> void:
@@ -255,6 +256,33 @@ func _synth_scratch(dur: float, amp: float) -> AudioStreamWAV:
 	for i in range(count):
 		last = lerpf(last, noise.randf_range(-1.0, 1.0), 0.55)
 		bytes.encode_s16(i * 2, int(clampf(last * sin(float(i) / float(count) * PI) * amp, -1.0, 1.0) * 32767.0))
+	return _pack_wav(bytes)
+
+
+## Warm brass harbor/auction bell with harmonic and gentle inharmonic partials.
+func _synth_bell(base_freq: float, dur: float, amp: float) -> AudioStreamWAV:
+	var count := int(SAMPLE_RATE * dur)
+	var bytes := PackedByteArray()
+	bytes.resize(count * 2)
+	var partials: Array = [
+		[1.0, 1.0, 2.2],
+		[2.0, 0.52, 3.1],
+		[2.42, 0.34, 4.2],
+		[3.01, 0.24, 5.2],
+		[4.12, 0.14, 6.8],
+	]
+	for i in range(count):
+		var t := float(i) / float(maxi(count, 1))
+		var sec := float(i) / float(SAMPLE_RATE)
+		var sum := 0.0
+		var norm := 0.0
+		for p in partials:
+			norm += float(p[1])
+			sum += sin(TAU * base_freq * float(p[0]) * sec) * float(p[1]) * exp(-float(p[2]) * sec)
+		var attack := minf(1.0, sec / 0.008)
+		var tail := 1.0 - smoothstep(0.82, 1.0, t)
+		var val := (sum / maxf(norm, 1.0)) * attack * tail * amp
+		bytes.encode_s16(i * 2, int(clampf(val, -1.0, 1.0) * 32767.0))
 	return _pack_wav(bytes)
 
 

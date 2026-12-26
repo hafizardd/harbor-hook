@@ -105,7 +105,8 @@ func _fish_screen_point() -> Variant:
 
 ## config: everything FishingController.start() takes, plus
 ## spot ("pier" | "boat"), look (owner model name).
-func begin(config: Dictionary) -> void:
+## Set defer_camera = true to stage the 3D angler/boat in-world before a camera swoop.
+func begin(config: Dictionary, defer_camera: bool = false) -> void:
 	var spot_id := str(config.get("spot", "boat" if str(config.get("mode", "pier")) == "boat" else "pier"))
 	var spot: Dictionary = SPOTS.get(spot_id, SPOTS["pier"]).duplicate()
 	spot["look"] = config.get("look", "character-worker")
@@ -133,8 +134,50 @@ func begin(config: Dictionary) -> void:
 		settings.connect("changed", _on_setting_changed)
 	view.setup(controller, spot)
 	hud.reset()
+	if defer_camera:
+		active = false
+		visible = true
+		hud.visible = false
+		controller.process_mode = Node.PROCESS_MODE_DISABLED
+		set_process(false)
+		set_process_unhandled_input(false)
+		view.set_backdrop_visible(false)
+		if view.camera != null:
+			view.camera.current = false
+	else:
+		_set_active(true)
+		view.make_current()
+
+
+## Activates fishing with an instant camera cut after the diorama swoop arrives.
+func complete_handoff() -> void:
+	view.set_backdrop_visible(true)
 	_set_active(true)
-	view.make_current()
+	view.make_current(true)
+
+
+## Finishes the session and hides HUD/backdrop while keeping the 3D scene visible
+## so the camera can pull smoothly back out to the diorama.
+func prepare_exit_handoff() -> Dictionary:
+	var snap: Dictionary = {}
+	if view != null and view.camera != null:
+		snap = {
+			"transform": view.camera.global_transform,
+			"look": view.get_current_look(),
+			"fov": view.camera.fov,
+		}
+	if controller.is_running():
+		controller.finish()
+	active = false
+	hud.visible = false
+	controller.process_mode = Node.PROCESS_MODE_DISABLED
+	set_process(false)
+	set_process_unhandled_input(false)
+	if view != null:
+		view.set_backdrop_visible(false)
+		if view.camera != null:
+			view.camera.current = false
+	return snap
 
 
 func end() -> void:

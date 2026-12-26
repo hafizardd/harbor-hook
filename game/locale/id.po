@@ -6485,8 +6485,11 @@ msgstr "Simpan sebelum pergi?"
 msgid "Something changed since your last save. Pick a slot, or leave it behind."
 msgstr "Ada perubahan sejak simpanan terakhir. Pilih slot, atau keluar tanpa menyimpan."
 
-msgid "The autosave writes itself every 7 days and when a chapter starts."
-msgstr "Simpan otomatis berjalan setiap 7 hari dan setiap bab baru dimulai."
+msgid "Autosave is off (change it in Settings)."
+msgstr "Simpan otomatis mati (ubah di Pengaturan)."
+
+msgid "The autosave writes itself every %d min and when a chapter starts."
+msgstr "Simpan otomatis berjalan setiap %d menit dan setiap bab baru dimulai."
 
 msgid "Year %d"
 msgstr "Tahun %d"
@@ -8669,8 +8672,11 @@ msgstr "Terbuka"
 msgid "Unlocks"
 msgstr "Buka Kunci"
 
-msgid "Pick the slot yourself. The autosave writes itself every 7 days and when a chapter starts."
-msgstr "Pilih sendiri slotnya. Simpan otomatis berjalan setiap 7 hari dan saat bab baru dimulai."
+msgid "Pick the slot yourself. Autosave is off (change it in Settings)."
+msgstr "Pilih sendiri slotnya. Simpan otomatis mati (ubah di Pengaturan)."
+
+msgid "Pick the slot yourself. The autosave writes itself every %d min and when a chapter starts."
+msgstr "Pilih sendiri slotnya. Simpan otomatis berjalan setiap %d menit dan saat bab baru dimulai."
 
 msgid "Save & Load"
 msgstr "Simpan & Muat"
@@ -9385,3 +9391,117 @@ msgstr "Suara tombol"
 
 msgid "Wider green zone"
 msgstr "Zona hijau lebih lebar"
+
+msgid "Cast a line!"
+msgstr "Lempar pancing!"
+
+msgid "Legend Catch"
+msgstr "Tangkapan Legendaris"
+
+msgid "Pier Record"
+msgstr "Rekor Dermaga"
+
+msgid "Pier Record Board\n%s (%.2f kg)"
+msgstr "Papan Rekor Dermaga\n%s (%.2f kg)"
+
+msgid "Pier Record Board\nCast a line to post your first catch"
+msgstr "Papan Rekor Dermaga\nLempar pancing untuk mencatat tangkapan pertamamu"
+
+msgid "Pier Record Board\nLegend: %s (%.2f kg)"
+msgstr "Papan Rekor Dermaga\nLegendaris: %s (%.2f kg)"
+
+msgid "Pier Records"
+msgstr "Rekor Dermaga"
+
+msgid "A %.1f kg %s draws eyes to this quay."
+msgstr "%2$s seberat %1$.1f kg bikin dermaga ini ramai dilirik."
+
+msgid "A %.1f kg %s pairs well with my stove soup."
+msgstr "%2$s seberat %1$.1f kg pas sekali buat sup di tungkuku."
+
+msgid "A %.1f kg %s will test any reel on this quay."
+msgstr "%2$s seberat %1$.1f kg bakal menguji reel mana pun di dermaga ini."
+
+msgid "A %.1f kg %s would make the lunch board shine."
+msgstr "%2$s seberat %1$.1f kg pasti laris di papan menu makan siang."
+
+msgid "A %.1f kg %s? I'll beat that weight next tide."
+msgstr "%2$s seberat %1$.1f kg? Pasang berikutnya bakal kukalahkan."
+
+msgid "A %.1f kg %s? Worth an extra mug of tea."
+msgstr "%2$s seberat %1$.1f kg? Layak dapat tambahan secangkir teh."
+
+msgid "Everyone in the café is talking about %s."
+msgstr "Semua orang di kafe sedang membicarakan %s."
+
+msgid "Forty years out, and you're the one who landed %s."
+msgstr "Empat puluh tahun melaut, ternyata kamu yang berhasil mendaratkan %s."
+
+msgid "Heard you landed a %.1f kg %s off the pier."
+msgstr "Kudengar kamu dapat %2$s seberat %1$.1f kg dari dermaga."
+
+msgid "Kept the lamp clean for nights like %s."
+msgstr "Lampunya kujaga bersih justru untuk malam seperti saat %s naik."
+
+msgid "Landing %s puts Lyngvik back on the map."
+msgstr "Berhasil mendaratkan %s membuat nama Lyngvik kembali dikenal."
+
+msgid "Logged your %s in my cove survey notes."
+msgstr "%s milikmu sudah kucatat di buku survei teluk."
+
+msgid "Mainland deckhands won't believe you landed %s."
+msgstr "ABK di daratan pasti tidak percaya kamu mendaratkan %s."
+
+msgid "Northgate's ledger didn't price in %s."
+msgstr "Pembukuan Northgate tidak pernah memperhitungkan %s."
+
+msgid "Proper %.1f kg %s. Reminds me of old Seal Rocks."
+msgstr "%2$s seberat %1$.1f kg yang mantap. Jadi ingat masa dulu di Seal Rocks."
+
+msgid "Rare to spot a %s on these tides."
+msgstr "Jarang sekali melihat %s di arus seperti ini."
+
+msgid "Solid %.1f kg %s. That's honest harbor work."
+msgstr "%2$s seberat %1$.1f kg yang bagus. Kerja pelabuhan sejati."
+
+msgid "Solveig's old skiff held against %s. Good timber."
+msgstr "Perahu tua Solveig tahan menghadapi %s. Kayunya memang kuat."
+
+msgid "That %.1f kg %s is strong stock data."
+msgstr "%2$s seberat %1$.1f kg itu data populasi yang berharga."
+
+msgid "The council heard about your %.1f kg %s."
+msgstr "Dewan kota sudah mendengar kabar soal %2$s seberat %1$.1f kg."
+
+msgid "This week's board features %s."
+msgstr "Menu andalan minggu ini: %s."
+
+msgid "Wait till the ferry crew hears about that %s."
+msgstr "Tunggu sampai kru feri dengar kabar soal %s itu."
+
+msgid "You landed %s? Now the festival is a real race."
+msgstr "Kamu dapat %s? Festival tahun ini pasti makin seru."
+
+msgid "Your %s sighting reshapes our Skarra bank chart."
+msgstr "Temuan %s darimu mengubah peta perairan Skarra kami."
+
+msgid "%d crate%s at risk before closing"
+msgstr "%1$d peti rawan busuk sebelum tutup"
+
+msgid "%d crate%s at risk, %d ferry load%s queued"
+msgstr "%1$d peti rawan busuk, %3$d muatan feri mengantre"
+
+msgid "%d crate%s ready for market"
+msgstr "%1$d peti siap dijual di pasar"
+
+msgid "%d harbor shipment%s queued"
+msgstr "%1$d kiriman pelabuhan mengantre"
+
+msgid "Auction Bell"
+msgstr "Lonceng Lelang"
+
+msgid "Ferry Closing"
+msgstr "Feri Hampir Berangkat"
+
+msgid "%d min"
+msgstr "%d menit"
