@@ -1,13 +1,25 @@
 ---
 name: harbor-hook-hud
-description: The Harbor Hook UI/HUD design standard - layout zones, color and type tokens, the parchment theme, HudIcons, panels, cards, modals, toasts, fishing gauges, motion, copy and accessibility rules, plus a review checklist. Use whenever you add or change any Godot UI in this repo (harbor HUD, management panels, modals, toasts, fishing HUD, main menu, settings, world labels or icons).
+description: The Harbor Hook UI/HUD design standard - layout zones, harbor-object management panels, color and type tokens, 9-slice textures, HudIcons, panels, cards, modals, toasts, fishing gauges, motion, copy and accessibility rules, plus a review checklist. Use whenever you add or change any Godot UI in this repo (harbor HUD, management panels, modals, toasts, fishing HUD, main menu, settings, world labels or icons).
 ---
 
 # Harbor Hook HUD standard
 
-The current HUD is the reference. New UI should look like it was there from the
-start. Don't restyle, add a new visual language, or "modernize" anything. Reuse
-what exists, and when you need something new, build it from the tokens and
+**Every management panel looks like a real harbor object**, built from the
+shared harbor kit (reference mockups: `docs/mockups/ui-redesign/`):
+
+| Panel | Harbor object | Surface |
+| --- | --- | --- |
+| **Market** | Chalkboard at the fish stall | `chalk + crates` |
+| **Crew** | ID cards on the office wall | `painted boards + paper` |
+| **Boat Shed** | Blueprint on the workbench | `blueprint` |
+| **Town** | Noticeboard on the square | `cork + paper` |
+| **Plan Trip** | Sea chart and a trip ticket | `chart + ticket` |
+
+The **top bar, dock, camera pill, and fishing screen stay as they are**. Keep
+**one panel in the left drawer** at a time with the harbor diorama in view. All
+harbor-object panels share one title, tab strip, and close button, built from
+shared 2× 9-slice textures (`game/assets/textures/ui/`) and the tokens and
 components below.
 
 Reference code (read before you change UI):
@@ -28,17 +40,31 @@ Code recipes are in `references/recipes.md` in this skill folder.
 1. **The 3D diorama is the hero.** The HUD sits on the screen edges and leaves the
    center open. Cards collapse. Containers that only lay things out use
    `mouse_filter = MOUSE_FILTER_IGNORE` so clicks reach the world.
-2. **Cozy and tactile.** Warm parchment panels, soft shadows, rounded corners, and
-   chunky buttons with a thicker bottom border so they look pressable. One orange
-   accent, deep teal-ink text.
+2. **Cozy and tactile.** Warm parchment chrome on the idle HUD and popups, and
+   textured 2× 9-slice harbor-object surfaces in management panels (wood frame,
+   chalkboard, paper, cork, painted boards, blueprint — corners stay fixed,
+   middle repeats and never stretches). Chunky buttons with a thicker bottom
+   border so they look pressable. **Orange (`#C24412`) is for one main action
+   per screen, or none when all choices are equal** (e.g., Crew Hiring). Deep
+   teal-ink text on light surfaces; crisp paper/chalk light text on dark
+   chalkboard and blueprint surfaces.
 3. **Put status into the world when you can.** Use a floating `+$120` popup or a
    hover label (`HarborArt.popup`, `HarborArt.world_label`, `Label3D` signs) before
    adding another HUD widget.
-4. **Two skins, one family.**
-   - *Harbor skin* (management): light parchment `PanelContainer`s from the theme.
-   - *Fishing skin* (action over water): dark translucent ink panels (`INK`) with
-     paper-colored text and outlined labels, so they read against moving water.
-     Pop-up cards in fishing (result card, summary) still use the parchment theme.
+4. **Three surfaces, one family.**
+   - *Idle harbor chrome & popups*: light parchment `PanelContainer`s from
+     `harbor_theme.tres` (top bar, dock, camera pill, contextual cards, modals).
+     Top bar, dock, and camera pill stay as they are.
+   - *Harbor-object management panels*: textured 2× 9-slice panels
+     (`game/assets/textures/ui/`), including dark chalkboard (Market) and dark
+     blueprint (Boat Shed), sharing one title, tab strip, and close button.
+   - *Fishing skin* (action over water): stays as it is — dark translucent ink
+     panels (`INK`) with paper-colored text and outlined labels, so they read
+     against moving water. Pop-up cards in fishing (result card, summary) still
+     use the parchment theme.
+5. **Compare first.** Prices, effects, and risks of all choices show without a
+   click; selecting an item only changes the detail area.
+6. **Never show the requirements for the best ending.** Players discover it.
 
 ## 2. Layout zones (harbor HUD)
 
@@ -77,23 +103,30 @@ Result card and summary are centered.
 Use these existing constants. Don't type new color literals for UI that already
 has a token.
 
-### Colors: harbor skin (theme + `HarborHUD`)
+### Colors: harbor skin (theme + `HarborHUD` + harbor-object panels)
 
 | Token | Value | Use |
 | --- | --- | --- |
-| Panel bg | `Color(0.988, 0.969, 0.925, 0.96)` | Every `PanelContainer` (from the theme) |
-| Panel border | `Color(0.80, 0.70, 0.55)`: 1 px sides, **4 px bottom** | Paper-card edge |
+| Panel bg (parchment chrome) | `Color(0.988, 0.969, 0.925, 0.96)` | Idle HUD `PanelContainer`s and modals (from the theme) |
+| Panel border (parchment) | `Color(0.80, 0.70, 0.55)`: 1 px sides, **4 px bottom** | Paper-card edge |
 | Panel shadow | `Color(0.04, 0.10, 0.14, 0.22)`, size 10, offset (0, 4) | |
-| Button bg / hover | `Color(0.965, 0.925, 0.845)` / `Color(1, 0.975, 0.92)` with an orange bottom border on hover | From the theme |
-| Pressed / toggled | `Color(0.93, 0.42, 0.18)` with white text and icon | From the theme |
-| Ink text | `Color(0.11, 0.17, 0.19)` | Default label and button text |
-| `HarborHUD.INK_MUTED` | `Color(0.337, 0.408, 0.424)` | Secondary text, done goals, hints in panels |
-| `HarborHUD.ACCENT_ORANGE` | `Color(0.949, 0.400, 0.169)` | Brand, card titles, section headers, primary button |
-| `HarborHUD.ACCENT_ORANGE_HOVER` | `Color(0.847, 0.322, 0.114)` | Primary button pressed |
+| 9-slice panel textures | `game/assets/textures/ui/` (drawn at 2× for 1440p) | Wood frame, chalkboard, paper, cork, painted boards, blueprint, red roof, wood crate, focus ring. Corners stay fixed; the middle repeats and never stretches |
+| Button bg / hover | `Color(0.965, 0.925, 0.845)` / `Color(1, 0.975, 0.92)` with a clear hover state | Quiet paper buttons; hover must look visually distinct from selected |
+| Main action button orange | `#C24412` (`Color(0.761, 0.267, 0.071)`) with white text and icon | **One main action per screen, or none when all choices are equal** (e.g., Crew Hiring) |
+| Ink text (light surfaces) | `Color(0.11, 0.17, 0.19)` (`#1C2B30`) | Default label and button text on paper, painted boards, cork, chart |
+| Chalk / blueprint text (dark surfaces) | `Color(0.99, 0.96, 0.90)` | Primary text on chalkboard and blueprint surfaces |
+| `HarborHUD.INK_MUTED` | `Color(0.337, 0.408, 0.424)` | Secondary text, done goals, hints on light surfaces |
+| `HarborHUD.ACCENT_ORANGE` (legacy chrome) | `Color(0.949, 0.400, 0.169)` | Existing untouched idle HUD chrome and accents (dock, contextual card titles, chevrons). Do not spread onto management panel titles, tags, or prices |
+| `HarborHUD.ACCENT_ORANGE_HOVER` (legacy chrome) | `Color(0.847, 0.322, 0.114)` | Legacy primary button pressed state on untouched chrome |
 | `HarborHUD.GOOD_GREEN` | `Color(0.184, 0.561, 0.384)` | Positive values, success |
-| Focus ring | `Color(0.18, 0.5, 0.54, 0.6)`, 2 px | Keyboard focus (theme) |
+| Selected state | Yellow frame `#F0C44C` (`Color(0.941, 0.769, 0.298)`), dark edge `#1C2B30` (`Color(0.110, 0.169, 0.188)`), and a circular tick badge | Selected item/card/crate. Hover must look clearly different from selected (never identical) |
+| Focus ring | Dark-light-dark triple-layer focus ring (shared texture/style) | Keyboard focus across every surface (paper, chalkboard, painted boards, cork, blueprint), contrast ≥ 3:1 |
 | Tooltip / toast bg | `Color(0.12, 0.17, 0.2, 0.95)` / `Color(0.11, 0.17, 0.20, 0.92)` | Text `Color(0.99, 0.96, 0.90)` |
 | Icon palette | `HudIcons.INK, ORANGE, GOLD, TEAL, GREEN, CREAM, RED` | Inside icons |
+
+Color & contrast rules:
+- **Orange restraint**: `#C24412` is for **one main action per screen, or none** when all choices are equal. Avoid cards inside cards, pills everywhere, and orange on titles, tags, prices, and buttons at once.
+- **Contrast minimums**: normal text ≥ 4.5:1, large text ≥ 3:1, selection frames and focus rings ≥ 3:1 on every surface (light and dark).
 
 ### Colors: fishing skin (`FishingHUD`)
 
@@ -109,20 +142,26 @@ has a token.
 
 ### Typography
 
-Nunito only. Body is `Nunito-600.ttf` (theme default, **15 px**). Headings and
-numbers are `Nunito-800.ttf`, which is `HEADING_FONT` in each script.
+**Three OFL fonts, three jobs** (all in `game/ui/fonts/`):
+
+- **Alfa Slab One** (`AlfaSlabOne-Regular.ttf`): titles, prices, and the main action button.
+- **Patrick Hand** (`PatrickHand-Regular.ttf`): short lines a person wrote (handwritten prompts, chalkboard lines, buyer names/notes, pinned notes).
+- **Nunito** (`Nunito-600.ttf` body default **15 px**, `Nunito-800.ttf` `HEADING_FONT`): tabs, facts, small buttons, and long text (plus existing untouched idle chrome and fishing HUD).
 
 | Role | Size | Font |
 | --- | --- | --- |
-| Fishing banner, summary title | 22 | 800 |
-| Result card species name | 24 | 800 |
-| Panel / modal title | 20 | 800 |
-| Fishing hint | 16 | 600 |
-| Default body, Sea Chart inspector value | 13–15 | 600 / 800 |
-| Top-bar stat value | 13 | 800 |
-| Top-right date, dock button, card body, goal rows | 11–12 | 800 / 600 |
-| Card title, metric label, summary badge | 9–11 | 800 |
-| Gauge labels | 13 (11 for sonar ticks) | 600 on ink |
+| Panel title (harbor-object board/header) | 22–30 | Alfa Slab One |
+| Price, main action button | 18–22 | Alfa Slab One |
+| Short handwritten line / note | 16–20 | Patrick Hand |
+| Fishing banner, summary title | 22 | Nunito 800 |
+| Result card species name | 24 | Nunito 800 |
+| Modal title | 20 | Nunito 800 |
+| Fishing hint | 16 | Nunito 600 |
+| Tabs, facts, small buttons, long text, Sea Chart inspector | 12–15 | Nunito 600 / 800 |
+| Top-bar stat value | 13 | Nunito 800 |
+| Top-right date, dock button, idle card body, goal rows | 11–12 | Nunito 800 / 600 |
+| Idle card title, metric label, summary badge | 9–11 | Nunito 800 |
+| Gauge labels | 13 (11 for sonar ticks) | Nunito 600 on ink |
 
 ### Shape and spacing
 
@@ -166,25 +205,39 @@ numbers are `Nunito-800.ttf`, which is `HEADING_FONT` in each script.
 Panel behavior: open fades from alpha 0 and scale 0.97 to full in 0.16 s
 (cubic ease-out), close fades in 0.12 s, and the content rebuilds on `refresh()`.
 Standard management panels are `HudPanel.WIDTH` (`548 px`) wide inside the
-`568 px` left drawer (exception: the Logbook book, `1252 px`). Panels have
-a close (`close` icon) button and scroll vertically only. Use **centered**,
+`568 px` left drawer (exception: the Logbook book, `1252 px`). Every
+harbor-object management panel shares one title, tab strip, and close (`close`
+icon) button, uses 2× 9-slice textures (`game/assets/textures/ui/`) with fixed
+corners and repeating middles, and scrolls vertically only. Use **centered**,
 **evenly expanded**, or **justify-between** layouts — avoid left-clumped grids
 that leave empty space on the right.
 
-Panel content (PLAN §0e): text is 12 px or larger (11 px only in small tags), cards
-have about 14 px of padding and sit 10-12 px apart. Say each fact once: a blocker
-that stops every trip belongs to the Crew step, and a ground card adds only its own
-reason. Descriptions go in tooltips; cards show icons, numbers and bars.
-`UpgradeCard` stat bars take `only_changes` to skip stats the next tier leaves alone.
-Look at every panel with `game/tools/capture_panels.gd` (run it hidden).
+Panel content (PLAN §0e & harbor-object standard):
+- **Compare first**: prices, effects, and risks of all choices show without a
+  click; selecting an item only changes the detail area.
+- **No cards inside cards, no pills everywhere**: put rows directly on the
+  harbor-object surface (e.g., dot-leader buyer rows on the chalkboard) and keep
+  orange (`#C24412`) for at most one main action per screen, or none when all
+  choices are equal.
+- **Selected vs. hover**: selected items show the yellow frame (`#F0C44C`), dark
+  edge (`#1C2B30`), and circular tick badge; hover must look clearly different
+  from selected.
+- **Never show the requirements for the best ending.** Players discover it.
+- Text is 12 px or larger (11 px only in small tags), cards have about 14 px of
+  padding and sit 10-12 px apart. Say each fact once: a blocker that stops every
+  trip belongs to the Crew step, and a ground card adds only its own reason.
+  Descriptions go in tooltips; cards show icons, numbers and bars.
+  `UpgradeCard` stat bars take `only_changes` to skip stats the next tier leaves
+  alone. Look at every panel with `game/tools/capture_panels.gd` (run it hidden).
 
 Crew portraits & fish sprites: display real 3D bust renders from `game/assets/crew/`
 via `SimCrew.portrait_texture(member)` (roster 68 px, hiring 58 px, training 36–38 px,
 chips 20 px) and fish card sprites from `game/assets/fish/<id>.png` in crates,
 Market, Cold Store and Journal.
 
-Card behavior: the title row uses a justify-between layout (orange title left,
-compact live summary + chevron icon right). Clicking it collapses the card body.
+Idle live card behavior (`RightCol`): the title row uses a justify-between
+layout (orange title left, compact live summary + chevron icon right). Clicking
+it collapses the card body.
 
 ## 5. Icons
 
@@ -201,8 +254,7 @@ compact live summary + chevron icon right). Clicking it collapses the card body.
   `_box`, `_seg`, `_poly` and `_over`. Make it a chunky silhouette (strokes about
   0.06–0.14 of the half-size), single color `ink` unless it is a "material" icon
   (coin, star, crate, check), with a darker copy offset down for depth.
-- Tint: pass `Color.WHITE` for icons on orange or pressed buttons, `ACCENT_ORANGE`
-  for chevrons, otherwise leave the default ink.
+- Tint: pass `Color.WHITE` for icons on orange or pressed buttons, light paper/chalk ink on dark chalkboard/blueprint surfaces, `ACCENT_ORANGE` for legacy idle-card chevrons, otherwise leave the default ink.
 
 ## 6. Motion
 
@@ -221,6 +273,10 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 - **Show it, don't explain it.** A number goes in a tile, a choice on a card, an effect
   in an icon row. A popup gets one short sentence at most, and never says a thing
   twice.
+- **Compare first.** Show prices, effects, and risks of all choices upfront without
+  a click; selecting an item only changes the detail area.
+- **Never show the requirements for the best ending.** Players discover it — do not
+  list best-ending thresholds, hidden criteria, or ending checklists anywhere in the UI.
 - Plain, friendly, short. Sentence case for messages ("Landed 3 crate(s) in Cold
   Store!"). Title Case for card, panel and button names ("Plan Trip", "Market &
   Sell").
@@ -236,6 +292,12 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 
 - Every action works with **mouse and keyboard**. Menus take arrows +
   `Enter`/`Space`.
+- **Keyboard focus & contrast**: use the dark-light-dark triple-layer focus ring
+  so focus stays clearly visible on paper, chalkboard, painted boards, cork, and
+  blueprint (contrast ≥ 3:1). Selected items use the yellow frame (`#F0C44C`),
+  dark edge (`#1C2B30`), and circular tick badge (contrast ≥ 3:1), and hover
+  must look visually distinct from selected. Normal text keeps ≥ 4.5:1 contrast;
+  large text keeps ≥ 3:1.
 - In the fishing HUD, buttons use `focus_mode = FOCUS_NONE` so `Space` stays a
   game key. The summary ignores keys for 600 ms after it opens so the same press
   can't skip it.
@@ -279,21 +341,37 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 
 ## 9. Don't
 
-- Don't add a new font, a second accent color, gradients, neon or glassmorphism,
-  sharp corners, or a dark harbor-skin panel.
+- Don't add unapproved fonts (use only the three OFL fonts: Alfa Slab One,
+  Patrick Hand, and Nunito), gradients, neon, glassmorphism, or sharp unframed
+  boxes.
+- Don't put cards inside cards, scatter pills everywhere, or put orange on
+  titles, tags, prices, and buttons at once (`#C24412` is for at most one main
+  action per screen, or none when all choices are equal).
+- Don't stretch the middle of a 9-slice panel texture — corners stay fixed and
+  the middle repeats.
+- Don't make hover look identical to the selected state (yellow `#F0C44C` frame,
+  dark `#1C2B30` edge, circular tick badge).
+- Don't hide prices, effects, or risks behind clicks (compare first), and
+  **never show the requirements for the best ending**.
+- Don't change the top bar, dock, camera pill, or fishing screen — those stay
+  as they are.
 - Don't place harbor HUD widgets by absolute position or fixed offsets. Use
   containers. (The fishing HUD's anchored overlays and `_draw()` gauges are the
   exception, and they scale from `size`.)
 - Don't open two management panels at once, or block the diorama center with
   permanent UI.
-- Don't make a new `StyleBoxFlat` look for something the theme already covers.
+- Don't make a new `StyleBoxFlat` look for something the theme or shared harbor
+  kit already covers.
 - Don't cache textures or styleboxes in a `static var` without a clear function
   that `App.clear_caches()` calls.
 
 ## 10. Review checklist (do this before you finish)
 
-- [ ] Uses theme, tokens, `HudIcons` and existing components. No new literals for existing roles.
-- [ ] Screenshot taken (see the dev skill §5) and looked at. It matches the surrounding UI.
+- [ ] Uses theme, shared harbor-object 9-slice textures (fixed corners, repeating middle), shared title/tab strip/close button, `HudIcons`, and existing components. Top bar, dock, camera pill, and fishing screen stay untouched.
+- [ ] Uses only the three OFL fonts in their assigned jobs (Alfa Slab One, Patrick Hand, Nunito). Orange (`#C24412`) on at most one main action per screen, or none when choices are equal; no cards inside cards or pill clutter.
+- [ ] Compare first: prices, effects, and risks of all choices show without a click; selecting an item only changes the detail area. Best-ending requirements are never shown.
+- [ ] Selected state uses yellow frame (`#F0C44C`), dark edge (`#1C2B30`), and circular tick badge, and looks distinct from hover. Dark-light-dark triple-layer focus ring visible on every surface. Contrast ≥ 4.5:1 normal text, ≥ 3:1 large text / selection / focus.
+- [ ] Screenshot taken (see the dev skill §5) and looked at. It matches the surrounding UI and `docs/mockups/ui-redesign/`.
 - [ ] Checked at 1280×720 and 2560×1440: no overlap or clipping, and panels fit.
 - [ ] Mouse and keyboard both work. Shortcut shown in labels and tooltips.
 - [ ] Good/bad states readable with colorblind mode on.
