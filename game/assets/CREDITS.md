@@ -12,6 +12,9 @@
 | `models/food-kit/` | Kenney — Food Kit (kenney.nl) | CC0 1.0 |
 | `models/nature-kit/` | Kenney — Nature Kit (kenney.nl) | CC0 1.0 |
 | `../ui/fonts/Nunito-*.ttf` | Nunito by The Nunito Project Authors (Google Fonts) | SIL OFL 1.1 (`ui/fonts/OFL.txt`) |
+| `../ui/fonts/AlfaSlabOne-Regular.ttf` | Alfa Slab One by JM Solé (Google Fonts) | SIL OFL 1.1 (`ui/fonts/OFL_AlfaSlabOne.txt`) |
+| `../ui/fonts/PatrickHand-Regular.ttf` | Patrick Hand by Patrick Wagesreiter (Google Fonts) | SIL OFL 1.1 (`ui/fonts/OFL_PatrickHand.txt`) |
+| `textures/ui/*.png` | Original 2× 9-slice UI textures (`game/tools/build_ui_kit_textures.gd`) | Original to Harbor Hook |
 | Lowpoly Animated Fish (shape reference only) | Quaternius (quaternius.com) | CC0 1.0 |
 
 ## Music (M17, CC-BY 4.0)
