@@ -9649,3 +9649,129 @@ msgstr "Kurang kuat saat ombak besar"
 
 msgid "Tires slower at sea"
 msgstr "Tidak cepat lelah di laut"
+
+msgid "%d%% hull, was %s"
+msgstr "Lambung %d%%, harga asli %s"
+
+msgid "%s, berth %d"
+msgstr "%s, tambatan %d"
+
+msgid "+%d s"
+msgstr "+%d dtk"
+
+msgid "+%d s fishing time per trip"
+msgstr "+%d dtk waktu pancing tiap trip"
+
+msgid "+%d%% hold, steadier, safer in storms"
+msgstr "+%d%% muatan, lebih stabil, aman di badai"
+
+msgid "+%d%% night catch"
+msgstr "+%d%% tangkapan malam"
+
+msgid "Buy %s"
+msgstr "Beli %s"
+
+msgid "Buy (%s)"
+msgstr "Beli (%s)"
+
+msgid "Clearer sonar, %d%% sharper forecast"
+msgstr "Sonar lebih jelas, perkiraan %d%% lebih tepat"
+
+msgid "Deep water"
+msgstr "Air dalam"
+
+msgid "Detail"
+msgstr "Detail"
+
+msgid "Fish in deep water, land heavy fish"
+msgstr "Pancing di air dalam, angkat ikan berat"
+
+msgid "Fish land one grade fresher"
+msgstr "Ikan naik 1 grade lebih segar"
+
+msgid "Fishing time"
+msgstr "Waktu pancing"
+
+msgid "Forecast"
+msgstr "Perkiraan"
+
+msgid "Freshness"
+msgstr "Kesegaran"
+
+msgid "Heavy fish"
+msgstr "Ikan berat"
+
+msgid "Holds %d crates"
+msgstr "Muat %d peti"
+
+msgid "Hold size"
+msgstr "Muatan"
+
+msgid "Hull %d%%"
+msgstr "Lambung %d%%"
+
+msgid "Hull is already at full condition."
+msgstr "Lambung kapal sudah mulus."
+
+msgid "Install for %s"
+msgstr "Pasang %s"
+
+msgid "Land heavy fish +%.1f m farther"
+msgstr "Angkat ikan berat +%.1f m lebih jauh"
+
+msgid "Max"
+msgstr "Maks"
+
+msgid "Maxed"
+msgstr "Maksimal"
+
+msgid "Need %s"
+msgstr "Perlu %s"
+
+msgid "Need %s."
+msgstr "Perlu %s."
+
+msgid "Night catch"
+msgstr "Tangkapan malam"
+
+msgid "Parts"
+msgstr "Suku cadang"
+
+msgid "Parts fit every boat in your fleet."
+msgstr "Suku cadang berlaku untuk semua kapalmu."
+
+msgid "Price"
+msgstr "Harga"
+
+msgid "Repair %s to 100%% hull."
+msgstr "Perbaiki %s sampai lambung 100%%."
+
+msgid "Repair (%s)"
+msgstr "Perbaiki (%s)"
+
+msgid "Same-day travel, +%d s fishing time"
+msgstr "Perjalanan sehari, +%d dtk memancing"
+
+msgid "Solid lines: your boat.\nPale lines: what you can add."
+msgstr "Garis tegas: kapalmu.\nGaris pudar: yang bisa ditambah."
+
+msgid "Steadiness"
+msgstr "Kestabilan"
+
+msgid "Trips at night, +%d%% night catch"
+msgstr "Trip malam, +%d%% tangkapan malam"
+
+msgid "Two grades fresher, live well"
+msgstr "2 grade lebih segar, bak ikan hidup"
+
+msgid "Wait for the boat to return to harbor."
+msgstr "Tunggu kapal pulang ke pelabuhan."
+
+msgid "What the next level gives you"
+msgstr "Manfaat level berikutnya"
+
+msgid "You have"
+msgstr "Dimiliki"
+
+msgid "Your fleet (%d of %d)"
+msgstr "Armadamu (%d dari %d)"

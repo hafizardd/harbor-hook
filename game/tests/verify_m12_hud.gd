@@ -101,15 +101,24 @@ func _run_checks() -> void:
 	_check_no_forbidden(trip_panel, "PlanTripPanel")
 	hud.close_panel()
 
-	# Check Boat Shed (parts + fleet + buy + repair).
+	# Check Boat Shed (parts + fleet + buy + repair across all 3 blueprint tabs).
 	hud.open_panel("boatshed")
 	await create_timer(0.22).timeout
 	await process_frame
 	var shed := hud.get_panel("boatshed") as BoatShedPanel
 	_assert(shed != null and shed.find_child("InstallPart_engine", true, false) != null, "BoatShed keeps InstallPart_engine")
-	_assert(shed != null and shed.find_child("OwnedBoat_boat_1", true, false) != null, "BoatShed shows owned fleet")
-	_assert(shed != null and shed.find_child("BuyHull_cutter", true, false) != null, "BoatShed shows BuyHull_cutter")
-	_check_no_forbidden(shed, "BoatShedPanel")
+	_check_no_forbidden(shed, "BoatShedPanel Parts")
+	if shed != null:
+		shed.set_tab("fleet")
+		await process_frame
+		_assert(shed.find_child("OwnedBoat_boat_1", true, false) != null, "BoatShed shows owned fleet")
+		_check_no_forbidden(shed, "BoatShedPanel Fleet")
+		shed.set_tab("buy")
+		await process_frame
+		_assert(shed.find_child("BuyHull_cutter", true, false) != null, "BoatShed shows BuyHull_cutter")
+		_check_no_forbidden(shed, "BoatShedPanel Buy")
+		shed.set_tab("parts")
+		await process_frame
 	hud.close_panel()
 
 	# Check resize to 2560x1440.
