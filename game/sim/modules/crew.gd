@@ -62,6 +62,7 @@ var traits_list: Array[Dictionary] = []
 var traits_by_id: Dictionary = {}
 var trait_pairs: Array[Dictionary] = []
 var perk_table: Dictionary = {} # role -> { "3": [...], "6": [...], "9": [...] }
+var _perk_effects_by_key: Dictionary = {} # "role|perk_id" -> effects Dictionary (read-only)
 var crew_skill: float = 0.0
 
 
@@ -99,6 +100,7 @@ func _load_traits() -> void:
 
 func _load_perks() -> void:
 	perk_table.clear()
+	_perk_effects_by_key.clear()
 	if not FileAccess.file_exists(PERKS_PATH):
 		push_error("SimCrew: missing %s" % PERKS_PATH)
 		return
@@ -109,6 +111,18 @@ func _load_perks() -> void:
 	var raw: Variant = (parsed as Dictionary).get("perks", {})
 	if typeof(raw) == TYPE_DICTIONARY:
 		perk_table = (raw as Dictionary).duplicate(true)
+		for role_key: Variant in perk_table:
+			var rname := str(role_key)
+			var role_map: Dictionary = perk_table[role_key] as Dictionary
+			for lv_key: Variant in role_map:
+				for item: Variant in (role_map[lv_key] as Array):
+					if typeof(item) == TYPE_DICTIONARY:
+						var d: Dictionary = item as Dictionary
+						var pid := str(d.get("id", ""))
+						if pid != "":
+							var eff: Variant = d.get("effects", {})
+							if typeof(eff) == TYPE_DICTIONARY:
+								_perk_effects_by_key["%s|%s" % [rname, pid]] = eff as Dictionary
 
 
 # --- Candidates & weekly hiring board (#59) ---
@@ -491,9 +505,8 @@ func get_perk_info(role: String, perk_id: String) -> Dictionary:
 	return {}
 
 
-## Aggregates numeric/bool effects of perks belonging to the given staff list.
-func collect_perk_effects(staff_ids: Array) -> Dictionary:
-	var out := {
+func _empty_perk_effects() -> Dictionary:
+	return {
 		"storm_mult": 0.0,
 		"extra_fish": 0,
 		"grade_acc": 0.0,
@@ -524,44 +537,61 @@ func collect_perk_effects(staff_ids: Array) -> Dictionary:
 		"morale_decay_mult": 0.0,
 		"rest_morale": 0.0,
 	}
+
+
+func _accumulate_member_perks(out: Dictionary, m: Dictionary) -> void:
+	var perks: Variant = m.get("perks")
+	if typeof(perks) != TYPE_DICTIONARY or (perks as Dictionary).is_empty():
+		return
+	var role := str(m.get("role", ""))
+	for k_lv: Variant in (perks as Dictionary):
+		var pid := str((perks as Dictionary)[k_lv])
+		if pid == "":
+			continue
+		var eff_var: Variant = _perk_effects_by_key.get("%s|%s" % [role, pid])
+		if typeof(eff_var) != TYPE_DICTIONARY:
+			continue
+		var eff: Dictionary = eff_var as Dictionary
+		for k: Variant in eff:
+			if not out.has(k):
+				continue
+			var cur: Variant = out[k]
+			if typeof(cur) == TYPE_BOOL:
+				out[k] = bool(cur) or bool(eff[k])
+			elif typeof(cur) == TYPE_INT:
+				out[k] = int(cur) + int(eff[k])
+			else:
+				out[k] = float(cur) + float(eff[k])
+
+
+## Aggregates numeric/bool effects of perks belonging to the given staff list.
+func collect_perk_effects(staff_ids: Array) -> Dictionary:
+	var out := _empty_perk_effects()
 	for raw_id in staff_ids:
 		var m := get_member(str(raw_id))
-		if m.is_empty():
-			continue
-		var role := str(m.get("role", ""))
-		for pid in member_perk_ids(m):
-			var eff: Dictionary = get_perk_info(role, pid).get("effects", {})
-			for k in eff.keys():
-				if not out.has(k):
-					continue
-				if typeof(out[k]) == TYPE_BOOL:
-					out[k] = bool(out[k]) or bool(eff[k])
-				elif typeof(out[k]) == TYPE_INT:
-					out[k] = int(out[k]) + int(eff[k])
-				else:
-					out[k] = float(out[k]) + float(eff[k])
+		if not m.is_empty():
+			_accumulate_member_perks(out, m)
 	return out
 
 
 func harbor_perk_effects() -> Dictionary:
-	var ids: Array[String] = []
+	var out := _empty_perk_effects()
 	for m in hired_staff:
-		ids.append(str(m["id"]))
-	return collect_perk_effects(ids)
+		_accumulate_member_perks(out, m)
+	return out
 
 
 ## Mechanic role & perk bonuses (#57): reduces breakdown odds, wear and repair cost.
 func mechanic_effects() -> Dictionary:
 	var has_mech := false
 	var assigned_to_shed := false
-	var ids: Array[String] = []
+	var fx := _empty_perk_effects()
 	for m in hired_staff:
 		if str(m.get("role", "")) == "mechanic":
 			has_mech = true
 			if str(m.get("assignment", "")) == "room:boat_shed":
 				assigned_to_shed = true
-			ids.append(str(m["id"]))
-	var fx := collect_perk_effects(ids)
+			_accumulate_member_perks(fx, m)
 	var base_breakdown := -0.25 if assigned_to_shed else (-0.15 if has_mech else 0.0)
 	var base_repair := -0.20 if assigned_to_shed else (-0.10 if has_mech else 0.0)
 	return {
@@ -578,14 +608,13 @@ func mechanic_effects() -> Dictionary:
 func cook_effects() -> Dictionary:
 	var has_cook := false
 	var assigned_to_mess := false
-	var ids: Array[String] = []
+	var fx := _empty_perk_effects()
 	for m in hired_staff:
 		if str(m.get("role", "")) == "cook":
 			has_cook = true
 			if str(m.get("assignment", "")) == "room:crew_mess":
 				assigned_to_mess = true
-			ids.append(str(m["id"]))
-	var fx := collect_perk_effects(ids)
+			_accumulate_member_perks(fx, m)
 	var base_recovery := 0.35 if assigned_to_mess else (0.20 if has_cook else 0.0)
 	var base_morale := 0.03 if assigned_to_mess else (0.015 if has_cook else 0.0)
 	return {
@@ -867,9 +896,15 @@ func tick_day() -> void:
 		var a := str(m.get("assignment", ""))
 		var fat := float(m.get("fatigue", 0.0))
 		var mor := float(m.get("morale", 0.85))
+		var raw_traits: Variant = m.get("traits", [])
 		var trait_rec := 1.0
-		for tid in get_member_traits(m):
-			trait_rec += float((traits_by_id.get(tid, {}) as Dictionary).get("effects", {}).get("fatigue_recovery_mult", 0.0))
+		if typeof(raw_traits) == TYPE_ARRAY:
+			for rt: Variant in (raw_traits as Array):
+				var tid := str(rt)
+				if tid != "":
+					var tdef: Variant = traits_by_id.get(tid)
+					if typeof(tdef) == TYPE_DICTIONARY:
+						trait_rec += float(((tdef as Dictionary).get("effects", {}) as Dictionary).get("fatigue_recovery_mult", 0.0))
 
 		if a == "rest":
 			fat = maxf(0.0, fat - REST_FATIGUE_RECOVERY * rec_mult * trait_rec)
@@ -882,8 +917,13 @@ func tick_day() -> void:
 		else:
 			# At sea: accumulate fatigue (softened by Cook perks & Iron Stomach).
 			var sea_mult := 1.0 + float(cook["sea_fatigue_mult"])
-			for tid in get_member_traits(m):
-				sea_mult += float((traits_by_id.get(tid, {}) as Dictionary).get("effects", {}).get("sea_fatigue_mult", 0.0))
+			if typeof(raw_traits) == TYPE_ARRAY:
+				for rt: Variant in (raw_traits as Array):
+					var tid := str(rt)
+					if tid != "":
+						var tdef: Variant = traits_by_id.get(tid)
+						if typeof(tdef) == TYPE_DICTIONARY:
+							sea_mult += float(((tdef as Dictionary).get("effects", {}) as Dictionary).get("sea_fatigue_mult", 0.0))
 			fat = clampf(fat + SEA_FATIGUE_PER_DAY * maxf(0.3, sea_mult), 0.0, 100.0)
 			if fat > 65.0:
 				mor = maxf(0.1, mor - 0.03 * decay_mult)

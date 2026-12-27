@@ -45,6 +45,10 @@ var stock: Dictionary = {}
 var last_fished_day: Dictionary = {}
 ## Total scripted depletion applied (e.g. Ch3 Northgate trawlers).
 var trawler_depletion: float = 0.0
+var _initialized: bool = false
+var _init_ground_count: int = -1
+var _regrowth_cache: Dictionary = {}
+var _pot_only_cache: Dictionary = {}
 
 
 func module_id() -> String:
@@ -55,6 +59,9 @@ func ensure_initialized() -> void:
 	var s := sim()
 	if s == null or s.home.fleet == null or s.species_db == null:
 		return
+	var gcount := s.home.fleet.grounds.size()
+	if _initialized and _init_ground_count == gcount:
+		return
 	for g: Dictionary in s.home.fleet.grounds:
 		var gid := str(g.get("id", ""))
 		if gid == "":
@@ -62,26 +69,46 @@ func ensure_initialized() -> void:
 		if not stock.has(gid) or typeof(stock[gid]) != TYPE_DICTIONARY:
 			stock[gid] = {}
 		var gmap: Dictionary = stock[gid] as Dictionary
-		for sp: Dictionary in s.species_db.catchable_species(gid) + s.species_db.pot_species(gid):
+		for sp: Dictionary in s.species_db.catchable_species(gid):
+			var sp_id := str(sp.get("id", ""))
+			if sp_id != "" and not gmap.has(sp_id):
+				gmap[sp_id] = MAX_STOCK
+		for sp: Dictionary in s.species_db.pot_species(gid):
 			var sp_id := str(sp.get("id", ""))
 			if sp_id != "" and not gmap.has(sp_id):
 				gmap[sp_id] = MAX_STOCK
 		if not last_fished_day.has(gid):
 			last_fished_day[gid] = -100
+	_initialized = true
+	_init_ground_count = gcount
 
 
 func regrowth_rate(species_id: String) -> float:
+	if _regrowth_cache.has(species_id):
+		return float(_regrowth_cache[species_id])
+	var rate := 0.055
 	if SPECIES_REGROWTH.has(species_id):
-		return float(SPECIES_REGROWTH[species_id])
-	var s := sim()
-	if s != null and s.species_db != null:
-		var sp := s.species_db.get_by_id(species_id)
-		if not sp.is_empty():
-			if sp.has("regrowth_rate"):
-				return clampf(float(sp["regrowth_rate"]), 0.01, 0.25)
-			var rar := SpeciesDB.rarity_of(sp)
-			return float(RARITY_REGROWTH.get(rar, 0.055))
-	return 0.055
+		rate = float(SPECIES_REGROWTH[species_id])
+	else:
+		var s := sim()
+		if s != null and s.species_db != null:
+			var sp := s.species_db.get_by_id(species_id)
+			if not sp.is_empty():
+				if sp.has("regrowth_rate"):
+					rate = clampf(float(sp["regrowth_rate"]), 0.01, 0.25)
+				else:
+					var rar := SpeciesDB.rarity_of(sp)
+					rate = float(RARITY_REGROWTH.get(rar, 0.055))
+	_regrowth_cache[species_id] = rate
+	return rate
+
+
+func _is_pot_only(sp_id: String) -> bool:
+	if _pot_only_cache.has(sp_id):
+		return bool(_pot_only_cache[sp_id])
+	var val := SpeciesDB.is_pot_only(sim().species_db.get_by_id(sp_id))
+	_pot_only_cache[sp_id] = val
+	return val
 
 
 func get_stock(ground_id: String, species_id: String) -> float:
@@ -132,7 +159,7 @@ func get_ground_stock_avg(ground_id: String) -> float:
 	var total := 0.0
 	var count := 0
 	for sp_id: Variant in gmap:
-		if SpeciesDB.is_pot_only(sim().species_db.get_by_id(str(sp_id))):
+		if _is_pot_only(str(sp_id)):
 			continue
 		total += clampf(float(gmap[sp_id]), 0.0, MAX_STOCK)
 		count += 1
@@ -244,16 +271,18 @@ func tick_day() -> void:
 	ensure_initialized()
 	var s := sim()
 	var today := s.calendar.total_days if s != null else 0
-	for gid: Variant in stock.keys():
+	for gid: Variant in stock:
 		var g_id := str(gid)
 		var last := int(last_fished_day.get(g_id, -100))
 		var rested := (last >= 0 and (today - last) >= REST_DAYS_THRESHOLD) or (last < 0 and today >= REST_DAYS_THRESHOLD)
 		var mult := 2.0 if rested else 1.0
 		var gmap: Dictionary = stock[gid] as Dictionary
-		for sp_id: Variant in gmap.keys():
-			var cur := clampf(float(gmap[sp_id]), MIN_SEED_FLOOR, MAX_STOCK)
+		for sp_id: Variant in gmap:
+			var cur := float(gmap[sp_id])
 			if cur >= MAX_STOCK:
 				continue
+			if cur < MIN_SEED_FLOOR:
+				cur = MIN_SEED_FLOOR
 			var r := regrowth_rate(str(sp_id)) * mult
 			var delta := r * cur * (1.0 - cur / MAX_STOCK)
 			gmap[sp_id] = clampf(cur + delta, MIN_SEED_FLOOR, MAX_STOCK)
@@ -282,6 +311,8 @@ func to_dict() -> Dictionary:
 func from_dict(data: Dictionary) -> void:
 	stock.clear()
 	last_fished_day.clear()
+	_initialized = false
+	_init_ground_count = -1
 	trawler_depletion = float(data.get("trawler_depletion", 0.0))
 	var raw_stock: Variant = data.get("stock", {})
 	if typeof(raw_stock) == TYPE_DICTIONARY:

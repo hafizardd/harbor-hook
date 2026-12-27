@@ -95,6 +95,8 @@ func upcoming() -> Array[Dictionary]:
 
 ## Latches finished keys and tells the HUD about them in one go.
 func check(quiet: bool = false) -> void:
+	if opened.size() >= defs.size():
+		return
 	var fresh: Array[Dictionary] = []
 	for def in defs:
 		var key := str(def["id"])
@@ -155,7 +157,17 @@ func _count(counter: String) -> float:
 
 
 func _tasks_done(key: String) -> bool:
-	return tasks_for(key).all(func(t: Dictionary) -> bool: return bool(t["done"]))
+	if not defs_by_id.has(key):
+		return true
+	var know_how := _ground_know_how(key)
+	if know_how > 0 and float(sim().company.know_how) < float(know_how) - 0.001:
+		return false
+	var tasks: Array = (defs_by_id[key] as Dictionary)["tasks"]
+	for task: Dictionary in tasks:
+		var target := float(task["target"])
+		if _value(task) < target - 0.001:
+			return false
+	return true
 
 
 ## Uncharted grounds and harbors that are not open yet stay out of the list.

@@ -16,6 +16,7 @@ var buyers: Array[Dictionary]:
 		return buyers_at(s.active_harbor().id if s != null else SimHarbor.HOME)
 var all_buyers: Array[Dictionary] = []
 var buyers_by_id: Dictionary = {}
+var _buyers_by_harbor: Dictionary = {}
 var demand: Dictionary = {} # species_id -> float
 var buyer_pressure: Dictionary = {} # buyer_id -> float
 var sale_history: Array[Dictionary] = []
@@ -27,23 +28,38 @@ func module_id() -> String:
 
 func load_data() -> void:
 	SimModule.load_json_list("res://data/buyers.json", "buyers", all_buyers, buyers_by_id)
+	_buyers_by_harbor.clear()
+	for b in all_buyers:
+		var hid := str(b.get("harbor", SimHarbor.HOME))
+		if not _buyers_by_harbor.has(hid):
+			var arr: Array[Dictionary] = []
+			_buyers_by_harbor[hid] = arr
+		(_buyers_by_harbor[hid] as Array[Dictionary]).append(b)
 
 
 func buyers_at(harbor: String) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for b in all_buyers:
-		if str(b.get("harbor", SimHarbor.HOME)) == harbor:
-			out.append(b)
-	return out
+	if _buyers_by_harbor.has(harbor):
+		return _buyers_by_harbor[harbor] as Array[Dictionary]
+	var empty: Array[Dictionary] = []
+	return empty
 
 
 ## The buyer here paying the most for this item: {buyer_id, net}, or {}.
 func best_buyer(item_id: int, is_smoked: bool = false) -> Dictionary:
+	var s := sim()
+	var list := s.inventory.stock_list(is_smoked)
+	var idx := SimInventory.find_item_index(list, item_id)
+	if idx < 0:
+		return {}
+	var item: Dictionary = list[idx]
 	var best := {}
+	var best_net := -1.0
 	for b in buyers:
-		var q := quote_sale(item_id, str(b["id"]), is_smoked)
-		if bool(q.get("ok", false)) and float(q["net"]) > float(best.get("net", -1.0)):
-			best = {"buyer_id": str(b["id"]), "net": float(q["net"])}
+		var bid := str(b["id"])
+		var q := _quote_item(item, bid, is_smoked, buyer_pressure, false)
+		if bool(q.get("ok", false)) and float(q["net"]) > best_net:
+			best_net = float(q["net"])
+			best = {"buyer_id": bid, "net": best_net}
 	return best
 
 
@@ -137,7 +153,7 @@ func add_pressure(buyer_id: String, fish: int) -> void:
 
 
 ## Shared pricing logic so bulk sell-all previews match real sale payouts exactly.
-func _quote_item(item: Dictionary, buyer_id: String, is_smoked: bool, pressure_map: Dictionary) -> Dictionary:
+func _quote_item(item: Dictionary, buyer_id: String, is_smoked: bool, pressure_map: Dictionary, include_why: bool = true) -> Dictionary:
 	var s := sim()
 	var item_id := int(item.get("id", 0))
 	if not buyers_by_id.has(buyer_id):
@@ -213,39 +229,40 @@ func _quote_item(item: Dictionary, buyer_id: String, is_smoked: bool, pressure_m
 	var profit := snappedf(net - cost_basis, 0.01)
 
 	var why: Array[String] = []
-	if is_smoked:
-		why.append("Smoked stock: +45% base value & no spoilage")
-	else:
-		why.append(Loc.f("Grade %s: ×%.2f", [item["grade"], g_mult]))
-		if floor_mult > float(GRADE_MULT.get(str(item["grade"]), 1.0)):
-			why.append("Tins any grade: pays at least the Grade C rate")
-	if trophy > 0.0:
-		why.append(Loc.f("Trophy size: +%d%%", int(round(trophy * 100.0))))
-	if manager_bonus > 0.0:
-		why.append(Loc.f("Harbor manager: +%d%%", int(round(manager_bonus * 100.0))))
-	if d_mult >= 1.08:
-		why.append(Loc.f("High %s demand (+%d%%)", [item["species_name"], int(round((d_mult - 1.0) * 100))]))
-	elif d_mult <= 0.92:
-		why.append(Loc.f("Soft %s demand (%d%%)", [item["species_name"], int(round((d_mult - 1.0) * 100))]))
-	if s_mult < 0.92:
-		why.append(Loc.f("%s saturated (%d%% price)", [buyer["name"], int(round(s_mult * 100))]))
-	if comm_rate > 0.0:
-		why.append(Loc.f("Broker cut: -%d%% ($%.2f)", [int(round(comm_rate * 100)), commission]))
-	if alive and alive_premium > 0.0:
-		why.append(Loc.f("Alive delivery: %s +%d%%", [str(buyer["name"]), int(round(alive_premium * 100.0))]))
-	if hand:
-		if buyer_premium > 0.0:
-			why.append(Loc.f("Hand-caught premium: %s +%d%%", [str(buyer["name"]), int(round(buyer_premium * 100.0))]))
-		if angler_hand > 0.0:
-			why.append(Loc.f("Angler hand-catch boost: +%d%%", int(round(angler_hand * 100.0))))
-		if buyer_premium <= 0.0 and angler_hand <= 0.0:
-			why.append("Hand-caught haul")
-	if haggle > 0.0:
-		why.append(Loc.f("Angler haggle: +%d%%", int(round(haggle * 100.0))))
-	if crew_sale_bonus > 0.0:
-		why.append(Loc.f("Clerk haggling: +%d%%", int(round(crew_sale_bonus * 100.0))))
-	if crew_smoked_bonus > 0.0:
-		why.append(Loc.f("Processor cure: +%d%%", int(round(crew_smoked_bonus * 100.0))))
+	if include_why:
+		if is_smoked:
+			why.append("Smoked stock: +45% base value & no spoilage")
+		else:
+			why.append(Loc.f("Grade %s: ×%.2f", [item["grade"], g_mult]))
+			if floor_mult > float(GRADE_MULT.get(str(item["grade"]), 1.0)):
+				why.append("Tins any grade: pays at least the Grade C rate")
+		if trophy > 0.0:
+			why.append(Loc.f("Trophy size: +%d%%", int(round(trophy * 100.0))))
+		if manager_bonus > 0.0:
+			why.append(Loc.f("Harbor manager: +%d%%", int(round(manager_bonus * 100.0))))
+		if d_mult >= 1.08:
+			why.append(Loc.f("High %s demand (+%d%%)", [item["species_name"], int(round((d_mult - 1.0) * 100))]))
+		elif d_mult <= 0.92:
+			why.append(Loc.f("Soft %s demand (%d%%)", [item["species_name"], int(round((d_mult - 1.0) * 100))]))
+		if s_mult < 0.92:
+			why.append(Loc.f("%s saturated (%d%% price)", [buyer["name"], int(round(s_mult * 100))]))
+		if comm_rate > 0.0:
+			why.append(Loc.f("Broker cut: -%d%% ($%.2f)", [int(round(comm_rate * 100)), commission]))
+		if alive and alive_premium > 0.0:
+			why.append(Loc.f("Alive delivery: %s +%d%%", [str(buyer["name"]), int(round(alive_premium * 100.0))]))
+		if hand:
+			if buyer_premium > 0.0:
+				why.append(Loc.f("Hand-caught premium: %s +%d%%", [str(buyer["name"]), int(round(buyer_premium * 100.0))]))
+			if angler_hand > 0.0:
+				why.append(Loc.f("Angler hand-catch boost: +%d%%", int(round(angler_hand * 100.0))))
+			if buyer_premium <= 0.0 and angler_hand <= 0.0:
+				why.append("Hand-caught haul")
+		if haggle > 0.0:
+			why.append(Loc.f("Angler haggle: +%d%%", int(round(haggle * 100.0))))
+		if crew_sale_bonus > 0.0:
+			why.append(Loc.f("Clerk haggling: +%d%%", int(round(crew_sale_bonus * 100.0))))
+		if crew_smoked_bonus > 0.0:
+			why.append(Loc.f("Processor cure: +%d%%", int(round(crew_smoked_bonus * 100.0))))
 
 	return {
 		"ok": true,
@@ -337,11 +354,11 @@ func plan_sell_all(reserve_for_quests: bool = true) -> Dictionary:
 	var s := sim()
 	var pool: Array[Dictionary] = []
 	for crate: Dictionary in s.inventory.cold_store:
-		var entry: Dictionary = crate.duplicate(true)
+		var entry: Dictionary = crate.duplicate()
 		entry["_is_smoked"] = false
 		pool.append(entry)
 	for smoked: Dictionary in s.inventory.smoked_stock:
-		var sentry: Dictionary = smoked.duplicate(true)
+		var sentry: Dictionary = smoked.duplicate()
 		sentry["_is_smoked"] = true
 		pool.append(sentry)
 
@@ -359,13 +376,14 @@ func plan_sell_all(reserve_for_quests: bool = true) -> Dictionary:
 		for n: Dictionary in s.quests.get_delivery_needs():
 			needs.append(n.duplicate(true))
 
-	var sim_pressure: Dictionary = buyer_pressure.duplicate(true)
+	var sim_pressure: Dictionary = buyer_pressure.duplicate()
 	var sales: Array[Dictionary] = []
 	var reserved: Array[Dictionary] = []
 	var skipped: Array[Dictionary] = []
 	var by_buyer: Dictionary = {}
 	var total_net := 0.0
 	var total_fish := 0
+	var local_buyers := buyers
 
 	for item: Dictionary in pool:
 		var is_smoked := bool(item.get("_is_smoked", false))
@@ -390,9 +408,9 @@ func plan_sell_all(reserve_for_quests: bool = true) -> Dictionary:
 
 		var best_q: Dictionary = {}
 		var best_net := -1.0
-		for b: Dictionary in buyers:
+		for b: Dictionary in local_buyers:
 			var bid := str(b["id"])
-			var q := _quote_item(item, bid, is_smoked, sim_pressure)
+			var q := _quote_item(item, bid, is_smoked, sim_pressure, false)
 			if bool(q.get("ok", false)) and float(q["net"]) > best_net:
 				best_net = float(q["net"])
 				best_q = q
