@@ -10000,3 +10000,39 @@ msgstr "Istirahatkan perairan yang ramai beberapa hari agar ikan langka pulih la
 
 msgid "Sell fresh crates early or smoke them before the ice runs thin."
 msgstr "Jual peti ikan segar lebih awal atau asapi sebelum esnya mencair."
+
+msgid "A boat needs a skipper. Hire Mira Solis so she can take the boat out."
+msgstr "Kapal butuh nakhoda. Rekrut Mira Solis agar ia bisa membawa kapal berlayar."
+
+msgid "Choose Harbor Shallows and press Set Sail"
+msgstr "Pilih Perairan Dangkal Pelabuhan lalu tekan Berlayar"
+
+msgid "Everything is open now. Use Map (M) or your Quest card anytime for what's next."
+msgstr "Semuanya sudah terbuka sekarang. Gunakan Peta (M) atau kartu Misi kapan saja untuk langkah berikutnya."
+
+msgid "Hire Mira Solis"
+msgstr "Rekrut Mira Solis"
+
+msgid "Let the days pass until your boat comes home with its catch."
+msgstr "Biarkan hari berlalu sampai kapalmu pulang membawa tangkapan."
+
+msgid "Send Mira out to Harbor Shallows. Check grounds anytime on the Map (M)."
+msgstr "Kirim Mira ke Perairan Dangkal Pelabuhan. Cek lokasi kapan saja lewat Peta (M)."
+
+msgid "Skip ahead with +1d until the boat returns"
+msgstr "Lompati hari dengan +1h sampai kapal kembali"
+
+msgid "The harbor is yours"
+msgstr "Pelabuhan ini milikmu"
+
+msgid "Everything in the harbor will open at once. You can replay the tour anytime from Help."
+msgstr "Semua fitur pelabuhan akan langsung terbuka. Kamu bisa memutar ulang tur kapan saja dari Bantuan."
+
+msgid "Skip Gunnar's first day?"
+msgstr "Lewati hari pertama bersama Gunnar?"
+
+msgid "Skip Tutorial"
+msgstr "Lewati Tutorial"
+
+msgid "Gunnar recommends hiring Mira Solis first."
+msgstr "Gunnar menyarankan merekrut Mira Solis lebih dulu."

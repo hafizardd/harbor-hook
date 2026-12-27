@@ -58,6 +58,9 @@ var _said_at: float = 0.0
 var _did: Dictionary = {} # "until" -> true for what happens once ("turned", "paused")
 var _all_done_t: float = 0.0
 var _spot_t: float = 0.0
+var _nudge_t: float = 0.0
+var _lock_sig: String = ""
+var _nudge_tween: Tween
 
 var _wrap: MarginContainer
 var _card: PanelContainer
@@ -109,6 +112,8 @@ func setup(p_sim: HarborSim, p_hud: HarborHUD, p_fishing: Fishing3D, p_rig: Dior
 
 	sim.day_advanced.connect(func(_i: Dictionary) -> void:
 		on_event("day")
+		if is_running() and str(current_step().get("event", "")) == "boat_home" and sim.fleet.trips.is_empty():
+			on_event("boat_home")
 		if sim.needs_owner_sea_day():
 			on_event("sea_day")
 	)
@@ -147,6 +152,105 @@ func is_replay() -> bool:
 	return _replay
 
 
+## True during a mandatory first-day tour (never during a Help-page replay).
+func is_locked() -> bool:
+	return is_running() and not _replay
+
+
+func step_id() -> String:
+	return str(current_step().get("id", ""))
+
+
+## Dock button allow-list during the mandatory tour (#243).
+func allows_dock(pid: String) -> bool:
+	if not is_locked():
+		return true
+	match step_id():
+		"catch":
+			return pid == "fish"
+		"sell":
+			return pid == "market"
+		"talk":
+			return pid == "town"
+		"hire":
+			return pid == "staff"
+		"sail":
+			return pid == "trip" or pid == "chart"
+		_:
+			return false
+
+
+## Harbor shortcut allow-list during the mandatory tour (#243).
+func allows_key(keycode: Key) -> bool:
+	if not is_locked():
+		return true
+	if keycode == KEY_ESCAPE:
+		return true
+	match step_id():
+		"catch":
+			return keycode == KEY_F
+		"sell":
+			return keycode == KEY_X
+		"talk":
+			return keycode == KEY_T
+		"hire":
+			return keycode == KEY_C
+		"sail":
+			return keycode == KEY_Z or keycode == KEY_M
+		"day":
+			return keycode == KEY_SPACE
+		_:
+			return false
+
+
+## 3D building click allow-list during the mandatory tour (#243).
+func allows_place(hitbox_name: String) -> bool:
+	if not is_locked():
+		return true
+	var want := str(current_step().get("place", ""))
+	return want != "" and want == hitbox_name
+
+
+## Fishing End Day stays locked during the Catch step until 3 fish are caught (#243).
+func allows_fishing_finish() -> bool:
+	if not is_locked() or step_id() != "catch":
+		return true
+	return _fish_in_hand() >= FISH_TO_CATCH
+
+
+## During Hire, only Mira Solis can be hired unless an older save no longer has her on the board (#243).
+func allows_hire_candidate(cand_id: String) -> bool:
+	if not is_locked() or step_id() != "hire":
+		return true
+	if cand_id == "mira_solis":
+		return true
+	if sim != null and sim.crew != null:
+		var mira_available := false
+		for c: Dictionary in sim.crew.get_hire_board():
+			if str(c.get("id", "")) == "mira_solis":
+				mira_available = true
+				break
+		if not mira_available:
+			return true # older-save safety: never get stuck if Mira is already hired/absent
+	return false
+
+
+## Nudges the guide card and flashes the ring when a blocked input is attempted (#243).
+func nudge() -> void:
+	_nudge_t = 0.55
+	_spot_t = SPOT_TIME
+	queue_redraw()
+	if _card == null or not _card.visible or HudMotion.is_reduced(self):
+		return
+	if _nudge_tween != null and _nudge_tween.is_valid():
+		_nudge_tween.kill()
+	var base_x := _card.position.x
+	_nudge_tween = _card.create_tween()
+	_nudge_tween.tween_property(_card, "position:x", base_x - 8.0, 0.06)
+	_nudge_tween.tween_property(_card, "position:x", base_x + 6.0, 0.06)
+	_nudge_tween.tween_property(_card, "position:x", base_x, 0.06)
+
+
 ## Starts the first day from the top. `replay`: on request, in a harbor that is
 ## past it, so steps no longer wait for their quests.
 func start(replay: bool = false) -> void:
@@ -154,6 +258,8 @@ func start(replay: bool = false) -> void:
 	_drop_tip()
 	_did.clear()
 	sim.story.set_flag(SimStory.TUTORIAL_FLAG, 0)
+	_lock_sig = ""
+	_sync_locks()
 
 
 func skip() -> void:
@@ -174,11 +280,85 @@ func next_step() -> void:
 	_did.clear()
 	_all_done_t = 0.0
 	_scan_t = 0.0
+	_lock_sig = ""
+	_sync_locks()
 
 
 func _finish() -> void:
 	_replay = false
 	sim.story.set_flag(SimStory.TUTORIAL_FLAG, FINISHED)
+	_lock_sig = ""
+	_sync_locks()
+
+
+## Syncs dock button locks, lock icons, and clock controls in O(1) when step/lock changes (#243).
+func _sync_locks() -> void:
+	if hud == null:
+		return
+	var locked := is_locked()
+	var sid := step_id() if locked else ""
+	var fish_ok := allows_fishing_finish()
+	var sig := "%d|%s|%d|%d" % [1 if locked else 0, sid, 1 if fish_ok else 0, 1 if _in_fishing() else 0]
+	if sig == _lock_sig:
+		return
+	_lock_sig = sig
+
+	# 1. Dock buttons: grey out locked buttons with a small lock icon overlay
+	var dock := hud.find_child("BottomDock", true, false)
+	if dock != null:
+		for btn_node in dock.find_children("Dock_*", "Button", true, false):
+			var btn := btn_node as Button
+			var pid := str(btn.name).trim_prefix("Dock_")
+			var ok := allows_dock(pid)
+			btn.disabled = not ok
+			var badge := btn.get_node_or_null("TourLockIcon") as TextureRect
+			if not ok:
+				if badge == null:
+					badge = TextureRect.new()
+					badge.name = "TourLockIcon"
+					badge.texture = HudIcons.get_icon("lock", HarborHUD.INK_MUTED)
+					badge.custom_minimum_size = Vector2(11, 11)
+					badge.size = Vector2(11, 11)
+					badge.position = Vector2(2, 2)
+					badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					btn.add_child(badge)
+				badge.visible = true
+			elif badge != null:
+				badge.visible = false
+
+	# 2. Clock controls: stopped and locked before "day", Pause + +1d open during "day", all open after
+	var pause_btn := hud.find_child("PauseButton", true, false) as Button
+	var speed_btn := hud.find_child("SpeedButton", true, false) as Button
+	var step_btn := hud.find_child("StepDayButton", true, false) as Button
+	var night_btn := hud.find_child("DayNightBtn", true, false) as Button
+	if locked:
+		if sid != "day":
+			if hud._speed_level != 0:
+				hud.set_speed(0)
+			for cb: Button in [pause_btn, speed_btn, step_btn, night_btn]:
+				if cb != null:
+					cb.disabled = true
+		else:
+			if pause_btn != null:
+				pause_btn.disabled = false
+			if step_btn != null:
+				step_btn.disabled = false
+			if speed_btn != null:
+				speed_btn.disabled = true
+			if night_btn != null:
+				night_btn.disabled = true
+	else:
+		for cb: Button in [pause_btn, speed_btn, step_btn, night_btn]:
+			if cb != null:
+				cb.disabled = false
+
+	# 3. Fishing End Day button lock during catch step until 3 fish caught
+	if _in_fishing() and fishing.hud != null:
+		var end_btn := fishing.hud.find_child("EndDayButton", true, false) as Button
+		if end_btn != null:
+			end_btn.disabled = not fish_ok
 
 
 ## Something happened in the harbor: it may end a step or call for a tip.
@@ -304,9 +484,11 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_advance_done_quests()
+	_sync_locks()
 	_watch_places()
 	_teach_fishing()
 	_advance_tried(delta)
+	_nudge_t = maxf(0.0, _nudge_t - delta)
 	if not is_running() and _tip.is_empty() and not _tip_queue.is_empty() and not _is_busy():
 		_tip = _tip_queue.pop_front()
 		# The panel it was about is gone again: offer it next time instead.
@@ -557,8 +739,8 @@ func _fill_card() -> void:
 	_fill_actions(actions, ticks)
 	_next_btn.text = next_text
 	_next_btn.visible = next_text != ""
-	# The last step has nothing left to skip.
-	_skip_btn.visible = is_running() and not wide and step_index() < _steps.size() - 1
+	# During a mandatory tour, Skip lives in the harbor menu (Esc) with confirmation (#243).
+	_skip_btn.visible = _replay and is_running() and not wide and step_index() < _steps.size() - 1
 	_buttons.visible = _next_btn.visible or _skip_btn.visible
 	var face := 34.0 if wide else 52.0
 	_portrait_frame.custom_minimum_size = Vector2(face, face)
@@ -744,8 +926,8 @@ func _draw() -> void:
 			_ring_box.set_border_width_all(3)
 			_ring_box.border_color = HarborHUD.ACCENT_ORANGE
 			_ring_box.shadow_size = 5
-		_ring_box.shadow_color = Color(HarborHUD.ACCENT_ORANGE, 0.16 + 0.16 * beat)
-		draw_style_box(_ring_box, r.grow(3.0 + 3.0 * beat))
+		_ring_box.shadow_color = Color(HarborHUD.ACCENT_ORANGE, 0.48 if _nudge_t > 0.0 else (0.16 + 0.16 * beat))
+		draw_style_box(_ring_box, r.grow(5.0 if _nudge_t > 0.0 else (3.0 + 3.0 * beat)))
 		_draw_click(r, beat)
 	var at: Variant = _place_point()
 	if at != null:

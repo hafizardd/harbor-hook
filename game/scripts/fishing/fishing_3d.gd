@@ -65,7 +65,13 @@ func _ready() -> void:
 	hud.fish_point = _fish_screen_point
 	hud.auto_fish_pressed.connect(func() -> void: controller.auto_fish_rest())
 	hud.recall_pressed.connect(func() -> void: controller.recall())
-	hud.end_day_pressed.connect(func() -> void: controller.finish())
+	hud.end_day_pressed.connect(func() -> void:
+		var g := _find_guide()
+		if g != null and not g.allows_fishing_finish():
+			g.nudge()
+			return
+		controller.finish()
+	)
 	hud.again_pressed.connect(func() -> void: again_requested.emit())
 	hud.photo_pressed.connect(func() -> void: photo_requested.emit())
 	hud.return_pressed.connect(func() -> void: exit_requested.emit())
@@ -354,7 +360,11 @@ func _unhandled_input(event: InputEvent) -> void:
 					hud.close_lure_bag()
 			KEY_ESCAPE:
 				if k.pressed and c.is_running():
-					c.finish()
+					var g := _find_guide()
+					if g != null and not g.allows_fishing_finish():
+						g.nudge()
+					else:
+						c.finish()
 					get_viewport().set_input_as_handled()
 			KEY_R:
 				if k.pressed and c.recall():
@@ -382,6 +392,15 @@ func _summary_key(k: InputEventKey) -> void:
 			get_viewport().set_input_as_handled()
 			if hud.summary_accepts_keys():
 				exit_requested.emit()
+
+
+func _find_guide() -> HarborGuide:
+	var parent := get_parent()
+	if parent != null and parent.get_parent() != null:
+		var g := parent.get_parent().find_child("HarborGuide", true, false)
+		if g is HarborGuide:
+			return g as HarborGuide
+	return null
 
 
 ## Mouse ray onto the water plane (y = 0); null when it misses.

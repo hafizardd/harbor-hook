@@ -57,24 +57,24 @@
     },
     {
       "id": "hire",
-      "title": "Hire a hand",
+      "title": "Hire Mira Solis",
       "quest": "pro_04_hire_deckhand",
-      "text": "A boat needs crew. Not enough money yet? Fish another day first.",
+      "text": "A boat needs a skipper. Hire Mira Solis so she can take the boat out.",
       "do": [
         {"text": "Open Crew", "keys": ["C"], "until": "panel:staff"},
-        {"text": "Hire someone you can afford", "keys": ["mouse"]}
+        {"text": "Hire Mira Solis", "keys": ["mouse"]}
       ],
-      "targets": ["Hire_*", "CrewTab_hire", "Dock_staff"],
+      "targets": ["Hire_mira_solis", "Hire_*", "CrewTab_hire", "Dock_staff"],
       "place": "OfficeHitbox"
     },
     {
       "id": "sail",
       "title": "Send the boat out",
       "quest": "pro_05_first_trip",
-      "text": "The boat brings in fish while you do something else.",
+      "text": "Send Mira out to Harbor Shallows. Check grounds anytime on the Map (M).",
       "do": [
         {"text": "Open Fleet", "keys": ["Z"], "until": "panel:trip"},
-        {"text": "Choose who sails, then press Set Sail", "keys": ["mouse"]}
+        {"text": "Choose Harbor Shallows and press Set Sail", "keys": ["mouse"]}
       ],
       "targets": ["SetSail_*", "CrewChip_*", "Dock_trip"],
       "place": "BoatHitbox"
@@ -82,18 +82,18 @@
     {
       "id": "day",
       "title": "Let time pass",
-      "event": "day",
-      "text": "Boats come home and buyers pay as the days go by.",
+      "event": "boat_home",
+      "text": "Let the days pass until your boat comes home with its catch.",
       "do": [
         {"text": "Stop the clock, then start it again", "keys": ["Space"], "until": "paused", "targets": ["PauseButton"]},
-        {"text": "Skip to tomorrow with +1d", "keys": ["mouse"]}
+        {"text": "Skip ahead with +1d until the boat returns", "keys": ["mouse"]}
       ],
       "targets": ["StepDayButton"]
     },
     {
       "id": "done",
-      "title": "Fair winds",
-      "text": "That's the job. Your next task is always on the Quest card, top left. I'll speak up when something is new.",
+      "title": "The harbor is yours",
+      "text": "Everything is open now. Use Map (M) or your Quest card anytime for what's next.",
       "targets": ["TrackerCard"],
       "next": "Thanks, Gunnar"
     }
