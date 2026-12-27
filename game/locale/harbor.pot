@@ -2,6 +2,18 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
+#: autoload/scene_router.gd ui/loading_screen.gd
+msgid "Preparing the harbor..."
+msgstr ""
+
+#: autoload/scene_router.gd scripts/harbor_spike.gd
+msgid "Ready to cast off!"
+msgstr ""
+
+#: autoload/scene_router.gd ui/loading_screen.gd ui/panels/sea_chart_panel.gd
+msgid "Skarra Cove"
+msgstr ""
+
 #: data/boats.json data/unlocks.json
 msgid "Cutter"
 msgstr ""
@@ -6963,6 +6975,10 @@ msgid "Back to Harbor (F)"
 msgstr ""
 
 #: scripts/harbor_spike.gd
+msgid "Charting the cove..."
+msgstr ""
+
+#: scripts/harbor_spike.gd
 msgid "Day Mode (N)"
 msgstr ""
 
@@ -6991,11 +7007,27 @@ msgid "Quay"
 msgstr ""
 
 #: scripts/harbor_spike.gd
+msgid "Raising the pier and town..."
+msgstr ""
+
+#: scripts/harbor_spike.gd
+msgid "Rigging the lines and crew..."
+msgstr ""
+
+#: scripts/harbor_spike.gd
+msgid "Setting up the buildings..."
+msgstr ""
+
+#: scripts/harbor_spike.gd
 msgid "Squawk!"
 msgstr ""
 
 #: scripts/harbor_spike.gd
 msgid "The boat is home: the whole trip's catch is in the cold store."
+msgstr ""
+
+#: scripts/harbor_spike.gd
+msgid "Warming the lanterns and tide..."
 msgstr ""
 
 #: scripts/harbor_spike.gd
@@ -9332,6 +9364,26 @@ msgstr ""
 
 #: ui/hud_motion.gd
 msgid "%s: %s to %s"
+msgstr ""
+
+#: ui/loading_screen.gd
+msgid "Cast beside ripples and diving gulls so you do not spook the school."
+msgstr ""
+
+#: ui/loading_screen.gd
+msgid "HARBOR HOOK"
+msgstr ""
+
+#: ui/loading_screen.gd
+msgid "Keep the fight gauge in the green and ease off before the red."
+msgstr ""
+
+#: ui/loading_screen.gd
+msgid "Rest overfished grounds for a few days so rare stocks bounce back."
+msgstr ""
+
+#: ui/loading_screen.gd
+msgid "Sell fresh crates early or smoke them before the ice runs thin."
 msgstr ""
 
 #: ui/panels/aquarium_panel.gd
@@ -12184,10 +12236,6 @@ msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
 msgid "Set %d pot%s for %d bait. Ready in %d days."
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
-msgid "Skarra Cove"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd

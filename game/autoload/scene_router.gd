@@ -16,12 +16,14 @@ extends Node
 
 signal view_changed(view: String, params: Dictionary)
 signal transition_finished(view: String)
+signal load_progress_changed(progress: float, stage: String)
 
 const VIEWS: Array[String] = ["menu", "diorama", "fishing", "sea_chart", "cutscene"]
 const SCENES := {
 	"menu": "res://scenes/main_menu.tscn",
 	"diorama": "res://scenes/harbor_spike.tscn",
 }
+const LOADING_SCREEN_SCRIPT := preload("res://ui/loading_screen.gd")
 const FADE_TIME: float = 0.22
 
 var current_view: String = ""
@@ -30,6 +32,7 @@ var _pending_params: Dictionary = {}
 var _busy: bool = false
 var _fade_layer: CanvasLayer
 var _fade_rect: ColorRect
+var _loading_screen: Control
 
 
 func _ready() -> void:
@@ -43,6 +46,9 @@ func _ready() -> void:
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fade_layer.add_child(_fade_rect)
+	_loading_screen = LOADING_SCREEN_SCRIPT.new() as Control
+	_loading_screen.name = "LoadingScreen"
+	_fade_layer.add_child(_loading_screen)
 
 
 ## The scene that hosts in-game views calls this in _ready (and it is
@@ -100,9 +106,15 @@ func notify_view(view: String, params: Dictionary = {}) -> void:
 	view_changed.emit(view, params)
 
 
+func get_loading_screen() -> Control:
+	return _loading_screen
+
+
 func clear() -> void:
 	_pending_params = {}
 	_host = null
+	if _loading_screen != null and _loading_screen.has_method("hide_immediate"):
+		_loading_screen.call("hide_immediate")
 
 
 func _uses_camera_transition(view: String, params: Dictionary, in_host: bool) -> bool:
@@ -115,6 +127,10 @@ func _uses_camera_transition(view: String, params: Dictionary, in_host: bool) ->
 	if current_view == view:
 		return false
 	return _host.has_method("run_camera_transition")
+
+
+func _uses_loading_screen(view: String, in_host: bool) -> bool:
+	return not in_host and view == "diorama" and _loading_screen != null
 
 
 func _is_reduce_motion() -> bool:
@@ -133,6 +149,9 @@ func _run_transition(view: String, params: Dictionary, in_host: bool) -> void:
 		_busy = false
 		transition_finished.emit(view)
 		return
+	if _uses_loading_screen(view, in_host):
+		await _run_loading_transition(view, params)
+		return
 	await _fade(1.0, FADE_TIME * (0.6 if in_host else 1.0))
 	if in_host:
 		_host.enter_view(view, params)
@@ -146,6 +165,75 @@ func _run_transition(view: String, params: Dictionary, in_host: bool) -> void:
 	await _fade(0.0, FADE_TIME)
 	_busy = false
 	transition_finished.emit(view)
+
+
+func _run_loading_transition(view: String, params: Dictionary) -> void:
+	if _fade_rect != null:
+		_fade_rect.color.a = 0.0
+		_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title := str(params.get("loading_title", "Skarra Cove"))
+	var initial_stage := "Preparing the harbor..."
+	_loading_screen.call("show_loading", title, initial_stage, 0.12)
+	_report_load_progress(0.04, initial_stage)
+	# Render two frames so the loading screen is visibly on screen before heavy work starts.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_inside_tree():
+		_busy = false
+		return
+
+	var scene_path: String = str(SCENES[view])
+	# Load the scene resource synchronously: it is tiny compared with the staged
+	# harbor build below, and avoids Godot's threaded loader leaving internal
+	# RefCounted task objects behind at exit (#10).
+	_report_load_progress(0.14, "Preparing the harbor...")
+	var packed := load(scene_path) as PackedScene
+
+	var staged_params := params.duplicate(true)
+	staged_params["_staged_load"] = true
+	_pending_params = staged_params
+	_host = null
+	if packed != null:
+		get_tree().change_scene_to_packed(packed)
+	else:
+		get_tree().change_scene_to_file(scene_path)
+
+	# Wait for the new scene to become current_scene and finish _ready().
+	var new_scene: Node = null
+	for _i in range(12):
+		await get_tree().process_frame
+		if not is_inside_tree():
+			_busy = false
+			return
+		var cur := get_tree().current_scene
+		if cur != null and cur.has_method("run_staged_load"):
+			new_scene = cur
+			break
+
+	if new_scene != null:
+		var on_progress := func(frac: float, stage: String) -> void:
+			var mapped := lerpf(0.16, 0.98, clampf(frac, 0.0, 1.0))
+			_report_load_progress(mapped, stage)
+		await new_scene.call("run_staged_load", on_progress)
+		if not is_inside_tree():
+			_busy = false
+			return
+
+	_report_load_progress(1.0, "Ready to cast off!")
+	await get_tree().process_frame
+	if not is_inside_tree():
+		_busy = false
+		return
+	notify_view(view, params)
+	await _loading_screen.call("hide_loading", FADE_TIME)
+	_busy = false
+	transition_finished.emit(view)
+
+
+func _report_load_progress(fraction: float, stage: String) -> void:
+	if _loading_screen != null and _loading_screen.has_method("set_progress"):
+		_loading_screen.call("set_progress", fraction, stage)
+	load_progress_changed.emit(fraction, stage)
 
 
 func _fade(to_alpha: float, duration: float) -> void:

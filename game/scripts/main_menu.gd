@@ -47,16 +47,29 @@ var selected_look: String = "oilskin"
 var current_view: String = "home" # "home", "new", "load", "settings", "help"
 
 var _audio: HarborAudio
+var _poster: Control
+var _backdrop_container: SubViewportContainer
+var _backdrop_vp: SubViewport
+var _backdrop_world: Node3D
+var _backdrop_env: Environment
+var _backdrop_sun: DirectionalLight3D
+var _backdrop_sea_mat: ShaderMaterial
 var _backdrop_pivot: Node3D
 var _backdrop_cam: Camera3D
 var _backdrop_tod: TimeOfDay
 var _backdrop_t: float = 0.0
+var _desired_tod: float = 0.66
+var _backdrop_building: bool = false
+var _backdrop_full_built: bool = false
+var _backdrop_cancelled: bool = false
+var _backdrop_fade_tw: Tween
 var _preview_root: Node3D
 var _preview_model: Node3D
 var _cam_blend: float = 0.0 # 0 = orbiting harbor hero, 1 = close pier skipper preview
 var _last_view_btn: Button
 var _language_btn: Button
 var _offered_name: String = ""
+var _settings_video_cb: Callable
 
 var _new_view: VBoxContainer
 var _load_view: VBoxContainer
@@ -95,7 +108,7 @@ var start_btn: Button
 func _ready() -> void:
 	_audio = HarborAudio.new()
 	add_child(_audio)
-	_build_backdrop()
+	_build_poster_backdrop()
 	_build_left_scrim()
 	_style_chrome()
 	_build_sub_views()
@@ -122,6 +135,7 @@ func _ready() -> void:
 	select_look("oilskin")
 	show_view("home", false)
 	_play_intro()
+	_connect_video_settings()
 
 	var music := get_node_or_null("/root/Music")
 	if music != null and music.has_method("set_state"):
@@ -129,10 +143,25 @@ func _ready() -> void:
 
 	var bench := FishingBench.requested()
 	if bench != "":
-		# Performance benchmark (#18): skip the menu, no saves.
+		# Performance benchmark (#18): skip menu 3D backdrop and go straight to harbor.
 		var router := get_node_or_null("/root/SceneRouter")
 		if router != null:
 			router.call("go_to", "diorama", {"load_save": false, "bench": bench})
+		return
+
+	# Show menu immediately over MenuPoster; build live 3D harbor incrementally on Medium/High (#248).
+	if not _is_low_backdrop_mode():
+		_build_backdrop_incremental.call_deferred()
+
+
+func _exit_tree() -> void:
+	_backdrop_cancelled = true
+	if _backdrop_fade_tw != null and _backdrop_fade_tw.is_valid():
+		_backdrop_fade_tw.kill()
+	_backdrop_fade_tw = null
+	var settings := get_node_or_null("/root/Settings")
+	if settings != null and _settings_video_cb.is_valid() and settings.is_connected("changed", _settings_video_cb):
+		settings.disconnect("changed", _settings_video_cb)
 
 
 func _process(delta: float) -> void:
@@ -207,6 +236,7 @@ func show_view(view_name: String, play_sfx: bool = true) -> void:
 		"home":
 			_refresh_continue_state()
 			_refresh_mute_label()
+			_sync_low_backdrop_visibility()
 			var focus_btn := _last_view_btn
 			if focus_btn == null or not focus_btn.is_visible_in_tree() or focus_btn.disabled:
 				focus_btn = continue_btn if not continue_btn.disabled else new_btn
@@ -214,6 +244,7 @@ func show_view(view_name: String, play_sfx: bool = true) -> void:
 				focus_btn.grab_focus()
 		"new":
 			_last_view_btn = new_btn
+			_ensure_skipper_preview_ready()
 			_new_picker.reload()
 			var free_slot := SaveGame.first_free_slot()
 			_new_picker.select(free_slot)
@@ -224,13 +255,16 @@ func show_view(view_name: String, play_sfx: bool = true) -> void:
 				name_input.grab_focus()
 		"load":
 			_last_view_btn = continue_btn
+			_sync_low_backdrop_visibility()
 			_load_picker.reload()
 			if is_inside_tree():
 				_load_picker.focus_first.call_deferred()
 		"settings":
 			_last_view_btn = settings_btn
+			_sync_low_backdrop_visibility()
 		"help":
 			_last_view_btn = help_btn
+			_sync_low_backdrop_visibility()
 
 	if not is_home and leaving != view_name:
 		_sub_card.reset_size()
@@ -261,8 +295,17 @@ func select_look(look_id: String) -> void:
 
 ## Sets the backdrop time of day (0..1) so readability can be tested at any hour.
 func set_time_of_day(t: float) -> void:
+	_desired_tod = t
 	if _backdrop_tod != null:
 		_backdrop_tod.set_time(t)
+
+
+func is_3d_backdrop_built() -> bool:
+	return _backdrop_full_built
+
+
+func is_using_poster_backdrop() -> bool:
+	return _poster != null and _poster.visible
 
 
 func _on_start_harbor_pressed() -> void:
@@ -276,6 +319,7 @@ func _on_start_harbor_pressed() -> void:
 
 
 func _launch_new_harbor(slot: String) -> void:
+	_backdrop_cancelled = true
 	var pname := name_input.text.strip_edges() if name_input != null else ""
 	if pname == "":
 		pname = Loc.t("Skipper")
@@ -290,6 +334,7 @@ func _launch_new_harbor(slot: String) -> void:
 
 
 func _launch_loaded_harbor(_slot: String, path: String) -> void:
+	_backdrop_cancelled = true
 	var router := get_node_or_null("/root/SceneRouter")
 	if router != null:
 		router.call("go_to", "diorama", {
@@ -667,104 +712,254 @@ func _build_left_scrim() -> void:
 	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(scrim)
-	move_child(scrim, 2) # above Bg (0) and Backdrop3D (1), below SafeMargin
+	move_child(scrim, 2) # above Bg (0) and MenuPoster (1), below SafeMargin
 
 
-# --- Live 3D harbor backdrop ---
+# --- Lightweight styled poster backdrop (shown immediately on frame 0, kept on Low preset) ---
 
-func _build_backdrop() -> void:
-	var container := SubViewportContainer.new()
-	container.name = "Backdrop3D"
-	container.stretch = true
-	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(container)
-	move_child(container, 1) # just above the flat Bg colour
+func _build_poster_backdrop() -> void:
+	_poster = _MenuPosterBackdrop.new()
+	_poster.name = "MenuPoster"
+	_poster.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_poster.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_poster)
+	move_child(_poster, 1) # above Bg (0), below LeftScrim
+
+
+func _is_low_backdrop_mode() -> bool:
 	var settings := get_node_or_null("/root/Settings")
-	var vp := SubViewport.new()
-	vp.own_world_3d = true
-	vp.msaa_3d = settings.call("get_viewport_msaa") as Viewport.MSAA if settings != null and settings.has_method("get_viewport_msaa") else Viewport.MSAA_2X
-	container.add_child(vp)
+	return settings != null and settings.has_method("is_low_effects") and bool(settings.call("is_low_effects"))
 
-	var world := Node3D.new()
-	vp.add_child(world)
+
+func _connect_video_settings() -> void:
+	var settings := get_node_or_null("/root/Settings")
+	if settings == null or not settings.has_signal("changed"):
+		return
+	_settings_video_cb = func(key: String, _val: Variant) -> void:
+		if not is_inside_tree():
+			return
+		if _backdrop_vp != null and is_instance_valid(_backdrop_vp):
+			if key in ["video/msaa", "video/effects_quality"]:
+				_backdrop_vp.msaa_3d = settings.call("get_viewport_msaa") as Viewport.MSAA
+		if key in ["video/glow", "video/shadows", "video/effects_quality"]:
+			HarborArt.apply_environment_quality(_backdrop_env, _backdrop_sun, settings)
+		if key in ["video/simple_water", "video/effects_quality"] and _backdrop_sea_mat != null:
+			_backdrop_sea_mat.set_shader_parameter("simple_water", 1.0 if bool(settings.call("is_simple_water")) else 0.0)
+		if key == "video/effects_quality":
+			if _is_low_backdrop_mode():
+				# Stop an in-flight 3D build; the poster takes over immediately.
+				if _backdrop_building:
+					_backdrop_cancelled = true
+				_sync_low_backdrop_visibility()
+			else:
+				if _backdrop_full_built:
+					if _backdrop_vp != null:
+						_backdrop_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+					if _backdrop_container != null:
+						_backdrop_container.visible = true
+						_backdrop_container.modulate.a = 1.0
+					if _poster != null:
+						_poster.visible = false
+				elif not _backdrop_building:
+					_backdrop_cancelled = false
+					_build_backdrop_incremental.call_deferred()
+	settings.connect("changed", _settings_video_cb)
+
+
+func _sync_low_backdrop_visibility() -> void:
+	if not _is_low_backdrop_mode():
+		return
+	var need_preview := current_view == "new"
+	if _backdrop_container != null:
+		_backdrop_container.visible = need_preview
+		_backdrop_container.modulate.a = 1.0 if need_preview else 0.0
+	if _backdrop_vp != null:
+		_backdrop_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if need_preview else SubViewport.UPDATE_DISABLED
+	if _poster != null:
+		_poster.visible = not need_preview
+
+
+## Ensures the lightweight camera + skipper preview exist when opening Skipper Setup
+## (even on Low preset or while the incremental harbor build is still running).
+func _ensure_skipper_preview_ready() -> void:
+	_ensure_backdrop_core()
+	if _preview_model == null:
+		_refresh_preview()
+	if _is_low_backdrop_mode():
+		if _backdrop_world != null and _backdrop_world.get_node_or_null("LowPreviewPier") == null:
+			var pier := HarborArt.box("LowPreviewPier", Vector3(3.2, 0.24, 4.0), Vector3(4.2, HarborSet.FINGER_Y - 0.12, 6.6), HarborArt.mat(HarborArt.TIMBER, 0.9))
+			pier.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_backdrop_world.add_child(pier)
+		if _backdrop_vp != null:
+			_backdrop_vp.transparent_bg = true
+			_backdrop_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		if _backdrop_container != null:
+			_backdrop_container.visible = true
+			_backdrop_container.modulate.a = 1.0
+		if _poster != null:
+			_poster.visible = true
+
+
+# --- Incremental live 3D harbor backdrop (shared Environment/Sun with HarborSpike) ---
+
+func _reset_backdrop_core() -> void:
+	_backdrop_cancelled = false
+	if _backdrop_fade_tw != null and _backdrop_fade_tw.is_valid():
+		_backdrop_fade_tw.kill()
+	_backdrop_fade_tw = null
+	if _backdrop_container != null and is_instance_valid(_backdrop_container):
+		if _backdrop_container.get_parent() != null:
+			_backdrop_container.get_parent().remove_child(_backdrop_container)
+		_backdrop_container.queue_free()
+	_backdrop_container = null
+	_backdrop_vp = null
+	_backdrop_world = null
+	_backdrop_env = null
+	_backdrop_sun = null
+	_backdrop_sea_mat = null
+	_backdrop_pivot = null
+	_backdrop_cam = null
+	_backdrop_tod = null
+	_preview_root = null
+	_preview_model = null
+	_backdrop_full_built = false
+	_backdrop_building = false
+
+
+func _ensure_backdrop_core() -> void:
+	if _backdrop_container != null:
+		return
+	var settings := get_node_or_null("/root/Settings")
+	_backdrop_container = SubViewportContainer.new()
+	_backdrop_container.name = "Backdrop3D"
+	_backdrop_container.stretch = true
+	_backdrop_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_backdrop_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_backdrop_container.modulate.a = 0.0
+	add_child(_backdrop_container)
+	# Keep Z-order: Bg (0) -> MenuPoster (1) -> Backdrop3D (2) -> LeftScrim (3) -> SafeMargin (4)
+	var scrim := get_node_or_null("LeftScrim")
+	if scrim != null:
+		move_child(_backdrop_container, scrim.get_index())
+	else:
+		move_child(_backdrop_container, 2)
+
+	_backdrop_vp = SubViewport.new()
+	_backdrop_vp.own_world_3d = true
+	_backdrop_vp.msaa_3d = settings.call("get_viewport_msaa") as Viewport.MSAA if settings != null and settings.has_method("get_viewport_msaa") else Viewport.MSAA_2X
+	_backdrop_container.add_child(_backdrop_vp)
+
+	_backdrop_world = Node3D.new()
+	_backdrop_vp.add_child(_backdrop_world)
 	var env_node := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = 30.0
-	env.fog_depth_end = 80.0
-	env.fog_density = 1.0
-	env.fog_sky_affect = 0.0
-	env.glow_enabled = bool(settings.call("is_glow_enabled")) if settings != null and settings.has_method("is_glow_enabled") else true
-	env.glow_intensity = 0.55
-	env.glow_strength = 0.9
-	env.glow_bloom = 0.04
-	env.glow_hdr_threshold = 0.95
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
-	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.08
-	env.adjustment_contrast = 1.04
-	env_node.environment = env
-	world.add_child(env_node)
-	var sun := DirectionalLight3D.new()
-	sun.shadow_enabled = bool(settings.call("is_shadows_enabled")) if settings != null and settings.has_method("is_shadows_enabled") else true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 55.0
-	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.2
-	sun.shadow_blur = 1.6
-	sun.light_angular_distance = 1.5
-	world.add_child(sun)
+	_backdrop_env = HarborArt.create_harbor_environment(settings)
+	env_node.environment = _backdrop_env
+	_backdrop_world.add_child(env_node)
+	_backdrop_sun = DirectionalLight3D.new()
+	HarborArt.configure_harbor_sun(_backdrop_sun, settings)
+	_backdrop_world.add_child(_backdrop_sun)
 
+	_backdrop_tod = TimeOfDay.new()
+	_backdrop_tod.running = false
+	_backdrop_world.add_child(_backdrop_tod)
+	_backdrop_tod.setup(_backdrop_sun, _backdrop_env, null)
+	_backdrop_tod.set_time(_desired_tod)
+
+	# Owner preview standing at the end of the fishing pier (changes with the chosen look)
+	_preview_root = Node3D.new()
+	_preview_root.position = SKIPPER_PREVIEW_POS
+	_preview_root.rotation.y = 0.55
+	_backdrop_world.add_child(_preview_root)
+	_preview_root.add_child(HarborArt.blob_shadow(0.45, 0.42))
+
+	_backdrop_pivot = Node3D.new()
+	_backdrop_pivot.position = HOME_PIVOT_POS
+	_backdrop_pivot.rotation.y = deg_to_rad(22.0)
+	_backdrop_world.add_child(_backdrop_pivot)
+	_backdrop_cam = Camera3D.new()
+	_backdrop_cam.fov = 32.0
+	_backdrop_cam.transform = Transform3D(Basis.IDENTITY, HOME_CAM_POS).looking_at(HOME_LOOK_LOCAL, Vector3.UP)
+	_backdrop_pivot.add_child(_backdrop_cam)
+	_backdrop_cam.current = true
+
+
+func _build_backdrop_incremental() -> void:
+	if _backdrop_building or _backdrop_full_built or _backdrop_cancelled or not is_inside_tree():
+		return
+	if _is_low_backdrop_mode():
+		return
+	_backdrop_building = true
+
+	# Yield one frame first so the menu paints immediately over MenuPoster.
+	await get_tree().process_frame
+	if _backdrop_cancelled or not is_inside_tree() or _is_low_backdrop_mode():
+		_backdrop_building = false
+		return
+
+	# A previous build may have been interrupted by a preset switch; start clean
+	# so no partial sea, set or rooms are duplicated.
+	if _backdrop_container != null and not _backdrop_full_built:
+		_reset_backdrop_core()
+
+	# Stage 1: Core SubViewport, shared Environment/Sun, camera, skipper preview anchor.
+	_ensure_backdrop_core()
+	_backdrop_vp.transparent_bg = false
+	_backdrop_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var low_pier := _backdrop_world.get_node_or_null("LowPreviewPier")
+	if low_pier != null:
+		low_pier.queue_free()
+	await get_tree().process_frame
+	if _backdrop_cancelled or not is_inside_tree() or _is_low_backdrop_mode():
+		_backdrop_building = false
+		return
+
+	# Stage 2: Sea shader, boat, and skipper preview model.
+	var settings := get_node_or_null("/root/Settings")
 	var sea := MeshInstance3D.new()
+	sea.name = "SeaSurface"
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(160.0, 160.0)
 	plane.subdivide_width = 32
 	plane.subdivide_depth = 32
 	sea.mesh = plane
-	var sea_mat := ShaderMaterial.new()
-	sea_mat.shader = load("res://shaders/harbor_water.gdshader")
+	_backdrop_sea_mat = ShaderMaterial.new()
+	_backdrop_sea_mat.shader = load("res://shaders/harbor_water.gdshader")
 	if settings != null and settings.has_method("is_simple_water"):
-		sea_mat.set_shader_parameter("simple_water", 1.0 if bool(settings.call("is_simple_water")) else 0.0)
-	sea.material_override = sea_mat
+		_backdrop_sea_mat.set_shader_parameter("simple_water", 1.0 if bool(settings.call("is_simple_water")) else 0.0)
+	sea.material_override = _backdrop_sea_mat
+	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sea.layers = 2
-	world.add_child(sea)
-	if settings != null and settings.has_signal("changed"):
-		var on_vid := func(key: String, _val: Variant) -> void:
-			if not is_instance_valid(vp):
-				return
-			if key in ["video/msaa", "video/effects_quality"]:
-				vp.msaa_3d = settings.call("get_viewport_msaa") as Viewport.MSAA
-			if key in ["video/glow", "video/effects_quality"]:
-				env.glow_enabled = bool(settings.call("is_glow_enabled"))
-			if key in ["video/shadows", "video/effects_quality"]:
-				sun.shadow_enabled = bool(settings.call("is_shadows_enabled"))
-			if key in ["video/simple_water", "video/effects_quality"]:
-				sea_mat.set_shader_parameter("simple_water", 1.0 if bool(settings.call("is_simple_water")) else 0.0)
-		settings.connect("changed", on_vid)
-		vp.tree_exiting.connect(func() -> void:
-			if settings.is_connected("changed", on_vid):
-				settings.disconnect("changed", on_vid)
-		)
+	_backdrop_world.add_child(sea)
+	_backdrop_tod.setup(_backdrop_sun, _backdrop_env, _backdrop_sea_mat)
+	_backdrop_tod.set_time(_desired_tod)
+	var boat := BoatModel.create("skiff", {})
+	boat.position = Vector3(-3.0, 0.15, 6.2)
+	_backdrop_world.add_child(boat)
+	if _preview_model == null:
+		_refresh_preview()
+	await get_tree().process_frame
+	if _backdrop_cancelled or not is_inside_tree() or _is_low_backdrop_mode():
+		_backdrop_building = false
+		return
 
-	_backdrop_tod = TimeOfDay.new()
-	_backdrop_tod.running = false
-	world.add_child(_backdrop_tod)
-	_backdrop_tod.setup(sun, env, sea_mat)
-	_backdrop_tod.set_time(0.66)
-
+	# Stage 3: HarborSet scenery + SeasonPaint (matches harbor shader path so shaders compile once).
 	var set_node := HarborSet.new()
-	world.add_child(set_node)
+	set_node.name = "HarborSet"
+	_backdrop_world.add_child(set_node)
 	set_node.build(_backdrop_tod)
+	SeasonPaint.show_season("spring")
+	SeasonPaint.paint(set_node)
+	await get_tree().process_frame
+	if _backdrop_cancelled or not is_inside_tree() or _is_low_backdrop_mode():
+		_backdrop_building = false
+		return
+
+	# Stage 4: Cutaway office & cold store rooms.
 	var office := CutawayRoom.new()
 	office.position = Vector3(-1.4, 0.9, -0.7)
 	office.floor_texture = load("res://assets/textures/office_oak.png")
 	office.wall_texture = load("res://assets/textures/wall_clapboard.png")
-	world.add_child(office)
+	_backdrop_world.add_child(office)
 	var cold := CutawayRoom.new()
 	cold.room_kind = "cold"
 	cold.room_size = Vector3(3.2, 2.1, 3.1)
@@ -774,28 +969,29 @@ func _build_backdrop() -> void:
 	cold.wall_tint = Color(0.62, 0.74, 0.82)
 	cold.interior_light_color = HarborArt.FROST
 	cold.position = Vector3(3.25, 0.9, 0.45)
-	world.add_child(cold)
-	var boat := BoatModel.create("skiff", {})
-	boat.position = Vector3(-3.0, 0.15, 6.2)
-	world.add_child(boat)
+	_backdrop_world.add_child(cold)
+	await get_tree().process_frame
+	if _backdrop_cancelled or not is_inside_tree() or _is_low_backdrop_mode():
+		_backdrop_building = false
+		return
 
-	# Owner preview standing at the end of the fishing pier (changes with the chosen look)
-	_preview_root = Node3D.new()
-	_preview_root.position = SKIPPER_PREVIEW_POS
-	_preview_root.rotation.y = 0.55
-	world.add_child(_preview_root)
-	_preview_root.add_child(HarborArt.blob_shadow(0.45, 0.42))
-	_refresh_preview()
-
-	_backdrop_pivot = Node3D.new()
-	_backdrop_pivot.position = HOME_PIVOT_POS
-	_backdrop_pivot.rotation.y = deg_to_rad(22.0)
-	world.add_child(_backdrop_pivot)
-	_backdrop_cam = Camera3D.new()
-	_backdrop_cam.fov = 32.0
-	_backdrop_cam.transform = Transform3D(Basis.IDENTITY, HOME_CAM_POS).looking_at(HOME_LOOK_LOCAL, Vector3.UP)
-	_backdrop_pivot.add_child(_backdrop_cam)
-	_backdrop_cam.current = true
+	# Stage 5: Let the 3D SubViewport render one clean frame, then fade in over MenuPoster.
+	_backdrop_full_built = true
+	_backdrop_building = false
+	_backdrop_container.visible = true
+	if HudMotion.is_reduced(self):
+		_backdrop_container.modulate.a = 1.0
+		if _poster != null:
+			_poster.visible = false
+		return
+	if _backdrop_fade_tw != null and _backdrop_fade_tw.is_valid():
+		_backdrop_fade_tw.kill()
+	_backdrop_fade_tw = create_tween()
+	_backdrop_fade_tw.tween_property(_backdrop_container, "modulate:a", 1.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_backdrop_fade_tw.tween_callback(func() -> void:
+		if _poster != null and not _is_low_backdrop_mode():
+			_poster.visible = false
+	)
 
 
 func _refresh_preview() -> void:
@@ -815,3 +1011,126 @@ func _refresh_preview() -> void:
 		anim.set_lod_enabled(false)
 		anim.trigger_oneshot("Celebrate", "Idle")
 	HarborArt.pop_in(_preview_model)
+
+
+## Stylized twilight Skarra Cove backdrop painted with 2D primitives so the main menu
+## appears immediately on frame 0 and remains lightweight on the Low graphics preset.
+class _MenuPosterBackdrop extends Control:
+	const SKY_TOP := Color(0.10, 0.21, 0.28)
+	const SKY_MID := Color(0.24, 0.39, 0.45)
+	const SKY_LOW := Color(0.76, 0.56, 0.40)
+	const WATER_NEAR := Color(0.08, 0.20, 0.27)
+	const WATER_FAR := Color(0.18, 0.36, 0.43)
+	const HILL_FAR := Color(0.13, 0.25, 0.31)
+	const HILL_MID := Color(0.10, 0.20, 0.24)
+	const SHED_RED := Color(0.56, 0.20, 0.16)
+	const SHED_OCHRE := Color(0.70, 0.50, 0.23)
+	const ROOF_SLATE := Color(0.16, 0.20, 0.24)
+	const PIER_TIMBER := Color(0.24, 0.17, 0.12)
+	const WARM_GLOW := Color(1.0, 0.80, 0.44)
+
+	func _draw() -> void:
+		var sz := size
+		if sz.x <= 1.0 or sz.y <= 1.0:
+			return
+		var horizon_y := sz.y * 0.56
+		# Warm golden-hour Nordic sky bands
+		var bands := 14
+		for i in range(bands):
+			var t0 := float(i) / float(bands)
+			var t1 := float(i + 1) / float(bands)
+			var col := SKY_TOP.lerp(SKY_MID, minf(t0 * 1.45, 1.0))
+			if t0 > 0.55:
+				col = col.lerp(SKY_LOW, (t0 - 0.55) / 0.45 * 0.65)
+			draw_rect(Rect2(0.0, horizon_y * t0, sz.x, horizon_y * (t1 - t0) + 1.0), col)
+
+		# Soft sunset disc glow over the outer cove
+		var sun_pt := Vector2(sz.x * 0.66, horizon_y - sz.y * 0.03)
+		draw_circle(sun_pt, sz.x * 0.26, Color(WARM_GLOW.r, WARM_GLOW.g, WARM_GLOW.b, 0.10))
+		draw_circle(sun_pt, sz.x * 0.13, Color(WARM_GLOW.r, WARM_GLOW.g, WARM_GLOW.b, 0.16))
+
+		# Distant Nordic islets
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(0.0, horizon_y),
+			Vector2(0.0, horizon_y - sz.y * 0.06),
+			Vector2(sz.x * 0.22, horizon_y - sz.y * 0.11),
+			Vector2(sz.x * 0.44, horizon_y - sz.y * 0.04),
+			Vector2(sz.x * 0.62, horizon_y - sz.y * 0.09),
+			Vector2(sz.x * 0.82, horizon_y - sz.y * 0.13),
+			Vector2(sz.x, horizon_y - sz.y * 0.07),
+			Vector2(sz.x, horizon_y),
+		]), HILL_FAR)
+
+		# Skarra headland on the right half
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(sz.x * 0.46, horizon_y + 2.0),
+			Vector2(sz.x * 0.56, horizon_y - sz.y * 0.06),
+			Vector2(sz.x * 0.72, horizon_y - sz.y * 0.10),
+			Vector2(sz.x * 0.88, horizon_y - sz.y * 0.12),
+			Vector2(sz.x, horizon_y - sz.y * 0.06),
+			Vector2(sz.x, horizon_y + 2.0),
+		]), HILL_MID)
+
+		# Cozy harbor sheds & lighthouse silhouettes on the right
+		var red_x := sz.x * 0.61
+		var shed_y := horizon_y - sz.y * 0.045
+		var sw := maxf(44.0, sz.x * 0.048)
+		var sh := maxf(28.0, sz.y * 0.052)
+		draw_rect(Rect2(red_x, shed_y - sh, sw, sh), SHED_RED)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(red_x - 5.0, shed_y - sh),
+			Vector2(red_x + sw * 0.5, shed_y - sh - sh * 0.55),
+			Vector2(red_x + sw + 5.0, shed_y - sh),
+		]), ROOF_SLATE)
+		draw_rect(Rect2(red_x + sw * 0.24, shed_y - sh * 0.62, sw * 0.18, sh * 0.28), WARM_GLOW)
+		draw_rect(Rect2(red_x + sw * 0.58, shed_y - sh * 0.62, sw * 0.18, sh * 0.28), WARM_GLOW)
+
+		var och_x := red_x + sw * 1.18
+		var sw2 := sw * 0.84
+		var sh2 := sh * 0.82
+		draw_rect(Rect2(och_x, shed_y - sh2 + 3.0, sw2, sh2), SHED_OCHRE)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(och_x - 4.0, shed_y - sh2 + 3.0),
+			Vector2(och_x + sw2 * 0.5, shed_y - sh2 - sh2 * 0.5),
+			Vector2(och_x + sw2 + 4.0, shed_y - sh2 + 3.0),
+		]), ROOF_SLATE)
+		draw_rect(Rect2(och_x + sw2 * 0.36, shed_y - sh2 * 0.55, sw2 * 0.26, sh2 * 0.30), WARM_GLOW)
+
+		# Headland lighthouse
+		var lh_x := sz.x * 0.86
+		var lh_y := horizon_y - sz.y * 0.095
+		var lh_h := maxf(46.0, sz.y * 0.09)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(lh_x - 9.0, lh_y),
+			Vector2(lh_x - 5.5, lh_y - lh_h),
+			Vector2(lh_x + 5.5, lh_y - lh_h),
+			Vector2(lh_x + 9.0, lh_y),
+		]), Color(0.92, 0.88, 0.80))
+		draw_rect(Rect2(lh_x - 6.5, lh_y - lh_h * 0.55, 13.0, lh_h * 0.16), SHED_RED)
+		var lamp := Vector2(lh_x, lh_y - lh_h - 4.0)
+		draw_circle(lamp, 24.0, Color(WARM_GLOW.r, WARM_GLOW.g, WARM_GLOW.b, 0.14))
+		draw_circle(lamp, 9.0, Color(WARM_GLOW.r, WARM_GLOW.g, WARM_GLOW.b, 0.38))
+		draw_circle(lamp, 3.2, Color(1.0, 0.96, 0.82))
+
+		# Cove water below horizon
+		var water_h := sz.y - horizon_y
+		for i in range(10):
+			var t0 := float(i) / 10.0
+			var t1 := float(i + 1) / 10.0
+			draw_rect(Rect2(0.0, horizon_y + water_h * t0, sz.x, water_h * (t1 - t0) + 1.0), WATER_FAR.lerp(WATER_NEAR, t0))
+
+		# Warm water reflections under sun, sheds & lighthouse
+		for i in range(6):
+			var ry := horizon_y + 18.0 + float(i) * (water_h * 0.12)
+			var alpha := clampf(0.20 - float(i) * 0.025, 0.04, 0.22)
+			var w_sun := maxf(36.0, 120.0 - float(i) * 14.0)
+			draw_rect(Rect2(sun_pt.x - w_sun * 0.5, ry, w_sun, 3.0), Color(WARM_GLOW.r, WARM_GLOW.g, WARM_GLOW.b, alpha))
+			var w_lh := maxf(16.0, 48.0 - float(i) * 6.0)
+			draw_rect(Rect2(lh_x - w_lh * 0.5, ry + 6.0, w_lh, 2.5), Color(WARM_GLOW.r, WARM_GLOW.g, WARM_GLOW.b, alpha * 0.8))
+
+		# Foreground pier deck silhouette on lower-right
+		var pier_y := horizon_y + water_h * 0.34
+		draw_rect(Rect2(sz.x * 0.54, pier_y, sz.x * 0.46, 12.0), PIER_TIMBER)
+		for i in range(5):
+			var px := sz.x * (0.58 + float(i) * 0.09)
+			draw_rect(Rect2(px, pier_y + 10.0, 9.0, water_h * 0.32), PIER_TIMBER.darkened(0.22))

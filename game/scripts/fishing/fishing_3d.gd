@@ -103,10 +103,68 @@ func _fish_screen_point() -> Variant:
 	return null if cam.is_position_behind(at) else cam.unproject_position(at)
 
 
+## Exact HudIcons (name, tint) pairs FishingHUD requests on first retrieve/fight/result.
+## Pre-warming them during loading or begin() eliminates ~140 ms CPU SDF rasterization hitches (#249).
+static func warmup_hud_icon_specs() -> Array[Array]:
+	var paper := Color(0.99, 0.96, 0.9)
+	var driftwood := Color(0.80, 0.70, 0.55)
+	var ink_muted := Color(0.337, 0.408, 0.424)
+	var gold := Color(1.0, 0.80, 0.30)
+	var good_norm := GaugeArc.good_color(false)
+	var bad_norm := GaugeArc.bad_color(false)
+	var good_cb := GaugeArc.good_color(true)
+	var bad_cb := GaugeArc.bad_color(true)
+	return [
+		["heart", Color(0.95, 0.45, 0.42)],
+		["heart", Color(1.0, 0.55, 0.2)],
+		["heart", Color(0.95, 0.75, 0.25)],
+		["fish", Color(0.38, 0.78, 0.86)],
+		["fish", driftwood],
+		["fish", gold],
+		["fish", good_norm],
+		["fish", good_cb],
+		["fish", bad_norm],
+		["fish", bad_cb],
+		["fish", paper],
+		["fish", ink_muted],
+		["fish", Color(0, 0, 0, 0)],
+		["check", Color(0, 0, 0, 0)],
+		["check", good_norm],
+		["check", good_cb],
+		["alert", gold],
+		["alert", good_norm],
+		["alert", good_cb],
+		["alert", bad_norm],
+		["alert", bad_cb],
+		["close", Color(0, 0, 0, 0)],
+		["close", bad_norm],
+		["close", bad_cb],
+		["close", gold],
+		["ring", driftwood],
+		["ring", gold],
+		["bait", paper],
+		["wave", paper],
+		["weather_cloudy", paper],
+		["clock", paper],
+		["camera", Color(0, 0, 0, 0)],
+		["bag", paper],
+		["bag", Color(0, 0, 0, 0)],
+		["star", Color.WHITE],
+		["repeat", Color(0, 0, 0, 0)],
+	]
+
+
+## Pre-warms all fishing HUD icon cache entries synchronously (no-op once cached).
+static func warmup_hud_icons() -> void:
+	for entry: Array in warmup_hud_icon_specs():
+		HudIcons.get_icon(str(entry[0]), entry[1] as Color)
+
+
 ## config: everything FishingController.start() takes, plus
 ## spot ("pier" | "boat"), look (owner model name).
 ## Set defer_camera = true to stage the 3D angler/boat in-world before a camera swoop.
 func begin(config: Dictionary, defer_camera: bool = false) -> void:
+	warmup_hud_icons()
 	var spot_id := str(config.get("spot", "boat" if str(config.get("mode", "pier")) == "boat" else "pier"))
 	var spot: Dictionary = SPOTS.get(spot_id, SPOTS["pier"]).duplicate()
 	spot["look"] = config.get("look", "character-worker")

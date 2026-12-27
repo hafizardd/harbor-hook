@@ -9964,3 +9964,39 @@ msgstr "Sinkronisasi vertikal"
 
 msgid "Weather particles"
 msgstr "Partikel cuaca"
+
+msgid "Preparing the harbor..."
+msgstr "Menyiapkan pelabuhan..."
+
+msgid "Ready to cast off!"
+msgstr "Siap berlayar!"
+
+msgid "Charting the cove..."
+msgstr "Memetakan teluk..."
+
+msgid "Raising the pier and town..."
+msgstr "Membangun dermaga dan kota..."
+
+msgid "Rigging the lines and crew..."
+msgstr "Menyiapkan peralatan dan kru..."
+
+msgid "Setting up the buildings..."
+msgstr "Menata bangunan pelabuhan..."
+
+msgid "Warming the lanterns and tide..."
+msgstr "Menyalakan lentera dan ombak..."
+
+msgid "HARBOR HOOK"
+msgstr "HARBOR HOOK"
+
+msgid "Cast beside ripples and diving gulls so you do not spook the school."
+msgstr "Lempar di samping riak air dan burung camar agar kawanan ikan tidak kabur."
+
+msgid "Keep the fight gauge in the green and ease off before the red."
+msgstr "Jaga bar tarikan di zona hijau dan lepas sebelum masuk zona merah."
+
+msgid "Rest overfished grounds for a few days so rare stocks bounce back."
+msgstr "Istirahatkan perairan yang ramai beberapa hari agar ikan langka pulih lagi."
+
+msgid "Sell fresh crates early or smoke them before the ice runs thin."
+msgstr "Jual peti ikan segar lebih awal atau asapi sebelum esnya mencair."
