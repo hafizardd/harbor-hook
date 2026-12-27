@@ -4,12 +4,19 @@ extends SimModule
 ## the species the company has discovered, and the fish-journal collection state.
 
 const SMOKING_FEE: float = 4.0
+const CANNING_FEE: float = 10.0
+const CANNING_MAX_CRATES: int = 4
+const CANNING_DAYS: int = 2
 
 var cold_store: Array[Dictionary] = []
 var processing_batches: Array[Dictionary] = []
 var smoked_stock: Array[Dictionary] = []
+var canning_batches: Array[Dictionary] = []
+var canned_stock: Array[Dictionary] = []
 var discovered_species: Dictionary = {}
 var crates_smoked: int = 0
+var crates_canned: int = 0
+var sales_counter_enabled: bool = true
 ## Heaviest hand-caught fish per species: { species_id: {weight_kg, length_cm} }.
 var species_records: Dictionary = {}
 ## Fish journal: species_id -> {caught, morphs, first, best_lure, best_lure_count, lures}.
@@ -22,7 +29,9 @@ func module_id() -> String:
 	return "inventory"
 
 
-func stock_list(is_smoked: bool) -> Array[Dictionary]:
+func stock_list(is_smoked: bool, is_canned: bool = false) -> Array[Dictionary]:
+	if is_canned:
+		return canned_stock
 	return smoked_stock if is_smoked else cold_store
 
 
@@ -293,6 +302,79 @@ func start_smoking(crate_id: int) -> Dictionary:
 	return {"ok": true, "batch": batch}
 
 
+## Starts a Cannery batch (#245): up to 4 fresh crates of any grade, $10 fee,
+## ready in 2 days (1 day with a Processor posted at the Cannery or Quick Hands).
+func start_canning(crate_ids: Array) -> Dictionary:
+	var s := sim()
+	if not s.is_home_view() or not s.layout.has_building("cannery"):
+		return {"ok": false, "reason": "Build the Cannery on the Harbor Board first."}
+	if crate_ids.is_empty():
+		return {"ok": false, "reason": "Pick at least one crate to can."}
+	if crate_ids.size() > CANNING_MAX_CRATES:
+		return {"ok": false, "reason": Loc.f("A canning batch holds at most %d crates.", CANNING_MAX_CRATES)}
+	if s.company.money < CANNING_FEE:
+		return {"ok": false, "reason": Loc.f("Need %s for tins and canning supplies.", Money.text(CANNING_FEE))}
+
+	var seen: Dictionary = {}
+	var chosen: Array[Dictionary] = []
+	for raw_id: Variant in crate_ids:
+		var cid := int(raw_id)
+		if seen.has(cid):
+			continue
+		var idx := find_item_index(cold_store, cid)
+		if idx < 0:
+			return {"ok": false, "reason": "Crate not found in cold store."}
+		seen[cid] = true
+		chosen.append(cold_store[idx])
+	if chosen.is_empty():
+		return {"ok": false, "reason": "Crate not found in cold store."}
+
+	# Remove chosen crates from cold_store
+	var kept: Array[Dictionary] = []
+	for c in cold_store:
+		if not seen.has(int(c.get("id", -1))):
+			kept.append(c)
+	cold_store = kept
+
+	s.company.add_money(-CANNING_FEE)
+	s.book("smoking", CANNING_FEE)
+	var total_qty := 0
+	var items_copy: Array[Dictionary] = []
+	var fee_share := snappedf(CANNING_FEE / float(chosen.size()), 0.01)
+	for c in chosen:
+		var item := c.duplicate(true)
+		item["cost_basis"] = snappedf(float(item.get("cost_basis", 0.0)) + fee_share, 0.01)
+		total_qty += int(item.get("qty", 0))
+		items_copy.append(item)
+	s.book("smoked", float(total_qty))
+
+	var days_needed := CANNING_DAYS
+	var proc_at_cannery := s.crew != null and s.crew.has_processor_at_cannery()
+	var proc_fx := s.crew.harbor_perk_effects() if s.crew != null else {}
+	if proc_at_cannery or int(proc_fx.get("batch_days_delta", 0)) < 0:
+		days_needed = 1
+
+	var batch := {
+		"id": s.next_id(),
+		"items": items_copy,
+		"crate_count": items_copy.size(),
+		"total_qty": total_qty,
+		"days_remaining": days_needed,
+		"total_days": days_needed,
+		"cost_basis": CANNING_FEE,
+	}
+	canning_batches.append(batch)
+	crates_canned += items_copy.size()
+	if s.crew != null:
+		var procs: Array[String] = []
+		for m in s.crew.hired_staff:
+			if str(m.get("role", "")) == "processor":
+				procs.append(str(m["id"]))
+		if not procs.is_empty():
+			s.crew.grant_xp(procs, 18, "canning")
+	return {"ok": true, "batch": batch}
+
+
 ## Ages every cold-store crate one day; returns the grade drops / spoilages.
 func tick_spoil_clock() -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
@@ -340,7 +422,7 @@ static func age_crates(list: Array[Dictionary], step: int, interval: int, heat: 
 
 
 func tick_processing() -> void:
-	if processing_batches.is_empty():
+	if processing_batches.is_empty() and canning_batches.is_empty():
 		return
 	var s := sim()
 	var remaining: Array[Dictionary] = []
@@ -372,6 +454,40 @@ func tick_processing() -> void:
 			remaining.append(batch)
 	processing_batches = remaining
 
+	if not canning_batches.is_empty():
+		var still_canning: Array[Dictionary] = []
+		for batch in canning_batches:
+			batch["days_remaining"] = int(batch["days_remaining"]) - 1
+			if int(batch["days_remaining"]) <= 0:
+				var items: Array = batch.get("items", []) as Array
+				for raw_item: Variant in items:
+					if typeof(raw_item) != TYPE_DICTIONARY:
+						continue
+					var c: Dictionary = raw_item as Dictionary
+					var tin_item := {
+						"id": s.next_id(),
+						"species_id": c["species_id"],
+						"species_name": c["species_name"],
+						"qty": c["qty"],
+						"weight_kg": c["weight_kg"],
+						"grade": c["grade"],
+						"morph": str(c.get("morph", "normal")),
+						"base_price": c["base_price"],
+						"hand_caught": bool(c.get("hand_caught", false)),
+						"alive": false,
+						"is_canned": true,
+						"cost_basis": float(c.get("cost_basis", 0.0)),
+					}
+					canned_stock.append(tin_item)
+				if s.crew != null and s.tackle != null:
+					var pfx := s.crew.harbor_perk_effects()
+					var bait_bonus := int(pfx.get("batch_bait", 0))
+					if bait_bonus > 0:
+						s.tackle.bait_cut += bait_bonus
+			else:
+				still_canning.append(batch)
+		canning_batches = still_canning
+
 
 static func find_item_index(list: Array[Dictionary], item_id: int) -> int:
 	for i in range(list.size()):
@@ -385,8 +501,12 @@ func to_dict() -> Dictionary:
 		"cold_store": cold_store.duplicate(true),
 		"processing_batches": processing_batches.duplicate(true),
 		"smoked_stock": smoked_stock.duplicate(true),
+		"canning_batches": canning_batches.duplicate(true),
+		"canned_stock": canned_stock.duplicate(true),
 		"discovered_species": discovered_species.duplicate(true),
 		"crates_smoked": crates_smoked,
+		"crates_canned": crates_canned,
+		"sales_counter_enabled": sales_counter_enabled,
 		"species_records": species_records.duplicate(true),
 		"journal": journal.duplicate(true),
 		"journal_claimed": journal_claimed.duplicate(true),
@@ -397,8 +517,12 @@ func from_dict(data: Dictionary) -> void:
 	cold_store = SimModule.copy_dict_array(data.get("cold_store", []))
 	processing_batches = SimModule.copy_dict_array(data.get("processing_batches", []))
 	smoked_stock = SimModule.copy_dict_array(data.get("smoked_stock", []))
+	canning_batches = SimModule.copy_dict_array(data.get("canning_batches", []))
+	canned_stock = SimModule.copy_dict_array(data.get("canned_stock", []))
 	discovered_species = SimModule.copy_dict(data.get("discovered_species", {}))
 	crates_smoked = int(data.get("crates_smoked", 0))
+	crates_canned = int(data.get("crates_canned", 0))
+	sales_counter_enabled = bool(data.get("sales_counter_enabled", true))
 	species_records = SimModule.copy_dict(data.get("species_records", {}))
 	# Old saves have no journal: start empty, pages default on read.
 	journal = SimModule.copy_dict(data.get("journal", {}))

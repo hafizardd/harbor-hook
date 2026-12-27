@@ -128,6 +128,8 @@ func _build(_box: VBoxContainer) -> void:
 		_build_result_banner()
 	if sim.aquarium != null and sim.aquarium.is_open():
 		_build_aquarium_strip()
+	if sim.is_home_view() and sim.layout.has_building("sales_counter"):
+		_build_sales_counter_strip()
 
 	var items := _items()
 	if items.is_empty():
@@ -161,7 +163,7 @@ func _clear_slot(slot: VBoxContainer) -> void:
 func _build_tabs() -> void:
 	var host: VBoxContainer = top_slot if top_slot != null else content
 	var tabs := [
-		["market", Loc.f("Market (%d)", sim.cold_store.size() + sim.smoked_stock.size())],
+		["market", Loc.f("Market (%d)", sim.cold_store.size() + sim.smoked_stock.size() + sim.canned_stock.size())],
 		["stock", Loc.f("Cold Store (%d)", sim.cold_store.size())],
 	]
 	host.add_child(HarborKit.make_tab_strip(tabs, _tab, func(tid: String) -> void:
@@ -239,15 +241,71 @@ func _build_aquarium_strip() -> void:
 	aq_row.add_child(aq_btn)
 
 
+func _build_sales_counter_strip() -> void:
+	var cb := _is_colorblind()
+	var accent := CHALK_GOOD_CB if cb else CHALK_GOOD
+	var has_clerk := sim.crew != null and sim.crew.has_clerk_at_sales_counter()
+	var quota := SimMarket.WALKIN_QUOTA_CLERK if has_clerk else SimMarket.WALKIN_QUOTA_BASE
+	var enabled := sim.is_sales_counter_enabled()
+
+	var sc_row := HBoxContainer.new()
+	sc_row.name = "SalesCounterStrip"
+	sc_row.add_theme_constant_override("separation", 6)
+	sc_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_child(sc_row)
+
+	var sc_ic := TextureRect.new()
+	sc_ic.texture = HudIcons.get_icon("coin", accent if enabled else HarborKit.CHALK_MUTED)
+	sc_ic.custom_minimum_size = Vector2(14, 14)
+	sc_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sc_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sc_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sc_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sc_row.add_child(sc_ic)
+
+	var sc_lbl := _label(sc_row, 12, true, false)
+	sc_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if enabled:
+		sc_lbl.text = Loc.f("Sales Counter: %d fresh fish/d at +30%%", quota)
+		sc_lbl.add_theme_color_override("font_color", accent)
+	else:
+		sc_lbl.text = "Sales Counter: off"
+		sc_lbl.add_theme_color_override("font_color", HarborKit.CHALK_MUTED)
+
+	var toggle := CheckBox.new()
+	toggle.name = "SalesCounterToggle"
+	toggle.text = "On" if enabled else "Off"
+	toggle.button_pressed = enabled
+	toggle.add_theme_font_size_override("font_size", 12)
+	toggle.add_theme_color_override("font_color", HarborKit.CHALK_CREAM)
+	toggle.add_theme_color_override("font_pressed_color", HarborKit.CHALK_CREAM)
+	toggle.add_theme_color_override("font_hover_color", HarborKit.CHALK_CREAM)
+	toggle.add_theme_color_override("font_hover_pressed_color", HarborKit.CHALK_CREAM)
+	toggle.add_theme_stylebox_override("focus", HarborKit.focus_style(2.0))
+	toggle.tooltip_text = "Walk-ins buy the oldest eligible fresh fish each night (never quest, live or trophy fish)."
+	toggle.toggled.connect(func(on: bool) -> void:
+		sim.set_sales_counter_enabled(on)
+		refresh()
+	)
+	sc_row.add_child(toggle)
+
+
 func _items() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for crate in sim.cold_store:
 		var item: Dictionary = (crate as Dictionary).duplicate(true)
 		item["_smoked"] = false
+		item["_canned"] = false
 		out.append(item)
 	for smoked in sim.smoked_stock:
 		var item: Dictionary = (smoked as Dictionary).duplicate(true)
 		item["_smoked"] = true
+		item["_canned"] = false
+		out.append(item)
+	for tin in sim.canned_stock:
+		var item: Dictionary = (tin as Dictionary).duplicate(true)
+		item["_smoked"] = false
+		item["_canned"] = true
 		out.append(item)
 	return out
 
@@ -408,6 +466,7 @@ func _build_buyers_ledger(item: Dictionary) -> void:
 	if item.is_empty():
 		return
 	var smoked := bool(item.get("_smoked", false))
+	var canned := bool(item.get("_canned", false))
 	var iid := int(item.get("id", 0))
 	var days_left := int(item.get("days_until_spoil", 99))
 	var cb := _is_colorblind()
@@ -433,7 +492,11 @@ func _build_buyers_ledger(item: Dictionary) -> void:
 	origin_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	origin_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hdr.add_child(origin_box)
-	if smoked:
+	if canned:
+		var tin_lbl := _label(origin_box, 13, true, false)
+		tin_lbl.text = "Canned tins"
+		tin_lbl.add_theme_color_override("font_color", HarborKit.CHALK_GOLD)
+	elif smoked:
 		var sm_lbl := _label(origin_box, 13, true, false)
 		sm_lbl.text = "Smoked"
 		sm_lbl.add_theme_color_override("font_color", HarborKit.CHALK_GOLD)
@@ -448,7 +511,7 @@ func _build_buyers_ledger(item: Dictionary) -> void:
 			al_lbl.add_theme_color_override("font_color", CHALK_GOOD_CB if cb else CHALK_GOOD)
 
 	# Clear last-day warning when the selected crate loses grade / spoils tomorrow.
-	if not smoked and days_left <= 1:
+	if not smoked and not canned and days_left <= 1:
 		var warn_col := CHALK_WARN_CB if cb else CHALK_WARN
 		var warn_row := HBoxContainer.new()
 		warn_row.add_theme_constant_override("separation", 5)
@@ -475,7 +538,7 @@ func _build_buyers_ledger(item: Dictionary) -> void:
 	for buyer_var: Variant in sim.buyers:
 		var buyer: Dictionary = buyer_var as Dictionary
 		var bid := str(buyer["id"])
-		var q := sim.quote_sale(iid, bid, smoked)
+		var q := sim.quote_sale(iid, bid, smoked, canned)
 		var ok := bool(q.get("ok", false))
 		var net := float(q.get("net", 0.0))
 		if ok and net > best_net:
@@ -516,6 +579,7 @@ func _build_buyers_ledger(item: Dictionary) -> void:
 func _offer_row(item: Dictionary, buyer: Dictionary, q: Dictionary, best_buyer: String) -> VBoxContainer:
 	var bid := str(buyer["id"])
 	var smoked := bool(item.get("_smoked", false))
+	var canned := bool(item.get("_canned", false))
 	var iid := int(item["id"])
 	var ok := bool(q.get("ok", false))
 	var net := float(q.get("net", 0.0))
@@ -590,7 +654,7 @@ func _offer_row(item: Dictionary, buyer: Dictionary, q: Dictionary, best_buyer: 
 		sell.tooltip_text = Loc.join("\n", why) + "\n" + Loc.t(str(buyer.get("description", "")))
 		_compact_button_padding(sell, 12.0, 3.0, 4.0)
 		sell.pressed.connect(func() -> void:
-			sim.sell_item(iid, bid, smoked)
+			sim.sell_item(iid, bid, smoked, canned)
 		)
 		row.add_child(sell)
 	else:
@@ -600,7 +664,7 @@ func _offer_row(item: Dictionary, buyer: Dictionary, q: Dictionary, best_buyer: 
 		row.add_child(leader)
 
 		var needs := str(buyer.get("min_grade", "D"))
-		var too_low := not smoked and SimMarket.GRADE_ORDER.find(str(item.get("grade", "D"))) > SimMarket.GRADE_ORDER.find(needs)
+		var too_low := not smoked and not canned and SimMarket.GRADE_ORDER.find(str(item.get("grade", "D"))) > SimMarket.GRADE_ORDER.find(needs)
 		var reason_short := "Locked" if bool(q.get("locked", false)) else (Loc.f("Grade %s+", needs) if too_low else "Not buying now")
 
 		# Keep disabled Sell_<id>_<bid> button styled cleanly as muted chalk status text

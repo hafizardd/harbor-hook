@@ -507,7 +507,7 @@ msgid "Steady Hands"
 msgstr ""
 
 #: data/crew_perks.json
-msgid "Streamlined line: smoked stock sells for +20%."
+msgid "Streamlined line: canned stock sells for +20%."
 msgstr ""
 
 #: data/crew_perks.json
@@ -2351,14 +2351,10 @@ msgid "Breakwater, third berth and plot G."
 msgstr ""
 
 #: data/plots.json
-msgid "Buy hulls, repair boats, install parts and station a Mechanic."
+msgid "Can up to 4 crates ($10, 2d; 1d with Processor). Tins never spoil, pay 1.5x and barely flood buyers."
 msgstr ""
 
-#: data/plots.json
-msgid "Canned fish products arrive in a later update."
-msgstr ""
-
-#: data/plots.json data/unlocks.json
+#: data/plots.json data/tutorial.json data/unlocks.json
 msgid "Cannery"
 msgstr ""
 
@@ -2455,10 +2451,14 @@ msgid "Quay wall, second berth, crane and plots E-F."
 msgstr ""
 
 #: data/plots.json
+msgid "Repairs cost 20% less, berthed boats recover +2% hull/day, and houses a Mechanic."
+msgstr ""
+
+#: data/plots.json
 msgid "Runs the harbor office and keeps the company ledger."
 msgstr ""
 
-#: data/plots.json data/unlocks.json
+#: data/plots.json data/tutorial.json data/unlocks.json
 msgid "Sales Counter"
 msgstr ""
 
@@ -2491,7 +2491,7 @@ msgid "Training Shed"
 msgstr ""
 
 #: data/plots.json
-msgid "Walk-in sales bonus arrives in a later update."
+msgid "Walk-ins buy 4 fresh fish/day at +30% (8 with a Clerk), no broker cut."
 msgstr ""
 
 #: data/plots.json
@@ -4695,6 +4695,10 @@ msgid "At some levels you pick a perk for your crew. Tired crew need a day ashor
 msgstr ""
 
 #: data/tutorial.json
+msgid "Can up to 4 crates in Cold Store for $10. Tins never spoil, pay 1.5x any grade and barely flood buyers."
+msgstr ""
+
+#: data/tutorial.json
 msgid "Catch three fish"
 msgstr ""
 
@@ -4948,6 +4952,10 @@ msgstr ""
 
 #: data/tutorial.json
 msgid "Visitors pay every day to see living fish. Rare fish and variety draw more of them."
+msgstr ""
+
+#: data/tutorial.json
+msgid "Walk-ins buy 4 oldest fresh fish each night at +30% (8 with a Clerk), skipping quest, live and trophy fish. Toggle it in Market."
 msgstr ""
 
 #: data/tutorial.json
@@ -7234,11 +7242,11 @@ msgstr ""
 msgid "Now"
 msgstr ""
 
-#: scripts/photo_mode.gd ui/panels/boat_shed_panel.gd ui/settings_page.gd
+#: scripts/photo_mode.gd ui/panels/boat_shed_panel.gd ui/panels/market_panel.gd
 msgid "Off"
 msgstr ""
 
-#: scripts/photo_mode.gd ui/panels/boat_shed_panel.gd
+#: scripts/photo_mode.gd ui/panels/boat_shed_panel.gd ui/panels/market_panel.gd
 msgid "On"
 msgstr ""
 
@@ -8026,12 +8034,28 @@ msgstr ""
 msgid "a higher tier"
 msgstr ""
 
+#: sim/modules/inventory.gd
+msgid "A canning batch holds at most %d crates."
+msgstr ""
+
+#: sim/modules/inventory.gd
+msgid "Build the Cannery on the Harbor Board first."
+msgstr ""
+
 #: sim/modules/inventory.gd sim/modules/tackle.gd
 msgid "Crate not found in cold store."
 msgstr ""
 
 #: sim/modules/inventory.gd
 msgid "Need $4 for smoking wood & salt."
+msgstr ""
+
+#: sim/modules/inventory.gd
+msgid "Need %s for tins and canning supplies."
+msgstr ""
+
+#: sim/modules/inventory.gd
+msgid "Pick at least one crate to can."
 msgstr ""
 
 #: sim/modules/inventory.gd
@@ -8119,6 +8143,14 @@ msgid "Buyer cannot take this crate."
 msgstr ""
 
 #: sim/modules/market.gd
+msgid "Canned tins: 1.5x base value, no spoilage, low price pressure"
+msgstr ""
+
+#: sim/modules/market.gd
+msgid "Cannery Lead: +%d%%"
+msgstr ""
+
+#: sim/modules/market.gd
 msgid "Clerk haggling: +%d%%"
 msgstr ""
 
@@ -8188,6 +8220,10 @@ msgstr ""
 
 #: sim/modules/market.gd
 msgid "Unknown buyer."
+msgstr ""
+
+#: sim/modules/market.gd
+msgid "Walk-ins bought %d fish for %s"
 msgstr ""
 
 #: sim/modules/pots.gd ui/panels/stock_panel.gd
@@ -9655,6 +9691,10 @@ msgid "Best there is"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
+msgid "Boat Shed: repairs -20%, berthed boats recover +2% hull/day"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
 msgid "Bought %s!"
 msgstr ""
 
@@ -9778,7 +9818,7 @@ msgstr ""
 msgid "Need %s"
 msgstr ""
 
-#: ui/panels/boat_shed_panel.gd
+#: ui/panels/boat_shed_panel.gd ui/panels/stock_panel.gd
 msgid "Need %s."
 msgstr ""
 
@@ -11271,6 +11311,10 @@ msgid "Aquarium income: +$%.0f/d ($%.0f total)"
 msgstr ""
 
 #: ui/panels/market_panel.gd
+msgid "Canned tins"
+msgstr ""
+
+#: ui/panels/market_panel.gd
 msgid "Cold Store (%d)"
 msgstr ""
 
@@ -11367,6 +11411,14 @@ msgid "Routes each crate to the buyer paying the most right now, accounting for 
 msgstr ""
 
 #: ui/panels/market_panel.gd
+msgid "Sales Counter: %d fresh fish/d at +30%%"
+msgstr ""
+
+#: ui/panels/market_panel.gd
+msgid "Sales Counter: off"
+msgstr ""
+
+#: ui/panels/market_panel.gd
 msgid "Sell"
 msgstr ""
 
@@ -11388,6 +11440,10 @@ msgstr ""
 
 #: ui/panels/market_panel.gd
 msgid "Today's Catch"
+msgstr ""
+
+#: ui/panels/market_panel.gd
+msgid "Walk-ins buy the oldest eligible fresh fish each night (never quest, live or trophy fish)."
 msgstr ""
 
 #: ui/panels/market_panel.gd
@@ -12327,6 +12383,10 @@ msgid "%d crate%s, all hand-caught"
 msgstr ""
 
 #: ui/panels/stock_panel.gd
+msgid "%d crate(s) (%d fish) canning"
+msgstr ""
+
+#: ui/panels/stock_panel.gd
 msgid "+%d more smoked crates ready in Market."
 msgstr ""
 
@@ -12336,6 +12396,34 @@ msgstr ""
 
 #: ui/panels/stock_panel.gd
 msgid "Build Smokehouse, %s"
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "Can $%d"
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "Can %d crate(s), %s"
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "Can this crate into tins (1.5x value, low price pressure)."
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "Can up to 4 crates into shelf-stable tins (1.5x value, low price pressure)."
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "Canned, ready to sell"
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "Canning %d crate(s)!"
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "Cannot can"
 msgstr ""
 
 #: ui/panels/stock_panel.gd
@@ -12352,6 +12440,10 @@ msgstr ""
 
 #: ui/panels/stock_panel.gd
 msgid "Empty. Land a catch to fill it."
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "In the cannery"
 msgstr ""
 
 #: ui/panels/stock_panel.gd
@@ -12372,6 +12464,10 @@ msgstr ""
 
 #: ui/panels/stock_panel.gd
 msgid "No active batches."
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "No active canning batches."
 msgstr ""
 
 #: ui/panels/stock_panel.gd
@@ -12408,6 +12504,10 @@ msgstr ""
 
 #: ui/panels/stock_panel.gd
 msgid "The Bait Station turns small or grade D fish into bait."
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "Tins never spoil and barely lower buyer prices."
 msgstr ""
 
 #: ui/panels/stock_panel.gd

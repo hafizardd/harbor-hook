@@ -359,12 +359,24 @@ var processing_batches: Array[Dictionary]:
 var smoked_stock: Array[Dictionary]:
 	get: return inventory.smoked_stock
 	set(v): inventory.smoked_stock = v
+var canning_batches: Array[Dictionary]:
+	get: return inventory.canning_batches
+	set(v): inventory.canning_batches = v
+var canned_stock: Array[Dictionary]:
+	get: return inventory.canned_stock
+	set(v): inventory.canned_stock = v
 var discovered_species: Dictionary:
 	get: return inventory.discovered_species
 	set(v): inventory.discovered_species = v
 var crates_smoked: int:
 	get: return inventory.crates_smoked
 	set(v): inventory.crates_smoked = v
+var crates_canned: int:
+	get: return inventory.crates_canned
+	set(v): inventory.crates_canned = v
+var sales_counter_enabled: bool:
+	get: return inventory.sales_counter_enabled
+	set(v): inventory.sales_counter_enabled = v
 
 var active_trip: Dictionary:
 	get: return fleet.active_trip
@@ -575,12 +587,24 @@ func start_smoking(crate_id: int) -> Dictionary:
 	return inventory.start_smoking(crate_id)
 
 
-func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dictionary:
-	return market.quote_sale(item_id, buyer_id, is_smoked)
+func start_canning(crate_ids: Array) -> Dictionary:
+	return inventory.start_canning(crate_ids)
 
 
-func sell_item(item_id: int, buyer_id: String, is_smoked: bool = false) -> Dictionary:
-	return market.sell_item(item_id, buyer_id, is_smoked)
+func set_sales_counter_enabled(enabled: bool) -> void:
+	inventory.sales_counter_enabled = enabled
+
+
+func is_sales_counter_enabled() -> bool:
+	return inventory.sales_counter_enabled
+
+
+func quote_sale(item_id: int, buyer_id: String, is_smoked: bool = false, is_canned: bool = false) -> Dictionary:
+	return market.quote_sale(item_id, buyer_id, is_smoked, is_canned)
+
+
+func sell_item(item_id: int, buyer_id: String, is_smoked: bool = false, is_canned: bool = false) -> Dictionary:
+	return market.sell_item(item_id, buyer_id, is_smoked, is_canned)
 
 
 func trigger_event(event_id: String) -> Dictionary:
@@ -629,9 +653,12 @@ func tick_day() -> Dictionary:
 	# Market demand drift + buyer saturation recovery
 	market.tick_day()
 
-	# Spoil clock on cold-store crates, then smoking batches
+	# Spoil clock on cold-store crates, then smoking & canning batches
 	var spoil_events := inventory.tick_spoil_clock()
 	inventory.tick_processing()
+
+	# Sales Counter walk-in customers buy oldest eligible fresh fish at +30% (#245)
+	var walkin_sale := market.run_walkin_sales()
 
 	# Crew recovery, training and weekly hiring refresh (M12)
 	crew.tick_day()
@@ -677,6 +704,7 @@ func tick_day() -> Dictionary:
 
 	var info := _day_info()
 	info["spoil_events"] = spoil_events
+	info["walkin_sale"] = walkin_sale
 	_enter(_view)
 	is_ticking_day = false
 	day_advanced.emit(info)

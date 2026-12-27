@@ -428,7 +428,10 @@ func advance_day() -> void:
 	if sim.needs_owner_sea_day():
 		present_modal(_modal.show_sea_day.bind(sim.owner_sea_day_info()))
 		return
-	sim.tick_day()
+	var info := sim.tick_day()
+	var walkin: Dictionary = info.get("walkin_sale", {}) as Dictionary
+	if int(walkin.get("qty", 0)) > 0 and str(walkin.get("summary", "")) != "":
+		show_toast(str(walkin["summary"]))
 
 
 ## +1d: one day, also while paused.

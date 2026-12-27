@@ -244,6 +244,87 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 		else:
 			_chalk_muted(target, "Smoked fish never spoils.")
 
+	# 6. Cannery section (shown when built on the home harbor, #245)
+	if p_sim.is_home_view() and p_sim.layout.has_building("cannery"):
+		target.add_child(HarborKit.make_dashed_divider(Color(HarborKit.CHALK_MUTED, 0.55), 6.0, 4.0))
+		_section_header(target, "In the cannery", _crates_count_text(p_sim.canning_batches.size()))
+
+		if not p_sim.cold_store.is_empty():
+			var can_n := mini(p_sim.cold_store.size(), SimInventory.CANNING_MAX_CRATES)
+			var can_all := Button.new()
+			can_all.name = "CanBatchBtn"
+			can_all.text = Loc.f("Can %d crate(s), %s", [can_n, Money.text(SimInventory.CANNING_FEE)])
+			can_all.theme_type_variation = &"HarborButton"
+			can_all.icon = HudIcons.get_icon("crate", HarborKit.INK_DARK)
+			can_all.add_theme_font_size_override("font_size", 12)
+			can_all.add_theme_constant_override("icon_max_width", 14)
+			can_all.disabled = p_sim.money < SimInventory.CANNING_FEE
+			can_all.tooltip_text = Loc.f("Need %s.", Money.text(SimInventory.CANNING_FEE)) if can_all.disabled else "Can up to 4 crates into shelf-stable tins (1.5x value, low price pressure)."
+			_compact_button(can_all, 10.0, 4.0, 5.0)
+			can_all.pressed.connect(func() -> void:
+				var ids: Array[int] = []
+				for idx in range(mini(p_sim.cold_store.size(), SimInventory.CANNING_MAX_CRATES)):
+					ids.append(int(p_sim.cold_store[idx]["id"]))
+				var r := p_sim.start_canning(ids)
+				if bool(r.get("ok", false)):
+					p_hud.show_toast(Loc.f("Canning %d crate(s)!", ids.size()))
+				else:
+					p_hud.show_toast(str(r.get("reason", "Cannot can")))
+				p_hud.refresh()
+			)
+			target.add_child(can_all)
+
+		if p_sim.canning_batches.is_empty():
+			_chalk_muted(target, "No active canning batches.")
+		else:
+			for batch_var: Variant in p_sim.canning_batches:
+				var b: Dictionary = batch_var as Dictionary
+				var days_left := int(b.get("days_remaining", 1))
+				var c_cnt := int(b.get("crate_count", 1))
+				var q_cnt := int(b.get("total_qty", 0))
+				var brow := HBoxContainer.new()
+				brow.add_theme_constant_override("separation", 8)
+				brow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				target.add_child(brow)
+				var blbl := _chalk_label(brow, 13, true)
+				blbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				blbl.text = Loc.f("%d crate(s) (%d fish) canning", [c_cnt, q_cnt])
+				var dlbl := _chalk_label(brow, 13, true)
+				dlbl.text = Loc.f("%dd left", days_left)
+				dlbl.add_theme_color_override("font_color", HarborKit.CHALK_GOLD)
+
+		if not p_sim.canned_stock.is_empty():
+			target.add_child(HarborKit.make_dashed_divider(Color(HarborKit.CHALK_MUTED, 0.55), 6.0, 4.0))
+			_section_header(target, "Canned, ready to sell", _crates_count_text(p_sim.canned_stock.size()))
+			var tin_shelf := HBoxContainer.new()
+			tin_shelf.add_theme_constant_override("separation", 6)
+			tin_shelf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			target.add_child(tin_shelf)
+			var tin_show := mini(p_sim.canned_stock.size(), CRATES_PER_PAGE)
+			for i in range(tin_show):
+				var tin_item := (p_sim.canned_stock[i] as Dictionary).duplicate(true)
+				tin_item["_canned"] = true
+				tin_item["species_name"] = _item_name(tin_item)
+				var tcard := HarborKit.make_fish_crate(
+					tin_item,
+					false,
+					Callable(),
+					{
+						"width": 106.0,
+						"fish_height": 34.0,
+						"selectable": false,
+						"colorblind": cb,
+					}
+				)
+				tcard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				tin_shelf.add_child(tcard)
+			for _pad in range(CRATES_PER_PAGE - tin_show):
+				var tgap := Control.new()
+				tgap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				tgap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				tin_shelf.add_child(tgap)
+			_chalk_muted(target, "Tins never spoil and barely lower buyer prices.")
+
 
 static func _add_crate_actions(col: VBoxContainer, crate: Dictionary, p_sim: HarborSim, p_hud: HarborHUD) -> void:
 	var cid := int(crate["id"])
@@ -263,6 +344,23 @@ static func _add_crate_actions(col: VBoxContainer, crate: Dictionary, p_sim: Har
 			p_hud.refresh()
 		)
 		col.add_child(smoke)
+
+	if p_sim.is_home_view() and p_sim.layout.has_building("cannery"):
+		var can_btn := Button.new()
+		can_btn.name = "CanCrate_%d" % cid
+		can_btn.text = Loc.f("Can $%d", int(SimInventory.CANNING_FEE))
+		can_btn.theme_type_variation = &"HarborButton"
+		can_btn.add_theme_font_size_override("font_size", 11)
+		can_btn.disabled = p_sim.money < SimInventory.CANNING_FEE
+		can_btn.tooltip_text = Loc.f("Need $%d.", int(SimInventory.CANNING_FEE)) if can_btn.disabled else "Can this crate into tins (1.5x value, low price pressure)."
+		_compact_button(can_btn, 6.0, 2.0, 3.0)
+		can_btn.pressed.connect(func() -> void:
+			var r := p_sim.start_canning([cid])
+			if not bool(r.get("ok", false)):
+				p_hud.show_toast(str(r.get("reason", "Cannot can")))
+			p_hud.refresh()
+		)
+		col.add_child(can_btn)
 
 	if p_sim.layout.bait_station_unlocked:
 		if _can_cut_static(crate, p_sim):
