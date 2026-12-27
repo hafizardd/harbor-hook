@@ -6,9 +6,16 @@
       "name": "Sardine",
       "rarity": "common",
       "depth_band": "shallow",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "steady",
-      "moves": ["run"],
+      "moves": [
+        "run"
+      ],
       "difficulty": 0.25,
       "base_weight_kg": 0.45,
       "base_price": 8,
@@ -21,28 +28,44 @@
       "sprite": "res://assets/fish/sardine.png",
       "base_length_cm": 18,
       "notice_radius": 3.2,
-      "lure_likes": ["spoon", "bait"],
+      "lure_likes": [
+        "spoon",
+        "bait"
+      ],
       "spook": 0.6,
       "school_size": 5,
       "swim_speed": 0.9,
       "bird_bait": true,
-      "grounds": ["harbor_shallows"],
+      "grounds": [
+        "harbor_shallows"
+      ],
       "body": "slim",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Small, salty, and honest work: the harbor runs on these little silver devils.",
-      "hint": "A flicker of silver close to the pier, any time of year."
+      "hint": "A flicker of silver close to the pier, any time of year.",
+      "sub_body": "pelagic",
+      "accent": "lateral_stripe",
+      "sheen": 0.85,
+      "scale_size": 26.0,
+      "iris_color": "#d4dce0"
     },
     {
       "id": "mackerel",
       "name": "Mackerel",
       "rarity": "common",
       "depth_band": "shallow",
-      "seasons": ["spring", "summer", "autumn"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
       "fight_pattern": "steady",
-      "moves": ["run"],
+      "moves": [
+        "run"
+      ],
       "difficulty": 0.35,
       "base_weight_kg": 0.95,
       "base_price": 14,
@@ -55,28 +78,45 @@
       "sprite": "res://assets/fish/mackerel.png",
       "base_length_cm": 32,
       "notice_radius": 3.6,
-      "lure_likes": ["spoon"],
+      "lure_likes": [
+        "spoon"
+      ],
       "spook": 0.45,
       "school_size": 4,
       "swim_speed": 1.1,
       "bird_bait": true,
-      "grounds": ["outer_shelf"],
+      "grounds": [
+        "outer_shelf"
+      ],
       "body": "slim",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Striped like a sailmaker's shirt. Grill it the day you land it, or don't bother.",
-      "hint": "A quick striped school chasing a steady spoon near the surface."
+      "hint": "A quick striped school chasing a steady spoon near the surface.",
+      "sub_body": "mackerel",
+      "accent": "tiger_back",
+      "sheen": 0.85,
+      "scale_size": 40.0,
+      "iris_color": "#d8dec8"
     },
     {
       "id": "bream",
       "name": "Black Bream",
       "rarity": "uncommon",
       "depth_band": "mid",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "darting",
-      "moves": ["run", "dive"],
+      "moves": [
+        "run",
+        "dive"
+      ],
       "difficulty": 0.48,
       "base_weight_kg": 1.35,
       "base_price": 22,
@@ -89,29 +129,47 @@
       "sprite": "res://assets/fish/bream.png",
       "base_length_cm": 36,
       "notice_radius": 2.8,
-      "lure_likes": ["shad", "bait"],
+      "lure_likes": [
+        "shad",
+        "bait"
+      ],
       "spook": 0.5,
       "school_size": 2,
       "swim_speed": 0.8,
       "bird_bait": false,
-      "grounds": ["kelp_trench"],
-      "visitor_grounds": ["harbor_shallows", "outer_shelf"],
+      "grounds": [
+        "kelp_trench"
+      ],
+      "visitor_grounds": [
+        "harbor_shallows",
+        "outer_shelf"
+      ],
       "body": "round",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Black as a wet rock and twice as stubborn. It sulks in the weed and dares you.",
-      "hint": "A dark, deep-bodied fish holding in the kelp."
+      "hint": "A dark, deep-bodied fish holding in the kelp.",
+      "sub_body": "bream",
+      "accent": "none",
+      "sheen": 0.5,
+      "scale_size": 24.0,
+      "iris_color": "#c8b47c"
     },
     {
       "id": "squid",
       "name": "Squid",
       "rarity": "rare",
       "depth_band": "mid",
-      "seasons": ["autumn"],
+      "seasons": [
+        "autumn"
+      ],
       "fight_pattern": "inker",
-      "moves": ["dive", "run"],
+      "moves": [
+        "dive",
+        "run"
+      ],
       "difficulty": 0.62,
       "base_weight_kg": 1.8,
       "base_price": 34,
@@ -124,29 +182,49 @@
       "sprite": "res://assets/fish/squid.png",
       "base_length_cm": 40,
       "notice_radius": 2.6,
-      "lure_likes": ["squid_jig", "jig"],
+      "lure_likes": [
+        "squid_jig",
+        "jig"
+      ],
       "spook": 0.4,
       "school_size": 2,
       "swim_speed": 0.7,
       "bird_bait": false,
-      "grounds": ["kelp_trench"],
-      "visitor_grounds": ["harbor_shallows", "outer_shelf"],
+      "grounds": [
+        "kelp_trench"
+      ],
+      "visitor_grounds": [
+        "harbor_shallows",
+        "outer_shelf"
+      ],
       "body": "squid",
       "time_of_day": "night",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Inks your deck, your hands, and your temper. Worth it at market.",
-      "hint": "Something soft and many-armed comes up from the weed at night."
+      "hint": "Something soft and many-armed comes up from the weed at night.",
+      "sub_body": "squid",
+      "accent": "none",
+      "sheen": 0.45,
+      "scale_size": 0.0,
+      "iris_color": "#d4c4b8"
     },
     {
       "id": "cod",
       "name": "Cod",
       "rarity": "rare",
       "depth_band": "mid",
-      "seasons": ["autumn", "winter", "spring"],
+      "seasons": [
+        "autumn",
+        "winter",
+        "spring"
+      ],
       "fight_pattern": "heavy",
-      "moves": ["dive", "shake"],
+      "moves": [
+        "dive",
+        "shake"
+      ],
       "difficulty": 0.7,
       "base_weight_kg": 3.4,
       "base_price": 46,
@@ -159,29 +237,49 @@
       "sprite": "res://assets/fish/cod.png",
       "base_length_cm": 62,
       "notice_radius": 3.0,
-      "lure_likes": ["jig", "bait"],
+      "lure_likes": [
+        "jig",
+        "bait"
+      ],
       "spook": 0.3,
       "school_size": 1,
       "swim_speed": 0.6,
       "bird_bait": false,
-      "grounds": ["seal_rocks"],
-      "visitor_grounds": ["harbor_shallows", "outer_shelf"],
+      "grounds": [
+        "seal_rocks"
+      ],
+      "visitor_grounds": [
+        "harbor_shallows",
+        "outer_shelf"
+      ],
       "body": "slim",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "The old workhorse. Every winter kitchen in Saltbridge wants one on the slab.",
-      "hint": "A broad, mottled fish that leans heavy on the line."
+      "hint": "A broad, mottled fish that leans heavy on the line.",
+      "sub_body": "gadoid",
+      "accent": "lateral_stripe",
+      "sheen": 0.42,
+      "scale_size": 32.0,
+      "iris_color": "#c8b98a"
     },
     {
       "id": "herring",
       "name": "Herring",
       "rarity": "common",
       "depth_band": "shallow",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "steady",
-      "moves": ["run"],
+      "moves": [
+        "run"
+      ],
       "difficulty": 0.22,
       "base_weight_kg": 0.35,
       "base_price": 7,
@@ -194,28 +292,45 @@
       "sprite": "res://assets/fish/herring.png",
       "base_length_cm": 26,
       "notice_radius": 3.0,
-      "lure_likes": ["spoon", "bait"],
+      "lure_likes": [
+        "spoon",
+        "bait"
+      ],
       "spook": 0.65,
       "school_size": 6,
       "swim_speed": 1.0,
       "bird_bait": true,
-      "grounds": ["harbor_shallows"],
+      "grounds": [
+        "harbor_shallows"
+      ],
       "body": "slim",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "A whole town smells of them in spring, and nobody complains.",
-      "hint": "Silver bait fish moving in a tight, nervous crowd."
+      "hint": "Silver bait fish moving in a tight, nervous crowd.",
+      "sub_body": "pelagic",
+      "accent": "lateral_stripe",
+      "sheen": 0.9,
+      "scale_size": 28.0,
+      "iris_color": "#d6dee2"
     },
     {
       "id": "flounder",
       "name": "Flounder",
       "rarity": "common",
       "depth_band": "shallow",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "steady",
-      "moves": ["dive"],
+      "moves": [
+        "dive"
+      ],
       "difficulty": 0.32,
       "base_weight_kg": 1.1,
       "base_price": 18,
@@ -228,28 +343,43 @@
       "sprite": "res://assets/fish/flounder.png",
       "base_length_cm": 35,
       "notice_radius": 2.4,
-      "lure_likes": ["bait", "jig"],
+      "lure_likes": [
+        "bait",
+        "jig"
+      ],
       "spook": 0.5,
       "school_size": 1,
       "swim_speed": 0.5,
       "bird_bait": false,
-      "grounds": ["harbor_shallows"],
+      "grounds": [
+        "harbor_shallows"
+      ],
       "body": "flat",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Flat as a plate and twice as patient. Mind the eyes on one side.",
-      "hint": "A flat fish hiding on the bottom, nearly the colour of sand."
+      "hint": "A flat fish hiding on the bottom, nearly the colour of sand.",
+      "sub_body": "plaice",
+      "accent": "none",
+      "sheen": 0.35,
+      "scale_size": 34.0,
+      "iris_color": "#c9ad6a"
     },
     {
       "id": "garfish",
       "name": "Garfish",
       "rarity": "uncommon",
       "depth_band": "shallow",
-      "seasons": ["spring"],
+      "seasons": [
+        "spring"
+      ],
       "fight_pattern": "darting",
-      "moves": ["jump", "run"],
+      "moves": [
+        "jump",
+        "run"
+      ],
       "difficulty": 0.4,
       "base_weight_kg": 0.7,
       "base_price": 13,
@@ -262,29 +392,50 @@
       "sprite": "res://assets/fish/garfish.png",
       "base_length_cm": 60,
       "notice_radius": 2.6,
-      "lure_likes": ["shad", "spoon"],
+      "lure_likes": [
+        "shad",
+        "spoon"
+      ],
       "spook": 0.55,
       "school_size": 3,
       "swim_speed": 1.2,
       "bird_bait": false,
-      "grounds": ["harbor_shallows"],
-      "visitor_grounds": ["outer_shelf"],
+      "grounds": [
+        "harbor_shallows"
+      ],
+      "visitor_grounds": [
+        "outer_shelf"
+      ],
       "body": "eel",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "All beak and bones, but the spring run is a fine excuse to stand on the pier.",
-      "hint": "A long needle of a fish that skips in on the spring tide."
+      "hint": "A long needle of a fish that skips in on the spring tide.",
+      "sub_body": "garfish",
+      "accent": "lateral_stripe",
+      "sheen": 0.82,
+      "scale_size": 38.0,
+      "iris_color": "#d0dcd8"
     },
     {
       "id": "sea_trout",
       "name": "Sea Trout",
       "rarity": "epic",
       "depth_band": "shallow",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "jumper",
-      "moves": ["jump", "run", "shake"],
+      "moves": [
+        "jump",
+        "run",
+        "shake"
+      ],
       "difficulty": 0.62,
       "base_weight_kg": 2.6,
       "base_price": 78,
@@ -297,28 +448,45 @@
       "sprite": "res://assets/fish/sea_trout.png",
       "base_length_cm": 55,
       "notice_radius": 3.2,
-      "lure_likes": ["spoon", "shad"],
+      "lure_likes": [
+        "spoon",
+        "shad"
+      ],
       "spook": 0.45,
       "school_size": 1,
       "swim_speed": 1.0,
       "bird_bait": false,
-      "grounds": ["harbor_shallows"],
+      "grounds": [
+        "harbor_shallows"
+      ],
       "body": "slim",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "A trophy with spots. Handle her gently and she might forgive you.",
-      "hint": "A big spotted jumper that takes a slow lure in the shallows."
+      "hint": "A big spotted jumper that takes a slow lure in the shallows.",
+      "sub_body": "salmonid",
+      "accent": "none",
+      "sheen": 0.72,
+      "scale_size": 34.0,
+      "iris_color": "#d2c496"
     },
     {
       "id": "pollock",
       "name": "Pollock",
       "rarity": "common",
       "depth_band": "mid",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "steady",
-      "moves": ["dive"],
+      "moves": [
+        "dive"
+      ],
       "difficulty": 0.38,
       "base_weight_kg": 1.6,
       "base_price": 26,
@@ -331,28 +499,45 @@
       "sprite": "res://assets/fish/pollock.png",
       "base_length_cm": 48,
       "notice_radius": 2.8,
-      "lure_likes": ["jig", "shad"],
+      "lure_likes": [
+        "jig",
+        "shad"
+      ],
       "spook": 0.4,
       "school_size": 2,
       "swim_speed": 0.8,
       "bird_bait": false,
-      "grounds": ["outer_shelf"],
+      "grounds": [
+        "outer_shelf"
+      ],
       "body": "slim",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Green-backed and reliable. The smoker was built for these.",
-      "hint": "A green-backed school fish over the shelf."
+      "hint": "A green-backed school fish over the shelf.",
+      "sub_body": "gadoid",
+      "accent": "lateral_stripe",
+      "sheen": 0.55,
+      "scale_size": 32.0,
+      "iris_color": "#c6cfc0"
     },
     {
       "id": "whiting",
       "name": "Whiting",
       "rarity": "common",
       "depth_band": "shallow",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "steady",
-      "moves": ["run"],
+      "moves": [
+        "run"
+      ],
       "difficulty": 0.28,
       "base_weight_kg": 0.8,
       "base_price": 13,
@@ -365,28 +550,43 @@
       "sprite": "res://assets/fish/whiting.png",
       "base_length_cm": 33,
       "notice_radius": 2.8,
-      "lure_likes": ["bait", "spoon"],
+      "lure_likes": [
+        "bait",
+        "spoon"
+      ],
       "spook": 0.5,
       "school_size": 3,
       "swim_speed": 0.9,
       "bird_bait": false,
-      "grounds": ["outer_shelf"],
+      "grounds": [
+        "outer_shelf"
+      ],
       "body": "slim",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Pale, mild, and always welcome in a chowder.",
-      "hint": "A small pale fish that picks at bait over sand."
+      "hint": "A small pale fish that picks at bait over sand.",
+      "sub_body": "gadoid",
+      "accent": "lateral_stripe",
+      "sheen": 0.65,
+      "scale_size": 32.0,
+      "iris_color": "#d4d8d2"
     },
     {
       "id": "sea_bass",
       "name": "Sea Bass",
       "rarity": "uncommon",
       "depth_band": "mid",
-      "seasons": ["summer"],
+      "seasons": [
+        "summer"
+      ],
       "fight_pattern": "darting",
-      "moves": ["run", "shake"],
+      "moves": [
+        "run",
+        "shake"
+      ],
       "difficulty": 0.55,
       "base_weight_kg": 3.2,
       "base_price": 58,
@@ -399,29 +599,49 @@
       "sprite": "res://assets/fish/sea_bass.png",
       "base_length_cm": 68,
       "notice_radius": 3.2,
-      "lure_likes": ["shad", "spoon"],
+      "lure_likes": [
+        "shad",
+        "spoon"
+      ],
       "spook": 0.4,
       "school_size": 1,
       "swim_speed": 1.1,
       "bird_bait": false,
-      "grounds": ["outer_shelf"],
-      "visitor_grounds": ["harbor_shallows"],
+      "grounds": [
+        "outer_shelf"
+      ],
+      "visitor_grounds": [
+        "harbor_shallows"
+      ],
       "body": "slim",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "A summer visitor with a silver shine and a mean side-run.",
-      "hint": "A silver summer fish that runs sideways when hooked."
+      "hint": "A silver summer fish that runs sideways when hooked.",
+      "sub_body": "bass",
+      "accent": "lateral_stripe",
+      "sheen": 0.78,
+      "scale_size": 26.0,
+      "iris_color": "#d0d6cc"
     },
     {
       "id": "john_dory",
       "name": "John Dory",
       "rarity": "epic",
       "depth_band": "mid",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "darting",
-      "moves": ["run", "shake"],
+      "moves": [
+        "run",
+        "shake"
+      ],
       "difficulty": 0.62,
       "base_weight_kg": 2.2,
       "base_price": 82,
@@ -434,28 +654,45 @@
       "sprite": "res://assets/fish/john_dory.png",
       "base_length_cm": 52,
       "notice_radius": 2.6,
-      "lure_likes": ["shad", "bait"],
+      "lure_likes": [
+        "shad",
+        "bait"
+      ],
       "spook": 0.5,
       "school_size": 1,
       "swim_speed": 0.7,
       "bird_bait": false,
-      "grounds": ["outer_shelf"],
+      "grounds": [
+        "outer_shelf"
+      ],
       "body": "round",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Ugly as a dropped pie, and the best-eating fish in the sea. Don't tell anyone.",
-      "hint": "A strange round fish with a long shadow, fond of soft lures."
+      "hint": "A strange round fish with a long shadow, fond of soft lures.",
+      "sub_body": "dory",
+      "accent": "thumbprint",
+      "sheen": 0.55,
+      "scale_size": 36.0,
+      "iris_color": "#e2b850"
     },
     {
       "id": "wrasse",
       "name": "Wrasse",
       "rarity": "common",
       "depth_band": "mid",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "darting",
-      "moves": ["dive"],
+      "moves": [
+        "dive"
+      ],
       "difficulty": 0.35,
       "base_weight_kg": 0.9,
       "base_price": 15,
@@ -468,28 +705,46 @@
       "sprite": "res://assets/fish/wrasse.png",
       "base_length_cm": 38,
       "notice_radius": 2.4,
-      "lure_likes": ["shad", "bait"],
+      "lure_likes": [
+        "shad",
+        "bait"
+      ],
       "spook": 0.5,
       "school_size": 1,
       "swim_speed": 0.7,
       "bird_bait": false,
-      "grounds": ["kelp_trench"],
+      "grounds": [
+        "kelp_trench"
+      ],
       "body": "round",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Every colour a rock pool owns. Throw it back if you have any manners.",
-      "hint": "A small bright fish darting through the kelp."
+      "hint": "A small bright fish darting through the kelp.",
+      "sub_body": "wrasse",
+      "accent": "none",
+      "sheen": 0.58,
+      "scale_size": 22.0,
+      "iris_color": "#d6a44e"
     },
     {
       "id": "cuttlefish",
       "name": "Cuttlefish",
       "rarity": "epic",
       "depth_band": "mid",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "inker",
-      "moves": ["run", "dive"],
+      "moves": [
+        "run",
+        "dive"
+      ],
       "difficulty": 0.6,
       "base_weight_kg": 1.4,
       "base_price": 56,
@@ -502,28 +757,45 @@
       "sprite": "res://assets/fish/cuttlefish.png",
       "base_length_cm": 34,
       "notice_radius": 2.4,
-      "lure_likes": ["squid_jig", "deep_jig"],
+      "lure_likes": [
+        "squid_jig",
+        "deep_jig"
+      ],
       "spook": 0.4,
       "school_size": 1,
       "swim_speed": 0.5,
       "bird_bait": false,
-      "grounds": ["kelp_trench"],
+      "grounds": [
+        "kelp_trench"
+      ],
       "body": "squid",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "All bone inside, all ink outside. The gulls know when you've caught one.",
-      "hint": "A broad, soft-bodied hunter that hangs in the weed."
+      "hint": "A broad, soft-bodied hunter that hangs in the weed.",
+      "sub_body": "cuttlefish",
+      "accent": "none",
+      "sheen": 0.42,
+      "scale_size": 0.0,
+      "iris_color": "#d8c49a"
     },
     {
       "id": "haddock",
       "name": "Haddock",
       "rarity": "common",
       "depth_band": "mid",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "steady",
-      "moves": ["dive"],
+      "moves": [
+        "dive"
+      ],
       "difficulty": 0.45,
       "base_weight_kg": 1.8,
       "base_price": 24,
@@ -536,28 +808,43 @@
       "sprite": "res://assets/fish/haddock.png",
       "base_length_cm": 45,
       "notice_radius": 2.8,
-      "lure_likes": ["bait", "jig"],
+      "lure_likes": [
+        "bait",
+        "jig"
+      ],
       "spook": 0.35,
       "school_size": 2,
       "swim_speed": 0.8,
       "bird_bait": false,
-      "grounds": ["seal_rocks", "cannery_deeps"],
+      "grounds": [
+        "seal_rocks",
+        "cannery_deeps"
+      ],
       "body": "slim",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "The dark thumbprint is how the old ones knew it was a good one.",
-      "hint": "A spotted fish that comes to a pause over the rocks."
+      "hint": "A spotted fish that comes to a pause over the rocks.",
+      "sub_body": "gadoid",
+      "accent": "thumbprint",
+      "sheen": 0.62,
+      "scale_size": 32.0,
+      "iris_color": "#d4ccb8"
     },
     {
       "id": "lumpfish",
       "name": "Lumpfish",
       "rarity": "uncommon",
       "depth_band": "mid",
-      "seasons": ["spring"],
+      "seasons": [
+        "spring"
+      ],
       "fight_pattern": "steady",
-      "moves": ["shake"],
+      "moves": [
+        "shake"
+      ],
       "difficulty": 0.35,
       "base_weight_kg": 1.4,
       "base_price": 26,
@@ -570,28 +857,45 @@
       "sprite": "res://assets/fish/lumpfish.png",
       "base_length_cm": 40,
       "notice_radius": 2.2,
-      "lure_likes": ["bait"],
+      "lure_likes": [
+        "bait"
+      ],
       "spook": 0.6,
       "school_size": 1,
       "swim_speed": 0.45,
       "bird_bait": false,
-      "grounds": ["seal_rocks"],
+      "grounds": [
+        "seal_rocks"
+      ],
       "body": "blob",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "A round little bachelor with a bad attitude and a sucker on his belly.",
-      "hint": "A round, lumpy fish glued to a rock in spring."
+      "hint": "A round, lumpy fish glued to a rock in spring.",
+      "sub_body": "lumpfish",
+      "accent": "tubercles",
+      "sheen": 0.32,
+      "scale_size": 0.0,
+      "iris_color": "#c4b68c"
     },
     {
       "id": "wolffish",
       "name": "Wolffish",
       "rarity": "epic",
       "depth_band": "deep",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "heavy",
-      "moves": ["dive", "shake"],
+      "moves": [
+        "dive",
+        "shake"
+      ],
       "difficulty": 0.82,
       "base_weight_kg": 5.5,
       "base_price": 165,
@@ -604,28 +908,47 @@
       "sprite": "res://assets/fish/wolffish.png",
       "base_length_cm": 95,
       "notice_radius": 2.6,
-      "lure_likes": ["deep_jig", "bait"],
+      "lure_likes": [
+        "deep_jig",
+        "bait"
+      ],
       "spook": 0.25,
       "school_size": 1,
       "swim_speed": 0.5,
       "bird_bait": false,
-      "grounds": ["seal_rocks", "widows_drop"],
+      "grounds": [
+        "seal_rocks",
+        "widows_drop"
+      ],
       "body": "slim",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Teeth like a saw and a temper to match. Gloves, girl.",
-      "hint": "A long, grey, grinning thing from the deep rocks."
+      "hint": "A long, grey, grinning thing from the deep rocks.",
+      "sub_body": "wolffish",
+      "accent": "none",
+      "sheen": 0.35,
+      "scale_size": 0.0,
+      "iris_color": "#b8a66e"
     },
     {
       "id": "ling",
       "name": "Ling",
       "rarity": "uncommon",
       "depth_band": "mid",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "heavy",
-      "moves": ["dive", "shake"],
+      "moves": [
+        "dive",
+        "shake"
+      ],
       "difficulty": 0.55,
       "base_weight_kg": 4.0,
       "base_price": 46,
@@ -638,28 +961,46 @@
       "sprite": "res://assets/fish/ling.png",
       "base_length_cm": 80,
       "notice_radius": 2.8,
-      "lure_likes": ["bait", "jig"],
+      "lure_likes": [
+        "bait",
+        "jig"
+      ],
       "spook": 0.3,
       "school_size": 1,
       "swim_speed": 0.6,
       "bird_bait": false,
-      "grounds": ["northern_banks", "widows_drop"],
+      "grounds": [
+        "northern_banks",
+        "widows_drop"
+      ],
       "body": "slim",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Long as an oar and just as stubborn in a fight.",
-      "hint": "A long, mottled fish patrolling the banks."
+      "hint": "A long, mottled fish patrolling the banks.",
+      "sub_body": "ling",
+      "accent": "none",
+      "sheen": 0.4,
+      "scale_size": 38.0,
+      "iris_color": "#c6b888"
     },
     {
       "id": "redfish",
       "name": "Redfish",
       "rarity": "uncommon",
       "depth_band": "mid",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "steady",
-      "moves": ["dive"],
+      "moves": [
+        "dive"
+      ],
       "difficulty": 0.45,
       "base_weight_kg": 2.2,
       "base_price": 40,
@@ -672,28 +1013,44 @@
       "sprite": "res://assets/fish/redfish.png",
       "base_length_cm": 45,
       "notice_radius": 2.6,
-      "lure_likes": ["jig", "bait"],
+      "lure_likes": [
+        "jig",
+        "bait"
+      ],
       "spook": 0.4,
       "school_size": 2,
       "swim_speed": 0.6,
       "bird_bait": false,
-      "grounds": ["northern_banks", "cannery_deeps"],
+      "grounds": [
+        "northern_banks",
+        "cannery_deeps"
+      ],
       "body": "round",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "A coal-orange fish from the cold banks. The market loves the colour.",
-      "hint": "A bright orange fish in a slow school."
+      "hint": "A bright orange fish in a slow school.",
+      "sub_body": "bream",
+      "accent": "none",
+      "sheen": 0.58,
+      "scale_size": 24.0,
+      "iris_color": "#e8a848"
     },
     {
       "id": "bluefin_tuna",
       "name": "Bluefin Tuna",
       "rarity": "rare",
       "depth_band": "mid",
-      "seasons": ["summer"],
+      "seasons": [
+        "summer"
+      ],
       "fight_pattern": "heavy",
-      "moves": ["run", "dive"],
+      "moves": [
+        "run",
+        "dive"
+      ],
       "difficulty": 0.82,
       "base_weight_kg": 25.0,
       "base_price": 340,
@@ -706,28 +1063,46 @@
       "sprite": "res://assets/fish/bluefin_tuna.png",
       "base_length_cm": 120,
       "notice_radius": 3.4,
-      "lure_likes": ["spoon", "jig"],
+      "lure_likes": [
+        "spoon",
+        "jig"
+      ],
       "spook": 0.3,
       "school_size": 1,
       "swim_speed": 1.3,
       "bird_bait": false,
-      "grounds": ["northern_banks"],
+      "grounds": [
+        "northern_banks"
+      ],
       "body": "tuna",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "When the tuna run, the whole harbor goes quiet and watches.",
-      "hint": "A blue torpedo that only shows up in late summer."
+      "hint": "A blue torpedo that only shows up in late summer.",
+      "sub_body": "tuna",
+      "accent": "lateral_stripe",
+      "sheen": 0.84,
+      "scale_size": 44.0,
+      "iris_color": "#d4dce0"
     },
     {
       "id": "halibut",
       "name": "Halibut",
       "rarity": "epic",
       "depth_band": "deep",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "heavy",
-      "moves": ["dive", "run"],
+      "moves": [
+        "dive",
+        "run"
+      ],
       "difficulty": 0.72,
       "base_weight_kg": 12.0,
       "base_price": 300,
@@ -740,28 +1115,46 @@
       "sprite": "res://assets/fish/halibut.png",
       "base_length_cm": 110,
       "notice_radius": 2.4,
-      "lure_likes": ["deep_jig", "bait"],
+      "lure_likes": [
+        "deep_jig",
+        "bait"
+      ],
       "spook": 0.1,
       "school_size": 1,
       "swim_speed": 0.3,
       "bird_bait": false,
-      "grounds": ["northern_banks", "widows_drop"],
+      "grounds": [
+        "northern_banks",
+        "widows_drop"
+      ],
       "body": "flat",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "A door of a fish. Two of us couldn't lift the last one.",
-      "hint": "A huge flat fish lying on the deep bank."
+      "hint": "A huge flat fish lying on the deep bank.",
+      "sub_body": "halibut",
+      "accent": "none",
+      "sheen": 0.42,
+      "scale_size": 36.0,
+      "iris_color": "#cbb884"
     },
     {
       "id": "tusk",
       "name": "Tusk",
       "rarity": "uncommon",
       "depth_band": "deep",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "steady",
-      "moves": ["dive"],
+      "moves": [
+        "dive"
+      ],
       "difficulty": 0.4,
       "base_weight_kg": 2.8,
       "base_price": 50,
@@ -774,28 +1167,47 @@
       "sprite": "res://assets/fish/tusk.png",
       "base_length_cm": 55,
       "notice_radius": 2.4,
-      "lure_likes": ["deep_jig", "bait"],
+      "lure_likes": [
+        "deep_jig",
+        "bait"
+      ],
       "spook": 0.3,
       "school_size": 1,
       "swim_speed": 0.55,
       "bird_bait": false,
-      "grounds": ["the_deep", "cannery_deeps"],
+      "grounds": [
+        "the_deep",
+        "cannery_deeps"
+      ],
       "body": "slim",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Ugly enough to be honest. The flesh is white and sweet.",
-      "hint": "A pale, banded fish over deep stones."
+      "hint": "A pale, banded fish over deep stones.",
+      "sub_body": "ling",
+      "accent": "none",
+      "sheen": 0.38,
+      "scale_size": 36.0,
+      "iris_color": "#c6b688"
     },
     {
       "id": "monkfish",
       "name": "Monkfish",
       "rarity": "rare",
       "depth_band": "deep",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "heavy",
-      "moves": ["dive", "shake"],
+      "moves": [
+        "dive",
+        "shake"
+      ],
       "difficulty": 0.62,
       "base_weight_kg": 4.5,
       "base_price": 90,
@@ -808,28 +1220,47 @@
       "sprite": "res://assets/fish/monkfish.png",
       "base_length_cm": 70,
       "notice_radius": 2.6,
-      "lure_likes": ["deep_jig", "bait"],
+      "lure_likes": [
+        "deep_jig",
+        "bait"
+      ],
       "spook": 0.35,
       "school_size": 1,
       "swim_speed": 0.5,
       "bird_bait": false,
-      "grounds": ["the_deep", "widows_drop"],
+      "grounds": [
+        "the_deep",
+        "widows_drop"
+      ],
       "body": "blob",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "A mouth with a tail. The buyers pay for the tail.",
-      "hint": "A big-headed ambusher on the deep bottom."
+      "hint": "A big-headed ambusher on the deep bottom.",
+      "sub_body": "monkfish",
+      "accent": "none",
+      "sheen": 0.3,
+      "scale_size": 0.0,
+      "iris_color": "#b4a474"
     },
     {
       "id": "conger_eel",
       "name": "Conger Eel",
       "rarity": "rare",
       "depth_band": "deep",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "heavy",
-      "moves": ["shake", "dive"],
+      "moves": [
+        "shake",
+        "dive"
+      ],
       "difficulty": 0.65,
       "base_weight_kg": 7.0,
       "base_price": 120,
@@ -842,28 +1273,47 @@
       "sprite": "res://assets/fish/conger_eel.png",
       "base_length_cm": 130,
       "notice_radius": 2.8,
-      "lure_likes": ["bait", "deep_jig"],
+      "lure_likes": [
+        "bait",
+        "deep_jig"
+      ],
       "spook": 0.25,
       "school_size": 1,
       "swim_speed": 0.7,
       "bird_bait": false,
-      "grounds": ["the_deep", "cannery_deeps"],
+      "grounds": [
+        "the_deep",
+        "cannery_deeps"
+      ],
       "body": "eel",
       "time_of_day": "night",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Keeps to the dark. So should you, if you value your fingers.",
-      "hint": "Something long coils out of the rocks at night."
+      "hint": "Something long coils out of the rocks at night.",
+      "sub_body": "conger",
+      "accent": "none",
+      "sheen": 0.48,
+      "scale_size": 0.0,
+      "iris_color": "#aeb4a2"
     },
     {
       "id": "anglerfish",
       "name": "Anglerfish",
       "rarity": "epic",
       "depth_band": "deep",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "diver",
-      "moves": ["dive", "shake"],
+      "moves": [
+        "dive",
+        "shake"
+      ],
       "difficulty": 0.78,
       "base_weight_kg": 5.0,
       "base_price": 150,
@@ -876,28 +1326,45 @@
       "sprite": "res://assets/fish/anglerfish.png",
       "base_length_cm": 65,
       "notice_radius": 2.4,
-      "lure_likes": ["deep_jig", "bait"],
+      "lure_likes": [
+        "deep_jig",
+        "bait"
+      ],
       "spook": 0.2,
       "school_size": 1,
       "swim_speed": 0.4,
       "bird_bait": false,
-      "grounds": ["the_deep"],
+      "grounds": [
+        "the_deep"
+      ],
       "body": "angler",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Its own lamp, its own bait, its own bad intentions.",
-      "hint": "A dark shape with a light of its own."
+      "hint": "A dark shape with a light of its own.",
+      "sub_body": "angler",
+      "accent": "bioluminescent",
+      "sheen": 0.32,
+      "scale_size": 0.0,
+      "iris_color": "#98c47e"
     },
     {
       "id": "plaice",
       "name": "Plaice",
       "rarity": "common",
       "depth_band": "mid",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "steady",
-      "moves": ["dive"],
+      "moves": [
+        "dive"
+      ],
       "difficulty": 0.3,
       "base_weight_kg": 1.2,
       "base_price": 19,
@@ -910,28 +1377,45 @@
       "sprite": "res://assets/fish/plaice.png",
       "base_length_cm": 40,
       "notice_radius": 2.4,
-      "lure_likes": ["bait", "jig"],
+      "lure_likes": [
+        "bait",
+        "jig"
+      ],
       "spook": 0.5,
       "school_size": 1,
       "swim_speed": 0.5,
       "bird_bait": false,
-      "grounds": ["saltbridge_waters"],
+      "grounds": [
+        "saltbridge_waters"
+      ],
       "body": "flat",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Orange spots on brown: a sandy-bottom fish for a quiet afternoon.",
-      "hint": "A spotted flatfish over the Saltbridge sand."
+      "hint": "A spotted flatfish over the Saltbridge sand.",
+      "sub_body": "plaice",
+      "accent": "orange_spots",
+      "sheen": 0.38,
+      "scale_size": 34.0,
+      "iris_color": "#d2b468"
     },
     {
       "id": "hake",
       "name": "Hake",
       "rarity": "common",
       "depth_band": "mid",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "steady",
-      "moves": ["shake"],
+      "moves": [
+        "shake"
+      ],
       "difficulty": 0.35,
       "base_weight_kg": 2.0,
       "base_price": 30,
@@ -944,28 +1428,43 @@
       "sprite": "res://assets/fish/hake.png",
       "base_length_cm": 60,
       "notice_radius": 2.6,
-      "lure_likes": ["bait", "jig"],
+      "lure_likes": [
+        "bait",
+        "jig"
+      ],
       "spook": 0.4,
       "school_size": 2,
       "swim_speed": 0.7,
       "bird_bait": false,
-      "grounds": ["saltbridge_waters", "cannery_deeps"],
+      "grounds": [
+        "saltbridge_waters",
+        "cannery_deeps"
+      ],
       "body": "slim",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Silver, soft, and best before the ice melts.",
-      "hint": "A silver fish that hunts the sandy channel."
+      "hint": "A silver fish that hunts the sandy channel.",
+      "sub_body": "gadoid",
+      "accent": "lateral_stripe",
+      "sheen": 0.72,
+      "scale_size": 30.0,
+      "iris_color": "#d6dce0"
     },
     {
       "id": "sprat",
       "name": "Sprat",
       "rarity": "common",
       "depth_band": "shallow",
-      "seasons": ["winter"],
+      "seasons": [
+        "winter"
+      ],
       "fight_pattern": "steady",
-      "moves": ["run"],
+      "moves": [
+        "run"
+      ],
       "difficulty": 0.24,
       "base_weight_kg": 0.12,
       "base_price": 3,
@@ -978,28 +1477,46 @@
       "sprite": "res://assets/fish/sprat.png",
       "base_length_cm": 12,
       "notice_radius": 3.0,
-      "lure_likes": ["spoon", "bait"],
+      "lure_likes": [
+        "spoon",
+        "bait"
+      ],
       "spook": 0.7,
       "school_size": 7,
       "swim_speed": 1.1,
       "bird_bait": true,
-      "grounds": ["saltbridge_waters"],
+      "grounds": [
+        "saltbridge_waters"
+      ],
       "body": "slim",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "A winter mouthful. Fry them whole and mind the bones.",
-      "hint": "Tiny silver fish in a winter school."
+      "hint": "Tiny silver fish in a winter school.",
+      "sub_body": "pelagic",
+      "accent": "lateral_stripe",
+      "sheen": 0.88,
+      "scale_size": 26.0,
+      "iris_color": "#d8e0e4"
     },
     {
       "id": "turbot",
       "name": "Turbot",
       "rarity": "epic",
       "depth_band": "mid",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "heavy",
-      "moves": ["dive", "shake"],
+      "moves": [
+        "dive",
+        "shake"
+      ],
       "difficulty": 0.7,
       "base_weight_kg": 6.0,
       "base_price": 180,
@@ -1012,28 +1529,45 @@
       "sprite": "res://assets/fish/turbot.png",
       "base_length_cm": 70,
       "notice_radius": 2.6,
-      "lure_likes": ["bait", "jig"],
+      "lure_likes": [
+        "bait",
+        "jig"
+      ],
       "spook": 0.35,
       "school_size": 1,
       "swim_speed": 0.5,
       "bird_bait": false,
-      "grounds": ["saltbridge_waters"],
+      "grounds": [
+        "saltbridge_waters"
+      ],
       "body": "flat",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "The king of the flatfish. Treat it like one.",
-      "hint": "A big flatfish with a diamond back."
+      "hint": "A big flatfish with a diamond back.",
+      "sub_body": "turbot",
+      "accent": "none",
+      "sheen": 0.36,
+      "scale_size": 0.0,
+      "iris_color": "#cab680"
     },
     {
       "id": "pollack",
       "name": "Pollack",
       "rarity": "common",
       "depth_band": "mid",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "steady",
-      "moves": ["dive"],
+      "moves": [
+        "dive"
+      ],
       "difficulty": 0.4,
       "base_weight_kg": 2.5,
       "base_price": 38,
@@ -1046,28 +1580,45 @@
       "sprite": "res://assets/fish/pollack.png",
       "base_length_cm": 60,
       "notice_radius": 2.8,
-      "lure_likes": ["shad", "jig"],
+      "lure_likes": [
+        "shad",
+        "jig"
+      ],
       "spook": 0.4,
       "school_size": 2,
       "swim_speed": 0.9,
       "bird_bait": false,
-      "grounds": ["kestrel_rock_waters"],
+      "grounds": [
+        "kestrel_rock_waters"
+      ],
       "body": "slim",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "A hard-fighting cousin of the cod, and a fine evening's sport.",
-      "hint": "A green-backed fighter around the rocks."
+      "hint": "A green-backed fighter around the rocks.",
+      "sub_body": "gadoid",
+      "accent": "lateral_stripe",
+      "sheen": 0.56,
+      "scale_size": 32.0,
+      "iris_color": "#c8d0be"
     },
     {
       "id": "coalfish",
       "name": "Coalfish",
       "rarity": "common",
       "depth_band": "mid",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "steady",
-      "moves": ["run"],
+      "moves": [
+        "run"
+      ],
       "difficulty": 0.42,
       "base_weight_kg": 3.0,
       "base_price": 44,
@@ -1080,28 +1631,45 @@
       "sprite": "res://assets/fish/coalfish.png",
       "base_length_cm": 65,
       "notice_radius": 2.8,
-      "lure_likes": ["jig", "bait"],
+      "lure_likes": [
+        "jig",
+        "bait"
+      ],
       "spook": 0.45,
       "school_size": 3,
       "swim_speed": 0.85,
       "bird_bait": false,
-      "grounds": ["kestrel_rock_waters", "widows_drop"],
+      "grounds": [
+        "kestrel_rock_waters",
+        "widows_drop"
+      ],
       "body": "slim",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": false,
       "flavor": "Dark as the stove and just as common around Kestrel.",
-      "hint": "A dark shoal fish off the rock."
+      "hint": "A dark shoal fish off the rock.",
+      "sub_body": "gadoid",
+      "accent": "lateral_stripe",
+      "sheen": 0.62,
+      "scale_size": 32.0,
+      "iris_color": "#cbd2d4"
     },
     {
       "id": "porbeagle",
       "name": "Porbeagle",
       "rarity": "rare",
       "depth_band": "mid",
-      "seasons": ["summer"],
+      "seasons": [
+        "summer"
+      ],
       "fight_pattern": "heavy",
-      "moves": ["run", "jump", "shake"],
+      "moves": [
+        "run",
+        "jump",
+        "shake"
+      ],
       "difficulty": 0.85,
       "base_weight_kg": 35.0,
       "base_price": 0,
@@ -1114,46 +1682,68 @@
       "sprite": "res://assets/fish/porbeagle.png",
       "base_length_cm": 140,
       "notice_radius": 3.0,
-      "lure_likes": ["spoon", "jig"],
+      "lure_likes": [
+        "spoon",
+        "jig"
+      ],
       "spook": 0.3,
       "school_size": 1,
       "swim_speed": 1.0,
       "bird_bait": false,
-      "grounds": ["kestrel_rock_waters", "widows_drop"],
+      "grounds": [
+        "kestrel_rock_waters",
+        "widows_drop"
+      ],
       "body": "shark",
       "time_of_day": "any",
       "catchable": true,
       "release_only": true,
       "legendary": false,
       "flavor": "A shark, calmly. Tag her, measure her, and let her go.",
-      "hint": "A big grey shadow that must go back over the side."
+      "hint": "A big grey shadow that must go back over the side.",
+      "sub_body": "shark",
+      "accent": "porbeagle_mark",
+      "sheen": 0.58,
+      "scale_size": 0.0,
+      "iris_color": "#2a2e34"
     },
     {
       "id": "lobster",
       "name": "Lobster",
       "rarity": "epic",
       "depth_band": "mid",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "heavy",
-      "moves": ["dive"],
+      "moves": [
+        "dive"
+      ],
       "difficulty": 0.5,
       "base_weight_kg": 0.9,
       "base_price": 70,
       "hand_only": true,
-      "color": "#8a3a24",
-      "belly_color": "#d98a63",
-      "fin_color": "#5e2416",
+      "color": "#2b4560",
+      "belly_color": "#8aa0b4",
+      "fin_color": "#3c5e80",
       "pattern": "spots",
-      "pattern_color": "#4a1c10",
+      "pattern_color": "#1b2e42",
       "sprite": "res://assets/fish/lobster.png",
       "base_length_cm": 30,
       "notice_radius": 1.5,
-      "lure_likes": ["bait"],
+      "lure_likes": [
+        "bait"
+      ],
       "spook": 0.2,
       "school_size": 1,
       "swim_speed": 0.3,
       "bird_bait": false,
-      "grounds": ["kestrel_rock_waters"],
+      "grounds": [
+        "kestrel_rock_waters"
+      ],
       "body": "lobster",
       "time_of_day": "any",
       "catchable": false,
@@ -1161,16 +1751,27 @@
       "legendary": false,
       "pot_only": true,
       "flavor": "Blue-black, stubborn, and sure the pot was built for her.",
-      "hint": "Something with claws is down there. No hook will fetch it, but a baited pot might."
+      "hint": "Something with claws is down there. No hook will fetch it, but a baited pot might.",
+      "sub_body": "lobster",
+      "accent": "none",
+      "sheen": 0.45,
+      "scale_size": 0.0,
+      "iris_color": "#1a1e24"
     },
     {
       "id": "old_copperjaw",
       "name": "Old Copperjaw",
       "rarity": "legendary",
       "depth_band": "mid",
-      "seasons": ["winter"],
+      "seasons": [
+        "winter"
+      ],
       "fight_pattern": "heavy",
-      "moves": ["dive", "shake", "run"],
+      "moves": [
+        "dive",
+        "shake",
+        "run"
+      ],
       "difficulty": 0.9,
       "base_weight_kg": 28.0,
       "base_price": 900,
@@ -1183,28 +1784,43 @@
       "sprite": "res://assets/fish/old_copperjaw.png",
       "base_length_cm": 145,
       "notice_radius": 2.4,
-      "lure_likes": ["bait", "deep_jig"],
+      "lure_likes": [
+        "bait",
+        "deep_jig"
+      ],
       "spook": 0.15,
       "school_size": 1,
       "swim_speed": 0.5,
       "bird_bait": false,
-      "grounds": ["seal_rocks"],
+      "grounds": [
+        "seal_rocks"
+      ],
       "body": "round",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": true,
       "flavor": "Copper scales, a jaw like a barn door, and a winter storm in his eye.",
-      "hint": "A giant shadow that feeds when the sea is angry."
+      "hint": "A giant shadow that feeds when the sea is angry.",
+      "sub_body": "trophy",
+      "accent": "copper_scales",
+      "sheen": 0.76,
+      "scale_size": 20.0,
+      "iris_color": "#e89a32"
     },
     {
       "id": "silver_widow",
       "name": "The Silver Widow",
       "rarity": "legendary",
       "depth_band": "shallow",
-      "seasons": ["spring"],
+      "seasons": [
+        "spring"
+      ],
       "fight_pattern": "darting",
-      "moves": ["run", "jump"],
+      "moves": [
+        "run",
+        "jump"
+      ],
       "difficulty": 0.88,
       "base_weight_kg": 3.2,
       "base_price": 700,
@@ -1217,28 +1833,46 @@
       "sprite": "res://assets/fish/silver_widow.png",
       "base_length_cm": 42,
       "notice_radius": 3.4,
-      "lure_likes": ["spoon", "bait"],
+      "lure_likes": [
+        "spoon",
+        "bait"
+      ],
       "spook": 0.3,
       "school_size": 1,
       "swim_speed": 1.0,
       "bird_bait": false,
-      "grounds": ["harbor_shallows"],
+      "grounds": [
+        "harbor_shallows"
+      ],
       "body": "slim",
       "time_of_day": "dawn",
       "catchable": true,
       "release_only": false,
       "legendary": true,
       "flavor": "She leads the herring in at first light, and the whole harbor holds its breath.",
-      "hint": "Only at first light, and only once a year."
+      "hint": "Only at first light, and only once a year.",
+      "sub_body": "pelagic",
+      "accent": "lateral_stripe",
+      "sheen": 0.94,
+      "scale_size": 26.0,
+      "iris_color": "#e4eef2"
     },
     {
       "id": "lantern_queen",
       "name": "Lantern Queen",
       "rarity": "legendary",
       "depth_band": "deep",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "diver",
-      "moves": ["dive", "shake"],
+      "moves": [
+        "dive",
+        "shake"
+      ],
       "difficulty": 0.9,
       "base_weight_kg": 9.0,
       "base_price": 850,
@@ -1251,28 +1885,47 @@
       "sprite": "res://assets/fish/lantern_queen.png",
       "base_length_cm": 78,
       "notice_radius": 2.2,
-      "lure_likes": ["deep_jig", "bait"],
+      "lure_likes": [
+        "deep_jig",
+        "bait"
+      ],
       "spook": 0.15,
       "school_size": 1,
       "swim_speed": 0.4,
       "bird_bait": false,
-      "grounds": ["the_deep"],
+      "grounds": [
+        "the_deep"
+      ],
       "body": "angler",
       "time_of_day": "night",
       "catchable": true,
       "release_only": false,
       "legendary": true,
       "flavor": "A light that isn't ours. I've seen it twice and I don't care to again.",
-      "hint": "Look for a light that isn't ours."
+      "hint": "Look for a light that isn't ours.",
+      "sub_body": "angler",
+      "accent": "bioluminescent",
+      "sheen": 0.42,
+      "scale_size": 0.0,
+      "iris_color": "#e8d25a"
     },
     {
       "id": "greywall",
       "name": "Greywall",
       "rarity": "legendary",
       "depth_band": "deep",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "heavy",
-      "moves": ["dive", "run", "shake"],
+      "moves": [
+        "dive",
+        "run",
+        "shake"
+      ],
       "difficulty": 0.92,
       "base_weight_kg": 45.0,
       "base_price": 1200,
@@ -1285,28 +1938,44 @@
       "sprite": "res://assets/fish/greywall.png",
       "base_length_cm": 180,
       "notice_radius": 2.4,
-      "lure_likes": ["deep_jig", "bait"],
+      "lure_likes": [
+        "deep_jig",
+        "bait"
+      ],
       "spook": 0.1,
       "school_size": 1,
       "swim_speed": 0.3,
       "bird_bait": false,
-      "grounds": ["northern_banks"],
+      "grounds": [
+        "northern_banks"
+      ],
       "body": "flat",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": true,
       "flavor": "Flat as a door and old as the bank she lies on.",
-      "hint": "She lies flat as a door, on a calm slack tide."
+      "hint": "She lies flat as a door, on a calm slack tide.",
+      "sub_body": "halibut",
+      "accent": "none",
+      "sheen": 0.44,
+      "scale_size": 34.0,
+      "iris_color": "#c8b88a"
     },
     {
       "id": "storm_tuna",
       "name": "Storm Tuna",
       "rarity": "legendary",
       "depth_band": "mid",
-      "seasons": ["summer"],
+      "seasons": [
+        "summer"
+      ],
       "fight_pattern": "jumper",
-      "moves": ["jump", "run", "dive"],
+      "moves": [
+        "jump",
+        "run",
+        "dive"
+      ],
       "difficulty": 0.9,
       "base_weight_kg": 60.0,
       "base_price": 1500,
@@ -1319,28 +1988,48 @@
       "sprite": "res://assets/fish/storm_tuna.png",
       "base_length_cm": 190,
       "notice_radius": 3.2,
-      "lure_likes": ["spoon", "jig"],
+      "lure_likes": [
+        "spoon",
+        "jig"
+      ],
       "spook": 0.2,
       "school_size": 1,
       "swim_speed": 1.4,
       "bird_bait": false,
-      "grounds": ["northern_banks"],
+      "grounds": [
+        "northern_banks"
+      ],
       "body": "tuna",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": true,
       "flavor": "When the wind turns strong, the sea sends its fastest.",
-      "hint": "A blue streak that comes with a strong wind."
+      "hint": "A blue streak that comes with a strong wind.",
+      "sub_body": "tuna",
+      "accent": "lateral_stripe",
+      "sheen": 0.9,
+      "scale_size": 42.0,
+      "iris_color": "#dbe6ee"
     },
     {
       "id": "harbor_king",
       "name": "The Harbor King",
       "rarity": "legendary",
       "depth_band": "deep",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "heavy",
-      "moves": ["dive", "run", "jump", "shake"],
+      "moves": [
+        "dive",
+        "run",
+        "jump",
+        "shake"
+      ],
       "difficulty": 0.95,
       "base_weight_kg": 80.0,
       "base_price": 2500,
@@ -1353,28 +2042,54 @@
       "sprite": "res://assets/fish/harbor_king.png",
       "base_length_cm": 230,
       "notice_radius": 3.0,
-      "lure_likes": ["bait", "deep_jig"],
+      "lure_likes": [
+        "bait",
+        "deep_jig"
+      ],
       "spook": 0.1,
       "school_size": 1,
       "swim_speed": 0.5,
       "bird_bait": false,
-      "grounds": ["harbor_shallows", "outer_shelf", "kelp_trench", "seal_rocks", "northern_banks", "the_deep", "saltbridge_waters", "kestrel_rock_waters", "cannery_deeps", "widows_drop"],
+      "grounds": [
+        "harbor_shallows",
+        "outer_shelf",
+        "kelp_trench",
+        "seal_rocks",
+        "northern_banks",
+        "the_deep",
+        "saltbridge_waters",
+        "kestrel_rock_waters",
+        "cannery_deeps",
+        "widows_drop"
+      ],
       "body": "round",
       "time_of_day": "any",
       "catchable": true,
       "release_only": false,
       "legendary": true,
       "flavor": "The last page of my book. Bring him home and the harbor is yours.",
-      "hint": "The last page is earned, not found."
+      "hint": "The last page is earned, not found.",
+      "sub_body": "trophy",
+      "accent": "copper_scales",
+      "sheen": 0.78,
+      "scale_size": 18.0,
+      "iris_color": "#ebaa3c"
     },
     {
       "id": "crab",
       "name": "Brown Crab",
       "rarity": "uncommon",
       "depth_band": "shallow",
-      "seasons": ["spring", "summer", "autumn", "winter"],
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn",
+        "winter"
+      ],
       "fight_pattern": "heavy",
-      "moves": ["dive"],
+      "moves": [
+        "dive"
+      ],
       "difficulty": 0.3,
       "base_weight_kg": 0.7,
       "base_price": 16,
@@ -1387,12 +2102,17 @@
       "sprite": "res://assets/fish/crab.png",
       "base_length_cm": 17,
       "notice_radius": 1.5,
-      "lure_likes": ["bait"],
+      "lure_likes": [
+        "bait"
+      ],
       "spook": 0.2,
       "school_size": 1,
       "swim_speed": 0.3,
       "bird_bait": false,
-      "grounds": ["harbor_shallows", "outer_shelf"],
+      "grounds": [
+        "harbor_shallows",
+        "outer_shelf"
+      ],
       "body": "crab",
       "time_of_day": "any",
       "catchable": false,
@@ -1400,7 +2120,12 @@
       "legendary": false,
       "pot_only": true,
       "flavor": "Walks sideways into any trouble with bait in it.",
-      "hint": "It scuttles along the bottom and ignores every hook. Try a baited pot."
+      "hint": "It scuttles along the bottom and ignores every hook. Try a baited pot.",
+      "sub_body": "crab",
+      "accent": "none",
+      "sheen": 0.34,
+      "scale_size": 0.0,
+      "iris_color": "#22201e"
     }
   ]
 }

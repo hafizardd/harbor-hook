@@ -263,7 +263,8 @@ func sync_aquarium_display() -> void:
 	for child in holder.get_children():
 		holder.remove_child(child)
 		child.queue_free()
-	var swim_shader := load("res://shaders/fish_swim.gdshader") as Shader
+	var settings_node := get_node_or_null("/root/Settings")
+	var low_fx := settings_node != null and settings_node.has_method("is_low_effects") and bool(settings_node.call("is_low_effects"))
 	var shown := 0
 	for t: Dictionary in sim.aquarium.tanks:
 		if t.is_empty() or shown >= 6:
@@ -271,16 +272,16 @@ func sync_aquarium_display() -> void:
 		var sp := sim.species_db.get_by_id(str(t.get("species_id", "")))
 		if sp.is_empty():
 			continue
-		var mesh: ArrayMesh = FishMeshBuilder.mesh_for(sp, str(t.get("morph", "normal")))
+		var morph := str(t.get("morph", "normal"))
+		var mesh: ArrayMesh = FishMeshBuilder.mesh_for(sp, morph)
 		if mesh == null:
 			continue
 		var mi := MeshInstance3D.new()
 		mi.name = "TankFish_%d" % shown
 		mi.mesh = mesh
-		var sm := ShaderMaterial.new()
-		sm.shader = swim_shader
+		var sm := FishMaterials.swim_material(sp, morph, float(shown) * 1.1, low_fx)
 		sm.set_shader_parameter("swim_speed", 2.6 + float(shown) * 0.25)
-		sm.set_shader_parameter("swim_amp", 0.06)
+		sm.set_shader_parameter("swim_amp", minf(FishMaterials.swim_amp_for(sp), 0.06))
 		mi.material_override = sm
 		mi.scale = Vector3.ONE * 0.42
 		var fx := -0.75 + float(shown % 3) * 0.72
