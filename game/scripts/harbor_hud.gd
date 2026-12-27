@@ -1393,7 +1393,8 @@ func _build_layout() -> void:
 	dock_panel.add_child(dock_hbox)
 
 	for spec in [
-		["Fleet", "trip", false, "boat", "Fleet & Trips (Z). M: Sea Chart"],
+		["Fleet", "trip", false, "boat", "Fleet & Trips (Z)"],
+		["Map", "chart", false, "chart", "Sea Chart (M): fishing grounds, weather and routes"],
 		["Fish", "fish", true, "fish", "Go Fishing (F)"],
 		["Market", "market", false, "market", "Market & Cold Store (X)"],
 		["Crew", "staff", false, "staff", "Crew & Roster (C)"],
@@ -1412,7 +1413,10 @@ func _build_layout() -> void:
 		btn.add_theme_constant_override("icon_max_width", 14)
 		_tighten_button_style(btn, bool(spec[2]), 10.0, 3.0)
 		var pid: String = str(spec[1])
-		btn.pressed.connect(func() -> void: open_panel(pid))
+		if pid == "chart":
+			btn.pressed.connect(toggle_sea_chart)
+		else:
+			btn.pressed.connect(func() -> void: open_panel(pid))
 		dock_hbox.add_child(btn)
 		if pid == "journal":
 			_perk_badge = PanelContainer.new()
