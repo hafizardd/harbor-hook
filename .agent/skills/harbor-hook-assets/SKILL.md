@@ -39,6 +39,11 @@ attack-*, interact-right/left, wheelchair-*`. For harbor work use `idle`, `walk`
 `water_night`, `water_caustics`, `ground_dabs`. These are seamless tiles. Load them with
 `load("res://assets/textures/x.png")` and apply them through `HarborArt.tex_mat()`.
 
+Shared 2× 9-slice UI panel textures live in `game/assets/textures/ui/`: wood
+frame, chalkboard, paper, cork, painted boards, blueprint, red roof, wood crate,
+and focus ring (drawn at 2× for 1440p; corners stay fixed, the middle repeats
+and never stretches).
+
 ### Other
 
 - Fish cards: `game/assets/fish/<id>.png` plus `<id>_<morph>.png` for golden,
@@ -77,7 +82,10 @@ attack-*, interact-right/left, wheelchair-*`. For harbor work use `idle`, `walk`
   raw watercraft model. It bakes hull and fitted parts into one mesh.
 - Rods: `RodModel` for tiers 1–4, in the fishing view and on the pier angler.
 - Building levels: `UpgradeDressing` adds the level 2 look of Cold Store and Net Loft.
-- Fonts: `game/ui/fonts/Nunito-600.ttf` (body), `Nunito-800.ttf` (headings), OFL.
+- Fonts (`game/ui/fonts/`, all OFL): `Nunito-600.ttf` and `Nunito-800.ttf`
+  (tabs, facts, small buttons, long text, and idle/fishing HUD),
+  `AlfaSlabOne-Regular.ttf` (titles, prices, and the main action button), and
+  `PatrickHand-Regular.ttf` (short lines a person wrote).
 - HUD icons are procedural (`game/ui/hud_icons.gd`), so there are no icon files.
   See the HUD skill.
 - 2D pipeline (mock and marketing art, outside Godot): `assets/harbor-assets.js` →

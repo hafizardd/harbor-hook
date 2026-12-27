@@ -34,9 +34,11 @@ those directly.
 3. Quit only through `App.quit()`. Every `static var` that caches a Resource needs
    a clear function that `App.clear_caches()` calls. Every node made with
    `.new()`/`instantiate()` goes into the tree or gets freed.
-4. UI follows the harbor HUD standard: theme `game/ui/harbor_theme.tres`, Nunito,
-   `HudIcons` for icons (no emoji or Unicode symbols), colors from the existing
-   constants, and keyboard and mouse for every action.
+4. UI follows the harbor HUD standard: theme `game/ui/harbor_theme.tres`,
+   harbor-object management panels, the three OFL fonts (Alfa Slab One, Patrick
+   Hand, Nunito), `HudIcons` for icons (no emoji or Unicode symbols), `#C24412`
+   for one main action per screen (or none when all choices are equal),
+   compare-first layouts, and keyboard and mouse for every action.
 5. Art follows the clay-toy Nordic look: Kenney CC0 kits through
    `HarborArt.model()`, matte `HarborArt.mat()` materials from the palette, and
    code-built architecture. No placeholder boxes, no ortho camera, no SSAO, SSR,
