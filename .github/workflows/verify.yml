@@ -22,9 +22,13 @@ jobs:
           node --check tools/export-assets.mjs
           node --check tools/sync-agent-skills.mjs
           node --check tools/i18n-collect.mjs
+          node --check tools/check-web-budget.mjs
 
       - name: Check agent skill mirrors match .agents/skills
         run: node tools/sync-agent-skills.mjs --check
+
+      - name: Check web export budgets statically
+        run: node tools/check-web-budget.mjs --static
 
       - name: Check that every text is listed for translation
         run: node tools/i18n-collect.mjs --check
@@ -82,6 +86,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
       - name: Install Godot ${{ env.GODOT_VERSION }}
         run: |
           curl -fSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
@@ -100,6 +108,9 @@ jobs:
             echo "ERROR: godot --headless --import timed out after 180s" >&2
             exit 1
           fi
+
+      - name: Check web download budgets (demo .pck <= 7 MB, Brotli first load <= 20 MB)
+        run: node tools/check-web-budget.mjs --pack
 
       - name: Run verify_* scripts and fail on script errors or leaks at exit
         run: tools/run_godot_tests.sh

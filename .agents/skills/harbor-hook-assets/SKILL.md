@@ -35,9 +35,11 @@ attack-*, interact-right/left, wheelchair-*`. For harbor work use `idle`, `walk`
 ### Textures: `game/assets/textures/*.png` (original)
 
 `pier_planks`, `concrete_quay`, `wall_clapboard`, `wall_cold_metal`, `cold_tile`,
-`office_oak`, `loft_timber`, `brick_smoker`, `proc_stone`, `water_day`,
-`water_night`, `water_caustics`, `ground_dabs`. These are seamless tiles. Load them with
-`load("res://assets/textures/x.png")` and apply them through `HarborArt.tex_mat()`.
+`office_oak`, `loft_timber`, `brick_smoker`, `proc_stone`, `ground_dabs`. These are
+seamless 3D surface tiles imported with `mipmaps/generate=true` to prevent distant
+shimmer. Load them with `load("res://assets/textures/x.png")` and apply them
+through `HarborArt.tex_mat()`. Shore-distance masks (`shore_mask`,
+`shore_mask_saltbridge`, `shore_mask_kestrel`) stay `mipmaps/generate=false`.
 
 Shared 2× 9-slice UI panel textures live in `game/assets/textures/ui/`: wood
 frame, chalkboard, paper, cork, painted boards, blueprint, red roof, wood crate,
@@ -196,8 +198,12 @@ with `tools/preview_branch_set.gd`.
 4. Import with `godot --headless --import --path game` and commit the generated
    `.import` files.
 5. Add a row to `game/assets/CREDITS.md` (asset, source, license).
-6. **Budget check:** keep the web download under 35 MB. Check a screenshot and run
-   the fishing bench or a diorama capture if the asset appears many times.
+6. **Budget check:** keep the Web Demo `.pck` at or under 7 MB uncompressed and
+   the Brotli first download at or under 20 MB (run `node tools/check-web-budget.mjs --pack`;
+   see `docs/web-hosting.md`). Kenney palette `colormap.png` files import with
+   `compress/mode=0`, `process/size_limit=256`, `detect_3d/compress_to=0` so they stay
+   ~12 KB instead of 175 KB S3TC each. Check a screenshot and run the fishing bench or
+   a diorama capture if the asset appears many times.
 7. Planned sources (PLAN §9, §14): Quaternius *Lowpoly Animated Fish* (CC0) for
    3D fish, Kenney audio packs for UI and stingers, CC0/CC-BY music (lazy-loaded
    on web).
