@@ -132,8 +132,39 @@ func back_to_journal() -> void:
 	select_species("")
 
 
+func prewarm() -> void:
+	if sim != null and _ground_filter == "" and _selected == "" and _tab == "journal":
+		_ground_filter = _default_ground_filter()
+	super.prewarm()
+
+
+func _state_signature() -> String:
+	if sim == null:
+		return ""
+	var parts := PackedStringArray([
+		_tab, _selected, _detail_morph, _ground_filter, _card_filter,
+		_angler_branch, "1" if _confirm_respec else "0",
+		str(sim.company.owner_xp), str(sim.angler.perk_points()),
+		str(sim.inventory.to_dict()), str(sim.grounds), str(sim.story.active_chapter),
+		str(sim.angler.ranks.size()), str(sim.angler.respec_count),
+		panel_locale(),
+	])
+	for k: Variant in sim.angler.ranks:
+		parts.append("ap:%s:%d" % [str(k), int(sim.angler.ranks[k])])
+	if _tab == "angler":
+		parts.append("pts:%d:%d" % [sim.angler.spent_points(), sim.angler.perk_points()])
+	elif _selected != "":
+		var je := sim.journal_entry(_selected)
+		parts.append("sp:%d:%s:%d" % [int(je.get("caught", 0)), str(je.get("best_lure", "")), (je.get("morphs", {}) as Dictionary).size()])
+	else:
+		for g: Dictionary in sim.grounds:
+			parts.append("g:%s:%s" % [str(g.get("id", "")), "1" if bool(g.get("available", false)) else "0"])
+	return "|".join(parts)
+
+
 func _build(_box: VBoxContainer) -> void:
-	_lure_names = _load_lure_names()
+	if _lure_names.is_empty():
+		_lure_names = _load_lure_names()
 	_turntable = null
 	_turntable_dragging = false
 	_add_tabs()
@@ -1242,45 +1273,54 @@ func _make_label(parent: Node, text: String, color: Color = Color(0, 0, 0, 0), w
 
 
 func _plate_style(border: Color, known: bool) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = PLATE_BG if known else PLATE_MUTED
-	sb.border_color = Color(border.r, border.g, border.b, 0.75)
-	sb.border_width_left = 2
-	sb.border_width_top = 2
-	sb.border_width_right = 2
-	sb.border_width_bottom = 4
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 8.0
-	sb.content_margin_right = 8.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 5.0
-	sb.anti_aliasing_size = 1.2
-	return sb
+	var key := "plate|%s|%s" % [border.to_html(true), "1" if known else "0"]
+	return get_cached_style(key, func() -> StyleBox:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = PLATE_BG if known else PLATE_MUTED
+		sb.border_color = Color(border.r, border.g, border.b, 0.75)
+		sb.border_width_left = 2
+		sb.border_width_top = 2
+		sb.border_width_right = 2
+		sb.border_width_bottom = 4
+		sb.set_corner_radius_all(8)
+		sb.content_margin_left = 8.0
+		sb.content_margin_right = 8.0
+		sb.content_margin_top = 4.0
+		sb.content_margin_bottom = 5.0
+		sb.anti_aliasing_size = 1.2
+		return sb
+	) as StyleBoxFlat
 
 
 func _pill_style(bg: Color, border_w: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = bg.darkened(0.25)
-	sb.border_width_left = border_w
-	sb.border_width_top = border_w
-	sb.border_width_right = border_w
-	sb.border_width_bottom = border_w
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 7.0
-	sb.content_margin_right = 7.0
-	sb.content_margin_top = 2.0
-	sb.content_margin_bottom = 3.0
-	sb.anti_aliasing_size = 1.2
-	return sb
+	var key := "pill|%s|%d" % [bg.to_html(true), border_w]
+	return get_cached_style(key, func() -> StyleBox:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = bg
+		sb.border_color = bg.darkened(0.25)
+		sb.border_width_left = border_w
+		sb.border_width_top = border_w
+		sb.border_width_right = border_w
+		sb.border_width_bottom = border_w
+		sb.set_corner_radius_all(6)
+		sb.content_margin_left = 7.0
+		sb.content_margin_right = 7.0
+		sb.content_margin_top = 2.0
+		sb.content_margin_bottom = 3.0
+		sb.anti_aliasing_size = 1.2
+		return sb
+	) as StyleBoxFlat
 
 
 func _bar_style(col: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.set_corner_radius_all(3)
-	sb.anti_aliasing_size = 1.2
-	return sb
+	var key := "bar|" + col.to_html(true)
+	return get_cached_style(key, func() -> StyleBox:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = col
+		sb.set_corner_radius_all(3)
+		sb.anti_aliasing_size = 1.2
+		return sb
+	) as StyleBoxFlat
 
 
 func _species_texture(sp_id: String, morph: String) -> TextureRect:

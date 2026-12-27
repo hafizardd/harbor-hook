@@ -42,6 +42,35 @@ func _focus_pin(plot_id: String) -> void:
 		pin.grab_focus()
 
 
+func _state_signature() -> String:
+	if sim == null:
+		return ""
+	var h := sim.view_harbor()
+	var cons := sim.get_construction() if sim.is_constructing() else {}
+	var parts := PackedStringArray([
+		h.id, _selected_plot, "%.2f" % sim.money, "%.2f" % sim.reputation, str(sim.know_how),
+		str(sim.get_harbor_tier()), "1" if sim.is_constructing() else "0",
+		str(int(cons.get("days_left", 0))), str(int(cons.get("days_total", 0))),
+		str(sim.unlocks.opened.size()), str(sim.story.completed_chapters.size()),
+		sim.story.active_chapter, sim.story.chapter,
+		str(sim.town.open_count()) if sim.town != null else "0",
+		"1" if (sim.town != null and sim.town.is_open("lighthouse")) else "0",
+		str(sim.layout.to_dict()), str(sim.unlocks.to_dict()), str(sim.town.to_dict()) if sim.town != null else "",
+		panel_locale(),
+	])
+	if visible and _last_tier_seen != 0 and _last_tier_seen != sim.get_harbor_tier():
+		parts.append("pop")
+	for plot: Dictionary in sim.get_plots():
+		parts.append("%s:%s:%s:%s:%d" % [
+			str(plot.get("id", "")),
+			"1" if bool(plot.get("unlocked", false)) else "0",
+			"1" if bool(plot.get("built", false)) else "0",
+			str(plot.get("building_id", "")),
+			int(plot.get("level", 0)),
+		])
+	return "|".join(parts)
+
+
 func _build(_box: VBoxContainer) -> void:
 	var plots := sim.get_plots()
 	if plots.is_empty():
@@ -103,7 +132,7 @@ func _build_tier_banner() -> void:
 		var state := "done" if t < tier_num else ("current" if t == tier_num else "upcoming")
 		ladder.add_child(_tier_medallion(entry, state))
 
-	if _last_tier_seen != 0 and _last_tier_seen != tier_num:
+	if visible and _last_tier_seen != 0 and _last_tier_seen != tier_num:
 		_last_tier_seen = tier_num
 		if not _pending_pop:
 			_pending_pop = true
@@ -142,23 +171,25 @@ func _tier_medallion(entry: Dictionary, state: String) -> VBoxContainer:
 
 
 func _medallion_style(state: String) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.anti_aliasing_size = 1.2
-	sb.set_corner_radius_all(16)
-	if state == "current":
-		sb.bg_color = PLATE_SELECTED
-		sb.border_color = HarborHUD.ACCENT_ORANGE
-		sb.set_border_width_all(2)
-	elif state == "done":
-		sb.bg_color = BUTTON_BG
-		sb.border_color = Color(PLATE_BORDER.r, PLATE_BORDER.g, PLATE_BORDER.b, 0.9)
-		sb.set_border_width_all(1)
-		sb.border_width_bottom = 2
-	else:
-		sb.bg_color = Color(0.90, 0.88, 0.84, 0.8)
-		sb.border_color = Color(0.80, 0.78, 0.74, 0.8)
-		sb.set_border_width_all(1)
-	return sb
+	return get_cached_style("med|" + state, func() -> StyleBox:
+		var sb := StyleBoxFlat.new()
+		sb.anti_aliasing_size = 1.2
+		sb.set_corner_radius_all(16)
+		if state == "current":
+			sb.bg_color = PLATE_SELECTED
+			sb.border_color = HarborHUD.ACCENT_ORANGE
+			sb.set_border_width_all(2)
+		elif state == "done":
+			sb.bg_color = BUTTON_BG
+			sb.border_color = Color(PLATE_BORDER.r, PLATE_BORDER.g, PLATE_BORDER.b, 0.9)
+			sb.set_border_width_all(1)
+			sb.border_width_bottom = 2
+		else:
+			sb.bg_color = Color(0.90, 0.88, 0.84, 0.8)
+			sb.border_color = Color(0.80, 0.78, 0.74, 0.8)
+			sb.set_border_width_all(1)
+		return sb
+	) as StyleBoxFlat
 
 
 ## One-shot springy pop when the harbor reaches a new tier.
@@ -730,50 +761,50 @@ func _build_town_ribbon() -> void:
 # --- Styling and formatting helpers ---
 
 func _plate_style(border: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = PLATE_BG
-	sb.border_color = Color(border.r, border.g, border.b, 0.55)
-	sb.set_border_width_all(1)
-	sb.border_width_bottom = 3
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 14.0
-	sb.content_margin_right = 14.0
-	sb.content_margin_top = 12.0
-	sb.content_margin_bottom = 13.0
-	sb.anti_aliasing_size = 1.2
-	return sb
+	return get_cached_style("plate|" + border.to_html(true), func() -> StyleBox:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = PLATE_BG
+		sb.border_color = Color(border.r, border.g, border.b, 0.55)
+		sb.set_border_width_all(1)
+		sb.border_width_bottom = 3
+		sb.set_corner_radius_all(8)
+		sb.content_margin_left = 14.0
+		sb.content_margin_right = 14.0
+		sb.content_margin_top = 12.0
+		sb.content_margin_bottom = 13.0
+		sb.anti_aliasing_size = 1.2
+		return sb
+	) as StyleBoxFlat
 
 
 func _pill_style(bg: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = bg.darkened(0.25)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 6.0
-	sb.content_margin_right = 6.0
-	sb.content_margin_top = 1.0
-	sb.content_margin_bottom = 2.0
-	sb.anti_aliasing_size = 1.2
-	return sb
+	return get_cached_style("pill|" + bg.to_html(true), func() -> StyleBox:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = bg
+		sb.border_color = bg.darkened(0.25)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(6)
+		sb.content_margin_left = 6.0
+		sb.content_margin_right = 6.0
+		sb.content_margin_top = 1.0
+		sb.content_margin_bottom = 2.0
+		sb.anti_aliasing_size = 1.2
+		return sb
+	) as StyleBoxFlat
 
 
 func _bar_style(bg: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.set_corner_radius_all(4)
-	sb.anti_aliasing_size = 1.2
-	return sb
+	return get_cached_style("bar|" + bg.to_html(true), func() -> StyleBox:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = bg
+		sb.set_corner_radius_all(4)
+		sb.anti_aliasing_size = 1.2
+		return sb
+	) as StyleBoxFlat
 
 
 func _icon(parent: Node, icon_name: String, px: int, tint: Color = Color(0, 0, 0, 0)) -> TextureRect:
-	var ic := TextureRect.new()
-	ic.texture = HudIcons.get_icon(icon_name, tint)
-	ic.custom_minimum_size = Vector2(px, px)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var ic := HudPanel.make_icon_rect(icon_name, tint, float(px))
 	parent.add_child(ic)
 	return ic
 
@@ -885,6 +916,7 @@ class CoveMap extends Control:
 	var harbor_id: String = SimHarbor.HOME
 	var isle_name: String = ""
 	var _pins: Dictionary = {}
+	var _pin_styles: Dictionary = {}
 
 
 	func _init() -> void:
@@ -1020,12 +1052,16 @@ class CoveMap extends Control:
 
 
 	func _pin_style(bg: Color, border: Color, width: int) -> StyleBoxFlat:
+		var key := "%s|%s|%d" % [bg.to_html(true), border.to_html(true), width]
+		if _pin_styles.has(key):
+			return _pin_styles[key] as StyleBoxFlat
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = bg
 		sb.border_color = border
 		sb.set_border_width_all(width)
 		sb.set_corner_radius_all(int(PIN_SIZE * 0.5))
 		sb.anti_aliasing_size = 1.2
+		_pin_styles[key] = sb
 		return sb
 
 

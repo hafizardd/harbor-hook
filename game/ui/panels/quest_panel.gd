@@ -80,6 +80,21 @@ func get_side_filter() -> String:
 	return _side_filter
 
 
+func _state_signature() -> String:
+	if sim == null or sim.quests == null:
+		return ""
+	var parts := PackedStringArray([
+		_tab, _side_filter, sim.quests.focused_id, str(sim.calendar.total_days),
+		sim.story.active_chapter, sim.story.chapter, str(sim.story.flags),
+		str(sim.quests.quest_states), str(sim.quests.board_offers),
+		str(sim.quests.active_contracts), str(sim.quests.unlocked_milestones),
+		str(sim.quests.expired_log), str(sim.quests.stats),
+		str(sim.unlocks.to_dict()), str(sim.home.fleet.grounds),
+		str(sim.get_harbors().size()), panel_locale(),
+	])
+	return "|".join(parts)
+
+
 func _build(_box: VBoxContainer) -> void:
 	_build_tab_bar()
 	match _tab:

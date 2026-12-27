@@ -29,6 +29,21 @@ func get_title() -> String:
 	return "Net Loft"
 
 
+func _state_signature() -> String:
+	if sim == null:
+		return ""
+	var parts := PackedStringArray([
+		sim.view_harbor().id, "%.2f" % sim.money, str(sim.know_how),
+		str(sim.gear.to_dict()), str(sim.tackle.to_dict()),
+		str(sim.inventory.to_dict()), "1" if sim.quests.master_rod_ready() else "0",
+		str(sim.pots.to_dict()),
+		"1" if sim.layout.bait_station_unlocked else "0",
+		str(sim.unlocks.to_dict()),
+		"1" if panel_colorblind() else "0", panel_locale(),
+	])
+	return "|".join(parts)
+
+
 func _build(_box: VBoxContainer) -> void:
 	add_section("Rod, reel and line")
 	var gear_row := VBoxContainer.new()
@@ -188,11 +203,15 @@ func _lure_card(lure: Dictionary) -> PanelContainer:
 	var swatch := PanelContainer.new()
 	swatch.custom_minimum_size = Vector2(18, 18)
 	swatch.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var swatch_style := StyleBoxFlat.new()
-	swatch_style.bg_color = Color.html(str(lure.get("color", "#d9dee2")))
-	swatch_style.border_color = swatch_style.bg_color.darkened(0.35)
-	swatch_style.set_border_width_all(1)
-	swatch_style.set_corner_radius_all(4)
+	var sw_hex := str(lure.get("color", "#d9dee2"))
+	var swatch_style := get_cached_style("sw|" + sw_hex, func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color.html(sw_hex)
+		s.border_color = s.bg_color.darkened(0.35)
+		s.set_border_width_all(1)
+		s.set_corner_radius_all(4)
+		return s
+	)
 	swatch.add_theme_stylebox_override("panel", swatch_style)
 	row.add_child(swatch)
 
@@ -244,13 +263,22 @@ func _wear_row(wear: float) -> HBoxContainer:
 	var cap := _label(row, "Wear", HarborHUD.INK_MUTED)
 	cap.add_theme_font_size_override("font_size", 12)
 	var filled := int(round(clampf(wear, 0.0, 1.0) * 5.0))
+	var pip_on := get_cached_style("wear_on", func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = HarborHUD.ACCENT_ORANGE
+		s.set_corner_radius_all(2)
+		return s
+	)
+	var pip_off := get_cached_style("wear_off", func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(0.80, 0.70, 0.55, 0.4)
+		s.set_corner_radius_all(2)
+		return s
+	)
 	for i in 5:
 		var pip := PanelContainer.new()
 		pip.custom_minimum_size = Vector2(9, 6)
-		var style := StyleBoxFlat.new()
-		style.bg_color = HarborHUD.ACCENT_ORANGE if i < filled else Color(0.80, 0.70, 0.55, 0.4)
-		style.set_corner_radius_all(2)
-		pip.add_theme_stylebox_override("panel", style)
+		pip.add_theme_stylebox_override("panel", pip_on if i < filled else pip_off)
 		row.add_child(pip)
 	return row
 
@@ -355,15 +383,17 @@ func _label(parent: Node, text: String, color: Color = Color(0, 0, 0, 0), wrap: 
 
 
 func _plate_style(border: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.97, 0.95, 0.91, 1.0)
-	sb.border_color = Color(border.r, border.g, border.b, 0.55)
-	sb.set_border_width_all(1)
-	sb.border_width_bottom = 3
-	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 14.0
-	sb.content_margin_right = 14.0
-	sb.content_margin_top = 12.0
-	sb.content_margin_bottom = 13.0
-	sb.anti_aliasing_size = 1.2
-	return sb
+	return get_cached_style("plate|" + border.to_html(true), func() -> StyleBox:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.97, 0.95, 0.91, 1.0)
+		sb.border_color = Color(border.r, border.g, border.b, 0.55)
+		sb.set_border_width_all(1)
+		sb.border_width_bottom = 3
+		sb.set_corner_radius_all(8)
+		sb.content_margin_left = 14.0
+		sb.content_margin_right = 14.0
+		sb.content_margin_top = 12.0
+		sb.content_margin_bottom = 13.0
+		sb.anti_aliasing_size = 1.2
+		return sb
+	) as StyleBoxFlat

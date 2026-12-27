@@ -61,6 +61,8 @@ var _selected_port: String = SimHarbor.HOME
 var _inspector_mode: String = "ground" # "ground" | "trip" | "port"
 var _show_stock_overlay: bool = true
 var _time: float = 0.0
+var _style_cache: Dictionary = {}
+var _built_sig: String = ""
 
 
 func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
@@ -71,6 +73,59 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	mouse_force_pass_scroll_events = false # the wheel stays off the harbor camera
 	_apply_panel_style()
 	_build_ui()
+
+
+func _state_signature() -> String:
+	if sim == null:
+		return ""
+	var h := sim.view_harbor()
+	var parts := PackedStringArray([
+		h.id, _selected_ground, _selected_boat, _selected_port, _inspector_mode,
+		"1" if _is_stock_overlay_active() else "0",
+		"%.2f" % sim.money, "%.2f" % sim.reputation, str(sim.know_how),
+		str(sim.calendar.total_days), str(sim.get_harbors().size()),
+		sim.weather.current_state if sim.weather != null else "",
+		str(sim.unlocks.opened.size()), str(sim.pots.owned), str(sim.pots.pots_out()),
+		str(sim.fleet.boats.size()), str(sim.fleet.trips.size()),
+		TranslationServer.get_locale(),
+	])
+	for b: Dictionary in sim.fleet.boats:
+		var bid := str(b["id"])
+		var t := sim.fleet.get_trip_for_boat(bid)
+		parts.append("b:%s:%.0f:%d" % [bid, float(b.get("condition", 100.0)), int(t.get("days_remaining", -1))])
+	return "|".join(parts)
+
+
+func invalidate_cache() -> void:
+	_built_sig = ""
+
+
+func prewarm() -> void:
+	if sim == null or visible:
+		return
+	var sig := _state_signature()
+	if sig != "" and sig == _built_sig and _inspector_box.get_child_count() > 0:
+		return
+	_rebuild_header_pills()
+	_rebuild_inspector()
+	_rebuild_fleet_ribbon()
+	if _canvas != null:
+		_canvas.selected_ground = _selected_ground
+		_canvas.selected_boat = _selected_boat
+		_canvas.selected_port = _selected_port if _inspector_mode == "port" else ""
+		_canvas.show_stock_overlay = _is_stock_overlay_active()
+	_built_sig = sig
+
+
+func refresh_if_dirty() -> void:
+	if sim == null or not visible:
+		return
+	var sig := _state_signature()
+	if sig != "" and sig == _built_sig and _inspector_box.get_child_count() > 0:
+		if _canvas != null:
+			_canvas.queue_redraw()
+		return
+	refresh()
 
 
 func open() -> void:
@@ -86,7 +141,7 @@ func open() -> void:
 		var avail := sim.fleet.available_grounds()
 		if not avail.is_empty():
 			_selected_ground = str(avail[0]["id"])
-	refresh()
+	refresh_if_dirty()
 	modulate.a = 0.0
 	scale = Vector2(0.97, 0.97)
 	pivot_offset = size * 0.5
@@ -121,6 +176,7 @@ func refresh() -> void:
 		_canvas.selected_port = _selected_port if _inspector_mode == "port" else ""
 		_canvas.show_stock_overlay = _is_stock_overlay_active()
 		_canvas.queue_redraw()
+	_built_sig = _state_signature()
 
 
 func _is_stock_overlay_active() -> bool:
@@ -869,18 +925,29 @@ func _label(parent: Node, text: String, size: int, heading: bool, color: Color =
 	return l
 
 
+func _cached_style(key: String, builder: Callable) -> StyleBox:
+	if _style_cache.has(key):
+		return _style_cache[key] as StyleBox
+	var sb: StyleBox = builder.call() as StyleBox
+	_style_cache[key] = sb
+	return sb
+
+
 func _stat_kv(grid: GridContainer, k: String, v: String) -> void:
 	var tile := PanelContainer.new()
 	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var tsb := StyleBoxFlat.new()
-	tsb.bg_color = Color(0.955, 0.928, 0.875)
-	tsb.border_color = Color(0.84, 0.77, 0.65, 0.55)
-	tsb.set_border_width_all(1)
-	tsb.set_corner_radius_all(8)
-	tsb.content_margin_left = 6.0
-	tsb.content_margin_right = 6.0
-	tsb.content_margin_top = 4.0
-	tsb.content_margin_bottom = 5.0
+	var tsb := _cached_style("stat_kv", func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(0.955, 0.928, 0.875)
+		s.border_color = Color(0.84, 0.77, 0.65, 0.55)
+		s.set_border_width_all(1)
+		s.set_corner_radius_all(8)
+		s.content_margin_left = 6.0
+		s.content_margin_right = 6.0
+		s.content_margin_top = 4.0
+		s.content_margin_bottom = 5.0
+		return s
+	)
 	tile.add_theme_stylebox_override("panel", tsb)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 1)
@@ -893,25 +960,23 @@ func _stat_kv(grid: GridContainer, k: String, v: String) -> void:
 
 func _pill(icon_name: String, text: String, color: Color) -> PanelContainer:
 	var pc := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.95, 0.92, 0.86, 0.96)
-	sb.border_color = Color(color.r, color.g, color.b, 0.55)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 6.0
-	sb.content_margin_right = 6.0
-	sb.content_margin_top = 2.0
-	sb.content_margin_bottom = 2.0
+	var sb := _cached_style("pill|" + color.to_html(true), func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(0.95, 0.92, 0.86, 0.96)
+		s.border_color = Color(color.r, color.g, color.b, 0.55)
+		s.set_border_width_all(1)
+		s.set_corner_radius_all(6)
+		s.content_margin_left = 6.0
+		s.content_margin_right = 6.0
+		s.content_margin_top = 2.0
+		s.content_margin_bottom = 2.0
+		return s
+	)
 	pc.add_theme_stylebox_override("panel", sb)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 4)
 	pc.add_child(hb)
-	var ic := TextureRect.new()
-	ic.texture = HudIcons.get_icon(icon_name, color)
-	ic.custom_minimum_size = Vector2(12, 12)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hb.add_child(ic)
+	hb.add_child(HudPanel.make_icon_rect(icon_name, color, 12.0))
 	_label(hb, text, 11, true, color)
 	return pc
 
@@ -925,28 +990,40 @@ func _stock_color(pct: float) -> Color:
 
 
 func _style_bar(bar: ProgressBar, fill_col: Color) -> void:
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.84, 0.79, 0.70)
-	bg.set_corner_radius_all(5)
-	var fg := StyleBoxFlat.new()
-	fg.bg_color = fill_col
-	fg.set_corner_radius_all(5)
+	var bg := _cached_style("bar_bg", func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(0.84, 0.79, 0.70)
+		s.set_corner_radius_all(5)
+		return s
+	)
+	var fg := _cached_style("bar_fg|" + fill_col.to_html(true), func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = fill_col
+		s.set_corner_radius_all(5)
+		return s
+	)
 	bar.add_theme_stylebox_override("background", bg)
 	bar.add_theme_stylebox_override("fill", fg)
 
 
 func _style_primary_btn(btn: Button) -> void:
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = HarborHUD.ACCENT_ORANGE
-	normal.border_color = Color(0.70, 0.27, 0.09)
-	normal.border_width_bottom = 3
-	normal.set_corner_radius_all(9)
-	normal.content_margin_left = 12.0
-	normal.content_margin_right = 12.0
-	normal.content_margin_top = 6.0
-	normal.content_margin_bottom = 7.0
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = HarborHUD.ACCENT_ORANGE.lightened(0.08)
+	var normal := _cached_style("pri_normal", func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = HarborHUD.ACCENT_ORANGE
+		s.border_color = Color(0.70, 0.27, 0.09)
+		s.border_width_bottom = 3
+		s.set_corner_radius_all(9)
+		s.content_margin_left = 12.0
+		s.content_margin_right = 12.0
+		s.content_margin_top = 6.0
+		s.content_margin_bottom = 7.0
+		return s
+	) as StyleBoxFlat
+	var hover := _cached_style("pri_hover", func() -> StyleBox:
+		var s := normal.duplicate() as StyleBoxFlat
+		s.bg_color = HarborHUD.ACCENT_ORANGE.lightened(0.08)
+		return s
+	)
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_color_override("font_color", Color.WHITE)

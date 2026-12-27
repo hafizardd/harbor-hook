@@ -69,6 +69,7 @@ const DRAWER_OUT_TIME := 0.12
 
 ## Real seconds from midnight to midnight at 1x; 2x and 3x divide it.
 const DAY_SECONDS := 300.0
+const WARMUP_FRAME_GAP := 2
 
 var sim: HarborSim
 var _speed_level: int = 0 # 0=paused, 1=1x, 2=2x, 3=3x
@@ -154,6 +155,11 @@ var _motion: HudMotion
 var guide: HarborGuide
 var _last_angler_level: int = 1
 var _recent_crew_level_ups: Dictionary = {} # staff_id -> level
+var _hud_cache: Dictionary = {} # section key -> last rendered fingerprint
+var _style_cache: Dictionary = {} # instance-level StyleBox cache (freed with HUD)
+var _last_popup_layout: Array = []
+var _warmup_queue: Array[Callable] = []
+var _warmup_cooldown: int = WARMUP_FRAME_GAP
 
 
 func setup(p_sim: HarborSim) -> void:
@@ -163,10 +169,10 @@ func setup(p_sim: HarborSim) -> void:
 	_build_layout()
 
 	sim.day_advanced.connect(func(_i: Dictionary) -> void: refresh())
-	sim.trip_updated.connect(func(_t: Dictionary) -> void: refresh())
+	sim.trip_updated.connect(func(_t: Dictionary) -> void: _on_sim_changed())
 	sim.catch_landed.connect(func(crates: Array[Dictionary]) -> void:
 		show_toast(Loc.f("Landed %d crate%s in the Cold Store!", [crates.size(), "" if crates.size() == 1 else "s"]))
-		refresh()
+		_on_sim_changed()
 	)
 	sim.spoil_occurred.connect(func(ev: Array[Dictionary]) -> void:
 		if not ev.is_empty():
@@ -174,37 +180,37 @@ func setup(p_sim: HarborSim) -> void:
 			if _motion != null:
 				var anchor := _stock_card_lbl.get_parent().get_parent() as Control if _stock_card_lbl != null else null
 				_motion.play_grade_flip(str(ev[0].get("from", "A")), str(ev[0].get("to", "B")), str(ev[0].get("species", "Crate")), anchor)
-		refresh()
+		_on_sim_changed()
 	)
 	sim.sale_completed.connect(func(rep: Dictionary) -> void:
 		show_toast(Loc.f("Sold %dx %s for $%.2f (%s)", [int(rep["qty"]), rep["species_name"], float(rep["net"]), rep["buyer_name"]]))
 		if _motion != null and _money_lbl != null:
 			var origin := Vector2(260.0, 280.0) if _drawer_open else get_viewport_rect().size * 0.5
 			_motion.play_coin_fly(origin, _money_lbl.get_parent() as Control, float(rep.get("net", 10.0)))
-		refresh()
+		_on_sim_changed()
 	)
-	sim.staff_changed.connect(func(_h: Array[Dictionary]) -> void: refresh())
+	sim.staff_changed.connect(func(_h: Array[Dictionary]) -> void: _on_sim_changed())
 	sim.crew_level_up.connect(_on_crew_level_up)
 	sim.training_completed.connect(func(info: Dictionary) -> void:
 		show_toast(Loc.f("%s finished %s (+%d XP)!", [str(info.get("name", "Crew")), str(info.get("course", "training")), int(info.get("xp", 0))]))
-		refresh()
+		_on_sim_changed()
 	)
-	sim.fleet_changed.connect(func() -> void: refresh())
-	sim.pots_changed.connect(func() -> void: refresh())
+	sim.fleet_changed.connect(func() -> void: _on_sim_changed())
+	sim.pots_changed.connect(func() -> void: _on_sim_changed())
 	sim.pots_ready.connect(func(info: Dictionary) -> void: show_toast(_pots_text(info)))
-	sim.kitchen_changed.connect(func() -> void: refresh())
+	sim.kitchen_changed.connect(func() -> void: _on_sim_changed())
 	sim.dish_sold.connect(func(info: Dictionary) -> void: show_toast(Loc.f("Pella sold your %s for $%.0f.", [str(info["name"]), float(info["pay"])])))
 	sim.pots_wrecked.connect(func(info: Dictionary) -> void: show_toast(_pots_text(info)))
 	sim.standing_order_triggered.connect(func(_bid: String, trip: Dictionary) -> void:
 		show_toast(Loc.f("Auto-sail: %s departed for %s", [str(trip.get("boat_name", "Boat")), str(trip.get("ground_name", ""))]))
-		refresh()
+		_on_sim_changed()
 	)
-	sim.upgrades_changed.connect(func() -> void: refresh())
+	sim.upgrades_changed.connect(func() -> void: _on_sim_changed())
 	sim.harbor_tier_completed.connect(_on_harbor_tier_completed)
-	sim.town_changed.connect(func(_project_id: String, _open: bool) -> void: refresh())
+	sim.town_changed.connect(func(_project_id: String, _open: bool) -> void: _on_sim_changed())
 	sim.trip_report.connect(func(report: Dictionary) -> void:
 		present_modal(_modal.show_trip_report.bind(report))
-		refresh()
+		_on_sim_changed()
 	)
 	sim.game_saved.connect(func(slot: String, reason: String) -> void:
 		if slot == sim.current_slot: # the autosave leaves the player's own slot as old as it was
@@ -213,40 +219,40 @@ func setup(p_sim: HarborSim) -> void:
 			show_toast("Autosaved.")
 		elif reason == "chapter_start":
 			show_toast("Chapter start: autosaved.")
-		refresh()
+		_on_sim_changed()
 	)
-	sim.quest_accepted.connect(func(_q: Dictionary) -> void: refresh())
-	sim.quest_updated.connect(func(_q: Dictionary) -> void: refresh())
+	sim.quest_accepted.connect(func(_q: Dictionary) -> void: _on_sim_changed())
+	sim.quest_updated.connect(func(_q: Dictionary) -> void: _on_sim_changed())
 	sim.quest_completed.connect(_on_quest_completed)
 	sim.quest_failed.connect(func(q: Dictionary, reason: String) -> void:
 		show_toast(Loc.f("%s failed: %s", [str(q.get("title", "Quest")), reason]))
-		refresh()
+		_on_sim_changed()
 	)
 	sim.milestone_unlocked.connect(_on_milestone_unlocked)
 	# Shown from _process, once the harbor is on screen and no other banner is up.
 	sim.unlocks_opened.connect(func(defs: Array[Dictionary]) -> void: _pending_unlocks.append_array(defs))
-	sim.npc_hearts_changed.connect(func(_nid: String, _h: int, _d: float) -> void: refresh())
-	sim.board_changed.connect(func() -> void: refresh())
-	sim.contract_changed.connect(func() -> void: refresh())
-	sim.weather_changed.connect(func(_info: Dictionary) -> void: refresh())
-	sim.aquarium_updated.connect(func() -> void: refresh())
+	sim.npc_hearts_changed.connect(func(_nid: String, _h: int, _d: float) -> void: _on_sim_changed())
+	sim.board_changed.connect(func() -> void: _on_sim_changed())
+	sim.contract_changed.connect(func() -> void: _on_sim_changed())
+	sim.weather_changed.connect(func(_info: Dictionary) -> void: _on_sim_changed())
+	sim.aquarium_updated.connect(func() -> void: _on_sim_changed())
 	sim.legend_spotted.connect(func(leg: Dictionary) -> void:
 		show_toast(Loc.f("A legend stirs nearby: %s", str(leg.get("name", "Legend"))))
 	)
 	sim.branch_opened.connect(func(hid: String) -> void:
 		show_completion_banner(Loc.f("%s is open", sim.get_harbor(hid).name), "Sail there from the Sea Chart (M) or Harbors (B)")
-		refresh()
+		_on_sim_changed()
 	)
-	sim.branch_changed.connect(func(_hid: String) -> void: refresh())
+	sim.branch_changed.connect(func(_hid: String) -> void: _on_sim_changed())
 	sim.branch_tier_completed.connect(func(hid: String, info: Dictionary) -> void:
 		show_completion_banner(Loc.f("%s: %s", [sim.get_harbor(hid).name, str(info.get("name", ""))]), str(info.get("bonus", "")))
-		refresh()
+		_on_sim_changed()
 	)
 	sim.branch_report.connect(func(r: Dictionary) -> void:
 		var net := float(r["net"])
 		show_toast(Loc.f("%s this week: %s$%.0f. Full report in Harbors (B).", [str(r["harbor_name"]), "-" if net < 0.0 else "+", absf(net)]))
 	)
-	sim.freight_departed.connect(func(_sh: Dictionary) -> void: refresh())
+	sim.freight_departed.connect(func(_sh: Dictionary) -> void: _on_sim_changed())
 	sim.freight_arrived.connect(func(sh: Dictionary) -> void:
 		show_toast(Loc.f("Ferry in at %s: %s.", [sim.get_harbor(str(sh["to"])).name, BranchPanel.describe_load(sh)]))
 	)
@@ -267,7 +273,124 @@ func setup(p_sim: HarborSim) -> void:
 				if did != "" and _dialogue_box != null:
 					_dialogue_box.start_dialogue(did)
 	)
+	_init_warmup_queue()
 	refresh()
+
+
+func _on_sim_changed() -> void:
+	if sim != null and sim.is_ticking_day:
+		return # coalesced into the single day_advanced refresh at the end of tick_day()
+	refresh()
+
+
+func _init_warmup_queue() -> void:
+	_warmup_queue.clear()
+	var white := Color.WHITE
+	var none := Color(0, 0, 0, 0)
+	# Interleave icons with panel prewarms (heaviest panels first) so each
+	# idle tick does at most one lightweight piece of work.
+	var icon_groups: Array[Array] = [
+		["staff", [
+			["harbor", white], ["compass", white], ["crate", white], ["book", white],
+			["staff", white], ["lock", HarborKit.INK_MUTED_DARK], ["wrench", white],
+			["galley", white], ["train", white], ["boat", white], ["perk", HarborKit.INK_DARK],
+		]],
+		["build", [
+			["check", none], ["ring", none], ["build", none], ["lock", none],
+			["plot", none], ["icebox", none], ["bait", none], ["crate", none],
+			["hammer", none], ["chevron_right", white],
+		]],
+		["netloft", [
+			["rod", none], ["winch", none], ["pot", none], ["net", white],
+		]],
+		["town", [
+			["talk", HarborKit.INK_DARK], ["gift", HarborKit.INK_DARK],
+			["heart_empty", white], ["tick", white], ["heart", white],
+		]],
+		["market", [
+			["alert", white], ["alert", Color("#F9A391")], ["star", HarborKit.INK_DARK],
+		]],
+		["journal", [
+			["rod", HarborKit.INK_DARK], ["sonar", none],
+		]],
+		["trip", [
+			["storm", none], ["lights", none], ["engine", none], ["hull", none],
+		]],
+		["boatshed", []],
+		["quests", [
+			["quest", HarborHUD.ACCENT_ORANGE], ["board", HudIcons.TEAL],
+			["contract", HudIcons.TEAL], ["trophy", none],
+		]],
+		["aquarium", [["aquarium", none]]],
+		["branch", [["pin", none], ["lock", Color("#56686C")]]],
+	]
+	for group: Array in icon_groups:
+		var pid: String = str(group[0])
+		var icons: Array = group[1] as Array
+		for spec: Array in icons:
+			var ic_name: String = str(spec[0])
+			var ic_tint: Color = spec[1] as Color
+			_warmup_queue.append(func() -> bool:
+				var key := ic_name + "|" + ic_tint.to_html()
+				if HudIcons._cache.has(key):
+					return false
+				HudIcons.get_icon(ic_name, ic_tint)
+				return true
+			)
+		if pid == "town":
+			for pcol: Color in [Color(0.95, 0.92, 0.85), Color("#3C899A"), Color("#C24412"), Color("#D9A436"), Color("#EDE4CF")]:
+				var cap_col: Color = pcol
+				_warmup_queue.append(func() -> bool:
+					var pk := cap_col.to_html(false)
+					if HarborKit._pin_cache.has(pk):
+						return false
+					var tmp := HarborKit.make_pin(cap_col, 16.0)
+					tmp.free()
+					return true
+				)
+		var cap_pid: String = pid
+		_warmup_queue.append(func() -> bool:
+			var p: HudPanel = _panels.get(cap_pid, null)
+			if p == null or p.visible:
+				return false
+			p.prewarm()
+			return true
+		)
+	# Warm remaining Sea Chart weather icons + prewarm SeaChartPanel last.
+	for w_icon: String in ["weather_cloudy", "weather_fog", "weather_rain", "weather_windy", "weather_storm", "compass", "wrench", "repeat", "clock", "fish"]:
+		var cap_w: String = w_icon
+		_warmup_queue.append(func() -> bool:
+			var key := cap_w + "|" + none.to_html()
+			if HudIcons._cache.has(key):
+				return false
+			HudIcons.get_icon(cap_w, none)
+			return true
+		)
+	_warmup_queue.append(func() -> bool:
+		if _sea_chart == null or _sea_chart.visible:
+			return false
+		_sea_chart.prewarm()
+		return true
+	)
+
+
+func is_warmup_done() -> bool:
+	return _warmup_queue.is_empty()
+
+
+func _step_warmup() -> void:
+	if _warmup_queue.is_empty() or sim == null or not visible:
+		return
+	if _active_panel != "" or _drawer_open or is_modal_open() or is_sea_chart_open() or is_story_playing():
+		return
+	if _warmup_cooldown > 0:
+		_warmup_cooldown -= 1
+		return
+	while not _warmup_queue.is_empty():
+		var task: Callable = _warmup_queue.pop_front()
+		if bool(task.call()):
+			_warmup_cooldown = WARMUP_FRAME_GAP
+			return
 
 
 func _process(delta: float) -> void:
@@ -284,6 +407,7 @@ func _process(delta: float) -> void:
 	elif _banner_timer <= 0.0 and visible and not _pending_unlocks.is_empty() and not is_modal_open() and _modal_queue.is_empty():
 		_show_unlocks()
 	_pump_modals()
+	_step_warmup()
 
 
 ## The hour moves. It holds still behind a modal or a story, while one is
@@ -526,6 +650,11 @@ func load_from_slot(slot: String) -> bool:
 	_banner_panel.visible = false
 	_last_angler_level = sim.angler.level()
 	_level_burst_pending = false
+	_hud_cache.clear()
+	for p: HudPanel in _panels.values():
+		p.invalidate_cache()
+	if _sea_chart != null:
+		_sea_chart.invalidate_cache()
 	close_panel()
 	close_sea_chart()
 	_modal.visible = false
@@ -589,6 +718,8 @@ func sail_to_next_harbor() -> void:
 
 
 func _on_harbor_switched(harbor_id: String) -> void:
+	_hud_cache.clear()
+	_last_popup_layout.clear()
 	close_panel()
 	close_sea_chart()
 	refresh()
@@ -781,26 +912,35 @@ func _place_popups() -> void:
 			_motion.play_level_up_burst(pill, Loc.f("Lv.%d!", sim.angler.level()))
 	var modal := is_modal_open()
 	var busy := modal or _drawer_open or (_sea_chart != null and _sea_chart.visible)
+	var toast_vis := _toast_panel.visible
+	var banner_active := _banner_timer > 0.0
+	if not toast_vis and not banner_active and _last_popup_layout.size() == 7 and bool(_last_popup_layout[0]) == busy and not bool(_last_popup_layout[3]) and not bool(_last_popup_layout[5]) and is_equal_approx(float(_last_popup_layout[6]), size.x):
+		return
 	var left := 0.0
 	var right := 0.0
 	if busy:
 		var gap := top_bar_gap()
 		left = gap.x
 		right = gap.y - size.x
+	var toast_txt := _toast_label.text if toast_vis else ""
+	var state := [busy, left, right, toast_vis, toast_txt, banner_active, size.x]
+	if state == _last_popup_layout:
+		return
+	_last_popup_layout = state
 	for wrap: HBoxContainer in [_toast_wrap, _banner_wrap]:
 		wrap.offset_left = left
 		wrap.offset_right = right
 	_toast_wrap.offset_top = 4.0 if busy else 72.0
 	_banner_wrap.offset_top = 4.0 if busy else 112.0
-	if not _toast_panel.visible and _banner_timer <= 0.0:
+	if not toast_vis and not banner_active:
 		return
 	# Long messages wrap instead of running over the bar.
 	var text_w := HEADING_FONT.get_string_size(Loc.t(_toast_label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, _toast_label.get_theme_font_size("font_size")).x + 2.0
 	var room := size.x + right - left - 40.0
 	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if text_w > room else TextServer.AUTOWRAP_OFF
 	_toast_label.custom_minimum_size.x = minf(text_w, room) if text_w > room else 0.0
-	if _banner_timer > 0.0:
-		_banner_panel.visible = not modal and not (busy and _toast_panel.visible)
+	if banner_active:
+		_banner_panel.visible = not modal and not (busy and toast_vis)
 
 
 ## Another language: labels follow by themselves, sentences with values are made again.
@@ -810,6 +950,12 @@ func _notification(what: int) -> void:
 
 
 func _on_language_changed() -> void:
+	_hud_cache.clear()
+	_last_popup_layout.clear()
+	for p: HudPanel in _panels.values():
+		p.invalidate_cache()
+	if _sea_chart != null:
+		_sea_chart.invalidate_cache()
 	refresh()
 	set_speed(_speed_level)
 	_step_btn.text = Loc.t("+1d")
@@ -820,25 +966,51 @@ func _on_language_changed() -> void:
 func refresh() -> void:
 	if sim == null or _money_lbl == null:
 		return
-	_money_lbl.text = Money.short(sim.money)
-	if sim.aquarium != null and sim.aquarium.is_open():
-		(_money_lbl.get_parent() as Control).tooltip_text = Loc.f("Cash: %s\nAquarium: +$%.0f a day, $%.0f in total", [Money.text(sim.money), sim.aquarium.daily_income, sim.aquarium.total_income])
-	else:
-		(_money_lbl.get_parent() as Control).tooltip_text = Loc.f("Cash: %s", Money.text(sim.money))
-	_rep_lbl.text = "%.1f" % sim.reputation
-	_kh_lbl.text = Loc.f("%d KH", sim.know_how)
-	_harbor_chip.visible = sim.get_harbors().size() > 1
-	_harbor_chip.text = sim.view_harbor().name
-	_date_lbl.text = Loc.f("Y%d %s D%d", [sim.year, sim.get_season().capitalize(), sim.day_of_season])
-	if _weather_icon != null and sim.weather != null:
-		var w_info := sim.weather.get_state_info()
-		_weather_icon.texture = HudIcons.get_icon(str(w_info.get("icon", "weather_clear")))
-		var tip_lines: Array[String] = [Loc.f("Today: %s", sim.weather.summary_line())]
-		var fc := sim.weather.get_forecast()
-		for f: Dictionary in fc:
-			tip_lines.append(Loc.f("+%dd: %s", [int(f["day_offset"]), str(f["name"])]))
-		_weather_icon.tooltip_text = Loc.join("\n", tip_lines)
-		_date_lbl.tooltip_text = _weather_icon.tooltip_text
+	var aq_open := sim.aquarium != null and sim.aquarium.is_open()
+	var money_sig := "%0.2f|%s|%0.1f|%0.1f" % [
+		sim.money, str(aq_open),
+		sim.aquarium.daily_income if aq_open else 0.0,
+		sim.aquarium.total_income if aq_open else 0.0,
+	]
+	if _hud_cache.get("money", "") != money_sig:
+		_hud_cache["money"] = money_sig
+		_money_lbl.text = Money.short(sim.money)
+		if aq_open:
+			(_money_lbl.get_parent() as Control).tooltip_text = Loc.f("Cash: %s\nAquarium: +$%.0f a day, $%.0f in total", [Money.text(sim.money), sim.aquarium.daily_income, sim.aquarium.total_income])
+		else:
+			(_money_lbl.get_parent() as Control).tooltip_text = Loc.f("Cash: %s", Money.text(sim.money))
+
+	var rep_txt := "%.1f" % sim.reputation
+	if _hud_cache.get("rep", "") != rep_txt:
+		_hud_cache["rep"] = rep_txt
+		_rep_lbl.text = rep_txt
+
+	if int(_hud_cache.get("kh", -1)) != sim.know_how:
+		_hud_cache["kh"] = sim.know_how
+		_kh_lbl.text = Loc.f("%d KH", sim.know_how)
+
+	var view_h := sim.view_harbor()
+	var harbor_chip_sig := "%d|%s|%s" % [sim.get_harbors().size(), view_h.id, view_h.name]
+	if _hud_cache.get("harbor_chip", "") != harbor_chip_sig:
+		_hud_cache["harbor_chip"] = harbor_chip_sig
+		_harbor_chip.visible = sim.get_harbors().size() > 1
+		_harbor_chip.text = view_h.name
+
+	var w_state := sim.weather.current_state if sim.weather != null else ""
+	var fc_days := sim.weather.get_forecast_days() if sim.weather != null else 0
+	var date_sig := "%d|%d|%d|%s|%d" % [sim.year, sim.season_index, sim.day_of_season, w_state, fc_days]
+	if _hud_cache.get("date", "") != date_sig:
+		_hud_cache["date"] = date_sig
+		_date_lbl.text = Loc.f("Y%d %s D%d", [sim.year, sim.get_season().capitalize(), sim.day_of_season])
+		if _weather_icon != null and sim.weather != null:
+			var w_info := sim.weather.get_state_info()
+			_weather_icon.texture = HudIcons.get_icon(str(w_info.get("icon", "weather_clear")))
+			var tip_lines: Array[String] = [Loc.f("Today: %s", sim.weather.summary_line())]
+			var fc := sim.weather.get_forecast()
+			for f: Dictionary in fc:
+				tip_lines.append(Loc.f("+%dd: %s", [int(f["day_offset"]), str(f["name"])]))
+			_weather_icon.tooltip_text = Loc.join("\n", tip_lines)
+			_date_lbl.tooltip_text = _weather_icon.tooltip_text
 
 	var level := sim.angler.level()
 	if level > _last_angler_level:
@@ -846,96 +1018,140 @@ func refresh() -> void:
 	_last_angler_level = level
 	var xp_now := sim.angler.xp_in_level()
 	var xp_span := SimAngler.xp_for_level(level + 1) - SimAngler.xp_for_level(level) if level < SimAngler.MAX_LEVEL else 0
-	_level_lbl.text = Loc.f("Lv.%d", level)
-	(_level_lbl.get_parent() as Control).tooltip_text = Loc.f("Angler level %d. %s Logbook (J).", [
-		level, "Maximum level." if level >= SimAngler.MAX_LEVEL else Loc.f("%d/%d XP to level %d.", [xp_now, xp_span, level + 1]),
-	])
-	var xp_line := Loc.f("Level %d: maximum", level) if level >= SimAngler.MAX_LEVEL else Loc.f("Level %d: %d/%d XP", [level, xp_now, xp_span])
 	var points := sim.angler.perk_points()
-	_angler_card_lbl.text = Loc.f("%s\n%d unspent perk point%s\nRod T%d  Reel T%d  Line T%d", [
-		xp_line, points, "" if points == 1 else "s",
-		sim.gear.tier("rod"), sim.gear.tier("reel"), sim.gear.tier("line"),
-	])
-	_rebuild_angler_card(level, xp_now, xp_span, points)
+	var rod_t := sim.gear.tier("rod")
+	var reel_t := sim.gear.tier("reel")
+	var line_t := sim.gear.tier("line")
 	var rod_ready := sim.quests.master_rod_ready() and sim.gear.next_tier("rod") == 4
-	_perk_badge.visible = points > 0 or rod_ready
-	_perk_badge_lbl.text = str(points) if points > 0 else "!"
-	if points > 0:
-		_perk_badge.tooltip_text = Loc.f("%d unspent perk point%s. Open the Logbook (J).", [points, "" if points == 1 else "s"])
-	else:
-		_perk_badge.tooltip_text = "Gunnar's master rod is ready to claim in the Net Loft (L)."
-
-	if sim.fleet.trips.is_empty():
-		_trip_card_lbl.text = "Idle at berth"
-	elif sim.fleet.trips.size() == 1:
-		var t0: Dictionary = sim.fleet.trips[0]
-		_trip_card_lbl.text = Loc.f("%s\n%s (%dd)", [
-			str(t0["ground_name"]),
-			str(t0["phase"]).capitalize(),
-			int(t0["days_remaining"]),
+	var angler_sig := "%d|%d|%d|%d|%d|%d|%d|%s" % [level, xp_now, xp_span, points, rod_t, reel_t, line_t, str(rod_ready)]
+	if _hud_cache.get("angler", "") != angler_sig:
+		_hud_cache["angler"] = angler_sig
+		_level_lbl.text = Loc.f("Lv.%d", level)
+		(_level_lbl.get_parent() as Control).tooltip_text = Loc.f("Angler level %d. %s Logbook (J).", [
+			level, "Maximum level." if level >= SimAngler.MAX_LEVEL else Loc.f("%d/%d XP to level %d.", [xp_now, xp_span, level + 1]),
 		])
-	else:
-		_trip_card_lbl.text = Loc.f("%d of %d sailing", [sim.fleet.trips.size(), sim.fleet.boats.size()])
-	_rebuild_trip_card()
+		var xp_line := Loc.f("Level %d: maximum", level) if level >= SimAngler.MAX_LEVEL else Loc.f("Level %d: %d/%d XP", [level, xp_now, xp_span])
+		_angler_card_lbl.text = Loc.f("%s\n%d unspent perk point%s\nRod T%d  Reel T%d  Line T%d", [
+			xp_line, points, "" if points == 1 else "s", rod_t, reel_t, line_t,
+		])
+		_rebuild_angler_card(level, xp_now, xp_span, points)
+		_perk_badge.visible = points > 0 or rod_ready
+		_perk_badge_lbl.text = str(points) if points > 0 else "!"
+		if points > 0:
+			_perk_badge.tooltip_text = Loc.f("%d unspent perk point%s. Open the Logbook (J).", [points, "" if points == 1 else "s"])
+		else:
+			_perk_badge.tooltip_text = "Gunnar's master rod is ready to claim in the Net Loft (L)."
+		_set_card_summary("AnglerCard", Loc.f("Lv.%d", level))
+		var angler_card := _angler_card_lbl.get_parent().get_parent() as Control
+		if angler_card != null:
+			angler_card.visible = false
+
+	var needs_sea := sim.needs_owner_sea_day()
+	var trip_parts: PackedStringArray = PackedStringArray([view_h.id, str(sim.fleet.boats.size()), str(needs_sea)])
+	for ti: Dictionary in sim.fleet.trips:
+		trip_parts.append("%s:%s:%s:%d" % [str(ti.get("boat_name", "")), str(ti.get("ground_name", "")), str(ti.get("phase", "")), int(ti.get("days_remaining", 0))])
+	var trip_sig := "|".join(trip_parts)
+	if _hud_cache.get("trip", "") != trip_sig:
+		_hud_cache["trip"] = trip_sig
+		if sim.fleet.trips.is_empty():
+			_trip_card_lbl.text = "Idle at berth"
+		elif sim.fleet.trips.size() == 1:
+			var t0: Dictionary = sim.fleet.trips[0]
+			_trip_card_lbl.text = Loc.f("%s\n%s (%dd)", [
+				str(t0["ground_name"]),
+				str(t0["phase"]).capitalize(),
+				int(t0["days_remaining"]),
+			])
+		else:
+			_trip_card_lbl.text = Loc.f("%d of %d sailing", [sim.fleet.trips.size(), sim.fleet.boats.size()])
+		_rebuild_trip_card()
+		_set_card_summary("TripCard", "%d/%d" % [sim.fleet.trips.size(), sim.fleet.boats.size()])
+		var trip_card := _trip_card_lbl.get_parent().get_parent() as Control
+		if trip_card != null:
+			trip_card.visible = (not sim.fleet.trips.is_empty()) or needs_sea
 
 	var gc := {"A": 0, "B": 0, "C": 0, "D": 0}
+	var has_spoil_soon := false
 	for c in sim.cold_store:
 		var g := str(c["grade"])
 		gc[g] = int(gc.get(g, 0)) + int(c["qty"])
-	_stock_card_lbl.text = Loc.f("%d fresh crates", sim.cold_store.size())
-	_rebuild_stock_card(gc)
-
-	var m_lines: Array[String] = []
-	for b in sim.buyers:
-		var bid := str(b["id"])
-		m_lines.append(Loc.f("%s %d%%", [b["name"], int(round(sim.get_buyer_saturation_mult(bid) * 100.0))]))
-	_market_card_lbl.text = Loc.join("\n", m_lines)
-	_rebuild_market_card()
-
-	if _harbor_card_lbl != null:
-		_harbor_card_lbl.text = _harbor_card_text()
-		_rebuild_harbor_card()
-
-	if _tracker_card_lbl != null:
-		_rebuild_tracker_card(sim.quests.get_focused_quest())
-	_set_card_summary("TripCard", "%d/%d" % [sim.fleet.trips.size(), sim.fleet.boats.size()])
-	_set_card_summary("HarborCard", "T%d" % sim.get_harbor_tier())
-	_set_card_summary("StockCard", "%d" % sim.cold_store.size())
-	var m_avg := 100
-	if not sim.buyers.is_empty():
-		var m_sum := 0.0
-		for b in sim.buyers:
-			m_sum += sim.get_buyer_saturation_mult(str(b["id"])) * 100.0
-		m_avg = int(round(m_sum / float(sim.buyers.size())))
-	_set_card_summary("MarketCard", "%d%%" % m_avg)
-	_set_card_summary("AnglerCard", Loc.f("Lv.%d", level))
-
-	# Contextual-only right rail: show cards only when actionable so idle view stays clear.
-	var trip_card := _trip_card_lbl.get_parent().get_parent() as Control
-	var harbor_card := _harbor_card_lbl.get_parent().get_parent() as Control
-	var stock_card := _stock_card_lbl.get_parent().get_parent() as Control
-	var market_card := _market_card_lbl.get_parent().get_parent() as Control
-	var angler_card := _angler_card_lbl.get_parent().get_parent() as Control
-	var has_spoil_soon := false
-	for c in sim.cold_store:
 		if int(c.get("days_until_spoil", 99)) <= 1:
 			has_spoil_soon = true
-			break
-	if trip_card != null:
-		trip_card.visible = (not sim.fleet.trips.is_empty()) or sim.needs_owner_sea_day()
-	if harbor_card != null:
-		harbor_card.visible = sim.is_constructing() or bool(sim.can_upgrade_tier().get("ok", false))
-	if stock_card != null:
-		stock_card.visible = has_spoil_soon
-	if market_card != null:
-		market_card.visible = false
-	if angler_card != null:
-		angler_card.visible = false
+	var stock_sig := "%s|%d|%d|%d|%d|%d|%d|%d|%s" % [
+		view_h.id, sim.cold_store.size(), int(gc["A"]), int(gc["B"]), int(gc["C"]), int(gc["D"]),
+		sim.processing_batches.size(), sim.smoked_stock.size(), str(has_spoil_soon),
+	]
+	if _hud_cache.get("stock", "") != stock_sig:
+		_hud_cache["stock"] = stock_sig
+		_stock_card_lbl.text = Loc.f("%d fresh crates", sim.cold_store.size())
+		_rebuild_stock_card(gc)
+		_set_card_summary("StockCard", "%d" % sim.cold_store.size())
+		var stock_card := _stock_card_lbl.get_parent().get_parent() as Control
+		if stock_card != null:
+			stock_card.visible = has_spoil_soon
+
+	var market_parts: PackedStringArray = PackedStringArray([view_h.id])
+	var m_sum := 0.0
+	for b in sim.buyers:
+		var bid := str(b["id"])
+		var pct := int(round(sim.get_buyer_saturation_mult(bid) * 100.0))
+		market_parts.append("%s:%d" % [bid, pct])
+		m_sum += float(pct)
+	var market_sig := "|".join(market_parts)
+	if _hud_cache.get("market", "") != market_sig:
+		_hud_cache["market"] = market_sig
+		var m_lines: Array[String] = []
+		for b in sim.buyers:
+			var bid := str(b["id"])
+			m_lines.append(Loc.f("%s %d%%", [b["name"], int(round(sim.get_buyer_saturation_mult(bid) * 100.0))]))
+		_market_card_lbl.text = Loc.join("\n", m_lines)
+		_rebuild_market_card()
+		var m_avg := int(round(m_sum / float(sim.buyers.size()))) if not sim.buyers.is_empty() else 100
+		_set_card_summary("MarketCard", "%d%%" % m_avg)
+		var market_card := _market_card_lbl.get_parent().get_parent() as Control
+		if market_card != null:
+			market_card.visible = false
+
+	if _harbor_card_lbl != null:
+		var h_tier := sim.get_harbor_tier()
+		var h_cons := sim.is_constructing()
+		var cons_d := sim.get_construction() if h_cons else {}
+		var can_up := bool(sim.can_upgrade_tier().get("ok", false))
+		var shortfall := "" if (h_cons or can_up or sim.get_next_tier_info().is_empty()) else _tier_shortfall()
+		var harbor_sig := "%s|%d|%s|%d|%d|%s|%s" % [
+			view_h.id, h_tier, str(h_cons), int(cons_d.get("days_left", 0)),
+			int(cons_d.get("days_total", 0)), str(can_up), shortfall,
+		]
+		if _hud_cache.get("harbor_card", "") != harbor_sig:
+			_hud_cache["harbor_card"] = harbor_sig
+			_harbor_card_lbl.text = _harbor_card_text()
+			_rebuild_harbor_card()
+			_set_card_summary("HarborCard", "T%d" % h_tier)
+			var harbor_card := _harbor_card_lbl.get_parent().get_parent() as Control
+			if harbor_card != null:
+				harbor_card.visible = h_cons or can_up
+
+	if _tracker_card_lbl != null:
+		var focused := sim.quests.get_focused_quest()
+		var tracker_sig := ""
+		if not focused.is_empty():
+			var open_obj := QuestJump.first_open_objective(focused)
+			var jinfo := QuestJump.resolve(sim, open_obj) if not open_obj.is_empty() else {}
+			var jlbl := str(jinfo.get("label", ""))
+			tracker_sig = "%s|%s|%s|%d|%s|%.2f|%.2f|%s|%s|%s" % [
+				str(focused.get("id", "")), str(focused.get("type", "")), str(focused.get("title", "")),
+				int(focused.get("days_left", -1)), str(open_obj.get("label", "")),
+				float(open_obj.get("current", 0.0)), float(open_obj.get("target", 1.0)),
+				str(bool(open_obj.get("done", false))), jlbl, str(jinfo.get("tooltip", "")),
+			]
+		if _hud_cache.get("tracker", "__init__") != tracker_sig:
+			_hud_cache["tracker"] = tracker_sig
+			_rebuild_tracker_card(focused)
 
 	if _active_panel != "" and _panels.has(_active_panel):
-		(_panels[_active_panel] as HudPanel).refresh()
+		(_panels[_active_panel] as HudPanel).refresh_if_dirty()
 	if _sea_chart != null and _sea_chart.visible:
-		_sea_chart.refresh()
+		_sea_chart.refresh_if_dirty()
 
 
 func _build_layout() -> void:
@@ -1679,12 +1895,12 @@ func _on_quest_completed(quest: Dictionary, rewards: Dictionary) -> void:
 		)
 		if Demo.active() and str(quest.get("id", "")) == Demo.LAST_QUEST:
 			queue_modal(_modal.show_demo_end)
-	refresh()
+	_on_sim_changed()
 
 
 func _on_milestone_unlocked(milestone: Dictionary) -> void:
 	show_completion_banner("Milestone Unlocked!", str(milestone.get("title", "Achievement")))
-	refresh()
+	_on_sim_changed()
 
 
 func attach_cutscene_rig(camera_rig: DioramaCamera, owner_provider: Callable, p_time_of_day: TimeOfDay = null) -> void:
@@ -1981,7 +2197,7 @@ func _on_crew_level_up(info: Dictionary) -> void:
 	var choices: Array = info.get("perk_choices", [])
 	if not choices.is_empty():
 		present_modal(_modal.show_crew_perk_choice.bind(sid, new_lv))
-	refresh()
+	_on_sim_changed()
 
 
 ## Tier construction finished: reveal modal, one toast and a refresh. Only the
@@ -1997,7 +2213,7 @@ func _on_harbor_tier_completed(tier_info: Dictionary) -> void:
 				opened_plots.append(Loc.f("Plot %s (%s)", [str(plot.get("label", "")), str(plot.get("name", ""))]))
 	present_modal(_modal.show_tier_reveal.bind(tier_info.duplicate(true), opened_plots))
 	show_toast(Loc.f("Harbor upgraded to %s!", str(tier_info.get("name", "the next tier"))))
-	refresh()
+	_on_sim_changed()
 
 
 func _attach_card_box(hidden_lbl: Label, start_collapsed: bool = false) -> VBoxContainer:
@@ -2035,18 +2251,31 @@ func _kv_row(parent: Node, left_txt: String, right_txt: String, right_col: Color
 	r.add_child(v)
 
 
+func _cached_flat_style(key: String, bg: Color, radius: int, pad_x: float = -1.0, pad_top: float = -1.0, pad_bot: float = -1.0) -> StyleBoxFlat:
+	if _style_cache.has(key):
+		return _style_cache[key] as StyleBoxFlat
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.set_corner_radius_all(radius)
+	if pad_x >= 0.0:
+		sb.content_margin_left = pad_x
+		sb.content_margin_right = pad_x
+	if pad_top >= 0.0:
+		sb.content_margin_top = pad_top
+	if pad_bot >= 0.0:
+		sb.content_margin_bottom = pad_bot
+	_style_cache[key] = sb
+	return sb
+
+
 func _card_bar(parent: Node, val: float, max_val: float, fill_col: Color) -> void:
 	var bar := ProgressBar.new()
 	bar.max_value = maxf(1.0, max_val)
 	bar.value = clampf(val, 0.0, bar.max_value)
 	bar.show_percentage = false
 	bar.custom_minimum_size = Vector2(0, 4)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.88, 0.84, 0.76)
-	bg.set_corner_radius_all(3)
-	var fg := StyleBoxFlat.new()
-	fg.bg_color = fill_col
-	fg.set_corner_radius_all(3)
+	var bg := _cached_flat_style("bar_bg", Color(0.88, 0.84, 0.76), 3)
+	var fg := _cached_flat_style("bar_fg|" + fill_col.to_html(true), fill_col, 3)
 	bar.add_theme_stylebox_override("background", bg)
 	bar.add_theme_stylebox_override("fill", fg)
 	parent.add_child(bar)
@@ -2117,13 +2346,7 @@ func _rebuild_stock_card(gc: Dictionary) -> void:
 		var pc := PanelContainer.new()
 		pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var c: Color = gcols[g]
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(c.r, c.g, c.b, 0.12)
-		sb.set_corner_radius_all(5)
-		sb.content_margin_left = 4.0
-		sb.content_margin_right = 4.0
-		sb.content_margin_top = 1.0
-		sb.content_margin_bottom = 2.0
+		var sb := _cached_flat_style("grade_pip|" + g, Color(c.r, c.g, c.b, 0.12), 5, 4.0, 1.0, 2.0)
 		pc.add_theme_stylebox_override("panel", sb)
 		var l := Label.new()
 		l.text = Loc.f("%s %d", [g, int(gc.get(g, 0))])

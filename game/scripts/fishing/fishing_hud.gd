@@ -134,6 +134,25 @@ var _lure_luck_lbl: Label
 var _bag_gear_lbl: Label
 var _badge_clean: PanelContainer
 var _badge_clean_lbl: Label
+var _last_title: String = ""
+var _last_season: String = ""
+var _last_clock_secs: int = -1
+var _last_clock_urgent: int = -1 # -1 unset, 0 normal, 1 urgent
+var _last_catch_count: int = -1
+var _last_catch_weight: float = -1.0
+var _last_lure_vis: int = -1
+var _last_lure_flash_zero: bool = true
+var _last_banner_fight: int = -1
+var _last_banner_half: float = -1.0
+var _last_auto_dis: int = -1
+var _last_end_dis: int = -1
+var _last_card_hint_sec: int = -99
+var _last_hint_vis: int = -1
+var _last_hint_text: String = ""
+var _last_recall_pos: Vector2 = Vector2(-1.0, -1.0)
+var _last_clue_pos: Vector2 = Vector2(-1.0, -1.0)
+var _last_clue_min_w: float = -1.0
+var _clue_box_cache: Dictionary = {}
 
 
 func _ready() -> void:
@@ -395,6 +414,34 @@ func banner_text() -> String:
 	return _banner.text if _banner != null and _banner_t > 0.0 else ""
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		_invalidate_hud_cache()
+
+
+func _invalidate_hud_cache() -> void:
+	_last_title = ""
+	_last_season = ""
+	_last_clock_secs = -1
+	_last_clock_urgent = -1
+	_last_catch_count = -1
+	_last_catch_weight = -1.0
+	_last_lure_vis = -1
+	_last_banner_fight = -1
+	_last_banner_half = -1.0
+	_last_auto_dis = -1
+	_last_end_dis = -1
+	_last_card_hint_sec = -99
+	_last_hint_vis = -1
+	_last_hint_text = ""
+	_last_recall_pos = Vector2(-1.0, -1.0)
+	_last_clue_pos = Vector2(-1.0, -1.0)
+	_last_clue_min_w = -1.0
+	_controls_sig = ""
+	_clue_sig = ""
+	_lure_ui_sig = ""
+
+
 func reset() -> void:
 	_card.visible = false
 	_summary.visible = false
@@ -405,9 +452,9 @@ func reset() -> void:
 	_crank_angle = 0.0
 	_alert_pulse = 0.0
 	_streak_pop = 0.0
-	_controls_sig = ""
-	_clue_sig = ""
 	_lure_flash = 0.0
+	_last_lure_flash_zero = true
+	_invalidate_hud_cache()
 	close_lure_bag()
 
 
@@ -447,7 +494,12 @@ func _process(delta: float) -> void:
 	_streak_pop = maxf(0.0, _streak_pop - delta * 3.0)
 	_lure_flash = maxf(0.0, _lure_flash - delta * 1.8)
 	if _lure_button_card != null:
-		_lure_button_card.modulate = Color(1.0, 1.0 - 0.45 * _lure_flash, 1.0 - 0.55 * _lure_flash) if _lure_flash > 0.0 else Color.WHITE
+		if _lure_flash > 0.0:
+			_lure_flash_apply(_lure_flash)
+			_last_lure_flash_zero = false
+		elif not _last_lure_flash_zero:
+			_lure_button_card.modulate = Color.WHITE
+			_last_lure_flash_zero = true
 	_ensure_lure_ui()
 	_refresh_lure_ui()
 	if _banner_t > 0.0:
@@ -464,27 +516,54 @@ func _process(delta: float) -> void:
 	elif c.state == S.RESULT or c.state == S.SUMMARY:
 		if _banner_t > 0.0 or _banner.text != "":
 			clear_banner()
-	_title.text = c.title if c.title != "" else _mode_name(c.mode)
-	_season_lbl.text = c.season.capitalize()
+
+	var title_txt := c.title if c.title != "" else _mode_name(c.mode)
+	if title_txt != _last_title:
+		_last_title = title_txt
+		_title.text = title_txt
+	if c.season != _last_season:
+		_last_season = c.season
+		_season_lbl.text = c.season.capitalize()
+
 	var secs := int(ceil(c.remaining))
-	_clock.text = "%d:%02d" % [secs / 60, secs % 60]
-	if c.remaining < 15.0:
-		_clock.add_theme_color_override("font_color", Color(0.85, 0.3, 0.2))
-	else:
-		_clock.remove_theme_color_override("font_color")
-	var n_fish := c.result.catches.size()
-	_catch_count.text = Loc.f("%d fish", n_fish)
-	_catch_weight.visible = n_fish > 0
-	if n_fish > 0:
-		_catch_weight.text = Loc.f("%.2f kg", c.result.total_weight_kg())
+	if secs != _last_clock_secs:
+		_last_clock_secs = secs
+		_clock.text = "%d:%02d" % [secs / 60, secs % 60]
+	var urgent := 1 if c.remaining < 15.0 else 0
+	if urgent != _last_clock_urgent:
+		_last_clock_urgent = urgent
+		if urgent == 1:
+			_clock.add_theme_color_override("font_color", Color(0.85, 0.3, 0.2))
+		else:
+			_clock.remove_theme_color_override("font_color")
+
 	var in_fight_ui := c.state == S.FIGHT
-	var lure_ui_visible := c.state in [S.READ, S.CAST, S.RETRIEVE, S.STRIKE]
-	if _lure_button_card != null:
-		_lure_button_card.visible = lure_ui_visible
-	if not lure_ui_visible:
-		close_lure_bag()
+	var n_fish := c.result.catches.size()
+	var catch_wt := c.result.total_weight_kg() if n_fish > 0 else -1.0
+	if n_fish != _last_catch_count or (n_fish > 0 and not is_equal_approx(catch_wt, _last_catch_weight)):
+		_last_catch_count = n_fish
+		_catch_count.text = Loc.f("%d fish", n_fish)
+		_catch_weight.visible = n_fish > 0
+		if n_fish > 0:
+			_last_catch_weight = catch_wt
+			_catch_weight.text = Loc.f("%.2f kg", catch_wt)
+		else:
+			_last_catch_weight = -1.0
+	var lure_ui_vis := 1 if c.state in [S.READ, S.CAST, S.RETRIEVE, S.STRIKE] else 0
+	if lure_ui_vis != _last_lure_vis:
+		_last_lure_vis = lure_ui_vis
+		if _lure_button_card != null:
+			_lure_button_card.visible = lure_ui_vis == 1
+		if lure_ui_vis == 0:
+			close_lure_bag()
 	_refresh_clue_panel()
-	var controls_sig := Loc.f("%d %s %s %s %s", [c.state, c.lure.id(), c.lure.held, c.assists.get("toggle_reel", false), c.charging])
+	var controls_sig := "%d|%s|%d|%d|%d" % [
+		c.state,
+		c.lure.id(),
+		1 if c.lure.held else 0,
+		1 if bool(c.assists.get("toggle_reel", false)) else 0,
+		1 if c.charging else 0,
+	]
 	if controls_sig != _controls_sig:
 		_controls_sig = controls_sig
 		_update_controls_bar(c.state)
@@ -492,22 +571,39 @@ func _process(delta: float) -> void:
 	_update_recall_button()
 	# Between the day card and the day buttons, as wide as those leave it.
 	var half := minf(330.0, _auto_btn.get_global_rect().position.x - size.x * 0.5 - 12.0) if in_fight_ui else 330.0
-	_banner.offset_left = -half
-	_banner.offset_right = half
-	_banner.offset_top = 14 if in_fight_ui else 92
-	_banner.offset_bottom = 52 if in_fight_ui else 132
+	var fight_flag := 1 if in_fight_ui else 0
+	if fight_flag != _last_banner_fight or not is_equal_approx(half, _last_banner_half):
+		_last_banner_fight = fight_flag
+		_last_banner_half = half
+		_banner.offset_left = -half
+		_banner.offset_right = half
+		_banner.offset_top = 14 if in_fight_ui else 92
+		_banner.offset_bottom = 52 if in_fight_ui else 132
 	if in_fight_ui and c.fight != null:
 		if c.fight.reeling:
 			_crank_angle = fmod(_crank_angle + delta * 6.5, TAU)
 		_alert_pulse += delta * 6.0
-	_auto_btn.disabled = c.state == S.SUMMARY
-	_end_btn.disabled = c.state == S.SUMMARY
+	var is_summary := 1 if c.state == S.SUMMARY else 0
+	if is_summary != _last_auto_dis:
+		_last_auto_dis = is_summary
+		_auto_btn.disabled = is_summary == 1
+	if is_summary != _last_end_dis:
+		_last_end_dis = is_summary
+		_end_btn.disabled = is_summary == 1
 	if _card.visible:
-		var hold := c.result_hold_left()
-		_card_hint.text = Loc.f("Continue in %d", ceili(hold)) if hold > 0.0 else "Click or press Space to continue"
+		var hold_sec := ceili(c.result_hold_left()) if c.result_hold_left() > 0.0 else 0
+		if hold_sec != _last_card_hint_sec:
+			_last_card_hint_sec = hold_sec
+			_card_hint.text = Loc.f("Continue in %d", hold_sec) if hold_sec > 0 else "Click or press Space to continue"
+	elif _last_card_hint_sec != -99:
+		_last_card_hint_sec = -99
 	if _turntable != null and _card.visible and not HudMotion.is_reduced(self):
 		_turntable.rotation.y += delta * 0.65
 	queue_redraw()
+
+
+func _lure_flash_apply(f: float) -> void:
+	_lure_button_card.modulate = Color(1.0, 1.0 - 0.45 * f, 1.0 - 0.55 * f)
 
 
 func _update_controls_bar(s: int) -> void:
@@ -546,8 +642,10 @@ func _update_controls_bar(s: int) -> void:
 
 ## Calls the cast off without winding the whole line in by hand.
 func _update_recall_button() -> void:
-	_recall_btn.visible = controller.can_recall()
-	if not _recall_btn.visible:
+	var can_r := controller.can_recall()
+	if _recall_btn.visible != can_r:
+		_recall_btn.visible = can_r
+	if not can_r:
 		return
 	var fighting := controller.state == FishingController.State.FIGHT
 	var text := "Let it go (R)" if fighting else "Reel in and recast (R)"
@@ -556,8 +654,12 @@ func _update_recall_button() -> void:
 		_recall_btn.tooltip_text = "Let this fish go and cast again. You keep the lure. (R or right click)" if fighting \
 			else "Wind the lure in at once and cast again (R or right click)"
 		_recall_btn.reset_size()
+		_last_recall_pos = Vector2(-1.0, -1.0)
 	var box := _recall_btn.get_combined_minimum_size()
-	_recall_btn.position = Vector2(size.x - box.x - 16.0 if fighting else (size.x - box.x) * 0.5, size.y - box.y - 14.0)
+	var want_pos := Vector2(size.x - box.x - 16.0 if fighting else (size.x - box.x) * 0.5, size.y - box.y - 14.0)
+	if not want_pos.is_equal_approx(_last_recall_pos):
+		_last_recall_pos = want_pos
+		_recall_btn.position = want_pos
 
 
 ## Picks at most one contextual tip relevant right now. Tips shown long enough
@@ -603,14 +705,17 @@ func _update_contextual_tip(delta: float) -> void:
 			_shown_tips[_active_tip_id] = true
 		_active_tip_id = ""
 		_active_tip_t = 0.0
-	if controller.state == S.READ and not controller.charging:
-		_controls_hint.visible = tip_id != ""
-		_controls_hint.text = str(tip.get("text", ""))
-	elif controller.state == S.RETRIEVE:
-		_controls_hint.visible = tip_id != ""
-		_controls_hint.text = str(tip.get("text", ""))
-	else:
-		_controls_hint.visible = false
+	var want_vis := 0
+	var want_txt := ""
+	if (controller.state == S.READ and not controller.charging) or controller.state == S.RETRIEVE:
+		want_vis = 1 if tip_id != "" else 0
+		want_txt = str(tip.get("text", ""))
+	if want_vis != _last_hint_vis:
+		_last_hint_vis = want_vis
+		_controls_hint.visible = want_vis == 1
+	if want_vis == 1 and want_txt != _last_hint_text:
+		_last_hint_text = want_txt
+		_controls_hint.text = want_txt
 
 
 # --- Lure selector strip ----------------------------------------------------
@@ -838,14 +943,22 @@ func _clue_icon(parent: Node, px: float) -> TextureRect:
 
 func _refresh_clue_panel() -> void:
 	var fish := controller.clue_fish()
-	_clue_panel.visible = fish != null
-	if fish == null:
+	var want_vis := fish != null
+	if _clue_panel.visible != want_vis:
+		_clue_panel.visible = want_vis
+	if not want_vis:
 		return
-	_clue_panel.position = Vector2(_top_card.position.x, _top_card.position.y + _top_card.size.y + 8.0)
-	_clue_panel.custom_minimum_size.x = maxf(236.0, _top_card.size.x)
+	var want_pos := Vector2(_top_card.position.x, _top_card.position.y + _top_card.size.y + 8.0)
+	if not want_pos.is_equal_approx(_last_clue_pos):
+		_last_clue_pos = want_pos
+		_clue_panel.position = want_pos
+	var want_w := maxf(236.0, _top_card.size.x)
+	if not is_equal_approx(want_w, _last_clue_min_w):
+		_last_clue_min_w = want_w
+		_clue_panel.custom_minimum_size.x = want_w
 	var clues := controller.match_clues(fish)
 	var working := controller.state == FishingController.State.RETRIEVE
-	var sig := Loc.f("%s %d %s %s %s", [fish.id(), fish.mood if working else 9, working, colorblind, clues])
+	var sig := "%s|%d|%d|%d|%s" % [fish.id(), fish.mood if working else 9, 1 if working else 0, 1 if colorblind else 0, str(clues)]
 	if sig == _clue_sig:
 		return
 	_clue_sig = sig
@@ -890,7 +1003,10 @@ func _refresh_clue_panel() -> void:
 		var tint := DRIFTWOOD if open else (good if ok else (_bad_color() if id == "lure" else GOLD))
 		var bg := Color(PAPER.r, PAPER.g, PAPER.b, 0.07)
 		var edge := Color(tint.r, tint.g, tint.b, 0.35 if ok or open else 0.8)
-		tile.add_theme_stylebox_override("panel", _make_box(bg, edge, 8, 8, 5, 1, 1))
+		var ck := "clue_tile|%s|%s" % [bg.to_html(true), edge.to_html(true)]
+		if not _clue_box_cache.has(ck):
+			_clue_box_cache[ck] = _make_box(bg, edge, 8, 8, 5, 1, 1)
+		tile.add_theme_stylebox_override("panel", _clue_box_cache[ck] as StyleBox)
 		(parts["kind"] as TextureRect).texture = HudIcons.get_icon({"lure": "bait", "depth": "wave", "weather": "weather_cloudy"}.get(id, "clock"), PAPER)
 		(parts["text"] as Label).text = Loc.join("\n", clue.get("names", [clue["text"]]) as Array)
 		(parts["text"] as Label).add_theme_color_override("font_color", PAPER)
@@ -903,7 +1019,10 @@ func _refresh_clue_panel() -> void:
 func _set_clue_verdict(text: String, icon: String, color: Color) -> void:
 	_clue_verdict_lbl.text = text
 	_clue_verdict_icon.texture = HudIcons.get_icon(icon, color)
-	_clue_verdict_pill.add_theme_stylebox_override("panel", _make_box(color.darkened(0.68), color, 7, 7, 2, 1, 1))
+	var vk := "verdict|" + color.to_html(true)
+	if not _clue_box_cache.has(vk):
+		_clue_box_cache[vk] = _make_box(color.darkened(0.68), color, 7, 7, 2, 1, 1)
+	_clue_verdict_pill.add_theme_stylebox_override("panel", _clue_box_cache[vk] as StyleBox)
 
 
 func _ensure_lure_ui() -> void:

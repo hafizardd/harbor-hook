@@ -37,6 +37,23 @@ func set_tab(tab_id: String) -> void:
 	refresh()
 
 
+func _state_signature() -> String:
+	if sim == null:
+		return ""
+	var h := sim.view_harbor()
+	var parts := PackedStringArray([
+		h.id, _tab, _dest, "%.2f" % sim.money, "%.2f" % sim.reputation,
+		str(sim.calendar.total_days), str(sim.get_harbors().size()),
+		h.manager_id, str(h.rules), str(h.log_lines), str(h.reports),
+		str(sim.freight.shipments), str(h.inventory.to_dict()), str(h.crew.to_dict()),
+		str(_picked), str(_picked_smoked), str(_picked_crew),
+		str(sim.unlocks.to_dict()), panel_colorblind(), panel_locale(),
+	])
+	for other in sim.get_harbors():
+		parts.append("%s:%s:%s:%d" % [other.id, other.name, other.manager_id, other.reports.size()])
+	return "|".join(parts)
+
+
 func _build(_box: VBoxContainer) -> void:
 	var h := sim.view_harbor()
 	_build_harbor_row()

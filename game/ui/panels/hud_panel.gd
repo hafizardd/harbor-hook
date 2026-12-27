@@ -11,6 +11,17 @@ const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
 const OPEN_TIME: float = 0.16
 ## Every side panel; HarborHUD.DRAWER_WIDTH leaves 20 px around it.
 const WIDTH := 548.0
+## Icons whose pixels are pure `ink` in HudIcons._shade() so one white texture
+## can be GPU-tinted via self_modulate without rasterizing separate copies.
+const MONO_ICONS := {
+	"heart": true, "heart_empty": true, "tick": true,
+	"chevron_right": true, "chevron_left": true, "chevron_up": true, "chevron_down": true,
+	"close": true, "staff": true, "boat": true, "build": true,
+	"net": true, "pot": true, "winch": true, "wave": true,
+	"wrench": true, "galley": true, "bolt": true, "repeat": true,
+	"train": true, "pin": true, "clock": true, "book": true,
+	"crate": true, "compass": true,
+}
 
 var hud: HarborHUD
 var sim: HarborSim
@@ -25,6 +36,11 @@ var _close_btn: Button
 var _tween: Tween
 var _closing: bool = false
 var _uses_object_shell: bool = false
+## Instance-level StyleBox cache (freed automatically with this panel node).
+var _style_cache: Dictionary = {}
+## State signature of the currently built content ("" = dirty / not yet built).
+var _built_sig: String = ""
+var _warmed: bool = false
 
 
 func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
@@ -100,7 +116,7 @@ func open() -> void:
 	visible = true
 	if scroll_box != null:
 		scroll_box.scroll_vertical = 0
-	refresh()
+	refresh_if_dirty()
 	if scroll_box != null:
 		_restore_scroll.call_deferred(0)
 	_kill_tween()
@@ -128,6 +144,49 @@ func close(instant: bool = false) -> void:
 	_tween.tween_callback(_finish_close)
 
 
+## Marks the built content stale so the next open/refresh rebuilds it.
+func invalidate_cache() -> void:
+	_built_sig = ""
+
+
+## Subclasses override to return a compact fingerprint of all rendered state.
+## Returning "" opts out of skipping rebuilds (always rebuilds).
+func _state_signature() -> String:
+	return ""
+
+
+## Pre-builds this panel's content offscreen while the harbor is idle so the
+## first real open is instant. Does not show the panel, tween or grab focus.
+func prewarm() -> void:
+	if sim == null or _closing or visible or content == null:
+		return
+	var sig := _state_signature()
+	if _warmed and sig != "" and sig == _built_sig and content.get_child_count() > 0:
+		return
+	var title_txt := get_title()
+	if _title_lbl.text != title_txt:
+		_title_lbl.text = title_txt
+	for c in content.get_children():
+		content.remove_child(c)
+		c.queue_free()
+	_build(content)
+	_built_sig = _state_signature()
+	_warmed = true
+
+
+## Skips rebuilding when the panel's rendered state signature is unchanged.
+func refresh_if_dirty() -> void:
+	if not visible or _closing or sim == null:
+		return
+	var sig := _state_signature()
+	if sig != "" and sig == _built_sig and content.get_child_count() > 0:
+		var title_txt := get_title()
+		if _title_lbl.text != title_txt:
+			_title_lbl.text = title_txt
+		return
+	refresh()
+
+
 ## Rebuilds the content from the current sim state (only while open).
 ## Keeps the current scroll offset so a live refresh does not jump to the top.
 func refresh() -> void:
@@ -136,7 +195,9 @@ func refresh() -> void:
 	var keep := 0
 	if scroll_box != null:
 		keep = scroll_box.scroll_vertical
-	_title_lbl.text = get_title()
+	var title_txt := get_title()
+	if _title_lbl.text != title_txt:
+		_title_lbl.text = title_txt
 	# Keyboard play: the rebuild frees the focused button, so its successor takes over.
 	var at := -1
 	var held := get_viewport().gui_get_focus_owner()
@@ -146,12 +207,80 @@ func refresh() -> void:
 		content.remove_child(c)
 		c.queue_free()
 	_build(content)
+	_built_sig = _state_signature()
+	_warmed = true
 	if at >= 0:
 		var stops := focus_stops(content)
 		if not stops.is_empty():
 			stops[mini(at, stops.size() - 1)].grab_focus()
 	if keep > 0:
 		_restore_scroll.call_deferred(keep)
+
+
+## Returns an instance-cached StyleBox built lazily on first request.
+func get_cached_style(key: String, builder: Callable) -> StyleBox:
+	if _style_cache.has(key):
+		return _style_cache[key] as StyleBox
+	var sb: StyleBox = builder.call() as StyleBox
+	_style_cache[key] = sb
+	return sb
+
+
+## Applies compact padding to a Button's theme_type_variation states using
+## cached StyleBoxFlat duplicates instead of duplicating 5 StyleBoxes per button.
+func apply_compact_button_padding(btn: Button, pad_x: float, pad_top: float, pad_bottom: float) -> void:
+	var project_theme := ThemeDB.get_project_theme()
+	var var_name := str(btn.theme_type_variation)
+	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var key := "btnpad|%s|%s|%.1f|%.1f|%.1f" % [var_name, st, pad_x, pad_top, pad_bottom]
+		if _style_cache.has(key):
+			var cached := _style_cache[key] as StyleBox
+			if cached != null:
+				btn.add_theme_stylebox_override(st, cached)
+			continue
+		var base: StyleBox = null
+		if project_theme != null and project_theme.has_stylebox(st, btn.theme_type_variation):
+			base = project_theme.get_stylebox(st, btn.theme_type_variation)
+		else:
+			base = btn.get_theme_stylebox(st, btn.theme_type_variation)
+		if base is StyleBoxFlat:
+			var dup := (base as StyleBoxFlat).duplicate() as StyleBoxFlat
+			dup.content_margin_left = pad_x
+			dup.content_margin_right = pad_x
+			dup.content_margin_top = pad_top
+			dup.content_margin_bottom = pad_bottom
+			_style_cache[key] = dup
+			btn.add_theme_stylebox_override(st, dup)
+
+
+func panel_colorblind() -> bool:
+	var tree := get_tree()
+	if tree == null or tree.root == null:
+		return false
+	var settings := tree.root.get_node_or_null("Settings")
+	return settings != null and bool(settings.call("get_value", "assists/colorblind_cues"))
+
+
+func panel_locale() -> String:
+	return TranslationServer.get_locale()
+
+
+## Builds a TextureRect for a HudIcons icon. For pure monochrome icons with an
+## explicit tint, reuses the single white-tinted texture + GPU self_modulate
+## to avoid rasterizing separate SDF textures for every tint color.
+static func make_icon_rect(icon_name: String, tint: Color, px: float) -> TextureRect:
+	var ic := TextureRect.new()
+	if tint.a > 0.0 and MONO_ICONS.has(icon_name):
+		ic.texture = HudIcons.get_icon(icon_name, Color.WHITE)
+		ic.self_modulate = tint
+	else:
+		ic.texture = HudIcons.get_icon(icon_name, tint)
+	ic.custom_minimum_size = Vector2(px, px)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return ic
 
 
 ## Scrolls so all of a card can be seen, or its top when it is taller than the list.

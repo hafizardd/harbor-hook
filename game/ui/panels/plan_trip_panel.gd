@@ -129,6 +129,32 @@ func highlight_ground(ground_id: String) -> void:
 		QuestJump.scroll_and_pulse.call_deferred(self, "GroundCard_%s" % ground_id)
 
 
+func _state_signature() -> String:
+	if sim == null:
+		return ""
+	var parts := PackedStringArray([
+		sim.view_harbor().id, _boat_id, _selected_ground, _skipper_id, _so_sell_rule,
+		"%.2f" % sim.money, str(sim.know_how), str(sim.calendar.total_days),
+		str(sim.weather.to_dict()) if sim.weather != null else "",
+		str(sim.weather.get_forecast()) if sim.weather != null else "",
+		"1" if sim.is_owner_at_sea() else "0",
+		str(sim.owner_sea_day_info()) if sim.is_owner_at_sea() else "",
+		str(sim.fleet.owner_busy_reason()),
+		str(sim.fleet.to_dict()), str(sim.crew.to_dict()), str(sim.unlocks.to_dict()),
+		str(sim.town.to_dict()) if sim.town != null else "",
+		str(sim.pots.to_dict()), "1" if panel_colorblind() else "0", panel_locale(),
+	])
+	for dk: Variant in _deckhands:
+		parts.append("d:%s:%s" % [str(dk), "1" if bool(_deckhands[dk]) else "0"])
+	for g: Dictionary in sim.fleet.available_grounds():
+		var gid := str(g["id"])
+		parts.append("g:%s:%s:%.1f" % [
+			gid, "1" if sim.is_ground_unlocked(gid) else "0",
+			sim.ecology.get_ground_stock_avg(gid) if sim.ecology != null else 100.0,
+		])
+	return "|".join(parts)
+
+
 func _build(_box: VBoxContainer) -> void:
 	content.add_theme_constant_override("separation", 5)
 	var crew := sim.crew
@@ -1579,6 +1605,7 @@ class _MiniSeaChart extends Control:
 	var selected_ground: String = ""
 	var _hovered_ground: String = ""
 	var _hit_rects: Dictionary = {} # ground_id -> Rect2
+	var _sel_pill_sb: StyleBoxFlat
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseMotion:
@@ -1793,12 +1820,13 @@ class _MiniSeaChart extends Control:
 		var hit_box := Rect2(pos - Vector2(pin_r + 2.0, pin_r + 2.0), Vector2((pin_r + 2.0) * 2.0, (pin_r + 2.0) * 2.0))
 		if selected:
 			var pill := Rect2(Vector2(lx, pos.y - 11.0), Vector2(tw + lock_w + 12.0, 22.0))
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = HarborKit.SELECT_YELLOW
-			sb.border_color = HarborKit.INK_DARK
-			sb.set_border_width_all(2)
-			sb.set_corner_radius_all(4)
-			draw_style_box(sb, pill)
+			if _sel_pill_sb == null:
+				_sel_pill_sb = StyleBoxFlat.new()
+				_sel_pill_sb.bg_color = HarborKit.SELECT_YELLOW
+				_sel_pill_sb.border_color = HarborKit.INK_DARK
+				_sel_pill_sb.set_border_width_all(2)
+				_sel_pill_sb.set_corner_radius_all(4)
+			draw_style_box(_sel_pill_sb, pill)
 			var tx := pill.position.x + 6.0
 			if not unlocked:
 				draw_texture_rect(HudIcons.get_icon("lock", HarborKit.INK_DARK), Rect2(Vector2(tx, pill.position.y + 6.0), Vector2(10, 10)), false)

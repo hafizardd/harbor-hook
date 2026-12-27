@@ -92,6 +92,26 @@ func forget_sale() -> void:
 	_last_bulk_summary = ""
 
 
+func _state_signature() -> String:
+	if sim == null:
+		return ""
+	var parts := PackedStringArray([
+		sim.view_harbor().id, _tab, str(_selected_id), str(_crate_page), str(_stock_page),
+		"1" if _keep_quest_crates else "0", _last_bulk_summary,
+		"%.2f" % sim.money, "%.2f" % sim.reputation, str(sim.cold_store_level),
+		"1" if sim.smoker_unlocked else "0",
+		str(sim.inventory.to_dict()), str(sim.tackle.to_dict()), str(sim.unlocks.to_dict()),
+		"1" if (sim.aquarium != null and sim.aquarium.is_open()) else "0",
+		"%.0f" % (sim.aquarium.daily_income if sim.aquarium != null else 0.0),
+		"%.0f" % (sim.aquarium.total_income if sim.aquarium != null else 0.0),
+		str(sim.buyers), str(sim.buyer_pressure),
+		"1" if panel_colorblind() else "0", panel_locale(),
+	])
+	if sim.quests != null:
+		parts.append("q:%s:%s" % [str(sim.quests.quest_states), str(sim.quests.get_delivery_needs())])
+	return "|".join(parts)
+
+
 func _build(_box: VBoxContainer) -> void:
 	_clear_slot(top_slot)
 	_clear_slot(bottom_slot)
@@ -762,20 +782,7 @@ func _crate_tooltip(item: Dictionary) -> String:
 
 
 func _compact_button_padding(btn: Button, pad_x: float, pad_top: float, pad_bottom: float) -> void:
-	var project_theme := ThemeDB.get_project_theme()
-	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		var base: StyleBox = null
-		if project_theme != null and project_theme.has_stylebox(st, btn.theme_type_variation):
-			base = project_theme.get_stylebox(st, btn.theme_type_variation)
-		else:
-			base = btn.get_theme_stylebox(st, btn.theme_type_variation)
-		if base is StyleBoxFlat:
-			var dup := (base as StyleBoxFlat).duplicate() as StyleBoxFlat
-			dup.content_margin_left = pad_x
-			dup.content_margin_right = pad_x
-			dup.content_margin_top = pad_top
-			dup.content_margin_bottom = pad_bottom
-			btn.add_theme_stylebox_override(st, dup)
+	apply_compact_button_padding(btn, pad_x, pad_top, pad_bottom)
 
 
 func _is_colorblind() -> bool:

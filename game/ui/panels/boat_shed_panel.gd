@@ -66,6 +66,22 @@ func select_boat(boat_id: String) -> void:
 		refresh()
 
 
+func _state_signature() -> String:
+	if sim == null:
+		return ""
+	var parts := PackedStringArray([
+		sim.view_harbor().id, _tab, _selected_part, _selected_boat_id,
+		"%.2f" % sim.money, str(sim.know_how), str(sim.fleet.get_max_berths()),
+		str(sim.fleet.to_dict()), str(sim.unlocks.to_dict()),
+		str(sim.crew.to_dict()) if sim.crew != null else "",
+		str(sim.town.to_dict()) if sim.town != null else "",
+		"1" if (sim.town != null and sim.town.is_open("slipway")) else "0",
+		"%.2f" % (sim.town.get_shop_discount() if sim.town != null else 0.0),
+		"1" if panel_colorblind() else "0", panel_locale(),
+	])
+	return "|".join(parts)
+
+
 func _build(_box: VBoxContainer) -> void:
 	_clear_slot(top_slot)
 	_clear_slot(bottom_slot)
@@ -229,19 +245,25 @@ func _make_boat_picker() -> OptionButton:
 	for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		picker.add_theme_color_override(st, HarborKit.INK_DARK)
 
-	var normal_sb := StyleBoxFlat.new()
-	normal_sb.bg_color = HarborKit.PAPER_BG
-	normal_sb.border_color = Color("#8A7656")
-	normal_sb.set_border_width_all(1)
-	normal_sb.border_width_bottom = 2
-	normal_sb.set_corner_radius_all(5)
-	normal_sb.content_margin_left = 8.0
-	normal_sb.content_margin_right = 6.0
-	normal_sb.content_margin_top = 4.0
-	normal_sb.content_margin_bottom = 4.0
-	var hover_sb := normal_sb.duplicate() as StyleBoxFlat
-	hover_sb.bg_color = Color.WHITE
-	hover_sb.border_color = HarborKit.INK_DARK
+	var normal_sb := get_cached_style("picker_normal", func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = HarborKit.PAPER_BG
+		s.border_color = Color("#8A7656")
+		s.set_border_width_all(1)
+		s.border_width_bottom = 2
+		s.set_corner_radius_all(5)
+		s.content_margin_left = 8.0
+		s.content_margin_right = 6.0
+		s.content_margin_top = 4.0
+		s.content_margin_bottom = 4.0
+		return s
+	) as StyleBoxFlat
+	var hover_sb := get_cached_style("picker_hover", func() -> StyleBox:
+		var s := normal_sb.duplicate() as StyleBoxFlat
+		s.bg_color = Color.WHITE
+		s.border_color = HarborKit.INK_DARK
+		return s
+	)
 	picker.add_theme_stylebox_override("normal", normal_sb)
 	picker.add_theme_stylebox_override("hover", hover_sb)
 	picker.add_theme_stylebox_override("pressed", hover_sb)
@@ -943,15 +965,18 @@ func _val_span(a: String, b: String, maxed: bool) -> String:
 
 func _add_blueprint_notice(text: String, icon_name: String, accent: Color) -> void:
 	var strip := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.16, 0.28, 0.78)
-	sb.border_color = Color(accent.r, accent.g, accent.b, 0.72)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 10.0
-	sb.content_margin_right = 10.0
-	sb.content_margin_top = 6.0
-	sb.content_margin_bottom = 6.0
+	var sb := get_cached_style("bp_notice|" + accent.to_html(true), func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(0.06, 0.16, 0.28, 0.78)
+		s.border_color = Color(accent.r, accent.g, accent.b, 0.72)
+		s.set_border_width_all(1)
+		s.set_corner_radius_all(6)
+		s.content_margin_left = 10.0
+		s.content_margin_right = 10.0
+		s.content_margin_top = 6.0
+		s.content_margin_bottom = 6.0
+		return s
+	)
 	strip.add_theme_stylebox_override("panel", sb)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
