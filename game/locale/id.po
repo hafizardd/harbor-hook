@@ -10051,3 +10051,90 @@ msgstr "Siap di dermaga!"
 
 msgid "Rolling in the tide..."
 msgstr "Menggulung ombak pasang..."
+
+msgid "%d built"
+msgstr "%d dibangun"
+
+msgid "%d day(s) left"
+msgstr "Sisa %d hari"
+
+msgid "%d locked"
+msgstr "%d terkunci"
+
+msgid "%d of %d days done"
+msgstr "%d dari %d hari selesai"
+
+msgid "%s +%d more"
+msgstr "%s +%d lainnya"
+
+msgid "%s is under construction, %d day(s) left."
+msgstr "%s sedang dibangun, sisa %d hari."
+
+msgid "2 days -> 3 days"
+msgstr "2 hari -> 3 hari"
+
+msgid "Base -> Sharpened"
+msgstr "Dasar -> Terasah"
+
+msgid "Build for %s"
+msgstr "Bangun %s"
+
+msgid "Build time"
+msgstr "Waktu bangun"
+
+msgid "Days before a fish loses a grade"
+msgstr "Hari sebelum mutu ikan turun"
+
+msgid "Free plot, pick one building"
+msgstr "Lahan kosong, pilih satu bangunan"
+
+msgid "New building: %s"
+msgstr "Bangunan baru: %s"
+
+msgid "Open Aquarium"
+msgstr "Buka Akuarium"
+
+msgid "Paid"
+msgstr "Lunas"
+
+msgid "Place for $0"
+msgstr "Pasang $0"
+
+msgid "Plot %s, %s"
+msgstr "Lahan %s, %s"
+
+msgid "Plot %s, Lv.%d"
+msgstr "Lahan %s, Lv.%d"
+
+msgid "Plot %s, level %d of %d"
+msgstr "Lahan %s, level %d dari %d"
+
+msgid "Plots"
+msgstr "Lahan"
+
+msgid "Reached"
+msgstr "Tercapai"
+
+msgid "Ready on %s"
+msgstr "Siap pada %s"
+
+msgid "Start construction (%d day(s))."
+msgstr "Mulai pembangunan (%d hari)."
+
+msgid "Upgrade for %s"
+msgstr "Tingkatkan %s"
+
+msgid "View Harbor tier"
+msgstr "Lihat Tingkat Pelabuhan"
+
+msgid "What you get"
+msgstr "Yang kamu dapat"
+
+msgid "What you need"
+msgstr "Yang dibutuhkan"
+
+msgid "You have %s"
+msgstr "Kamu punya %s"
+
+msgid "You keep %s"
+msgstr "Sisa uangmu %s"

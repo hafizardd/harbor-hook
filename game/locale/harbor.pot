@@ -2466,7 +2466,7 @@ msgstr ""
 msgid "Sells fishing gear; upgrading sharpens crew skill."
 msgstr ""
 
-#: data/plots.json ui/panels/crew_panel.gd
+#: data/plots.json ui/panels/build_panel.gd ui/panels/crew_panel.gd
 msgid "Smokehouse"
 msgstr ""
 
@@ -4830,7 +4830,7 @@ msgstr ""
 msgid "Open Fleet"
 msgstr ""
 
-#: data/tutorial.json
+#: data/tutorial.json ui/panels/build_panel.gd
 msgid "Open Market"
 msgstr ""
 
@@ -6686,7 +6686,7 @@ msgstr ""
 msgid "Logbook (J): fish journal and angler perks"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/panels/build_panel.gd ui/panels/crew_panel.gd
+#: scripts/harbor_hud.gd ui/panels/crew_panel.gd ui/panels/plan_trip_panel.gd
 msgid "Lv.%d"
 msgstr ""
 
@@ -7970,7 +7970,7 @@ msgstr ""
 msgid "Chapter 4"
 msgstr ""
 
-#: sim/modules/harbor_layout.gd ui/panels/build_panel.gd
+#: sim/modules/harbor_layout.gd
 msgid "Construction is already underway."
 msgstr ""
 
@@ -8018,7 +8018,7 @@ msgstr ""
 msgid "Unknown plot."
 msgstr ""
 
-#: sim/modules/harbor_layout.gd ui/panels/build_panel.gd
+#: sim/modules/harbor_layout.gd
 msgid "Unlocks at %s"
 msgstr ""
 
@@ -8730,7 +8730,7 @@ msgstr ""
 msgid "Dialogue Log"
 msgstr ""
 
-#: ui/dialogue_box.gd ui/panels/build_panel.gd ui/panels/quest_panel.gd
+#: ui/dialogue_box.gd ui/panels/quest_panel.gd
 msgid "Done"
 msgstr ""
 
@@ -8802,7 +8802,7 @@ msgstr ""
 msgid "The tour is on hold. Press Esc to go back to it."
 msgstr ""
 
-#: ui/harbor_kit.gd ui/hud_modal.gd ui/panels/crew_panel.gd
+#: ui/harbor_kit.gd ui/hud_modal.gd ui/panels/build_panel.gd
 msgid "%d days"
 msgstr ""
 
@@ -9774,7 +9774,7 @@ msgstr ""
 msgid "Min %d crew"
 msgstr ""
 
-#: ui/panels/boat_shed_panel.gd
+#: ui/panels/boat_shed_panel.gd ui/panels/build_panel.gd
 msgid "Need %s"
 msgstr ""
 
@@ -9814,7 +9814,7 @@ msgstr ""
 msgid "Parts fit every boat in your fleet."
 msgstr ""
 
-#: ui/panels/boat_shed_panel.gd
+#: ui/panels/boat_shed_panel.gd ui/panels/build_panel.gd
 msgid "Price"
 msgstr ""
 
@@ -9902,7 +9902,7 @@ msgstr ""
 msgid "%d crew"
 msgstr ""
 
-#: ui/panels/branch_panel.gd ui/panels/build_panel.gd ui/panels/sea_chart_panel.gd
+#: ui/panels/branch_panel.gd ui/panels/sea_chart_panel.gd
 msgid "%d day%s"
 msgstr ""
 
@@ -9978,7 +9978,7 @@ msgstr ""
 msgid "Best to Skarra"
 msgstr ""
 
-#: ui/panels/branch_panel.gd
+#: ui/panels/branch_panel.gd ui/panels/build_panel.gd
 msgid "Boats"
 msgstr ""
 
@@ -10282,20 +10282,32 @@ msgstr ""
 msgid "Who buys them"
 msgstr ""
 
-#: ui/panels/branch_panel.gd ui/panels/sea_chart_panel.gd
+#: ui/panels/branch_panel.gd ui/panels/build_panel.gd ui/panels/sea_chart_panel.gd
 msgid "You are here"
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "%d of %d days left"
+msgid "%d built"
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "%d of %d plots open"
+msgid "%d day(s) left"
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "%s Upgrade"
+msgid "%d free"
+msgstr ""
+
+#: ui/panels/build_panel.gd
+msgid "%d locked"
+msgstr ""
+
+#: ui/panels/build_panel.gd
+msgid "%d of %d days done"
+msgstr ""
+
+#: ui/panels/build_panel.gd
+msgid "%s +%d more"
 msgstr ""
 
 #: ui/panels/build_panel.gd
@@ -10311,7 +10323,11 @@ msgid "%s is fully built out."
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "%s is under construction, %d day%s left."
+msgid "%s is under construction, %d day(s) left."
+msgstr ""
+
+#: ui/panels/build_panel.gd
+msgid "2 days -> 3 days"
 msgstr ""
 
 #: ui/panels/build_panel.gd
@@ -10319,23 +10335,11 @@ msgid "3 days per grade (top level)."
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "Base"
+msgid "Base -> Sharpened"
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "Berths"
-msgstr ""
-
-#: ui/panels/build_panel.gd
-msgid "Build Smokehouse ($%d)"
-msgstr ""
-
-#: ui/panels/build_panel.gd
-msgid "Build here ($%d)"
-msgstr ""
-
-#: ui/panels/build_panel.gd
-msgid "Build on plot D"
+msgid "Build for %s"
 msgstr ""
 
 #: ui/panels/build_panel.gd
@@ -10347,19 +10351,11 @@ msgid "Build the Smokehouse on plot D so fresh catch can be smoked."
 msgstr ""
 
 #: ui/panels/build_panel.gd
+msgid "Build time"
+msgstr ""
+
+#: ui/panels/build_panel.gd
 msgid "Builders on site"
-msgstr ""
-
-#: ui/panels/build_panel.gd
-msgid "Building %s (%d day%s left)"
-msgstr ""
-
-#: ui/panels/build_panel.gd
-msgid "Buildings (%d/%d built)"
-msgstr ""
-
-#: ui/panels/build_panel.gd
-msgid "Built on plot %s"
 msgstr ""
 
 #: ui/panels/build_panel.gd
@@ -10379,14 +10375,6 @@ msgid "Cannot upgrade the harbor."
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "Choose a building for this plot."
-msgstr ""
-
-#: ui/panels/build_panel.gd ui/panels/fish_journal_panel.gd
-msgid "Complete"
-msgstr ""
-
-#: ui/panels/build_panel.gd
 msgid "Crew skill bonus"
 msgstr ""
 
@@ -10394,8 +10382,8 @@ msgstr ""
 msgid "Crew skill sharpened (top level)."
 msgstr ""
 
-#: ui/panels/build_panel.gd ui/save_slot_picker.gd
-msgid "Current"
+#: ui/panels/build_panel.gd
+msgid "Days before a fish loses a grade"
 msgstr ""
 
 #: ui/panels/build_panel.gd
@@ -10403,23 +10391,11 @@ msgid "Every plot in the cove is open. Keep the harbor busy."
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "Fresh shelf life"
+msgid "Free plot, pick one building"
 msgstr ""
 
-#: ui/panels/build_panel.gd
-msgid "Have %s"
-msgstr ""
-
-#: ui/panels/build_panel.gd ui/panels/fish_journal_panel.gd ui/panels/market_panel.gd
-msgid "Locked"
-msgstr ""
-
-#: ui/panels/build_panel.gd
-msgid "Lv."
-msgstr ""
-
-#: ui/panels/build_panel.gd
-msgid "Lyngvik town: %d of %d projects open"
+#: ui/panels/build_panel.gd ui/panels/sea_chart_panel.gd
+msgid "Harbor tier"
 msgstr ""
 
 #: ui/panels/build_panel.gd
@@ -10435,6 +10411,10 @@ msgid "Need $%d for the Smokehouse (have $%d)."
 msgstr ""
 
 #: ui/panels/build_panel.gd
+msgid "New building: %s"
+msgstr ""
+
+#: ui/panels/build_panel.gd
 msgid "Next tier"
 msgstr ""
 
@@ -10447,11 +10427,11 @@ msgid "No new buildings at this tier. Upgrade the harbor to open more."
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "Not built yet."
+msgid "Not yet"
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "Not yet"
+msgid "Open Aquarium"
 msgstr ""
 
 #: ui/panels/build_panel.gd ui/panels/sea_chart_panel.gd
@@ -10463,27 +10443,11 @@ msgid "Open Cold Store"
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "Open Market & Sell"
-msgstr ""
-
-#: ui/panels/build_panel.gd
 msgid "Open Net Loft (L)"
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "Open plot"
-msgstr ""
-
-#: ui/panels/build_panel.gd
-msgid "Open plots"
-msgstr ""
-
-#: ui/panels/build_panel.gd
-msgid "Owned: place on a free plot"
-msgstr ""
-
-#: ui/panels/build_panel.gd
-msgid "Pick a free plot"
+msgid "Paid"
 msgstr ""
 
 #: ui/panels/build_panel.gd
@@ -10491,7 +10455,7 @@ msgid "Pick a pin"
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "Place here ($0)"
+msgid "Place for $0"
 msgstr ""
 
 #: ui/panels/build_panel.gd
@@ -10503,7 +10467,15 @@ msgid "Plot"
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "Plot %s: %s"
+msgid "Plot %s, %s"
+msgstr ""
+
+#: ui/panels/build_panel.gd
+msgid "Plot %s, Lv.%d"
+msgstr ""
+
+#: ui/panels/build_panel.gd
+msgid "Plot %s, level %d of %d"
 msgstr ""
 
 #: ui/panels/build_panel.gd
@@ -10523,27 +10495,27 @@ msgid "Plot %s: %s. Open plot: choose a building."
 msgstr ""
 
 #: ui/panels/build_panel.gd
+msgid "Plots"
+msgstr ""
+
+#: ui/panels/build_panel.gd
+msgid "Reached"
+msgstr ""
+
+#: ui/panels/build_panel.gd
+msgid "Ready on %s"
+msgstr ""
+
+#: ui/panels/build_panel.gd
 msgid "Requirements are not met yet."
 msgstr ""
 
-#: ui/panels/build_panel.gd ui/panels/sea_chart_panel.gd
-msgid "SKARRA ISLE"
-msgstr ""
-
 #: ui/panels/build_panel.gd
-msgid "Sharpened"
-msgstr ""
-
-#: ui/panels/build_panel.gd
-msgid "Start construction (%d day%s)."
+msgid "Start construction (%d day(s))."
 msgstr ""
 
 #: ui/panels/build_panel.gd
 msgid "Starter"
-msgstr ""
-
-#: ui/panels/build_panel.gd
-msgid "Tier %d of %d"
 msgstr ""
 
 #: ui/panels/build_panel.gd
@@ -10555,7 +10527,7 @@ msgid "Unlocks at a higher tier"
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "Upcoming"
+msgid "Upgrade for %s"
 msgstr ""
 
 #: ui/panels/build_panel.gd
@@ -10567,19 +10539,31 @@ msgid "Upgrade the harbor to %s to open this plot."
 msgstr ""
 
 #: ui/panels/build_panel.gd
-msgid "Upgrade to %s (%s)"
-msgstr ""
-
-#: ui/panels/build_panel.gd
-msgid "Upgrade to Lv.2"
-msgstr ""
-
-#: ui/panels/build_panel.gd
 msgid "Upgraded the Cold Store: fish keeps longer!"
 msgstr ""
 
 #: ui/panels/build_panel.gd
 msgid "Upgraded the Net Loft: crew skill sharpened!"
+msgstr ""
+
+#: ui/panels/build_panel.gd
+msgid "View Harbor tier"
+msgstr ""
+
+#: ui/panels/build_panel.gd
+msgid "What you get"
+msgstr ""
+
+#: ui/panels/build_panel.gd
+msgid "What you need"
+msgstr ""
+
+#: ui/panels/build_panel.gd
+msgid "You have %s"
+msgstr ""
+
+#: ui/panels/build_panel.gd
+msgid "You keep %s"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
@@ -10943,6 +10927,10 @@ msgid "Click again to reforge and return all points."
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
+msgid "Complete"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
 msgid "Confirm reforge ($%d)"
 msgstr ""
 
@@ -10980,6 +10968,10 @@ msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
 msgid "Legends"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd ui/panels/market_panel.gd ui/panels/net_loft_panel.gd
+msgid "Locked"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -12155,10 +12147,6 @@ msgid "HARBOR"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Harbor tier"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
 msgid "Harbors & Freight (B)"
 msgstr ""
 
@@ -12248,6 +12236,10 @@ msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
 msgid "Resting (2x regrowth)"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "SKARRA ISLE"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -12768,6 +12760,10 @@ msgstr ""
 
 #: ui/save_slot_picker.gd
 msgid "Aug"
+msgstr ""
+
+#: ui/save_slot_picker.gd
+msgid "Current"
 msgstr ""
 
 #: ui/save_slot_picker.gd

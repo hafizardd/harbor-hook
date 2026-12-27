@@ -323,6 +323,11 @@ func _check_upgrade_ui(sim: HarborSim, hud: HarborHUD) -> void:
 			_assert(panel.find_child("PartsList", true, false) != null, "boatshed shows PartsList")
 			_assert(panel.find_child("TierPips", true, false) != null, "boatshed shows tier pips")
 			_assert(panel.find_child("PartDetailStats", true, false) != null, "boatshed shows Before-to-After stats")
+		elif panel_id == "build":
+			_assert(panel.find_child("SelectedBuildingName", true, false) != null, "build shows selected building name")
+			_assert(panel.find_child("TierPips", true, false) != null, "build shows level pips")
+			_assert(panel.find_child("UpgradeStatDelta", true, false) != null or panel.find_child("UpgradeDoneNote", true, false) != null, "build shows upgrade stat status")
+			_assert(panel.find_child("OpenBuildingShortcut", true, false) != null, "build shows Open building shortcut")
 		else:
 			var cards := _find_upgrade_cards(panel)
 			_assert(not cards.is_empty(), "%s uses UpgradeCard" % panel_id)

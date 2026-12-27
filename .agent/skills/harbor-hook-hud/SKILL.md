@@ -15,6 +15,7 @@ shared harbor kit (reference mockups: `docs/mockups/ui-redesign/`):
 | **Boat Shed** | Blueprint on the workbench | `blueprint` |
 | **Town** | Noticeboard on the square | `cork + paper` |
 | **Plan Trip** | Sea chart and a trip ticket | `chart + ticket` |
+| **Harbor Board** | Builder's sign with a site plan | `painted boards + paper` |
 
 The **top bar, dock, camera pill, and fishing screen stay as they are**. Keep
 **one panel in the left drawer** at a time with the harbor diorama in view. All
