@@ -6,7 +6,6 @@ extends Node3D
 ## splashes and surface ripples over schools (water-reading clues).
 
 const SHADOW_SHADER := preload("res://shaders/fish_shadow.gdshader")
-const SWIM_SHADER := preload("res://shaders/fish_swim.gdshader")
 const ROD_SHADER := preload("res://shaders/rod_bend.gdshader")
 const FISHING_ANIMS_PATH := "res://assets/animations/fishing_anims.tres"
 const FISHING_STATE_MAP := {
@@ -160,14 +159,12 @@ func _ready() -> void:
 
 	_fish_model = MeshInstance3D.new()
 	_fish_model.name = "FishModel"
-	_fish_model.material_override = _fish_surface_mat()
 	_fish_model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fish_model.visible = false
 	add_child(_fish_model)
 
 	_jump_fish = MeshInstance3D.new()
 	_jump_fish.name = "JumpFish"
-	_jump_fish.material_override = _fish_surface_mat()
 	_jump_fish.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_jump_fish.visible = false
 	add_child(_jump_fish)
@@ -770,7 +767,7 @@ func _update_fish(delta: float) -> void:
 	_fish_model.visible = false
 	if c.state == S.FIGHT and c.fight != null and c.fight.jumping and c.biter != null:
 		var ph := 1.0 - c.fight._jump_t / FishFight.JUMP_TIME
-		_set_model_fish(_fish_model, c.biter.species, c.biter.morph, c.biter.length_cm, 1.0)
+		_set_model_fish(_fish_model, c.biter.species, c.biter.morph, c.biter.length_cm, 1.0, 0.095, 16.0)
 		_fish_model.visible = true
 		_fish_model.position = Vector3(c.biter.pos.x, sin(ph * PI) * 1.35 - 0.1, c.biter.pos.z)
 		_fish_model.rotation = Vector3(cos(ph * PI) * 0.9, _time * 0.5, 0.0)
@@ -779,7 +776,7 @@ func _update_fish(delta: float) -> void:
 	elif c.state == S.RESULT and not c.last_entry.is_empty():
 		var sp := c.db.get_by_id(str(c.last_entry.get("species_id", "")))
 		if not sp.is_empty():
-			_set_model_fish(_fish_model, sp, str(c.last_entry.get("morph", "normal")), float(c.last_entry.get("length_cm", 0.0)), 0.85)
+			_set_model_fish(_fish_model, sp, str(c.last_entry.get("morph", "normal")), float(c.last_entry.get("length_cm", 0.0)), 0.85, 0.055, 10.5)
 			_fish_model.visible = true
 			_fish_model.position = _tip() + Vector3(0.0, -0.7, 0.0)
 			_fish_model.rotation = Vector3(PI * 0.5, _time * 1.5, 0.0)
@@ -814,7 +811,7 @@ func pose_catch(on: bool) -> void:
 	var sp := controller.db.get_by_id(str(controller.last_entry.get("species_id", "")))
 	if sp.is_empty():
 		return
-	_set_model_fish(_fish_model, sp, str(controller.last_entry.get("morph", "normal")), float(controller.last_entry.get("length_cm", 0.0)), 0.85)
+	_set_model_fish(_fish_model, sp, str(controller.last_entry.get("morph", "normal")), float(controller.last_entry.get("length_cm", 0.0)), 0.85, 0.0, 0.0)
 	var flat := str(sp.get("body", "")) == "flat"
 	var size := _fish_model.mesh.get_aabb().size
 	var shown := minf(maxf(_fish_model.scale.x, CATCH_MIN_LENGTH), CATCH_MAX_TALL / maxf(size.z if flat else size.y, 0.01))
@@ -834,36 +831,37 @@ static func _catch_offset(size: Vector3, flat: bool) -> Vector3:
 	return CATCH_IN_HANDS + Vector3(0.0, lift, deep * 0.5)
 
 
-## Places the generated fish mesh on a model node, scaled to the catch length.
-func _set_model_fish(mi: MeshInstance3D, sp: Dictionary, morph: String, length_cm: float, size: float) -> void:
+## Places the generated fish mesh and wet surface shader on a model node, scaled
+## to the catch length. Reuses the ShaderMaterial until species/morph changes.
+func _set_model_fish(mi: MeshInstance3D, sp: Dictionary, morph: String, length_cm: float, size: float, flop_amp: float = 0.0, flop_speed: float = 11.0) -> void:
 	mi.mesh = FishMeshBuilder.mesh_for(sp, morph)
+	var key := "%s|%s" % [str(sp.get("id", "fish")), morph]
+	var mat := mi.material_override as ShaderMaterial
+	if mat == null or str(mi.get_meta("fish_mat_key", "")) != key:
+		mat = FishMaterials.surface_material(sp, morph, true)
+		mi.material_override = mat
+		mi.set_meta("fish_mat_key", key)
+	var body := str(sp.get("body", "slim"))
+	var use_flop := 0.0 if (_calm or body in ["lobster", "crab"]) else flop_amp
+	mat.set_shader_parameter("flop_amp", use_flop)
+	mat.set_shader_parameter("flop_speed", flop_speed)
 	var metres := clampf(length_cm / 100.0, 0.25, 1.6)
 	mi.scale = Vector3.ONE * metres * size
 
 
-## Landed / leaping fish sit above the water, so they use a lit matte material
-## with the same vertex colours instead of the underwater swim shader.
-func _fish_surface_mat() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.9
-	m.metallic = 0.0
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return m
+func _is_low_effects() -> bool:
+	var settings := get_node_or_null("/root/Settings")
+	if settings != null and settings.has_method("is_low_effects"):
+		return bool(settings.call("is_low_effects"))
+	return false
 
 
 func _make_shadow(a: FishAgent) -> Dictionary:
 	var mi := MeshInstance3D.new()
 	mi.name = "Fish"
 	mi.mesh = FishMeshBuilder.mesh_for(a.species, a.morph)
-	var mat := ShaderMaterial.new()
-	mat.shader = SWIM_SHADER
-	mat.render_priority = 1
-	var body := str(a.species.get("body", "slim"))
-	mat.set_shader_parameter("swim_mode", 1 if body == "flat" else (2 if body == "squid" else 0))
-	mat.set_shader_parameter("swim_amp", _swim_amp(body))
-	mat.set_shader_parameter("swim_phase", fposmod(a.pos.x * 3.7 + a.pos.z * 2.3, TAU))
-	mat.set_shader_parameter("opacity", 0.9)
+	var phase := fposmod(a.pos.x * 3.7 + a.pos.z * 2.3, TAU)
+	var mat := FishMaterials.swim_material(a.species, a.morph, phase, _is_low_effects())
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -878,26 +876,6 @@ func _make_shadow(a: FishAgent) -> Dictionary:
 	icon.visible = false
 	add_child(icon)
 	return {"mesh": mi, "mat": mat, "icon": icon, "fade": 0.0}
-
-
-func _swim_amp(body: String) -> float:
-	match body:
-		"eel":
-			return 0.14
-		"squid":
-			return 0.10
-		"flat":
-			return 0.09
-		"blob", "lobster":
-			return 0.09
-		"angler":
-			return 0.075
-		"tuna", "shark":
-			return 0.06
-		"round":
-			return 0.08
-		_:
-			return 0.10
 
 
 func _free_shadow(a: Variant) -> void:
@@ -1000,7 +978,7 @@ func _update_jumps(delta: float, clues: Array[Dictionary]) -> void:
 		var clue: Dictionary = shallow[randi() % shallow.size()]
 		var sp := controller.db.get_by_id(str(clue.get("species_id", "")))
 		if not sp.is_empty():
-			_jump_fish.mesh = FishMeshBuilder.mesh_for(sp, "normal")
+			_set_model_fish(_jump_fish, sp, "normal", float(sp.get("base_length_cm", 30.0)), 1.0, 0.085, 15.0)
 			_jump_fish.scale = Vector3.ONE * clampf(float(sp.get("base_length_cm", 30.0)) / 100.0, 0.3, 0.9)
 		var c: Vector3 = clue["pos"]
 		var angle := randf() * TAU

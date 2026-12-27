@@ -464,9 +464,7 @@ func _fish_node(species: Dictionary, length: float) -> Node3D:
 	var root := Node3D.new()
 	var mi := MeshInstance3D.new()
 	mi.mesh = FishMeshBuilder.mesh_for(species)
-	var m := HarborArt.batch_material().duplicate() as StandardMaterial3D
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
+	mi.material_override = FishMaterials.surface_material(species, "normal")
 	var box := mi.mesh.get_aabb()
 	var s := length / maxf(box.size.x, maxf(box.size.y, box.size.z))
 	mi.scale = Vector3.ONE * s

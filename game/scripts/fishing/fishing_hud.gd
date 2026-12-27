@@ -1725,8 +1725,20 @@ func _build_card() -> void:
 	var sv := SubViewport.new()
 	sv.own_world_3d = true
 	sv.transparent_bg = true
+	sv.msaa_3d = Viewport.MSAA_4X
 	sv.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	svc.add_child(sv)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.background_color = Color(0.0, 0.0, 0.0, 0.0)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.84, 0.87, 0.90)
+	env.ambient_light_energy = 0.68
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.08
+	var we := WorldEnvironment.new()
+	we.environment = env
+	sv.add_child(we)
 	var cam := Camera3D.new()
 	cam.position = Vector3(0.0, 0.10, 1.15)
 	cam.fov = 34.0
@@ -1734,23 +1746,24 @@ func _build_card() -> void:
 	sv.add_child(cam)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-34, 28, 0)
-	light.light_energy = 1.35
+	light.light_color = Color(1.0, 0.97, 0.92)
+	light.light_energy = 1.45
 	sv.add_child(light)
 	var fill := DirectionalLight3D.new()
-	fill.rotation_degrees = Vector3(18, -145, 0)
-	fill.light_energy = 0.6
+	fill.rotation_degrees = Vector3(16, -145, 0)
+	fill.light_color = Color(0.78, 0.88, 1.0)
+	fill.light_energy = 0.62
 	sv.add_child(fill)
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-12, 165, 0)
+	rim.light_color = Color(0.90, 0.96, 1.0)
+	rim.light_energy = 0.52
+	sv.add_child(rim)
 	_turntable = Node3D.new()
 	_turntable.rotation.y = -0.32
 	sv.add_child(_turntable)
 	_turntable_mesh = MeshInstance3D.new()
 	_turntable_mesh.name = "TurntableFish"
-	var tmat := StandardMaterial3D.new()
-	tmat.vertex_color_use_as_albedo = true
-	tmat.roughness = 0.86
-	tmat.metallic = 0.0
-	tmat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_turntable_mesh.material_override = tmat
 	_turntable.add_child(_turntable_mesh)
 
 	var inset := _make_pill(INSET_BG, INSET_BORDER, 10, 12, 8, 1, 2)
@@ -1874,6 +1887,7 @@ func show_result(e: Dictionary) -> void:
 		if not sp.is_empty():
 			var m := FishMeshBuilder.mesh_for(sp, morph)
 			_turntable_mesh.mesh = m
+			_turntable_mesh.material_override = FishMaterials.surface_material(sp, morph)
 			var aabb := m.get_aabb()
 			var max_dim := maxf(0.25, maxf(aabb.size.x, maxf(aabb.size.y, aabb.size.z)))
 			var fit := 1.02 / max_dim

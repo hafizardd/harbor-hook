@@ -19,7 +19,6 @@ var _card: int = 256
 var _vp: SubViewport
 var _cam: Camera3D
 var _model: MeshInstance3D
-var _mat: StandardMaterial3D
 
 
 func _initialize() -> void:
@@ -58,27 +57,34 @@ func _run() -> void:
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.background_color = Color(0.0, 0.0, 0.0, 0.0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.86, 0.85, 0.82)
-	env.ambient_light_energy = 0.75
+	env.ambient_light_color = Color(0.86, 0.88, 0.90)
+	env.ambient_light_energy = 0.72
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.1
+	env.tonemap_exposure = 1.12
 	var world := WorldEnvironment.new()
 	world.environment = env
 	_vp.add_child(world)
 
 	var key := DirectionalLight3D.new()
-	key.light_color = Color(1.0, 0.96, 0.90)
-	key.light_energy = 1.5
+	key.light_color = Color(1.0, 0.97, 0.92)
+	key.light_energy = 1.55
 	key.shadow_enabled = false
-	key.rotation_degrees = Vector3(-48.0, 26.0, 0.0)
+	key.rotation_degrees = Vector3(-40.0, 26.0, 0.0)
 	_vp.add_child(key)
 
 	var fill := DirectionalLight3D.new()
-	fill.light_color = Color(0.78, 0.84, 0.95)
-	fill.light_energy = 0.6
+	fill.light_color = Color(0.78, 0.88, 1.0)
+	fill.light_energy = 0.68
 	fill.shadow_enabled = false
-	fill.rotation_degrees = Vector3(-18.0, -142.0, 0.0)
+	fill.rotation_degrees = Vector3(-16.0, -142.0, 0.0)
 	_vp.add_child(fill)
+
+	var rim := DirectionalLight3D.new()
+	rim.light_color = Color(0.92, 0.97, 1.0)
+	rim.light_energy = 0.58
+	rim.shadow_enabled = false
+	rim.rotation_degrees = Vector3(-14.0, 162.0, 0.0)
+	_vp.add_child(rim)
 
 	_cam = Camera3D.new()
 	_cam.fov = 34.0
@@ -87,15 +93,7 @@ func _run() -> void:
 	_cam.current = true
 	_vp.add_child(_cam)
 
-	_mat = StandardMaterial3D.new()
-	_mat.vertex_color_use_as_albedo = true
-	_mat.roughness = 0.9
-	_mat.metallic = 0.0
-	_mat.metallic_specular = 0.0
-	_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_model = MeshInstance3D.new()
-	_model.material_override = _mat
 	_model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_vp.add_child(_model)
 
@@ -111,8 +109,9 @@ func _run() -> void:
 		for morph in MORPHS:
 			var mesh := FishMeshBuilder.mesh_for(sp, morph)
 			_model.mesh = mesh
+			_model.material_override = FishMaterials.surface_material(sp, morph)
 			_model.scale = Vector3.ONE * length_m
-			_frame_camera(mesh, length_m, str(sp.get("body", "")))
+			_frame_camera(mesh, length_m, str(sp.get("body", "")), str(sp.get("sub_body", "")))
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
 			var img := _vp.get_texture().get_image()
@@ -129,22 +128,24 @@ func _run() -> void:
 	_quit(0 if failed == 0 else 1)
 
 
-func _frame_camera(mesh: ArrayMesh, length_m: float, body: String) -> void:
+func _frame_camera(mesh: ArrayMesh, length_m: float, body: String, sub_body: String = "") -> void:
 	var aabb := mesh.get_aabb()
 	var center := aabb.get_center() * length_m
 	var radius := maxf(aabb.size.length() * 0.5 * length_m, 0.05)
 	var dist := radius / tan(deg_to_rad(_cam.fov * 0.5)) * 1.08 + radius * 0.35
-	# Flatfish and lobster read from a higher three-quarter; swimmers from the side.
+	# Flatfish, monkfish and lobster read from a higher three-quarter; swimmers from the side.
 	var dir := Vector3(0.62, 0.38, 1.50).normalized()
 	if body == "flat":
 		dir = Vector3(0.45, 1.05, 0.95).normalized()
 	elif body == "lobster":
 		dir = Vector3(0.70, 0.70, 1.10).normalized()
+	elif sub_body == "monkfish":
+		dir = Vector3(0.58, 0.74, 1.18).normalized()
 	elif body == "crab":
 		dir = Vector3(1.20, 0.85, 0.55).normalized()
 		dist *= 0.72 # the legs make its bounds roomier than it looks
 	elif body == "squid":
-		dir = Vector3(0.25, 0.30, 1.55).normalized()
+		dir = Vector3(0.32, 0.42, 1.48).normalized()
 	_cam.position = center + dir * dist
 	_cam.look_at(center, Vector3.UP)
 

@@ -11,8 +11,8 @@ extends SceneTree
 
 const MORPHS: Array[String] = ["normal", "golden", "albino", "spotted", "dusk"]
 const CARD_SIZE: int = 256
-const MIN_TRIS: int = 150
-const MAX_TRIS: int = 600
+const MIN_TRIS: int = 300
+const MAX_TRIS: int = 1000
 const BODIES: Array[String] = ["round", "slim", "flat", "eel", "tuna", "shark", "angler", "blob", "squid", "lobster", "crab"]
 ## Cards that shipped nearly black in the first pass: the journal must read at
 ## a glance, so their opaque pixels have to stay above a luminance floor.
@@ -37,6 +37,12 @@ func _run_checks() -> void:
 		_assert(shader.code.contains("depth_test_disabled"), "swim shader draws through the water")
 		_assert(shader.code.contains("swim_mode"), "swim shader exposes swim_mode")
 
+	var surface_shader := load("res://shaders/fish_surface.gdshader") as Shader
+	_assert(surface_shader != null, "fish_surface.gdshader loads")
+	if surface_shader != null:
+		_assert(surface_shader.code.contains("scale_size"), "surface shader exposes scale_size")
+		_assert(surface_shader.code.contains("flop_amp"), "surface shader exposes flop_amp")
+
 	var bodies: Dictionary = {}
 	var tri_min := 99999
 	var tri_max := 0
@@ -57,13 +63,22 @@ func _run_checks() -> void:
 			var arrays := mesh.surface_get_arrays(0)
 			var raw_colors: Variant = arrays[Mesh.ARRAY_COLOR]
 			var raw_normals: Variant = arrays[Mesh.ARRAY_NORMAL]
+			var raw_uv: Variant = arrays[Mesh.ARRAY_TEX_UV]
+			var raw_uv2: Variant = arrays[Mesh.ARRAY_TEX_UV2]
 			var colors := PackedColorArray()
 			if raw_colors != null:
 				colors = raw_colors
 			var normals := PackedVector3Array()
 			if raw_normals != null:
 				normals = raw_normals
+			var uvs := PackedVector2Array()
+			if raw_uv != null:
+				uvs = raw_uv
+			var uv2s := PackedVector2Array()
+			if raw_uv2 != null:
+				uv2s = raw_uv2
 			_assert(colors.size() > 0 and colors.size() == normals.size(), "%s carries vertex colours and normals" % label)
+			_assert(uvs.size() == normals.size() and uv2s.size() == normals.size(), "%s carries anatomical UV and UV2 part channels" % label)
 			var tris := FishMeshBuilder.triangle_count(mesh)
 			tri_min = mini(tri_min, tris)
 			tri_max = maxi(tri_max, tris)
@@ -111,7 +126,7 @@ func _run_checks() -> void:
 		var avg := sum / maxf(float(n), 1.0)
 		_assert(avg >= MIN_CARD_LUM, "%s card is readable (avg lum %.3f >= %.2f)" % [card_name, avg, MIN_CARD_LUM])
 
-	# Cache: clear drops the meshes, a second call rebuilds them.
+	# Cache: clear drops the meshes and materials, a second call rebuilds them.
 	var cod := db.get_by_id("cod")
 	var first := FishMeshBuilder.mesh_for(cod, "normal")
 	FishMeshBuilder.clear_caches()
@@ -119,6 +134,17 @@ func _run_checks() -> void:
 	_assert(second != null and second != first, "clear_caches drops meshes and mesh_for rebuilds")
 	var third := FishMeshBuilder.mesh_for(cod, "normal")
 	_assert(third == second, "mesh_for caches per species and morph")
+
+	var mat1 := FishMaterials.surface_material(cod, "normal")
+	var mat2 := FishMaterials.surface_material(cod, "normal")
+	_assert(mat1 != null and mat1 == mat2, "surface_material caches per species and morph")
+	FishMaterials.clear_caches()
+	var mat3 := FishMaterials.surface_material(cod, "normal")
+	_assert(mat3 != null and mat3 != mat1, "FishMaterials.clear_caches drops cached materials")
+	var swim_mat := FishMaterials.swim_material(cod, "normal", 0.5, false)
+	_assert(swim_mat != null and swim_mat.shader != null, "swim_material builds a valid ShaderMaterial")
+	FishMeshBuilder.clear_caches()
+	FishMaterials.clear_caches()
 
 	print("M9_ART meshes=%d cards=%d tris=%d..%d total=%d avg=%.0f" % [meshes, cards, tri_min, tri_max, tri_total, float(tri_total) / float(maxi(meshes, 1))])
 	_finish()

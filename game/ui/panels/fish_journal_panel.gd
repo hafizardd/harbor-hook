@@ -967,6 +967,17 @@ func _add_turntable(plate: Control, sp: Dictionary, morph: String) -> void:
 	sv.msaa_3d = Viewport.MSAA_4X
 	sv.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	svc.add_child(sv)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.background_color = Color(0.0, 0.0, 0.0, 0.0)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.84, 0.87, 0.90)
+	env.ambient_light_energy = 0.68
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.08
+	var we := WorldEnvironment.new()
+	we.environment = env
+	sv.add_child(we)
 	var cam := Camera3D.new()
 	cam.fov = 28.0
 	# A crab is as wide as it is long: look down at it, from further away.
@@ -975,24 +986,26 @@ func _add_turntable(plate: Control, sp: Dictionary, morph: String) -> void:
 	sv.add_child(cam)
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-35.0, 28.0, 0.0)
-	key.light_energy = 1.25
+	key.light_color = Color(1.0, 0.97, 0.92)
+	key.light_energy = 1.40
 	sv.add_child(key)
 	var fill := DirectionalLight3D.new()
-	fill.rotation_degrees = Vector3(20.0, -140.0, 0.0)
-	fill.light_energy = 0.45
+	fill.rotation_degrees = Vector3(18.0, -140.0, 0.0)
+	fill.light_color = Color(0.78, 0.88, 1.0)
+	fill.light_energy = 0.58
 	sv.add_child(fill)
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-12.0, 165.0, 0.0)
+	rim.light_color = Color(0.90, 0.96, 1.0)
+	rim.light_energy = 0.48
+	sv.add_child(rim)
 	_turntable = Node3D.new()
 	_turntable.name = "TurntablePivot"
 	_turntable.rotation.y = 0.3
 	sv.add_child(_turntable)
 	var mi := MeshInstance3D.new()
 	mi.mesh = FishMeshBuilder.mesh_for(sp, morph)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.86
-	mat.metallic = 0.0
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = mat
+	mi.material_override = FishMaterials.surface_material(sp, morph)
 	var aabb := mi.mesh.get_aabb() if mi.mesh != null else AABB(Vector3(-0.5, -0.2, -0.2), Vector3(1.0, 0.4, 0.4))
 	# The plate is wide: fit long fish by length and tall ones by height.
 	var fit := minf(1.15 / maxf(0.25, maxf(aabb.size.x, aabb.size.z)), 0.56 / maxf(0.1, aabb.size.y))
