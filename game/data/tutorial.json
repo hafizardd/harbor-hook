@@ -51,9 +51,9 @@
       "text": "Your aunt's boat doesn't run. I can fix it, so come and see me in town.",
       "do": [
         {"text": "Open Town", "keys": ["T"], "until": "panel:town"},
-        {"text": "Press Talk next to my name", "keys": ["mouse"]}
+        {"text": "Select Gunnar, then press Talk", "keys": ["mouse"]}
       ],
-      "targets": ["TalkBtn_gunnar", "TownTab_npcs", "Dock_town"]
+      "targets": ["TalkBtn_gunnar", "NpcCard_gunnar", "TownTab_npcs", "Dock_town"]
     },
     {
       "id": "hire",

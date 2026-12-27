@@ -69,7 +69,7 @@ func _run_checks() -> void:
 		_check_no_forbidden(qpanel, "QuestPanel:%s" % tid)
 	hud.close_panel()
 
-	# 5. TownPanel tabs & text hygiene (9 NPCs, Notice Board, Restoration & ending meters)
+	# 5. TownPanel tabs & text hygiene (9 NPCs, Kitchen, Notice Board, Restoration & ending meters)
 	hud.open_panel("town")
 	await create_timer(0.22).timeout
 	await process_frame
@@ -79,6 +79,9 @@ func _run_checks() -> void:
 	_assert(tpanel.find_child("NpcCard_gunnar", true, false) != null, "Town panel lists Gunnar")
 	_assert(tpanel.find_child("NpcCard_calder_voss", true, false) != null, "Town panel lists Calder Voss")
 	_check_no_forbidden(tpanel, "TownPanel:npcs")
+	tpanel.set_tab("kitchen")
+	await process_frame
+	_check_no_forbidden(tpanel, "TownPanel:kitchen")
 	tpanel.set_tab("board")
 	await process_frame
 	_check_no_forbidden(tpanel, "TownPanel:board")

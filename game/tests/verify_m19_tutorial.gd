@@ -196,7 +196,13 @@ func _test_first_day() -> void:
 	_assert(_step() == "talk", "a sale leads to the town")
 	_hud.open_panel("town")
 	await _settle()
-	_assert(_target_name() == "TalkBtn_gunnar", "Gunnar's Talk button is ringed (%s)" % _target_name())
+	_assert(_target_name() == "NpcCard_gunnar", "Gunnar's photo card is ringed before selecting him (%s)" % _target_name())
+	var gunnar_hit := _hud.get_panel("town").find_child("NpcHit_gunnar", true, false) as Button
+	_assert(gunnar_hit != null, "Gunnar's card button exists")
+	if gunnar_hit != null:
+		gunnar_hit.pressed.emit()
+	await _settle()
+	_assert(_target_name() == "TalkBtn_gunnar", "Gunnar's Talk button is ringed once selected (%s)" % _target_name())
 	_hud.close_panel()
 	await _finish_quest("pro_03_fix_boat")
 	_sim.company.money = 500.0

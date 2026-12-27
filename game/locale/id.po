@@ -8999,9 +8999,6 @@ msgstr "Permintaan diterima: %s"
 msgid "Bank loan balance: $%.0f remaining"
 msgstr "Sisa pinjaman bank: $%.0f"
 
-msgid "Best ending: 4.0 rep, 8 restored projects, 60% sea health, buyout refused."
-msgstr "Ending terbaik: reputasi 4.0, 8 proyek perbaikan, kesehatan laut 60%, tawaran Northgate ditolak."
-
 msgid "Buyout"
 msgstr "Tawaran"
 
@@ -9775,3 +9772,45 @@ msgstr "Dimiliki"
 
 msgid "Your fleet (%d of %d)"
 msgstr "Armadamu (%d dari %d)"
+
+msgid "Select Gunnar, then press Talk"
+msgstr "Pilih Gunnar, lalu tekan Bicara"
+
+msgid "Active bonus"
+msgstr "Bonus aktif"
+
+msgid "At %d heart"
+msgstr "Di %d hati"
+
+msgid "At %d hearts"
+msgstr "Di %d hati"
+
+msgid "Buyout offer"
+msgstr "Tawaran beli"
+
+msgid "Favorite, +1 heart"
+msgstr "Favorit, +1 hati"
+
+msgid "Has a gift"
+msgstr "Ada hadiah"
+
+msgid "Need %s more"
+msgstr "Kurang %s lagi"
+
+msgid "Not talked today"
+msgstr "Belum ngobrol"
+
+msgid "Quest unlock"
+msgstr "Lewat misi"
+
+msgid "Recently expired"
+msgstr "Baru kedaluwarsa"
+
+msgid "Restore for %s"
+msgstr "Perbaiki %s"
+
+msgid "Town today"
+msgstr "Kota hari ini"
+
+msgid "of %d"
+msgstr "dari %d"

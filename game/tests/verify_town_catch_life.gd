@@ -165,6 +165,8 @@ func _run_checks() -> void:
 		_assert(town_panel.find_child("TalkBtn_pella", true, false) != null, "TalkBtn_pella kept")
 		_assert(town_panel.find_child("GiftBtn_pella", true, false) != null, "GiftBtn_pella kept")
 		_assert(town_panel.find_child("NpcCatchReaction_pella", true, false) != null, "Pella reaction row rendered")
+		town_panel.select_npc("noor_haddad")
+		await _frames(2)
 		_assert(town_panel.find_child("NpcCatchReaction_noor_haddad", true, false) != null, "Noor reaction row rendered")
 	hud.close_panel()
 	await _frames(2)
