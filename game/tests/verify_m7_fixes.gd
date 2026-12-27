@@ -117,21 +117,21 @@ func _test_plan_trip_panel() -> void:
 
 	hud.open_panel("trip")
 	await process_frame
-	var sends := _find_buttons(hud, "Set Sail")
-	_assert(not sends.is_empty(), "Plan Trip panel should list Set Sail buttons")
+	var sends := _find_buttons_named(hud, "SetSail_*")
+	_assert(not sends.is_empty(), "Plan Trip panel should list Set sail button")
 	for b in sends:
-		_assert(b.disabled, "Set Sail must be disabled with no crew")
+		_assert(b.disabled, "Set sail must be disabled with no crew")
 	_assert(not _find_buttons(hud, "Hire crew").is_empty(), "Plan Trip panel should offer a Hire crew shortcut")
-	_assert(sends[0].tooltip_text.contains("Needs a skipper"), "Disabled Set Sail should explain why (tooltip: '%s')" % sends[0].tooltip_text)
+	_assert(sends[0].tooltip_text.contains("Needs a skipper"), "Disabled Set sail should explain why (tooltip: '%s')" % sends[0].tooltip_text)
 
 	sim.hire_staff("mira_solis")
 	hud.open_panel("trip") # toggles closed
 	hud.open_panel("trip")
 	await process_frame
-	sends = _find_buttons(hud, "Set Sail")
-	_assert(not sends.is_empty() and not sends[0].disabled, "Set Sail should enable once a skipper is hired")
+	sends = _find_buttons_named(hud, "SetSail_*")
+	_assert(not sends.is_empty() and not sends[0].disabled, "Set sail should enable once a skipper is hired")
 	sends[0].pressed.emit()
-	_assert(not sim.active_trip.is_empty(), "Pressing Set Sail should launch the trip")
+	_assert(not sim.active_trip.is_empty(), "Pressing Set sail should launch the trip")
 	_assert(sim.crew.is_busy("mira_solis"), "The picked skipper should be at sea")
 	scene.queue_free()
 	await process_frame
@@ -332,6 +332,15 @@ func _find_buttons(node: Node, text: String) -> Array[Button]:
 	for child in node.find_children("*", "Button", true, false):
 		var b := child as Button
 		if b.text == text and b.is_visible_in_tree() and not b.is_queued_for_deletion():
+			out.append(b)
+	return out
+
+
+func _find_buttons_named(node: Node, pattern: String) -> Array[Button]:
+	var out: Array[Button] = []
+	for child in node.find_children(pattern, "Button", true, false):
+		var b := child as Button
+		if b.is_visible_in_tree() and not b.is_queued_for_deletion():
 			out.append(b)
 	return out
 

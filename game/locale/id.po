@@ -9814,3 +9814,108 @@ msgstr "Kota hari ini"
 
 msgid "of %d"
 msgstr "dari %d"
+
+msgid "%d days travel"
+msgstr "%d hari perjalanan"
+
+msgid "%s skippers and the crew fishes for you."
+msgstr "%s jadi nakhoda dan kru memancing untukmu."
+
+msgid "%s, %s (%d runs)"
+msgstr "%s, %s (%d trip)"
+
+msgid "%s, Deckhand Lv.%d"
+msgstr "%s, ABK Lv.%d"
+
+msgid "%s, Lv.%d, Skill %d%%"
+msgstr "%s, Lv.%d, Keahlian %d%%"
+
+msgid "1 day"
+msgstr "1 hari"
+
+msgid "1 day travel"
+msgstr "1 hari perjalanan"
+
+msgid "Add"
+msgstr "Tambah"
+
+msgid "By hand"
+msgstr "Manual"
+
+msgid "Deckhand, %d of %d"
+msgstr "ABK, %d dari %d"
+
+msgid "Deckhand, %d of %d (need %d)"
+msgstr "ABK, %d dari %d (butuh %d)"
+
+msgid "Full chart (M)"
+msgstr "Peta penuh (M)"
+
+msgid "Hire a deckhand in Crew -> Hiring."
+msgstr "Rekrut ABK di Kru -> Rekrut."
+
+msgid "Hired"
+msgstr "Kru"
+
+msgid "Hull %d%%, holds %d"
+msgstr "Lambung %d%%, muat %d"
+
+msgid "Ice +%d"
+msgstr "Es +%d"
+
+msgid "Most fish"
+msgstr "Terbanyak"
+
+msgid "Needed"
+msgstr "Wajib"
+
+msgid "No ice"
+msgstr "Tanpa es"
+
+msgid "Open Boat Shed: fleet, hulls, repair and boat parts"
+msgstr "Buka Galangan Kapal: armada, lambung, perbaikan, dan suku cadang"
+
+msgid "Open the full Sea Chart (M)"
+msgstr "Buka Peta Laut penuh (M)"
+
+msgid "Optional"
+msgstr "Opsional"
+
+msgid "Pick a skipper to sail."
+msgstr "Pilih nakhoda untuk berlayar."
+
+msgid "Pick the best available hired skipper."
+msgstr "Pilih nakhoda terbaik yang sedang kosong."
+
+msgid "Repeat this trip"
+msgstr "Ulangi trip ini"
+
+msgid "Safest"
+msgstr "Paling aman"
+
+msgid "Select %s"
+msgstr "Pilih %s"
+
+msgid "Sell:"
+msgstr "Jual:"
+
+msgid "Set sail"
+msgstr "Berlayar"
+
+msgid "Set sail, %s"
+msgstr "Berlayar, %s"
+
+msgid "Skipper, pick one"
+msgstr "Nakhoda, pilih satu"
+
+msgid "Sonar %d"
+msgstr "Sonar %d"
+
+msgid "Std hull"
+msgstr "Lambung std"
+
+msgid "Stops if the crew is tired or the hull is under 30%."
+msgstr "Berhenti jika kru lelah atau lambung di bawah 30%."
+
+msgid "You skipper and fish each sea day by hand."
+msgstr "Kamu jadi nakhoda dan memancing sendiri tiap hari."

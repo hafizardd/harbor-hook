@@ -626,6 +626,8 @@ func _test_ui_panels() -> void:
 	var own_reasons := 0
 	for ground in sim.fleet.available_grounds():
 		var ground_id := str(ground["id"])
+		trip_p.select_ground(ground_id)
+		await process_frame
 		var sail_btn := trip_p.find_child("SetSail_%s" % ground_id, true, false) as Button
 		if sail_btn != null and sail_btn.disabled:
 			own_reasons += 1
