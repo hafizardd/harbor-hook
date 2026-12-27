@@ -5298,7 +5298,7 @@ msgstr ""
 msgid "Dishes"
 msgstr ""
 
-#: ids ui/hud_modal.gd ui/panels/boat_shed_panel.gd
+#: ids ui/boat_blueprint_view.gd ui/hud_modal.gd
 msgid "Engine"
 msgstr ""
 
@@ -5326,7 +5326,7 @@ msgstr ""
 msgid "Hiring"
 msgstr ""
 
-#: ids sim/modules/fleet.gd ui/panels/boat_shed_panel.gd
+#: ids sim/modules/fleet.gd ui/boat_blueprint_view.gd
 msgid "Hull"
 msgstr ""
 
@@ -5338,7 +5338,7 @@ msgstr ""
 msgid "Legendary"
 msgstr ""
 
-#: ids sim/modules/fleet.gd ui/panels/boat_shed_panel.gd
+#: ids sim/modules/fleet.gd ui/boat_blueprint_view.gd
 msgid "Lights"
 msgstr ""
 
@@ -5450,7 +5450,7 @@ msgstr ""
 msgid "Wages"
 msgstr ""
 
-#: ids sim/modules/fleet.gd ui/panels/boat_shed_panel.gd
+#: ids sim/modules/fleet.gd ui/boat_blueprint_view.gd
 msgid "Winch"
 msgstr ""
 
@@ -7602,7 +7602,7 @@ msgstr ""
 msgid "A trip is already active on this boat."
 msgstr ""
 
-#: sim/modules/fleet.gd sim/modules/gear.gd
+#: sim/modules/fleet.gd sim/modules/gear.gd ui/panels/boat_shed_panel.gd
 msgid "Already the best %s."
 msgstr ""
 
@@ -8622,6 +8622,10 @@ msgstr ""
 msgid "Melanistic %s"
 msgstr ""
 
+#: ui/boat_blueprint_view.gd ui/panels/boat_shed_panel.gd ui/panels/plan_trip_panel.gd
+msgid "Ice box"
+msgstr ""
+
 #: ui/cook_stove.gd
 msgid "%s to light the stove"
 msgstr ""
@@ -9523,11 +9527,15 @@ msgid "%d%% hull"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "%d%% hull, was $%.0f"
+msgid "%d%% hull, was %s"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
 msgid "%d%% off"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd ui/panels/branch_panel.gd
+msgid "%s to %s"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd ui/panels/build_panel.gd ui/panels/net_loft_panel.gd
@@ -9535,11 +9543,27 @@ msgid "%s to unlock."
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "+%.0fs"
+msgid "%s, berth %d"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
 msgid "+%.1f m"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "+%d s"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "+%d s fishing time per trip"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "+%d%% hold, steadier, safer in storms"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "+%d%% night catch"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
@@ -9551,15 +9575,15 @@ msgid "Best there is"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "Boat parts"
-msgstr ""
-
-#: ui/panels/boat_shed_panel.gd
 msgid "Bought %s!"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "Buy ($%.0f)"
+msgid "Buy %s"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Buy (%s)"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
@@ -9571,6 +9595,10 @@ msgid "Cannot install"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
+msgid "Clearer sonar, %d%% sharper forecast"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
 msgid "Closed"
 msgstr ""
 
@@ -9579,15 +9607,35 @@ msgid "Day only"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "Deep band"
+msgid "Deep water"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "Freshness grade"
+msgid "Detail"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "Heavy fish reach"
+msgid "Fish in deep water, land heavy fish"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Fish land one grade fresher"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Fishing time"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Forecast"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Freshness"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Heavy fish"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
@@ -9595,15 +9643,23 @@ msgid "Hold %d"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "Hold bonus"
-msgstr ""
-
-#: ui/panels/boat_shed_panel.gd ui/panels/plan_trip_panel.gd
-msgid "Ice box"
+msgid "Hold size"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "Install"
+msgid "Holds %d crates"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Hull %d%%"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Hull is already at full condition."
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Install for %s"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
@@ -9615,7 +9671,19 @@ msgid "Installed %s."
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
+msgid "Land heavy fish +%.1f m farther"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
 msgid "Live well"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Max"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Maxed"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
@@ -9627,19 +9695,15 @@ msgid "Min %d crew"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "Need $%.0f"
-msgstr ""
-
-#: ui/panels/boat_shed_panel.gd ui/panels/crew_panel.gd ui/panels/net_loft_panel.gd
-msgid "Need $%d."
+msgid "Need %s"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "New part"
+msgid "Need %s."
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "Night haul"
+msgid "Night catch"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
@@ -9663,7 +9727,23 @@ msgid "Order a new %s"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "Repair ($%.0f)"
+msgid "Parts"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Parts fit every boat in your fleet."
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Price"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Repair %s to 100%% hull."
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Repair (%s)"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
@@ -9675,11 +9755,11 @@ msgid "Same-day"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "Second-hand boats"
+msgid "Same-day travel, +%d s fishing time"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "Sharper forecast"
+msgid "Second-hand boats"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
@@ -9691,27 +9771,43 @@ msgid "Slipway: repairs at half price"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "Sonar detail"
+msgid "Solid lines: your boat.\nPale lines: what you can add."
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "Stability"
+msgid "Steadiness"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
 msgid "Storm safety"
 msgstr ""
 
-#: ui/panels/boat_shed_panel.gd
-msgid "Travel speed"
+#: ui/panels/boat_shed_panel.gd ui/panels/sea_chart_panel.gd
+msgid "Travel"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "Trip fishing time"
+msgid "Trips at night, +%d%% night catch"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
-msgid "Your fleet (%d of %d berths)"
+msgid "Two grades fresher, live well"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Wait for the boat to return to harbor."
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "What the next level gives you"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "You have"
+msgstr ""
+
+#: ui/panels/boat_shed_panel.gd
+msgid "Your fleet (%d of %d)"
 msgstr ""
 
 #: ui/panels/branch_panel.gd
@@ -9756,10 +9852,6 @@ msgstr ""
 
 #: ui/panels/branch_panel.gd ui/panels/sea_chart_panel.gd
 msgid "%s runs the office."
-msgstr ""
-
-#: ui/panels/branch_panel.gd
-msgid "%s to %s"
 msgstr ""
 
 #: ui/panels/branch_panel.gd
@@ -10552,6 +10644,10 @@ msgstr ""
 
 #: ui/panels/crew_panel.gd
 msgid "Morale"
+msgstr ""
+
+#: ui/panels/crew_panel.gd ui/panels/net_loft_panel.gd ui/panels/stock_panel.gd
+msgid "Need $%d."
 msgstr ""
 
 #: ui/panels/crew_panel.gd
@@ -12076,10 +12172,6 @@ msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
 msgid "Toggle fish stock ecology bars on the chart"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
-msgid "Travel"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd

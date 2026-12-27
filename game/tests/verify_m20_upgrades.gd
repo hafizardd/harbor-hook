@@ -318,21 +318,27 @@ func _check_upgrade_ui(sim: HarborSim, hud: HarborHUD) -> void:
 		var rect := panel.get_global_rect()
 		_assert(panel.get_combined_minimum_size().x <= HudPanel.WIDTH, "%s min width fits the panel (got %.1f)" % [panel_id, panel.get_combined_minimum_size().x])
 		_assert(rect.size.x <= HarborHUD.DRAWER_WIDTH + 1.0, "%s fits drawer width (got %.1f)" % [panel_id, rect.size.x])
-		var cards := _find_upgrade_cards(panel)
-		_assert(not cards.is_empty(), "%s uses UpgradeCard" % panel_id)
-		var has_badge := false
-		var has_pips := false
-		var has_bars := false
-		for c in cards:
-			if c.find_child("TierBadge_*", true, false) != null:
-				has_badge = true
-			if c.find_child("TierPips", true, false) != null:
-				has_pips = true
-			if c.find_child("StatBars", true, false) != null:
-				has_bars = true
-		_assert(has_badge, "%s UpgradeCard shows tier badge" % panel_id)
-		_assert(has_pips, "%s UpgradeCard shows tier pips" % panel_id)
-		_assert(has_bars, "%s UpgradeCard shows Before->After stat bars" % panel_id)
+		if panel_id == "boatshed":
+			_assert(panel.find_child("BoatBlueprint", true, false) is BoatBlueprintView, "boatshed shows real BoatBlueprintView")
+			_assert(panel.find_child("PartsList", true, false) != null, "boatshed shows PartsList")
+			_assert(panel.find_child("TierPips", true, false) != null, "boatshed shows tier pips")
+			_assert(panel.find_child("PartDetailStats", true, false) != null, "boatshed shows Before-to-After stats")
+		else:
+			var cards := _find_upgrade_cards(panel)
+			_assert(not cards.is_empty(), "%s uses UpgradeCard" % panel_id)
+			var has_badge := false
+			var has_pips := false
+			var has_bars := false
+			for c in cards:
+				if c.find_child("TierBadge_*", true, false) != null:
+					has_badge = true
+				if c.find_child("TierPips", true, false) != null:
+					has_pips = true
+				if c.find_child("StatBars", true, false) != null:
+					has_bars = true
+			_assert(has_badge, "%s UpgradeCard shows tier badge" % panel_id)
+			_assert(has_pips, "%s UpgradeCard shows tier pips" % panel_id)
+			_assert(has_bars, "%s UpgradeCard shows Before->After stat bars" % panel_id)
 		_check_no_forbidden(panel, panel_id)
 		hud.close_panel()
 		await _frames(2)

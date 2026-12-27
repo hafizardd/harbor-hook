@@ -214,7 +214,7 @@ func _look_at_harbor() -> void:
 
 
 func _panels(when: String) -> void:
-	for spec: Array in [["trip"], ["boatshed"], ["market", "market", "stock"], ["staff", "roster", "hire", "train"], ["netloft"], ["build"],
+	for spec: Array in [["trip"], ["boatshed", "parts", "fleet", "buy"], ["market", "market", "stock"], ["staff", "roster", "hire", "train"], ["netloft"], ["build"],
 			["town", "town", "npcs", "board", "kitchen"], ["quests", "story", "side", "unlocks", "awards"], ["aquarium", "tanks", "trophies", "ledger"], ["branch"], ["journal"]]:
 		_quiet()
 		_hud.open_panel(str(spec[0]))
