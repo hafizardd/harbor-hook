@@ -17,10 +17,14 @@ var sim: HarborSim
 var panel_id: String = ""
 var content: VBoxContainer
 var scroll_box: ScrollContainer
+var top_slot: VBoxContainer
+var bottom_slot: VBoxContainer
 
 var _title_lbl: Label
+var _close_btn: Button
 var _tween: Tween
 var _closing: bool = false
+var _uses_object_shell: bool = false
 
 
 func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
@@ -43,11 +47,11 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	_title_lbl.add_theme_font_override("font", HEADING_FONT)
 	_title_lbl.add_theme_font_size_override("font_size", 20)
 	hdr.add_child(_title_lbl)
-	var close_btn := Button.new()
-	close_btn.icon = HudIcons.get_icon("close")
-	close_btn.tooltip_text = "Close"
-	close_btn.pressed.connect(func() -> void: hud.close_panel())
-	hdr.add_child(close_btn)
+	_close_btn = Button.new()
+	_close_btn.icon = HudIcons.get_icon("close")
+	_close_btn.tooltip_text = "Close"
+	_close_btn.pressed.connect(func() -> void: hud.close_panel())
+	hdr.add_child(_close_btn)
 	vbox.add_child(hdr)
 
 	var scroll := ScrollContainer.new()
@@ -65,6 +69,26 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 
 func get_title() -> String:
 	return panel_id.capitalize()
+
+
+func get_title_label() -> Label:
+	return _title_lbl
+
+
+func get_close_button() -> Button:
+	return _close_btn
+
+
+## Opt-in hook for redesigned harbor-object panels (#226).
+## Panels that do not call this keep the original parchment layout unchanged.
+func use_object_shell(surface_kind: String, header_kind: String = "", opts: Dictionary = {}) -> Dictionary:
+	if _uses_object_shell:
+		return {"top_slot": top_slot, "bottom_slot": bottom_slot}
+	_uses_object_shell = true
+	var parts := HarborKit.apply_object_shell(self, surface_kind, header_kind, opts)
+	top_slot = parts["top_slot"] as VBoxContainer
+	bottom_slot = parts["bottom_slot"] as VBoxContainer
+	return parts
 
 
 func is_open() -> bool:

@@ -122,6 +122,9 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			c = _over(c, GREEN, _cov(_circle(p, Vector2(0, 0), 0.84)))
 			var dc := minf(_seg(p, Vector2(-0.42, 0.02), Vector2(-0.12, 0.32), 0.12), _seg(p, Vector2(-0.12, 0.32), Vector2(0.44, -0.3), 0.12))
 			c = _over(c, Color.WHITE, _cov(dc))
+		"tick":
+			var dt := minf(_seg(p, Vector2(-0.48, 0.04), Vector2(-0.14, 0.40), 0.14), _seg(p, Vector2(-0.14, 0.40), Vector2(0.50, -0.36), 0.14))
+			c = _over(c, ink, _cov(dt))
 		"ring":
 			var dr := absf(_circle(p, Vector2.ZERO, 0.7)) - 0.12
 			c = _over(c, Color(0.55, 0.50, 0.42), _cov(dr))
@@ -401,6 +404,12 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			var hr := _circle(p, Vector2(0.34, -0.22), 0.38)
 			var hb := _poly(p, PackedVector2Array([Vector2(-0.70, -0.06), Vector2(0.70, -0.06), Vector2(0.0, 0.78)]))
 			c = _over(c, tint if tint.a > 0.0 else RED, _cov(minf(minf(hl, hr), hb)))
+		"heart_empty":
+			var hel := _circle(p, Vector2(-0.34, -0.22), 0.38)
+			var her := _circle(p, Vector2(0.34, -0.22), 0.38)
+			var heb := _poly(p, PackedVector2Array([Vector2(-0.70, -0.06), Vector2(0.70, -0.06), Vector2(0.0, 0.78)]))
+			var he_sdf := absf(minf(minf(hel, her), heb) + 0.08) - 0.10
+			c = _over(c, ink, _cov(he_sdf))
 		"bolt":
 			c = _over(c, tint if tint.a > 0.0 else GOLD, _cov(_poly(p, PackedVector2Array([
 				Vector2(0.18, -0.84), Vector2(-0.44, 0.06), Vector2(-0.02, 0.06),
@@ -413,9 +422,11 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			c = _over(c, ink, _cov(r_arc))
 			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(0.18, -0.78), Vector2(0.68, -0.34), Vector2(0.14, -0.18)]))))
 		"alert":
-			c = _over(c, tint if tint.a > 0.0 else ORANGE, _cov(_poly(p, PackedVector2Array([Vector2(0.0, -0.82), Vector2(0.84, 0.72), Vector2(-0.84, 0.72)]))))
-			c = _over(c, CREAM, _cov(_seg(p, Vector2(0.0, -0.34), Vector2(0.0, 0.20), 0.10)))
-			c = _over(c, CREAM, _cov(_circle(p, Vector2(0.0, 0.48), 0.10)))
+			var alert_bg: Color = tint if tint.a > 0.0 else ORANGE
+			var alert_fg: Color = INK if alert_bg.get_luminance() > 0.65 else CREAM
+			c = _over(c, alert_bg, _cov(_poly(p, PackedVector2Array([Vector2(0.0, -0.82), Vector2(0.84, 0.72), Vector2(-0.84, 0.72)]))))
+			c = _over(c, alert_fg, _cov(_seg(p, Vector2(0.0, -0.34), Vector2(0.0, 0.20), 0.10)))
+			c = _over(c, alert_fg, _cov(_circle(p, Vector2(0.0, 0.48), 0.10)))
 		"train":
 			# Training anchor/lifebuoy badge -> upward chevron stack.
 			c = _over(c, ink, _cov(minf(_seg(p, Vector2(-0.56, 0.44), Vector2(0.0, -0.12), 0.12), _seg(p, Vector2(0.0, -0.12), Vector2(0.56, 0.44), 0.12))))

@@ -6234,7 +6234,7 @@ msgstr ""
 msgid "Swimming away"
 msgstr ""
 
-#: scripts/fishing/fishing_hud.gd
+#: scripts/fishing/fishing_hud.gd ui/harbor_kit.gd
 msgid "Tab"
 msgstr ""
 
@@ -7550,7 +7550,7 @@ msgstr ""
 msgid "No pending event."
 msgstr ""
 
-#: sim/modules/fleet.gd ui/panels/boat_shed_panel.gd
+#: sim/modules/fleet.gd ui/harbor_kit.gd ui/panels/boat_shed_panel.gd
 msgid "%d day"
 msgstr ""
 
@@ -8750,6 +8750,30 @@ msgstr ""
 msgid "The tour is on hold. Press Esc to go back to it."
 msgstr ""
 
+#: ui/harbor_kit.gd ui/hud_modal.gd ui/panels/crew_panel.gd
+msgid "%d days"
+msgstr ""
+
+#: ui/harbor_kit.gd
+msgid "%s x%d"
+msgstr ""
+
+#: ui/harbor_kit.gd ui/panels/market_panel.gd
+msgid "Best"
+msgstr ""
+
+#: ui/harbor_kit.gd
+msgid "Grade %s, %.1f kg"
+msgstr ""
+
+#: ui/harbor_kit.gd ui/panels/branch_panel.gd ui/panels/market_panel.gd
+msgid "Smoked"
+msgstr ""
+
+#: ui/harbor_kit.gd
+msgid "Smoked, %.1f kg"
+msgstr ""
+
 #: ui/harbor_menu.gd
 msgid "%s is paused"
 msgstr ""
@@ -8852,10 +8876,6 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "%.1f of 5"
-msgstr ""
-
-#: ui/hud_modal.gd ui/panels/crew_panel.gd ui/panels/plan_trip_panel.gd
-msgid "%d days"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -10010,10 +10030,6 @@ msgstr ""
 msgid "Smoke C and D"
 msgstr ""
 
-#: ui/panels/branch_panel.gd ui/panels/market_panel.gd
-msgid "Smoked"
-msgstr ""
-
 #: ui/panels/branch_panel.gd
 msgid "Smoked (%d)"
 msgstr ""
@@ -11012,10 +11028,6 @@ msgstr ""
 
 #: ui/panels/market_panel.gd
 msgid "Aquarium income: +$%.0f/d ($%.0f total)"
-msgstr ""
-
-#: ui/panels/market_panel.gd
-msgid "Best"
 msgstr ""
 
 #: ui/panels/market_panel.gd

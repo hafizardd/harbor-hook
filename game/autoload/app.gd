@@ -54,6 +54,7 @@ func clear_caches() -> void:
 	SeasonPaint.clear_caches()
 	Loc.clear_caches()
 	HudIcons.clear_cache()
+	HarborKit.clear_caches()
 	FishMeshBuilder.clear_caches()
 	FishingView.clear_caches()
 	if Music != null:

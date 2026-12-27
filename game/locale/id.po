@@ -9505,3 +9505,12 @@ msgstr "Feri Hampir Berangkat"
 
 msgid "%d min"
 msgstr "%d menit"
+
+msgid "%s x%d"
+msgstr "%s x%d"
+
+msgid "Grade %s, %.1f kg"
+msgstr "Grade %s, %.1f kg"
+
+msgid "Smoked, %.1f kg"
+msgstr "Asap, %.1f kg"
