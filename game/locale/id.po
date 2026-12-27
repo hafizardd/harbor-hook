@@ -10036,3 +10036,18 @@ msgstr "Lewati Tutorial"
 
 msgid "Gunnar recommends hiring Mira Solis first."
 msgstr "Gunnar menyarankan merekrut Mira Solis lebih dulu."
+
+msgid "Lighting the sheds..."
+msgstr "Menyalakan lampu gudang..."
+
+msgid "Opening the harbor..."
+msgstr "Membuka pelabuhan..."
+
+msgid "Raising the harbor..."
+msgstr "Membangun pelabuhan..."
+
+msgid "Ready at the pier!"
+msgstr "Siap di dermaga!"
+
+msgid "Rolling in the tide..."
+msgstr "Menggulung ombak pasang..."
