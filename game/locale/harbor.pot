@@ -6619,7 +6619,7 @@ msgid "Fleet"
 msgstr ""
 
 #: scripts/harbor_hud.gd
-msgid "Fleet & Trips (Z). M: Sea Chart"
+msgid "Fleet & Trips (Z)"
 msgstr ""
 
 #: scripts/harbor_hud.gd
@@ -6712,6 +6712,10 @@ msgstr ""
 
 #: scripts/harbor_hud.gd ui/panels/crew_panel.gd
 msgid "MAX"
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "Map"
 msgstr ""
 
 #: scripts/harbor_hud.gd ui/quest_jump.gd
@@ -6824,6 +6828,10 @@ msgstr ""
 
 #: scripts/harbor_hud.gd
 msgid "Save / load (3 slots + autosave)"
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "Sea Chart (M): fishing grounds, weather and routes"
 msgstr ""
 
 #: scripts/harbor_hud.gd

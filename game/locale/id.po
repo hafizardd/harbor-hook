@@ -10225,3 +10225,12 @@ msgstr "Tidak ada pengalengan aktif."
 
 msgid "Tins never spoil and barely lower buyer prices."
 msgstr "Ikan kaleng tak pernah basi dan nyaris tak menurunkan harga pembeli."
+
+msgid "Fleet & Trips (Z)"
+msgstr "Armada & Pelayaran (Z)"
+
+msgid "Map"
+msgstr "Peta"
+
+msgid "Sea Chart (M): fishing grounds, weather and routes"
+msgstr "Peta Laut (M): lokasi memancing, cuaca, dan rute"
