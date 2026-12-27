@@ -416,21 +416,21 @@ func _check_plan_trip(sim: HarborSim, hud: HarborHUD) -> void:
 		return
 	var text := _text_of(panel)
 	_assert(text.contains("Skiff"), "Plan Trip shows the boat card")
-	_assert(text.contains("Open Boat Shed"), "Plan Trip links to the Boat Shed")
-	_assert(text.contains("Crew"), "Plan Trip shows the crew card")
-	_assert(text.contains("You (hand-fish)"), "Plan Trip offers the owner skipper chip")
-	_assert(text.contains("Harbor Shallows") and text.contains("Set Sail"), "Plan Trip lists ground cards with Set Sail")
-	_assert(text.contains("Grade") and text.contains("storm"), "ground cards show grade and storm tags")
+	_assert(text.contains("Boat Shed"), "Plan Trip links to the Boat Shed")
+	_assert(text.contains("Skipper"), "Plan Trip shows the skipper picker")
+	_assert(text.contains("By hand") and panel.find_child("CrewChip_owner", true, false) != null, "Plan Trip offers the owner skipper chip")
+	_assert(text.contains("Harbor Shallows") and text.contains("Set sail"), "Plan Trip lists ground rows with Set sail")
+	_assert(text.contains("Grade") and text.contains("Storm"), "ground comparison table shows Grade and Storm columns")
 	_assert(not text.contains(str(sim.fleet.part_lines()[0])), "Plan Trip keeps the part_lines paragraph in tooltips")
 	for slot in ["engine", "hull", "sonar", "icebox", "winch", "lights"]:
 		var chip := panel.find_child("PartChip_%s" % slot, true, false) as Control
 		_assert(chip != null and chip.tooltip_text != "", "the %s part chip has its full tooltip" % slot)
-	var sail := _find_button(panel, "Set Sail")
-	_assert(sail != null and sail.disabled, "Set Sail is disabled with no crew")
+	var sail := _find_button_named(panel, "SetSail_harbor_shallows")
+	_assert(sail != null and sail.disabled, "Set sail is disabled with no crew")
 	if sail != null:
-		_assert(sail.tooltip_text.contains("Needs a skipper"), "the disabled Set Sail explains why")
+		_assert(sail.tooltip_text.contains("Needs a skipper"), "the disabled Set sail explains why")
 	_assert(_find_button(panel, "Hire crew") != null, "Plan Trip offers the Hire crew shortcut")
-	var shed := _find_button(panel, "Open Boat Shed")
+	var shed := _find_button_named(panel, "OpenBoatShed")
 	_assert(shed != null, "the Boat Shed button exists")
 	if shed != null:
 		shed.pressed.emit()

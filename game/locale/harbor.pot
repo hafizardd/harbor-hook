@@ -98,7 +98,7 @@ msgstr ""
 msgid "Kestrel Haven"
 msgstr ""
 
-#: data/branches.json
+#: data/branches.json ui/panels/plan_trip_panel.gd
 msgid "Kestrel Rock"
 msgstr ""
 
@@ -138,7 +138,7 @@ msgstr ""
 msgid "Rock Landing"
 msgstr ""
 
-#: data/branches.json
+#: data/branches.json ui/panels/plan_trip_panel.gd
 msgid "Saltbridge"
 msgstr ""
 
@@ -4806,7 +4806,7 @@ msgstr ""
 msgid "Logbook"
 msgstr ""
 
-#: data/tutorial.json
+#: data/tutorial.json ui/panels/plan_trip_panel.gd
 msgid "Lyngvik"
 msgstr ""
 
@@ -5230,7 +5230,7 @@ msgstr ""
 msgid "Steady drizzle sweeps the pier; cod and haddock rise to feed."
 msgstr ""
 
-#: data/weather.json
+#: data/weather.json ui/panels/plan_trip_panel.gd
 msgid "Storm"
 msgstr ""
 
@@ -5998,7 +5998,7 @@ msgstr ""
 msgid "Good match"
 msgstr ""
 
-#: scripts/fishing/fishing_hud.gd
+#: scripts/fishing/fishing_hud.gd ui/panels/plan_trip_panel.gd
 msgid "Grade"
 msgstr ""
 
@@ -6970,7 +6970,7 @@ msgstr ""
 msgid "Ferry stage"
 msgstr ""
 
-#: scripts/harbor_spike.gd ui/panels/plan_trip_panel.gd
+#: scripts/harbor_spike.gd
 msgid "Ground"
 msgstr ""
 
@@ -7066,7 +7066,7 @@ msgstr ""
 msgid "Save Slot"
 msgstr ""
 
-#: scripts/main_menu.gd ui/panels/plan_trip_panel.gd
+#: scripts/main_menu.gd
 msgid "Set Sail"
 msgstr ""
 
@@ -8622,7 +8622,7 @@ msgstr ""
 msgid "Melanistic %s"
 msgstr ""
 
-#: ui/boat_blueprint_view.gd ui/panels/boat_shed_panel.gd ui/panels/plan_trip_panel.gd
+#: ui/boat_blueprint_view.gd ui/panels/boat_shed_panel.gd
 msgid "Ice box"
 msgstr ""
 
@@ -9934,7 +9934,7 @@ msgstr ""
 msgid "Give them the office and your standing rules"
 msgstr ""
 
-#: ui/panels/branch_panel.gd ui/panels/plan_trip_panel.gd
+#: ui/panels/branch_panel.gd
 msgid "Grade %s"
 msgstr ""
 
@@ -10374,7 +10374,7 @@ msgstr ""
 msgid "Not yet"
 msgstr ""
 
-#: ui/panels/build_panel.gd ui/panels/plan_trip_panel.gd ui/panels/sea_chart_panel.gd
+#: ui/panels/build_panel.gd ui/panels/sea_chart_panel.gd
 msgid "Open Boat Shed"
 msgstr ""
 
@@ -11290,7 +11290,7 @@ msgstr ""
 msgid "Routes each crate to the buyer paying the most right now, accounting for buyer saturation."
 msgstr ""
 
-#: ui/panels/market_panel.gd ui/panels/plan_trip_panel.gd
+#: ui/panels/market_panel.gd
 msgid "Sell"
 msgstr ""
 
@@ -11527,19 +11527,23 @@ msgid "%d to %d"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
-msgid "%d%% storm"
-msgstr ""
-
-#: ui/panels/plan_trip_panel.gd
 msgid "%dd travel"
 msgstr ""
 
-#: ui/panels/plan_trip_panel.gd ui/panels/sea_chart_panel.gd
-msgid "%s Lv.%d"
+#: ui/panels/plan_trip_panel.gd
+msgid "%s skippers and the crew fishes for you."
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
-msgid "+%d grade"
+msgid "%s, %s (%d runs)"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "%s, Deckhand Lv.%d"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "%s, Lv.%d, Skill %d%%"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
@@ -11547,11 +11551,15 @@ msgid "-%d%% sway"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
-msgid "All skippers are busy."
+msgid "1 day"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
-msgid "Assign a hired skipper to fish automatically."
+msgid "Add"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "All skippers are busy."
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
@@ -11571,15 +11579,15 @@ msgid "Best buyer"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
+msgid "By hand"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
 msgid "Cannot launch"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
 msgid "Catch"
-msgstr ""
-
-#: ui/panels/plan_trip_panel.gd
-msgid "Chart (M)"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
@@ -11595,23 +11603,23 @@ msgid "Currently at sea"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
-msgid "Deckhand Lv.%d"
+msgid "Deckhand, %d of %d"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
-msgid "Deep ready"
-msgstr ""
-
-#: ui/panels/plan_trip_panel.gd
-msgid "Fish each sea day yourself."
-msgstr ""
-
-#: ui/panels/plan_trip_panel.gd
-msgid "Fleet, hulls, repair and boat parts"
+msgid "Deckhand, %d of %d (need %d)"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
 msgid "Free or rest a skipper in Crew."
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Full chart (M)"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Hire a deckhand in Crew -> Hiring."
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
@@ -11623,7 +11631,15 @@ msgid "Hire crew"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
-msgid "Hired Skipper"
+msgid "Hired"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Hull %d%%, holds %d"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Ice +%d"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
@@ -11631,11 +11647,43 @@ msgid "Keep stock"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
+msgid "Most fish"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Needed"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
 msgid "Night OK"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
+msgid "No ice"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
 msgid "No skipper hired yet."
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Open Boat Shed: fleet, hulls, repair and boat parts"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Open the full Sea Chart (M)"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Optional"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Pick a skipper to sail."
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Pick the best available hired skipper."
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd ui/panels/sea_chart_panel.gd ui/quest_jump.gd
@@ -11647,15 +11695,11 @@ msgid "Ready at berth"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
-msgid "Repeat trips"
+msgid "Repeat this trip"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
-msgid "Risk"
-msgstr ""
-
-#: ui/panels/plan_trip_panel.gd
-msgid "Runs"
+msgid "Safest"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
@@ -11666,12 +11710,24 @@ msgstr ""
 msgid "Sailing for %s"
 msgstr ""
 
-#: ui/panels/plan_trip_panel.gd
-msgid "Sails again by itself while the crew is rested and the hull is above 30%."
-msgstr ""
-
 #: ui/panels/plan_trip_panel.gd ui/panels/sea_chart_panel.gd
 msgid "Same day"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Select %s"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Sell:"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Set sail"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Set sail, %s"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
@@ -11679,15 +11735,23 @@ msgid "Skipper the trip yourself and fish each sea day by hand."
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
-msgid "Standard"
+msgid "Skipper, pick one"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
-msgid "Start repeating"
+msgid "Sonar %d"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Std hull"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
 msgid "Stop repeating"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Stops if the crew is tired or the hull is under 30%."
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
@@ -11703,19 +11767,7 @@ msgid "Takes a skipper and up to %d deckhand%s"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
-msgid "The crew fishes for you."
-msgstr ""
-
-#: ui/panels/plan_trip_panel.gd
-msgid "Where to"
-msgstr ""
-
-#: ui/panels/plan_trip_panel.gd
-msgid "You (hand-fish)"
-msgstr ""
-
-#: ui/panels/plan_trip_panel.gd
-msgid "needs a skipper"
+msgid "You skipper and fish each sea day by hand."
 msgstr ""
 
 #: ui/panels/quest_panel.gd
@@ -11908,6 +11960,10 @@ msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
 msgid "%d/%d at sea"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "%s Lv.%d"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
