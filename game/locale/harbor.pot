@@ -5502,7 +5502,7 @@ msgstr ""
 msgid "Fish the cove, crew the fleet, and grow a cozy Nordic harbor."
 msgstr ""
 
-#: scenes/main_menu.tscn scripts/photo_mode.gd
+#: scenes/main_menu.tscn scripts/main_menu.gd scripts/photo_mode.gd
 msgid "Harbor Hook"
 msgstr ""
 
@@ -6970,7 +6970,7 @@ msgstr ""
 msgid "Back to Harbor (F)"
 msgstr ""
 
-#: scripts/harbor_spike.gd
+#: scripts/harbor_spike.gd scripts/main_menu.gd
 msgid "Charting the cove..."
 msgstr ""
 
@@ -7071,6 +7071,10 @@ msgid "Idle"
 msgstr ""
 
 #: scripts/main_menu.gd
+msgid "Lighting the sheds..."
+msgstr ""
+
+#: scripts/main_menu.gd
 msgid "Load Harbor"
 msgstr ""
 
@@ -7079,11 +7083,27 @@ msgid "No saved harbor yet. Start a new harbor first."
 msgstr ""
 
 #: scripts/main_menu.gd
+msgid "Opening the harbor..."
+msgstr ""
+
+#: scripts/main_menu.gd
 msgid "Pick a saved harbor to continue right where you left off."
 msgstr ""
 
 #: scripts/main_menu.gd
 msgid "Rain Jacket"
+msgstr ""
+
+#: scripts/main_menu.gd
+msgid "Raising the harbor..."
+msgstr ""
+
+#: scripts/main_menu.gd
+msgid "Ready at the pier!"
+msgstr ""
+
+#: scripts/main_menu.gd
+msgid "Rolling in the tide..."
 msgstr ""
 
 #: scripts/main_menu.gd

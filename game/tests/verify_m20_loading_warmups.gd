@@ -170,33 +170,37 @@ func _test_loading_screen_lifecycle() -> void:
 
 
 func _test_main_menu_fast_and_shared_env(settings: Node) -> void:
-	# 1. Low preset keeps MenuPoster immediately and skips heavy synchronous 3D HarborSet.
+	var router := root.get_node("SceneRouter")
+	var ls := router.call("get_loading_screen") as Control
+
+	# 1. Low preset shows LoadingScreen (no MenuPoster placeholder) while building live 3D backdrop at Low settings.
 	settings.call("apply_graphics_preset", "low", false)
 	var menu_low := (load("res://scenes/main_menu.tscn") as PackedScene).instantiate() as Control
 	root.add_child(menu_low)
-	_assert(menu_low.get_node_or_null("MenuPoster") != null, "MainMenu builds MenuPoster synchronously in _ready")
-	_assert(menu_low.get_node_or_null("Backdrop3D") == null, "MainMenu does not synchronously construct heavy Backdrop3D in _ready")
-	await _frames(8)
-	_assert(bool(menu_low.call("is_using_poster_backdrop")), "Low preset keeps lightweight MenuPoster active")
-	_assert(not bool(menu_low.call("is_3d_backdrop_built")), "Low preset does not build heavy 3D harbor backdrop")
-	menu_low.call("show_view", "new", false)
-	await _frames(2)
-	_assert(menu_low.get("_preview_model") != null, "Low preset still shows the skipper preview in New Harbor")
-	_assert(menu_low.get("_backdrop_container") != null, "Low preset builds lightweight preview viewport on demand")
-	menu_low.call("show_view", "home", false)
-	await _frames(2)
-	_assert(bool(menu_low.call("is_using_poster_backdrop")), "Low preset returns to MenuPoster after leaving New Harbor")
+	_assert(menu_low.get_node_or_null("MenuPoster") == null, "MainMenu has no 2D MenuPoster placeholder (#263)")
+	_assert(bool(menu_low.call("is_menu_loading")), "Low preset shows LoadingScreen while preparing live 3D backdrop")
+	_assert(ls != null and ls.visible and bool(ls.call("is_showing")), "SceneRouter LoadingScreen is visible on frame 0")
+	_assert(not bool(menu_low.call("is_3d_backdrop_built")), "MainMenu does not synchronously construct heavy Backdrop3D in _ready")
+	await _frames(14)
+	_assert(bool(menu_low.call("is_3d_backdrop_built")), "Low preset finishes live 3D harbor backdrop incrementally")
+	_assert(not bool(menu_low.call("is_menu_loading")), "Low preset clears menu loading state when 3D backdrop is ready")
+	_assert(menu_low.get("_preview_model") != null, "Low preset shows the live skipper preview on the pier")
+	var low_vp := menu_low.get("_backdrop_vp") as SubViewport
+	_assert(low_vp != null and is_equal_approx(low_vp.scaling_3d_scale, 0.75), "Low preset applies 0.75 resolution scale on menu 3D viewport")
+	_assert(low_vp != null and low_vp.msaa_3d == Viewport.MSAA_DISABLED, "Low preset disables MSAA on menu 3D viewport")
 	menu_low.queue_free()
 	await _frames(3)
 
-	# 2. High preset renders MenuPoster immediately on frame 0, then builds live 3D incrementally.
+	# 2. High preset shows LoadingScreen on frame 0, builds live 3D incrementally, then reveals menu.
 	settings.call("apply_graphics_preset", "high", false)
 	var menu_hi := (load("res://scenes/main_menu.tscn") as PackedScene).instantiate() as Control
 	root.add_child(menu_hi)
-	_assert(menu_hi.get_node_or_null("MenuPoster") != null, "High preset shows MenuPoster immediately on frame 0")
+	_assert(menu_hi.get_node_or_null("MenuPoster") == null, "High preset has no 2D MenuPoster placeholder")
+	_assert(bool(menu_hi.call("is_menu_loading")), "High preset shows LoadingScreen immediately on frame 0")
 	_assert(not bool(menu_hi.call("is_3d_backdrop_built")), "High preset defers heavy 3D harbor construction out of _ready")
-	await _frames(10)
+	await _frames(14)
 	_assert(bool(menu_hi.call("is_3d_backdrop_built")), "High preset finishes incremental 3D backdrop within a few frames")
+	_assert(not bool(menu_hi.call("is_menu_loading")), "High preset reveals menu once 3D backdrop is ready")
 	_assert(menu_hi.get("_backdrop_cam") != null and menu_hi.get("_preview_root") != null, "High preset exposes backdrop camera and skipper preview")
 
 	# 3. Menu and Harbor share identical Environment and Sun settings.
@@ -216,11 +220,15 @@ func _test_main_menu_fast_and_shared_env(settings: Node) -> void:
 		_assert(is_equal_approx(menu_sun.shadow_bias, ref_sun.shadow_bias), "menu and harbor share shadow_bias")
 		_assert(is_equal_approx(menu_sun.shadow_normal_bias, ref_sun.shadow_normal_bias), "menu and harbor share shadow_normal_bias")
 
-	# Quality toggle keeps tonemapping/adjustment path consistent.
+	# Quality toggle keeps tonemapping/adjustment path consistent and updates viewport scale live.
 	settings.call("apply_graphics_preset", "low", false)
 	await _frames(1)
 	_assert(menu_env.tonemap_mode == Environment.TONE_MAPPER_FILMIC and menu_env.adjustment_enabled, "Low preset keeps tonemap/adjustment path consistent on menu")
+	var hi_vp := menu_hi.get("_backdrop_vp") as SubViewport
+	_assert(hi_vp != null and is_equal_approx(hi_vp.scaling_3d_scale, 0.75), "Live Low toggle scales menu 3D viewport to 0.75")
 	settings.call("apply_graphics_preset", "high", false)
+	await _frames(1)
+	_assert(hi_vp != null and is_equal_approx(hi_vp.scaling_3d_scale, 1.0), "Live High toggle restores menu 3D viewport scale to 1.0")
 	ref_sun.free()
 	menu_hi.queue_free()
 	await _frames(3)
