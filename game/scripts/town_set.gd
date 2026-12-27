@@ -67,6 +67,7 @@ const LAMP_SPOTS: Array[Vector3] = [
 
 var _tod: TimeOfDay
 var _window_mat: StandardMaterial3D
+var _project_glow_mat: StandardMaterial3D
 var _house_count: int = 0
 var _projects: Dictionary = {}
 var _open_state: Dictionary = {}
@@ -88,8 +89,10 @@ var _life_open1: Node3D
 var _life_open2: Node3D
 var _fest_cloth_group: Node3D
 var _town_gulls: Array[Dictionary] = []
+var _town_gulls_mm: MultiMesh
 var _life_time: float = 0.0
 var _paused: bool = false
+var _low_fx: bool = false
 
 
 func build(p_time_of_day: TimeOfDay) -> void:
@@ -103,6 +106,9 @@ func build(p_time_of_day: TimeOfDay) -> void:
 	_window_mat.emission_energy_multiplier = 0.2
 	if _tod != null:
 		_tod.register_glow_material(_window_mat, 0.2, 1.55)
+	_project_glow_mat = WorldBatch.glow_material(0.2)
+	if _tod != null:
+		_tod.register_glow_material(_project_glow_mat, 0.2, 1.55)
 	_m_weathered = HarborArt.mat(Color(0.50, 0.46, 0.40), 0.96)
 	_m_board = HarborArt.mat(Color(0.40, 0.34, 0.27), 0.96)
 	_m_shutter = HarborArt.mat(Color(0.29, 0.30, 0.30), 0.95)
@@ -110,6 +116,8 @@ func build(p_time_of_day: TimeOfDay) -> void:
 	_m_net = HarborArt.mat(Color(0.22, 0.42, 0.38), 0.95)
 	_m_frost = HarborArt.mat(Color(0.72, 0.88, 0.96), 0.55, HarborArt.FROST)
 	_m_tank = HarborArt.mat(Color(0.30, 0.58, 0.68), 0.35, HarborArt.FROST)
+	var settings := get_node_or_null("/root/Settings")
+	_low_fx = settings != null and settings.has_method("is_low_effects") and bool(settings.call("is_low_effects"))
 	_build_houses()
 	_build_church()
 	_build_lane()
@@ -120,6 +128,11 @@ func build(p_time_of_day: TimeOfDay) -> void:
 	_build_chimney_smoke()
 	_build_bunting()
 	_build_town_gulls()
+	_refresh_activity()
+
+
+func set_low_effects(low: bool) -> void:
+	_low_fx = low
 	_refresh_activity()
 
 
@@ -366,24 +379,18 @@ func _build_houses() -> void:
 	plinth_mat.roughness = 0.95
 	add_child(_mmi("Houses", plinth_mesh, plinth_xforms, plinth_cols, plinth_mat))
 
-	# Merge all 10 varied Nordic houses into ONE single vertex-colored draw call!
-	HarborArt.merge_static(body_root, "HousesVariedMesh", true)
-
-	# Merge all house windows into ONE single emissive draw call!
+	# Merge all 10 varied Nordic houses + glowing windows into ONE single draw call (-1 draw call)!
+	var hb := WorldBatch.new()
+	hb.absorb(HarborArt.merge_static(body_root, "HousesVariedMesh", true))
 	if not win_verts.is_empty():
-		var warr := []
-		warr.resize(Mesh.ARRAY_MAX)
-		warr[Mesh.ARRAY_VERTEX] = win_verts
-		warr[Mesh.ARRAY_NORMAL] = win_norms
-		warr[Mesh.ARRAY_COLOR] = win_cols
-		var wm := ArrayMesh.new()
-		wm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, warr)
-		var wmi := MeshInstance3D.new()
-		wmi.name = "HouseWindows"
-		wmi.mesh = wm
-		wmi.material_override = _window_mat
-		wmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(wmi)
+		var wuv := Vector2((float(WorldBatch.GLOW_WARM) + 0.5) / 8.0, 0.5)
+		var wcol := Color(0.82, 0.58, 0.32)
+		hb.verts.append_array(win_verts)
+		hb.normals.append_array(win_norms)
+		for _wi in range(win_verts.size()):
+			hb.colors.append(wcol)
+			hb.uvs.append(wuv)
+	body_root.add_child(hb.node("HousesVariedMesh", _project_glow_mat, true))
 
 
 func _append_house_window(xf: Transform3D, size: Vector3, local_pos: Vector3, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray) -> void:
@@ -529,27 +536,17 @@ func _build_church() -> void:
 	spire.material_override = HarborArt.mat(HarborArt.SHED_SLATE.darkened(0.1), 0.9)
 	church.add_child(spire)
 	_sized_box(church, "ChurchDoor", Vector3(0.42, 0.75, 0.06), Vector3(0.0, 0.375, 1.34), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9))
-	var win_parts: Array = [
-		_box_part(Vector3(0.3, 0.62, 0.05), Vector3(0.0, 1.75, 1.335)),
-		_box_part(Vector3(0.05, 0.55, 0.34), Vector3(-1.02, 1.0, -0.4)),
-		_box_part(Vector3(0.05, 0.55, 0.34), Vector3(1.02, 1.0, -0.4)),
-	]
-	var win := MeshInstance3D.new()
-	win.name = "ChurchWindows"
-	win.mesh = _merge_prims(win_parts)
-	win.material_override = _window_mat
-	win.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	church.add_child(win)
-	var cross := MeshInstance3D.new()
-	cross.name = "SpireCross"
-	cross.mesh = _merge_prims([
-		_box_part(Vector3(0.06, 0.5, 0.06), Vector3(0.0, 4.7, 0.85)),
-		_box_part(Vector3(0.28, 0.06, 0.06), Vector3(0.0, 4.8, 0.85)),
-	])
-	cross.material_override = HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)
-	church.add_child(cross)
-	# Nave, tower, spire, door and cross -> one vertex-coloured mesh (main massing keeps its shadow).
-	HarborArt.merge_static(church, "ChurchMesh", true)
+	# Collapse Church into ONE single glow-batched mesh (windows + spire + cross, -2 draw calls).
+	var cb := WorldBatch.new()
+	cb.absorb(HarborArt.merge_static(church, "ChurchMesh", true))
+	cb.glow(WorldBatch.GLOW_NONE)
+	cb.box_at(Vector3(0.06, 0.5, 0.06), Vector3(0.0, 4.7, 0.85), HarborArt.TIMBER_DARK)
+	cb.box_at(Vector3(0.28, 0.06, 0.06), Vector3(0.0, 4.8, 0.85), HarborArt.TIMBER_DARK)
+	cb.glow(WorldBatch.GLOW_WARM)
+	cb.box_at(Vector3(0.3, 0.62, 0.05), Vector3(0.0, 1.75, 1.335), Color(0.82, 0.58, 0.32))
+	cb.box_at(Vector3(0.05, 0.55, 0.34), Vector3(-1.02, 1.0, -0.4), Color(0.82, 0.58, 0.32))
+	cb.box_at(Vector3(0.05, 0.55, 0.34), Vector3(1.02, 1.0, -0.4), Color(0.82, 0.58, 0.32))
+	church.add_child(cb.node("ChurchMesh", _project_glow_mat, true))
 
 
 # -------------------------------------------------------------------- lane ---
@@ -562,23 +559,18 @@ func _build_lane() -> void:
 # ------------------------------------------------------------------- lamps ---
 
 func _build_lamps() -> void:
-	var iron_parts: Array = [
-		_cyl_part(0.05, 0.06, 2.4, Vector3(0.0, 1.2, 0.0), 7),
-		_cyl_part(0.14, 0.15, 0.18, Vector3(0.0, 0.09, 0.0), 8),
-		_box_part(Vector3(0.5, 0.05, 0.05), Vector3(0.22, 2.32, 0.0)),
-		_box_part(Vector3(0.32, 0.06, 0.32), Vector3(0.44, 2.26, 0.0)),
-		_box_part(Vector3(0.28, 0.05, 0.28), Vector3(0.44, 1.91, 0.0)),
-	]
-	var glass_mesh := _merge_prims([_box_part(Vector3(0.24, 0.3, 0.24), Vector3(0.44, 2.08, 0.0))])
-	var xf: Array[Transform3D] = []
+	# Merge all town lamps + glowing glass into ONE draw call (-1 draw call).
+	var lb := WorldBatch.new()
 	for p in LAMP_SPOTS:
-		xf.append(Transform3D(Basis.IDENTITY, p))
-	var lamp_iron := _mmi("TownLampIron", _merge_prims(iron_parts), xf, [], HarborArt.mat(HarborArt.IRON, 0.6))
-	lamp_iron.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(lamp_iron)
-	var lamp_glass := _mmi("TownLampGlass", glass_mesh, xf, [], _window_mat)
-	lamp_glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(lamp_glass)
+		lb.glow(WorldBatch.GLOW_NONE)
+		lb.cyl(0.06, 0.05, 2.4, Transform3D(Basis.IDENTITY, p), HarborArt.IRON, 7)
+		lb.cyl(0.15, 0.14, 0.18, Transform3D(Basis.IDENTITY, p), HarborArt.IRON, 8)
+		lb.box_at(Vector3(0.5, 0.05, 0.05), p + Vector3(0.22, 2.32, 0.0), HarborArt.IRON)
+		lb.box_at(Vector3(0.32, 0.06, 0.32), p + Vector3(0.44, 2.26, 0.0), HarborArt.IRON)
+		lb.box_at(Vector3(0.28, 0.05, 0.28), p + Vector3(0.44, 1.91, 0.0), HarborArt.IRON)
+		lb.glow(WorldBatch.GLOW_WARM)
+		lb.box_at(Vector3(0.24, 0.3, 0.24), p + Vector3(0.44, 2.08, 0.0), Color(0.82, 0.58, 0.32))
+	add_child(lb.node("TownLamps", _project_glow_mat, false))
 	# Two warm OmniLights at the quay foot only (keep the total light count low).
 	for i in range(2):
 		var lp: Vector3 = LAMP_SPOTS[i]
@@ -654,31 +646,34 @@ func _build_projects() -> void:
 				_p_boat_club(closed, open)
 			_:
 				_p_generic(closed, open)
-		# Collapse each restoration state into 1 matte mesh + (at most) 1 emissive mesh per material.
-		for grp: Node3D in [closed, open]:
-			var by_mat: Dictionary = {}
+		# Collapse each restoration state (matte + glowing windows/frost/tank + baked models)
+		# into ONE single draw call per Closed/Open state (#252).
+		for spec_grp in [[closed, "ClosedMesh"], [open, "OpenMesh"]]:
+			var grp: Node3D = spec_grp[0] as Node3D
+			var mesh_name: String = str(spec_grp[1])
+			var pb := WorldBatch.new()
+			var has_glow := false
+			var to_free: Array[Node] = []
 			for child in grp.get_children():
 				if child is MeshInstance3D:
 					var mi := child as MeshInstance3D
 					var mat := mi.material_override
-					if (mat == _window_mat or mat == _m_frost) and mi.mesh is BoxMesh:
-						if not by_mat.has(mat):
-							by_mat[mat] = {"batch": WorldBatch.new(), "nodes": []}
-						var entry: Dictionary = by_mat[mat]
-						(entry["batch"] as WorldBatch).box((mi.mesh as BoxMesh).size, mi.transform, Color.WHITE)
-						(entry["nodes"] as Array).append(mi)
-			var g_idx := 0
-			for mat_key in by_mat.keys():
-				var entry: Dictionary = by_mat[mat_key]
-				for gn in entry["nodes"]:
-					(gn as Node).get_parent().remove_child(gn)
-					(gn as Node).queue_free()
-				var batch := entry["batch"] as WorldBatch
-				if not batch.is_empty():
-					grp.add_child(batch.node("GlowMesh_%d" % g_idx, mat_key as Material, false))
-					g_idx += 1
-		HarborArt.merge_static(closed, "ClosedMesh")
-		HarborArt.merge_static(open, "OpenMesh")
+					if (mat == _window_mat or mat == _m_frost or mat == _m_tank) and mi.mesh is BoxMesh:
+						has_glow = true
+						pb.glow(WorldBatch.GLOW_WARM if mat == _window_mat else WorldBatch.GLOW_FROST)
+						var col := Color(0.82, 0.58, 0.32) if mat == _window_mat else (Color(0.72, 0.88, 0.96) if mat == _m_frost else Color(0.30, 0.58, 0.68))
+						pb.box((mi.mesh as BoxMesh).size, mi.transform, col)
+						to_free.append(mi)
+			for gn in to_free:
+				gn.get_parent().remove_child(gn)
+				gn.queue_free()
+			pb.glow(WorldBatch.GLOW_NONE)
+			pb.absorb(HarborArt.merge_static(grp, mesh_name))
+			if id == "slipway" and grp == open:
+				var boat_xf := Transform3D(Basis.from_euler(Vector3(deg_to_rad(14.0), 0.0, 0.0)).scaled(Vector3.ONE * 0.55), Vector3(0.05, 0.5, 0.9))
+				pb.model_xf("watercraft-kit", "boat-row-small", boat_xf)
+			if not pb.is_empty():
+				grp.add_child(pb.node(mesh_name, _project_glow_mat if has_glow else HarborArt.batch_material(0.92), false))
 		if id == "pella_cafe":
 			open.add_child(_dishes_node)
 		node.set_meta("open", false)
@@ -831,12 +826,6 @@ func _p_slipway(closed: Node3D, open: Node3D) -> void:
 	_sized_box(open, "FrameR", Vector3(0.12, 1.38, 0.12), Vector3(0.8, 0.69, -0.35), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9))
 	_sized_box(open, "FrameTop", Vector3(1.92, 0.16, 0.18), Vector3(0.0, 1.40, -0.35), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9))
 	_sized_box(open, "WinchDrum", Vector3(0.55, 0.18, 0.18), Vector3(0.0, 1.24, -0.35), HarborArt.mat(HarborArt.ROPE, 0.95))
-	var boat := HarborArt.model("watercraft-kit", "boat-row-small", 0.55)
-	boat.name = "SlipwayBoat"
-	boat.position = Vector3(0.05, 0.5, 0.9)
-	boat.rotation_degrees = Vector3(14, 0, 0)
-	open.add_child(boat)
-	HarborArt.set_cast_shadow(boat, false)
 
 
 func _p_fish_market_hall(closed: Node3D, open: Node3D) -> void:
@@ -1219,18 +1208,37 @@ func _is_villager_active(v: Dictionary, open_count: int) -> bool:
 
 func _refresh_activity() -> void:
 	var open_count := get_open_project_count()
+	var shown_villagers := 0
+	var max_villagers := 3 if _low_fx else _villagers.size()
 	for v: Dictionary in _villagers:
 		var vn := v["node"] as Node3D
 		if vn != null:
-			vn.visible = _is_villager_active(v, open_count)
+			var active := _is_villager_active(v, open_count) and shown_villagers < max_villagers
+			if active:
+				shown_villagers += 1
+			vn.visible = active
+			var player := HarborArt.find_anim_player(vn)
+			if player != null:
+				player.process_mode = Node.PROCESS_MODE_DISABLED if (_paused or not active) else Node.PROCESS_MODE_INHERIT
 	if _villager_shadows != null:
-		_sync_villager_shadows()
+		_villager_shadows.visible = not _low_fx
+		if _villager_shadows.visible:
+			_sync_villager_shadows()
 	if _life_open1 != null:
 		_life_open1.visible = open_count >= 2
 	if _life_open2 != null:
-		_life_open2.visible = open_count >= 5
+		_life_open2.visible = open_count >= 5 and not _low_fx
 	if _fest_cloth_group != null:
-		_fest_cloth_group.visible = open_count >= 4 or is_project_open("festival_stage")
+		_fest_cloth_group.visible = (open_count >= 4 or is_project_open("festival_stage")) and not _low_fx
+	var smoke_node := get_node_or_null("ChimneySmoke") as Node3D
+	if smoke_node != null:
+		smoke_node.visible = not _low_fx
+	var gulls_node := get_node_or_null("TownGulls") as Node3D
+	if gulls_node != null:
+		gulls_node.visible = not _low_fx
+	var cloth_node := get_node_or_null("TownCloth") as Node3D
+	if cloth_node != null:
+		cloth_node.visible = not _low_fx
 
 
 ## A dish on Pella's stove: more smoke from the chimney and plates on the terrace.
@@ -1343,19 +1351,28 @@ func _build_town_gulls() -> void:
 		[Vector3(4.5, 10.1, -15.5), 5.4, -0.28, 2.2],
 		[Vector3(-7.0, 8.8, -11.5), 4.6, 0.38, 4.1],
 	]
+	var gb := WorldBatch.new()
+	gb.box_at(Vector3(0.14, 0.12, 0.42), Vector3.ZERO, Color(0.95, 0.95, 0.93))
+	gb.box_at(Vector3(0.05, 0.05, 0.10), Vector3(0, 0.02, -0.25), Color(0.96, 0.72, 0.22))
+	gb.box_at(Vector3(0.58, 0.03, 0.20), Vector3(-0.32, 0.06, 0.02), Color(0.95, 0.95, 0.93), Vector3(0, 0, -14))
+	gb.box_at(Vector3(0.58, 0.03, 0.20), Vector3(0.32, 0.06, 0.02), Color(0.95, 0.95, 0.93), Vector3(0, 0, 14))
+	gb.box_at(Vector3(0.16, 0.035, 0.14), Vector3(-0.58, 0.12, 0.04), Color(0.62, 0.66, 0.70), Vector3(0, 0, -16))
+	gb.box_at(Vector3(0.16, 0.035, 0.14), Vector3(0.58, 0.12, 0.04), Color(0.62, 0.66, 0.70), Vector3(0, 0, 16))
+	_town_gulls_mm = MultiMesh.new()
+	_town_gulls_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_town_gulls_mm.mesh = gb.mesh()
+	_town_gulls_mm.instance_count = specs.size()
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "TownGulls"
+	mmi.multimesh = _town_gulls_mm
+	mmi.material_override = HarborArt.batch_material(0.82)
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
 	for i in range(specs.size()):
 		var sp: Array = specs[i]
-		var gb := WorldBatch.new()
-		gb.box_at(Vector3(0.14, 0.12, 0.42), Vector3.ZERO, Color(0.95, 0.95, 0.93))
-		gb.box_at(Vector3(0.05, 0.05, 0.10), Vector3(0, 0.02, -0.25), Color(0.96, 0.72, 0.22))
-		gb.box_at(Vector3(0.58, 0.03, 0.20), Vector3(-0.32, 0.06, 0.02), Color(0.95, 0.95, 0.93), Vector3(0, 0, -14))
-		gb.box_at(Vector3(0.58, 0.03, 0.20), Vector3(0.32, 0.06, 0.02), Color(0.95, 0.95, 0.93), Vector3(0, 0, 14))
-		gb.box_at(Vector3(0.16, 0.035, 0.14), Vector3(-0.58, 0.12, 0.04), Color(0.62, 0.66, 0.70), Vector3(0, 0, -16))
-		gb.box_at(Vector3(0.16, 0.035, 0.14), Vector3(0.58, 0.12, 0.04), Color(0.62, 0.66, 0.70), Vector3(0, 0, 16))
-		var gm := gb.node("TownGull_%d" % i, HarborArt.batch_material(0.82), false)
-		add_child(gm)
+		_town_gulls_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, sp[0] as Vector3))
 		_town_gulls.append({
-			"node": gm,
+			"idx": i,
 			"center": sp[0] as Vector3,
 			"radius": float(sp[1]),
 			"speed": float(sp[2]),
@@ -1367,9 +1384,10 @@ func _build_town_gulls() -> void:
 func set_paused(on: bool) -> void:
 	_paused = on
 	for v: Dictionary in _villagers:
-		var player := HarborArt.find_anim_player(v["node"] as Node)
+		var vn := v["node"] as Node3D
+		var player := HarborArt.find_anim_player(vn)
 		if player != null:
-			player.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+			player.process_mode = Node.PROCESS_MODE_DISABLED if (on or (vn != null and not vn.visible)) else Node.PROCESS_MODE_INHERIT
 
 
 func _process(delta: float) -> void:
@@ -1440,15 +1458,14 @@ func _process(delta: float) -> void:
 			var fade := sin(ph * PI)
 			_smoke_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * sc * maxf(0.05, fade)), pos))
 
-	# Gliding harbor gulls circling above upper Lyngvik
-	for tg: Dictionary in _town_gulls:
-		var gn := tg["node"] as Node3D
-		if gn == null:
-			continue
-		var spd := float(tg["speed"])
-		var a := _life_time * spd + float(tg["phase"])
-		var c := tg["center"] as Vector3
-		var r := float(tg["radius"])
-		gn.position = c + Vector3(cos(a) * r, sin(a * 2.0) * 0.42, sin(a) * r)
-		gn.rotation.y = -a + (PI if spd < 0.0 else 0.0)
-		gn.rotation.z = sin(a * 0.8) * 0.22 * signf(spd)
+	# Gliding harbor gulls circling above upper Lyngvik (single MultiMesh)
+	if _town_gulls_mm != null:
+		for tg: Dictionary in _town_gulls:
+			var spd := float(tg["speed"])
+			var a := _life_time * spd + float(tg["phase"])
+			var c := tg["center"] as Vector3
+			var r := float(tg["radius"])
+			var pos := c + Vector3(cos(a) * r, sin(a * 2.0) * 0.42, sin(a) * r)
+			var yaw := -a + (PI if spd < 0.0 else 0.0)
+			var roll := sin(a * 0.8) * 0.22 * signf(spd)
+			_town_gulls_mm.set_instance_transform(int(tg["idx"]), Transform3D(Basis.from_euler(Vector3(0.0, yaw, roll)), pos))

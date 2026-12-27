@@ -51,7 +51,8 @@ func setup(recipe_id: String, species: Array[Dictionary], cook_model: String, pe
 	_species = species
 	_view = SubViewport.new()
 	_view.own_world_3d = true
-	_view.msaa_3d = Viewport.MSAA_2X
+	var _st := get_node_or_null("/root/Settings")
+	_view.msaa_3d = _st.call("get_viewport_msaa") as Viewport.MSAA if _st != null and _st.has_method("get_viewport_msaa") else Viewport.MSAA_2X
 	add_child(_view)
 	_world = Node3D.new()
 	_view.add_child(_world)

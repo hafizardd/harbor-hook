@@ -65,3 +65,6 @@ lock
 perk
 repeat
 wave
+basic render
+radeon graphics
+radeon rx

@@ -375,9 +375,11 @@ func _process(delta: float) -> void:
 		_smoke.speed_scale = 1.0 if smoking_now else 0.4
 		_smoke.scale_amount_max = 1.0 if smoking_now else 0.55
 	if _ember_light != null:
-		var flicker := 0.75 + 0.25 * sin(_time * 13.0) * sin(_time * 7.3 + 1.0)
-		_ember_light.light_energy = (1.6 if smoking_now else 0.35) * flicker
-		_ember_light.visible = sim != null and sim.smoker_unlocked
+		var ember_on := sim != null and sim.smoker_unlocked and (smoking_now or (time_of_day != null and time_of_day.is_night()))
+		_ember_light.visible = ember_on
+		if ember_on:
+			var flicker := 0.75 + 0.25 * sin(_time * 13.0) * sin(_time * 7.3 + 1.0)
+			_ember_light.light_energy = (1.6 if smoking_now else 0.35) * flicker
 	if _ember_mat != null:
 		_ember_mat.emission_energy_multiplier = (2.4 if smoking_now else 0.5) * (0.8 + 0.2 * sin(_time * 11.0))
 	for i in range(_hanging_fish.size()):
@@ -1414,6 +1416,7 @@ func _spawn_plot_room(plot_id: String, entry: Dictionary) -> void:
 	var pos := _plot_pos(plot)
 	var room := CutawayRoom.new()
 	room.name = "PlotRoom_" + plot_id
+	room.time_of_day = time_of_day
 	room.room_kind = kind
 	room.room_size = CutawayRoom.default_room_size(kind)
 	room.position = pos
@@ -1752,6 +1755,19 @@ func _build_construction_site() -> void:
 	_disable_shadows(_construction_site)
 
 
+func set_low_effects(low: bool) -> void:
+	_low_fx = low
+	if _cold_room != null:
+		_cold_room.set_low_effects(low)
+	for raw_room: Variant in _plot_rooms.values():
+		var r := raw_room as CutawayRoom
+		if r != null and is_instance_valid(r):
+			r.set_low_effects(low)
+	if _construction_particles != null:
+		_construction_particles.emitting = _construction_visible and not low
+		_construction_particles.visible = not low
+
+
 func _low_effects() -> bool:
 	var s := get_node_or_null("/root/Settings")
 	if s != null and s.has_method("is_low_effects"):
@@ -1985,6 +2001,7 @@ func _build_rooms() -> void:
 	var cold_xf := _plot_xform(plot_c) if not plot_c.is_empty() else Transform3D(Basis.IDENTITY, Vector3(3.25, 0.9, 0.45))
 	_cold_room = CutawayRoom.new()
 	_cold_room.name = "ColdStore"
+	_cold_room.time_of_day = time_of_day
 	_cold_room.room_kind = "cold"
 	_cold_room.room_size = Vector3(3.2, 2.1, 3.1)
 	_cold_room.wall_thickness = 0.18
@@ -2075,15 +2092,18 @@ func _build_rooms() -> void:
 	_smoker_built_group.add_child(HarborArt.box("RackPostA", Vector3(0.08, 1.4, 0.08), Vector3(1.25, 0.74, -0.85), rack_mat))
 	_smoker_built_group.add_child(HarborArt.box("RackPostB", Vector3(0.08, 1.4, 0.08), Vector3(1.25, 0.74, 0.75), rack_mat))
 	_smoker_built_group.add_child(HarborArt.box("RackBar", Vector3(0.06, 0.06, 1.7), Vector3(1.25, 1.39, -0.05), rack_mat))
+	# Four hanging smoked fish batched into one swaying mesh (-3 draw calls).
+	var fish_hang := Node3D.new()
+	fish_hang.name = "SmokerFish"
+	fish_hang.position = Vector3(1.25, 1.37, -0.05)
+	fish_hang.set_meta("no_batch", true)
+	_smoker_built_group.add_child(fish_hang)
+	var fb := WorldBatch.new()
+	var fish_rot := Basis.from_euler(Vector3(deg_to_rad(90.0), 0.0, 0.0)).scaled(Vector3.ONE * 0.7)
 	for k in range(4):
-		var hang := Node3D.new()
-		hang.position = Vector3(1.25, 1.37, -0.65 + float(k) * 0.4)
-		_smoker_built_group.add_child(hang)
-		var f := HarborArt.model("food-kit", "fish", 0.7)
-		f.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-		f.position = Vector3(0.0, -0.05, 0.0)
-		hang.add_child(f)
-		_hanging_fish.append(hang)
+		fb.model_xf("food-kit", "fish", Transform3D(fish_rot, Vector3(0.0, -0.05, -0.60 + float(k) * 0.4)))
+	fish_hang.add_child(fb.node("HangingFishMesh", HarborArt.batch_material(0.86), false))
+	_hanging_fish.append(fish_hang)
 	# Chimney smoke (CPU particles are WebGL2-safe)
 	_smoke = CPUParticles3D.new()
 	_smoke.name = "ChimneySmoke"

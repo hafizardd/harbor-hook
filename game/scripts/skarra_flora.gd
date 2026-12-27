@@ -40,6 +40,22 @@ static func build(parent: Node3D, low_effects: bool) -> void:
 		mmi.material_override = mat
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(mmi)
+	apply_low_effects(parent, low_effects)
+
+
+## Live graphics preset update (#250): thins dense flora and drops minor ground clutter on Low.
+static func apply_low_effects(parent: Node3D, low_effects: bool) -> void:
+	for kind: String in KINDS:
+		var mmi := parent.get_node_or_null(kind) as MultiMeshInstance3D
+		if mmi == null or mmi.multimesh == null:
+			continue
+		var total := mmi.multimesh.instance_count
+		if low_effects and kind in ["ShorePebbles", "Ferns"]:
+			mmi.visible = false
+		else:
+			if kind != "Wildflowers":
+				mmi.visible = true
+			mmi.multimesh.visible_instance_count = int(ceilf(float(total) / 3.0)) if low_effects else total
 
 
 # -------------------------------------------------------------- the choosing ----

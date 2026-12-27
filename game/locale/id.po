@@ -9919,3 +9919,48 @@ msgstr "Berhenti jika kru lelah atau lambung di bawah 30%."
 
 msgid "You skipper and fish each sea day by hand."
 msgstr "Kamu jadi nakhoda dan memancing sendiri tiap hari."
+
+msgid "3D resolution"
+msgstr "Resolusi 3D"
+
+msgid "Anti-aliasing"
+msgstr "Anti-aliasing"
+
+msgid "Bloom and glow"
+msgstr "Efek cahaya (bloom)"
+
+msgid "Custom"
+msgstr "Kustom"
+
+msgid "FPS limit"
+msgstr "Batas FPS"
+
+msgid "Graphics"
+msgstr "Grafis"
+
+msgid "High"
+msgstr "Tinggi"
+
+msgid "Low"
+msgstr "Rendah"
+
+msgid "Medium"
+msgstr "Sedang"
+
+msgid "Preset"
+msgstr "Preset"
+
+msgid "Simple water"
+msgstr "Air sederhana"
+
+msgid "Sun shadows"
+msgstr "Bayangan matahari"
+
+msgid "Unlimited"
+msgstr "Tanpa batas"
+
+msgid "Vertical sync"
+msgstr "Sinkronisasi vertikal"
+
+msgid "Weather particles"
+msgstr "Partikel cuaca"

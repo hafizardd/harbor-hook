@@ -137,11 +137,16 @@ func build_room() -> void:
 	var floor_tint: Color = style.get("floor_tint", Color(0.95, 0.88, 0.78))
 	var floor_node := HarborArt.box("Floor", Vector3(w + 0.12, 0.16, d + 0.12), Vector3(0.0, 0.08, 0.0),
 		HarborArt.tex_mat(floor_texture, floor_tint, Vector3(2.0, 2.0, 1.0), 0.8))
+	floor_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(floor_node)
 	add_child(HarborArt.box("Skirting", Vector3(w + 0.16, 0.08, d + 0.16), Vector3(0.0, 0.02, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
 
 	var outer := HarborArt.tex_mat(wall_texture, wall_tint, Vector3(2.0, 1.5, 1.0), 0.9)
 	var accent: Color = _accent_color(room_kind)
+	var glow_row := WorldBatch.GLOW_FROST if room_kind in ["cold", "aquarium"] else WorldBatch.GLOW_WARM
+	var trim_glow_mat := WorldBatch.glow_material(0.35)
+	if time_of_day != null:
+		time_of_day.register_glow_material(trim_glow_mat, 0.25, 1.6)
 	var wall_defs := [
 		["North", Vector3(w, h, t), Vector3(0.0, 0.0, -d * 0.5 + t * 0.5), Vector3(0.0, 0.0, -1.0)],
 		["South", Vector3(w, h, t), Vector3(0.0, 0.0, d * 0.5 - t * 0.5), Vector3(0.0, 0.0, 1.0)],
@@ -156,7 +161,7 @@ func build_room() -> void:
 		var along_x := size.x > size.z
 		var span := size.x if along_x else size.z
 
-		# Full wall group (textured body + single batched TrimMesh + single glowing glass mesh + optional sign)
+		# Full wall group (textured body + single batched TrimMesh with glow windows + optional sign)
 		var wall := Node3D.new()
 		wall.name = "Wall" + wall_name
 		wall.position = pos
@@ -166,6 +171,7 @@ func build_room() -> void:
 
 		var tb := WorldBatch.new()
 		var gb := WorldBatch.new()
+		gb.glow(glow_row)
 		var cap_size := Vector3(size.x + 0.06, 0.1, size.z + 0.06)
 		tb.box_at(cap_size, Vector3(0.0, h + 0.21, 0.0), HarborArt.TIMBER_DARK)
 		# Corner timber posts with dark plinth boots and top capitals
@@ -194,15 +200,16 @@ func build_room() -> void:
 			_add_window_batched(wall, tb, gb, along_x, normal, h, t, accent)
 		_add_exterior_job_details(tb, gb, wall_name, along_x, normal, h, t, span, accent)
 		_add_wall_art(wall, wall_name, along_x, normal, h, t)
-		# Merge interior wall art primitives + TrimMesh batch cleanly (0 extra meshes!)
+		# Merge interior wall art + window/lantern glass into ONE TrimMesh draw call per wall (#252).
 		tb.absorb(HarborArt.merge_static(wall, "InteriorArtMesh"))
-		var trim_node := tb.node("TrimMesh", HarborArt.batch_material(0.88), false)
-		wall.add_child(trim_node)
-		# Keep one glass mesh per wall (windows + exterior wall lantern share night-glow material)
-		var glass := _make_wall_glass_mat()
-		wall.set_meta("glass", glass)
 		if not gb.is_empty():
-			wall.add_child(gb.node("WindowGlass", glass, false))
+			tb.verts.append_array(gb.verts)
+			tb.normals.append_array(gb.normals)
+			tb.colors.append_array(gb.colors)
+			tb.uvs.append_array(gb.uvs)
+		var trim_node := tb.node("TrimMesh", trim_glow_mat, false)
+		wall.add_child(trim_node)
+		wall.set_meta("glass", trim_glow_mat)
 
 		# Low stub shown while the wall is cut away
 		var stub := Node3D.new()
@@ -229,6 +236,9 @@ func build_room() -> void:
 	lamp.omni_attenuation = 1.2
 	lamp.light_cull_mask = 1 # don't light the sea (layer 2)
 	add_child(lamp)
+	# Register with TimeOfDay so daytime skips 6 forward OmniLight passes (#252).
+	if time_of_day != null:
+		time_of_day.register_lantern(lamp, interior_light_energy)
 
 	match room_kind:
 		"office":
@@ -251,10 +261,23 @@ func build_room() -> void:
 			_add_cannery_props()
 	# Skirting + every solid matte prop -> one vertex-coloured mesh per room.
 	_props.absorb(HarborArt.merge_static(self, "PropsMesh"))
-	add_child(_props.node("PropsMesh", HarborArt.batch_material()))
+	add_child(_props.node("PropsMesh", trim_glow_mat if room_kind == "office" else HarborArt.batch_material()))
 	if not _prop_shadows.is_empty():
 		add_child(HarborArt.blob_shadow_multimesh("PropShadows", _prop_shadows))
 	_props = null
+	var st := get_node_or_null("/root/Settings")
+	if st != null and st.has_method("is_low_effects") and bool(st.call("is_low_effects")):
+		set_low_effects(true)
+
+
+func set_low_effects(low: bool) -> void:
+	var ps := get_node_or_null("PropShadows") as Node3D
+	if ps != null:
+		ps.visible = not low
+	var mist := get_node_or_null("ColdMist") as CPUParticles3D
+	if mist != null:
+		mist.visible = not low
+		mist.emitting = not low
 
 
 static func _accent_color(kind: String) -> Color:
@@ -300,7 +323,7 @@ func _add_window_batched(_wall: Node3D, tb: WorldBatch, gb: WorldBatch, along_x:
 		var fsize := Vector3(0.92, 0.92, t + 0.07) if along_x else Vector3(t + 0.07, 0.92, 0.92)
 		var gsize := Vector3(0.74, 0.74, t + 0.09) if along_x else Vector3(t + 0.09, 0.74, 0.74)
 		tb.box_at(fsize, c, HarborArt.CREAM)
-		gb.box_at(gsize, c, Color.WHITE)
+		gb.box_at(gsize, c, Color(0.55, 0.72, 0.80))
 		# Mullions & transom bars
 		var bar_v := Vector3(0.05, 0.74, t + 0.11) if along_x else Vector3(t + 0.11, 0.74, 0.05)
 		var bar_h := Vector3(0.74, 0.05, t + 0.11) if along_x else Vector3(t + 0.11, 0.05, 0.74)
@@ -341,7 +364,7 @@ func _add_door_batched(wall: Node3D, tb: WorldBatch, gb: WorldBatch, along_x: bo
 	tb.box_at(dsize + (Vector3(0.0, 0.0, 0.03) if along_x else Vector3(0.03, 0.0, 0.0)), c, door_col)
 	# Small glazed pane in upper door & brass handle
 	var pane_sz := Vector3(0.42, 0.42, 0.05) if along_x else Vector3(0.05, 0.42, 0.42)
-	gb.box_at(pane_sz, c + normal * (t * 0.5 + 0.04) + Vector3(0.0, 0.42, 0.0), Color.WHITE)
+	gb.box_at(pane_sz, c + normal * (t * 0.5 + 0.04) + Vector3(0.0, 0.42, 0.0), Color(0.55, 0.72, 0.80))
 	var knob_pos := c + normal * (t * 0.5 + 0.055) + (Vector3(0.32, -0.04, 0.0) if along_x else Vector3(0.0, -0.04, 0.32))
 	tb.box_at(Vector3(0.075, 0.075, 0.075), knob_pos, Color(0.86, 0.68, 0.28))
 	# Stone/timber entrance stoop step
@@ -536,19 +559,12 @@ func _add_office_props() -> void:
 	desk.add_child(HarborArt.box("LedgerPages", Vector3(0.46, 0.04, 0.32), Vector3(-0.3, 0.9, 0.05), HarborArt.mat(HarborArt.CREAM, 0.9)))
 	var mug := HarborArt.cylinder("Mug", 0.06, 0.12, Vector3(0.35, 0.91, -0.2), HarborArt.mat(HarborArt.SHED_RED, 0.6), 8)
 	desk.add_child(mug)
-	# Desk lamp
+	# Desk lamp shade & pendant lamp baked into PropsMesh with warm glow (-2 draws).
 	desk.add_child(HarborArt.cylinder("LampBase", 0.1, 0.04, Vector3(0.7, 0.87, -0.25), dark, 8))
 	desk.add_child(HarborArt.box("LampArm", Vector3(0.03, 0.4, 0.03), Vector3(0.7, 1.07, -0.25), dark))
-	var shade := MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.05
-	cone.bottom_radius = 0.14
-	cone.height = 0.14
-	shade.mesh = cone
-	shade.position = Vector3(0.7, 1.27, -0.2)
-	shade.material_override = HarborArt.mat(Color(0.28, 0.45, 0.38), 0.6, Color(0.3, 0.25, 0.1))
-	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	desk.add_child(shade)
+	_props.glow(WorldBatch.GLOW_WARM)
+	_props.cyl(0.14, 0.05, 0.14, Transform3D(Basis.IDENTITY, desk.position + Vector3(0.7, 1.20, -0.2)), Color(0.28, 0.45, 0.38), 10)
+	_props.glow(WorldBatch.GLOW_NONE)
 	# Chair
 	var chair := Node3D.new()
 	chair.name = "Chair"
@@ -571,18 +587,11 @@ func _add_office_props() -> void:
 	add_child(pot)
 	_p_model("nature-kit", "plant_bush", 1.6, Vector3(-2.1, 0.46, 1.5))
 	_p_model("pirate-kit", "barrel", 0.38, Vector3(1.9, 0.16, 1.4), 0.0, 0.4)
-	# Pendant lamp over the desk
+	# Pendant lamp over the desk (baked into PropsMesh)
 	add_child(HarborArt.box("PendantCord", Vector3(0.02, 0.9, 0.02), Vector3(0.6, room_size.y - 0.3, -0.4), dark))
-	var pendant := MeshInstance3D.new()
-	var pc := CylinderMesh.new()
-	pc.top_radius = 0.08
-	pc.bottom_radius = 0.28
-	pc.height = 0.22
-	pendant.mesh = pc
-	pendant.position = Vector3(0.6, room_size.y - 0.85, -0.4)
-	pendant.material_override = HarborArt.mat(Color(0.20, 0.36, 0.30), 0.6, Color(0.5, 0.35, 0.15))
-	pendant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(pendant)
+	_props.glow(WorldBatch.GLOW_WARM)
+	_props.cyl(0.28, 0.08, 0.22, Transform3D(Basis.IDENTITY, Vector3(0.6, room_size.y - 0.96, -0.4)), Color(0.20, 0.36, 0.30), 10)
+	_props.glow(WorldBatch.GLOW_NONE)
 	for n: Node3D in [desk, chair, cab]:
 		_p_shadow(0.7, n.position)
 

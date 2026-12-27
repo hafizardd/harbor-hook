@@ -59,6 +59,8 @@ var _lightning_enabled: bool = false
 var _lightning_timer: float = 4.5
 var _lightning_flash: float = 0.0
 var _lightning_rng := RandomNumberGenerator.new()
+var _last_fog_shift: float = -9999.0
+var _needs_apply: bool = true
 
 # Keyframes: t, sun colour, sun energy, sun pitch, ambient colour, ambient energy, bg/fog colour,
 #            water shallow, water deep, water sky, lantern factor
@@ -79,6 +81,7 @@ func setup(p_sun: DirectionalLight3D, p_env: Environment, p_water: ShaderMateria
 	environment = p_env
 	water_material = p_water
 	if water_material != null:
+		water_material.set_shader_parameter("noise_tex", HarborArt.water_noise_texture())
 		if ResourceLoader.exists(SHORE_MASK_PATH):
 			var mask := load(SHORE_MASK_PATH) as Texture2D
 			if mask != null:
@@ -125,22 +128,34 @@ func set_lantern_energy(light: OmniLight3D, energy: float) -> void:
 
 
 func _process(delta: float) -> void:
-	var blend := 1.0 - exp(-2.2 * delta)
-	_cur_sky_tint = _cur_sky_tint.lerp(_tgt_sky_tint, blend)
-	_cur_fog_tint = _cur_fog_tint.lerp(_tgt_fog_tint, blend)
-	_cur_fog_begin = lerpf(_cur_fog_begin, _tgt_fog_begin, blend)
-	_cur_fog_end = lerpf(_cur_fog_end, _tgt_fog_end, blend)
-	_cur_sun_mult = lerpf(_cur_sun_mult, _tgt_sun_mult, blend)
-	_cur_amb_mult = lerpf(_cur_amb_mult, _tgt_amb_mult, blend)
-	_cur_wave_height = lerpf(_cur_wave_height, _tgt_wave_height, blend)
-	_cur_water_speed = lerpf(_cur_water_speed, _tgt_water_speed, blend)
+	var dirty := _needs_apply or not is_equal_approx(_last_fog_shift, fog_shift)
+	if not _cur_sky_tint.is_equal_approx(_tgt_sky_tint) \
+			or not _cur_fog_tint.is_equal_approx(_tgt_fog_tint) \
+			or absf(_cur_fog_begin - _tgt_fog_begin) > 0.01 \
+			or absf(_cur_fog_end - _tgt_fog_end) > 0.01 \
+			or absf(_cur_sun_mult - _tgt_sun_mult) > 0.001 \
+			or absf(_cur_amb_mult - _tgt_amb_mult) > 0.001 \
+			or absf(_cur_wave_height - _tgt_wave_height) > 0.0005 \
+			or absf(_cur_water_speed - _tgt_water_speed) > 0.001:
+		var blend := 1.0 - exp(-2.2 * delta)
+		_cur_sky_tint = _cur_sky_tint.lerp(_tgt_sky_tint, blend)
+		_cur_fog_tint = _cur_fog_tint.lerp(_tgt_fog_tint, blend)
+		_cur_fog_begin = lerpf(_cur_fog_begin, _tgt_fog_begin, blend)
+		_cur_fog_end = lerpf(_cur_fog_end, _tgt_fog_end, blend)
+		_cur_sun_mult = lerpf(_cur_sun_mult, _tgt_sun_mult, blend)
+		_cur_amb_mult = lerpf(_cur_amb_mult, _tgt_amb_mult, blend)
+		_cur_wave_height = lerpf(_cur_wave_height, _tgt_wave_height, blend)
+		_cur_water_speed = lerpf(_cur_water_speed, _tgt_water_speed, blend)
+		dirty = true
 	if _lightning_enabled:
 		_lightning_timer -= delta
 		if _lightning_timer <= 0.0:
 			_lightning_flash = 1.0
 			_lightning_timer = _lightning_rng.randf_range(5.5, 11.5)
+			dirty = true
 	if _lightning_flash > 0.0:
 		_lightning_flash = maxf(0.0, _lightning_flash - delta * 3.8)
+		dirty = true
 	var turned := false
 	var bell_rang := false
 	if running and not paused and cycle_seconds > 0.0:
@@ -152,7 +167,9 @@ func _process(delta: float) -> void:
 		if turned:
 			_bell_rang_today = false
 		time = fposmod(next, 1.0)
-	apply()
+		dirty = true
+	if dirty:
+		apply()
 	if bell_rang:
 		auction_bell_rung.emit()
 	if turned:
@@ -245,6 +262,8 @@ func get_clock_string() -> String:
 
 
 func apply() -> void:
+	_needs_apply = false
+	_last_fog_shift = fog_shift
 	var a: Array = _keys[0]
 	var b: Array = _keys[1]
 	for i in range(_keys.size() - 1):
@@ -292,14 +311,21 @@ func apply() -> void:
 		water_material.set_shader_parameter("sky_color", w_sky)
 		water_material.set_shader_parameter("wave_height", _cur_wave_height)
 		water_material.set_shader_parameter("time_scale", _cur_water_speed)
+	var kept_lanterns: Array[Dictionary] = []
 	for l in _lanterns:
-		var light: OmniLight3D = l["light"]
-		if is_instance_valid(light):
+		var raw_light: Variant = l["light"]
+		if raw_light != null and not is_instance_valid(raw_light):
+			continue
+		kept_lanterns.append(l)
+		if raw_light != null:
+			var light := raw_light as OmniLight3D
 			light.light_energy = float(l["energy"]) * lantern
 			light.visible = lantern > 0.02
 		var glow: StandardMaterial3D = l["glow"]
 		if glow != null:
 			SeasonPaint.set_glow(glow, 0.25 + lantern * 2.2)
+	if kept_lanterns.size() != _lanterns.size():
+		_lanterns = kept_lanterns
 	for g in _glow_materials:
 		var gm: StandardMaterial3D = g["mat"]
 		if gm != null:

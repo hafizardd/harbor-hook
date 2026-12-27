@@ -295,6 +295,10 @@ func _open_place() -> String:
 
 # --- Frame ---
 
+var _ring_box: StyleBoxFlat
+var _was_drawing: bool = false
+
+
 func _process(delta: float) -> void:
 	if sim == null:
 		return
@@ -321,7 +325,10 @@ func _process(delta: float) -> void:
 	if _card.visible:
 		_fill_card()
 		_place_card()
-	queue_redraw()
+	var wants_draw := _card.visible and (is_running() or get_target() != null)
+	if wants_draw or _was_drawing:
+		_was_drawing = wants_draw
+		queue_redraw()
 
 
 func _in_fishing() -> bool:
@@ -730,14 +737,15 @@ func _draw() -> void:
 	var r := _target_rect()
 	if r.has_area():
 		_draw_spot(r.grow(6.0))
-		var box := StyleBoxFlat.new()
-		box.draw_center = false
-		box.set_corner_radius_all(12)
-		box.set_border_width_all(3)
-		box.border_color = HarborHUD.ACCENT_ORANGE
-		box.shadow_color = Color(HarborHUD.ACCENT_ORANGE, 0.16 + 0.16 * beat)
-		box.shadow_size = 5
-		draw_style_box(box, r.grow(3.0 + 3.0 * beat))
+		if _ring_box == null:
+			_ring_box = StyleBoxFlat.new()
+			_ring_box.draw_center = false
+			_ring_box.set_corner_radius_all(12)
+			_ring_box.set_border_width_all(3)
+			_ring_box.border_color = HarborHUD.ACCENT_ORANGE
+			_ring_box.shadow_size = 5
+		_ring_box.shadow_color = Color(HarborHUD.ACCENT_ORANGE, 0.16 + 0.16 * beat)
+		draw_style_box(_ring_box, r.grow(3.0 + 3.0 * beat))
 		_draw_click(r, beat)
 	var at: Variant = _place_point()
 	if at != null:

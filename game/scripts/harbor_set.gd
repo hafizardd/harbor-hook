@@ -164,8 +164,18 @@ func set_weather_wind(wind_vec: Vector2, wave_height: float = 0.07) -> void:
 
 # ---------------------------------------------------------------- deck ----
 
+func set_low_effects(low: bool) -> void:
+	if _island != null and _island.has_method("set_low_effects"):
+		_island.call("set_low_effects", low)
+	if _town != null and _town.has_method("set_low_effects"):
+		_town.call("set_low_effects", low)
+	var laundry := get_node_or_null("LaundryLine") as Node3D
+	if laundry != null:
+		laundry.visible = not low
+
+
 func _build_deck() -> void:
-	# Individual planks (MultiMesh with per-plank colour variation)
+	# Main pier + finger pier planks in ONE MultiMesh draw call (-1 draw call).
 	var plank_w := 0.40
 	var gap := 0.035
 	var rows := int(floor(PIER_RECT.size.y / (plank_w + gap)))
@@ -184,23 +194,20 @@ func _build_deck() -> void:
 			colors.append(_plank_color())
 			x += len
 			seg_len = _rng.randf_range(2.4, 3.8)
+	var fr := FINGER_RECT
+	var f_plank_w := 0.36
+	var f_gap := 0.04
+	var cols := int(floor(fr.size.x / (f_plank_w + f_gap)))
+	for c in range(cols):
+		var fx := fr.position.x + (f_plank_w + f_gap) * (float(c) + 0.5) + 0.05
+		transforms.append(Transform3D(Basis.IDENTITY, Vector3(fx, FINGER_Y - 0.05, fr.get_center().y + 0.1)))
+		scales.append(Vector3(f_plank_w, 0.1, fr.size.y + 0.2))
+		colors.append(_plank_color())
 	add_child(_plank_multimesh("DeckPlanks", transforms, scales, colors))
 
 
 func _build_finger_pier() -> void:
-	var r := FINGER_RECT
-	var plank_w := 0.36
-	var gap := 0.04
-	var transforms: Array[Transform3D] = []
-	var colors: Array[Color] = []
-	var scales: Array[Vector3] = []
-	var cols := int(floor(r.size.x / (plank_w + gap)))
-	for c in range(cols):
-		var x := r.position.x + (plank_w + gap) * (float(c) + 0.5) + 0.05
-		transforms.append(Transform3D(Basis.IDENTITY, Vector3(x, FINGER_Y - 0.05, r.get_center().y + 0.1)))
-		scales.append(Vector3(plank_w, 0.1, r.size.y + 0.2))
-		colors.append(_plank_color())
-	add_child(_plank_multimesh("FingerPlanks", transforms, scales, colors))
+	pass # planks merged into DeckPlanks above (-1 draw call)
 
 
 func _plank_color() -> Color:
@@ -235,8 +242,6 @@ func _plank_multimesh(node_name: String, transforms: Array[Transform3D], scales:
 
 
 func _build_pilings() -> void:
-	var wood := HarborArt.mat(HarborArt.PILING, 0.95)
-	var algae := HarborArt.mat(Color(0.20, 0.27, 0.20), 0.95)
 	var points: Array[Vector3] = []
 	var r := PIER_RECT
 	var nx := 6
@@ -254,20 +259,15 @@ func _build_pilings() -> void:
 		var z := f.position.y + float(j) * f.size.y / 3.0
 		points.append(Vector3(f.position.x, 0.0, z))
 		points.append(Vector3(f.end.x, 0.0, z))
-	# Batched: two MultiMesh draw calls instead of ~80 separate meshes (WebGL2 draw-call budget).
-	var pile_xf: Array[Transform3D] = []
-	var algae_xf: Array[Transform3D] = []
+	# Batched: one vertex-colored WorldBatch for all pilings + waterline algae (-1 draw call).
+	var pb := WorldBatch.new()
+	var algae_col := Color(0.20, 0.27, 0.20)
 	for p in points:
 		var top := DECK_Y + 0.22 if p.z <= r.end.y + 0.01 else FINGER_Y + 0.1
 		var h := top + 1.6
-		pile_xf.append(Transform3D(Basis.from_scale(Vector3(1.0, h, 1.0)), Vector3(p.x, top - h * 0.5, p.z)))
-		algae_xf.append(Transform3D(Basis.from_scale(Vector3(1.12, 0.42, 1.12)), Vector3(p.x, 0.02, p.z)))
-	var pilings := _cylinder_multimesh("Pilings", pile_xf, 0.17, wood)
-	pilings.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(pilings)
-	var algae_mm := _cylinder_multimesh("PilingAlgae", algae_xf, 0.17, algae)
-	algae_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(algae_mm)
+		pb.cyl(0.18, 0.17, h, Transform3D(Basis.IDENTITY, Vector3(p.x, top - h, p.z)), HarborArt.PILING, 7)
+		pb.cyl(0.202, 0.19, 0.42, Transform3D(Basis.IDENTITY, Vector3(p.x, -0.19, p.z)), algae_col, 7, false)
+	add_child(pb.node("Pilings", HarborArt.batch_material(0.95), false))
 
 	# Bollards record contact shadows; geometry is merged in _build_props().
 	for bx in [-4.6, -1.4]:
@@ -461,24 +461,20 @@ func _build_lighthouse() -> void:
 
 # The finger pier's post stands at the back, out of the pier fishing camera (M20 #169).
 func _build_lanterns() -> void:
-	# Merge all 4 lantern posts into 2 meshes total (iron + shared emissive glass) instead of 8.
-	var iron_batch := WorldBatch.new()
-	var glass_batch := WorldBatch.new()
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(1.0, 0.9, 0.66)
-	glass.emission_enabled = true
-	glass.emission = HarborArt.LANTERN
-	glass.emission_energy_multiplier = 0.3
-	glass.roughness = 0.3
+	# Merge all 4 lantern posts + glowing glass into ONE draw call (#252).
+	var batch := WorldBatch.new()
+	var lantern_mat := WorldBatch.glow_material(0.3)
 	var spots: Array[Vector3] = [Vector3(4.6, DECK_Y, 2.6), Vector3(-5.1, DECK_Y, 4.0), Vector3(0.9, DECK_Y, 4.0), Vector3(5.6, FINGER_Y, 4.7)]
 	for i in range(spots.size()):
 		var base := spots[i]
-		iron_batch.cyl(0.064, 0.06, 2.4, Transform3D(Basis.IDENTITY, base), HarborArt.IRON, 8)
-		iron_batch.cyl(0.148, 0.14, 0.18, Transform3D(Basis.IDENTITY, base), HarborArt.IRON, 8)
-		iron_batch.box_at(Vector3(0.5, 0.05, 0.05), base + Vector3(0.22, 2.32, 0.0), HarborArt.IRON)
-		iron_batch.box_at(Vector3(0.32, 0.06, 0.32), base + Vector3(0.44, 2.26, 0.0), HarborArt.IRON)
-		iron_batch.box_at(Vector3(0.28, 0.05, 0.28), base + Vector3(0.44, 1.91, 0.0), HarborArt.IRON)
-		glass_batch.box_at(Vector3(0.24, 0.3, 0.24), base + Vector3(0.44, 2.08, 0.0), Color.WHITE)
+		batch.glow(WorldBatch.GLOW_NONE)
+		batch.cyl(0.064, 0.06, 2.4, Transform3D(Basis.IDENTITY, base), HarborArt.IRON, 8)
+		batch.cyl(0.148, 0.14, 0.18, Transform3D(Basis.IDENTITY, base), HarborArt.IRON, 8)
+		batch.box_at(Vector3(0.5, 0.05, 0.05), base + Vector3(0.22, 2.32, 0.0), HarborArt.IRON)
+		batch.box_at(Vector3(0.32, 0.06, 0.32), base + Vector3(0.44, 2.26, 0.0), HarborArt.IRON)
+		batch.box_at(Vector3(0.28, 0.05, 0.28), base + Vector3(0.44, 1.91, 0.0), HarborArt.IRON)
+		batch.glow(WorldBatch.GLOW_WARM)
+		batch.box_at(Vector3(0.24, 0.3, 0.24), base + Vector3(0.44, 2.08, 0.0), Color(1.0, 0.9, 0.66))
 		_static_blob_shadows.append({"pos": base + Vector3(0.0, 0.015, 0.0), "radius": 0.3, "strength": 0.3})
 		var light := OmniLight3D.new()
 		light.name = "LanternLight%d" % i
@@ -488,10 +484,8 @@ func _build_lanterns() -> void:
 		light.position = base + Vector3(0.44, 1.9, 0.0)
 		add_child(light)
 		if time_of_day != null:
-			time_of_day.register_lantern(light, 1.6, glass if i == 0 else null)
-	add_child(iron_batch.node("LanternPosts", HarborArt.batch_material(0.55), false))
-	var gm := glass_batch.node("LanternGlass", glass, false)
-	add_child(gm)
+			time_of_day.register_lantern(light, 1.6, lantern_mat if i == 0 else null)
+	add_child(batch.node("LanternPosts", lantern_mat, false))
 
 
 # --------------------------------------------------------------- props ----
@@ -565,11 +559,13 @@ func _build_props() -> void:
 		b.box(Vector3(0.64, 0.06, 0.44), tx.translated_local(Vector3(0.0, 0.04, 0.0)), HarborArt.TIMBER_DARK)
 		b.box(Vector3(0.64, 0.06, 0.44), tx.translated_local(Vector3(0.0, 0.26, 0.0)), HarborArt.TIMBER_DARK)
 		b.cyl(0.07, 0.07, 0.42, tx * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, 0.15, -0.21)), HarborArt.IRON, 6)
-	# Stacked fish box near the gangway foot
+	# Stacked fish box near the gangway foot + static lily/kelp floats (-3 draw calls).
 	b.box_at(Vector3(0.56, 0.26, 0.38), Vector3(-2.3, DECK_Y + 0.13, -3.1), HarborArt.TIMBER_LIGHT)
 	b.box_at(Vector3(0.48, 0.10, 0.30), Vector3(-2.3, DECK_Y + 0.25, -3.1), Color(0.84, 0.92, 0.96)) # ice bed
 	b.model("food-kit", "fish", 0.36, Vector3(-2.4, DECK_Y + 0.31, -3.1), 0.2)
 	b.model("food-kit", "fish", 0.32, Vector3(-2.2, DECK_Y + 0.31, -3.08), 3.0)
+	for lp: Vector3 in [Vector3(-8.6, 0.06, -2.6), Vector3(9.4, 0.06, -2.4), Vector3(-10.4, 0.06, -1.6)]:
+		b.model("nature-kit", "lily_large", 2.2, lp, 0.0)
 	add_child(b.node("HarborPropsMesh", HarborArt.batch_material(0.90), false))
 
 	# Flag pole with pennant at the pier corner
@@ -688,14 +684,8 @@ func _build_water_life() -> void:
 	row.position = Vector3(6.8, 0.0, 5.6)
 	row.rotation.y = 0.2
 	add_child(row)
+	HarborArt.set_cast_shadow(row, false)
 	_bobbers.append({"node": row, "base_y": 0.04, "phase": 1.3, "amp": 0.035, "roll": 0.05})
-
-	# Lily-like kelp floats near the rocks
-	for p in [Vector3(-8.6, 0.06, -2.6), Vector3(9.4, 0.06, -2.4), Vector3(-10.4, 0.06, -1.6)]:
-		var lily := HarborArt.model("nature-kit", "lily_large", 2.2)
-		lily.position = p
-		add_child(lily)
-		HarborArt.set_cast_shadow(lily, false)
 
 	# Jumping fish + splash ring
 	_jump_fish = HarborArt.model("food-kit", "fish", 1.4)
@@ -767,26 +757,30 @@ func _spawn_splash(pos: Vector3) -> void:
 # --------------------------------------------------------------- gulls ----
 
 func _build_gulls() -> void:
-	var white := HarborArt.mat(Color(0.96, 0.96, 0.94), 0.8)
-	var grey := HarborArt.mat(Color(0.62, 0.66, 0.70), 0.8)
-	var beak := HarborArt.mat(Color(0.98, 0.72, 0.2), 0.7)
+	# Single vertex-colored mesh per gull with shader wing flapping (-8 draw calls, #252).
+	var flap_shader := load("res://shaders/gull_flap.gdshader") as Shader
+	var gb := WorldBatch.new()
+	var white := Color(0.96, 0.96, 0.94)
+	var grey := Color(0.62, 0.66, 0.70)
+	var beak := Color(0.98, 0.72, 0.2)
+	gb.box_at(Vector3(0.16, 0.14, 0.46), Vector3.ZERO, white)
+	gb.box_at(Vector3(0.05, 0.05, 0.1), Vector3(0, 0.02, -0.27), beak)
+	for side: float in [-1.0, 1.0]:
+		gb.box_at(Vector3(0.62, 0.03, 0.22), Vector3(0.38 * side, 0.03, 0.02), white)
+		gb.box_at(Vector3(0.18, 0.035, 0.16), Vector3(0.63 * side, 0.03, 0.04), grey)
+	var gull_mesh := gb.mesh()
 	for i in range(4):
 		var g := Node3D.new()
 		g.name = "Gull%d" % i
 		add_child(g)
-		g.add_child(HarborArt.box("Body", Vector3(0.16, 0.14, 0.46), Vector3.ZERO, white))
-		g.add_child(HarborArt.box("Beak", Vector3(0.05, 0.05, 0.1), Vector3(0, 0.02, -0.27), beak))
-		var wings: Array = []
-		for side in [-1.0, 1.0]:
-			var pivot := Node3D.new()
-			pivot.name = "WingPivot"
-			pivot.position = Vector3(0.07 * side, 0.03, 0.0)
-			pivot.set_meta("no_batch", true)
-			g.add_child(pivot)
-			pivot.add_child(HarborArt.box("Wing", Vector3(0.62, 0.03, 0.22), Vector3(0.31 * side, 0, 0.02), white))
-			pivot.add_child(HarborArt.box("WingTip", Vector3(0.18, 0.035, 0.16), Vector3(0.56 * side, 0, 0.04), grey))
-			HarborArt.merge_static(pivot, "WingMesh")
-			wings.append(pivot)
+		var mi := MeshInstance3D.new()
+		mi.name = "GullBody"
+		mi.mesh = gull_mesh
+		var mat := ShaderMaterial.new()
+		mat.shader = flap_shader
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.add_child(mi)
 		var stolen := HarborArt.model("food-kit", "fish", 0.36)
 		stolen.name = "StolenFish"
 		stolen.position = Vector3(0.0, -0.02, -0.34)
@@ -794,7 +788,6 @@ func _build_gulls() -> void:
 		stolen.visible = false
 		HarborArt.set_cast_shadow(stolen, false)
 		g.add_child(stolen)
-		HarborArt.merge_static(g, "GullBody")
 		_gulls.append({
 			"node": g,
 			"center": Vector3(_rng.randf_range(-4.0, 6.0), 0.0, _rng.randf_range(-1.0, 6.0)),
@@ -802,7 +795,7 @@ func _build_gulls() -> void:
 			"height": _rng.randf_range(5.0, 7.5),
 			"speed": _rng.randf_range(0.25, 0.42) * (1.0 if i % 2 == 0 else -1.0),
 			"phase": _rng.randf_range(0.0, TAU),
-			"wings": wings,
+			"mat": mat,
 			"stolen_fish": stolen,
 			"state": "circle", # circle | to_perch | perch | steal_dive | steal_escape
 			"state_t": _rng.randf_range(6.0, 14.0),
@@ -865,7 +858,7 @@ func _update_gulls(delta: float) -> void:
 	for idx in range(_gulls.size()):
 		var g: Dictionary = _gulls[idx]
 		var node: Node3D = g["node"]
-		var wings: Array = g["wings"]
+		var mat: ShaderMaterial = g["mat"]
 		var stolen: Node3D = g["stolen_fish"]
 		var st: String = str(g["state"])
 		var a := _time * float(g["speed"]) + float(g["phase"])
@@ -938,8 +931,7 @@ func _update_gulls(delta: float) -> void:
 					stolen.visible = false
 					g["state"] = "circle"
 					g["state_t"] = _rng.randf_range(12.0, 22.0)
-		(wings[0] as Node3D).rotation.z = wing_angle
-		(wings[1] as Node3D).rotation.z = -wing_angle
+		mat.set_shader_parameter("wing_angle", wing_angle)
 
 
 func _update_cranes() -> void:
@@ -1099,32 +1091,20 @@ func _build_tier_pieces() -> void:
 
 func _build_quay_wall_piece() -> void:
 	var holder := _add_tier_piece("quay_wall", 2, Vector3(0.0, 1.16, -4.4))
-	var xf: Array[Transform3D] = []
-	var col: Array[Color] = []
-	var cap_mesh := BoxMesh.new()
-	cap_mesh.size = Vector3(0.84, 0.14, 0.68)
+	var b := WorldBatch.new()
 	var x := -11.65
 	while x <= 11.66:
 		if absf(x + 1.0) > 1.0:
-			xf.append(Transform3D(Basis.IDENTITY, Vector3(x, 0.07, 0.06)))
 			var shade := 0.68 + fposmod(sin(x * 4.7) * 913.1, 1.0) * 0.12
-			col.append(Color(shade, shade * 0.985, shade * 0.94))
+			b.box_at(Vector3(0.84, 0.14, 0.68), Vector3(x, 0.07, 0.06), Color(shade, shade * 0.985, shade * 0.94))
 		x += 0.95
-	_add_mmi_node(holder, "QuayCap", cap_mesh, xf, col, _vc_material(0.95)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var bxf: Array[Transform3D] = []
-	var bcol: Array[Color] = []
-	var block := BoxMesh.new()
-	block.size = Vector3(0.95, 0.55, 0.2)
 	for bx in [-11.6, -10.45, -9.3, -8.15, -7.0, -5.85, 5.85, 7.0, 8.15, 9.3, 10.45, 11.6]:
 		var bx_f: float = bx
-		bxf.append(Transform3D(Basis.IDENTITY, Vector3(bx_f, -0.52, 0.22)))
 		var bs := 0.60 + fposmod(sin(bx_f * 3.1 + 1.0) * 4217.3, 1.0) * 0.14
-		bcol.append(Color(bs, bs * 0.98, bs * 0.93))
-	_add_mmi_node(holder, "QuayBlocks", block, bxf, bcol, _vc_material(0.96)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var stone := HarborArt.mat(HarborArt.STONE, 0.95)
+		b.box_at(Vector3(0.95, 0.55, 0.2), Vector3(bx_f, -0.52, 0.22), Color(bs, bs * 0.98, bs * 0.93))
 	for bx in [-9.2, 9.2]:
-		holder.add_child(HarborArt.cylinder("QuayBollard", 0.25, 0.54, Vector3(float(bx), 0.27, -0.08), stone, 10))
-	HarborArt.merge_static(holder, "TierMesh")
+		b.cyl(0.265, 0.25, 0.54, Transform3D(Basis.IDENTITY, Vector3(float(bx), 0.0, -0.08)), HarborArt.STONE, 10)
+	holder.add_child(b.node("TierMesh", HarborArt.batch_material(0.95), false))
 
 
 func _build_berth_2_piece() -> void:
@@ -1219,32 +1199,17 @@ func _build_breakwater_piece() -> void:
 	rocks_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var bx := p2.x - anchor.x
 	var bz := p2.y - anchor.z
-	holder.add_child(HarborArt.cylinder("BeaconBase", 0.56, 0.9, Vector3(bx, 0.45, bz), HarborArt.mat(HarborArt.STONE, 0.95), 10))
-	holder.add_child(HarborArt.cylinder("BeaconTower", 0.3, 0.95, Vector3(bx, 1.3, bz), HarborArt.mat(HarborArt.SHED_RED, 0.9), 10))
-	holder.add_child(HarborArt.cylinder("BeaconBand", 0.315, 0.2, Vector3(bx, 1.45, bz), HarborArt.mat(HarborArt.CREAM, 0.88), 10))
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(1.0, 0.86, 0.6)
-	glass.roughness = 0.35
-	glass.emission_enabled = true
-	glass.emission = HarborArt.LANTERN
-	glass.emission_energy_multiplier = 0.4
-	var beacon_lamp := HarborArt.box("BeaconLamp", Vector3(0.34, 0.34, 0.34), Vector3(bx, 1.9, bz), glass)
-	beacon_lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	holder.add_child(beacon_lamp)
-	var cap := MeshInstance3D.new()
-	cap.name = "BeaconCap"
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = 0.42
-	cone.height = 0.3
-	cone.radial_segments = 8
-	cap.mesh = cone
-	cap.position = Vector3(bx, 2.2, bz)
-	cap.material_override = HarborArt.mat(HarborArt.IRON, 0.6)
-	holder.add_child(cap)
-	HarborArt.merge_static(holder, "TierMesh")
+	var bb := WorldBatch.new()
+	bb.cyl(0.59, 0.56, 0.9, Transform3D(Basis.IDENTITY, Vector3(bx, 0.0, bz)), HarborArt.STONE, 10)
+	bb.cyl(0.318, 0.3, 0.95, Transform3D(Basis.IDENTITY, Vector3(bx, 0.825, bz)), HarborArt.SHED_RED, 10)
+	bb.cyl(0.334, 0.315, 0.2, Transform3D(Basis.IDENTITY, Vector3(bx, 1.35, bz)), HarborArt.CREAM, 10)
+	bb.cyl(0.42, 0.0, 0.3, Transform3D(Basis.IDENTITY, Vector3(bx, 2.05, bz)), HarborArt.IRON, 8)
+	bb.glow(WorldBatch.GLOW_WARM)
+	bb.box_at(Vector3(0.34, 0.34, 0.34), Vector3(bx, 1.9, bz), Color(1.0, 0.86, 0.6))
+	var beacon_mat := WorldBatch.glow_material(0.4)
+	holder.add_child(bb.node("TierMesh", beacon_mat, false))
 	if time_of_day != null:
-		time_of_day.register_glow_material(glass, 0.35, 2.2)
+		time_of_day.register_glow_material(beacon_mat, 0.35, 2.2)
 
 
 func _build_berth_3_piece() -> void:
@@ -1276,42 +1241,22 @@ func _build_berth_3_piece() -> void:
 
 func _build_ferry_pier_piece() -> void:
 	var holder := _add_tier_piece("ferry_pier", 4, Vector3(16.2, 0.0, 0.0))
-	# Deck planks (one MultiMesh)
-	var xf: Array[Transform3D] = []
-	var col: Array[Color] = []
-	var plank_mesh := BoxMesh.new()
-	plank_mesh.size = Vector3.ONE
+	# Static deck planks, posts, substructure, rails, ramp and sign merged into ONE draw call (-3 draws).
+	var fb := WorldBatch.new()
 	var z := 0.45
 	while z <= 9.56:
-		xf.append(Transform3D(Basis.from_scale(Vector3(1.9, 0.1, 0.36)), Vector3(0.0, 0.64, z)))
 		var base := HarborArt.TIMBER.lerp(HarborArt.TIMBER_LIGHT, fposmod(sin(z * 3.7) * 841.3, 1.0) * 0.7)
-		col.append(base.darkened(fposmod(sin(z * 5.1) * 233.7, 1.0) * 0.1))
+		fb.box_at(Vector3(1.9, 0.1, 0.36), Vector3(0.0, 0.64, z), base.darkened(fposmod(sin(z * 5.1) * 233.7, 1.0) * 0.1))
 		z += 0.42
-	_add_mmi_node(holder, "FerryDeck", plank_mesh, xf, col, _vc_material(0.92))
-	holder.add_child(HarborArt.box("FerrySubstructure", Vector3(1.8, 0.24, 9.2), Vector3(0.0, 0.5, 5.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.95)))
-	# Posts (one MultiMesh)
-	var pxf: Array[Transform3D] = []
-	var post_mesh := CylinderMesh.new()
-	post_mesh.top_radius = 0.11
-	post_mesh.bottom_radius = 0.12
-	post_mesh.height = 1.8
-	post_mesh.radial_segments = 7
-	post_mesh.rings = 1
+	fb.box_at(Vector3(1.8, 0.24, 9.2), Vector3(0.0, 0.5, 5.0), HarborArt.TIMBER_DARK)
 	for px in [-0.92, 0.92]:
 		for pz in [0.7, 2.1, 3.5, 4.9, 6.3, 7.7, 9.3]:
-			pxf.append(Transform3D(Basis.IDENTITY, Vector3(float(px), 0.15, float(pz))))
-	var posts_mmi := _add_mmi_node(holder, "FerryPosts", post_mesh, pxf, [], HarborArt.mat(HarborArt.PILING, 0.95))
-	posts_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var cream := HarborArt.mat(HarborArt.CREAM, 0.88)
-	_tier_box(holder, "FerryRailL", Vector3(0.05, 0.06, 8.6), Vector3(-0.93, 1.12, 5.0), cream)
-	_tier_box(holder, "FerryRailR", Vector3(0.05, 0.06, 8.6), Vector3(0.93, 1.12, 5.0), cream)
-	_tier_box(holder, "FerryRamp", Vector3(1.2, 0.09, 1.5), Vector3(0.0, 0.8, 0.05), HarborArt.mat(HarborArt.TIMBER, 0.9), Vector3(10.0, 0.0, 0.0))
-	HarborArt.merge_static(holder, "TierMesh", true) # substructure + rails + ramp, keeps shadow
-	var sign := HarborArt.model("survival-kit", "signpost", 1.6)
-	sign.name = "FerrySign"
-	sign.position = Vector3(-0.66, 0.69, 0.95)
-	holder.add_child(sign)
-	HarborArt.set_cast_shadow(sign, false)
+			fb.cyl(0.12, 0.11, 1.8, Transform3D(Basis.IDENTITY, Vector3(float(px), -0.75, float(pz))), HarborArt.PILING, 7)
+	fb.box_at(Vector3(0.05, 0.06, 8.6), Vector3(-0.93, 1.12, 5.0), HarborArt.CREAM)
+	fb.box_at(Vector3(0.05, 0.06, 8.6), Vector3(0.93, 1.12, 5.0), HarborArt.CREAM)
+	fb.box_at(Vector3(1.2, 0.09, 1.5), Vector3(0.0, 0.8, 0.05), HarborArt.TIMBER, Vector3(10.0, 0.0, 0.0))
+	fb.model("survival-kit", "signpost", 1.6, Vector3(-0.66, 0.69, 0.95), 0.0)
+	holder.add_child(fb.node("TierMesh", HarborArt.batch_material(0.92), true))
 	var tug := HarborArt.model("watercraft-kit", "boat-tug-a", 0.85)
 	tug.name = "FerryTug"
 	tug.position = Vector3(2.0, -0.05, 7.2)

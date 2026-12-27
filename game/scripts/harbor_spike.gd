@@ -162,8 +162,30 @@ func _apply_launch_params(cfg: Dictionary) -> void:
 
 
 func _exit_tree() -> void:
-	if Settings != null and Settings.changed.is_connected(_on_settings_changed):
-		Settings.changed.disconnect(_on_settings_changed)
+	if Settings != null:
+		if Settings.changed.is_connected(_on_settings_changed):
+			Settings.changed.disconnect(_on_settings_changed)
+		if Settings.changed.is_connected(_on_video_setting_changed):
+			Settings.changed.disconnect(_on_video_setting_changed)
+
+
+func _on_video_setting_changed(key: String, _value: Variant) -> void:
+	if key in ["video/glow", "video/effects_quality"] and world_env != null and world_env.environment != null:
+		world_env.environment.glow_enabled = Settings.is_glow_enabled()
+	if key in ["video/shadows", "video/effects_quality"] and sun_light != null:
+		sun_light.shadow_enabled = Settings.is_shadows_enabled()
+	if key in ["video/simple_water", "video/effects_quality"] and _sea_mat != null:
+		_sea_mat.set_shader_parameter("simple_water", 1.0 if Settings.is_simple_water() else 0.0)
+	if key in ["video/weather_particles", "video/effects_quality"] and _weather_vfx != null:
+		_weather_vfx.set_particles_enabled(Settings.is_weather_particles_enabled())
+	if key == "video/effects_quality":
+		var low := Settings.is_low_effects()
+		if _set != null:
+			_set.set_low_effects(low)
+		if _diorama != null:
+			_diorama.set_low_effects(low)
+		if _office_room != null:
+			_office_room.set_low_effects(low)
 
 
 func _on_settings_changed(key: String, _value: Variant) -> void:
@@ -287,6 +309,7 @@ func run_camera_transition(view: String, params: Dictionary = {}) -> void:
 	elif view == "diorama":
 		if params.has("harbor"):
 			sim.set_view_harbor(str(params["harbor"]))
+		_set_harbor_sleeping_for_fishing(false)
 		var from_xf := camera_rig.camera.global_transform
 		var from_look := camera_rig.current_look_point()
 		var from_fov := FishingView.FOV
@@ -747,17 +770,11 @@ func _setup_environment() -> void:
 	env.adjustment_contrast = 1.04
 	world_env.environment = env
 
-	# Effects quality (Settings): Low drops sun shadows and bloom. Web defaults
-	# to Low; High still works there with a lighter shadow atlas.
-	var high_fx := not Settings.is_low_effects()
+	# Graphics settings (Settings): individual shadows, glow, simple water and weather particles.
 	var on_web := OS.has_feature("web")
-	env.glow_enabled = high_fx
-	sun_light.shadow_enabled = high_fx
-	Settings.changed.connect(func(key: String, _value: Variant) -> void:
-		if key == "video/effects_quality": # changed from the harbor menu
-			env.glow_enabled = not Settings.is_low_effects()
-			sun_light.shadow_enabled = not Settings.is_low_effects()
-	)
+	env.glow_enabled = Settings.is_glow_enabled()
+	sun_light.shadow_enabled = Settings.is_shadows_enabled()
+	Settings.changed.connect(_on_video_setting_changed)
 	sun_light.shadow_bias = 0.04
 	sun_light.shadow_normal_bias = 1.2
 	sun_light.shadow_blur = 1.6
@@ -786,6 +803,7 @@ func _build_sea() -> void:
 	sea.layers = 2 # interior room lights exclude this layer (saves full-screen light passes)
 	_sea_mat = ShaderMaterial.new()
 	_sea_mat.shader = load("res://shaders/harbor_water.gdshader")
+	_sea_mat.set_shader_parameter("simple_water", 1.0 if Settings.is_simple_water() else 0.0)
 	sea.material_override = _sea_mat
 	harbor_world.add_child(sea)
 	_time_of_day.setup(sun_light, world_env.environment, _sea_mat)
@@ -872,6 +890,7 @@ func _build_office_room() -> void:
 				kind = str(info.get("room_kind", "office"))
 	_office_room = CutawayRoom.new()
 	_office_room.name = "OfficeRoom"
+	_office_room.time_of_day = _time_of_day
 	_office_room.room_kind = kind
 	_office_room.position = pos
 	_office_room.rotation.y = rot
@@ -1348,20 +1367,73 @@ func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 			_fishing.end()
 			apply_ground_water(null)
 			camera_rig.camera.current = true
+	# Put unseen harbor scenery to sleep while fishing (#252): clock, crew & economy
+	# keep running in HarborSim/TimeOfDay, while fishing stops paying for hidden meshes.
+	_set_harbor_sleeping_for_fishing(in_fishing)
 	# The owner fishes in the fishing scene; hide the harbor's posed angler meanwhile.
 	for n in [_angler_root, _fishing_line, _bobber]:
 		if n != null:
 			n.visible = not in_fishing
 	if _harbor_hud != null:
 		_harbor_hud.visible = not in_fishing
-	if not in_fishing and not _pending_post_catch_grades.is_empty() and sim != null and sim.is_home_view() and _diorama != null:
-		_diorama.queue_post_catch_hauls(_pending_post_catch_grades)
-		_pending_post_catch_grades.clear()
+	if not in_fishing and sim != null and sim.is_home_view() and _diorama != null:
+		_diorama.sync_all()
+		if not _pending_post_catch_grades.is_empty():
+			_diorama.queue_post_catch_hauls(_pending_post_catch_grades)
+			_pending_post_catch_grades.clear()
 	top_left_panel.visible = false
 	bottom_bar.visible = false
 	view_btn.text = "Back to Harbor (F)" if in_fishing else "Go Fishing (F)"
 	_sync_music_state()
 	_update_hud()
+
+
+func _set_harbor_sleeping_for_fishing(sleeping: bool) -> void:
+	var at_home := sim == null or sim.is_home_view()
+	var cam := camera_rig.camera if camera_rig != null else null
+	if sleeping:
+		for holder: Node3D in [_set, _branch]:
+			if holder != null:
+				var ring := holder.get_node_or_null("DistantIslands") as SeaBackdrop
+				if ring != null and cam != null:
+					ring.show_for(cam, true)
+		var boat_mode := _fishing_mode in ["boat", "trip"]
+		if _branch != null:
+			_set_awake(_branch, false)
+		if boat_mode:
+			for n: Node3D in [_set, _boat_pivot, _office_room, _diorama]:
+				if n != null:
+					_set_awake(n, false)
+		else:
+			# Pier fishing: keep the pier deck under the angler, sleep town/island/rooms behind the camera.
+			for n: Node3D in [_office_room, _diorama]:
+				if n != null:
+					_set_awake(n, false)
+			if _set != null:
+				var town := _set.get_town_set()
+				var island := _set.get_island()
+				if town != null:
+					_set_awake(town, false)
+				if island != null:
+					_set_awake(island, false)
+	else:
+		if _set != null:
+			var town := _set.get_town_set()
+			var island := _set.get_island()
+			if town != null:
+				_set_awake(town, true)
+			if island != null:
+				_set_awake(island, true)
+		for n: Node3D in [_set, _boat_pivot, _office_room, _diorama]:
+			if n != null:
+				_set_awake(n, at_home)
+		if _branch != null:
+			_set_awake(_branch, not at_home)
+		for holder: Node3D in [_set, _branch]:
+			if holder != null:
+				var ring := holder.get_node_or_null("DistantIslands") as SeaBackdrop
+				if ring != null and cam != null:
+					ring.show_for(cam, false)
 
 
 func _on_hidden_walls_changed(_hidden: PackedStringArray) -> void:
