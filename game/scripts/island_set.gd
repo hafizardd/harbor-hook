@@ -312,6 +312,10 @@ func build(_time_of_day: TimeOfDay) -> void:
 	Flora.build(self, settings != null and bool(settings.call("is_low_effects")))
 
 
+func set_low_effects(low: bool) -> void:
+	Flora.apply_low_effects(self, low)
+
+
 # ---------------------------------------------------------------- terrain ----
 
 ## Samples the island once per run into skarra_ground.gd: every builder, prop and

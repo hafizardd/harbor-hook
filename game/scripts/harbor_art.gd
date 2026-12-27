@@ -26,6 +26,7 @@ const EMBER := Color(1.0, 0.52, 0.22)
 static var _model_cache: Dictionary = {}
 static var _mat_cache: Dictionary = {}
 static var _blob_tex: Texture2D
+static var _water_noise_tex: Texture2D
 
 
 ## Drops the cached models, materials and textures. App.quit() calls this so
@@ -34,6 +35,66 @@ static func clear_caches() -> void:
 	_model_cache = {}
 	_mat_cache = {}
 	_blob_tex = null
+	_water_noise_tex = null
+
+
+## Seamless 128x128 RGBA8 noise texture for harbor_water.gdshader (replaces ~21
+## per-pixel procedural sin-hash noise evaluations with bilinear texture fetches):
+## R, G = decorrelated smooth value noise; B, A = pre-baked 3-octave FBM.
+static func water_noise_texture() -> Texture2D:
+	if _water_noise_tex != null:
+		return _water_noise_tex
+	const SIZE := 128
+	var n_r := FastNoiseLite.new()
+	n_r.noise_type = FastNoiseLite.TYPE_VALUE
+	n_r.fractal_type = FastNoiseLite.FRACTAL_NONE
+	n_r.frequency = 0.0625
+	n_r.seed = 1337
+	var img_r := n_r.get_seamless_image(SIZE, SIZE, false, false, 0.25)
+
+	var n_g := FastNoiseLite.new()
+	n_g.noise_type = FastNoiseLite.TYPE_VALUE
+	n_g.fractal_type = FastNoiseLite.FRACTAL_NONE
+	n_g.frequency = 0.0625
+	n_g.seed = 4219
+	var img_g := n_g.get_seamless_image(SIZE, SIZE, false, false, 0.25)
+
+	var n_b := FastNoiseLite.new()
+	n_b.noise_type = FastNoiseLite.TYPE_VALUE
+	n_b.fractal_type = FastNoiseLite.FRACTAL_FBM
+	n_b.fractal_octaves = 3
+	n_b.fractal_gain = 0.48
+	n_b.fractal_lacunarity = 2.0
+	n_b.frequency = 0.0625
+	n_b.seed = 7919
+	var img_b := n_b.get_seamless_image(SIZE, SIZE, false, false, 0.25)
+
+	var n_a := FastNoiseLite.new()
+	n_a.noise_type = FastNoiseLite.TYPE_VALUE
+	n_a.fractal_type = FastNoiseLite.FRACTAL_FBM
+	n_a.fractal_octaves = 3
+	n_a.fractal_gain = 0.48
+	n_a.fractal_lacunarity = 2.0
+	n_a.frequency = 0.0625
+	n_a.seed = 9871
+	var img_a := n_a.get_seamless_image(SIZE, SIZE, false, false, 0.25)
+
+	var br := img_r.get_data()
+	var bg := img_g.get_data()
+	var bb := img_b.get_data()
+	var ba := img_a.get_data()
+	var pixels := SIZE * SIZE
+	var out := PackedByteArray()
+	out.resize(pixels * 4)
+	for i in range(pixels):
+		var o := i * 4
+		out[o] = br[i]
+		out[o + 1] = bg[i]
+		out[o + 2] = bb[i]
+		out[o + 3] = ba[i]
+	var combined := Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGBA8, out)
+	_water_noise_tex = ImageTexture.create_from_image(combined)
+	return _water_noise_tex
 
 
 ## Matte clay-like material (cached by colour + roughness).
