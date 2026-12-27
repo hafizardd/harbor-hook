@@ -164,11 +164,50 @@ skill checklist). Put screenshots in a temp folder, not in the repo.
   install the 4.8.stable export templates, then:
   `godot --headless --path game --export-release "Web" ../exports/web/index.html`.
 - Serve with `python -m http.server` from `exports/web`.
-- Benchmark: `index.html?bench=fishing`, `m11` or `m11_night` (web; result in the console and in
-  `window.harborBench`) or `godot --path game -- --bench=fishing` (desktop). It
-  prints `HARBOR_BENCH {json}`. Record results in `PLAN.md` §15.3.
+- Benchmark modes: desktop `godot --path game -- --bench=<mode>`, web
+  `index.html?bench=<mode>`. Each prints one `HARBOR_BENCH {json}` line (web also sets
+  `window.harborBench`). Legacy modes stay compatible: `fishing` (boat day autopilot),
+  `m11` (built Tier 4 Skarra, day, HUD hidden, cove) and `m11_night` (same at night, headland).
+  Extended modes (#255):
+  - diorama: `m11_hud`, `m11_night_hud`, `m11_tier1`, `m11_spring|summer|autumn|winter`
+    (HUD visible) and `..._3d` (HUD hidden), `m11_storm`, `m11_storm_3d`, `m11_fog`,
+    `m11_panels` (tours all 13 management panels), `m11_saltbridge`, `m11_kestrel`.
+  - fishing: `fishing_pier`, `fishing_deep`, `fishing_hud_off`.
+  Overrides: `--bench-warmup=<s>`, `--bench-duration=<s>`, `--bench-preset=low|medium|high`
+  (web: `?bench_warmup=`, `?bench_duration=`, `?bench_preset=`; presets are not saved).
+  JSON includes `fps_avg`, `fps_1pct_low`, `frame_ms_p99`, `frame_ms_max`, `load_ms`,
+  `longest_freeze_ms`, `draw_calls_max`, `draw_calls_avg`, `primitives_max`, `node_count`,
+  `preset`, `hud_visible`, `season`, `weather`, `harbor`, `viewport`, `renderer`,
+  `platform`, `vsync`; panels add `panels_toured`/`panel_open_ms_max`, fishing adds
+  `fish`/`states_visited`/`catches_landed`.
+- Single-command runner: `node tools/perf-bench.mjs` (Node ESM, no npm deps):
+  `node tools/perf-bench.mjs --suite=quick` (or `--suite=standard|seasons|shaders|presets`,
+  or `--benches=m11,m11_winter_3d,fishing --presets=low,medium,high`). It runs optional
+  warm-up runs, keeps the median of `--runs` (default 2 after 1 warmup), records GPU
+  clock/power/temperature from `nvidia-smi` when present, writes `results.json` and
+  `report.md` to `--out-dir` (default temp), and supports `--compare=<baseline results.json>`.
+  Desktop uses the WSLg NVIDIA D3D12 env automatically when available (`--headless` for
+  smoke runs); `--mode=web --web-dir=exports/web` uses Playwright if installed, else
+  headless Chrome CDP, and exits clearly if neither exists.
 - Budgets: 60 fps on a mid-range iGPU in the browser, ≤ 400 draw calls in the
-  diorama, ≤ 35 MB first web load, ≤ 20 animated characters on screen.
+  diorama, ≤ 400 ms longest freeze, ≤ 5000 nodes, ≤ 35 MB first web load,
+  ≤ 20 animated characters on screen. `perf-bench.mjs` enforces draw calls, freeze,
+  node count and an optional `--budget-fps-min`, exits 1 on a breach (prove it with
+  `--budget-node-count=100` or `--budget-draw-calls=100`), and `--no-fail-budget`
+  only reports. Keep failures out of CI fixtures unless deliberate.
+- Paired-run method (world/shader/UI perf PRs): run the same command on the base
+  commit (`--label=before`) and branch (`--label=after --compare=<before>/results.json`)
+  on an idle machine, same resolution/preset/GPU, 2 measured runs after 1 warmup.
+  On the RTX 4050 WSLg desktop expect ~20 s shader startup per fresh process, so do
+  not shorten `--timeout`; note CPU load or battery/clock swings from nvidia-smi and
+  rerun noisy cases. Quote `fps_avg`, `fps_1pct_low`, `frame_ms_p99`, `draw_calls_max`
+  and `node_count` in the PR table.
+- Shader invariants to keep when editing: `season_land.gdshader` branches per season
+  and skips the `glow_tex` fetch when `glow_energy <= 0`; `harbor_water.gdshader`
+  skips detail beyond 141 m view depth (max weather fog end 125 m + zoom shift 15.9 m,
+  update both if fog changes) and under the baked land mask (shore_mask G > 0.5), and
+  skips the glint `pow` when `glint_mask` is zero. Verify shader edits with
+  `verify_m25_seasons` / `verify_m20_graphics_perf` and a real-renderer screenshot.
 
 ## 7. Data, saves and tuning
 
