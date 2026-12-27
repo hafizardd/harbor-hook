@@ -69,6 +69,9 @@ var _time: float = 0.0
 ## Benches and tests turn this off to watch a paused harbor's crew at work.
 var pause_freezes_world: bool = true
 var _world_paused: bool = false
+var _staged_load_requested: bool = false
+var _load_complete: bool = false
+var _warmup_stats: Dictionary = {}
 
 const CHARACTER_SCALE := 1.75
 
@@ -82,8 +85,22 @@ func _ready() -> void:
 	_ambience.name = "HarborAmbience"
 	add_child(_ambience)
 	SceneRouter.register_host(self)
-	_apply_launch_params(SceneRouter.take_params())
+	var launch_cfg := SceneRouter.take_params()
+	_staged_load_requested = bool(launch_cfg.get("_staged_load", false))
+	launch_cfg.erase("_staged_load")
+	_apply_launch_params(launch_cfg)
 	_setup_environment()
+	if _staged_load_requested:
+		_time_of_day.paused = true
+		camera_rig.set_input_locked(true)
+		set_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		return
+	_build_all_sync()
+
+
+func _build_all_sync() -> void:
 	_build_sea()
 	_build_pier_and_props()
 	_apply_owner_look()
@@ -93,6 +110,12 @@ func _ready() -> void:
 	_build_guide()
 	_build_photo_mode()
 	_build_dev_overlay()
+	_finalize_harbor_world()
+	_load_complete = true
+	_start_post_load_routines()
+
+
+func _finalize_harbor_world() -> void:
 	_connect_signals()
 	_setup_weather_vfx()
 	_setup_seasons()
@@ -103,6 +126,9 @@ func _ready() -> void:
 	_update_ambience(0.0, true)
 	_sync_music_state()
 	_update_hud()
+
+
+func _start_post_load_routines() -> void:
 	if _bench == "":
 		_harbor_hud.set_speed(1)
 	if _bench == "fishing":
@@ -111,6 +137,260 @@ func _ready() -> void:
 		_start_m11_bench.call_deferred()
 	elif _is_new_game:
 		sim.story.begin_new_game.call_deferred(true)
+
+
+func is_load_complete() -> bool:
+	return _load_complete
+
+
+func get_last_warmup_stats() -> Dictionary:
+	return _warmup_stats.duplicate(true)
+
+
+## Staged multi-frame harbor build + shader warmup driven by SceneRouter behind LoadingScreen (#248, #249).
+func run_staged_load(on_progress: Callable = Callable()) -> void:
+	if _load_complete:
+		if on_progress.is_valid():
+			on_progress.call(1.0, "Ready to cast off!")
+		return
+	var report := func(frac: float, stage: String) -> void:
+		if on_progress.is_valid():
+			on_progress.call(frac, stage)
+
+	# Stage 1: Sea & harbor set (pier, island, lighthouse, town, horizon).
+	report.call(0.08, "Charting the cove...")
+	_build_sea()
+	_build_pier_and_props()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+
+	# Stage 2: Owner character, office room, and live diorama buildings/boats/navmesh.
+	report.call(0.28, "Setting up the buildings...")
+	_apply_owner_look()
+	_build_office_room()
+	_build_diorama()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+
+	# Stage 3: HUD, 3D fishing scene, guide, photo mode, and dev tools.
+	report.call(0.46, "Rigging the lines and crew...")
+	_build_hud()
+	_build_fishing()
+	_build_guide()
+	_build_photo_mode()
+	_build_dev_overlay()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+
+	# Stage 4: Signals, weather VFX, seasons, Northgate, ambience, and initial sync.
+	report.call(0.60, "Raising the pier and town...")
+	_finalize_harbor_world()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+
+	# Stage 5: Camera-visible shader, material, particle, and fishing HUD icon warmup.
+	report.call(0.64, "Warming the lanterns and tide...")
+	await _run_shader_warmup(func(w_frac: float) -> void:
+		report.call(lerpf(0.64, 0.96, clampf(w_frac, 0.0, 1.0)), "Warming the lanterns and tide...")
+	)
+	if not is_inside_tree():
+		return
+
+	_load_complete = true
+	_time_of_day.paused = false
+	camera_rig.set_input_locked(false)
+	set_process(true)
+	set_process_input(true)
+	set_process_unhandled_input(true)
+	_start_post_load_routines()
+	report.call(1.0, "Ready to cast off!")
+
+
+## Runs the camera-visible shader/material/particle/icon warmup and returns stats (also used by tests).
+func run_shader_warmup_now() -> Dictionary:
+	await _run_shader_warmup(Callable())
+	return get_last_warmup_stats()
+
+
+func _run_shader_warmup(on_step: Callable) -> void:
+	if not is_inside_tree() or camera_rig == null or camera_rig.camera == null:
+		_warmup_stats = {"materials": 0, "particles": 0, "icons": 0, "frames": 0, "cleaned": true}
+		return
+	var cam := camera_rig.camera
+	var prev_current := cam.current
+	cam.current = true
+	var rig := Node3D.new()
+	rig.name = "ShaderWarmupRig"
+	rig.position = Vector3(0.0, 0.0, -2.6)
+	cam.add_child(rig)
+
+	var low_fx := Settings.is_low_effects() if Settings != null else false
+	var specs := _collect_warmup_specs(low_fx)
+	var icon_specs := Fishing3D.warmup_hud_icon_specs()
+	var batch_size := 4
+	var icon_batch := 4
+	var total_batches := maxi(
+		int(ceil(float(specs.size()) / float(batch_size))),
+		int(ceil(float(icon_specs.size()) / float(icon_batch)))
+	)
+	var warmed_mats := 0
+	var warmed_particles := 0
+	var warmed_icons := 0
+	var frames_used := 0
+
+	for b in range(maxi(total_batches, 1)):
+		var batch_nodes: Array[Node] = []
+		var start_i := b * batch_size
+		var end_i := mini(start_i + batch_size, specs.size())
+		for i in range(start_i, end_i):
+			var spec: Dictionary = specs[i]
+			var node := _instantiate_warmup_spec(spec, i - start_i)
+			if node != null:
+				rig.add_child(node)
+				batch_nodes.append(node)
+				if str(spec.get("kind", "")) == "particles":
+					warmed_particles += 1
+				else:
+					warmed_mats += 1
+
+		var i_start := b * icon_batch
+		var i_end := mini(i_start + icon_batch, icon_specs.size())
+		for j in range(i_start, i_end):
+			var entry: Array = icon_specs[j]
+			HudIcons.get_icon(str(entry[0]), entry[1] as Color)
+			warmed_icons += 1
+
+		# Let the renderer draw this small batch so OpenGL/WebGL compiles the shader programs.
+		await get_tree().process_frame
+		frames_used += 1
+		for n in batch_nodes:
+			if is_instance_valid(n):
+				if n.get_parent() != null:
+					n.get_parent().remove_child(n)
+				n.queue_free()
+		if not is_inside_tree():
+			return
+		if on_step.is_valid():
+			on_step.call(float(b + 1) / float(maxi(total_batches, 1)))
+
+	if is_instance_valid(rig):
+		if rig.get_parent() != null:
+			rig.get_parent().remove_child(rig)
+		rig.queue_free()
+	await get_tree().process_frame
+	if is_instance_valid(cam):
+		cam.current = prev_current
+	_warmup_stats = {
+		"materials": warmed_mats,
+		"particles": warmed_particles,
+		"icons": warmed_icons,
+		"frames": frames_used,
+		"cleaned": cam.get_node_or_null("ShaderWarmupRig") == null if is_instance_valid(cam) else true,
+	}
+
+
+func _collect_warmup_specs(low_fx: bool) -> Array[Dictionary]:
+	var specs: Array[Dictionary] = []
+	var tiny_box := BoxMesh.new()
+	tiny_box.size = Vector3(0.05, 0.05, 0.05)
+
+	# 1. Core harbor matte, textured, vertex-colored, emissive, glow-palette, and blob materials.
+	specs.append({"kind": "mesh", "name": "WarmupMatte", "mesh": tiny_box, "material": HarborArt.mat(HarborArt.TIMBER), "scale": 1.0})
+	specs.append({"kind": "mesh", "name": "WarmupBatch", "mesh": tiny_box, "material": HarborArt.shared_batch_material(), "scale": 1.0})
+	var clap_tex := _load_tex("wall_clapboard.png")
+	if clap_tex != null:
+		specs.append({"kind": "mesh", "name": "WarmupTexMat", "mesh": tiny_box, "material": HarborArt.tex_mat(clap_tex, HarborArt.SHED_RED, Vector3(2.0, 1.5, 1.0)), "scale": 1.0})
+	specs.append({"kind": "mesh", "name": "WarmupEmissive", "mesh": tiny_box, "material": HarborArt.mat(HarborArt.LANTERN, 0.9, HarborArt.LANTERN), "scale": 1.0})
+	specs.append({"kind": "mesh", "name": "WarmupGlowBatch", "mesh": tiny_box, "material": WorldBatch.glow_material(0.6), "scale": 1.0})
+	specs.append({"kind": "mesh", "name": "WarmupBlob", "mesh": tiny_box, "material": HarborArt.blob_shadow_material(0.42), "scale": 1.0})
+
+	# 2. Harbor custom shaders (season_land back & double-sided, wind_sway cloth, lighthouse beam, harbor_water).
+	var season_shader := load("res://shaders/season_land.gdshader") as Shader
+	if season_shader != null:
+		var sm_back := ShaderMaterial.new()
+		sm_back.shader = season_shader
+		specs.append({"kind": "mesh", "name": "WarmupSeasonBack", "mesh": tiny_box, "material": sm_back, "scale": 1.0})
+	if _set != null:
+		var grass := _set.find_child("GrassTufts", true, false) as GeometryInstance3D
+		if grass != null and grass.material_override != null:
+			specs.append({"kind": "mesh", "name": "WarmupSeasonDouble", "mesh": tiny_box, "material": grass.material_override, "scale": 1.0})
+	specs.append({"kind": "mesh", "name": "WarmupWindSway", "mesh": tiny_box, "material": WorldBatch.cloth_material(), "scale": 1.0})
+	var beam_shader := load("res://shaders/light_beam.gdshader") as Shader
+	if beam_shader != null:
+		var bm := ShaderMaterial.new()
+		bm.shader = beam_shader
+		bm.set_shader_parameter("strength", 0.2)
+		specs.append({"kind": "mesh", "name": "WarmupLightBeam", "mesh": tiny_box, "material": bm, "scale": 1.0})
+	if _sea_mat != null:
+		specs.append({"kind": "mesh", "name": "WarmupWater", "mesh": tiny_box, "material": _sea_mat, "scale": 1.0})
+
+	# 3. Weather CPUParticles3D (rain streaks, sea spray puff billboard, seasonal drift).
+	if _weather_vfx != null:
+		var rain_p := _weather_vfx.get_node_or_null("RainParticles") as CPUParticles3D
+		if rain_p != null and rain_p.mesh != null:
+			specs.append({"kind": "particles", "name": "WarmupRainParticles", "mesh": rain_p.mesh})
+		var spray_p := _weather_vfx.get_node_or_null("SprayParticles") as CPUParticles3D
+		if spray_p != null and spray_p.mesh != null:
+			specs.append({"kind": "particles", "name": "WarmupSprayParticles", "mesh": spray_p.mesh})
+		var drift_p := _weather_vfx.get_node_or_null("SeasonDrift") as CPUParticles3D
+		if drift_p != null and drift_p.mesh != null:
+			specs.append({"kind": "particles", "name": "WarmupDriftParticles", "mesh": drift_p.mesh})
+		else:
+			var fallback_quad := QuadMesh.new()
+			fallback_quad.size = Vector2(0.08, 0.08)
+			var fm := StandardMaterial3D.new()
+			fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+			fm.vertex_color_use_as_albedo = true
+			fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			fallback_quad.material = fm
+			specs.append({"kind": "particles", "name": "WarmupDriftParticles", "mesh": fallback_quad})
+
+	# 4. Fishing essentials (fish_swim, fish_surface, fish_shadow, rod_bend, gull_flap, line, splash, spray, Label3D).
+	specs.append_array(FishingView.collect_warmup_specs(low_fx))
+	return specs
+
+
+func _instantiate_warmup_spec(spec: Dictionary, slot_index: int) -> Node3D:
+	var offset := Vector3((float(slot_index) - 1.5) * 0.14, 0.0, 0.0)
+	match str(spec.get("kind", "mesh")):
+		"particles":
+			var p := CPUParticles3D.new()
+			p.name = str(spec.get("name", "WarmupParticles"))
+			p.amount = 2
+			p.lifetime = 0.25
+			p.preprocess = 0.1
+			p.one_shot = false
+			p.emitting = true
+			p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			p.mesh = spec.get("mesh") as Mesh
+			p.position = offset
+			p.scale = Vector3.ONE * 0.15
+			return p
+		"label3d":
+			var l := Label3D.new()
+			l.name = str(spec.get("name", "WarmupLabel"))
+			l.text = str(spec.get("text", "? !"))
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			l.no_depth_test = true
+			l.font_size = int(spec.get("font_size", 72))
+			l.pixel_size = 0.001
+			l.outline_size = int(spec.get("outline_size", 14))
+			l.position = offset
+			return l
+		_:
+			var mi := MeshInstance3D.new()
+			mi.name = str(spec.get("name", "WarmupMesh"))
+			mi.mesh = spec.get("mesh") as Mesh
+			mi.material_override = spec.get("material") as Material
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.position = offset
+			mi.scale = Vector3.ONE * float(spec.get("scale", 0.05))
+			return mi
 
 
 ## Benchmark (#18): open a boat day and let FishingBench play it.
@@ -170,10 +450,9 @@ func _exit_tree() -> void:
 
 
 func _on_video_setting_changed(key: String, _value: Variant) -> void:
-	if key in ["video/glow", "video/effects_quality"] and world_env != null and world_env.environment != null:
-		world_env.environment.glow_enabled = Settings.is_glow_enabled()
-	if key in ["video/shadows", "video/effects_quality"] and sun_light != null:
-		sun_light.shadow_enabled = Settings.is_shadows_enabled()
+	if key in ["video/glow", "video/shadows", "video/effects_quality"]:
+		var env := world_env.environment if world_env != null else null
+		HarborArt.apply_environment_quality(env, sun_light, Settings)
 	if key in ["video/simple_water", "video/effects_quality"] and _sea_mat != null:
 		_sea_mat.set_shader_parameter("simple_water", 1.0 if Settings.is_simple_water() else 0.0)
 	if key in ["video/weather_particles", "video/effects_quality"] and _weather_vfx != null:
@@ -256,7 +535,7 @@ func _apply_owner_look() -> void:
 # --- SceneRouter view host ---
 
 func can_enter_view(view: String) -> bool:
-	return view in ["diorama", "fishing"]
+	return _load_complete and view in ["diorama", "fishing"]
 
 
 func enter_view(view: String, params: Dictionary = {}) -> void:
@@ -740,50 +1019,9 @@ func _process(delta: float) -> void:
 
 
 func _setup_environment() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.50, 0.70, 0.78)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.70, 0.80, 0.88)
-	env.ambient_light_energy = 0.42
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.05
-	env.tonemap_white = 6.0
-	# Aerial perspective: distant sea melts into the sky colour.
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = 34.0
-	env.fog_depth_end = 95.0
-	env.fog_depth_curve = 1.4
-	env.fog_density = 1.0
-	env.fog_light_color = env.background_color
-	env.fog_sky_affect = 0.0
-	# Gentle bloom so lanterns and the lighthouse glow at dusk.
-	env.glow_enabled = true
-	env.glow_intensity = 0.55
-	env.glow_strength = 0.9
-	env.glow_bloom = 0.04
-	env.glow_hdr_threshold = 0.95
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
-	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.08
-	env.adjustment_contrast = 1.04
-	world_env.environment = env
-
-	# Graphics settings (Settings): individual shadows, glow, simple water and weather particles.
-	var on_web := OS.has_feature("web")
-	env.glow_enabled = Settings.is_glow_enabled()
-	sun_light.shadow_enabled = Settings.is_shadows_enabled()
+	world_env.environment = HarborArt.create_harbor_environment(Settings)
+	HarborArt.configure_harbor_sun(sun_light, Settings)
 	Settings.changed.connect(_on_video_setting_changed)
-	sun_light.shadow_bias = 0.04
-	sun_light.shadow_normal_bias = 1.2
-	sun_light.shadow_blur = 1.6
-	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun_light.directional_shadow_max_distance = 42.0 if on_web else 55.0
-	if on_web:
-		# A 1024 atlas keeps the shadow pass light on integrated web GPUs.
-		RenderingServer.directional_shadow_atlas_set_size(1024, true)
-	sun_light.light_angular_distance = 1.5
 
 	_time_of_day = TimeOfDay.new()
 	_time_of_day.name = "TimeOfDay"
@@ -901,11 +1139,18 @@ func _build_office_room() -> void:
 
 
 func _build_diorama_and_hud() -> void:
+	_build_diorama()
+	_build_hud()
+
+
+func _build_diorama() -> void:
 	_diorama = HarborDiorama.new()
 	_diorama.name = "HarborDiorama"
 	harbor_world.add_child(_diorama)
 	_diorama.setup(sim, _boat_pivot, _time_of_day)
 
+
+func _build_hud() -> void:
 	_harbor_hud = HarborHUD.new()
 	_harbor_hud.name = "HarborHUD"
 	$HUD.add_child(_harbor_hud)

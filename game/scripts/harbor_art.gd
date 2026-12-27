@@ -26,7 +26,11 @@ const EMBER := Color(1.0, 0.52, 0.22)
 static var _model_cache: Dictionary = {}
 static var _mat_cache: Dictionary = {}
 static var _blob_tex: Texture2D
+static var _blob_mesh_cache: Dictionary = {}
 static var _water_noise_tex: Texture2D
+
+const CLAY_SPECULAR := 0.25
+const ROUGHNESS_STEP := 0.05
 
 
 ## Drops the cached models, materials and textures. App.quit() calls this so
@@ -35,7 +39,90 @@ static func clear_caches() -> void:
 	_model_cache = {}
 	_mat_cache = {}
 	_blob_tex = null
+	_blob_mesh_cache = {}
 	_water_noise_tex = null
+
+
+static func mat_cache_size() -> int:
+	return _mat_cache.size()
+
+
+## Quantizes roughness to clay-toy steps so micro-differences (0.88 vs 0.90) share
+## materials without changing the matte Nordic look.
+static func _norm_roughness(roughness: float) -> float:
+	return snappedf(clampf(roughness, 0.05, 1.0), ROUGHNESS_STEP)
+
+
+static func _has_emission(emission: Color) -> bool:
+	return emission.r > 0.001 or emission.g > 0.001 or emission.b > 0.001
+
+
+## Shared Environment factory used by both MainMenu and HarborSpike so both scenes
+## compile the exact same GLSL shader path (tonemap, glow, adjustment, depth fog)
+## without recompiling materials when transitioning or changing quality presets.
+static func create_harbor_environment(settings: Node = null) -> Environment:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.50, 0.70, 0.78)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.70, 0.80, 0.88)
+	env.ambient_light_energy = 0.42
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.05
+	env.tonemap_white = 6.0
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 34.0
+	env.fog_depth_end = 95.0
+	env.fog_depth_curve = 1.4
+	env.fog_density = 1.0
+	env.fog_light_color = env.background_color
+	env.fog_sky_affect = 0.0
+	env.glow_enabled = _setting_bool(settings, "is_glow_enabled", true)
+	env.glow_intensity = 0.55
+	env.glow_strength = 0.9
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 0.95
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	# Keep tonemapping and adjustment enabled consistently across quality levels
+	# so toggling presets never triggers a full post-process/material recompile.
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.04
+	return env
+
+
+## Shared DirectionalLight3D shadow configuration for MainMenu and HarborSpike.
+static func configure_harbor_sun(sun: DirectionalLight3D, settings: Node = null) -> void:
+	if sun == null:
+		return
+	var on_web := OS.has_feature("web")
+	sun.shadow_enabled = _setting_bool(settings, "is_shadows_enabled", true)
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.2
+	sun.shadow_blur = 1.6
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 42.0 if on_web else 55.0
+	if on_web:
+		RenderingServer.directional_shadow_atlas_set_size(1024, true)
+	sun.light_angular_distance = 1.5
+
+
+## Live graphics toggle sync shared between MainMenu and HarborSpike.
+## Keeps tonemap/adjustment flags constant across presets.
+static func apply_environment_quality(env: Environment, sun: DirectionalLight3D, settings: Node = null) -> void:
+	if env != null:
+		env.glow_enabled = _setting_bool(settings, "is_glow_enabled", true)
+		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		env.adjustment_enabled = true
+	if sun != null:
+		sun.shadow_enabled = _setting_bool(settings, "is_shadows_enabled", true)
+
+
+static func _setting_bool(settings: Node, method: String, fallback: bool) -> bool:
+	if settings != null and settings.has_method(method):
+		return bool(settings.call(method))
+	return fallback
 
 
 ## Seamless 128x128 RGBA8 noise texture for harbor_water.gdshader (replaces ~21
@@ -97,32 +184,58 @@ static func water_noise_texture() -> Texture2D:
 	return _water_noise_tex
 
 
-## Matte clay-like material (cached by colour + roughness).
+## Matte clay-like material (cached by normalized colour, quantized roughness and emission).
 static func mat(color: Color, roughness: float = 0.9, emission: Color = Color.BLACK) -> StandardMaterial3D:
-	var key := "%s|%.2f|%s" % [color.to_html(), roughness, emission.to_html()]
+	var r := _norm_roughness(roughness)
+	var has_alpha := color.a < 0.995
+	var col := color if has_alpha else Color(color.r, color.g, color.b, 1.0)
+	var has_em := _has_emission(emission)
+	var em_key := Color(emission.r, emission.g, emission.b, 1.0).to_html(false) if has_em else "none"
+	var key := "mat|%s|%.2f|%s|%d" % [col.to_html(has_alpha), r, em_key, 1 if has_alpha else 0]
 	if _mat_cache.has(key):
-		return _mat_cache[key]
+		return _mat_cache[key] as StandardMaterial3D
 	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = roughness
-	m.metallic_specular = 0.25
-	if emission != Color.BLACK:
+	m.albedo_color = col
+	m.roughness = r
+	m.metallic = 0.0
+	m.metallic_specular = CLAY_SPECULAR
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	m.cull_mode = BaseMaterial3D.CULL_BACK
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if has_alpha else BaseMaterial3D.TRANSPARENCY_DISABLED
+	if has_em:
 		m.emission_enabled = true
-		m.emission = emission
+		m.emission = Color(emission.r, emission.g, emission.b, 1.0)
 		m.emission_energy_multiplier = 1.0
 	_mat_cache[key] = m
 	return m
 
 
+## Textured matte material (cached by texture, tint, UV scale and quantized roughness).
+## Shares identical shader-permutation flags with mat() for fewer GLSL program variants.
 static func tex_mat(tex: Texture2D, tint: Color, uv_scale: Vector3, roughness: float = 0.9) -> StandardMaterial3D:
+	if tex == null:
+		return mat(tint, roughness)
+	var r := _norm_roughness(roughness)
+	var has_alpha := tint.a < 0.995
+	var col := tint if has_alpha else Color(tint.r, tint.g, tint.b, 1.0)
+	var tex_key := tex.resource_path if tex.resource_path != "" else str(tex.get_instance_id())
+	var key := "tex|%s|%s|%.2f,%.2f,%.2f|%.2f|%d" % [
+		tex_key, col.to_html(has_alpha), uv_scale.x, uv_scale.y, uv_scale.z, r, 1 if has_alpha else 0
+	]
+	if _mat_cache.has(key):
+		return _mat_cache[key] as StandardMaterial3D
 	var m := StandardMaterial3D.new()
-	m.albedo_color = tint
-	m.roughness = roughness
-	m.metallic_specular = 0.2
-	if tex != null:
-		m.albedo_texture = tex
-		m.uv1_scale = uv_scale
-		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.albedo_color = col
+	m.roughness = r
+	m.metallic = 0.0
+	m.metallic_specular = CLAY_SPECULAR
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	m.cull_mode = BaseMaterial3D.CULL_BACK
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if has_alpha else BaseMaterial3D.TRANSPARENCY_DISABLED
+	m.albedo_texture = tex
+	m.uv1_scale = uv_scale
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_mat_cache[key] = m
 	return m
 
 
@@ -191,12 +304,30 @@ static func set_cast_shadow(root: Node, enabled: bool) -> void:
 		set_cast_shadow(child, enabled)
 
 
-## Shared matte vertex-colour material for batched static meshes (new instance per mesh).
+## Matte vertex-colour material for batched static meshes (new mutable instance per call
+## so callers like WorldBatch.glow_material or SkarraFlora can safely customize flags).
 static func batch_material(roughness: float = 0.9) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
-	m.roughness = roughness
-	m.metallic_specular = 0.25
+	m.roughness = _norm_roughness(roughness)
+	m.metallic = 0.0
+	m.metallic_specular = CLAY_SPECULAR
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	m.cull_mode = BaseMaterial3D.CULL_BACK
+	m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	return m
+
+
+## Cached read-only matte vertex-colour material for unmutated static batches.
+static func shared_batch_material(roughness: float = 0.9, cull_disabled: bool = false) -> StandardMaterial3D:
+	var r := _norm_roughness(roughness)
+	var key := "batch|%.2f|%d" % [r, 1 if cull_disabled else 0]
+	if _mat_cache.has(key):
+		return _mat_cache[key] as StandardMaterial3D
+	var m := batch_material(r)
+	if cull_disabled:
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mat_cache[key] = m
 	return m
 
 
@@ -301,7 +432,7 @@ static func merge_static(parent: Node3D, merged_name: String = "MergedMesh", cas
 	var merged := MeshInstance3D.new()
 	merged.name = merged_name
 	merged.mesh = mesh
-	merged.material_override = batch_material()
+	merged.material_override = shared_batch_material()
 	merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(merged)
 	return merged
@@ -325,21 +456,40 @@ static func _ensure_blob_tex() -> Texture2D:
 	return _blob_tex
 
 
-static func blob_shadow(radius: float, strength: float = 0.42) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.name = "BlobShadow"
+static func _blob_quad_mesh(radius: float) -> PlaneMesh:
+	var r := snappedf(maxf(radius, 0.05), 0.05)
+	var key := "%.2f" % r
+	if _blob_mesh_cache.has(key):
+		return _blob_mesh_cache[key] as PlaneMesh
 	var qm := PlaneMesh.new()
-	qm.size = Vector2(radius * 2.0, radius * 2.0)
-	mi.mesh = qm
-	mi.position = Vector3(0.0, 0.015, 0.0)
+	qm.size = Vector2(r * 2.0, r * 2.0)
+	_blob_mesh_cache[key] = qm
+	return qm
+
+
+static func blob_shadow_material(strength: float = 0.42) -> StandardMaterial3D:
+	var s := snappedf(clampf(strength, 0.05, 1.0), 0.05)
+	var key := "blob|%.2f" % s
+	if _mat_cache.has(key):
+		return _mat_cache[key] as StandardMaterial3D
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_BACK
 	m.albedo_texture = _ensure_blob_tex()
-	m.albedo_color = Color(0.05, 0.08, 0.12, strength)
+	m.albedo_color = Color(0.05, 0.08, 0.12, s)
 	m.no_depth_test = false
 	m.render_priority = -1
-	mi.material_override = m
+	_mat_cache[key] = m
+	return m
+
+
+static func blob_shadow(radius: float, strength: float = 0.42) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "BlobShadow"
+	mi.mesh = _blob_quad_mesh(radius)
+	mi.position = Vector3(0.0, 0.015, 0.0)
+	mi.material_override = blob_shadow_material(strength)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 
@@ -350,8 +500,7 @@ static func blob_shadow_multimesh(node_name: String, entries: Array[Dictionary])
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
-	var qm := PlaneMesh.new()
-	qm.size = Vector2.ONE
+	var qm := _blob_quad_mesh(0.5)
 	mm.mesh = qm
 	mm.instance_count = entries.size()
 	for i in range(entries.size()):
@@ -364,13 +513,20 @@ static func blob_shadow_multimesh(node_name: String, entries: Array[Dictionary])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = node_name
 	mmi.multimesh = mm
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = _ensure_blob_tex()
-	m.no_depth_test = false
-	m.render_priority = -1
+	var key := "blob_mm"
+	var m: StandardMaterial3D
+	if _mat_cache.has(key):
+		m = _mat_cache[key] as StandardMaterial3D
+	else:
+		m = StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_BACK
+		m.vertex_color_use_as_albedo = true
+		m.albedo_texture = _ensure_blob_tex()
+		m.no_depth_test = false
+		m.render_priority = -1
+		_mat_cache[key] = m
 	mmi.material_override = m
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mmi

@@ -30,8 +30,16 @@ const FOV_FIGHT: float = 45.0
 const FOV_LAST_STAND: float = 41.0
 const SPRAY_POOL: int = 3
 const FOAM := Color(0.95, 0.99, 1.0)
+const GULL_SHADER_PATH := "res://shaders/gull_flap.gdshader"
 
 static var _fishing_lib_cache: AnimationLibrary = null
+static var _gull_shader_cache: Shader = null
+static var _gull_mesh_cache: ArrayMesh = null
+static var _particle_mesh_cache: SphereMesh = null
+static var _particle_mat_cache: StandardMaterial3D = null
+static var _splash_torus_cache: TorusMesh = null
+static var _quad_mesh_cache: Dictionary = {}
+static var _line_mat_cache: StandardMaterial3D = null
 
 var controller: FishingController
 var camera: Camera3D
@@ -88,6 +96,8 @@ var _rod_kick: float = 0.0
 var _tell_splash_t: float = 0.0
 var _posing: bool = false
 var _calm: bool = false # reduce motion: no zoom punches, no shake
+var _live_agents: Dictionary = {}
+var _live_flocks: Dictionary = {}
 
 
 func _ready() -> void:
@@ -113,12 +123,7 @@ func _ready() -> void:
 	_line_inst.name = "Line"
 	_line_inst.mesh = _line_mesh
 	_line_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var lm := StandardMaterial3D.new()
-	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	lm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	lm.vertex_color_use_as_albedo = true
-	_line_inst.material_override = lm
+	_line_inst.material_override = _get_line_material()
 	add_child(_line_inst)
 
 	_lure_dot = _flat_quad("LureGlint", 0.5, true)
@@ -140,8 +145,9 @@ func _ready() -> void:
 	add_child(_reticle)
 	_power_ring = _ring("PowerRing", 0.3, Color(1.0, 0.55, 0.2, 0.95))
 	add_child(_power_ring)
+	var splash_mesh := _get_splash_torus()
 	for i in 6:
-		var s := _ring("Splash%d" % i, 0.5, Color(0.95, 0.99, 1.0, 0.0))
+		var s := _ring("Splash%d" % i, 0.5, Color(0.95, 0.99, 1.0, 0.0), splash_mesh)
 		s.visible = false
 		add_child(s)
 		_splashes.append(s)
@@ -227,7 +233,49 @@ func setup(p_controller: FishingController, spot: Dictionary) -> void:
 	_jump_t = -1.0
 	_next_jump = 3.0
 	_jump_fish.visible = false
+	_prebuild_session_visuals()
 	_connect_controller()
+
+
+## Pre-builds initial fish shadows, species meshes, clue quads/flocks, hot spots,
+## and binds surface-fish materials during setup() so the first retrieve/fight
+## frames never hitch on lazy allocations or procedural mesh generation (#249).
+func _prebuild_session_visuals() -> void:
+	if controller == null or controller.pond == null:
+		return
+	var sample_sp: Dictionary = {}
+	var raw_pool: Variant = controller.pond.get("_pool")
+	if typeof(raw_pool) == TYPE_ARRAY:
+		for item: Variant in raw_pool as Array:
+			if typeof(item) == TYPE_DICTIONARY:
+				var sp := item as Dictionary
+				FishMeshBuilder.mesh_for(sp, "normal")
+				if sample_sp.is_empty():
+					sample_sp = sp
+	for a in controller.pond.agents:
+		if not _shadows.has(a):
+			_shadows[a] = _make_shadow(a)
+		if sample_sp.is_empty():
+			sample_sp = a.species
+	if not sample_sp.is_empty():
+		var base_len := float(sample_sp.get("base_length_cm", 35.0))
+		_set_model_fish(_fish_model, sample_sp, "normal", base_len, 1.0, 0.0, 11.0)
+		_fish_model.visible = false
+		_set_model_fish(_jump_fish, sample_sp, "normal", base_len, 1.0, 0.0, 15.0)
+		_jump_fish.visible = false
+	var clues := controller.pond.clue_points()
+	while _ripples.size() < clues.size():
+		var mi := _flat_quad("Ripple", 1.0, true)
+		(mi.material_override as ShaderMaterial).set_shader_parameter("tint", Color(0.9, 0.97, 1.0))
+		mi.visible = false
+		add_child(mi)
+		_ripples.append({"mesh": mi, "t": randf() * 3.0, "is_legend": false})
+	for clue in clues:
+		if bool(clue.get("birds", false)):
+			var id := int(clue["id"])
+			if not _flocks.has(id):
+				_flocks[id] = _make_flock()
+	_ensure_hot_spot_marks(controller.pond.hot_spots.size())
 
 
 ## The horizon of the ground being fished.
@@ -314,6 +362,195 @@ func _connect_controller() -> void:
 
 static func clear_caches() -> void:
 	_fishing_lib_cache = null
+	_gull_shader_cache = null
+	_gull_mesh_cache = null
+	_particle_mesh_cache = null
+	_particle_mat_cache = null
+	_splash_torus_cache = null
+	_quad_mesh_cache.clear()
+	_line_mat_cache = null
+
+
+static func _get_gull_shader() -> Shader:
+	if _gull_shader_cache == null:
+		_gull_shader_cache = load(GULL_SHADER_PATH) as Shader
+	return _gull_shader_cache
+
+
+static func _get_gull_mesh() -> ArrayMesh:
+	if _gull_mesh_cache != null:
+		return _gull_mesh_cache
+	var gb := WorldBatch.new()
+	var white := Color(0.96, 0.96, 0.94)
+	var grey := Color(0.62, 0.66, 0.70)
+	var beak := Color(0.98, 0.72, 0.2)
+	gb.box_at(Vector3(0.14, 0.12, 0.4), Vector3.ZERO, white)
+	gb.box_at(Vector3(0.045, 0.045, 0.09), Vector3(0, 0.02, -0.24), beak)
+	for side: float in [-1.0, 1.0]:
+		gb.box_at(Vector3(0.54, 0.03, 0.2), Vector3(0.33 * side, 0.03, 0.02), white)
+		gb.box_at(Vector3(0.16, 0.03, 0.14), Vector3(0.55 * side, 0.03, 0.04), grey)
+	_gull_mesh_cache = gb.mesh()
+	return _gull_mesh_cache
+
+
+static func _get_line_material() -> StandardMaterial3D:
+	if _line_mat_cache != null:
+		return _line_mat_cache
+	var lm := StandardMaterial3D.new()
+	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	lm.vertex_color_use_as_albedo = true
+	_line_mat_cache = lm
+	return _line_mat_cache
+
+
+static func _get_particle_mesh() -> SphereMesh:
+	if _particle_mesh_cache != null:
+		return _particle_mesh_cache
+	var sm := SphereMesh.new()
+	sm.radius = 0.035
+	sm.height = 0.07
+	sm.radial_segments = 6
+	sm.rings = 3
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_BACK
+	m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	m.albedo_color = FOAM
+	_particle_mat_cache = m
+	sm.material = m
+	_particle_mesh_cache = sm
+	return _particle_mesh_cache
+
+
+static func _get_splash_torus() -> TorusMesh:
+	if _splash_torus_cache != null:
+		return _splash_torus_cache
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.43
+	tm.outer_radius = 0.50
+	tm.rings = 24
+	tm.ring_segments = 4
+	_splash_torus_cache = tm
+	return _splash_torus_cache
+
+
+static func _get_quad_mesh(quad_size: float) -> PlaneMesh:
+	var key := "%.2f" % snappedf(quad_size, 0.05)
+	if _quad_mesh_cache.has(key):
+		return _quad_mesh_cache[key] as PlaneMesh
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(quad_size, quad_size)
+	_quad_mesh_cache[key] = pm
+	return pm
+
+
+## Preloads static fishing meshes, animation library and shaders (called during harbor loading warmup).
+static func warmup_resources() -> void:
+	if _fishing_lib_cache == null and ResourceLoader.exists(FISHING_ANIMS_PATH):
+		_fishing_lib_cache = load(FISHING_ANIMS_PATH) as AnimationLibrary
+	_get_gull_shader()
+	_get_gull_mesh()
+	_get_line_material()
+	_get_particle_mesh()
+	_get_splash_torus()
+
+
+## Returns lightweight camera-visible warmup specs for all fishing shaders, materials,
+## particles and 3D interest labels so first cast/retrieve/fight stays hitch-free (#248, #249).
+static func collect_warmup_specs(low_effects: bool = false) -> Array[Dictionary]:
+	warmup_resources()
+	var specs: Array[Dictionary] = []
+	var sample_sp := {
+		"id": "cod",
+		"body": "slim",
+		"color": "#6d8892",
+		"belly_color": "#ebeae2",
+		"pattern": "mottled",
+		"sheen": 0.55,
+	}
+	var fish_mesh := FishMeshBuilder.mesh_for(sample_sp, "normal")
+	specs.append({
+		"kind": "mesh",
+		"name": "WarmupFishSwim",
+		"mesh": fish_mesh,
+		"material": FishMaterials.swim_material(sample_sp, "normal", 0.0, low_effects),
+		"scale": 0.02,
+	})
+	specs.append({
+		"kind": "mesh",
+		"name": "WarmupFishSurface",
+		"mesh": fish_mesh,
+		"material": FishMaterials.surface_material(sample_sp, "normal"),
+		"scale": 0.02,
+	})
+	var dot_mat := ShaderMaterial.new()
+	dot_mat.shader = SHADOW_SHADER
+	dot_mat.set_shader_parameter("dot", true)
+	dot_mat.set_shader_parameter("opacity", 0.5)
+	specs.append({
+		"kind": "mesh",
+		"name": "WarmupFishShadowDot",
+		"mesh": _get_quad_mesh(0.5),
+		"material": dot_mat,
+		"scale": 0.04,
+	})
+	var rod_mat_w := ShaderMaterial.new()
+	rod_mat_w.shader = ROD_SHADER
+	rod_mat_w.set_shader_parameter("use_vertex_color", 1.0)
+	rod_mat_w.set_shader_parameter("rod_length", 2.15)
+	rod_mat_w.set_shader_parameter("bend_start", 0.30)
+	var rod_box := BoxMesh.new()
+	rod_box.size = Vector3(0.02, 0.08, 0.02)
+	specs.append({
+		"kind": "mesh",
+		"name": "WarmupRodBend",
+		"mesh": rod_box,
+		"material": rod_mat_w,
+		"scale": 0.25,
+	})
+	var gull_mat := ShaderMaterial.new()
+	gull_mat.shader = _get_gull_shader()
+	gull_mat.set_shader_parameter("hinge_x", 0.06)
+	specs.append({
+		"kind": "mesh",
+		"name": "WarmupGullFlap",
+		"mesh": _get_gull_mesh(),
+		"material": gull_mat,
+		"scale": 0.03,
+	})
+	specs.append({
+		"kind": "mesh",
+		"name": "WarmupFishingLine",
+		"mesh": _get_quad_mesh(0.5),
+		"material": _get_line_material(),
+		"scale": 0.03,
+	})
+	var splash_mat := StandardMaterial3D.new()
+	splash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	splash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	splash_mat.albedo_color = Color(0.95, 0.99, 1.0, 0.5)
+	specs.append({
+		"kind": "mesh",
+		"name": "WarmupFishingSplash",
+		"mesh": _get_splash_torus(),
+		"material": splash_mat,
+		"scale": 0.03,
+	})
+	specs.append({
+		"kind": "particles",
+		"name": "WarmupFishingSpray",
+		"mesh": _get_particle_mesh(),
+	})
+	specs.append({
+		"kind": "label3d",
+		"name": "WarmupInterestLabel",
+		"text": "? ! ...",
+		"font_size": 72,
+		"outline_size": 14,
+	})
+	return specs
 
 
 func get_angler_animator() -> CharacterAnimator:
@@ -629,6 +866,8 @@ func _update_rod(delta: float) -> void:
 
 
 func _update_line(tip: Vector3, end: Vector3) -> void:
+	if _line_inst == null or not _line_inst.visible:
+		return
 	var c := controller
 	var S := FishingController.State
 	var tension := 0.15
@@ -697,9 +936,9 @@ func _is_occluded_by_boat(world_pos: Vector3) -> bool:
 
 func _update_fish(delta: float) -> void:
 	var c := controller
-	var live := {}
+	_live_agents.clear()
 	for a in c.pond.agents:
-		live[a] = true
+		_live_agents[a] = true
 		if not _shadows.has(a):
 			_shadows[a] = _make_shadow(a)
 		var s: Dictionary = _shadows[a]
@@ -744,26 +983,36 @@ func _update_fish(delta: float) -> void:
 		var icon: Label3D = s["icon"]
 		var which := a.interest_icon()
 		icon.visible = which > 0
-		icon.scale = Vector3.ONE * (lerpf(0.75, 1.25, a.interest) if which == 1 else 1.1)
 		if which > 0:
+			icon.scale = Vector3.ONE * (lerpf(0.75, 1.25, a.interest) if which == 1 else 1.1)
+			var prev_which := int(s.get("icon_which", -1))
+			var prev_mood := int(s.get("icon_mood", -99))
+			if which != prev_which or a.mood != prev_mood:
+				s["icon_which"] = which
+				s["icon_mood"] = a.mood
+				match which:
+					3:
+						icon.text = "!"
+						icon.modulate = Color(1.0, 0.85, 0.25)
+					2:
+						icon.text = "..."
+						icon.modulate = Color(0.99, 0.96, 0.90)
+					_:
+						# Grows with interest; pale and small means it is losing interest.
+						icon.text = "?"
+						icon.modulate = Color(1.0, 0.88, 0.45) if a.mood > 0 else (Color(0.70, 0.78, 0.84) if a.mood < 0 else Color(0.88, 0.95, 1.0))
 			match which:
 				3:
-					icon.text = "!"
-					icon.modulate = Color(1.0, 0.85, 0.25)
 					icon.position = Vector3(a.pos.x, 0.85 + 0.08 * sin(_time * 12.0), a.pos.z)
 				2:
-					icon.text = "..."
-					icon.modulate = Color(0.99, 0.96, 0.90)
 					icon.position = Vector3(a.pos.x, 0.75 + 0.05 * sin(_time * 8.0), a.pos.z)
 				_:
-					# Grows with interest; pale and small means it is losing interest.
-					icon.text = "?"
-					icon.modulate = Color(1.0, 0.88, 0.45) if a.mood > 0 else (Color(0.70, 0.78, 0.84) if a.mood < 0 else Color(0.88, 0.95, 1.0))
 					icon.position = Vector3(a.pos.x, 0.72 + 0.04 * sin(_time * 5.0), a.pos.z)
-	for k in _shadows.keys():
-		if not live.has(k):
-			_free_shadow(k)
-			_shadows.erase(k)
+	if _shadows.size() > _live_agents.size():
+		for k in _shadows.keys():
+			if not _live_agents.has(k):
+				_free_shadow(k)
+				_shadows.erase(k)
 
 	# Jumping hooked fish and the landed fish on the line.
 	var S := FishingController.State
@@ -841,19 +1090,25 @@ static func _catch_offset(size: Vector3, flat: bool) -> Vector3:
 
 
 ## Places the generated fish mesh and wet surface shader on a model node, scaled
-## to the catch length. Reuses the ShaderMaterial until species/morph changes.
+## to the catch length. Reuses the mesh and ShaderMaterial until species/morph changes.
 func _set_model_fish(mi: MeshInstance3D, sp: Dictionary, morph: String, length_cm: float, size: float, flop_amp: float = 0.0, flop_speed: float = 11.0) -> void:
-	mi.mesh = FishMeshBuilder.mesh_for(sp, morph)
 	var key := "%s|%s" % [str(sp.get("id", "fish")), morph]
 	var mat := mi.material_override as ShaderMaterial
 	if mat == null or str(mi.get_meta("fish_mat_key", "")) != key:
+		mi.mesh = FishMeshBuilder.mesh_for(sp, morph)
 		mat = FishMaterials.surface_material(sp, morph, true)
 		mi.material_override = mat
 		mi.set_meta("fish_mat_key", key)
+		mi.set_meta("fish_flop_amp", -1.0)
+		mi.set_meta("fish_flop_speed", -1.0)
 	var body := str(sp.get("body", "slim"))
 	var use_flop := 0.0 if (_calm or body in ["lobster", "crab"]) else flop_amp
-	mat.set_shader_parameter("flop_amp", use_flop)
-	mat.set_shader_parameter("flop_speed", flop_speed)
+	if not is_equal_approx(float(mi.get_meta("fish_flop_amp", -1.0)), use_flop):
+		mat.set_shader_parameter("flop_amp", use_flop)
+		mi.set_meta("fish_flop_amp", use_flop)
+	if not is_equal_approx(float(mi.get_meta("fish_flop_speed", -1.0)), flop_speed):
+		mat.set_shader_parameter("flop_speed", flop_speed)
+		mi.set_meta("fish_flop_speed", flop_speed)
 	var metres := clampf(length_cm / 100.0, 0.25, 1.6)
 	mi.scale = Vector3.ONE * metres * size
 
@@ -902,7 +1157,7 @@ func _update_ripples(delta: float) -> void:
 		var mi := _flat_quad("Ripple", 1.0, true)
 		(mi.material_override as ShaderMaterial).set_shader_parameter("tint", Color(0.9, 0.97, 1.0))
 		add_child(mi)
-		_ripples.append({"mesh": mi, "t": randf() * 3.0})
+		_ripples.append({"mesh": mi, "t": randf() * 3.0, "is_legend": false})
 	for i in _ripples.size():
 		var r: Dictionary = _ripples[i]
 		var mi: MeshInstance3D = r["mesh"]
@@ -917,19 +1172,20 @@ func _update_ripples(delta: float) -> void:
 		var ph := fmod(float(r["t"]), period) / (1.5 if is_legend else 1.4)
 		mi.visible = shallow and ph < 1.0
 		if mi.visible:
-			(mi.material_override as ShaderMaterial).set_shader_parameter("tint", Color(1.0, 0.84, 0.34) if is_legend else Color(0.9, 0.97, 1.0))
+			if bool(r.get("is_legend", false)) != is_legend:
+				r["is_legend"] = is_legend
+				(mi.material_override as ShaderMaterial).set_shader_parameter("tint", Color(1.0, 0.84, 0.34) if is_legend else Color(0.9, 0.97, 1.0))
 			var p: Vector3 = clue["pos"]
 			mi.position = Vector3(p.x, 0.0, p.z)
 			mi.scale = Vector3.ONE * lerpf(0.4, 1.8, ph) * (0.7 + 0.15 * float(clue["size"]))
 			(mi.material_override as ShaderMaterial).set_shader_parameter("opacity", (1.0 - ph) * 0.28)
 
 
-## Bubbling patches the pond moves around: fish bite faster inside them.
-func _update_hot_spots(delta: float) -> void:
-	var spots := controller.pond.hot_spots
-	while _hot_marks.size() < spots.size():
+func _ensure_hot_spot_marks(count: int) -> void:
+	while _hot_marks.size() < count:
 		var ring := _flat_quad("HotSpotRing", 1.0, true)
 		(ring.material_override as ShaderMaterial).set_shader_parameter("tint", FOAM)
+		ring.visible = false
 		add_child(ring)
 		var bubbles := _particles("HotSpotBubbles", 22, 1.3)
 		bubbles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE_SURFACE
@@ -941,8 +1197,15 @@ func _update_hot_spots(delta: float) -> void:
 		bubbles.gravity = Vector3(0.0, -0.9, 0.0)
 		bubbles.scale_amount_min = 0.6
 		bubbles.scale_amount_max = 1.5
+		bubbles.visible = false
 		add_child(bubbles)
 		_hot_marks.append({"ring": ring, "bubbles": bubbles, "t": float(_hot_marks.size()) * 0.9})
+
+
+## Bubbling patches the pond moves around: fish bite faster inside them.
+func _update_hot_spots(delta: float) -> void:
+	var spots := controller.pond.hot_spots
+	_ensure_hot_spot_marks(spots.size())
 	var hide := controller.state in [FishingController.State.RESULT, FishingController.State.SUMMARY]
 	for i in _hot_marks.size():
 		var m := _hot_marks[i]
@@ -1022,26 +1285,27 @@ const DIVE_UP: float = 1.1
 ## Gulls circle over the schools the pond flags with birds and dive into
 ## them now and then, so a splash under a gull means fish right there.
 func _update_birds(delta: float, clues: Array[Dictionary]) -> void:
-	var live := {}
+	_live_flocks.clear()
 	for clue in clues:
 		if not bool(clue.get("birds", false)):
 			continue
 		var id := int(clue["id"])
-		live[id] = true
+		_live_flocks[id] = true
 		if not _flocks.has(id):
 			_flocks[id] = _make_flock()
 		var center: Vector3 = clue["pos"]
 		for g in _flocks[id]:
 			_step_gull(g, center, delta)
-	for id in _flocks.keys():
-		if not live.has(id):
-			# The school is gone: the birds fly off.
-			for g in _flocks[id]:
-				var n: Node3D = g["node"]
-				var tw := create_tween()
-				tw.tween_property(n, "position", n.position + Vector3(randf_range(-6, 6), 6.0, 8.0), 1.6)
-				tw.tween_callback(n.queue_free)
-			_flocks.erase(id)
+	if _flocks.size() > _live_flocks.size():
+		for id in _flocks.keys():
+			if not _live_flocks.has(id):
+				# The school is gone: the birds fly off.
+				for g in _flocks[id]:
+					var n: Node3D = g["node"]
+					var tw := create_tween()
+					tw.tween_property(n, "position", n.position + Vector3(randf_range(-6, 6), 6.0, 8.0), 1.6)
+					tw.tween_callback(n.queue_free)
+				_flocks.erase(id)
 
 
 func _step_gull(g: Dictionary, center: Vector3, delta: float) -> void:
@@ -1088,18 +1352,9 @@ func _step_gull(g: Dictionary, center: Vector3, delta: float) -> void:
 
 
 func _make_flock() -> Array:
-	# One vertex-colored gull mesh with shader wing flapping: 1 draw call per gull instead of 6 (-30 draws, #252).
-	var flap_shader := load("res://shaders/gull_flap.gdshader") as Shader
-	var gb := WorldBatch.new()
-	var white := Color(0.96, 0.96, 0.94)
-	var grey := Color(0.62, 0.66, 0.70)
-	var beak := Color(0.98, 0.72, 0.2)
-	gb.box_at(Vector3(0.14, 0.12, 0.4), Vector3.ZERO, white)
-	gb.box_at(Vector3(0.045, 0.045, 0.09), Vector3(0, 0.02, -0.24), beak)
-	for side: float in [-1.0, 1.0]:
-		gb.box_at(Vector3(0.54, 0.03, 0.2), Vector3(0.33 * side, 0.03, 0.02), white)
-		gb.box_at(Vector3(0.16, 0.03, 0.14), Vector3(0.55 * side, 0.03, 0.04), grey)
-	var gull_mesh := gb.mesh()
+	# Reuse cached vertex-colored gull mesh & wing-flap shader so new flocks allocate zero meshes/shaders (#249, #252).
+	var flap_shader := _get_gull_shader()
+	var gull_mesh := _get_gull_mesh()
 	var flock: Array = []
 	for i in GULLS_PER_FLOCK:
 		var mi := MeshInstance3D.new()
@@ -1165,16 +1420,7 @@ func _particles(node_name: String, amount: int, life: float) -> CPUParticles3D:
 	p.name = node_name
 	p.amount = amount
 	p.lifetime = life
-	var sm := SphereMesh.new()
-	sm.radius = 0.035
-	sm.height = 0.07
-	sm.radial_segments = 6
-	sm.rings = 3
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = FOAM
-	sm.material = m
-	p.mesh = sm
+	p.mesh = _get_particle_mesh()
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return p
 
@@ -1182,12 +1428,17 @@ func _particles(node_name: String, amount: int, life: float) -> CPUParticles3D:
 func _splash(at: Vector3, strength: float) -> void:
 	var s := _splashes[_splash_i]
 	_splash_i = (_splash_i + 1) % _splashes.size()
+	if s.has_meta("_splash_tw"):
+		var prev := s.get_meta("_splash_tw") as Tween
+		if prev != null and prev.is_valid():
+			prev.kill()
 	s.visible = true
 	s.position = Vector3(at.x, 0.08, at.z)
 	s.scale = Vector3.ONE * 0.3
 	var m := s.material_override as StandardMaterial3D
 	m.albedo_color.a = 0.85
 	var tw := create_tween().set_parallel(true)
+	s.set_meta("_splash_tw", tw)
 	tw.tween_property(s, "scale", Vector3(2.0, 1.0, 2.0) * strength, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(m, "albedo_color:a", 0.0, 0.7)
 
@@ -1195,9 +1446,7 @@ func _splash(at: Vector3, strength: float) -> void:
 func _flat_quad(node_name: String, size: float, dot: bool) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = node_name
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(size, size)
-	mi.mesh = pm
+	mi.mesh = _get_quad_mesh(size)
 	var m := ShaderMaterial.new()
 	m.shader = SHADOW_SHADER
 	m.set_shader_parameter("dot", dot)
@@ -1207,18 +1456,22 @@ func _flat_quad(node_name: String, size: float, dot: bool) -> MeshInstance3D:
 	return mi
 
 
-func _ring(node_name: String, radius: float, color: Color) -> MeshInstance3D:
+func _ring(node_name: String, radius: float, color: Color, shared_mesh: TorusMesh = null) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = node_name
-	var tm := TorusMesh.new()
-	tm.inner_radius = radius * 0.86
-	tm.outer_radius = radius
-	tm.rings = 24
-	tm.ring_segments = 4
-	mi.mesh = tm
+	if shared_mesh != null:
+		mi.mesh = shared_mesh
+	else:
+		var tm := TorusMesh.new()
+		tm.inner_radius = radius * 0.86
+		tm.outer_radius = radius
+		tm.rings = 24
+		tm.ring_segments = 4
+		mi.mesh = tm
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_BACK
 	m.albedo_color = color
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
