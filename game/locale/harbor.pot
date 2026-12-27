@@ -4851,10 +4851,6 @@ msgid "Press Sell on a crate"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Press Talk next to my name"
-msgstr ""
-
-#: data/tutorial.json
 msgid "Press now!"
 msgstr ""
 
@@ -4872,6 +4868,10 @@ msgstr ""
 
 #: data/tutorial.json ui/panels/sea_chart_panel.gd ui/quest_jump.gd
 msgid "Sea Chart"
+msgstr ""
+
+#: data/tutorial.json
+msgid "Select Gunnar, then press Talk"
 msgstr ""
 
 #: data/tutorial.json
@@ -7182,7 +7182,7 @@ msgstr ""
 msgid "Noon"
 msgstr ""
 
-#: scripts/photo_mode.gd
+#: scripts/photo_mode.gd ui/panels/town_panel.gd
 msgid "Now"
 msgstr ""
 
@@ -8882,7 +8882,7 @@ msgstr ""
 msgid "%+d know-how"
 msgstr ""
 
-#: ui/hud_modal.gd
+#: ui/hud_modal.gd ui/panels/town_panel.gd
 msgid "%.1f of 5"
 msgstr ""
 
@@ -9186,7 +9186,7 @@ msgstr ""
 msgid "Sea day %d of %d"
 msgstr ""
 
-#: ui/hud_modal.gd
+#: ui/hud_modal.gd ui/panels/town_panel.gd
 msgid "Sea health"
 msgstr ""
 
@@ -12307,15 +12307,23 @@ msgid "Accepted request: %s"
 msgstr ""
 
 #: ui/panels/town_panel.gd
+msgid "Active bonus"
+msgstr ""
+
+#: ui/panels/town_panel.gd
+msgid "At %d heart"
+msgstr ""
+
+#: ui/panels/town_panel.gd
+msgid "At %d hearts"
+msgstr ""
+
+#: ui/panels/town_panel.gd
 msgid "Bank loan balance: $%.0f remaining"
 msgstr ""
 
 #: ui/panels/town_panel.gd
-msgid "Best ending: 4.0 rep, 8 restored projects, 60% sea health, buyout refused."
-msgstr ""
-
-#: ui/panels/town_panel.gd
-msgid "Buyout"
+msgid "Buyout offer"
 msgstr ""
 
 #: ui/panels/town_panel.gd
@@ -12347,6 +12355,10 @@ msgid "Favorite fish gives +1.0 heart; other fresh fish give +0.35."
 msgstr ""
 
 #: ui/panels/town_panel.gd
+msgid "Favorite, +1 heart"
+msgstr ""
+
+#: ui/panels/town_panel.gd
 msgid "Fresh requests post weekly. Missed deadlines expire and rotate back into the harbor board."
 msgstr ""
 
@@ -12359,10 +12371,6 @@ msgid "Gift %s"
 msgstr ""
 
 #: ui/panels/town_panel.gd
-msgid "Gift %s (Favorite)"
-msgstr ""
-
-#: ui/panels/town_panel.gd
 msgid "Gifted %s to %s (+%.2f heart)"
 msgstr ""
 
@@ -12371,11 +12379,11 @@ msgid "Gifted today"
 msgstr ""
 
 #: ui/panels/town_panel.gd
-msgid "Kitchen"
+msgid "Has a gift"
 msgstr ""
 
 #: ui/panels/town_panel.gd
-msgid "LYNGVIK STANDING"
+msgid "Kitchen"
 msgstr ""
 
 #: ui/panels/town_panel.gd
@@ -12391,6 +12399,10 @@ msgid "Lyngvik Town"
 msgstr ""
 
 #: ui/panels/town_panel.gd
+msgid "Need %s more"
+msgstr ""
+
+#: ui/panels/town_panel.gd
 msgid "New Game+ Cycle %d (journal and perks carried over)"
 msgstr ""
 
@@ -12399,11 +12411,7 @@ msgid "No fresh fish to gift"
 msgstr ""
 
 #: ui/panels/town_panel.gd
-msgid "No offer"
-msgstr ""
-
-#: ui/panels/town_panel.gd
-msgid "Northgate Trawling buyout offer"
+msgid "Not talked today"
 msgstr ""
 
 #: ui/panels/town_panel.gd
@@ -12411,15 +12419,11 @@ msgid "Notice Board"
 msgstr ""
 
 #: ui/panels/town_panel.gd
-msgid "RECENTLY EXPIRED"
+msgid "Quest unlock"
 msgstr ""
 
 #: ui/panels/town_panel.gd
-msgid "RESTORATION PROJECTS"
-msgstr ""
-
-#: ui/panels/town_panel.gd
-msgid "Refused"
+msgid "Recently expired"
 msgstr ""
 
 #: ui/panels/town_panel.gd ui/quest_jump.gd
@@ -12427,7 +12431,7 @@ msgid "Restoration"
 msgstr ""
 
 #: ui/panels/town_panel.gd
-msgid "Restore $%.0f"
+msgid "Restore for %s"
 msgstr ""
 
 #: ui/panels/town_panel.gd
@@ -12436,14 +12440,6 @@ msgstr ""
 
 #: ui/panels/town_panel.gd
 msgid "Review Calder Voss's buyout terms (ends story early with Ending C)."
-msgstr ""
-
-#: ui/panels/town_panel.gd
-msgid "Review Offer"
-msgstr ""
-
-#: ui/panels/town_panel.gd
-msgid "Sea Health"
 msgstr ""
 
 #: ui/panels/town_panel.gd
@@ -12463,11 +12459,19 @@ msgid "The notice board is quiet today. Advance a few days for fresh requests."
 msgstr ""
 
 #: ui/panels/town_panel.gd
+msgid "Town today"
+msgstr ""
+
+#: ui/panels/town_panel.gd
 msgid "Townsfolk"
 msgstr ""
 
 #: ui/panels/town_panel.gd
 msgid "You already chatted today. Gifts and requests build friendship faster."
+msgstr ""
+
+#: ui/panels/town_panel.gd
+msgid "of %d"
 msgstr ""
 
 #: ui/panels/upgrade_card.gd

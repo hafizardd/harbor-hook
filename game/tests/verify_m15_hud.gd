@@ -30,8 +30,10 @@ func _run_checks() -> void:
 		town_panel.set_tab("town")
 		await process_frame
 		_assert(town_panel.find_child("EndingMeters", true, false) != null, "EndingMeters visible in TownPanel")
-		_assert(town_panel.find_child("EndingGuide", true, false) != null, "EndingGuide visible in TownPanel")
+		_assert(town_panel.find_child("EndingGuide", true, false) == null, "EndingGuide hidden before ending is reached")
 		_assert(town_panel.find_child("BuyoutOfferBtn", true, false) != null, "BuyoutOfferBtn visible in TownPanel")
+		town_panel.select_project("lighthouse")
+		await process_frame
 		var restore_lh := town_panel.find_child("RestoreBtn_lighthouse", true, false) as Button
 		_assert(restore_lh != null and not restore_lh.disabled, "Lighthouse Restore button enabled with $10k")
 		if restore_lh != null:
@@ -75,6 +77,14 @@ func _run_checks() -> void:
 		_assert(modal.find_child("EndingCreditsBtn", true, false) != null, "EndingCreditsBtn exists")
 		_assert(modal.find_child("EndingEndlessBtn", true, false) != null, "EndingEndlessBtn exists")
 		_assert(modal.find_child("EndingNGPlusBtn", true, false) != null, "EndingNGPlusBtn exists for Ending C")
+
+		# After ending is reached, EndingGuide IS shown in TownPanel Restoration tab
+		modal.visible = false
+		if town_panel != null:
+			town_panel.set_tab("town")
+			town_panel.refresh()
+			await process_frame
+			_assert(town_panel.find_child("EndingGuide", true, false) != null, "EndingGuide visible after ending is reached")
 
 	# 5. FishJournalPanel Legends clues
 	hud.call("show_journal")
