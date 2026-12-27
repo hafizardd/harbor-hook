@@ -9514,3 +9514,63 @@ msgstr "Grade %s, %.1f kg"
 
 msgid "Smoked, %.1f kg"
 msgstr "Asap, %.1f kg"
+
+msgid "%d to %d of %d crates"
+msgstr "%d sampai %d dari %d peti"
+
+msgid "Deliver for %s"
+msgstr "Kirim %s"
+
+msgid "Delivers %d crate%s to %s for your quest"
+msgstr "Kirim %1$d peti ke %3$s untuk misimu"
+
+msgid "Next crates"
+msgstr "Peti berikutnya"
+
+msgid "Not buying now"
+msgstr "Sedang tidak beli"
+
+msgid "Previous crates"
+msgstr "Peti sebelumnya"
+
+msgid "Sell all for %s"
+msgstr "Jual semua %s"
+
+msgid "Sells %d crate%s to %d buyer%s, best price each"
+msgstr "%1$d peti ke %3$d pembeli, semua di harga terbaik"
+
+msgid "Today's Catch"
+msgstr "Tangkapan Hari Ini"
+
+msgid "Who buys your %s?"
+msgstr "Siapa yang beli %s-mu?"
+
+msgid "hand-caught +%d%%"
+msgstr "pancing +%d%%"
+
+msgid "%d crate%s, all hand-caught"
+msgstr "%1$d peti, semua hasil pancing"
+
+msgid "+%d more smoked crates ready in Market."
+msgstr "+%d peti asap lagi siap jual di Pasar."
+
+msgid "0 crates"
+msgstr "0 peti"
+
+msgid "Build Smokehouse, %s"
+msgstr "Bangun Rumah Asap, %s"
+
+msgid "In the smoker"
+msgstr "Di rumah asap"
+
+msgid "Smoked, ready to sell"
+msgstr "Asap, siap jual"
+
+msgid "Store level %d"
+msgstr "Cold Storage level %d"
+
+msgid "cut bait"
+msgstr "umpan potong"
+
+msgid "live bait"
+msgstr "umpan hidup"

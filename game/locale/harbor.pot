@@ -6946,7 +6946,7 @@ msgstr ""
 msgid "%s journal complete%s"
 msgstr ""
 
-#: scripts/harbor_spike.gd ui/panels/market_panel.gd
+#: scripts/harbor_spike.gd
 msgid "%s, %.1f kg"
 msgstr ""
 
@@ -8758,11 +8758,15 @@ msgstr ""
 msgid "%s x%d"
 msgstr ""
 
+#: ui/harbor_kit.gd ui/hud_modal.gd ui/panels/market_panel.gd
+msgid "Alive"
+msgstr ""
+
 #: ui/harbor_kit.gd ui/panels/market_panel.gd
 msgid "Best"
 msgstr ""
 
-#: ui/harbor_kit.gd
+#: ui/harbor_kit.gd ui/panels/market_panel.gd
 msgid "Grade %s, %.1f kg"
 msgstr ""
 
@@ -8770,7 +8774,7 @@ msgstr ""
 msgid "Smoked"
 msgstr ""
 
-#: ui/harbor_kit.gd
+#: ui/harbor_kit.gd ui/panels/market_panel.gd
 msgid "Smoked, %.1f kg"
 msgstr ""
 
@@ -8918,10 +8922,6 @@ msgstr ""
 msgid "Accepted $%.0f Skarra Savings loan."
 msgstr ""
 
-#: ui/hud_modal.gd ui/panels/market_panel.gd ui/panels/stock_panel.gd
-msgid "Alive"
-msgstr ""
-
 #: ui/hud_modal.gd
 msgid "At sea with the crew"
 msgstr ""
@@ -9018,7 +9018,7 @@ msgstr ""
 msgid "Get the Full Game"
 msgstr ""
 
-#: ui/hud_modal.gd ui/panels/market_panel.gd ui/panels/stock_panel.gd
+#: ui/hud_modal.gd ui/panels/market_panel.gd
 msgid "Hand-caught"
 msgstr ""
 
@@ -9114,7 +9114,7 @@ msgstr ""
 msgid "Northgate buyout offer"
 msgstr ""
 
-#: ui/hud_modal.gd ui/panels/market_panel.gd
+#: ui/hud_modal.gd
 msgid "Not now"
 msgstr ""
 
@@ -9718,7 +9718,7 @@ msgstr ""
 msgid "%d %s, %dd"
 msgstr ""
 
-#: ui/panels/branch_panel.gd
+#: ui/panels/branch_panel.gd ui/panels/stock_panel.gd
 msgid "%d crate%s"
 msgstr ""
 
@@ -9842,7 +9842,7 @@ msgstr ""
 msgid "Give them the office and your standing rules"
 msgstr ""
 
-#: ui/panels/branch_panel.gd ui/panels/market_panel.gd ui/panels/plan_trip_panel.gd
+#: ui/panels/branch_panel.gd ui/panels/plan_trip_panel.gd
 msgid "Grade %s"
 msgstr ""
 
@@ -9990,7 +9990,7 @@ msgstr ""
 msgid "Sell A and B fresh, smoke C and D, then sell the smoked fish."
 msgstr ""
 
-#: ui/panels/branch_panel.gd
+#: ui/panels/branch_panel.gd ui/panels/market_panel.gd
 msgid "Sell all"
 msgstr ""
 
@@ -11018,20 +11018,12 @@ msgstr ""
 msgid "You cook"
 msgstr ""
 
-#: ui/panels/market_panel.gd
-msgid "%d crate%s for your quest"
-msgstr ""
-
-#: ui/panels/market_panel.gd
-msgid "%d crate%s to %d buyer%s, best price each"
+#: ui/panels/market_panel.gd ui/panels/stock_panel.gd
+msgid "%d to %d of %d crates"
 msgstr ""
 
 #: ui/panels/market_panel.gd
 msgid "Aquarium income: +$%.0f/d ($%.0f total)"
-msgstr ""
-
-#: ui/panels/market_panel.gd
-msgid "Buyers"
 msgstr ""
 
 #: ui/panels/market_panel.gd
@@ -11043,15 +11035,7 @@ msgid "Could not deliver crates."
 msgstr ""
 
 #: ui/panels/market_panel.gd
-msgid "Crates"
-msgstr ""
-
-#: ui/panels/market_panel.gd
-msgid "Deliver ($%d)"
-msgstr ""
-
-#: ui/panels/market_panel.gd
-msgid "Deliver to %s"
+msgid "Deliver for %s"
 msgstr ""
 
 #: ui/panels/market_panel.gd
@@ -11060,6 +11044,10 @@ msgstr ""
 
 #: ui/panels/market_panel.gd
 msgid "Delivered %d crate%s to %s for $%.2f"
+msgstr ""
+
+#: ui/panels/market_panel.gd
+msgid "Delivers %d crate%s to %s for your quest"
 msgstr ""
 
 #: ui/panels/market_panel.gd
@@ -11095,19 +11083,15 @@ msgid "Keep crates my quests need"
 msgstr ""
 
 #: ui/panels/market_panel.gd
-msgid "Market & Cold Store"
-msgstr ""
-
-#: ui/panels/market_panel.gd
-msgid "Market & Sell"
-msgstr ""
-
-#: ui/panels/market_panel.gd
 msgid "Market (%d)"
 msgstr ""
 
 #: ui/panels/market_panel.gd
 msgid "Never spoils"
+msgstr ""
+
+#: ui/panels/market_panel.gd ui/panels/stock_panel.gd
+msgid "Next crates"
 msgstr ""
 
 #: ui/panels/market_panel.gd
@@ -11119,6 +11103,10 @@ msgid "No fish to sell"
 msgstr ""
 
 #: ui/panels/market_panel.gd
+msgid "Not buying now"
+msgstr ""
+
+#: ui/panels/market_panel.gd
 msgid "Nothing can be sold right now."
 msgstr ""
 
@@ -11126,12 +11114,12 @@ msgstr ""
 msgid "Nothing sold."
 msgstr ""
 
-#: ui/panels/market_panel.gd
-msgid "Routes each crate to the buyer paying the most right now, accounting for buyer saturation."
+#: ui/panels/market_panel.gd ui/panels/stock_panel.gd
+msgid "Previous crates"
 msgstr ""
 
 #: ui/panels/market_panel.gd
-msgid "Select this crate"
+msgid "Routes each crate to the buyer paying the most right now, accounting for buyer saturation."
 msgstr ""
 
 #: ui/panels/market_panel.gd ui/panels/plan_trip_panel.gd
@@ -11139,15 +11127,11 @@ msgid "Sell"
 msgstr ""
 
 #: ui/panels/market_panel.gd
-msgid "Sell All"
+msgid "Sell all for %s"
 msgstr ""
 
 #: ui/panels/market_panel.gd
-msgid "Sell All ($%d)"
-msgstr ""
-
-#: ui/panels/market_panel.gd
-msgid "Sell everything"
+msgid "Sells %d crate%s to %d buyer%s, best price each"
 msgstr ""
 
 #: ui/panels/market_panel.gd
@@ -11159,11 +11143,19 @@ msgid "Sold %d crates for $%.2f"
 msgstr ""
 
 #: ui/panels/market_panel.gd
+msgid "Today's Catch"
+msgstr ""
+
+#: ui/panels/market_panel.gd
+msgid "Who buys your %s?"
+msgstr ""
+
+#: ui/panels/market_panel.gd
 msgid "alive +%d%%"
 msgstr ""
 
 #: ui/panels/market_panel.gd
-msgid "hand +%d%%"
+msgid "hand-caught +%d%%"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
@@ -12039,23 +12031,23 @@ msgid "%.1f kg ready"
 msgstr ""
 
 #: ui/panels/stock_panel.gd
-msgid "%d fish, %.1f kg, fresh for %d days"
+msgid "%d crate%s, all hand-caught"
 msgstr ""
 
 #: ui/panels/stock_panel.gd
-msgid "Bait cut"
+msgid "+%d more smoked crates ready in Market."
 msgstr ""
 
-#: ui/panels/stock_panel.gd ui/quest_jump.gd
-msgid "Build Smokehouse"
+#: ui/panels/stock_panel.gd
+msgid "0 crates"
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "Build Smokehouse, %s"
 msgstr ""
 
 #: ui/panels/stock_panel.gd
 msgid "Cannot smoke"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Cold Store & Smokehouse"
 msgstr ""
 
 #: ui/panels/stock_panel.gd
@@ -12071,7 +12063,7 @@ msgid "Empty. Land a catch to fill it."
 msgstr ""
 
 #: ui/panels/stock_panel.gd
-msgid "Fresh crates (%d)"
+msgid "In the smoker"
 msgstr ""
 
 #: ui/panels/stock_panel.gd
@@ -12091,10 +12083,6 @@ msgid "No active batches."
 msgstr ""
 
 #: ui/panels/stock_panel.gd
-msgid "None ready yet."
-msgstr ""
-
-#: ui/panels/stock_panel.gd
 msgid "Open the Harbor Board to build the Smokehouse."
 msgstr ""
 
@@ -12111,11 +12099,7 @@ msgid "Smoked fish never spoils."
 msgstr ""
 
 #: ui/panels/stock_panel.gd
-msgid "Smoked stock (%d)"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Smoking (%d)"
+msgid "Smoked, ready to sell"
 msgstr ""
 
 #: ui/panels/stock_panel.gd
@@ -12127,7 +12111,7 @@ msgid "Spoils tomorrow!"
 msgstr ""
 
 #: ui/panels/stock_panel.gd
-msgid "Store"
+msgid "Store level %d"
 msgstr ""
 
 #: ui/panels/stock_panel.gd
@@ -12136,6 +12120,14 @@ msgstr ""
 
 #: ui/panels/stock_panel.gd
 msgid "Turn this small hand-caught fish into %d live bait."
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "cut bait"
+msgstr ""
+
+#: ui/panels/stock_panel.gd
+msgid "live bait"
 msgstr ""
 
 #: ui/panels/town_panel.gd
@@ -12344,6 +12336,10 @@ msgstr ""
 
 #: ui/quest_jump.gd
 msgid " to track %s species"
+msgstr ""
+
+#: ui/quest_jump.gd
+msgid "Build Smokehouse"
 msgstr ""
 
 #: ui/quest_jump.gd
