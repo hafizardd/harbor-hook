@@ -112,11 +112,19 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			c = _over(c, col.darkened(0.28), _cov(_poly(p, _star_pts(0.92, 0.42, Vector2(0, 0.08)))))
 			c = _over(c, col, _cov(_poly(p, _star_pts(0.88, 0.40, Vector2(0, 0.0)))))
 		"book":
-			c = _over(c, TEAL.darkened(0.3), _cov(_box(p, Vector2(0, 0.06), Vector2(0.72, 0.74), 0.1)))
-			c = _over(c, TEAL, _cov(_box(p, Vector2(0, 0.0), Vector2(0.70, 0.72), 0.1)))
-			c = _over(c, CREAM, _cov(_box(p, Vector2(0.12, 0.0), Vector2(0.44, 0.56), 0.04)))
-			c = _over(c, TEAL.darkened(0.2), _cov(_seg(p, Vector2(-0.05, -0.25), Vector2(0.4, -0.25), 0.05)))
-			c = _over(c, TEAL.darkened(0.2), _cov(_seg(p, Vector2(-0.05, 0.0), Vector2(0.4, 0.0), 0.05)))
+			if tint.a > 0.0:
+				c = _over(c, ink, _cov(_box(p, Vector2(0, 0.0), Vector2(0.70, 0.74), 0.10)))
+				var spine := _cov(_seg(p, Vector2(-0.36, -0.58), Vector2(-0.36, 0.58), 0.06))
+				var l1 := _cov(_seg(p, Vector2(-0.14, -0.26), Vector2(0.44, -0.26), 0.07))
+				var l2 := _cov(_seg(p, Vector2(-0.14, 0.04), Vector2(0.44, 0.04), 0.07))
+				var l3 := _cov(_seg(p, Vector2(-0.14, 0.34), Vector2(0.28, 0.34), 0.07))
+				c.a *= 1.0 - maxf(maxf(spine, l1), maxf(l2, l3)) * 0.92
+			else:
+				c = _over(c, TEAL.darkened(0.3), _cov(_box(p, Vector2(0, 0.06), Vector2(0.72, 0.74), 0.1)))
+				c = _over(c, TEAL, _cov(_box(p, Vector2(0, 0.0), Vector2(0.70, 0.72), 0.1)))
+				c = _over(c, CREAM, _cov(_box(p, Vector2(0.12, 0.0), Vector2(0.44, 0.56), 0.04)))
+				c = _over(c, TEAL.darkened(0.2), _cov(_seg(p, Vector2(-0.05, -0.25), Vector2(0.4, -0.25), 0.05)))
+				c = _over(c, TEAL.darkened(0.2), _cov(_seg(p, Vector2(-0.05, 0.0), Vector2(0.4, 0.0), 0.05)))
 		"check":
 			c = _over(c, GREEN.darkened(0.25), _cov(_circle(p, Vector2(0, 0.05), 0.86)))
 			c = _over(c, GREEN, _cov(_circle(p, Vector2(0, 0), 0.84)))
@@ -199,10 +207,16 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 		"chevron_up":
 			c = _over(c, ink, _cov(minf(_seg(p, Vector2(-0.5, 0.2), Vector2(0.0, -0.3), 0.11), _seg(p, Vector2(0.0, -0.3), Vector2(0.5, 0.2), 0.11))))
 		"crate":
-			c = _over(c, Color(0.56, 0.38, 0.22), _cov(_box(p, Vector2(0, 0.06), Vector2(0.78, 0.6), 0.08)))
-			c = _over(c, Color(0.72, 0.52, 0.32), _cov(_box(p, Vector2(0, 0.0), Vector2(0.76, 0.58), 0.08)))
-			c = _over(c, Color(0.56, 0.38, 0.22), _cov(_seg(p, Vector2(-0.7, -0.2), Vector2(0.7, -0.2), 0.06)))
-			c = _over(c, Color(0.56, 0.38, 0.22), _cov(_seg(p, Vector2(-0.7, 0.2), Vector2(0.7, 0.2), 0.06)))
+			if tint.a > 0.0:
+				c = _over(c, ink, _cov(_box(p, Vector2(0, 0.0), Vector2(0.76, 0.60), 0.08)))
+				var slat1 := _cov(_seg(p, Vector2(-0.62, -0.20), Vector2(0.62, -0.20), 0.07))
+				var slat2 := _cov(_seg(p, Vector2(-0.62, 0.20), Vector2(0.62, 0.20), 0.07))
+				c.a *= 1.0 - maxf(slat1, slat2) * 0.92
+			else:
+				c = _over(c, Color(0.56, 0.38, 0.22), _cov(_box(p, Vector2(0, 0.06), Vector2(0.78, 0.6), 0.08)))
+				c = _over(c, Color(0.72, 0.52, 0.32), _cov(_box(p, Vector2(0, 0.0), Vector2(0.76, 0.58), 0.08)))
+				c = _over(c, Color(0.56, 0.38, 0.22), _cov(_seg(p, Vector2(-0.7, -0.2), Vector2(0.7, -0.2), 0.06)))
+				c = _over(c, Color(0.56, 0.38, 0.22), _cov(_seg(p, Vector2(-0.7, 0.2), Vector2(0.7, 0.2), 0.06)))
 		"camera":
 			c = _over(c, ink, _cov(_box(p, Vector2(0.0, 0.12), Vector2(0.84, 0.52), 0.14)))
 			c = _over(c, ink, _cov(_box(p, Vector2(-0.08, -0.46), Vector2(0.32, 0.16), 0.07)))
@@ -230,9 +244,14 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			if p.y > -0.24:
 				shackle = 1.0
 			c = _over(c, ink, _cov(shackle))
-			c = _over(c, ink.darkened(0.18), _cov(_box(p, Vector2(0, 0.24), Vector2(0.62, 0.46), 0.08)))
-			c = _over(c, CREAM, _cov(_circle(p, Vector2(0, 0.20), 0.10)))
-			c = _over(c, CREAM, _cov(_box(p, Vector2(0, 0.36), Vector2(0.05, 0.12), 0.03)))
+			if tint.a > 0.0 and ink.get_luminance() > 0.65:
+				c = _over(c, ink, _cov(_box(p, Vector2(0, 0.24), Vector2(0.62, 0.46), 0.08)))
+				var kh := maxf(_cov(_circle(p, Vector2(0, 0.20), 0.11)), _cov(_box(p, Vector2(0, 0.36), Vector2(0.06, 0.13), 0.03)))
+				c.a *= 1.0 - kh * 0.92
+			else:
+				c = _over(c, ink.darkened(0.18), _cov(_box(p, Vector2(0, 0.24), Vector2(0.62, 0.46), 0.08)))
+				c = _over(c, CREAM, _cov(_circle(p, Vector2(0, 0.20), 0.10)))
+				c = _over(c, CREAM, _cov(_box(p, Vector2(0, 0.36), Vector2(0.05, 0.12), 0.03)))
 		"perk":
 			# A medal: a chunky disc on two ribbon tails.
 			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(-0.42, 0.2), Vector2(-0.5, 0.92), Vector2(-0.12, 0.66), Vector2(0.0, 0.9)]))))
@@ -326,7 +345,10 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			c = _over(c, ink, _cov(_box(p, Vector2(0.0, 0.36), Vector2(0.86, 0.08), 0.03)))
 			c = _over(c, ink, _cov(_seg(p, Vector2(-0.58, 0.44), Vector2(-0.58, 0.78), 0.07)))
 			c = _over(c, ink, _cov(_seg(p, Vector2(0.58, 0.44), Vector2(0.58, 0.78), 0.07)))
-			c = _over(c, Color(1, 1, 1, 0.88), _cov(_box(p, Vector2(0.0, 0.06), Vector2(0.12, 0.16), 0.03)))
+			if tint.a > 0.0 and ink.get_luminance() > 0.65:
+				c.a *= 1.0 - _cov(_box(p, Vector2(0.0, 0.08), Vector2(0.13, 0.18), 0.03)) * 0.92
+			else:
+				c = _over(c, Color(1, 1, 1, 0.88), _cov(_box(p, Vector2(0.0, 0.06), Vector2(0.12, 0.16), 0.03)))
 		"hammer":
 			# A chunky mallet: heavy head, straight handle.
 			c = _over(c, ink, _cov(_box(p, Vector2(0.0, -0.5), Vector2(0.58, 0.2), 0.07)))
@@ -382,9 +404,14 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			c = _over(c, ORANGE, _cov(_circle(p, Vector2(0.36, 0.04), 0.14)))
 		"compass":
 			c = _over(c, ink, _cov(absf(_circle(p, Vector2.ZERO, 0.76)) - 0.10))
-			c = _over(c, ORANGE, _cov(_poly(p, PackedVector2Array([Vector2(0.0, -0.60), Vector2(0.18, 0.0), Vector2(-0.18, 0.0)]))))
-			c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(0.0, 0.60), Vector2(0.18, 0.0), Vector2(-0.18, 0.0)]))))
-			c = _over(c, CREAM, _cov(_circle(p, Vector2.ZERO, 0.10)))
+			if tint.a > 0.0:
+				c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(0.0, -0.60), Vector2(0.19, 0.0), Vector2(-0.19, 0.0)]))))
+				c = _over(c, Color(ink.r, ink.g, ink.b, 0.55), _cov(_poly(p, PackedVector2Array([Vector2(0.0, 0.60), Vector2(0.19, 0.0), Vector2(-0.19, 0.0)]))))
+				c.a *= 1.0 - _cov(_circle(p, Vector2.ZERO, 0.11)) * 0.92
+			else:
+				c = _over(c, ORANGE, _cov(_poly(p, PackedVector2Array([Vector2(0.0, -0.60), Vector2(0.18, 0.0), Vector2(-0.18, 0.0)]))))
+				c = _over(c, ink, _cov(_poly(p, PackedVector2Array([Vector2(0.0, 0.60), Vector2(0.18, 0.0), Vector2(-0.18, 0.0)]))))
+				c = _over(c, CREAM, _cov(_circle(p, Vector2.ZERO, 0.10)))
 		"wrench":
 			c = _over(c, ink, _cov(_seg(p, Vector2(-0.62, 0.62), Vector2(0.28, -0.28), 0.16)))
 			var head := _circle(p, Vector2(0.40, -0.40), 0.36)
