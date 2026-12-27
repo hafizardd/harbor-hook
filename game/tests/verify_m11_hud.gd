@@ -130,29 +130,33 @@ func _check_open_and_board(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(dock_btn != null, "the dock button is named Harbor")
 	_assert(dock_btn != null and dock_btn.tooltip_text.contains("(H): harbor tiers, plots and buildings"), "the Harbor dock button carries the shortcut tooltip")
 
-	# Harbor Board tier banner, ladder and requirements.
+	# Harbor Board tier tab: comparison table, ladder and requirements (#246).
+	panel.set_tab("tier")
+	await process_frame
 	var text := _text_of(panel.content)
 	for tier_name: String in ["Pier Shack", "Dock", "Harbor", "Port"]:
 		_assert(text.contains(tier_name), "Harbor Board lists tier %s" % tier_name)
 	for req_label: String in ["Chapter 1", "$3,000", "Reputation 1.5"]:
 		_assert(text.contains(req_label), "Harbor Board lists requirement %s" % req_label)
-	_assert(text.contains("Current") and text.contains("Upcoming"), "the tier ladder labels current and upcoming states")
+	_assert(text.contains("You are here"), "the tier table marks the current tier")
 	var ladder := panel.find_child("TierLadder", true, false)
-	_assert(ladder != null and ladder.get_child_count() == 4, "the ladder shows four tier medallions")
-	if ladder != null and ladder.get_child_count() == 4:
-		_assert(str((ladder.get_child(0) as Node).get_meta("tier_state", "")) == "current", "Pier Shack is marked current at tier 1")
-		_assert(str((ladder.get_child(1) as Node).get_meta("tier_state", "")) == "upcoming", "Dock is marked upcoming at tier 1")
-		_assert(str((ladder.get_child(2) as Node).get_meta("tier_state", "")) == "upcoming", "Harbor is marked upcoming at tier 1")
-		_assert(str((ladder.get_child(3) as Node).get_meta("tier_state", "")) == "upcoming", "Port is marked upcoming at tier 1")
+	_assert(ladder != null and ladder.get_child_count() == 5, "the tier table shows row labels plus four tiers")
+	if ladder != null and ladder.get_child_count() == 5:
+		_assert(str((ladder.get_child(1) as Node).get_meta("tier_state", "")) == "current", "Pier Shack is marked current at tier 1")
+		_assert(str((ladder.get_child(2) as Node).get_meta("tier_state", "")) == "upcoming", "Dock is marked upcoming at tier 1")
+		_assert(str((ladder.get_child(3) as Node).get_meta("tier_state", "")) == "upcoming", "Harbor is marked upcoming at tier 1")
+		_assert(str((ladder.get_child(4) as Node).get_meta("tier_state", "")) == "upcoming", "Port is marked upcoming at tier 1")
 
 	var up := panel.find_child("UpgradeTierButton", true, false) as Button
 	_assert(up != null, "the UpgradeTierButton exists")
 	if up != null:
 		_assert(up.disabled, "fresh sim cannot upgrade the tier")
 		_assert(up.tooltip_text.contains("Need $3000") or up.tooltip_text.contains("Need $3,000"), "disabled upgrade tooltip carries the sim reason (%s)" % up.tooltip_text)
-		_assert(up.text.contains("Dock") and up.text.contains("$3,000"), "upgrade button names the target and cost")
+		_assert(up.text.contains("$3,000"), "upgrade button names the cost")
 
-	# Bespoke cove chart and pins A-H.
+	# Switch back to Plots tab for site plan and pins A-H.
+	panel.set_tab("plots")
+	await process_frame
 	var map := panel.find_child("CoveMap", true, false) as Control
 	_assert(map != null, "the bespoke CoveMap control exists")
 	if map != null:
@@ -216,26 +220,9 @@ func _check_open_and_board(sim: HarborSim, hud: HarborHUD) -> void:
 	pin_b_after = panel.find_child("PlotPin_b", true, false) as Button
 	_assert(pin_b_after != null and bool(pin_b_after.get_meta("selected", false)), "the selected pin stays selected after refresh")
 
-	# Building shelf lists all 7 new buildings and their states.
-	text = _text_of(panel.content)
-	for bname: String in ["Bait Station", "Crew Mess", "Training Shed", "Sales Counter", "Boat Shed", "Aquarium", "Cannery"]:
-		_assert(text.contains(bname), "building shelf lists %s" % bname)
-	_assert(panel.find_child("BuildingShelf", true, false) != null, "the building shelf grid exists")
-	_assert(text.contains("Unlocks at Harbor") and text.contains("Unlocks at Port"), "building shelf shows locked building tiers")
-	var state_aquarium := panel.find_child("BuildingState_aquarium", true, false) as Label
-	_assert(state_aquarium != null and state_aquarium.text == "Unlocks at Harbor", "Aquarium shows Unlocks at Harbor at tier 1")
-	var state_cannery := panel.find_child("BuildingState_cannery", true, false) as Label
-	_assert(state_cannery != null and state_cannery.text == "Unlocks at Port", "Cannery shows Unlocks at Port at tier 1")
-
-	# Town ribbon (read-only) follows town changes.
-	var ribbon_text := _text_of(panel.find_child("TownRibbon", true, false))
-	_assert(ribbon_text.contains("Lyngvik") and ribbon_text.contains("0 of 10 projects open"), "town ribbon shows 0 of 10 projects open")
-	sim.town.set_project_open("pella_cafe", true)
-	await process_frame
-	_assert(_text_of(panel.find_child("TownRibbon", true, false)).contains("1 of 10 projects open"), "town ribbon follows town_changed")
-	sim.town.set_project_open("pella_cafe", false)
-	await process_frame
-	_assert(_text_of(panel.find_child("TownRibbon", true, false)).contains("0 of 10 projects open"), "town ribbon returns to 0 of 10")
+	# Redesigned Harbor Board omits the old BuildingShelf and TownRibbon (#246).
+	_assert(panel.find_child("BuildingShelf", true, false) == null, "old BuildingShelf removed in redesign")
+	_assert(panel.find_child("TownRibbon", true, false) == null, "old TownRibbon removed in redesign")
 
 
 func _check_plot_actions(sim: HarborSim, hud: HarborHUD) -> void:
@@ -277,8 +264,6 @@ func _check_plot_actions(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(bool(sim.get_plot("d").get("built", false)), "plot D is built after unlocking the smoker")
 	_assert(hud._toast_label.text.contains("Smokehouse"), "building the Smokehouse shows a toast")
 	_assert(panel._selected_plot == "d", "building the Smokehouse keeps plot D selected")
-	var shelf_smoke := panel.find_child("BuildingState_smoker", true, false) as Label
-	_assert(shelf_smoke != null and shelf_smoke.text == "Built on plot D", "building shelf marks the Smoker built on plot D")
 
 	panel.select_plot("c")
 	await process_frame
@@ -320,7 +305,7 @@ func _check_tier_flow(sim: HarborSim, hud: HarborHUD) -> void:
 	if panel == null:
 		_assert(false, "BuildPanel missing for tier flow")
 		return
-	panel.select_plot("a")
+	panel.set_tab("tier")
 	await process_frame
 	sim.company.money = 4000.0
 	sim.company.reputation = 1.5
@@ -345,13 +330,11 @@ func _check_tier_flow(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(int(cons.get("days_left", 0)) == 5 and int(cons.get("days_total", 0)) == 5, "Dock construction has 5 days")
 	var board_text := _text_of(panel.content)
 	_assert(board_text.contains("Builders on site"), "construction strip says Builders on site")
-	_assert(board_text.contains("5 of 5 days left"), "construction strip shows 5 of 5 days left")
+	_assert(board_text.contains("5 day(s) left") or board_text.contains("5 days left"), "construction strip shows 5 days left")
 	var progress := panel.find_child("BuildProgress", true, false) as ProgressBar
 	_assert(progress != null, "the construction progress bar exists")
 	_assert(progress != null and is_equal_approx(progress.value, 0.0), "construction progress starts at 0 of 5 days")
-	up = panel.find_child("UpgradeTierButton", true, false) as Button
-	_assert(up != null and up.disabled, "UpgradeTierButton is disabled while building")
-	_assert(up != null and up.tooltip_text.contains("Construction is already underway"), "disabled upgrade button explains construction")
+	_assert(panel.find_child("UpgradeTierButton", true, false) == null, "no upgrade button while builders are on site")
 	var harbor_text := _text_of(hud.find_child("HarborCard", true, false))
 	_assert(harbor_text.contains("Building Dock (5 of 5 days left)"), "Harbor card shows the construction line with days left")
 	_assert(hud._toast_label.text.contains("Dock"), "starting construction shows a toast naming Dock")
@@ -391,7 +374,9 @@ func _check_tier_flow(sim: HarborSim, hud: HarborHUD) -> void:
 
 	harbor_text = _text_of(hud.find_child("HarborCard", true, false))
 	_assert(harbor_text.contains("Dock") and harbor_text.contains("Next: Harbor"), "Harbor card shows Dock and the next tier Harbor after completion")
-	_assert(_text_of(panel.content).contains("Done"), "the tier ladder marks Pier Shack done at Dock")
+	_assert(_text_of(panel.content).contains("Built"), "the tier table marks Pier Shack Built at Dock")
+	panel.set_tab("plots")
+	await process_frame
 	var pin_e := panel.find_child("PlotPin_e", true, false) as Button
 	var pin_f := panel.find_child("PlotPin_f", true, false) as Button
 	var pin_g := panel.find_child("PlotPin_g", true, false) as Button
@@ -430,12 +415,14 @@ func _check_build_on_plot(sim: HarborSim, hud: HarborHUD) -> void:
 	var card := panel.find_child("SelectedPlotCard", true, false) as Control
 	var card_text := _text_of(card) if card != null else ""
 	_assert(card_text.contains("West Quay Plot"), "selected plot card shows West Quay Plot")
-	_assert(card_text.contains("Choose a building for this plot"), "an empty plot invites a building choice")
+	_assert(card_text.contains("Free plot, pick one building"), "an empty plot invites a building choice")
 	_assert(card_text.contains("Crew Mess") and card_text.contains("Training Shed") and card_text.contains("Boat Shed"), "empty plot lists tier-2 buildings")
 	_assert(not card_text.contains("Aquarium") and not card_text.contains("Cannery"), "empty plot hides higher-tier buildings")
+	panel.select_building("crew_mess")
+	await process_frame
 	var build := panel.find_child("BuildPlot_e_crew_mess", true, false) as Button
 	_assert(build != null and not build.disabled, "BuildPlot_e_crew_mess is offered")
-	_assert(build != null and build.text == "Build here ($180)", "plot build button shows the cost")
+	_assert(build != null and build.text == "Build for $180", "plot build button shows the cost")
 	var money_before := sim.money
 	if build != null:
 		build.pressed.emit()
@@ -450,23 +437,18 @@ func _check_build_on_plot(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(card_text.contains("Crew Mess") and card_text.contains("Lv.1"), "selected plot card shows the built Crew Mess Lv.1")
 	var pin_e_after := panel.find_child("PlotPin_e", true, false) as Button
 	_assert(pin_e_after != null and str(pin_e_after.get_meta("state", "")) == "built", "plot E pin switches to the built state")
-	var state_crew := panel.find_child("BuildingState_crew_mess", true, false) as Label
-	_assert(state_crew != null and state_crew.text == "Built on plot E", "building shelf marks Crew Mess built on plot E")
-	var state_aquarium := panel.find_child("BuildingState_aquarium", true, false) as Label
-	_assert(state_aquarium != null and state_aquarium.text == "Unlocks at Harbor", "Aquarium still shows Unlocks at Harbor at Dock")
-	var state_cannery := panel.find_child("BuildingState_cannery", true, false) as Label
-	_assert(state_cannery != null and state_cannery.text == "Unlocks at Port", "Cannery still shows Unlocks at Port at Dock")
 
 	# Cash short: build button disabled with reason; built types are not repeated.
 	sim.company.money = 10.0
 	hud.refresh()
 	await process_frame
 	panel.select_plot("f")
+	panel.select_building("training_shed")
 	await process_frame
 	var shed := panel.find_child("BuildPlot_f_training_shed", true, false) as Button
 	_assert(shed != null and shed.disabled, "plot build is disabled when cash is short")
 	_assert(shed != null and shed.tooltip_text.contains("Need $160"), "disabled plot build explains the shortfall")
-	_assert(panel.find_child("BuildPlot_f_crew_mess", true, false) == null, "already-built Crew Mess is not offered on plot F")
+	_assert(panel.find_child("BuildOption_f_crew_mess", true, false) == null, "already-built Crew Mess is not offered on plot F")
 
 	# A legacy unlocked, unplaced Bait Station can be placed for $0.
 	sim.company.money = 500.0
@@ -474,11 +456,10 @@ func _check_build_on_plot(sim: HarborSim, hud: HarborHUD) -> void:
 	hud.refresh()
 	await process_frame
 	panel.select_plot("f")
+	panel.select_building("bait_station")
 	await process_frame
-	var state_bait := panel.find_child("BuildingState_bait_station", true, false) as Label
-	_assert(state_bait != null and state_bait.text == "Owned: place on a free plot", "shelf marks an unplaced legacy Bait Station as owned")
 	var place := panel.find_child("BuildPlot_f_bait_station", true, false) as Button
-	_assert(place != null and place.text == "Place here ($0)", "legacy unplaced Bait Station offers Place here ($0)")
+	_assert(place != null and place.text == "Place for $0", "legacy unplaced Bait Station offers Place for $0")
 	_assert(place != null and not place.disabled, "Place here is enabled on a free plot")
 	money_before = sim.money
 	if place != null:
@@ -486,18 +467,18 @@ func _check_build_on_plot(sim: HarborSim, hud: HarborHUD) -> void:
 		await process_frame
 	_assert(str(sim.layout.plot_buildings.get("f", "")) == "bait_station", "legacy Bait Station places on plot F")
 	_assert(is_equal_approx(sim.money, money_before), "placing an owned Bait Station costs $0")
-	var state_bait_after := panel.find_child("BuildingState_bait_station", true, false) as Label
-	_assert(state_bait_after != null and state_bait_after.text == "Built on plot F", "shelf marks the Bait Station built on plot F")
 
 	# Max tier: top-tier card, no upgrade button, every plot open.
 	sim.debug_set_tier(4)
 	hud.refresh()
 	await process_frame
-	panel.select_plot("h")
+	panel.set_tab("tier")
 	await process_frame
 	var top_text := _text_of(panel.content)
 	_assert(panel.find_child("UpgradeTierButton", true, false) == null, "max tier shows no Upgrade button")
 	_assert(top_text.contains("Top tier reached: Port"), "max tier shows the top-tier state")
+	panel.set_tab("plots")
+	await process_frame
 	var harbor_text := _text_of(hud.find_child("HarborCard", true, false))
 	_assert(harbor_text.contains("Top tier: Port"), "Harbor card shows Top tier: Port")
 	var pin_g := panel.find_child("PlotPin_g", true, false) as Button
