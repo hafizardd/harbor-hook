@@ -964,7 +964,8 @@ func _add_turntable(plate: Control, sp: Dictionary, morph: String) -> void:
 	var sv := SubViewport.new()
 	sv.own_world_3d = true
 	sv.transparent_bg = true
-	sv.msaa_3d = Viewport.MSAA_4X
+	var settings := get_node_or_null("/root/Settings")
+	sv.msaa_3d = settings.call("get_viewport_msaa") as Viewport.MSAA if settings != null and settings.has_method("get_viewport_msaa") else Viewport.MSAA_2X
 	sv.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	svc.add_child(sv)
 	var env := Environment.new()

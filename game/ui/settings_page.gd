@@ -17,6 +17,13 @@ var _scroll: ScrollContainer
 var _box: VBoxContainer
 var _back: Button
 var _autosave_btns: Dictionary = {}
+var _preset_btns: Dictionary = {}
+var _preset_status: Label
+var _res_btns: Dictionary = {}
+var _msaa_btns: Dictionary = {}
+var _fps_btns: Dictionary = {}
+var _video_checks: Dictionary = {}
+var _syncing_ui: bool = false
 
 
 func _ready() -> void:
@@ -67,6 +74,12 @@ func close() -> void:
 
 func _fill() -> void:
 	_autosave_btns.clear()
+	_preset_btns.clear()
+	_res_btns.clear()
+	_msaa_btns.clear()
+	_fps_btns.clear()
+	_video_checks.clear()
+	_preset_status = null
 	for c in _box.get_children():
 		_box.remove_child(c)
 		c.queue_free()
@@ -84,13 +97,22 @@ func _fill() -> void:
 	_add_volume_slider("Sound effects", "audio/sfx_volume")
 	_add_volume_slider("UI sounds", "audio/ui_volume")
 
-	_heading(_box, "Display", 16)
-	_add_check("High effects (shadows, glow)", not bool(_settings.call("is_low_effects")),
-		func(on: bool) -> void: _store("video/effects_quality", "high" if on else "low"))
+	_heading(_box, "Graphics", 16)
+	_add_graphics_presets()
+	_add_resolution_scale_row()
+	_add_msaa_row()
+	if not OS.has_feature("web"):
+		_add_fps_limit_row()
+	_add_video_check("Sun shadows", "video/shadows", "ShadowsCheck")
+	_add_video_check("Bloom and glow", "video/glow", "GlowCheck")
+	_add_video_check("Simple water", "video/simple_water", "SimpleWaterCheck")
+	_add_video_check("Weather particles", "video/weather_particles", "WeatherParticlesCheck")
+	if not OS.has_feature("web"):
+		_add_video_check("Vertical sync", "video/vsync", "VsyncCheck")
 	_add_setting_check("Reduce UI motion", "ui/reduce_motion").name = "ReduceMotionCheck"
 	if not OS.has_feature("web"):
 		_add_check("Fullscreen", str(_read("video/window_mode")) == "fullscreen",
-			func(on: bool) -> void: _store("video/window_mode", "fullscreen" if on else "windowed"))
+			func(on: bool) -> void: _store("video/window_mode", "fullscreen" if on else "windowed")).name = "FullscreenCheck"
 
 	_heading(_box, "Help", 16)
 	_add_setting_check("Gunnar's first-time tips", "help/tips").name = "TipsCheck"
@@ -102,6 +124,7 @@ func _fill() -> void:
 	_add_setting_check("Slower fish", "assists/fishing_slow_fight")
 	_add_setting_check("Click to toggle reel (no holding)", "assists/fishing_toggle_reel")
 	_add_setting_check("Colorblind-safe colors", "assists/colorblind_cues")
+	_sync_graphics_controls()
 
 
 ## The list is as tall as its content, up to what the window can show.
@@ -170,6 +193,167 @@ func _add_autosave_intervals() -> void:
 		row.add_child(b)
 		_autosave_btns[mins] = b
 	_refresh_autosave_labels()
+
+
+func _add_graphics_presets() -> void:
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 8)
+	_box.add_child(header)
+	var lbl := Label.new()
+	lbl.text = "Preset"
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(lbl)
+	_preset_status = Label.new()
+	_preset_status.name = "GraphicsPresetStatus"
+	_preset_status.text = "Custom"
+	_preset_status.visible = false
+	header.add_child(_preset_status)
+
+	var row := HBoxContainer.new()
+	row.name = "GraphicsPresets"
+	row.add_theme_constant_override("separation", 8)
+	_box.add_child(row)
+	for spec: Array in [["low", "Low"], ["medium", "Medium"], ["high", "High"]]:
+		var pid: String = str(spec[0])
+		var b := Button.new()
+		b.name = "Preset_" + pid
+		b.text = str(spec[1])
+		b.toggle_mode = true
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void:
+			if _syncing_ui:
+				return
+			_settings.call("apply_graphics_preset", pid)
+			_sync_graphics_controls()
+		)
+		row.add_child(b)
+		_preset_btns[pid] = b
+
+
+func _add_resolution_scale_row() -> void:
+	var row := HBoxContainer.new()
+	row.name = "ResolutionScaleRow"
+	row.add_theme_constant_override("separation", 8)
+	_box.add_child(row)
+	var lbl := Label.new()
+	lbl.text = "3D resolution"
+	lbl.custom_minimum_size = Vector2(130, 0)
+	row.add_child(lbl)
+	for s: float in [0.75, 0.85, 1.0]:
+		var pct := int(round(s * 100.0))
+		var b := Button.new()
+		b.name = "ResScale_%d" % pct
+		b.text = "%d%%" % pct
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.toggle_mode = true
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void:
+			if _syncing_ui:
+				return
+			_store("video/resolution_scale", s)
+			_sync_graphics_controls()
+		)
+		row.add_child(b)
+		_res_btns[pct] = b
+
+
+func _add_msaa_row() -> void:
+	var row := HBoxContainer.new()
+	row.name = "MsaaRow"
+	row.add_theme_constant_override("separation", 8)
+	_box.add_child(row)
+	var lbl := Label.new()
+	lbl.text = "Anti-aliasing"
+	lbl.custom_minimum_size = Vector2(130, 0)
+	row.add_child(lbl)
+	for spec: Array in [[0, "Off", false], [1, "2x", true], [2, "4x", true]]:
+		var lv: int = int(spec[0])
+		var b := Button.new()
+		b.name = "Msaa_%d" % lv
+		b.text = str(spec[1])
+		if bool(spec[2]):
+			b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.toggle_mode = true
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void:
+			if _syncing_ui:
+				return
+			_store("video/msaa", lv)
+			_sync_graphics_controls()
+		)
+		row.add_child(b)
+		_msaa_btns[lv] = b
+
+
+func _add_fps_limit_row() -> void:
+	var row := HBoxContainer.new()
+	row.name = "FpsLimitRow"
+	row.add_theme_constant_override("separation", 8)
+	_box.add_child(row)
+	var lbl := Label.new()
+	lbl.text = "FPS limit"
+	lbl.custom_minimum_size = Vector2(130, 0)
+	row.add_child(lbl)
+	for spec: Array in [[30, "30", true], [60, "60", true], [0, "Unlimited", false]]:
+		var lim: int = int(spec[0])
+		var b := Button.new()
+		b.name = "FpsLimit_%d" % lim
+		b.text = str(spec[1])
+		if bool(spec[2]):
+			b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.toggle_mode = true
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func() -> void:
+			if _syncing_ui:
+				return
+			_store("video/fps_limit", lim)
+			_sync_graphics_controls()
+		)
+		row.add_child(b)
+		_fps_btns[lim] = b
+
+
+func _add_video_check(text: String, key: String, node_name: String) -> CheckButton:
+	var cb := _add_check(text, bool(_read(key)), func(on: bool) -> void:
+		if _syncing_ui:
+			return
+		_store(key, on)
+		_sync_graphics_controls()
+	)
+	cb.name = node_name
+	_video_checks[key] = cb
+	return cb
+
+
+func _sync_graphics_controls() -> void:
+	_syncing_ui = true
+	var quality := str(_settings.call("get_effects_quality"))
+	for pid: Variant in _preset_btns.keys():
+		var b := _preset_btns[pid] as Button
+		if b != null and is_instance_valid(b):
+			b.button_pressed = (str(pid) == quality)
+	if _preset_status != null and is_instance_valid(_preset_status):
+		_preset_status.visible = (quality == "custom")
+	var cur_pct := int(round(float(_read("video/resolution_scale")) * 100.0))
+	for pct: Variant in _res_btns.keys():
+		var b := _res_btns[pct] as Button
+		if b != null and is_instance_valid(b):
+			b.button_pressed = (int(pct) == cur_pct)
+	var cur_msaa := int(_read("video/msaa"))
+	for lv: Variant in _msaa_btns.keys():
+		var b := _msaa_btns[lv] as Button
+		if b != null and is_instance_valid(b):
+			b.button_pressed = (int(lv) == cur_msaa)
+	var cur_fps := int(_read("video/fps_limit"))
+	for lim: Variant in _fps_btns.keys():
+		var b := _fps_btns[lim] as Button
+		if b != null and is_instance_valid(b):
+			b.button_pressed = (int(lim) == cur_fps)
+	for key: Variant in _video_checks.keys():
+		var cb := _video_checks[key] as CheckButton
+		if cb != null and is_instance_valid(cb):
+			cb.button_pressed = bool(_read(str(key)))
+	_syncing_ui = false
 
 
 func _refresh_autosave_labels() -> void:

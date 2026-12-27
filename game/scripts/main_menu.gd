@@ -680,9 +680,10 @@ func _build_backdrop() -> void:
 	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(container)
 	move_child(container, 1) # just above the flat Bg colour
+	var settings := get_node_or_null("/root/Settings")
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
-	vp.msaa_3d = Viewport.MSAA_2X
+	vp.msaa_3d = settings.call("get_viewport_msaa") as Viewport.MSAA if settings != null and settings.has_method("get_viewport_msaa") else Viewport.MSAA_2X
 	container.add_child(vp)
 
 	var world := Node3D.new()
@@ -697,27 +698,58 @@ func _build_backdrop() -> void:
 	env.fog_depth_begin = 30.0
 	env.fog_depth_end = 80.0
 	env.fog_density = 1.0
-	env.glow_enabled = true
-	env.glow_intensity = 0.5
+	env.fog_sky_affect = 0.0
+	env.glow_enabled = bool(settings.call("is_glow_enabled")) if settings != null and settings.has_method("is_glow_enabled") else true
+	env.glow_intensity = 0.55
+	env.glow_strength = 0.9
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 0.95
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.04
 	env_node.environment = env
 	world.add_child(env_node)
 	var sun := DirectionalLight3D.new()
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 60.0
+	sun.shadow_enabled = bool(settings.call("is_shadows_enabled")) if settings != null and settings.has_method("is_shadows_enabled") else true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 55.0
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.2
+	sun.shadow_blur = 1.6
+	sun.light_angular_distance = 1.5
 	world.add_child(sun)
 
 	var sea := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(160.0, 160.0)
-	plane.subdivide_width = 80
-	plane.subdivide_depth = 80
+	plane.subdivide_width = 32
+	plane.subdivide_depth = 32
 	sea.mesh = plane
 	var sea_mat := ShaderMaterial.new()
 	sea_mat.shader = load("res://shaders/harbor_water.gdshader")
+	if settings != null and settings.has_method("is_simple_water"):
+		sea_mat.set_shader_parameter("simple_water", 1.0 if bool(settings.call("is_simple_water")) else 0.0)
 	sea.material_override = sea_mat
 	sea.layers = 2
 	world.add_child(sea)
+	if settings != null and settings.has_signal("changed"):
+		var on_vid := func(key: String, _val: Variant) -> void:
+			if not is_instance_valid(vp):
+				return
+			if key in ["video/msaa", "video/effects_quality"]:
+				vp.msaa_3d = settings.call("get_viewport_msaa") as Viewport.MSAA
+			if key in ["video/glow", "video/effects_quality"]:
+				env.glow_enabled = bool(settings.call("is_glow_enabled"))
+			if key in ["video/shadows", "video/effects_quality"]:
+				sun.shadow_enabled = bool(settings.call("is_shadows_enabled"))
+			if key in ["video/simple_water", "video/effects_quality"]:
+				sea_mat.set_shader_parameter("simple_water", 1.0 if bool(settings.call("is_simple_water")) else 0.0)
+		settings.connect("changed", on_vid)
+		vp.tree_exiting.connect(func() -> void:
+			if settings.is_connected("changed", on_vid):
+				settings.disconnect("changed", on_vid)
+		)
 
 	_backdrop_tod = TimeOfDay.new()
 	_backdrop_tod.running = false

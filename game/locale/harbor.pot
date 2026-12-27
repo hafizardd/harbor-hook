@@ -12823,11 +12823,23 @@ msgid "%d min"
 msgstr ""
 
 #: ui/settings_page.gd
+msgid "3D resolution"
+msgstr ""
+
+#: ui/settings_page.gd
 msgid "Ambience"
 msgstr ""
 
 #: ui/settings_page.gd
+msgid "Anti-aliasing"
+msgstr ""
+
+#: ui/settings_page.gd
 msgid "Auto-strike on bites"
+msgstr ""
+
+#: ui/settings_page.gd
+msgid "Bloom and glow"
 msgstr ""
 
 #: ui/settings_page.gd
@@ -12839,7 +12851,11 @@ msgid "Colorblind-safe colors"
 msgstr ""
 
 #: ui/settings_page.gd
-msgid "Display"
+msgid "Custom"
+msgstr ""
+
+#: ui/settings_page.gd
+msgid "FPS limit"
 msgstr ""
 
 #: ui/settings_page.gd
@@ -12851,11 +12867,15 @@ msgid "Fullscreen"
 msgstr ""
 
 #: ui/settings_page.gd
+msgid "Graphics"
+msgstr ""
+
+#: ui/settings_page.gd
 msgid "Gunnar's first-time tips"
 msgstr ""
 
 #: ui/settings_page.gd
-msgid "High effects (shadows, glow)"
+msgid "High"
 msgstr ""
 
 #: ui/settings_page.gd
@@ -12867,7 +12887,15 @@ msgid "Line never snaps (it slips)"
 msgstr ""
 
 #: ui/settings_page.gd
+msgid "Low"
+msgstr ""
+
+#: ui/settings_page.gd
 msgid "Master"
+msgstr ""
+
+#: ui/settings_page.gd
+msgid "Medium"
 msgstr ""
 
 #: ui/settings_page.gd
@@ -12879,7 +12907,15 @@ msgid "Mute all sound"
 msgstr ""
 
 #: ui/settings_page.gd
+msgid "Preset"
+msgstr ""
+
+#: ui/settings_page.gd
 msgid "Reduce UI motion"
+msgstr ""
+
+#: ui/settings_page.gd
+msgid "Simple water"
 msgstr ""
 
 #: ui/settings_page.gd
@@ -12895,7 +12931,23 @@ msgid "Sound effects"
 msgstr ""
 
 #: ui/settings_page.gd
+msgid "Sun shadows"
+msgstr ""
+
+#: ui/settings_page.gd
 msgid "UI sounds"
+msgstr ""
+
+#: ui/settings_page.gd
+msgid "Unlimited"
+msgstr ""
+
+#: ui/settings_page.gd
+msgid "Vertical sync"
+msgstr ""
+
+#: ui/settings_page.gd
+msgid "Weather particles"
 msgstr ""
 
 #: ui/settings_page.gd
