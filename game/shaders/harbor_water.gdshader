@@ -5,6 +5,8 @@ shader_type spatial;
 //   animated shoreline foam band and soft contact darkening near land
 // - Precomputed seamless RGBA noise/FBM texture (noise_tex): replaces ~21 procedural
 //   sin-hash noise calls per pixel with 3-5 hardware bilinear lookups + early-out foam branches
+// - Unseen-pixel early-outs: pixels under the baked land mask and pixels beyond the
+//   farthest possible fog end skip all texture, foam and caustic work (#251)
 // - Capped warm glints from the sun and lanterns (light()): broken up by the ripples and
 //   never brighter than glint_strength, so a low sun cannot blow out to white (#150)
 render_mode cull_disabled;
@@ -41,8 +43,12 @@ uniform vec3 water_tint = vec3(1.0);
 uniform float water_depth = 1.0; // darkness of the open water, 1 = harbor
 uniform float open_bed = 0.0; // bed visible away from the shore too (shallow grounds)
 uniform float simple_water = 0.0; // Low graphics preset: skips seabed/caustics/lace foam
+// Farthest weather fog end is 125 m (clear); max zoom-out adds 15.9 m (DioramaCamera.fog_shift),
+// so anything past 141 m of view depth is 100% fogged in every state and its detail is invisible.
+uniform float fully_fogged_distance = 141.0;
 
 varying vec3 world_pos;
+varying float view_depth; // view-space z (distance along the camera axis); fog uses the same depth
 varying float glint_mask; // set in fragment(), read in light()
 
 const float INV_CELL = 0.125; // matches FastNoiseLite 8-cell seamless tile
@@ -74,145 +80,160 @@ void vertex() {
 		+ D3 * (1.17 * 0.18 * cos(ph3));
 	NORMAL = normalize(vec3(-grad.x * wave_height * 2.0, 1.0, -grad.y * wave_height * 2.0));
 	world_pos = wp;
+	view_depth = -(VIEW_MATRIX * (MODEL_MATRIX * vec4(VERTEX, 1.0))).z;
 }
 
 void fragment() {
 	vec2 p = world_pos.xz;
-	float t = TIME * time_scale;
-	float d = min(rect_dist(p, rect_a), rect_dist(p, rect_b));
-	float boat_d = length(p - boat.xy) - boat.z;
-
 	bool masked = use_shore_mask > 0.5;
 	float shore_r = 1.0;
-	if (masked) {
+	// Beyond the fog wall: fog replaces the whole colour, so skip every expensive fetch.
+	bool unseen = view_depth > fully_fogged_distance;
+	if (!unseen && masked) {
 		vec2 uv = (p - shore_bounds.xy) / shore_bounds.zw;
 		if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) {
-			shore_r = texture(shore_mask, uv).r;
+			vec2 shore = texture(shore_mask, uv).rg;
+			// The baked G channel is the land mask: water under solid ground is never seen.
+			unseen = shore.g > 0.5;
+			shore_r = shore.r;
 		}
 	}
 
-	// shallow -> deep gradient: baked shore distance when available, analytic fallback otherwise
-	float analytic_mix = smoothstep(0.0, 14.0, d);
-	float depth_mix = masked ? mix(smoothstep(0.10, 0.95, shore_r), analytic_mix, 0.2) : analytic_mix;
-	vec3 col = mix(shallow_color, deep_color, depth_mix);
-
-	// Open water sinks into the dark.
-	col *= water_tint * (1.0 - 0.24 * water_depth * smoothstep(0.35, 1.0, depth_mix));
-
-	if (simple_water > 0.5) {
-		if (masked && shore_r < 0.12) {
-			col *= mix(0.82, 1.0, smoothstep(0.0, 0.12, shore_r));
-		}
-		if (d < 0.9) {
-			col *= mix(0.72, 1.0, smoothstep(0.0, 0.9, d));
-		}
-		float foam = (1.0 - smoothstep(0.0, 0.12, d)) * 0.78;
-		if (masked && shore_r < shore_foam_width * 0.65) {
-			foam = max(foam, (1.0 - smoothstep(0.0, shore_foam_width * 0.65, shore_r)) * 0.65);
-		}
-		col = mix(col, foam_color, foam * 0.75);
-		float fres = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-		col = mix(col, sky_color, fres * fres * fres * sky_strength);
-		glint_mask = 0.65 * (1.0 - foam);
+	if (unseen) {
+		ALBEDO = deep_color;
+		ROUGHNESS = 1.0;
+		SPECULAR = 0.0;
+		glint_mask = 0.0;
 	} else {
-		// Clear shallows: sand, stones and weed on the bed, shifted by the view angle.
-		float bed_see = masked ? 1.0 - smoothstep(0.03, 0.42, shore_r) : 0.0;
-		if (open_bed > 0.001) {
-			float ob = texture(noise_tex, (p * 0.085 + vec2(4.0, 9.0)) * INV_CELL).r;
-			bed_see = max(bed_see, open_bed * smoothstep(0.30, 0.62, ob));
-		}
-		if (bed_see > 0.01) {
-			vec3 to_eye = normalize(CAMERA_POSITION_WORLD - world_pos);
-			float sink = 0.25 + min(shore_r, 0.42) * 3.6;
-			vec2 bp = p - to_eye.xz / max(to_eye.y, 0.25) * sink;
-			vec2 refract_n = texture(noise_tex, (p * 1.1 + vec2(t * 0.35, -t * 0.31)) * INV_CELL).rg;
-			bp += refract_n * 0.22;
-			float weed = smoothstep(0.52, 0.70, texture(noise_tex, (rot2(bp) * 0.62 + vec2(7.0, 2.0)) * INV_CELL).r);
-			float stones = smoothstep(0.62, 0.74, texture(noise_tex, bp * (2.3 * INV_CELL)).g) * (1.0 - weed);
-			vec3 bed = mix(bed_color, weed_color, weed * 0.85);
-			bed = mix(bed, vec3(0.42, 0.45, 0.43), stones * 0.7);
-			float caust_a = texture(noise_tex, (bp * 1.5 + vec2(t * 0.22, t * 0.13)) * INV_CELL).r;
-			float caust_b = texture(noise_tex, (rot2(bp) * 1.7 - vec2(t * 0.17, t * 0.2)) * INV_CELL).g;
-			float net = 1.0 - abs(caust_a - caust_b) * 5.0;
-			bed += vec3(0.14, 0.17, 0.13) * smoothstep(0.35, 1.0, net);
-			bed *= mix(shallow_color * 1.35, vec3(1.0), 0.35) * clamp(dot(shallow_color, vec3(0.55)), 0.15, 1.0);
-			col = mix(col, bed, bed_see * mix(0.62, 0.34, smoothstep(0.0, 0.42, shore_r)));
-		}
+		float t = TIME * time_scale;
+		float d = min(rect_dist(p, rect_a), rect_dist(p, rect_b));
+		float boat_d = length(p - boat.xy) - boat.z;
 
-		// soft contact shadow near the shore and right under the pier edge
-		if (masked && shore_r < 0.12) {
-			col *= mix(0.82, 1.0, smoothstep(0.0, 0.12, shore_r));
-		}
-		if (d < 0.9) {
-			col *= mix(0.72, 1.0, smoothstep(0.0, 0.9, d));
-		}
+		// shallow -> deep gradient: baked shore distance when available, analytic fallback otherwise
+		float analytic_mix = smoothstep(0.0, 14.0, d);
+		float depth_mix = masked ? mix(smoothstep(0.10, 0.95, shore_r), analytic_mix, 0.2) : analytic_mix;
+		vec3 col = mix(shallow_color, deep_color, depth_mix);
 
-		// Organic domain-warped water caustics/ripples (3 texture fetches instead of 8 procedural noises).
-		vec2 drift_a = p * 0.30 + vec2(t * 0.045, -t * 0.032);
-		vec2 warp = texture(noise_tex, drift_a * INV_CELL).rg - 0.5;
-		vec4 fbm_a = texture(noise_tex, (p * 0.24 + warp * 0.55 + vec2(-t * 0.028, t * 0.036)) * INV_CELL);
-		vec4 fbm_b = texture(noise_tex, (rot2(p) * 0.48 + warp * 0.45 + vec2(t * 0.052, t * 0.022)) * INV_CELL);
-		float broad = fbm_a.b;
-		float crest = fbm_b.a;
-		col += vec3(0.026, 0.042, 0.046) * smoothstep(0.46, 0.78, broad);
-		col += vec3(0.032, 0.048, 0.048) * smoothstep(0.60, 0.86, crest);
+		// Open water sinks into the dark.
+		col *= water_tint * (1.0 - 0.24 * water_depth * smoothstep(0.35, 1.0, depth_mix));
 
-		// Soft rotated foam noise: only evaluated near pier, boat or shoreline.
-		float foam = 0.0;
-		bool near_pier = d < foam_width;
-		bool near_boat = boat_d < 0.25 && boat.w > 0.001;
-		bool near_shore = masked && shore_r < shore_foam_width * 1.45;
-		if (near_pier || near_boat || near_shore) {
-			float foam_noise = texture(noise_tex, (rot2(p) * 3.4 + vec2(t * 0.28, -t * 0.19)) * INV_CELL).r * 0.6
-				+ texture(noise_tex, (p * 5.8 + vec2(-t * 0.22, t * 0.31)) * INV_CELL).g * 0.4;
-			if (near_pier || near_boat) {
-				float ring = sin(d * 7.0 - t * 2.2 + warp.x * 2.4) * 0.5 + 0.5;
-				if (near_pier) {
-					float foam_mask = 1.0 - smoothstep(0.0, foam_width, d);
-					foam = foam_mask * smoothstep(0.54, 0.84, ring * 0.58 + foam_noise * 0.52);
-					foam = max(foam, (1.0 - smoothstep(0.0, 0.08, d)) * 0.85);
-				}
-				if (near_boat) {
-					float boat_foam = (1.0 - smoothstep(-0.2, 0.25, boat_d)) * smoothstep(0.45, 0.8, foam_noise + ring * 0.3) * boat.w * 0.8;
-					foam = max(foam, boat_foam);
-				}
+		if (simple_water > 0.5) {
+			if (masked && shore_r < 0.12) {
+				col *= mix(0.82, 1.0, smoothstep(0.0, 0.12, shore_r));
 			}
-			if (near_shore) {
-				float sn1 = texture(noise_tex, (p * 0.52 + vec2(t * 0.08, -t * 0.06)) * INV_CELL).b;
-				float band_w = shore_foam_width * (0.72 + 0.28 * sn1 + 0.16 * sin(p.x * 0.47 - p.y * 0.39 + t * 0.35));
-				float surge = sin(t * 1.3 + sn1 * 5.2 + shore_r * 44.0) * 0.5 + 0.5;
-				float edge = 1.0 - smoothstep(0.0, band_w * 0.42, shore_r);
-				float lace = (1.0 - smoothstep(band_w * 0.32, band_w, shore_r)) * smoothstep(0.50, 0.85, foam_noise * 0.5 + surge * 0.5);
-				float shore_foam = max(edge * (0.55 + 0.30 * foam_noise), lace * 0.72);
-				foam = max(foam, shore_foam);
+			if (d < 0.9) {
+				col *= mix(0.72, 1.0, smoothstep(0.0, 0.9, d));
 			}
-			foam = clamp(foam, 0.0, 1.0);
+			float foam = (1.0 - smoothstep(0.0, 0.12, d)) * 0.78;
+			if (masked && shore_r < shore_foam_width * 0.65) {
+				foam = max(foam, (1.0 - smoothstep(0.0, shore_foam_width * 0.65, shore_r)) * 0.65);
+			}
 			col = mix(col, foam_color, foam * 0.75);
+			float fres = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+			col = mix(col, sky_color, fres * fres * fres * sky_strength);
+			glint_mask = 0.65 * (1.0 - foam);
+		} else {
+			// Clear shallows: sand, stones and weed on the bed, shifted by the view angle.
+			float bed_see = masked ? 1.0 - smoothstep(0.03, 0.42, shore_r) : 0.0;
+			if (open_bed > 0.001) {
+				float ob = texture(noise_tex, (p * 0.085 + vec2(4.0, 9.0)) * INV_CELL).r;
+				bed_see = max(bed_see, open_bed * smoothstep(0.30, 0.62, ob));
+			}
+			if (bed_see > 0.01) {
+				vec3 to_eye = normalize(CAMERA_POSITION_WORLD - world_pos);
+				float sink = 0.25 + min(shore_r, 0.42) * 3.6;
+				vec2 bp = p - to_eye.xz / max(to_eye.y, 0.25) * sink;
+				vec2 refract_n = texture(noise_tex, (p * 1.1 + vec2(t * 0.35, -t * 0.31)) * INV_CELL).rg;
+				bp += refract_n * 0.22;
+				float weed = smoothstep(0.52, 0.70, texture(noise_tex, (rot2(bp) * 0.62 + vec2(7.0, 2.0)) * INV_CELL).r);
+				float stones = smoothstep(0.62, 0.74, texture(noise_tex, bp * (2.3 * INV_CELL)).g) * (1.0 - weed);
+				vec3 bed = mix(bed_color, weed_color, weed * 0.85);
+				bed = mix(bed, vec3(0.42, 0.45, 0.43), stones * 0.7);
+				float caust_a = texture(noise_tex, (bp * 1.5 + vec2(t * 0.22, t * 0.13)) * INV_CELL).r;
+				float caust_b = texture(noise_tex, (rot2(bp) * 1.7 - vec2(t * 0.17, t * 0.2)) * INV_CELL).g;
+				float net = 1.0 - abs(caust_a - caust_b) * 5.0;
+				bed += vec3(0.14, 0.17, 0.13) * smoothstep(0.35, 1.0, net);
+				bed *= mix(shallow_color * 1.35, vec3(1.0), 0.35) * clamp(dot(shallow_color, vec3(0.55)), 0.15, 1.0);
+				col = mix(col, bed, bed_see * mix(0.62, 0.34, smoothstep(0.0, 0.42, shore_r)));
+			}
+
+			// soft contact shadow near the shore and right under the pier edge
+			if (masked && shore_r < 0.12) {
+				col *= mix(0.82, 1.0, smoothstep(0.0, 0.12, shore_r));
+			}
+			if (d < 0.9) {
+				col *= mix(0.72, 1.0, smoothstep(0.0, 0.9, d));
+			}
+
+			// Organic domain-warped water caustics/ripples (3 texture fetches instead of 8 procedural noises).
+			vec2 drift_a = p * 0.30 + vec2(t * 0.045, -t * 0.032);
+			vec2 warp = texture(noise_tex, drift_a * INV_CELL).rg - 0.5;
+			vec4 fbm_a = texture(noise_tex, (p * 0.24 + warp * 0.55 + vec2(-t * 0.028, t * 0.036)) * INV_CELL);
+			vec4 fbm_b = texture(noise_tex, (rot2(p) * 0.48 + warp * 0.45 + vec2(t * 0.052, t * 0.022)) * INV_CELL);
+			float broad = fbm_a.b;
+			float crest = fbm_b.a;
+			col += vec3(0.026, 0.042, 0.046) * smoothstep(0.46, 0.78, broad);
+			col += vec3(0.032, 0.048, 0.048) * smoothstep(0.60, 0.86, crest);
+
+			// Soft rotated foam noise: only evaluated near pier, boat or shoreline.
+			float foam = 0.0;
+			bool near_pier = d < foam_width;
+			bool near_boat = boat_d < 0.25 && boat.w > 0.001;
+			bool near_shore = masked && shore_r < shore_foam_width * 1.45;
+			if (near_pier || near_boat || near_shore) {
+				float foam_noise = texture(noise_tex, (rot2(p) * 3.4 + vec2(t * 0.28, -t * 0.19)) * INV_CELL).r * 0.6
+					+ texture(noise_tex, (p * 5.8 + vec2(-t * 0.22, t * 0.31)) * INV_CELL).g * 0.4;
+				if (near_pier || near_boat) {
+					float ring = sin(d * 7.0 - t * 2.2 + warp.x * 2.4) * 0.5 + 0.5;
+					if (near_pier) {
+						float foam_mask = 1.0 - smoothstep(0.0, foam_width, d);
+						foam = foam_mask * smoothstep(0.54, 0.84, ring * 0.58 + foam_noise * 0.52);
+						foam = max(foam, (1.0 - smoothstep(0.0, 0.08, d)) * 0.85);
+					}
+					if (near_boat) {
+						float boat_foam = (1.0 - smoothstep(-0.2, 0.25, boat_d)) * smoothstep(0.45, 0.8, foam_noise + ring * 0.3) * boat.w * 0.8;
+						foam = max(foam, boat_foam);
+					}
+				}
+				if (near_shore) {
+					float sn1 = texture(noise_tex, (p * 0.52 + vec2(t * 0.08, -t * 0.06)) * INV_CELL).b;
+					float band_w = shore_foam_width * (0.72 + 0.28 * sn1 + 0.16 * sin(p.x * 0.47 - p.y * 0.39 + t * 0.35));
+					float surge = sin(t * 1.3 + sn1 * 5.2 + shore_r * 44.0) * 0.5 + 0.5;
+					float edge = 1.0 - smoothstep(0.0, band_w * 0.42, shore_r);
+					float lace = (1.0 - smoothstep(band_w * 0.32, band_w, shore_r)) * smoothstep(0.50, 0.85, foam_noise * 0.5 + surge * 0.5);
+					float shore_foam = max(edge * (0.55 + 0.30 * foam_noise), lace * 0.72);
+					foam = max(foam, shore_foam);
+				}
+				foam = clamp(foam, 0.0, 1.0);
+				col = mix(col, foam_color, foam * 0.75);
+			}
+
+			// fresnel sky tint
+			float fres = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+			fres = fres * fres * fres;
+			col = mix(col, sky_color, fres * sky_strength);
+
+			// Ripples cut the reflected path into soft dashes; foam does not shine.
+			vec2 dash_uv = vec2(dot(p, vec2(0.34, 0.94)) * 4.2 + warp.x * 2.0, dot(p, vec2(0.94, -0.34)) * 1.9) + vec2(t * 0.35, -t * 0.12);
+			float dashes = texture(noise_tex, dash_uv * INV_CELL).r;
+			glint_mask = mix(0.42, 1.0, smoothstep(0.34, 0.74, dashes * 0.65 + crest * 0.35)) * (1.0 - foam);
 		}
 
-		// fresnel sky tint
-		float fres = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-		fres = fres * fres * fres;
-		col = mix(col, sky_color, fres * sky_strength);
-
-		// Ripples cut the reflected path into soft dashes; foam does not shine.
-		vec2 dash_uv = vec2(dot(p, vec2(0.34, 0.94)) * 4.2 + warp.x * 2.0, dot(p, vec2(0.94, -0.34)) * 1.9) + vec2(t * 0.35, -t * 0.12);
-		float dashes = texture(noise_tex, dash_uv * INV_CELL).r;
-		glint_mask = mix(0.42, 1.0, smoothstep(0.34, 0.74, dashes * 0.65 + crest * 0.35)) * (1.0 - foam);
+		ALBEDO = col;
+		ROUGHNESS = 1.0;
+		SPECULAR = 0.0; // light() draws the reflection
 	}
-
-	ALBEDO = col;
-	ROUGHNESS = 1.0;
-	SPECULAR = 0.0; // light() draws the reflection
 }
 
 void light() {
 	vec3 tint = LIGHT_COLOR / PI;
 	DIFFUSE_LIGHT += tint * ATTENUATION * clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
-	// Keep the hue but cap the brightness, whatever the light's energy.
-	tint /= max(1.0, max(tint.r, max(tint.g, tint.b)));
-	// A tight bright path inside a wide faint glow; the two weights add up to 1.
-	float facing = max(dot(NORMAL, normalize(VIEW + LIGHT)), 0.0);
-	float lobe = pow(facing, glint_focus) * 0.72 + pow(facing, glint_focus * 0.2) * 0.28;
-	SPECULAR_LIGHT += tint * min(ATTENUATION, 1.0) * lobe * glint_mask * glint_strength;
+	if (glint_mask > 0.001) {
+		// Keep the hue but cap the brightness, whatever the light's energy.
+		tint /= max(1.0, max(tint.r, max(tint.g, tint.b)));
+		// A tight bright path inside a wide faint glow; the two weights add up to 1.
+		float facing = max(dot(NORMAL, normalize(VIEW + LIGHT)), 0.0);
+		float lobe = pow(facing, glint_focus) * 0.72 + pow(facing, glint_focus * 0.2) * 0.28;
+		SPECULAR_LIGHT += tint * min(ATTENUATION, 1.0) * lobe * glint_mask * glint_strength;
+	}
 }

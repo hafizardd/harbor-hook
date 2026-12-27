@@ -958,6 +958,7 @@ scale with a "Effects: Low/High" setting.
 | Windows build | 60 fps at 1080p on an RTX 3050 laptop; 60 fps at 720p on a mid-range iGPU |
 | Web demo | ≤ 35 MB first load (Brotli), music lazy-loaded; 60 fps on a mid-range laptop browser |
 | Draw calls (diorama, Tier 4) | ≤ 400; use MultiMesh for houses, crates and rocks |
+| Diorama hitch / node budget | `longest_freeze_ms` ≤ 400 ms, `node_count` ≤ 5000 in the extended bench (m11_panels reports panel open time) |
 | Characters on screen | ≤ 20 animated; distant ones drop to `idle` with reduced update rate |
 
 **Fishing perf gate (#18, measured 2026-12-13, decision: go with 18 fish, no reductions).**
@@ -1025,6 +1026,91 @@ prints `M16_PERF` with the full HUD, vsync off, Low effects, 1280×720, RTX 3050
 laptop: Saltbridge 216 draws / 177 fps, Kestrel Rock 194 draws / 210 fps. The
 home diorama sleeps while a branch is on screen. High effects, the iGPU and the
 web build were not measured for branches; they belong to the M18 release gate.
+
+**Extended benchmark suite and single-command runner (#255, 2026-12-27).**
+`M11Bench` and `FishingBench` still accept `--bench=m11`, `--bench=m11_night`
+and `--bench=fishing` (desktop `-- --bench=<mode>`, web `?bench=<mode>`) with the
+original meaning, and add realistic coverage:
+- diorama: `m11_hud`, `m11_night_hud`, `m11_tier1`, `m11_spring|summer|autumn|winter`
+  (HUD visible) and `..._3d` (HUD hidden), `m11_storm`, `m11_storm_3d`, `m11_fog`,
+  `m11_panels` (tours all 13 major management panels), `m11_saltbridge`, `m11_kestrel`.
+- fishing: `fishing_pier`, `fishing_deep`, `fishing_hud_off`.
+Every run prints one `HARBOR_BENCH {json}` line (and sets `window.harborBench` on web) with
+`fps_avg`, `fps_1pct_low`, `frame_ms_p99`, `frame_ms_max`, `load_ms`, `longest_freeze_ms`,
+`draw_calls_max`, `draw_calls_avg`, `primitives_max`, `node_count`, `preset`, `hud_visible`,
+`season`, `weather`, `harbor`, `viewport`, `renderer`, `platform`, `vsync`; `m11_panels`
+adds `panels_toured`/`panel_open_ms_max`, and fishing adds `fish`/`states_visited`/`catches_landed`.
+Optional overrides: `--bench-warmup=<s>`, `--bench-duration=<s>`,
+`--bench-preset=low|medium|high` (web `?bench_warmup=`, `?bench_duration=`, `?bench_preset=`;
+presets are not persisted). `tests/verify_m20_bench_smoke.gd` checks routing, percentile math,
+every mode and the JSON schema headless with zero leaks.
+
+`node tools/perf-bench.mjs` is the single-command runner (Node ESM, no npm dependencies).
+It supports `--suite=quick|standard|seasons|shaders|presets`, explicit
+`--benches=... --presets=...`, desktop Godot runs and optional `--mode=web --web-dir=exports/web`
+(Playwright if installed, otherwise headless Chrome CDP), optional warm-up runs and a median
+of `--runs` measured runs (default 2 after 1 warmup), `nvidia-smi` clock/power/temperature
+telemetry when available, `results.json` + Markdown `report.md` output, and
+`--compare=<baseline results.json>` tables. It enforces the budgets below: draw calls
+≤ 400, `longest_freeze_ms` ≤ 400, `node_count` ≤ 5000 and optional `--budget-fps-min`;
+it exits 1 on a breach (use `--no-fail-budget` to report only), including for a deliberately
+heavy change. On this WSLg RTX 4050 a fresh desktop process spends ~20 s compiling shaders
+before sampling, so use the default 120 s timeout or more. Paired method: run the same
+command on the base commit with `--label=before`, then on the branch with
+`--label=after --compare=<before>/results.json`, on an idle machine and with the same
+resolution/preset/GPU; quote the median metrics and nvidia-smi clocks/power.
+
+**#257 shipped baseline (RTX 4050, 1280×720, vsync off).** Before #250/#252/#257 the
+graphics presets PR measured: `m11` 17.6 fps / 243 draw calls; `m11_night` 19.8 fps;
+`fishing` 31.6 fps. After the presets + render optimizations: `m11` High 20.9 fps / 193 dc,
+Medium 22.8, Low 33.6 / 142 dc; `m11_night` High 21.8, Medium 26.3, Low 43.0;
+`fishing` High 40.3, Medium 42.3, Low 44.1. The same PR's water-noise optimization
+(`2c6d77f`) replaced ~21 procedural noise calls per water pixel with a seamless texture.
+
+**December 15→23 slowdown audit (#251, `bb5fc10..281c3ac`).** The range added 433 files
+(+56,696/−4,413 lines). Earlier gates ran on a different RTX 3050 Windows build, so the
+audit uses the commit diffs plus the RTX 4050 pre-preset baseline (17.6 fps / 243 draws)
+recorded by #257. Exact commits behind the slowdown:
+- `42649a7` (#145, Dec 21): water shader replaced cheap sine cell ripples with domain-warped
+  3-octave `smooth_fbm` for broad/crest/foam/shore plus a warp lerp (~15 noise calls and
+  ~60 sin hashes per water pixel), and added the 895-line Sea Chart panel. First big
+  per-pixel water cost jump (fixed by #251's noise texture).
+- `28a5cae` (#155, Dec 22): added the water `light()` reflection pass with two `pow` lobes
+  and dash noise on every lit water fragment; added pause/menu/settings UI.
+- `fb71e41` (#161, Dec 22): added the shallow-water seabed/caustics block (up to 8 more
+  procedural noise samples per pixel) and the 442-line `SeaBackdrop` distant-island reader,
+  terraced island geometry and re-baked shore mask.
+- `4b82475` (#154, Dec 22): animation/music pass grew `harbor_set` (+303) and
+  `harbor_diorama` (+383) with animated crew, boats and scenery.
+- `e42acc2` (#178, Dec 23): the single largest jump — 132 files, +14,107/−2,362 lines:
+  new `boat_model.gd`, `island_set`/`town_set` rewrites, `skarra_ground/flora/works`,
+  `upgrade_dressing`, `world_batch`, `world_labels`, cutaway rooms, main-menu and panel
+  redesigns. Many individual meshes/materials/labels were created before #252 batching,
+  raising both draw calls and CPU setup work. Plus new `ground_dabs` texture and rod/wind shaders.
+- `e48abc3` (#179, Dec 23): one-button fishing gauge and picture-card popups rewrote
+  `hud_modal.gd` (+650 changed) and `fishing_hud.gd` (356 changed), adding overlay redraw work.
+- `816b914` (#182, Dec 23): crew at work (`crew_jobs.gd`, +143 `harbor_diorama`, +82
+  `harbor_set`), the lighthouse sweep SpotLight and `light_beam.gdshader` beam/flare —
+  extra night/High draws and lighting cost.
+The water noise optimization from #251 (original branch commit `2c6d77f`) was squashed into
+`#257` (`c3d6663`, Dec 27), which also added presets, slept the hidden harbor during
+fishing, batched draw calls and cut idle UI redraws (measured +50%). This branch finishes
+#251: `season_land.gdshader` now skips
+per-season branches and the `glow_tex` fetch when `glow_energy <= 0` (identical pixels),
+and `harbor_water.gdshader` early-outs pixels beyond 141 m view depth (fog 100% covers
+them in every weather/zoom) and under the baked land mask (shore_mask G > 0.5), and skips
+the glint `pow` when `glint_mask` is zero.
+
+**Branch measurements (RTX 4050, 1280×720, vsync off, 2026-12-27).** Clean paired
+day/night/winter/fishing runs on this WSLg host are pending an idle machine: shader
+compilation leaves a fresh desktop process ~20 s from launch to sampling, and on
+Mesa/D3D12 the `m11_night` High/Medium (and `fishing` High) frames intermittently stall
+during concurrent headless test runs (the base `c3d6663` shaders stall the same way), while
+the headless extended bench suite passes every mode. Completed observations on this
+branch (not a clean pair, CPU load varied): `m11` High 14.0–14.5 fps / 230 draws / 1445 nodes /
+182.6k primitives; `m11_winter` High 13.0 fps / 309 draws; `m11_night` Low 26.3 fps / 116 draws;
+`fishing` Medium 38.5 fps / 129 draws. Exact paired command once the machine is idle:
+`node tools/perf-bench.mjs --benches=m11,m11_night,m11_winter,fishing --presets=high --runs=2 --warmup-runs=1 --label=before` on the base commit, then the same with `--label=after --compare=<before>/results.json` on this branch.
 
 ### 15.4 Save
 
