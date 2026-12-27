@@ -71,7 +71,7 @@ GODOT=/path/to/godot_console tools/run_godot_tests.sh            # every game/te
 GODOT=/path/to/godot_console tools/run_godot_tests.sh verify_m2_sim  # one script
 ```
 
-  The runner fails on a non-zero exit, a timeout, any `SCRIPT ERROR`, or a leak reported at exit (`leaked at exit`, `Pages in use exist at exit`, `were never freed`, `ObjectDB instances were leaked`). Logs land in `game/.godot/test-logs/`. CI runs it on every pull request ([`verify.yml`](.github/workflows/verify.yml)).
+  The runner automatically refreshes stale `.godot/imported` caches when any `.import` file is newer than its imported target (set `SKIP_IMPORT_CHECK=1` to bypass). After pulling commits that change `.import` files or assets, run `godot --headless --import --path game` (or run `.\play` / `tools/run_godot_tests.sh`) before launching the game directly so GLB models and textures stay in sync. It fails on a non-zero exit, a timeout, any `SCRIPT ERROR`, or a leak reported at exit (`leaked at exit`, `Pages in use exist at exit`, `were never freed`, `ObjectDB instances were leaked`). Logs land in `game/.godot/test-logs/`. CI runs it on every pull request ([`verify.yml`](.github/workflows/verify.yml)).
 
 - **M20 screenshots and fight benchmark (hidden window, Windows):**
 

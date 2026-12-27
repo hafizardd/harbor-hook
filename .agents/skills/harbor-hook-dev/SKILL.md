@@ -81,8 +81,11 @@ Logs go to `game/.godot/test-logs/`.
 1. **Warnings are errors.** Type every variable whose type can't be inferred:
    `var x: float = dict["k"]`, not `var x := dict["k"]` (a Variant inference
    fails). Use `int()`, `float()`, `str()` around Dictionary reads.
-2. **New `class_name` script?** Run `godot --headless --import --path game` once
-   before any `-s` script or test, or you get "Could not find type".
+2. **New `class_name` script or updated `.import` files?** Run
+   `godot --headless --import --path game` once before running the game directly
+   or any `-s` script, or you get "Could not find type" or missing GLB models
+   from a stale `game/.godot/imported/` cache (#262). `tools/run_godot_tests.sh`
+   checks `.import` timestamps and auto-refreshes before running tests.
 3. **`-s` scripts compile before autoloads exist.** In tests and tools, reach them
    with `root.get_node("App")` or `get_node_or_null("/root/Settings")`, and
    `load()` scripts that use them. Don't name `Settings`/`SceneRouter` directly in
