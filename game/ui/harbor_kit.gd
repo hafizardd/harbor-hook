@@ -828,7 +828,8 @@ static func apply_object_shell(panel: HudPanel, surface_kind: String, header_kin
 	title_lbl.remove_theme_font_override("font")
 	title_lbl.remove_theme_font_size_override("font_size")
 	var dark_hdr := DARK_SURFACES.has(hdr_surface)
-	title_lbl.add_theme_color_override("font_color", PAPER_BG if dark_hdr else INK_DARK)
+	var title_dark := bool(opts.get("title_dark", not dark_hdr))
+	title_lbl.add_theme_color_override("font_color", INK_DARK if title_dark else PAPER_BG)
 	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hdr_row.add_child(title_lbl)
 
@@ -846,7 +847,8 @@ static func apply_object_shell(panel: HudPanel, surface_kind: String, header_kin
 	top_slot.add_theme_constant_override("separation", 0)
 	shell.add_child(top_slot)
 
-	# Main surface body holding scroll_box + fixed bottom slot
+	# Main surface body holding scroll_box (+ fixed bottom slot unless footer_flush is set)
+	var footer_flush := bool(opts.get("footer_flush", false))
 	var body := PanelContainer.new()
 	body.name = "ObjectBody"
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -861,8 +863,11 @@ static func apply_object_shell(panel: HudPanel, surface_kind: String, header_kin
 
 	var bottom_slot := VBoxContainer.new()
 	bottom_slot.name = "BottomSlot"
-	bottom_slot.add_theme_constant_override("separation", 6)
-	body_vb.add_child(bottom_slot)
+	bottom_slot.add_theme_constant_override("separation", 0 if footer_flush else 6)
+	if footer_flush:
+		shell.add_child(bottom_slot)
+	else:
+		body_vb.add_child(bottom_slot)
 
 	return {
 		"header": header,

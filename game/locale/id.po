@@ -9574,3 +9574,78 @@ msgstr "umpan potong"
 
 msgid "live bait"
 msgstr "umpan hidup"
+
+msgid "$%.0f a day"
+msgstr "$%.0f/hari"
+
+msgid "$%d a day"
+msgstr "$%d/hari"
+
+msgid "%d idle, wages $%.0f a day"
+msgstr "%d luang, gaji $%.0f/hari"
+
+msgid "%d in training"
+msgstr "%d sedang berlatih"
+
+msgid "Assign stations or sail with Fleet"
+msgstr "Tugaskan di darat atau ikut berlayar"
+
+msgid "Calmer sea crossings"
+msgstr "Lebih tenang di laut"
+
+msgid "Clashes with Grumpy"
+msgstr "Bentrok dengan Pemarah"
+
+msgid "Clashes with Night Owl"
+msgstr "Bentrok dengan Anak Malam"
+
+msgid "Clashes with Stubborn"
+msgstr "Bentrok dengan Keras Kepala"
+
+msgid "Finds extra fish"
+msgstr "Sering dapat ikan ekstra"
+
+msgid "Free crew earn XP ashore"
+msgstr "Kru luang bisa dapat XP"
+
+msgid "Higher daily wage"
+msgstr "Gaji harian lebih tinggi"
+
+msgid "Keeps spirits high"
+msgstr "Jaga semangat kru"
+
+msgid "Lifts morale at sea"
+msgstr "Angkat semangat saat trip"
+
+msgid "Packs crates briskly"
+msgstr "Cepat mengemas peti"
+
+msgid "Reads cloud bands"
+msgstr "Peka baca tanda badai"
+
+msgid "Rests faster ashore"
+msgstr "Cepat pulih di darat"
+
+msgid "Second trait, shown after one trip"
+msgstr "Sifat kedua terbuka setelah 1 trip"
+
+msgid "Second trait, shown after one trip."
+msgstr "Sifat kedua terbuka setelah 1 trip."
+
+msgid "Slightly lower wage"
+msgstr "Gaji sedikit lebih hemat"
+
+msgid "Stay until you hire them"
+msgstr "Tetap ada sampai direkrut"
+
+msgid "Steady skill boost"
+msgstr "Skill lebih mantap"
+
+msgid "Stronger after dusk"
+msgstr "Lebih cekatan di malam hari"
+
+msgid "Struggles in rough water"
+msgstr "Kurang kuat saat ombak besar"
+
+msgid "Tires slower at sea"
+msgstr "Tidak cepat lelah di laut"

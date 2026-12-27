@@ -10074,7 +10074,7 @@ msgstr ""
 msgid "There is no smoker here yet. Build one on the free plot (H)."
 msgstr ""
 
-#: ui/panels/branch_panel.gd ui/panels/sea_chart_panel.gd
+#: ui/panels/branch_panel.gd ui/panels/crew_panel.gd ui/panels/sea_chart_panel.gd
 msgid "This week"
 msgstr ""
 
@@ -10411,27 +10411,23 @@ msgid "Upgraded the Net Loft: crew skill sharpened!"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
-msgid "$%.0f/d"
+msgid "$%.0f a day"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
-msgid "$%.0f/day"
+msgid "$%d a day"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
-msgid "$%d/d"
+msgid "%d idle, wages $%.0f a day"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
-msgid "%d free"
+msgid "%d in training"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
 msgid "%d perk ready"
-msgstr ""
-
-#: ui/panels/crew_panel.gd
-msgid "%d%% skill"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
@@ -10451,6 +10447,10 @@ msgid "All hired."
 msgstr ""
 
 #: ui/panels/crew_panel.gd
+msgid "Assign stations or sail with Fleet"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
 msgid "Boat Club: trainees cost less"
 msgstr ""
 
@@ -10463,11 +10463,27 @@ msgid "Build a Training Shed first"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
+msgid "Calmer sea crossings"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
 msgid "Cannot hire"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
 msgid "Cannot reassign"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
+msgid "Clashes with Grumpy"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
+msgid "Clashes with Night Owl"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
+msgid "Clashes with Stubborn"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
@@ -10487,11 +10503,23 @@ msgid "Fatigue"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
+msgid "Finds extra fish"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
+msgid "Free crew earn XP ashore"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
 msgid "Free crew earns XP there."
 msgstr ""
 
 #: ui/panels/crew_panel.gd
 msgid "Hidden"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
+msgid "Higher daily wage"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
@@ -10511,6 +10539,14 @@ msgid "In Progress"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
+msgid "Keeps spirits high"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
+msgid "Lifts morale at sea"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
 msgid "Lv.%d Perk"
 msgstr ""
 
@@ -10527,6 +10563,14 @@ msgid "No crew aboard yet"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
+msgid "Packs crates briskly"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
+msgid "Reads cloud bands"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
 msgid "Recovery +%d%%"
 msgstr ""
 
@@ -10535,11 +10579,19 @@ msgid "Repairs %d%%"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
+msgid "Rests faster ashore"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
 msgid "Roster (%d)"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
-msgid "Second trait reveals after first voyage."
+msgid "Second trait, shown after one trip"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
+msgid "Second trait, shown after one trip."
 msgstr ""
 
 #: ui/panels/crew_panel.gd ui/panels/plan_trip_panel.gd
@@ -10547,11 +10599,31 @@ msgid "Skill %d%%"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
+msgid "Slightly lower wage"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
 msgid "Specialists"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
-msgid "This Week"
+msgid "Stay until you hire them"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
+msgid "Steady skill boost"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
+msgid "Stronger after dusk"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
+msgid "Struggles in rough water"
+msgstr ""
+
+#: ui/panels/crew_panel.gd
+msgid "Tires slower at sea"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
