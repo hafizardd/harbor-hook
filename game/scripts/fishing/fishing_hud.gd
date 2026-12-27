@@ -1220,24 +1220,30 @@ func _bad_color() -> Color:
 	return GaugeArc.bad_color(colorblind)
 
 
+var _draw_panel_sb: StyleBoxFlat
+var _draw_pill_sb: StyleBoxFlat
+
+
 func _draw_panel(r: Rect2) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = INK
-	sb.set_corner_radius_all(8)
-	draw_style_box(sb, r.grow(6))
+	if _draw_panel_sb == null:
+		_draw_panel_sb = StyleBoxFlat.new()
+		_draw_panel_sb.bg_color = INK
+		_draw_panel_sb.set_corner_radius_all(8)
+	draw_style_box(_draw_panel_sb, r.grow(6))
 
 
 func _draw_pill(r: Rect2, bg: Color, border_col: Color, radius: int, border_w: int = 1, bottom_w: int = 2) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border_col
-	sb.border_width_left = border_w
-	sb.border_width_top = border_w
-	sb.border_width_right = border_w
-	sb.border_width_bottom = bottom_w
-	sb.set_corner_radius_all(radius)
-	sb.anti_aliasing_size = 1.2
-	draw_style_box(sb, r)
+	if _draw_pill_sb == null:
+		_draw_pill_sb = StyleBoxFlat.new()
+		_draw_pill_sb.anti_aliasing_size = 1.2
+	_draw_pill_sb.bg_color = bg
+	_draw_pill_sb.border_color = border_col
+	_draw_pill_sb.border_width_left = border_w
+	_draw_pill_sb.border_width_top = border_w
+	_draw_pill_sb.border_width_right = border_w
+	_draw_pill_sb.border_width_bottom = bottom_w
+	_draw_pill_sb.set_corner_radius_all(radius)
+	draw_style_box(_draw_pill_sb, r)
 
 
 func _draw_text(font: Font, pos: Vector2, text: String, align: HorizontalAlignment, width: float, font_size: int, col: Color, outline_px: int = 0) -> void:
@@ -1725,7 +1731,8 @@ func _build_card() -> void:
 	var sv := SubViewport.new()
 	sv.own_world_3d = true
 	sv.transparent_bg = true
-	sv.msaa_3d = Viewport.MSAA_4X
+	var _st := get_node_or_null("/root/Settings")
+	sv.msaa_3d = _st.call("get_viewport_msaa") as Viewport.MSAA if _st != null and _st.has_method("get_viewport_msaa") else Viewport.MSAA_2X
 	sv.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	svc.add_child(sv)
 	var env := Environment.new()

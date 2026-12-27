@@ -259,8 +259,8 @@ func _test_harbor_scene() -> void:
 	var tod: TimeOfDay = harbor.get("_time_of_day")
 	_assert(tod.fog_shift > 10.0, "the fog moves back with the camera (%.1f)" % tod.fog_shift)
 	rig.step_zoom(-1)
-	var spray := harbor.find_child("SprayParticles", true, false) as GPUParticles3D
-	_assert(spray != null and ((spray.draw_pass_1 as QuadMesh).material as StandardMaterial3D).albedo_texture != null, "spray has a soft texture")
+	var spray := harbor.find_child("SprayParticles", true, false) as CPUParticles3D
+	_assert(spray != null and ((spray.mesh as QuadMesh).material as StandardMaterial3D).albedo_texture != null, "spray has a soft texture")
 
 	# The Logbook is wide; the panel after it is not.
 	for close_first: bool in [true, false]:

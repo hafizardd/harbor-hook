@@ -59,6 +59,8 @@ func clear_caches() -> void:
 	FishMeshBuilder.clear_caches()
 	FishMaterials.clear_caches()
 	FishingView.clear_caches()
+	WeatherVFX.clear_caches()
+	WorldBatch.clear_cache()
 	if Music != null:
 		Music.clear_caches()
 	SceneRouter.clear()
