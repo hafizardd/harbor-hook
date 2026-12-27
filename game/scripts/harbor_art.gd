@@ -24,6 +24,7 @@ const FROST := Color(0.62, 0.86, 1.0)
 const EMBER := Color(1.0, 0.52, 0.22)
 
 static var _model_cache: Dictionary = {}
+static var _failed_models: Dictionary = {}
 static var _mat_cache: Dictionary = {}
 static var _blob_tex: Texture2D
 static var _blob_mesh_cache: Dictionary = {}
@@ -37,6 +38,7 @@ const ROUGHNESS_STEP := 0.05
 ## no GPU resource outlives the RenderingServer (#10).
 static func clear_caches() -> void:
 	_model_cache = {}
+	_failed_models = {}
 	_mat_cache = {}
 	_blob_tex = null
 	_blob_mesh_cache = {}
@@ -281,14 +283,25 @@ static func gable_roof(node_name: String, width: float, depth: float, rise: floa
 ## Instantiate a CC0 Kenney model (kit/name without extension), scaled uniformly.
 static func model(kit: String, model_name: String, scale: float = 1.0) -> Node3D:
 	var path := "%s%s/%s.glb" % [MODEL_DIR, kit, model_name]
+	if _failed_models.has(path):
+		return Node3D.new()
 	var ps: PackedScene = _model_cache.get(path, null)
 	if ps == null:
 		if not ResourceLoader.exists(path):
+			_failed_models[path] = true
 			push_warning("HarborArt: missing model %s" % path)
 			return Node3D.new()
-		ps = load(path)
+		ps = load(path) as PackedScene
+		if ps == null:
+			_failed_models[path] = true
+			push_error("HarborArt: failed to load %s (stale import cache? Run: godot --headless --import --path game)" % path)
+			return Node3D.new()
 		_model_cache[path] = ps
 	var inst := ps.instantiate() as Node3D
+	if inst == null:
+		_failed_models[path] = true
+		push_error("HarborArt: %s did not instantiate a Node3D" % path)
+		return Node3D.new()
 	inst.scale = Vector3.ONE * scale
 	inst.set_meta("no_batch", true) # imported models keep their own meshes/materials
 	return inst

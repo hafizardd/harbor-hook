@@ -24,6 +24,52 @@ ERROR_PATTERN='SCRIPT ERROR|Parse Error|Compile Error'
 mkdir -p "$LOG_DIR"
 cd "$ROOT/game" || exit 2
 
+# Auto-refresh stale or missing Godot import cache (#262) so pulling updated
+# .import files never causes silent missing GLB models or cascading null errors.
+IMPORT_STAMP=".godot/.import_stamp"
+check_stale_imports() {
+  if [ ! -d ".godot/imported" ] || [ ! -f ".godot/global_script_class_cache.cfg" ]; then
+    echo "missing .godot/imported or class cache"
+    return 0
+  fi
+  local imp line dest
+  while IFS= read -r imp; do
+    line=$(grep -m1 '^dest_files=\[' "$imp" 2>/dev/null || true)
+    [ -z "$line" ] && continue
+    # Extract first quoted res:// path from dest_files=["res://..."]
+    dest="${line#*\"res://}"
+    dest="${dest%%\"*}"
+    [ -z "$dest" ] && continue
+    if [ ! -f "$dest" ]; then
+      echo "$imp -> missing $dest"
+      return 0
+    fi
+    if [ ! -f "$IMPORT_STAMP" ] || [ "$imp" -nt "$IMPORT_STAMP" ]; then
+      if [ "$imp" -nt "$dest" ]; then
+        echo "$imp updated since last import"
+        return 0
+      fi
+    fi
+  done < <(find . -name '*.import' -not -path './.godot/*')
+  return 1
+}
+
+if [ "${SKIP_IMPORT_CHECK:-0}" != "1" ]; then
+  stale_reason=$(check_stale_imports || true)
+  if [ -n "$stale_reason" ]; then
+    echo "=== refreshing stale import cache ($stale_reason)"
+    import_log="$LOG_DIR/_import.log"
+    timeout "$TEST_TIMEOUT" "$GODOT" --headless --import --path . >"$import_log" 2>&1
+    import_code=$?
+    if [ "$import_code" -ne 0 ]; then
+      echo "FAIL: Godot import refresh failed with exit code $import_code (log: $import_log)"
+      tail -20 "$import_log" || true
+      exit 1
+    fi
+    touch "$IMPORT_STAMP"
+  fi
+fi
+
 if [ "$#" -gt 0 ]; then
   tests=("$@")
 else
