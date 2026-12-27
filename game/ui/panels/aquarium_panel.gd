@@ -37,6 +37,21 @@ func get_tab() -> String:
 	return _tab
 
 
+func _state_signature() -> String:
+	if sim == null or sim.aquarium == null:
+		return ""
+	var aq := sim.aquarium
+	var parts := PackedStringArray([
+		_tab, str(_selected_crate_id), "1" if aq.is_open() else "0",
+		str(aq.tank_capacity), str(aq.tanks), str(aq.trophies),
+		"%.2f" % aq.care_pct, str(aq.daily_visitors), "%.2f" % aq.daily_income,
+		str(aq.total_visitors), "%.2f" % aq.total_income, str(aq.history),
+		str(sim.inventory.to_dict()), "%.2f" % sim.money,
+		"1" if panel_colorblind() else "0", panel_locale(),
+	])
+	return "|".join(parts)
+
+
 func _build(_box: VBoxContainer) -> void:
 	if not sim.aquarium.is_open():
 		_build_locked()

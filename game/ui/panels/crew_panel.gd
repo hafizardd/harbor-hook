@@ -101,6 +101,20 @@ func _pulse_role(role: String) -> void:
 			return
 
 
+func _state_signature() -> String:
+	if sim == null:
+		return ""
+	var parts := PackedStringArray([
+		sim.view_harbor().id, _tab, "%.2f" % sim.money,
+		str(sim.crew.to_dict()), str(sim.get_available_staff()),
+		str(sim.layout.to_dict()), str(sim.town.to_dict()) if sim.town != null else "",
+		"1" if panel_colorblind() else "0", panel_locale(),
+	])
+	if visible and hud != null and not hud._recent_crew_level_ups.is_empty():
+		parts.append("lu:%s" % str(hud._recent_crew_level_ups))
+	return "|".join(parts)
+
+
 func _build(_box: VBoxContainer) -> void:
 	_clear_slot(top_slot)
 	_clear_slot(bottom_slot)
@@ -149,14 +163,17 @@ func _build_footer_bar() -> void:
 
 	var bar := PanelContainer.new()
 	bar.name = "CrewFooterBar"
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = HarborKit.TIMBER_BAR
-	sb.border_width_top = 2
-	sb.border_color = Color("#2C190C")
-	sb.content_margin_left = 12.0
-	sb.content_margin_right = 12.0
-	sb.content_margin_top = 7.0
-	sb.content_margin_bottom = 8.0
+	var sb := get_cached_style("footer_bar", func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = HarborKit.TIMBER_BAR
+		s.border_width_top = 2
+		s.border_color = Color("#2C190C")
+		s.content_margin_left = 12.0
+		s.content_margin_right = 12.0
+		s.content_margin_top = 7.0
+		s.content_margin_bottom = 8.0
+		return s
+	)
 	bar.add_theme_stylebox_override("panel", sb)
 	host.add_child(bar)
 
@@ -193,13 +210,7 @@ func _build_footer_bar() -> void:
 		var active_sessions := sim.crew.training_sessions.size()
 		left_text = Loc.f("%d in training", active_sessions) if active_sessions > 0 else "Free crew earn XP ashore"
 
-	var ic := TextureRect.new()
-	ic.texture = HudIcons.get_icon(left_icon, left_tint)
-	ic.custom_minimum_size = Vector2(13, 13)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ic := HudPanel.make_icon_rect(left_icon, left_tint, 13.0)
 	left_hb.add_child(ic)
 
 	var left_lbl := _label(left_hb, left_text, 12, true, left_tint, true)
@@ -310,7 +321,7 @@ func _member_card(m: Dictionary) -> Control:
 	var portrait := _portrait_frame(m, 64, lv, role)
 	portrait.name = "Portrait_" + sid
 	top.add_child(portrait)
-	var burst_lv := hud.consume_recent_crew_level_up(sid) if hud != null else 0
+	var burst_lv := hud.consume_recent_crew_level_up(sid) if visible and hud != null else 0
 	if burst_lv > 0 and hud != null and hud.get_motion() != null:
 		hud.get_motion().play_level_up_burst.call_deferred(portrait, Loc.f("Lv.%d!", burst_lv))
 
@@ -747,12 +758,15 @@ func _make_id_card(role: String, right_badge: String, is_trainee: bool, border_c
 	shadow_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	shadow_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	shadow_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sh := StyleBoxFlat.new()
-	sh.bg_color = Color(0, 0, 0, 0)
-	sh.shadow_color = Color(0.08, 0.07, 0.05, 0.28)
-	sh.shadow_size = 5
-	sh.shadow_offset = Vector2(1, 3)
-	sh.set_corner_radius_all(6)
+	var sh := get_cached_style("id_shadow", func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(0, 0, 0, 0)
+		s.shadow_color = Color(0.08, 0.07, 0.05, 0.28)
+		s.shadow_size = 5
+		s.shadow_offset = Vector2(1, 3)
+		s.set_corner_radius_all(6)
+		return s
+	)
 	shadow_wrap.add_theme_stylebox_override("panel", sh)
 	root_m.add_child(shadow_wrap)
 
@@ -761,17 +775,20 @@ func _make_id_card(role: String, right_badge: String, is_trainee: bool, border_c
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	frame.clip_contents = true
 	frame.mouse_filter = Control.MOUSE_FILTER_PASS
-	var fsb := StyleBoxFlat.new()
-	fsb.bg_color = HarborKit.PAPER_BG
-	fsb.border_color = border_col
-	fsb.set_border_width_all(1)
-	fsb.border_width_bottom = 2
-	fsb.set_corner_radius_all(6)
-	fsb.content_margin_left = 0.0
-	fsb.content_margin_right = 0.0
-	fsb.content_margin_top = 0.0
-	fsb.content_margin_bottom = 0.0
-	fsb.anti_aliasing_size = 1.0
+	var fsb := get_cached_style("id_frame|" + border_col.to_html(true), func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = HarborKit.PAPER_BG
+		s.border_color = border_col
+		s.set_border_width_all(1)
+		s.border_width_bottom = 2
+		s.set_corner_radius_all(6)
+		s.content_margin_left = 0.0
+		s.content_margin_right = 0.0
+		s.content_margin_top = 0.0
+		s.content_margin_bottom = 0.0
+		s.anti_aliasing_size = 1.0
+		return s
+	)
 	frame.add_theme_stylebox_override("panel", fsb)
 	shadow_wrap.add_child(frame)
 
@@ -785,14 +802,17 @@ func _make_id_card(role: String, right_badge: String, is_trainee: bool, border_c
 	# Role-colored header band (WCAG >= 5.99:1 white on every role color)
 	var header := PanelContainer.new()
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var hsb := StyleBoxFlat.new()
-	hsb.bg_color = rcol
-	hsb.corner_radius_top_left = 5
-	hsb.corner_radius_top_right = 5
-	hsb.content_margin_left = 8.0
-	hsb.content_margin_right = 8.0
-	hsb.content_margin_top = 3.0
-	hsb.content_margin_bottom = 3.0
+	var hsb := get_cached_style("id_hdr|" + rcol.to_html(true), func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = rcol
+		s.corner_radius_top_left = 5
+		s.corner_radius_top_right = 5
+		s.content_margin_left = 8.0
+		s.content_margin_right = 8.0
+		s.content_margin_top = 3.0
+		s.content_margin_bottom = 3.0
+		return s
+	)
 	header.add_theme_stylebox_override("panel", hsb)
 	stack.add_child(header)
 
@@ -802,13 +822,7 @@ func _make_id_card(role: String, right_badge: String, is_trainee: bool, border_c
 	hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(hrow)
 
-	var ric := TextureRect.new()
-	ric.texture = HudIcons.get_icon(icon_name, Color.WHITE)
-	ric.custom_minimum_size = Vector2(14, 14)
-	ric.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ric.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ric.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ric := HudPanel.make_icon_rect(icon_name, Color.WHITE, 14.0)
 	hrow.add_child(ric)
 
 	_label(hrow, role.capitalize(), 12, true, Color.WHITE)
@@ -816,13 +830,16 @@ func _make_id_card(role: String, right_badge: String, is_trainee: bool, border_c
 	if is_trainee:
 		var tpill := PanelContainer.new()
 		tpill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var tsb := StyleBoxFlat.new()
-		tsb.bg_color = Color(0.0, 0.0, 0.0, 0.28)
-		tsb.set_corner_radius_all(3)
-		tsb.content_margin_left = 4.0
-		tsb.content_margin_right = 4.0
-		tsb.content_margin_top = 0.0
-		tsb.content_margin_bottom = 1.0
+		var tsb := get_cached_style("trainee_pill", func() -> StyleBox:
+			var s := StyleBoxFlat.new()
+			s.bg_color = Color(0.0, 0.0, 0.0, 0.28)
+			s.set_corner_radius_all(3)
+			s.content_margin_left = 4.0
+			s.content_margin_right = 4.0
+			s.content_margin_top = 0.0
+			s.content_margin_bottom = 1.0
+			return s
+		)
 		tpill.add_theme_stylebox_override("panel", tsb)
 		_label(tpill, "Trainee", 10, true, Color.WHITE)
 		hrow.add_child(tpill)
@@ -884,16 +901,19 @@ func _make_id_card(role: String, right_badge: String, is_trainee: bool, border_c
 func _wall_callout_panel() -> PanelContainer:
 	var pc := PanelContainer.new()
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = HarborKit.PAPER_BG
-	sb.border_color = Color("#8E806A")
-	sb.set_border_width_all(1)
-	sb.border_width_bottom = 2
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 10.0
-	sb.content_margin_right = 10.0
-	sb.content_margin_top = 5.0
-	sb.content_margin_bottom = 5.0
+	var sb := get_cached_style("wall_callout", func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = HarborKit.PAPER_BG
+		s.border_color = Color("#8E806A")
+		s.set_border_width_all(1)
+		s.border_width_bottom = 2
+		s.set_corner_radius_all(6)
+		s.content_margin_left = 10.0
+		s.content_margin_right = 10.0
+		s.content_margin_top = 5.0
+		s.content_margin_bottom = 5.0
+		return s
+	)
 	pc.add_theme_stylebox_override("panel", sb)
 	return pc
 
@@ -909,39 +929,50 @@ func _portrait_frame(m: Dictionary, px: int, level: int, role: String) -> Contro
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bg: Color = PORTRAIT_BG.get(role, Color("#E5E1D8"))
 	var rcol: Color = ROLE_COLORS.get(role, ROLE_COLORS["skipper"])
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = Color(rcol.r, rcol.g, rcol.b, 0.45)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(5)
-	sb.content_margin_left = 2.0
-	sb.content_margin_right = 2.0
-	sb.content_margin_top = 2.0
-	sb.content_margin_bottom = 0.0
+	var sb := get_cached_style("portrait|" + role, func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = bg
+		s.border_color = Color(rcol.r, rcol.g, rcol.b, 0.45)
+		s.set_border_width_all(1)
+		s.set_corner_radius_all(5)
+		s.content_margin_left = 2.0
+		s.content_margin_right = 2.0
+		s.content_margin_top = 2.0
+		s.content_margin_bottom = 0.0
+		return s
+	)
 	frame.add_theme_stylebox_override("panel", sb)
 	frame.clip_contents = true
 	holder.add_child(frame)
 
 	var tex := sim.crew.portrait_texture(m)
-	var tr := TextureRect.new()
-	tr.texture = tex if tex != null else HudIcons.get_icon("staff", rcol)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tr: TextureRect
+	if tex != null:
+		tr = TextureRect.new()
+		tr.texture = tex
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	else:
+		tr = HudPanel.make_icon_rect("staff", rcol, float(px))
+		tr.custom_minimum_size = Vector2.ZERO
 	frame.add_child(tr)
 
 	if level > 0:
 		var lv_pill := PanelContainer.new()
 		lv_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var lsb := StyleBoxFlat.new()
-		lsb.bg_color = rcol
-		lsb.border_color = HarborKit.PAPER_BG
-		lsb.set_border_width_all(1)
-		lsb.set_corner_radius_all(5)
-		lsb.content_margin_left = 5.0
-		lsb.content_margin_right = 5.0
-		lsb.content_margin_top = 0.0
-		lsb.content_margin_bottom = 1.0
+		var lsb := get_cached_style("lv_pill|" + role, func() -> StyleBox:
+			var s := StyleBoxFlat.new()
+			s.bg_color = rcol
+			s.border_color = HarborKit.PAPER_BG
+			s.set_border_width_all(1)
+			s.set_corner_radius_all(5)
+			s.content_margin_left = 5.0
+			s.content_margin_right = 5.0
+			s.content_margin_top = 0.0
+			s.content_margin_bottom = 1.0
+			return s
+		)
 		lv_pill.add_theme_stylebox_override("panel", lsb)
 		lv_pill.position = Vector2(px * 0.5 - 16, px - 9)
 		_label(lv_pill, Loc.f("Lv.%d", level), 11, true, Color.WHITE)
@@ -971,12 +1002,18 @@ func _thin_bar(val: float, max_val: float, fill_col: Color, height: float) -> Pr
 	bar.show_percentage = false
 	bar.custom_minimum_size = Vector2(0, height)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("#DDD3BE")
-	bg.set_corner_radius_all(3)
-	var fg := StyleBoxFlat.new()
-	fg.bg_color = fill_col
-	fg.set_corner_radius_all(3)
+	var bg := get_cached_style("bar_bg", func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color("#DDD3BE")
+		s.set_corner_radius_all(3)
+		return s
+	)
+	var fg := get_cached_style("bar_fg|" + fill_col.to_html(true), func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = fill_col
+		s.set_corner_radius_all(3)
+		return s
+	)
 	bar.add_theme_stylebox_override("background", bg)
 	bar.add_theme_stylebox_override("fill", fg)
 	return bar
@@ -987,14 +1024,7 @@ func _mini_stat(parent: Node, icon_name: String, text: String, color: Color) -> 
 	h.add_theme_constant_override("separation", 4)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(h)
-	var ic := TextureRect.new()
-	ic.texture = HudIcons.get_icon(icon_name, color)
-	ic.custom_minimum_size = Vector2(13, 13)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(ic)
+	h.add_child(HudPanel.make_icon_rect(icon_name, color, 13.0))
 	_label(h, text, 12, true, color)
 
 
@@ -1009,15 +1039,18 @@ func _mini_stat_wrap(icon_name: String, text: String, color: Color) -> HBoxConta
 
 func _soft_pill(text: String, color: Color) -> PanelContainer:
 	var pc := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(color.r, color.g, color.b, 0.11)
-	sb.border_color = Color(color.r, color.g, color.b, 0.30)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 5.0
-	sb.content_margin_right = 5.0
-	sb.content_margin_top = 1.0
-	sb.content_margin_bottom = 1.0
+	var sb := get_cached_style("soft_pill|" + color.to_html(true), func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(color.r, color.g, color.b, 0.11)
+		s.border_color = Color(color.r, color.g, color.b, 0.30)
+		s.set_border_width_all(1)
+		s.set_corner_radius_all(4)
+		s.content_margin_left = 5.0
+		s.content_margin_right = 5.0
+		s.content_margin_top = 1.0
+		s.content_margin_bottom = 1.0
+		return s
+	)
 	pc.add_theme_stylebox_override("panel", sb)
 	_label(pc, text, 11, true, color)
 	return pc
@@ -1025,50 +1058,55 @@ func _soft_pill(text: String, color: Color) -> PanelContainer:
 
 func _icon_pill(icon_name: String, text: String, color: Color) -> PanelContainer:
 	var pc := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(color.r, color.g, color.b, 0.11)
-	sb.border_color = Color(color.r, color.g, color.b, 0.28)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 5.0
-	sb.content_margin_right = 5.0
-	sb.content_margin_top = 1.0
-	sb.content_margin_bottom = 1.0
+	var sb := get_cached_style("icon_pill|" + color.to_html(true), func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(color.r, color.g, color.b, 0.11)
+		s.border_color = Color(color.r, color.g, color.b, 0.28)
+		s.set_border_width_all(1)
+		s.set_corner_radius_all(4)
+		s.content_margin_left = 5.0
+		s.content_margin_right = 5.0
+		s.content_margin_top = 1.0
+		s.content_margin_bottom = 1.0
+		return s
+	)
 	pc.add_theme_stylebox_override("panel", sb)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 3)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(h)
-	var ic := TextureRect.new()
-	ic.texture = HudIcons.get_icon(icon_name, color)
-	ic.custom_minimum_size = Vector2(11, 11)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(ic)
+	h.add_child(HudPanel.make_icon_rect(icon_name, color, 11.0))
 	_label(h, text, 11, true, color)
 	return pc
 
 
 func _style_perk_btn(btn: Button) -> void:
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = HarborKit.SELECT_YELLOW
-	normal.border_color = HarborKit.INK_DARK
-	normal.set_border_width_all(1)
-	normal.border_width_bottom = 3
-	normal.set_corner_radius_all(6)
-	normal.content_margin_left = 8.0
-	normal.content_margin_right = 8.0
-	normal.content_margin_top = 3.0
-	normal.content_margin_bottom = 4.0
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color("#F7D46E")
-	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color("#DFB13B")
-	pressed.border_width_bottom = 1
-	pressed.content_margin_top = 5.0
-	pressed.content_margin_bottom = 2.0
+	var normal := get_cached_style("perk_normal", func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = HarborKit.SELECT_YELLOW
+		s.border_color = HarborKit.INK_DARK
+		s.set_border_width_all(1)
+		s.border_width_bottom = 3
+		s.set_corner_radius_all(6)
+		s.content_margin_left = 8.0
+		s.content_margin_right = 8.0
+		s.content_margin_top = 3.0
+		s.content_margin_bottom = 4.0
+		return s
+	) as StyleBoxFlat
+	var hover := get_cached_style("perk_hover", func() -> StyleBox:
+		var s := normal.duplicate() as StyleBoxFlat
+		s.bg_color = Color("#F7D46E")
+		return s
+	)
+	var pressed := get_cached_style("perk_pressed", func() -> StyleBox:
+		var s := normal.duplicate() as StyleBoxFlat
+		s.bg_color = Color("#DFB13B")
+		s.border_width_bottom = 1
+		s.content_margin_top = 5.0
+		s.content_margin_bottom = 2.0
+		return s
+	)
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("pressed", pressed)
@@ -1079,20 +1117,7 @@ func _style_perk_btn(btn: Button) -> void:
 
 
 func _compact_button_padding(btn: Button, pad_x: float, pad_top: float, pad_bottom: float) -> void:
-	var project_theme := ThemeDB.get_project_theme()
-	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		var base: StyleBox = null
-		if project_theme != null and project_theme.has_stylebox(st, btn.theme_type_variation):
-			base = project_theme.get_stylebox(st, btn.theme_type_variation)
-		else:
-			base = btn.get_theme_stylebox(st, btn.theme_type_variation)
-		if base is StyleBoxFlat:
-			var dup := (base as StyleBoxFlat).duplicate() as StyleBoxFlat
-			dup.content_margin_left = pad_x
-			dup.content_margin_right = pad_x
-			dup.content_margin_top = pad_top
-			dup.content_margin_bottom = pad_bottom
-			btn.add_theme_stylebox_override(st, dup)
+	apply_compact_button_padding(btn, pad_x, pad_top, pad_bottom)
 
 
 func _is_colorblind() -> bool:

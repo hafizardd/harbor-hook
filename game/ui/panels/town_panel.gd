@@ -131,6 +131,40 @@ func _reveal_project_row(project_id: String) -> void:
 		list_scroll.ensure_control_visible(card)
 
 
+func _state_signature() -> String:
+	if sim == null or sim.town == null:
+		return ""
+	var parts := PackedStringArray([
+		sim.view_harbor().id, _tab, _selected_npc, _selected_project,
+		"%.2f" % sim.money, "%.2f" % sim.reputation, str(sim.calendar.total_days),
+		sim.story.ending_reached, str(sim.story.ng_plus_count), "1" if sim.story.buyout_accepted else "0",
+		str(sim.story.flags), str(sim.inventory.to_dict()),
+		"1" if sim.company.has_active_loan() else "0",
+		"%.2f" % sim.company.get_total_debt(), str(sim.unlocks.to_dict()),
+		"1" if panel_colorblind() else "0", panel_locale(),
+	])
+	match _tab:
+		"npcs":
+			parts.append("n:%s" % str(sim.town.get_npcs(false)))
+			parts.append("t:%s" % str(sim.town.to_dict()))
+			for cr: Dictionary in sim.cold_store:
+				parts.append("cs:%d:%s:%s" % [int(cr.get("id", 0)), str(cr.get("species_id", "")), str(cr.get("grade", ""))])
+		"kitchen":
+			parts.append("k:%s:%s:%s" % [
+				str(_kitchen_choice), str(sim.kitchen.to_dict()), str(sim.town.to_dict()),
+			])
+		"board":
+			parts.append("bo:%s" % str(sim.quests.get_board_offers()))
+			parts.append("ex:%d:%s" % [sim.quests.expired_log.size(), str(sim.quests.expired_log)])
+			parts.append("q:%s" % str(sim.quests.quest_states))
+		"town":
+			parts.append("meters:%s" % str(sim.story.get_ending_meters()))
+			for p: Dictionary in sim.town.get_projects():
+				parts.append("p:%s:%s" % [str(p.get("id", "")), str(p)])
+			parts.append("ch:%d|tier:%d|sea:%.1f" % [sim.story.completed_chapters.size(), sim.get_harbor_tier(), sim.ecology.get_sea_health() if sim.ecology != null else 100.0])
+	return "|".join(parts)
+
+
 func _build(_box: VBoxContainer) -> void:
 	_clear_slot(top_slot)
 	_clear_slot(bottom_slot)
@@ -237,15 +271,18 @@ func _build_npc_polaroid(npc: Dictionary, selected: bool) -> Control:
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var card_sb := StyleBoxFlat.new()
-	card_sb.bg_color = HarborKit.PAPER_BG
-	card_sb.border_color = CARD_BORDER
-	card_sb.set_border_width_all(1)
-	card_sb.set_corner_radius_all(3)
-	card_sb.content_margin_left = 4.0
-	card_sb.content_margin_right = 4.0
-	card_sb.content_margin_top = 6.0
-	card_sb.content_margin_bottom = 4.0
+	var card_sb := get_cached_style("polaroid_card", func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = HarborKit.PAPER_BG
+		s.border_color = CARD_BORDER
+		s.set_border_width_all(1)
+		s.set_corner_radius_all(3)
+		s.content_margin_left = 4.0
+		s.content_margin_right = 4.0
+		s.content_margin_top = 6.0
+		s.content_margin_bottom = 4.0
+		return s
+	)
 	card.add_theme_stylebox_override("panel", card_sb)
 
 	var vb := VBoxContainer.new()
@@ -258,15 +295,18 @@ func _build_npc_polaroid(npc: Dictionary, selected: bool) -> Control:
 	photo.custom_minimum_size = Vector2(0, 62)
 	photo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var photo_sb := StyleBoxFlat.new()
-	photo_sb.bg_color = PHOTO_BG
-	photo_sb.border_color = Color("#D2C6AF")
-	photo_sb.set_border_width_all(1)
-	photo_sb.set_corner_radius_all(2)
-	photo_sb.content_margin_left = 1.0
-	photo_sb.content_margin_right = 1.0
-	photo_sb.content_margin_top = 1.0
-	photo_sb.content_margin_bottom = 1.0
+	var photo_sb := get_cached_style("polaroid_photo", func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = PHOTO_BG
+		s.border_color = Color("#D2C6AF")
+		s.set_border_width_all(1)
+		s.set_corner_radius_all(2)
+		s.content_margin_left = 1.0
+		s.content_margin_right = 1.0
+		s.content_margin_top = 1.0
+		s.content_margin_bottom = 1.0
+		return s
+	)
 	photo.add_theme_stylebox_override("panel", photo_sb)
 	vb.add_child(photo)
 
@@ -315,13 +355,7 @@ func _build_npc_polaroid(npc: Dictionary, selected: bool) -> Control:
 	hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(hrow)
 
-	var hic := TextureRect.new()
-	hic.texture = HudIcons.get_icon("heart" if hearts >= 1.0 else "heart_empty", HarborKit.WARN_RED if hearts >= 1.0 else Color("#73665A"))
-	hic.custom_minimum_size = Vector2(11, 11)
-	hic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	hic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hic := HudPanel.make_icon_rect("heart" if hearts >= 1.0 else "heart_empty", HarborKit.WARN_RED if hearts >= 1.0 else Color("#73665A"), 11.0)
 	hrow.add_child(hic)
 
 	var hlbl := Label.new()
@@ -337,14 +371,20 @@ func _build_npc_polaroid(npc: Dictionary, selected: bool) -> Control:
 	hit.name = "NpcHit_%s" % nid
 	hit.text = ""
 	hit.tooltip_text = str(npc.get("name", nid))
-	var empty_sb := StyleBoxFlat.new()
-	empty_sb.bg_color = Color(0, 0, 0, 0)
-	empty_sb.set_corner_radius_all(3)
-	var hover_sb := StyleBoxFlat.new()
-	hover_sb.bg_color = Color(0.11, 0.17, 0.19, 0.10)
-	hover_sb.border_color = HarborKit.INK_DARK
-	hover_sb.set_border_width_all(2)
-	hover_sb.set_corner_radius_all(3)
+	var empty_sb := get_cached_style("polaroid_hit_empty", func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(0, 0, 0, 0)
+		s.set_corner_radius_all(3)
+		return s
+	)
+	var hover_sb := get_cached_style("polaroid_hit_hover", func() -> StyleBox:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color(0.11, 0.17, 0.19, 0.10)
+		s.border_color = HarborKit.INK_DARK
+		s.set_border_width_all(2)
+		s.set_corner_radius_all(3)
+		return s
+	)
 	hit.add_theme_stylebox_override("normal", empty_sb)
 	hit.add_theme_stylebox_override("hover", hover_sb)
 	hit.add_theme_stylebox_override("pressed", hover_sb)
@@ -1369,17 +1409,20 @@ func _build_map_pin(proj: Dictionary, selected: bool) -> Button:
 
 
 func _circle_pin_style(bg: Color, border: Color, bw: int, rad: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(bw)
-	sb.set_corner_radius_all(rad)
-	sb.set_content_margin_all(0.0)
-	sb.shadow_color = Color(0.06, 0.08, 0.10, 0.35)
-	sb.shadow_size = 2
-	sb.shadow_offset = Vector2(0, 1)
-	sb.anti_aliasing_size = 1.0
-	return sb
+	var key := "cpin|%s|%s|%d|%d" % [bg.to_html(true), border.to_html(true), bw, rad]
+	return get_cached_style(key, func() -> StyleBox:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = bg
+		sb.border_color = border
+		sb.set_border_width_all(bw)
+		sb.set_corner_radius_all(rad)
+		sb.set_content_margin_all(0.0)
+		sb.shadow_color = Color(0.06, 0.08, 0.10, 0.35)
+		sb.shadow_size = 2
+		sb.shadow_offset = Vector2(0, 1)
+		sb.anti_aliasing_size = 1.0
+		return sb
+	) as StyleBoxFlat
 
 
 func _build_project_detail_card(proj: Dictionary) -> Control:

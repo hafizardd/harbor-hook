@@ -186,14 +186,21 @@ func _live_goals() -> Array[Dictionary]:
 
 # --- Quest lifecycle ---
 
-func get_quest_def(quest_id: String) -> Dictionary:
+## Read-only internal lookup (no deep copy); callers must never mutate it.
+func _quest_def_ref(quest_id: String) -> Dictionary:
 	if catalog.has(quest_id):
-		return (catalog[quest_id] as Dictionary).duplicate(true)
+		return catalog[quest_id] as Dictionary
 	if quest_states.has(quest_id):
 		var st: Dictionary = quest_states[quest_id] as Dictionary
-		if typeof(st.get("data")) == TYPE_DICTIONARY and not (st["data"] as Dictionary).is_empty():
-			return (st["data"] as Dictionary).duplicate(true)
+		var data_val: Variant = st.get("data")
+		if typeof(data_val) == TYPE_DICTIONARY and not (data_val as Dictionary).is_empty():
+			return data_val as Dictionary
 	return {}
+
+
+func get_quest_def(quest_id: String) -> Dictionary:
+	var ref := _quest_def_ref(quest_id)
+	return ref.duplicate(true) if not ref.is_empty() else {}
 
 
 func get_quest_state(quest_id: String) -> String:
@@ -467,7 +474,7 @@ func get_quests_by_type(qtype: String = "", state_filter: String = "") -> Array[
 func get_quest_view(quest_id: String) -> Dictionary:
 	if not quest_states.has(quest_id):
 		return {}
-	var def := get_quest_def(quest_id)
+	var def := _quest_def_ref(quest_id)
 	if def.is_empty():
 		return {}
 	return _view_from(quest_id, def, quest_states[quest_id] as Dictionary)
@@ -540,7 +547,7 @@ func on_catch(catch_entry: Dictionary) -> void:
 		stats["golden_morphs"] = int(stats.get("golden_morphs", 0)) + 1
 
 	for qid in _active_ids():
-		var def := get_quest_def(qid)
+		var def := _quest_def_ref(qid)
 		var changed := false
 		for raw_obj: Variant in (def.get("objectives", []) as Array):
 			if typeof(raw_obj) != TYPE_DICTIONARY:
@@ -588,7 +595,7 @@ func on_sale(report: Dictionary) -> void:
 	stats["sold_weight_kg"] = snappedf(float(stats.get("sold_weight_kg", 0.0)) + weight_kg, 0.01)
 
 	for qid in _active_ids():
-		var def := get_quest_def(qid)
+		var def := _quest_def_ref(qid)
 		var changed := false
 		for raw_obj: Variant in (def.get("objectives", []) as Array):
 			if typeof(raw_obj) != TYPE_DICTIONARY:
@@ -622,7 +629,7 @@ func on_sale(report: Dictionary) -> void:
 
 func on_build(building_id: String) -> void:
 	for qid in _active_ids():
-		var def := get_quest_def(qid)
+		var def := _quest_def_ref(qid)
 		var changed := false
 		for raw_obj: Variant in (def.get("objectives", []) as Array):
 			if typeof(raw_obj) != TYPE_DICTIONARY:
@@ -640,7 +647,7 @@ func on_build(building_id: String) -> void:
 
 func on_upgrade(target_id: String, new_level: int) -> void:
 	for qid in _active_ids():
-		var def := get_quest_def(qid)
+		var def := _quest_def_ref(qid)
 		var changed := false
 		for raw_obj: Variant in (def.get("objectives", []) as Array):
 			if typeof(raw_obj) != TYPE_DICTIONARY:
@@ -658,7 +665,7 @@ func on_upgrade(target_id: String, new_level: int) -> void:
 
 func on_tier_reached(new_tier: int) -> void:
 	for qid in _active_ids():
-		var def := get_quest_def(qid)
+		var def := _quest_def_ref(qid)
 		var changed := false
 		for raw_obj: Variant in (def.get("objectives", []) as Array):
 			if typeof(raw_obj) != TYPE_DICTIONARY:
@@ -677,7 +684,7 @@ func on_hire(member: Dictionary) -> void:
 	var role := str(member.get("role", ""))
 	var lv := int(member.get("level", 1))
 	for qid in _active_ids():
-		var def := get_quest_def(qid)
+		var def := _quest_def_ref(qid)
 		var changed := false
 		for raw_obj: Variant in (def.get("objectives", []) as Array):
 			if typeof(raw_obj) != TYPE_DICTIONARY:
@@ -698,7 +705,7 @@ func on_trip(ground_id: String, had_spoil: bool = false) -> void:
 	if not had_spoil:
 		stats["clean_trips"] = int(stats.get("clean_trips", 0)) + 1
 	for qid in _active_ids():
-		var def := get_quest_def(qid)
+		var def := _quest_def_ref(qid)
 		var changed := false
 		for raw_obj: Variant in (def.get("objectives", []) as Array):
 			if typeof(raw_obj) != TYPE_DICTIONARY:
@@ -726,7 +733,7 @@ func on_trip(ground_id: String, had_spoil: bool = false) -> void:
 
 func on_stock_checked(ground_id: String, stock_pct: float) -> void:
 	for qid in _active_ids():
-		var def := get_quest_def(qid)
+		var def := _quest_def_ref(qid)
 		var changed := false
 		for raw_obj: Variant in (def.get("objectives", []) as Array):
 			if typeof(raw_obj) != TYPE_DICTIONARY:
@@ -747,7 +754,7 @@ func on_festival_result(rank: int) -> void:
 	var best := int(stats.get("best_festival_rank", 0))
 	stats["best_festival_rank"] = rank if best == 0 else mini(best, rank)
 	for qid in _active_ids():
-		var def := get_quest_def(qid)
+		var def := _quest_def_ref(qid)
 		var changed := false
 		for raw_obj: Variant in (def.get("objectives", []) as Array):
 			if typeof(raw_obj) != TYPE_DICTIONARY:
@@ -768,7 +775,7 @@ func on_journal_updated() -> void:
 	if s == null:
 		return
 	for qid in _active_ids():
-		var def := get_quest_def(qid)
+		var def := _quest_def_ref(qid)
 		var changed := false
 		for raw_obj: Variant in (def.get("objectives", []) as Array):
 			if typeof(raw_obj) != TYPE_DICTIONARY:
@@ -786,7 +793,7 @@ func on_journal_updated() -> void:
 
 func on_talk(npc_id: String, dialogue_id: String = "") -> void:
 	for qid in _active_ids():
-		var def := get_quest_def(qid)
+		var def := _quest_def_ref(qid)
 		var changed := false
 		for raw_obj: Variant in (def.get("objectives", []) as Array):
 			if typeof(raw_obj) != TYPE_DICTIONARY:
@@ -807,7 +814,7 @@ func on_talk(npc_id: String, dialogue_id: String = "") -> void:
 func on_dish_cooked(recipe_id: String, tier: String) -> void:
 	for qid in _active_ids():
 		var changed := false
-		for obj: Dictionary in get_quest_def(qid).get("objectives", []) as Array:
+		for obj: Dictionary in _quest_def_ref(qid).get("objectives", []) as Array:
 			if str(obj.get("kind", "")) != "cook" or not str(obj.get("recipe_id", "")) in ["", recipe_id]:
 				continue
 			if SimKitchen.TIERS.find(tier) < SimKitchen.TIERS.find(str(obj.get("min_tier", "rough"))):
@@ -819,7 +826,7 @@ func on_dish_cooked(recipe_id: String, tier: String) -> void:
 
 func on_town_project_opened(project_id: String) -> void:
 	for qid in _active_ids():
-		var def := get_quest_def(qid)
+		var def := _quest_def_ref(qid)
 		var changed := false
 		for raw_obj: Variant in (def.get("objectives", []) as Array):
 			if typeof(raw_obj) != TYPE_DICTIONARY:
@@ -837,7 +844,7 @@ func on_town_project_opened(project_id: String) -> void:
 func _evaluate_passive_objectives(quest_id: String) -> void:
 	if sim() == null:
 		return
-	for raw_obj: Variant in (get_quest_def(quest_id).get("objectives", []) as Array):
+	for raw_obj: Variant in (_quest_def_ref(quest_id).get("objectives", []) as Array):
 		if typeof(raw_obj) == TYPE_DICTIONARY:
 			var obj: Dictionary = raw_obj as Dictionary
 			_set_progress(quest_id, str(obj.get("id", "obj")), recorded_progress(obj))
@@ -1056,20 +1063,25 @@ func _open_places(after: Dictionary) -> void:
 func refresh_board(force: bool = false) -> void:
 	var s := sim()
 	var today := s.calendar.total_days if s != null else 0
-	# Remove expired open board offers.
-	var kept: Array[Dictionary] = []
+	var any_expired := false
 	for offer: Dictionary in board_offers:
-		if int(offer.get("expires_day", 0)) > today:
-			kept.append(offer)
-		else:
-			expired_log.append({
-				"title": str(offer.get("title", "Request")),
-				"reason": "Deadline passed before pickup.",
-				"day": today,
-			})
-	board_offers = kept
-	if expired_log.size() > 8:
-		expired_log = expired_log.slice(expired_log.size() - 8)
+		if int(offer.get("expires_day", 0)) <= today:
+			any_expired = true
+			break
+	if any_expired:
+		var kept: Array[Dictionary] = []
+		for offer: Dictionary in board_offers:
+			if int(offer.get("expires_day", 0)) > today:
+				kept.append(offer)
+			else:
+				expired_log.append({
+					"title": str(offer.get("title", "Request")),
+					"reason": "Deadline passed before pickup.",
+					"day": today,
+				})
+		board_offers = kept
+		if expired_log.size() > 8:
+			expired_log = expired_log.slice(expired_log.size() - 8)
 
 	if not force and board_offers.size() >= BOARD_MIN_OFFERS and (today - board_last_refresh_day) < BOARD_REFRESH_DAYS:
 		return
@@ -1211,7 +1223,10 @@ func is_objective_reachable(obj: Dictionary) -> bool:
 
 
 func _is_ground_open(ground_id: String) -> bool:
-	return sim().get_harbors().any(func(h: SimHarbor) -> bool: return h.fleet.is_ground_unlocked(ground_id))
+	for h in sim().get_harbors():
+		if h.fleet.is_ground_unlocked(ground_id):
+			return true
+	return false
 
 
 ## Days until the first fish a quest asks for leaves the water, 0 when it is gone.
@@ -1563,22 +1578,37 @@ func tick_day() -> void:
 		return
 	var today := s.calendar.total_days
 
-	# Expire active quests past their deadline.
+	# Expire active quests past their deadline and see whether any active quest
+	# tracks fish stock so we avoid scanning all grounds when none do.
+	var need_all_grounds := false
+	var stock_grounds: Dictionary = {}
 	for qid in _active_ids():
 		var st: Dictionary = quest_states[qid] as Dictionary
 		var dl := int(st.get("deadline_day", 0))
 		if dl > 0 and today > dl:
 			st["state"] = "expired"
-			var title := str(get_quest_def(qid).get("title", qid))
+			var title := str(_quest_def_ref(qid).get("title", qid))
 			var reason := Loc.f("Deadline expired on day %d.", dl)
 			expired_log.append({"title": title, "reason": reason, "day": today})
 			s.quest_failed.emit(get_quest_view(qid), reason)
+			continue
+		if s.ecology != null:
+			for raw_obj: Variant in (_quest_def_ref(qid).get("objectives", []) as Array):
+				if typeof(raw_obj) != TYPE_DICTIONARY:
+					continue
+				var obj: Dictionary = raw_obj as Dictionary
+				if str(obj.get("kind", "")) == "keep_stock":
+					var ogid := str(obj.get("ground_id", ""))
+					if ogid == "":
+						need_all_grounds = true
+					else:
+						stock_grounds[ogid] = true
 
 	# Re-evaluate keep_stock objectives daily so ecology recovery completes quests cleanly.
-	if s.ecology != null:
+	if s.ecology != null and (need_all_grounds or not stock_grounds.is_empty()):
 		for g: Dictionary in s.home.fleet.grounds:
 			var gid := str(g.get("id", ""))
-			if gid != "":
+			if gid != "" and (need_all_grounds or stock_grounds.has(gid)):
 				on_stock_checked(gid, s.ecology.get_ground_stock_avg(gid))
 
 	_tick_contracts(today)

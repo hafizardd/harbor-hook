@@ -86,6 +86,8 @@ const GRADE_MULT := SimMarket.GRADE_MULT
 var species_db: SpeciesDB
 var rng := RandomNumberGenerator.new()
 var autosave_enabled: bool = false
+## True while tick_day() is running so HUD listeners can coalesce into one refresh on day_advanced.
+var is_ticking_day: bool = false
 ## Manual slot this game saves to (set when started or loaded from a slot).
 var current_slot: String = SaveGame.SLOTS[0]
 var _next_id: int = 1
@@ -605,6 +607,7 @@ func get_goals() -> Array[Dictionary]:
 
 func tick_day() -> Dictionary:
 	# The company day runs from the home harbor; branches tick right after it.
+	is_ticking_day = true
 	_enter(home)
 	var rolled_year := calendar.advance()
 
@@ -612,8 +615,9 @@ func tick_day() -> Dictionary:
 	weather.tick_day()
 
 	# Daily fixed overhead + staff wages
-	company.add_money(-(company.daily_overhead + crew.get_daily_wages()))
-	book("wages", crew.get_daily_wages())
+	var daily_wages := crew.get_daily_wages()
+	company.add_money(-(company.daily_overhead + daily_wages))
+	book("wages", daily_wages)
 	book("overhead", company.daily_overhead)
 
 	# Loan repayment & bank loan safety net (M15 #89)
@@ -674,6 +678,7 @@ func tick_day() -> Dictionary:
 	var info := _day_info()
 	info["spoil_events"] = spoil_events
 	_enter(_view)
+	is_ticking_day = false
 	day_advanced.emit(info)
 	return info
 

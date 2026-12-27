@@ -184,13 +184,7 @@ func add_transition_line(current_name: String, next_name: String, is_max: bool =
 		row.add_child(done)
 		return
 
-	var arrow := TextureRect.new()
-	arrow.texture = HudIcons.get_icon("chevron_right", HarborHUD.ACCENT_ORANGE)
-	arrow.custom_minimum_size = Vector2(12, 12)
-	arrow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	arrow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var arrow := HudPanel.make_icon_rect("chevron_right", HarborHUD.ACCENT_ORANGE, 12.0)
 	row.add_child(arrow)
 
 	var nxt := Label.new()
@@ -243,13 +237,7 @@ func add_stat_bar(stat_label: String, before_val: float, after_val: float, max_v
 	row.add_child(b_lbl)
 
 	if after_text != "" and after_text != before_text:
-		var arrow := TextureRect.new()
-		arrow.texture = HudIcons.get_icon("chevron_right", HarborHUD.GOOD_GREEN)
-		arrow.custom_minimum_size = Vector2(10, 10)
-		arrow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		arrow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var arrow := HudPanel.make_icon_rect("chevron_right", HarborHUD.GOOD_GREEN, 10.0)
 		row.add_child(arrow)
 
 		var a_lbl := Label.new()
@@ -309,6 +297,9 @@ func _card_style(border: Color) -> StyleBoxFlat:
 class StatCompareBar extends Control:
 	var before_ratio: float = 0.0
 	var after_ratio: float = 0.0
+	var _bg_sb: StyleBoxFlat
+	var _gain_sb: StyleBoxFlat
+	var _cur_sb: StyleBoxFlat
 
 	func setup(before_val: float, after_val: float, max_val: float) -> void:
 		var denom := maxf(max_val, 0.001)
@@ -318,24 +309,32 @@ class StatCompareBar extends Control:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	func _ensure_styles() -> void:
+		if _bg_sb != null:
+			return
+		_bg_sb = StyleBoxFlat.new()
+		_bg_sb.bg_color = TRACK_BG
+		_bg_sb.set_corner_radius_all(4)
+		_gain_sb = StyleBoxFlat.new()
+		_gain_sb.bg_color = HarborHUD.GOOD_GREEN
+		_gain_sb.set_corner_radius_all(4)
+		_cur_sb = StyleBoxFlat.new()
+		_cur_sb.bg_color = HudIcons.TEAL
+		_cur_sb.set_corner_radius_all(4)
+
 	func _draw() -> void:
 		var h := size.y
 		var w := size.x
 		if w <= 2.0 or h <= 2.0:
 			return
-		var bg := StyleBoxFlat.new()
-		bg.bg_color = TRACK_BG
-		bg.set_corner_radius_all(4)
-		draw_style_box(bg, Rect2(Vector2.ZERO, size))
+		_ensure_styles()
+		draw_style_box(_bg_sb, Rect2(Vector2.ZERO, size))
 
 		var b_w := w * before_ratio
 		var a_w := w * after_ratio
 		if a_w > b_w + 1.0:
 			var g_rect := Rect2(Vector2(maxf(0.0, b_w - 2.0), 0.0), Vector2(a_w - maxf(0.0, b_w - 2.0), h))
-			var gain_sb := StyleBoxFlat.new()
-			gain_sb.bg_color = HarborHUD.GOOD_GREEN
-			gain_sb.set_corner_radius_all(4)
-			draw_style_box(gain_sb, g_rect)
+			draw_style_box(_gain_sb, g_rect)
 			# Diagonal hatching for non-colour-only contrast on the gain segment.
 			var sx := maxf(b_w + 2.0, 2.0)
 			while sx < a_w - 1.0:
@@ -343,10 +342,7 @@ class StatCompareBar extends Control:
 				sx += 6.0
 
 		if b_w > 1.0:
-			var cur_sb := StyleBoxFlat.new()
-			cur_sb.bg_color = HudIcons.TEAL
-			cur_sb.set_corner_radius_all(4)
-			draw_style_box(cur_sb, Rect2(Vector2.ZERO, Vector2(b_w, h)))
+			draw_style_box(_cur_sb, Rect2(Vector2.ZERO, Vector2(b_w, h)))
 
 		if a_w > b_w + 1.0 and b_w > 1.0:
 			draw_line(Vector2(b_w, 0.0), Vector2(b_w, h), Color(0.99, 0.97, 0.92, 0.95), 1.5)
