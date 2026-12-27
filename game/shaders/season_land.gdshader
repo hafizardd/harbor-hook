@@ -48,20 +48,31 @@ void fragment() {
 	if (use_vertex_color) {
 		c *= COLOR.rgb;
 	}
-	// Uniform branches: a season pays only for the noise it uses (integrated GPUs).
+	// Uniform branches: a season pays only for the noise and colour work it uses.
 	float patches = season_leaves + season_snow > 0.0 ? noise(world_pos.xz * 0.9) : 0.5;
 	if (plants > 0.0) {
 		// Leaf and grass greens have more red than blue; pines have not and stay green.
 		float green = smoothstep(0.01, 0.07, c.g - max(c.r, c.b)) * smoothstep(-0.02, 0.05, c.r - c.b) * plants;
-		float light = dot(c, vec3(0.30, 0.59, 0.11));
-		vec3 autumn = mix(vec3(1.35, 0.80, 0.30), vec3(1.45, 1.08, 0.42), smoothstep(0.3, 0.7, patches)) * light * 1.12;
-		c = mix(c, autumn, green * season_leaves);
-		c = mix(c, c * vec3(0.88, 1.12, 0.84), green * max(season_fresh, 0.0));
-		c = mix(c, c * vec3(1.10, 1.02, 0.72), green * max(-season_fresh, 0.0));
-		c = mix(c, vec3(1.08, 0.96, 0.72) * light, green * season_bare * 0.8);
-		if (blossom * season_fresh > 0.0) {
-			float in_flower = smoothstep(0.25, 0.4, noise(world_pos.xz * 0.23));
-			c = mix(c, vec3(1.42, 1.00, 1.10) * (light + 0.12), green * blossom * season_fresh * in_flower);
+		float light = 0.0;
+		if (season_leaves > 0.0 || season_bare > 0.0 || (blossom > 0.0 && season_fresh > 0.0)) {
+			light = dot(c, vec3(0.30, 0.59, 0.11));
+		}
+		if (season_leaves > 0.0) {
+			vec3 autumn = mix(vec3(1.35, 0.80, 0.30), vec3(1.45, 1.08, 0.42), smoothstep(0.3, 0.7, patches)) * light * 1.12;
+			c = mix(c, autumn, green * season_leaves);
+		}
+		if (season_fresh > 0.0) {
+			c = mix(c, c * vec3(0.88, 1.12, 0.84), green * season_fresh);
+			if (blossom > 0.0) {
+				float in_flower = smoothstep(0.25, 0.4, noise(world_pos.xz * 0.23));
+				c = mix(c, vec3(1.42, 1.00, 1.10) * (light + 0.12), green * blossom * season_fresh * in_flower);
+			}
+		}
+		if (season_fresh < 0.0) {
+			c = mix(c, c * vec3(1.10, 1.02, 0.72), green * -season_fresh);
+		}
+		if (season_bare > 0.0) {
+			c = mix(c, vec3(1.08, 0.96, 0.72) * light, green * season_bare * 0.8);
 		}
 	}
 	float cover = 0.0;
@@ -74,5 +85,9 @@ void fragment() {
 	ALBEDO = c;
 	ROUGHNESS = rough;
 	SPECULAR = spec;
-	EMISSION = texture(glow_tex, UV).rgb * glow_energy * (1.0 - cover);
+	// Most painted props never glow; skipping the fetch leaves their look identical.
+	EMISSION = vec3(0.0);
+	if (glow_energy > 0.0) {
+		EMISSION = texture(glow_tex, UV).rgb * glow_energy * (1.0 - cover);
+	}
 }
