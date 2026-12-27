@@ -604,8 +604,14 @@ func _candidate_card(cand: Dictionary) -> Control:
 	hire.name = "Hire_%s" % cid
 	hire.text = Loc.f("Hire $%d", int(cost))
 	hire.theme_type_variation = &"HarborButton"
-	hire.disabled = sim.money < cost
-	hire.tooltip_text = Loc.f("Need $%d.", int(cost)) if hire.disabled else Loc.f("Hire %s", str(cand["name"]))
+	var tour_locked := hud != null and hud.guide != null and not hud.guide.allows_hire_candidate(cid)
+	hire.disabled = sim.money < cost or tour_locked
+	if tour_locked:
+		hire.tooltip_text = "Gunnar recommends hiring Mira Solis first."
+	else:
+		hire.tooltip_text = Loc.f("Need $%d.", int(cost)) if hire.disabled else Loc.f("Hire %s", str(cand["name"]))
+	if cid == "mira_solis":
+		hire.set_meta("guide_pick", true)
 	hire.custom_minimum_size = Vector2(0, 26)
 	hire.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hire.add_theme_font_size_override("font_size", 12)

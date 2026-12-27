@@ -868,6 +868,9 @@ func _on_main_menu_requested() -> void:
 
 
 func _pick_at(screen_pos: Vector2) -> void:
+	if _harbor_hud != null and _harbor_hud.guide != null and _harbor_hud.guide.is_locked():
+		_harbor_hud.guide.nudge()
+		return
 	if _branch != null:
 		_branch.try_pick_at_screen_pos(camera_rig.camera, screen_pos)
 	elif _diorama != null:
@@ -915,9 +918,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		# F: pick a fishing spot from the harbor; in the fishing view, end the day or go back.
 		if camera_rig.mode == DioramaCamera.ViewMode.DIORAMA:
 			if _harbor_hud != null:
-				_harbor_hud.open_panel("fish")
+				if _harbor_hud.guide != null and not _harbor_hud.guide.allows_key(KEY_F):
+					_harbor_hud.guide.nudge()
+				else:
+					_harbor_hud.open_panel("fish")
 		elif _fishing != null and _fishing.controller.is_running():
-			_fishing.controller.finish()
+			if _harbor_hud != null and _harbor_hud.guide != null and not _harbor_hud.guide.allows_fishing_finish():
+				_harbor_hud.guide.nudge()
+			else:
+				_fishing.controller.finish()
 		else:
 			SceneRouter.go_to("diorama")
 		get_viewport().set_input_as_handled()
@@ -925,15 +934,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		and (event as InputEventKey).physical_keycode == KEY_L \
 		and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null:
 		# L: the Net Loft; N stays the day/night toggle.
-		_harbor_hud.open_panel("netloft")
+		if _harbor_hud.guide != null and not _harbor_hud.guide.allows_key(KEY_L):
+			_harbor_hud.guide.nudge()
+		else:
+			_harbor_hud.open_panel("netloft")
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_day_night"):
-		_skip_day_night()
+		if _harbor_hud != null and _harbor_hud.guide != null and not _harbor_hud.guide.allows_key(KEY_N):
+			_harbor_hud.guide.nudge()
+			get_viewport().set_input_as_handled()
+		else:
+			_skip_day_night()
 	elif event is InputEventKey:
 		# K / Z / X / C / J / P / H / M / G / T / B / V: harbor shortcuts, only while not in a cutscene or dialogue.
 		var key := event as InputEventKey
 		var story_busy := _harbor_hud != null and _harbor_hud.is_story_playing()
 		if key.pressed and not key.echo and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null and not story_busy:
+			if key.physical_keycode in [KEY_K, KEY_Z, KEY_X, KEY_C, KEY_J, KEY_P, KEY_H, KEY_M, KEY_G, KEY_T, KEY_B, KEY_V] \
+				and _harbor_hud.guide != null and not _harbor_hud.guide.allows_key(key.physical_keycode):
+				_harbor_hud.guide.nudge()
+				get_viewport().set_input_as_handled()
+				return
 			if key.physical_keycode == KEY_K:
 				open_photo_mode()
 				get_viewport().set_input_as_handled()

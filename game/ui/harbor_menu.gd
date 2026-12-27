@@ -62,6 +62,9 @@ func show_home(focus: String) -> void:
 	add_child(pair)
 	for b: Button in [_button(pair, "MenuSettings", "Settings", "gear", modal.open_settings), _button(pair, "MenuHelp", "Help", "help", modal.open_help)]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if hud.guide != null and hud.guide.is_locked():
+		var skip_btn := _button(self, "MenuSkipTutorial", "Skip Tutorial", "close", ask_skip_tutorial)
+		quiet(skip_btn)
 	add_child(HSeparator.new())
 	var leave := _button(self, "MenuReturnToTitle", "Return to Title", "leave", ask_leave)
 	quiet(leave)
@@ -118,6 +121,19 @@ func ask_leave() -> void:
 func _open_photo_mode() -> void:
 	hud.close_harbor_menu()
 	hud.photo_requested.emit()
+
+
+## Confirmation page before skipping Gunnar's mandatory first-day tour (#243).
+func ask_skip_tutorial() -> void:
+	_start_page("skip_tutorial", "Skip Gunnar's first day?", "MenuSkipTutorial")
+	_note("Everything in the harbor will open at once. You can replay the tour anytime from Help.")
+	var confirm := _button(self, "MenuConfirmSkipTutorial", "Skip Tutorial", "check", func() -> void:
+		if hud.guide != null:
+			hud.guide.skip()
+		hud.close_harbor_menu()
+	, true)
+	confirm.custom_minimum_size.y = 40
+	_refit("MenuConfirmSkipTutorial")
 
 
 func _leave() -> void:

@@ -160,6 +160,14 @@ func _test_first_day() -> void:
 	_sim.story.begin_new_game(false)
 	await _settle()
 	_assert(_step() == "welcome" and _card().visible, "a new harbor starts with Gunnar")
+	_assert(_guide.is_locked(), "a new harbor starts with the mandatory tutorial lock active (#243)")
+	_assert(not (_guide.find_child("GuideSkip", true, false) as Control).visible, "no Skip button on the card during mandatory tour")
+	var dock_market := _hud.find_child("Dock_market", true, false) as Button
+	_assert(dock_market != null and dock_market.disabled and dock_market.find_child("TourLockIcon", true, false) != null, "locked dock buttons are disabled with a lock icon")
+	var dock_chart := _hud.find_child("Dock_chart", true, false) as Button
+	if dock_chart != null:
+		_assert(dock_chart.tooltip_text.contains("(M)"), "Map dock button exists with M shortcut tooltip (#218)")
+	_assert(_hud.is_clock_stopped(), "clock is stopped before Let time pass step")
 	_assert(_text().contains(_sim.player_name), "he greets the player by name")
 	_assert(_ticks() == "--" and _guide.find_child("GuideActions", true, false).get_child_count() == 2, "it lists what to try (%s)" % _ticks())
 	(_scene.get("camera_rig") as DioramaCamera).rotate_step(1)
@@ -224,7 +232,16 @@ func _test_first_day() -> void:
 	_assert(_step() == "done", "a day later the tour ends")
 	(_guide.find_child("GuideNext", true, false) as Button).pressed.emit()
 	await _settle()
-	_assert(not _guide.is_running(), "the last button ends the tour")
+	_assert(not _guide.is_running() and not _guide.is_locked(), "the last button ends the tour and unlocks everything")
+	_assert(dock_market != null and not dock_market.disabled, "dock buttons unlock after tour finishes")
+	# Map dock button opens and closes Sea Chart directly (#218)
+	if dock_chart != null:
+		dock_chart.pressed.emit()
+		await _frames(2)
+		_assert(_hud.is_sea_chart_open(), "clicking Map dock button opens the Sea Chart (#218)")
+		dock_chart.pressed.emit()
+		await _frames(2)
+		_assert(not _hud.is_sea_chart_open(), "clicking Map dock button again closes the Sea Chart")
 
 
 func _test_fishing_hints() -> void:
@@ -257,15 +274,29 @@ func _test_fishing_hints() -> void:
 
 
 func _test_skip_and_save() -> void:
-	_guide.start(true)
+	_guide.start(false)
 	_guide.next_step()
 	_guide.next_step()
+	var saved_step := _guide.step_index()
 	var copy := HarborSim.new(5)
 	copy.from_dict(JSON.parse_string(JSON.stringify(_sim.to_dict())))
-	_assert(int(copy.story.get_flag(SimStory.TUTORIAL_FLAG, -1)) == 2, "the step is saved with the harbor")
-	_guide.skip()
+	_assert(int(copy.story.get_flag(SimStory.TUTORIAL_FLAG, -1)) == saved_step and saved_step == 2, "the step is saved with the harbor")
 	await _settle()
-	_assert(not _guide.is_running() and not _card().visible, "skipping ends the tour")
+	_assert(_guide.is_locked(), "mandatory tour stays locked after settle")
+	# Skip via Harbor Menu confirmation (#243)
+	_hud.open_harbor_menu()
+	await _frames(2)
+	var skip_menu_btn := _hud.get_modal().find_child("MenuSkipTutorial", true, false) as Button
+	_assert(skip_menu_btn != null, "Harbor menu shows Skip Tutorial during mandatory tour")
+	if skip_menu_btn != null:
+		skip_menu_btn.pressed.emit()
+		await _frames(2)
+	var confirm_btn := _hud.get_modal().find_child("MenuConfirmSkipTutorial", true, false) as Button
+	_assert(confirm_btn != null, "Skip Tutorial asks for confirmation")
+	if confirm_btn != null:
+		confirm_btn.pressed.emit()
+	await _settle()
+	_assert(not _guide.is_running() and not _guide.is_locked() and not _card().visible, "confirming skip ends the tour and unlocks everything")
 
 
 func _test_tips() -> void:
@@ -358,14 +389,14 @@ func _test_help() -> void:
 	_assert(not _hud.is_modal_open() and _step() == "welcome" and _card().visible, "the first day can be replayed")
 	_guide.next_step()
 	await _settle()
-	_assert(_step() == "catch" and (_guide.find_child("GuideNext", true, false) as Button).visible, "a replay has Next on every step")
+	_assert(_step() == "catch" and (_guide.find_child("GuideNext", true, false) as Button).visible and not _guide.is_locked(), "a replay has Next on every step and no lock")
 	_guide.skip()
 
 
 func _test_menu_help() -> void:
 	var menu: Node = (load("res://scenes/main_menu.tscn") as PackedScene).instantiate()
 	root.add_child(menu)
-	await _frames(3)
+	await _frames(14)
 	(menu.find_child("HelpBtn", true, false) as Button).pressed.emit()
 	await _frames(4)
 	var card := menu.find_child("SubViewCard", true, false) as Control

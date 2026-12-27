@@ -4679,7 +4679,7 @@ msgid "Weather Wise and Steady Hand worked like clockwork."
 msgstr ""
 
 #: data/tutorial.json
-msgid "A boat needs crew. Not enough money yet? Fish another day first."
+msgid "A boat needs a skipper. Hire Mira Solis so she can take the boat out."
 msgstr ""
 
 #: data/tutorial.json
@@ -4695,19 +4695,15 @@ msgid "At some levels you pick a perk for your crew. Tired crew need a day ashor
 msgstr ""
 
 #: data/tutorial.json
-msgid "Boats come home and buyers pay as the days go by."
-msgstr ""
-
-#: data/tutorial.json
 msgid "Catch three fish"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Choose the pier"
+msgid "Choose Harbor Shallows and press Set Sail"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Choose who sails, then press Set Sail"
+msgid "Choose the pier"
 msgstr ""
 
 #: data/tutorial.json
@@ -4735,7 +4731,7 @@ msgid "Every fish you land gets a page here: where it lives, when it bites and t
 msgstr ""
 
 #: data/tutorial.json
-msgid "Fair winds"
+msgid "Everything is open now. Use Map (M) or your Quest card anytime for what's next."
 msgstr ""
 
 #: data/tutorial.json
@@ -4783,11 +4779,7 @@ msgid "Harbors and freight"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Hire a hand"
-msgstr ""
-
-#: data/tutorial.json
-msgid "Hire someone you can afford"
+msgid "Hire Mira Solis"
 msgstr ""
 
 #: data/tutorial.json
@@ -4804,6 +4796,10 @@ msgstr ""
 
 #: data/tutorial.json
 msgid "Keep the needle in the green."
+msgstr ""
+
+#: data/tutorial.json
+msgid "Let the days pass until your boat comes home with its catch."
 msgstr ""
 
 #: data/tutorial.json
@@ -4891,6 +4887,10 @@ msgid "Sell the catch"
 msgstr ""
 
 #: data/tutorial.json
+msgid "Send Mira out to Harbor Shallows. Check grounds anytime on the Map (M)."
+msgstr ""
+
+#: data/tutorial.json
 msgid "Send the boat out"
 msgstr ""
 
@@ -4899,7 +4899,7 @@ msgid "Side quests start when you accept them. Go To takes you straight to the p
 msgstr ""
 
 #: data/tutorial.json
-msgid "Skip to tomorrow with +1d"
+msgid "Skip ahead with +1d until the boat returns"
 msgstr ""
 
 #: data/tutorial.json
@@ -4931,11 +4931,7 @@ msgid "That's enough for today."
 msgstr ""
 
 #: data/tutorial.json
-msgid "That's the job. Your next task is always on the Quest card, top left. I'll speak up when something is new."
-msgstr ""
-
-#: data/tutorial.json
-msgid "The boat brings in fish while you do something else."
+msgid "The harbor is yours"
 msgstr ""
 
 #: data/tutorial.json
@@ -8823,6 +8819,10 @@ msgid "Autosave is off (change it in Settings)."
 msgstr ""
 
 #: ui/harbor_menu.gd
+msgid "Everything in the harbor will open at once. You can replay the tour anytime from Help."
+msgstr ""
+
+#: ui/harbor_menu.gd
 msgid "Leave Without Saving"
 msgstr ""
 
@@ -8852,6 +8852,14 @@ msgstr ""
 
 #: ui/harbor_menu.gd
 msgid "Save before you go?"
+msgstr ""
+
+#: ui/harbor_menu.gd
+msgid "Skip Gunnar's first day?"
+msgstr ""
+
+#: ui/harbor_menu.gd
+msgid "Skip Tutorial"
 msgstr ""
 
 #: ui/harbor_menu.gd
@@ -10656,6 +10664,10 @@ msgstr ""
 
 #: ui/panels/crew_panel.gd
 msgid "Free crew earns XP there."
+msgstr ""
+
+#: ui/panels/crew_panel.gd
+msgid "Gunnar recommends hiring Mira Solis first."
 msgstr ""
 
 #: ui/panels/crew_panel.gd
