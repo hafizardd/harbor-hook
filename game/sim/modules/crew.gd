@@ -519,6 +519,7 @@ func _empty_perk_effects() -> Dictionary:
 		"bait_on_land": 0,
 		"can_skipper_skiff": false,
 		"smoked_value": 0.0,
+		"canned_value": 0.0,
 		"batch_days_delta": 0,
 		"batch_bait": 0,
 		"smoked_rep": 0.0,
@@ -579,6 +580,20 @@ func harbor_perk_effects() -> Dictionary:
 	for m in hired_staff:
 		_accumulate_member_perks(out, m)
 	return out
+
+
+func has_clerk_at_sales_counter() -> bool:
+	for m in hired_staff:
+		if str(m.get("role", "")) == "clerk" and str(m.get("assignment", "")) == "room:sales_counter":
+			return true
+	return false
+
+
+func has_processor_at_cannery() -> bool:
+	for m in hired_staff:
+		if str(m.get("role", "")) == "processor" and str(m.get("assignment", "")) == "room:cannery":
+			return true
+	return false
 
 
 ## Mechanic role & perk bonuses (#57): reduces breakdown odds, wear and repair cost.

@@ -282,6 +282,8 @@ func get_repair_cost(boat_id: String) -> float:
 	var cost := base * (missing / 100.0)
 	var s := sim()
 	if s != null:
+		if s.layout != null and s.layout.has_building("boat_shed"):
+			cost *= 0.80
 		if s.town != null and s.town.is_open("slipway"):
 			cost *= 0.50
 		if s.crew != null:
@@ -952,14 +954,15 @@ func _apply_sell_rule(sell_rule: String, new_crates: Array[Dictionary]) -> void:
 
 func tick_day() -> void:
 	var s := sim()
-	# Mechanic's Quick Patch auto-repairs berthed boats.
+	# Boat Shed (+2%/day) and Mechanic's Quick Patch auto-repair berthed boats (#245).
+	var auto_rep := 2.0 if (s.layout != null and s.layout.has_building("boat_shed")) else 0.0
 	if s.crew != null:
 		var mech := s.crew.mechanic_effects()
-		var auto_rep := float(mech.get("auto_repair", 0.0))
-		if auto_rep > 0.0:
-			for b in boats:
-				if not is_boat_at_sea(str(b["id"])) and float(b.get("condition", 100.0)) < 100.0:
-					b["condition"] = minf(100.0, float(b.get("condition", 100.0)) + auto_rep)
+		auto_rep += float(mech.get("auto_repair", 0.0))
+	if auto_rep > 0.0:
+		for b in boats:
+			if not is_boat_at_sea(str(b["id"])) and float(b.get("condition", 100.0)) < 100.0:
+				b["condition"] = minf(100.0, float(b.get("condition", 100.0)) + auto_rep)
 
 	# Refresh second-hand boat listings weekly.
 	var week := int(floor(float(s.calendar.total_days) / float(USED_REFRESH_DAYS)))

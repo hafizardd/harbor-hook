@@ -128,8 +128,8 @@
         {
           "id": "cannery_lead",
           "name": "Cannery Lead",
-          "description": "Streamlined line: smoked stock sells for +20%.",
-          "effects": { "smoked_value": 0.20 }
+          "description": "Streamlined line: canned stock sells for +20%.",
+          "effects": { "canned_value": 0.20 }
         }
       ]
     },

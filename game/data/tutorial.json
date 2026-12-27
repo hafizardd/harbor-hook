@@ -115,6 +115,8 @@
     {"id": "storm", "group": "Harbor life", "title": "Storms", "event": "storm", "text": "A storm is coming, and boats at sea can take damage. Check the storm odds before you set sail."},
     {"id": "crew_level", "group": "Harbor life", "title": "Crew levels", "event": "crew_level", "text": "At some levels you pick a perk for your crew. Tired crew need a day ashore.", "targets": ["Dock_staff"]},
     {"id": "aquarium", "group": "Harbor life", "title": "Aquarium", "panel": "aquarium", "text": "Visitors pay every day to see living fish. Rare fish and variety draw more of them."},
+    {"id": "sales_counter", "group": "Company", "title": "Sales Counter", "event": "sales_counter", "text": "Walk-ins buy 4 oldest fresh fish each night at +30% (8 with a Clerk), skipping quest, live and trophy fish. Toggle it in Market."},
+    {"id": "cannery", "group": "Company", "title": "Cannery", "event": "cannery", "text": "Can up to 4 crates in Cold Store for $10. Tins never spoil, pay 1.5x any grade and barely flood buyers."},
     {"id": "branch", "group": "Harbor life", "title": "Harbors and freight", "panel": "branch", "text": "Each harbor has its own stock, crew and buyers. The ferry moves crates between them, but fish still ages on the way."}
   ]
 }

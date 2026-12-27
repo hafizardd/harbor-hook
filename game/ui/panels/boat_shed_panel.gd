@@ -543,6 +543,12 @@ func _build_detail_strip(target: VBoxContainer) -> void:
 # ---------------------------------------------------------------------------
 
 func _build_fleet_tab() -> void:
+	if sim.is_home_view() and sim.layout.has_building("boat_shed"):
+		_add_blueprint_notice(
+			Loc.t("Boat Shed: repairs -20%, berthed boats recover +2% hull/day"),
+			"boat",
+			_good_color_bp()
+		)
 	var mech := sim.crew.mechanic_effects()
 	if bool(mech["has_mechanic"]):
 		_add_blueprint_notice(

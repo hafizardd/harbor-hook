@@ -136,8 +136,10 @@ func _check_catalog() -> void:
 				_assert(str(b.get("effect", "")).contains("bait"), "Bait Station effect mentions bait")
 			if bid == "aquarium":
 				_assert(str(b.get("effect", "")).contains("ticket"), "Aquarium effect mentions ticket income")
-			if bid in ["sales_counter", "cannery"]:
-				_assert(str(b.get("effect", "")).contains("later"), "future building %s states its bonus arrives later" % bid)
+			if bid == "sales_counter":
+				_assert(str(b.get("effect", "")).contains("Walk-ins") and not str(b.get("effect", "")).contains("later"), "Sales Counter effect describes walk-in sales")
+			if bid == "cannery":
+				_assert(str(b.get("effect", "")).contains("Tins") and not str(b.get("effect", "")).contains("later"), "Cannery effect describes canned tins")
 	_assert(seen_buildings.size() == expected_buildings.size(), "every catalog building is listed once")
 
 	var tiers := sim.get_tiers()

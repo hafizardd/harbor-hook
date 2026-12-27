@@ -10138,3 +10138,90 @@ msgstr "Kamu punya %s"
 
 msgid "You keep %s"
 msgstr "Sisa uangmu %s"
+
+msgid "Streamlined line: canned stock sells for +20%."
+msgstr "Lini rapi: stok kaleng terjual +20%."
+
+msgid "Can up to 4 crates ($10, 2d; 1d with Processor). Tins never spoil, pay 1.5x and barely flood buyers."
+msgstr "Kalengkan hingga 4 peti ($10, 2h; 1h dengan Pengolah). Kaleng tak pernah basi, harga 1,5x dan nyaris tak menjatuhkan harga."
+
+msgid "Repairs cost 20% less, berthed boats recover +2% hull/day, and houses a Mechanic."
+msgstr "Perbaikan 20% lebih murah, kapal sandar pulih +2% lambung/hari, dan tempat tugas Mekanik."
+
+msgid "Walk-ins buy 4 fresh fish/day at +30% (8 with a Clerk), no broker cut."
+msgstr "Pembeli langsung membeli 4 ikan segar/hari +30% (8 dengan Petugas), tanpa potongan tengkulak."
+
+msgid "Can up to 4 crates in Cold Store for $10. Tins never spoil, pay 1.5x any grade and barely flood buyers."
+msgstr "Kalengkan hingga 4 peti di Gudang Dingin seharga $10. Kaleng tak pernah basi, dibayar 1,5x semua mutu, dan nyaris tak membuat pasar jenuh."
+
+msgid "Walk-ins buy 4 oldest fresh fish each night at +30% (8 with a Clerk), skipping quest, live and trophy fish. Toggle it in Market."
+msgstr "Pembeli langsung membeli 4 ikan segar terlama tiap malam +30% (8 dengan Petugas), melewati ikan misi, hidup, dan trofi. Atur di Pasar."
+
+msgid "A canning batch holds at most %d crates."
+msgstr "Satu kloter pengalengan muat paling banyak %d peti."
+
+msgid "Build the Cannery on the Harbor Board first."
+msgstr "Bangun Pabrik Pengalengan di Papan Pelabuhan dulu."
+
+msgid "Need %s for tins and canning supplies."
+msgstr "Butuh %s untuk kaleng dan perlengkapan pengalengan."
+
+msgid "Pick at least one crate to can."
+msgstr "Pilih minimal satu peti untuk dikalengkan."
+
+msgid "Canned tins: 1.5x base value, no spoilage, low price pressure"
+msgstr "Ikan kaleng: nilai dasar 1,5x, tidak basi, tekanan harga rendah"
+
+msgid "Cannery Lead: +%d%%"
+msgstr "Kepala Pengalengan: +%d%%"
+
+msgid "Walk-ins bought %d fish for %s"
+msgstr "Pembeli langsung membeli %d ikan seharga %s"
+
+msgid "Boat Shed: repairs -20%, berthed boats recover +2% hull/day"
+msgstr "Gudang Kapal: perbaikan -20%, kapal sandar pulih +2% lambung/hari"
+
+msgid "Canned tins"
+msgstr "Ikan kaleng"
+
+msgid "Sales Counter: %d fresh fish/d at +30%%"
+msgstr "Konter Jual: %d ikan segar/h di +30%%"
+
+msgid "Sales Counter: off"
+msgstr "Konter Jual: nonaktif"
+
+msgid "Walk-ins buy the oldest eligible fresh fish each night (never quest, live or trophy fish)."
+msgstr "Pembeli langsung membeli ikan segar terlama tiap malam (tak pernah ikan misi, hidup, atau trofi)."
+
+msgid "%d crate(s) (%d fish) canning"
+msgstr "%d peti (%d ikan) dikalengkan"
+
+msgid "Can $%d"
+msgstr "Kaleng $%d"
+
+msgid "Can %d crate(s), %s"
+msgstr "Kalengkan %d peti, %s"
+
+msgid "Can this crate into tins (1.5x value, low price pressure)."
+msgstr "Kalengkan peti ini (nilai 1,5x, tekanan harga rendah)."
+
+msgid "Can up to 4 crates into shelf-stable tins (1.5x value, low price pressure)."
+msgstr "Kalengkan hingga 4 peti jadi ikan kaleng awet (nilai 1,5x, tekanan harga rendah)."
+
+msgid "Canned, ready to sell"
+msgstr "Ikan kaleng, siap jual"
+
+msgid "Canning %d crate(s)!"
+msgstr "Mengalengkan %d peti!"
+
+msgid "Cannot can"
+msgstr "Tidak bisa mengalengkan"
+
+msgid "In the cannery"
+msgstr "Di pabrik pengalengan"
+
+msgid "No active canning batches."
+msgstr "Tidak ada pengalengan aktif."
+
+msgid "Tins never spoil and barely lower buyer prices."
+msgstr "Ikan kaleng tak pernah basi dan nyaris tak menurunkan harga pembeli."
