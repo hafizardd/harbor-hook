@@ -90,6 +90,9 @@ var _northgate_fleet: Node3D
 var _northgate_tiers: Array[MeshInstance3D] = []
 var _northgate_level: int = 0
 var _northgate_fishing: bool = false
+var _last_cam_fwd := Vector3.ZERO
+var _last_fishing: bool = false
+var _vis_primed: bool = false
 
 ## Distant industrial Northgate trawlers moored off Skarra's open south/southeast
 ## horizon, clear of RINGS["skarra"] islands and shore mask foam.
@@ -181,8 +184,16 @@ func water_depth() -> float:
 ## Fishing has its own backdrop.
 func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
-	if cam != null:
-		show_for(cam, cam.name == FISHING_CAMERA)
+	if cam == null:
+		return
+	var fishing := cam.name == FISHING_CAMERA
+	var fwd := -cam.global_basis.z
+	if _vis_primed and fishing == _last_fishing and fwd.dot(_last_cam_fwd) > 0.9995:
+		return
+	_vis_primed = true
+	_last_fishing = fishing
+	_last_cam_fwd = fwd
+	show_for(cam, fishing)
 
 
 func show_for(cam: Camera3D, fishing: bool) -> void:

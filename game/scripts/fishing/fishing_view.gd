@@ -724,14 +724,23 @@ func _update_fish(delta: float) -> void:
 		if a.state == FishAgent.State.FLEE:
 			op *= 0.7
 		mi.visible = op > 0.02
-		mat.set_shader_parameter("opacity", op)
-		mat.set_shader_parameter("depth_fade", depth_t * 0.38)
+		var prev_op := float(s.get("op", -1.0))
+		if absf(op - prev_op) > 0.005:
+			s["op"] = op
+			mat.set_shader_parameter("opacity", op)
+		var df := depth_t * 0.38
+		if absf(df - float(s.get("df", -1.0))) > 0.005:
+			s["df"] = df
+			mat.set_shader_parameter("depth_fade", df)
 		var rush := 2.0 if a.state in [FishAgent.State.FLEE, FishAgent.State.HOOKED] else 1.0
-		mat.set_shader_parameter("swim_speed", float(a.species.get("swim_speed", 0.8)) * 4.5 * rush)
-		var hl := 0.0
-		if a.state == FishAgent.State.HOOKED:
-			hl = 0.25
-		mat.set_shader_parameter("highlight", hl)
+		var spd := float(a.species.get("swim_speed", 0.8)) * 4.5 * rush
+		if absf(spd - float(s.get("spd", -1.0))) > 0.01:
+			s["spd"] = spd
+			mat.set_shader_parameter("swim_speed", spd)
+		var hl := 0.25 if a.state == FishAgent.State.HOOKED else 0.0
+		if absf(hl - float(s.get("hl", -1.0))) > 0.005:
+			s["hl"] = hl
+			mat.set_shader_parameter("highlight", hl)
 		var icon: Label3D = s["icon"]
 		var which := a.interest_icon()
 		icon.visible = which > 0
@@ -1075,33 +1084,35 @@ func _step_gull(g: Dictionary, center: Vector3, delta: float) -> void:
 	if vel.length_squared() > 0.000001:
 		n.look_at(n.position + vel, Vector3.UP)
 	var w := sin(_time * flap + float(g["radius"]) * 3.0) * 0.5 if flap > 0.0 else -0.9
-	for wing in g["wings"]:
-		var side := 1.0 if (wing as Node3D).position.x > 0.0 else -1.0
-		(wing as Node3D).rotation.z = w * side
+	(g["mat"] as ShaderMaterial).set_shader_parameter("wing_angle", w)
 
 
 func _make_flock() -> Array:
-	if _gull_mats.is_empty():
-		_gull_mats = [HarborArt.mat(Color(0.96, 0.96, 0.94), 0.8), HarborArt.mat(Color(0.62, 0.66, 0.70), 0.8), HarborArt.mat(Color(0.98, 0.72, 0.2), 0.7)]
+	# One vertex-colored gull mesh with shader wing flapping: 1 draw call per gull instead of 6 (-30 draws, #252).
+	var flap_shader := load("res://shaders/gull_flap.gdshader") as Shader
+	var gb := WorldBatch.new()
+	var white := Color(0.96, 0.96, 0.94)
+	var grey := Color(0.62, 0.66, 0.70)
+	var beak := Color(0.98, 0.72, 0.2)
+	gb.box_at(Vector3(0.14, 0.12, 0.4), Vector3.ZERO, white)
+	gb.box_at(Vector3(0.045, 0.045, 0.09), Vector3(0, 0.02, -0.24), beak)
+	for side: float in [-1.0, 1.0]:
+		gb.box_at(Vector3(0.54, 0.03, 0.2), Vector3(0.33 * side, 0.03, 0.02), white)
+		gb.box_at(Vector3(0.16, 0.03, 0.14), Vector3(0.55 * side, 0.03, 0.04), grey)
+	var gull_mesh := gb.mesh()
 	var flock: Array = []
 	for i in GULLS_PER_FLOCK:
-		var n := Node3D.new()
-		n.name = "Gull"
-		add_child(n)
-		n.add_child(HarborArt.box("Body", Vector3(0.14, 0.12, 0.4), Vector3.ZERO, _gull_mats[0]))
-		n.add_child(HarborArt.box("Beak", Vector3(0.045, 0.045, 0.09), Vector3(0, 0.02, -0.24), _gull_mats[2]))
-		var wings: Array = []
-		for side in [-1.0, 1.0]:
-			var pivot := Node3D.new()
-			pivot.position = Vector3(0.06 * side, 0.03, 0.0)
-			n.add_child(pivot)
-			pivot.add_child(HarborArt.box("Wing", Vector3(0.54, 0.03, 0.2), Vector3(0.27 * side, 0, 0.02), _gull_mats[0]))
-			pivot.add_child(HarborArt.box("WingTip", Vector3(0.16, 0.03, 0.14), Vector3(0.49 * side, 0, 0.04), _gull_mats[1]))
-			wings.append(pivot)
-		for c in n.find_children("*", "MeshInstance3D", true, false):
-			(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mi := MeshInstance3D.new()
+		mi.name = "Gull"
+		mi.mesh = gull_mesh
+		var mat := ShaderMaterial.new()
+		mat.shader = flap_shader
+		mat.set_shader_parameter("hinge_x", 0.06)
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
 		flock.append({
-			"node": n, "wings": wings,
+			"node": mi, "mat": mat,
 			"angle": TAU * float(i) / GULLS_PER_FLOCK, "radius": randf_range(1.0, 1.8),
 			"speed": randf_range(0.9, 1.3) * (1.0 if i % 2 == 0 else -1.0),
 			"dive_t": -1.0, "wait": randf_range(1.0, 5.0) + float(i) * 1.5,

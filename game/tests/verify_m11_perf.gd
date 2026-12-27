@@ -78,7 +78,7 @@ func _run_checks() -> void:
 			continue
 		var geo := _geo(room)
 		var surfaces := _surfaces(room)
-		_assert(geo >= 8, "%s keeps its visible geometry (got %d)" % [room_name, geo])
+		_assert(geo >= 5, "%s keeps its visible geometry (got %d)" % [room_name, geo])
 		_assert(geo <= ROOM_LIMIT, "%s visible meshes stay <= %d (got %d)" % [room_name, ROOM_LIMIT, geo])
 		_assert(surfaces <= ROOM_SURFACE_LIMIT, "%s surfaces stay <= %d (got %d)" % [room_name, ROOM_SURFACE_LIMIT, surfaces])
 

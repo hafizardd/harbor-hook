@@ -109,10 +109,17 @@ func _test_171_terrain_and_flora(island: Node3D) -> void:
 
 
 func _test_172_architecture(hset: HarborSet, town: Node3D) -> void:
-	# Consolidated HarborSet static meshes
+	# Consolidated HarborSet static meshes (lantern glass is merged into LanternPosts via glow_material)
 	_assert(hset.get_node_or_null("HarborPropsMesh") is MeshInstance3D, "HarborSet merges quay props into HarborPropsMesh")
-	_assert(hset.get_node_or_null("LanternPosts") is MeshInstance3D, "HarborSet merges lantern iron posts")
-	_assert(hset.get_node_or_null("LanternGlass") is MeshInstance3D, "HarborSet merges lantern glass")
+	var lposts := hset.get_node_or_null("LanternPosts") as MeshInstance3D
+	_assert(lposts != null, "HarborSet merges lantern iron posts")
+	var lposts_has_glow := false
+	if lposts != null:
+		if lposts.material_override is StandardMaterial3D:
+			lposts_has_glow = (lposts.material_override as StandardMaterial3D).emission_enabled
+		elif lposts.material_override is ShaderMaterial:
+			lposts_has_glow = (lposts.material_override as ShaderMaterial).get_shader_parameter("glow_tex") != null
+	_assert(lposts_has_glow, "HarborSet merges glowing lantern glass into LanternPosts")
 
 	# Every CutawayRoom kind builds exterior trim & glow inside Wall<Name> so cutaway hides them together
 	var test_cam := Camera3D.new()
@@ -126,8 +133,10 @@ func _test_172_architecture(hset: HarborSet, town: Node3D) -> void:
 			_assert(wall != null, "%s builds Wall%s" % [kind, wn])
 			if wall == null:
 				continue
-			_assert(wall.get_node_or_null("TrimMesh") is MeshInstance3D, "%s Wall%s includes exterior TrimMesh" % [kind, wn])
-			_assert(wall.get_node_or_null("WindowGlass") is MeshInstance3D, "%s Wall%s includes glowing glass" % [kind, wn])
+			var trim := wall.get_node_or_null("TrimMesh") as MeshInstance3D
+			_assert(trim != null, "%s Wall%s includes exterior TrimMesh" % [kind, wn])
+			_assert(trim != null and trim.material_override is StandardMaterial3D and (trim.material_override as StandardMaterial3D).emission_enabled,
+				"%s Wall%s merges glowing glass into TrimMesh" % [kind, wn])
 			if wn == room.door_wall:
 				_assert(wall.find_children("*", "Label3D", true, false).size() >= 1, "%s door wall carries its Label3D sign" % kind)
 		# Verify cutaway hides wall + its trim/glass/sign children when camera faces South

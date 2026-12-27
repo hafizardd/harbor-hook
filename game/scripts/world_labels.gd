@@ -34,6 +34,11 @@ var _detail: Label3D
 var _hover_node: Node3D
 var _hover_pos := Vector3.ZERO
 var _hover_age: float = 1.0
+var _last_cam_xf := Transform3D.IDENTITY
+var _last_cam_fov: float = -1.0
+var _last_vp_size := Vector2.ZERO
+var _last_pointer := Vector2(-2.0, -2.0)
+var _arrange_dirty: bool = true
 
 
 func _init() -> void:
@@ -88,12 +93,14 @@ func set_height(label: Label3D, height: float) -> void:
 	for e in _entries:
 		if e["label"] == label:
 			e["height"] = height
+	_arrange_dirty = true
 
 
 func forget(label: Label3D) -> void:
 	for i in range(_entries.size() - 1, -1, -1):
 		if _entries[i]["label"] == label:
 			_entries.remove_at(i)
+	_arrange_dirty = true
 
 
 ## Removes all labels of a given kind (for example before rebuilding staff).
@@ -101,11 +108,14 @@ func forget_kind(kind: Kind) -> void:
 	for i in range(_entries.size() - 1, -1, -1):
 		if int(_entries[i]["kind"]) == kind:
 			_entries.remove_at(i)
+	_arrange_dirty = true
 
 
 ## Sets the current pointer screen position for crew nameplate hover-reveal.
 func set_pointer(screen_pos: Vector2) -> void:
-	pointer = screen_pos
+	if not pointer.is_equal_approx(screen_pos):
+		pointer = screen_pos
+		_arrange_dirty = true
 
 
 ## The one label for the thing under the mouse. `text` is "Name\nWhat it does".
@@ -153,12 +163,44 @@ func visible_rects(camera: Camera3D) -> Dictionary:
 
 
 func _process(delta: float) -> void:
-	_hover_age += delta
+	var dirty := _arrange_dirty
+	if hovered != "" and _hover_age < 0.22:
+		_hover_age += delta
+		dirty = true
+	else:
+		_hover_age += delta
 	for e in _entries:
-		if is_instance_valid(e["label"]) and (e["label"] as Label3D).visible and float(e["alpha"]) < 1.0:
+		var lbl: Variant = e["label"]
+		if not is_instance_valid(lbl):
+			dirty = true
+			continue
+		var l3 := lbl as Label3D
+		if l3.visible and float(e["alpha"]) < 1.0:
 			e["alpha"] = minf(1.0, float(e["alpha"]) + delta * 6.0)
-			_fade(e["label"] as Label3D, float(e["alpha"]))
-	arrange()
+			_fade(l3, float(e["alpha"]))
+		if bool(e["wanted"]):
+			var follow: Variant = e["node"]
+			if follow != null and is_instance_valid(follow) and (follow as Node3D).is_visible_in_tree():
+				var pos := (follow as Node3D).global_position
+				var prev: Variant = e.get("last_pos", null)
+				if prev == null or (prev as Vector3).distance_squared_to(pos) > 0.0004:
+					e["last_pos"] = pos
+					dirty = true
+	var camera := get_viewport().get_camera_3d()
+	if camera != null:
+		var vp_size := camera.get_viewport().get_visible_rect().size
+		if not _last_cam_xf.is_equal_approx(camera.global_transform) \
+				or not is_equal_approx(_last_cam_fov, camera.fov) \
+				or not _last_vp_size.is_equal_approx(vp_size) \
+				or not _last_pointer.is_equal_approx(pointer):
+			_last_cam_xf = camera.global_transform
+			_last_cam_fov = camera.fov
+			_last_vp_size = vp_size
+			_last_pointer = pointer
+			dirty = true
+	if dirty:
+		_arrange_dirty = false
+		arrange()
 
 
 ## Sizes, places and shows the labels for the current camera.
