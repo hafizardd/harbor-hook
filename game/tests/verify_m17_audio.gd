@@ -5,7 +5,7 @@ extends SceneTree
 const MAX_MUSIC_DEMO_BYTES := 8 * 1024 * 1024 # 8 MB budget (PLAN §14.4, #102)
 const EXPECTED_BUSES: Array[String] = ["Master", "Music", "Ambience", "SFX", "UI"]
 const EXPECTED_STATES: Array[String] = [
-	"menu", "harbor_day", "harbor_night", "fishing_calm", "fishing_fight",
+	"menu", "harbor_day", "harbor_night", "fishing_calm", "fishing_fight", "fishing_legendary",
 	"festival", "storm", "story", "ending",
 ]
 const EXPECTED_STINGERS: Array[String] = [
@@ -63,7 +63,7 @@ func _test_audio_buses_and_settings() -> void:
 	settings.call("load_settings")
 
 
-# --- #101: Adaptive Music autoload (9 states + 5 stingers) ---
+# --- #101: Adaptive Music autoload (10 states + 5 stingers) ---
 
 func _test_music_autoload() -> void:
 	var music := root.get_node_or_null("Music")
@@ -85,13 +85,16 @@ func _test_music_autoload() -> void:
 		_assert(str(music.get("current_state")) == st, "Music.current_state updates to '%s'" % st)
 		var live: AudioStreamPlayer = players[int(music.get("_active_player"))]
 		_assert(live.stream != null and live.stream.resource_path.get_file() == st + ".ogg", "the live player holds the '%s' track" % st)
-	_assert(seen_states.size() == EXPECTED_STATES.size(), "All 9 state_changed signals emitted")
+	_assert(seen_states.size() == EXPECTED_STATES.size(), "All 10 state_changed signals emitted")
 
 	var seen_stingers: Array[String] = []
 	music.connect("stinger_played", func(sg: String) -> void: seen_stingers.append(sg))
 	for sg in EXPECTED_STINGERS:
 		_assert(bool(music.call("play_stinger", sg)), "Music.play_stinger('%s') succeeds" % sg)
 	_assert(seen_stingers.size() == EXPECTED_STINGERS.size(), "All 5 stingers played")
+	var fanfare: Vector2 = music.call("duck_for", 9.2)
+	var jingle: Vector2 = music.call("duck_for", 0.8)
+	_assert(fanfare.x < jingle.x and fanfare.y > 8.0, "The music makes room for a long fanfare until it ends")
 	music.call("stop_music")
 
 
@@ -120,6 +123,7 @@ func _test_music_files_budget_and_credits() -> void:
 	_assert(credits != "", "CREDITS.md is readable")
 	for st in EXPECTED_STATES:
 		_assert(credits.contains("audio/music/%s.ogg" % st), "CREDITS.md credits audio/music/%s.ogg" % st)
+	_assert(credits.contains("GeneralUser GS"), "CREDITS.md credits the sound bank of the original tracks")
 	_assert(credits.contains("CC-BY 4.0"), "CREDITS.md logs CC-BY 4.0 license")
 	_assert(credits.contains("kenney.nl/assets/music-jingles"), "CREDITS.md logs Kenney Music Jingles")
 	_assert(credits.contains("kenney.nl/assets/rpg-audio"), "CREDITS.md logs Kenney RPG Audio")
@@ -217,6 +221,13 @@ func _test_scene_music_state_wiring() -> void:
 	scene._fishing.controller._set_state(FishingController.State.FIGHT)
 	await _frames(2)
 	_assert(str(scene.desired_music_state()) == "fishing_fight", "Hooked fight switches music to fishing_fight")
+	_assert(str(music.get("current_state")) == "fishing_fight", "and the player hears it")
+	var legend := FishFight.new()
+	legend.setup(scene.sim.species_db.get_by_id("old_copperjaw"), 30.0, 8.0, FishingController.DEFAULT_GEAR, {})
+	scene._fishing.controller._set_state(FishingController.State.READ)
+	scene._fishing.controller.fight = legend
+	scene._fishing.controller._set_state(FishingController.State.FIGHT)
+	_assert(legend.is_legendary and str(music.get("current_state")) == "fishing_legendary", "A legend on the line has its own fight music from the first second")
 	scene.camera_rig.set_view_mode(DioramaCamera.ViewMode.DIORAMA, true)
 	await _frames(2)
 

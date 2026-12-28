@@ -10,6 +10,16 @@ GODOT=/path/to/Godot_v4.8-stable_console tools/run_godot_tests.sh
 GODOT=/path/to/Godot_v4.8-stable_console tools/run_godot_tests.sh verify_m9_art
 ```
 
+## Soundtrack (#108)
+
+`tools/soundtrack/compose.py` holds the original music as code: it writes MIDI,
+renders melody, bed and percussion with FluidSynth and mixes them to
+`exports/soundtrack/`. Needs numpy, ffmpeg, FluidSynth 2 and GeneralUser GS:
+
+```bash
+FLUIDSYNTH=/path/to/fluidsynth SOUNDFONT=/path/to/GeneralUser-GS.sf2 python tools/soundtrack/compose.py menu
+```
+
 ## Fish art pipeline (M9, #32 #33 #36)
 
 | File | What it is |

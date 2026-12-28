@@ -215,7 +215,9 @@ with `tools/preview_branch_set.gd`.
    a diorama capture if the asset appears many times.
 7. Planned sources (PLAN §9, §14): Quaternius *Lowpoly Animated Fish* (CC0) for
    3D fish, Kenney audio packs for UI and stingers, CC0/CC-BY music (lazy-loaded
-   on web).
+   on web). Original music comes from `tools/soundtrack/compose.py` (#108): new
+   tracks reuse its theme, stay near a minute, and all of `audio/music/` stays
+   under 8 MB.
 
 Original textures go in `game/assets/textures/`: seamless, 256×256 px, matte
 painterly, palette-matched. Check the 2×2 wrap in the Asset Foundry

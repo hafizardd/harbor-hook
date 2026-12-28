@@ -1,7 +1,7 @@
 extends Node
 ## Adaptive Music autoload (M17 #101, M20 #254, PLAN §14.1, §14.4).
 ##
-## Two AudioStreamPlayers crossfade between the 9 game states. (Not
+## Two AudioStreamPlayers crossfade between the 10 game states. (Not
 ## AudioStreamInteractive: it only knows the clips it had when playback began, so
 ## it could not switch to a track that was lazy-loaded later.)
 ##
@@ -21,6 +21,8 @@ const STINGER_DIR := "res://assets/audio/stingers/"
 const WEB_MUSIC_SUBDIR := "music/"
 const CROSSFADE_SEC: float = 1.4
 const FAST_FADE_SEC: float = 0.6
+const LONG_STINGER_SEC: float = 2.5
+const LONG_DUCK_DB: float = -20.0
 const WEB_FETCH_INITIAL_DELAY_SEC: float = 0.4
 const WEB_FETCH_GAP_SEC: float = 0.1
 const OGG_MIN_BYTES: int = 32
@@ -31,11 +33,15 @@ const STATES: Array[String] = [
 	"harbor_night",
 	"fishing_calm",
 	"fishing_fight",
+	"fishing_legendary",
 	"festival",
 	"storm",
 	"story",
 	"ending",
 ]
+
+## These cut in quickly: something just happened.
+const FAST_STATES: Array[String] = ["fishing_fight", "fishing_legendary", "storm"]
 
 const EAGER_STATES: Array[String] = ["menu", "harbor_day"]
 
@@ -46,6 +52,7 @@ const DEMO_STATES: Array[String] = [
 	"harbor_night",
 	"fishing_calm",
 	"fishing_fight",
+	"fishing_legendary",
 	"festival",
 	"storm",
 	"story",
@@ -262,7 +269,7 @@ func _on_web_fetch_completed(result: int, response_code: int, _headers: PackedSt
 			_missing_tracks.erase(st)
 			track_loaded.emit(st)
 			if st == current_state:
-				var fade := FAST_FADE_SEC if st in ["fishing_fight", "storm"] else CROSSFADE_SEC
+				var fade := FAST_FADE_SEC if st in FAST_STATES else CROSSFADE_SEC
 				_crossfade_to(stream, fade)
 			return
 	_missing_tracks[st] = true
@@ -357,7 +364,7 @@ func _load_stinger(stinger_name: String) -> AudioStream:
 	return null
 
 
-## Switches the adaptive soundtrack to one of the 9 STATES with a smooth crossfade.
+## Switches the adaptive soundtrack to one of the 10 STATES with a smooth crossfade.
 ## Missing tracks stay silent without errors or warnings.
 func set_state(state: String, instant: bool = false) -> bool:
 	if not STATES.has(state):
@@ -371,7 +378,7 @@ func set_state(state: String, instant: bool = false) -> bool:
 	var stream := _load_state_track(state)
 	current_state = state
 	state_changed.emit(state)
-	var fade := 0.0 if instant else (FAST_FADE_SEC if state in ["fishing_fight", "storm"] else CROSSFADE_SEC)
+	var fade := 0.0 if instant else (FAST_FADE_SEC if state in FAST_STATES else CROSSFADE_SEC)
 	if stream == null:
 		if _web_fetch_enabled and not _missing_tracks.has(state):
 			_queue_web_fetch(state, true)
@@ -412,6 +419,10 @@ func _crossfade_to(stream: AudioStream, fade_sec: float) -> void:
 	if outgoing.playing:
 		_fade_tween.tween_property(outgoing, "volume_db", -48.0, fade_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		_fade_tween.chain().tween_callback(outgoing.stop)
+	if _stinger_player != null and _stinger_player.playing and _stinger_player.stream != null:
+		var left := _stinger_player.stream.get_length() - _stinger_player.get_playback_position()
+		if left > LONG_STINGER_SEC: # the new track waits for the end of the fanfare
+			_duck_music(LONG_DUCK_DB, left - 1.0)
 
 
 func _fade_out_players(fade_sec: float) -> void:
@@ -445,7 +456,8 @@ func _stop_players() -> void:
 
 
 ## Plays one of the 5 stingers (first_catch, record, legendary, chapter_complete, level_up)
-## and gently ducks the main music bed for 1.6 s.
+## and ducks the music under it: a little for a jingle, nearly away for a fanfare
+## that has its own chords.
 func play_stinger(stinger_name: String) -> bool:
 	if not STINGERS.has(stinger_name):
 		push_warning("Music: unknown stinger '%s'" % stinger_name)
@@ -460,8 +472,14 @@ func play_stinger(stinger_name: String) -> bool:
 	_stinger_player.stream = stream
 	if AudioServer.get_driver_name() != "Dummy":
 		_stinger_player.play()
-		_duck_music(-4.5, 1.6)
+		var duck := duck_for(stream.get_length())
+		_duck_music(duck.x, duck.y)
 	return true
+
+
+## How far (dB) and how long (s) the music steps back for a stinger of this length.
+static func duck_for(length: float) -> Vector2:
+	return Vector2(LONG_DUCK_DB, length - 1.0) if length > LONG_STINGER_SEC else Vector2(-4.5, 1.6)
 
 
 func _duck_music(duck_db: float, hold_sec: float) -> void:
@@ -470,10 +488,17 @@ func _duck_music(duck_db: float, hold_sec: float) -> void:
 		return
 	if _duck_tween != null and _duck_tween.is_valid():
 		_duck_tween.kill()
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill() # it would pull this track back up; the other one still has to go
+		var other: AudioStreamPlayer = _player_b if target == _player_a else _player_a
+		if other.playing:
+			_fade_tween = create_tween()
+			_fade_tween.tween_property(other, "volume_db", -48.0, FAST_FADE_SEC)
+			_fade_tween.tween_callback(other.stop)
 	_duck_tween = create_tween()
 	_duck_tween.tween_property(target, "volume_db", duck_db, 0.14)
 	_duck_tween.tween_interval(hold_sec)
-	_duck_tween.tween_property(target, "volume_db", 0.0, 0.45)
+	_duck_tween.tween_property(target, "volume_db", 0.0, 0.45 if duck_db > LONG_DUCK_DB else 1.2)
 
 
 func stop_music() -> void:

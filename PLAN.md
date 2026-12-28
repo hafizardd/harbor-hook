@@ -883,8 +883,8 @@ turntable.
 - Autoload `Music`: two `AudioStreamPlayer`s with a tween crossfade.
   `AudioStreamInteractive` was dropped after M17: it only knows the clips it had
   when playback began, so it could not switch to lazy-loaded tracks (§14.4).
-- **States:** Menu, Harbor Day, Harbor Dusk/Night, Fishing Calm, Fishing Fight
-  (layer or stinger on top of Calm), Festival, Storm, Story Moment, Ending.
+- **States:** Menu, Harbor Day, Harbor Dusk/Night, Fishing Calm, Fishing Fight,
+  Fishing Legendary (from the bite on: the player may know it is a legend), Festival, Storm, Story Moment, Ending.
 - **Ambience** on its own bus: waves, gulls, rain, wind, town chatter, creaking
   rope; volume follows camera zoom and weather.
 - **Stingers:** first catch, record, legendary appears, chapter complete,
@@ -918,6 +918,11 @@ the festival, low drones and percussion for storms.
 - Option B — compose: Bosca Ceoil / LMMS / BeepBox for sketches, record a real
   instrument or two over the top.
 - Deliver stems (melody, bed, percussion) so the music system can layer them.
+- **Started 2026-12-28 with option B:** `tools/soundtrack/compose.py` writes and
+  renders menu, harbor day and night, both fights, festival, first catch and
+  chapter complete around one shared theme. Loops stay near a minute to keep the
+  8 MB web budget. Still placeholders: Fishing Calm, Storm, Story, Ending, and
+  the record, legendary and level-up stingers.
 
 ### 14.4 Web budget
 

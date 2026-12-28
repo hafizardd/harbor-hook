@@ -1853,7 +1853,8 @@ func desired_music_state() -> String:
 		return "festival"
 	if camera_rig != null and camera_rig.mode == DioramaCamera.ViewMode.FISHING:
 		if _fishing != null and _fishing.controller != null and _fishing.controller.state == FishingController.State.FIGHT:
-			return "fishing_fight"
+			var f := _fishing.controller.fight
+			return "fishing_legendary" if f != null and f.is_legendary else "fishing_fight"
 		return "fishing_calm"
 	if sim != null and sim.weather != null and sim.weather.current_state == "storm":
 		return "storm"
