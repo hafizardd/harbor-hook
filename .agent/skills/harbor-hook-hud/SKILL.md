@@ -19,6 +19,7 @@ shared harbor kit (reference mockups: `docs/mockups/ui-redesign/`):
 | **Net Loft** (Gear) | Pegboard with paper tags; a red tackle box for the lures | `pegboard + tackle box` |
 | **Logbook** | Open leather book over the harbor, no panel around it; index tabs, ribbon, folded corners | drawn in code, `LogbookArt` |
 | **Quest Journal** | Spiral-bound notebook with a red cloth cover, lined paper and four index tabs on the right edge | drawn in code, `PaperKit` |
+| **Sea Chart** | Folded paper chart, a paper slip and a boat tray on a wooden table | `chart_table` + `sea_chart.png`, `SeaChartArt` |
 
 The **top bar, dock, camera pill, and fishing screen stay as they are**. Keep
 **one panel in the left drawer** at a time with the harbor diorama in view. All
@@ -333,6 +334,12 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
   `tools/build_logbook_textures.gd`. It never scrolls: a longer list gets more pages. Everything must
   fit both pages at 1280x720 (`verify_ui_logbook` checks every fish). The 3D fish rests side-on, turns
   only while dragged and is drawn again only while it moves.
+- The Sea Chart (`sea_chart_panel.gd`) is a table of a fixed size (`SeaChartArt.TABLE`), centered over the
+  scrim. The coasts are baked into `sea_chart.png`, so moving a harbor or a ground means changing
+  `tools/build_ui_kit_textures.gd` (run it with `-- chart_table sea_chart`) and `SeaChartArt` together. Every
+  ground shows its days, cost and storm risk without a click; the slip has the rest and the one main
+  button. All ground marks are drawn together, like with like (`GroundInk`), to save draw calls. Only
+  things afloat move. `verify_ui_sea_chart` checks that no name, tag or boat covers another in both languages.
 - Gunnar's guide (`ui/harbor_guide.gd`) has one card: bottom right above the camera
   pill, under the day buttons while fishing, in the top bar's gap over the Logbook
   and Sea Chart (a running tour only says it is on hold there: steps don't fit). Its texts and targets are in `data/tutorial.json`. A step says why in one

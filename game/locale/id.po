@@ -5669,9 +5669,6 @@ msgstr "Breeze Runner"
 msgid "Cannot repair while at sea."
 msgstr "Tidak bisa diperbaiki selagi melaut."
 
-msgid "Condition below %.0f%% — repair needed."
-msgstr "Kondisi di bawah %.0f%%, harus diperbaiki dulu."
-
 msgid "Copper Keel"
 msgstr "Copper Keel"
 
@@ -7631,9 +7628,6 @@ msgstr "Lahan %s: %s. Lahan kosong: pilih bangunan."
 msgid "Requirements are not met yet."
 msgstr "Syaratnya belum terpenuhi."
 
-msgid "SKARRA ISLE"
-msgstr "SKARRA ISLE"
-
 msgid "Sharpened"
 msgstr "Terasah"
 
@@ -8180,9 +8174,6 @@ msgstr "Badai %d%%"
 msgid "%dd travel"
 msgstr "Jalan %d hari"
 
-msgid "%s Lv.%d"
-msgstr "%s Lv.%d"
-
 msgid "+%d grade"
 msgstr "+%d grade"
 
@@ -8366,50 +8357,17 @@ msgstr "Pilih sendiri slotnya. Simpan otomatis berjalan setiap %d menit dan saat
 msgid "Save & Load"
 msgstr "Simpan & Muat"
 
-msgid "%.0f%% avg"
-msgstr "rata-rata %.0f%%"
-
 msgid "%d of %d free"
 msgstr "%d dari %d bebas"
-
-msgid "%d pot%s"
-msgstr "%1$d bubu"
 
 msgid "%d pot%s set. Ready in %d days."
 msgstr "%1$d bubu dipasang. Siap %3$d hari lagi."
 
-msgid "%d/%d at sea"
-msgstr "%d/%d di laut"
-
 msgid "%s pots"
 msgstr "Bubu %s"
 
-msgid "+%d day%s: %s\n%s"
-msgstr "+%1$d hari: %3$s\n%4$s"
-
-msgid "+%dd"
-msgstr "+%d hari"
-
-msgid "10 nm"
-msgstr "10 nm"
-
-msgid "Absent (%.0f%%)"
-msgstr "Tidak ada (%.0f%%)"
-
 msgid "At berth"
 msgstr "Di tambatan"
-
-msgid "Auto: %s (%d done)"
-msgstr "Otomatis: %s (%d selesai)"
-
-msgid "Bait gone"
-msgstr "Umpan habis"
-
-msgid "Bait running out"
-msgstr "Umpan menipis"
-
-msgid "Berths %d/%d"
-msgstr "Tambatan %d/%d"
 
 msgid "Boats out"
 msgstr "Kapal melaut"
@@ -8417,53 +8375,17 @@ msgstr "Kapal melaut"
 msgid "Boats reach this ground from %s"
 msgstr "Kapal mencapai perairan ini dari %s"
 
-msgid "Bound for %s"
-msgstr "Menuju %s"
-
 msgid "Bring the catch to the Cold Store"
 msgstr "Bawa tangkapan ke Cold Storage"
-
-msgid "CREW ABOARD"
-msgstr "KRU DI KAPAL"
 
 msgid "Close chart (M or Esc)"
 msgstr "Tutup peta (M atau Esc)"
 
-msgid "ETA"
-msgstr "Tiba"
-
-msgid "FISHING GROUND"
-msgstr "PERAIRAN"
-
-msgid "FLEET"
-msgstr "ARMADA"
-
-msgid "Ferry in %d day%s: %s"
-msgstr "Feri %1$d hari lagi: %3$s"
-
-msgid "Fish Stock Survey"
-msgstr "Survei Stok Ikan"
-
 msgid "Fish in stock"
 msgstr "Ikan tersedia"
 
-msgid "Fleet & Repair"
-msgstr "Armada & Perbaikan"
-
-msgid "Fuel & Prep"
-msgstr "BBM & Bekal"
-
-msgid "Ground is not yet open"
-msgstr "Perairan ini belum terbuka"
-
-msgid "HARBOR"
-msgstr "PELABUHAN"
-
 msgid "Harbor tier"
 msgstr "Tier pelabuhan"
-
-msgid "Harbors & Freight (B)"
-msgstr "Pelabuhan & Kiriman (B)"
 
 msgid "Haul in"
 msgstr "Angkat"
@@ -8471,95 +8393,26 @@ msgstr "Angkat"
 msgid "Home. The cove, the town of Lyngvik and the lighthouse on the headland."
 msgstr "Rumah. Teluk, kota Lyngvik dan mercusuar di tanjung."
 
-msgid "Hull Condition"
-msgstr "Kondisi Lambung"
-
 msgid "Hull repaired!"
 msgstr "Lambung diperbaiki!"
-
-msgid "Inspect %s"
-msgstr "Lihat %s"
 
 msgid "Lose the bait?"
 msgstr "Umpan hilang, yakin?"
 
-msgid "Moored at Berth %d"
-msgstr "Bersandar di Tambatan %d"
-
-msgid "No manager yet."
-msgstr "Belum ada kepala pelabuhan."
-
 msgid "Nothing in them yet, and the bait is lost"
 msgstr "Masih kosong, dan umpannya terbuang"
-
-msgid "Open Fish Journal (J)"
-msgstr "Buka Jurnal Ikan (J)"
-
-msgid "Open Plan Trip drawer"
-msgstr "Buka panel Atur Trip"
-
-msgid "Overall Sea Health: %.0f%%"
-msgstr "Kesehatan Laut: %.0f%%"
-
-msgid "Owner"
-msgstr "Pemilik"
-
-msgid "Phase"
-msgstr "Fase"
-
-msgid "Plan Trip Here"
-msgstr "Atur Trip ke Sini"
 
 msgid "Pots back on the quay."
 msgstr "Bubu kembali di dermaga."
 
-msgid "Reach 2 hearts with Dr. Noor Haddad or finish Chapter 2 to unlock stock survey data."
-msgstr "Capai 2 hati dengan Dr. Noor Haddad atau selesaikan Bab 2 untuk melihat data survei stok."
-
-msgid "Ready in %d day%s"
-msgstr "Siap %1$d hari lagi"
-
-msgid "Ready to haul"
-msgstr "Siap diangkat"
-
-msgid "Ready to sail. Pick a fishing ground or manage standing orders."
-msgstr "Siap berlayar. Pilih perairan atau atur trip berulang."
-
-msgid "Repair Hull ($%.0f)"
-msgstr "Perbaiki Lambung ($%.0f)"
-
-msgid "Resting (2x regrowth)"
-msgstr "Istirahat (pulih 2x)"
-
 msgid "Sail to %s"
 msgstr "Berlayar ke %s"
-
-msgid "Sea Days"
-msgstr "Di Laut"
-
-msgid "Select a ground node or boat chip on the chart."
-msgstr "Pilih perairan atau kapal di peta."
-
-msgid "Set"
-msgstr "Pasang"
 
 msgid "Set %d pot%s for %d bait. Ready in %d days."
 msgstr "Pasang %1$d bubu dengan %3$d umpan. Siap %4$d hari lagi."
 
 msgid "Skarra Cove"
 msgstr "Teluk Skarra"
-
-msgid "Species Seen"
-msgstr "Jenis Terlihat"
-
-msgid "Stock"
-msgstr "Stok"
-
-msgid "Stock (Locked)"
-msgstr "Stok (Terkunci)"
-
-msgid "Storm Odds"
-msgstr "Peluang Badai"
 
 msgid "Storm in %d days. It can wreck pots."
 msgstr "Badai %d hari lagi. Bubu bisa rusak."
@@ -8576,23 +8429,8 @@ msgstr "Tarik"
 msgid "This harbor is on screen"
 msgstr "Pelabuhan ini sedang tampil"
 
-msgid "Toggle fish stock ecology bars on the chart"
-msgstr "Tampilkan atau sembunyikan bar stok ikan di peta"
-
 msgid "Travel"
 msgstr "Perjalanan"
-
-msgid "Uncharted"
-msgstr "Belum dipetakan"
-
-msgid "Weather: %s"
-msgstr "Cuaca: %s"
-
-msgid "fish"
-msgstr "ikan"
-
-msgid "harbor"
-msgstr "pelabuhan"
 
 msgid "%.1f kg ready"
 msgstr "%.1f kg siap"
@@ -10375,3 +10213,198 @@ msgstr "Ikan"
 
 msgid "Level"
 msgstr "Level"
+
+msgid "Condition below %.0f%%: repair needed."
+msgstr "Kondisi di bawah %.0f%%: perlu diperbaiki."
+
+msgid "%d done"
+msgstr "Sudah %d kali"
+
+msgid "%d pot%s, bait gone"
+msgstr "%1$d bubu, umpan habis"
+
+msgid "%d pot%s, bait running out"
+msgstr "%1$d bubu, umpan hampir habis"
+
+msgid "%d pot%s, ready in %d days"
+msgstr "%1$d bubu, siap %3$d hari lagi"
+
+msgid "%d pot%s, ready to haul"
+msgstr "%1$d bubu, siap diangkat"
+
+msgid "%d pot%s, ready tomorrow"
+msgstr "%1$d bubu, siap besok"
+
+msgid "%d to %d fish"
+msgstr "%d sampai %d ekor"
+
+msgid "%s D%d"
+msgstr "%s %d"
+
+msgid "%s from %s"
+msgstr "%s dari %s"
+
+msgid "%s, holds %d crates"
+msgstr "%s, muat %d peti"
+
+msgid "Almost gone"
+msgstr "Hampir habis"
+
+msgid "Arrives in %d days"
+msgstr "Tiba %d hari lagi"
+
+msgid "Arrives tomorrow"
+msgstr "Tiba besok"
+
+msgid "Boats bring home less until it grows back."
+msgstr "Hasil tangkapan berkurang sampai ikannya pulih."
+
+msgid "Boats from %s fish here."
+msgstr "Kapal dari %s melaut di sini."
+
+msgid "Boats from %s fish here. Open that harbor first."
+msgstr "Kapal dari %s melaut di sini. Buka dulu pelabuhan itu."
+
+msgid "Charter"
+msgstr "Sewa"
+
+msgid "Charter for %s"
+msgstr "Sewa seharga %s"
+
+msgid "Choose a boat and crew"
+msgstr "Pilih kapal dan kru"
+
+msgid "Crew aboard"
+msgstr "Kru di kapal"
+
+msgid "Day %d of %d"
+msgstr "Hari %d dari %d"
+
+msgid "Days, cost and storm risk of every ground"
+msgstr "Lama trip, biaya, dan risiko badai tiap perairan"
+
+msgid "Empty berth\nBuy a boat"
+msgstr "Tambatan kosong\nBeli kapal"
+
+msgid "Expected catch"
+msgstr "Perkiraan hasil"
+
+msgid "Fish found"
+msgstr "Ikan ditemukan"
+
+msgid "Fish stock"
+msgstr "Stok ikan"
+
+msgid "Fished from %s"
+msgstr "Dari %s"
+
+msgid "Fished from here"
+msgstr "Perairan dari sini"
+
+msgid "Fishing at %s"
+msgstr "Melaut di %s"
+
+msgid "Fourth berth opens\nat %s tier"
+msgstr "Tambatan keempat:\ntier %s"
+
+msgid "Fuel and prep"
+msgstr "BBM dan bekal"
+
+msgid "Harbors and freight (B)"
+msgstr "Pelabuhan dan feri (B)"
+
+msgid "Healthy"
+msgstr "Melimpah"
+
+msgid "Home on %s"
+msgstr "Pulang %s"
+
+msgid "How much fish is left on every ground"
+msgstr "Sisa ikan di tiap perairan"
+
+msgid "Leave it alone for 30 days and it grows back twice as fast."
+msgstr "Biarkan 30 hari, ikannya pulih dua kali lebih cepat."
+
+msgid "Mid and deep water"
+msgstr "Air tengah dan dalam"
+
+msgid "Moored at berth %d"
+msgstr "Bersandar di tambatan %d"
+
+msgid "Nobody yet"
+msgstr "Belum ada"
+
+msgid "Not charted yet"
+msgstr "Belum dipetakan"
+
+msgid "Not charted yet. The story takes you here."
+msgstr "Belum dipetakan. Nanti cerita membawamu ke sini."
+
+msgid "Not enough money"
+msgstr "Uangmu kurang"
+
+msgid "Not open yet"
+msgstr "Belum terbuka"
+
+msgid "On the ferry"
+msgstr "Di feri"
+
+msgid "Open in Logbook (J)"
+msgstr "Buka di Logbook (J)"
+
+msgid "Overfished"
+msgstr "Terkuras"
+
+msgid "Plan trip here"
+msgstr "Atur trip ke sini"
+
+msgid "Reach 2 hearts with Dr. Noor Haddad or finish Chapter 2 to see the fish stock."
+msgstr "Capai 2 hati dengan Dr. Noor Haddad atau selesaikan Bab 2 untuk melihat stok ikan."
+
+msgid "Repair hull, %s"
+msgstr "Perbaiki lambung, %s"
+
+msgid "Repeat trip paused"
+msgstr "Trip berulang berhenti"
+
+msgid "Repeats this trip"
+msgstr "Trip berulang"
+
+msgid "Resting. The fish grow back twice as fast."
+msgstr "Sedang istirahat. Ikan pulih dua kali lebih cepat."
+
+msgid "Sailing to %s"
+msgstr "Berlayar ke %s"
+
+msgid "Second berth opens\nat %s tier"
+msgstr "Tambatan kedua:\ntier %s"
+
+msgid "Set pots, 1 bait each"
+msgstr "Pasang, @1 umpan"
+
+msgid "Shallow and mid water"
+msgstr "Air dangkal dan tengah"
+
+msgid "Storm risk"
+msgstr "Risiko badai"
+
+msgid "There is plenty of fish here."
+msgstr "Ikan di sini masih banyak."
+
+msgid "Thin"
+msgstr "Menipis"
+
+msgid "Third berth opens\nat %s tier"
+msgstr "Tambatan ketiga:\ntier %s"
+
+msgid "Time at sea"
+msgstr "Lama melaut"
+
+msgid "Weather there today"
+msgstr "Cuaca di sana hari ini"
+
+msgid "Whole sea"
+msgstr "Seluruh laut"
+
+msgid "10 nautical miles"
+msgstr "10 mil laut"

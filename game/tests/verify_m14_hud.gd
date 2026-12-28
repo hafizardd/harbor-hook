@@ -88,6 +88,8 @@ func _run_checks() -> void:
 	chart._on_ground_clicked("outer_shelf")
 	await process_frame
 	stock_btn = chart.find_child("StockOverlayToggle", true, false) as Button
+	stock_btn.pressed.emit()
+	await process_frame
 	_assert(stock_btn != null and not stock_btn.disabled and chart.is_stock_overlay_visible(), "Stock overlay unlocks & turns on")
 	_assert(chart.find_child("StockSurveySection", true, false) != null, "Ground inspector displays stock survey section")
 	_assert(chart.find_child("StockBar_outer_shelf_mackerel", true, false) != null, "Per-species stock bar present for mackerel")

@@ -60,6 +60,8 @@ and never stretches).
   `game/tools/render_boat_pictures.gd`; also imported lossy.
 - Logbook textures: `game/assets/logbook/` (repeating page paper, a grey watercolor wash that is tinted by
   depth). Regenerate with `game/tools/build_logbook_textures.gd`.
+- Sea Chart: `game/assets/textures/ui/sea_chart.png` (water bands, coasts, houses, folds, compass) and
+  `chart_table.png`, both from `game/tools/build_ui_kit_textures.gd -- chart_table sea_chart`, imported lossy.
 - Gear pictures: `game/assets/gear/` (rods, reels, line spools, lures and the pot, made from
   `RodModel` and small code-built models). Regenerate with `game/tools/render_gear_pictures.gd`.
   Pictures shown small are imported lossy (`compress/mode=1`, quality 0.85) to save web download size.

@@ -92,6 +92,15 @@ func show_journal() -> void:
 	_turn_page(from)
 
 
+## Opens the contents at one ground (from the Sea Chart).
+func show_ground(ground_id: String) -> void:
+	_tab = "journal"
+	_selected = ""
+	_ground_filter = ground_id
+	_list_page = 0
+	refresh()
+
+
 ## Opens one species page; an empty id goes back to the contents.
 func select_species(sp_id: String) -> void:
 	var from := _place()
