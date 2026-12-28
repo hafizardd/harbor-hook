@@ -14,7 +14,7 @@ controls time-to-menu.
 | Web Demo `.pck` (Brotli-11) | — | **5.77 MB** (5.50 MiB) — down from 12.98 MB (12.38 MiB) |
 | Engine `.wasm` (single-threaded 4.8) | — | ~32.0 MB raw → ~9.5 MB Brotli |
 | First load total (Brotli) | **≤ 20.00 MB** | **~15.4 MB** — down from ~22.6 MB |
-| Deferred soundtrack (`music/*.ogg`) | Loaded after menu | **7.51 MB** (10 OGG tracks, fetched on demand after startup) |
+| Deferred soundtrack (`music/*.ogg`) | Loaded after menu | **7.89 MB** (10 OGG tracks, fetched on demand after startup) |
 
 What shrank the `.pck` from **15.25 MB → 6.71 MB (-56%)**:
 
