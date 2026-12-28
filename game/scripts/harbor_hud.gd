@@ -1484,7 +1484,7 @@ func _build_layout() -> void:
 		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_panels[panel.panel_id] = panel
 
-	# --- SEA CHART OVERLAY (full-width folio with soft scrim, key M, #63) ---
+	# --- SEA CHART (a table in the middle over a soft scrim, key M, #276) ---
 	_sea_chart_backdrop = ColorRect.new()
 	_sea_chart_backdrop.name = "SeaChartBackdrop"
 	_sea_chart_backdrop.color = Color(0.05, 0.11, 0.15, 0.62)
@@ -1502,10 +1502,6 @@ func _build_layout() -> void:
 	chart_margin.name = "SeaChartLayer"
 	chart_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chart_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	chart_margin.add_theme_constant_override("margin_left", 28)
-	chart_margin.add_theme_constant_override("margin_top", 62)
-	chart_margin.add_theme_constant_override("margin_right", 28)
-	chart_margin.add_theme_constant_override("margin_bottom", 62)
 	add_child(chart_margin)
 
 	_sea_chart = SeaChartPanel.new()

@@ -1,10 +1,8 @@
 extends SceneTree
-## Verifies that wrapped texts keep a readable width and that the Sea Chart land
-## can be drawn at every size:
+## Verifies that wrapped texts keep a readable width:
 ##  - The Harbor Board tier tab shows "New building: ..." on one or two lines at tiers 1 to 3,
 ##    on the upgrade card and on the construction card, in English and Indonesian (#274)
 ##  - No management panel has a wrapped label so narrow that it breaks inside words (#274)
-##  - Every coast and island outline on the Sea Chart can be filled from 100x100 to 2560x1440 (#275)
 
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(2560, 1440)]
 const PANEL_TABS := {
@@ -39,7 +37,6 @@ func _run_checks() -> void:
 
 	await _check_tier_tab(hud, sim)
 	await _check_all_panels(hud, sim)
-	_check_chart_land(sim)
 	_finish(scene)
 
 
@@ -100,28 +97,12 @@ func _check_labels(node: Node, tag: String) -> void:
 		_check_labels(child, tag)
 
 
-func _check_chart_land(sim: HarborSim) -> void:
-	var canvas := SeaChartPanel._SeaChartCanvas.new()
-	canvas.sim = sim
-	var bad: PackedStringArray = PackedStringArray()
-	for w: int in [100, 160, 240, 320, 400, 453, 454, 640, 896, 1280, 1474, 1920, 2560]:
-		for h: int in [100, 150, 200, 278, 279, 360, 468, 720, 1080, 1440]:
-			canvas.size = Vector2(w, h)
-			for land: String in SeaChartPanel.PORT_UV:
-				var pts := canvas.land_outline(land)
-				if Geometry2D.triangulate_polygon(pts).is_empty() \
-						or Geometry2D.triangulate_polygon(canvas.land_inner(land, pts)).is_empty():
-					bad.append("%s %dx%d" % [land, w, h])
-	canvas.free()
-	_assert(bad.is_empty(), "Every coast can be filled at every chart size (fails: %s)" % ", ".join(bad))
-
-
 func _finish(scene: Node) -> void:
 	TranslationServer.set_locale("en")
 	scene.queue_free()
 	await _frames(3)
 	if _failures.is_empty():
-		print("UI_HARBOR_BOARD_OK: tier tab, wrapped labels and chart land checks passed")
+		print("UI_HARBOR_BOARD_OK: tier tab and wrapped label checks passed")
 	else:
 		printerr("UI_HARBOR_BOARD_FAILED: %d failure(s)" % _failures.size())
 	root.get_node("App").call("quit", 0 if _failures.is_empty() else 1)

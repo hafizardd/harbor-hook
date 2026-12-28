@@ -17,7 +17,7 @@
 | `boats/*.png` | Side views of the hulls, rendered from `BoatModel` (`game/tools/render_boat_pictures.gd`) | Original to Harbor Hook |
 | `logbook/*.png` | Page paper and watercolor wash of the Logbook (`game/tools/build_logbook_textures.gd`) | Original to Harbor Hook |
 | `gear/*.png` | Pictures of rods, reels, lines, lures and the pot, rendered from code-built models (`game/tools/render_gear_pictures.gd`) | Original to Harbor Hook |
-| `textures/ui/*.png` | Original 2× 9-slice UI textures (`game/tools/build_ui_kit_textures.gd`) | Original to Harbor Hook |
+| `textures/ui/*.png` | Original 2× 9-slice UI textures and the Sea Chart (`game/tools/build_ui_kit_textures.gd`) | Original to Harbor Hook |
 | Lowpoly Animated Fish (shape reference only) | Quaternius (quaternius.com) | CC0 1.0 |
 
 ## Music (M17, CC-BY 4.0)

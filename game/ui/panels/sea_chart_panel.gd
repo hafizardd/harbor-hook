@@ -1,67 +1,55 @@
 class_name SeaChartPanel
-extends PanelContainer
-## Stunning 2D nautical parchment Sea Chart overlay (key M, #63):
-## Hand-drawn coastal bathymetry contours, compass rose, rhumb lines,
-## Skarra Isle silhouette, curved dashed routes, interactive ground pins with
-## species-seen progress rings, live animated boat chips gliding along routes,
-## a right-side Inspector Card (ground dispatch or active trip card), and a
-## bottom Fleet Ribbon. Readable cleanly at 1280x720 and 2560x1440.
+extends Control
+## The Sea Chart (key M, #276): a paper chart on a wooden table. Every ground shows its
+## days, cost and storm risk, or what still keeps it closed. The slip on the right tells
+## more about the chosen ground, boat or harbor and holds the one main action. The tray
+## below has a place for every berth. The drawing is in SeaChartArt.
 
 signal closed
 
-const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
-const PARCHMENT_BG := Color(0.965, 0.941, 0.882, 0.98)
-const CHART_PAPER := Color(0.935, 0.905, 0.828, 1.0)
-const SEA_SHALLOW := Color(0.56, 0.78, 0.80, 0.82)
-const SEA_MID := Color(0.32, 0.56, 0.64, 0.88)
-const SEA_DEEP := Color(0.17, 0.34, 0.44, 0.94)
-const LAND_FILL := Color(0.52, 0.61, 0.45, 1.0)
-const LAND_EDGE := Color(0.84, 0.78, 0.64, 1.0)
-const INK_DARK := Color(0.11, 0.17, 0.19, 1.0)
-const ROUTE_INK := Color(0.24, 0.34, 0.38, 0.65)
-const BRASS := Color(0.80, 0.55, 0.22, 1.0)
-const BAND_COLORS := {
-	"shallow": Color(0.36, 0.76, 0.72),
-	"mid": Color(0.22, 0.52, 0.64),
-	"deep": Color(0.12, 0.26, 0.40),
-}
-
-## Normalized (0..1) chart coordinates for Skarra Cove, the branch ports and
-## all grounds.
-const COVE_UV := Vector2(0.46, 0.24)
-const PORT_UV := {
-	"skarra": COVE_UV,
-	"saltbridge": Vector2(0.075, 0.33),
-	"kestrel_rock": Vector2(0.90, 0.17),
-}
+## Middle of each mark on the chart, 0..1.
 const GROUND_UV := {
-	"harbor_shallows": Vector2(0.33, 0.42),
-	"outer_shelf": Vector2(0.56, 0.46),
-	"kelp_trench": Vector2(0.40, 0.68),
-	"seal_rocks": Vector2(0.70, 0.60),
-	"northern_banks": Vector2(0.64, 0.82),
-	"the_deep": Vector2(0.32, 0.86),
-	"saltbridge_waters": Vector2(0.16, 0.56),
-	"kestrel_rock_waters": Vector2(0.88, 0.42),
-	"cannery_deeps": Vector2(0.21, 0.33),
-	"widows_drop": Vector2(0.74, 0.27),
+	"harbor_shallows": Vector2(316, 198) / SeaChartArt.CHART,
+	"outer_shelf": Vector2(566, 196) / SeaChartArt.CHART,
+	"kelp_trench": Vector2(414, 286) / SeaChartArt.CHART,
+	"seal_rocks": Vector2(640, 318) / SeaChartArt.CHART,
+	"northern_banks": Vector2(536, 392) / SeaChartArt.CHART,
+	"the_deep": Vector2(284, 386) / SeaChartArt.CHART,
+	"saltbridge_waters": Vector2(144, 286) / SeaChartArt.CHART,
+	"cannery_deeps": Vector2(214, 130) / SeaChartArt.CHART,
+	"kestrel_rock_waters": Vector2(798, 220) / SeaChartArt.CHART,
+	"widows_drop": Vector2(680, 117) / SeaChartArt.CHART,
 }
+const HARBORS: Array[String] = ["skarra", "saltbridge", "kestrel_rock"]
+const WATER := {
+	"shallow": "Shallow water", "mid": "Mid water", "deep": "Deep water",
+	"shallow_mid": "Shallow and mid water", "mid_deep": "Mid and deep water",
+}
+const BERTH_LOCKED: Array[String] = ["", "Second berth opens\nat %s tier", "Third berth opens\nat %s tier", "Fourth berth opens\nat %s tier"]
+const SLIP_WIDTH := 242.0
 
 var sim: HarborSim
 var hud: HarborHUD
 
-var _canvas: _SeaChartCanvas
-var _inspector_box: VBoxContainer
-var _inspector_foot: VBoxContainer
-var _fleet_ribbon: HBoxContainer
-var _header_pills: HBoxContainer
+var _canvas: Control
+var _lanes: SeaChartArt.Lanes
+var _ground_ink: SeaChartArt.GroundInk
+var _marks: Dictionary = {} # ground id -> GroundMark
+var _ports: Dictionary = {} # harbor id -> PortTag
+var _afloat: Control # everything that bobs
+var _title_box: PanelContainer
+var _forecast_row: HBoxContainer
+var _trips_btn: Button
+var _stock_btn: Button
+var _slip: VBoxContainer
+var _slip_foot: VBoxContainer
+var _tray: HBoxContainer
 var _selected_ground: String = "harbor_shallows"
 var _selected_boat: String = ""
 var _selected_port: String = SimHarbor.HOME
 var _inspector_mode: String = "ground" # "ground" | "trip" | "port"
-var _show_stock_overlay: bool = true
+var _show_stock_overlay: bool = false
 var _time: float = 0.0
-var _style_cache: Dictionary = {}
 var _built_sig: String = ""
 
 
@@ -71,28 +59,30 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	name = "SeaChartOverlay"
 	visible = false
 	mouse_force_pass_scroll_events = false # the wheel stays off the harbor camera
-	_apply_panel_style()
-	_build_ui()
+	custom_minimum_size = SeaChartArt.TABLE
+	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_build_table()
 
 
 func _state_signature() -> String:
 	if sim == null:
 		return ""
-	var h := sim.view_harbor()
 	var parts := PackedStringArray([
-		h.id, _selected_ground, _selected_boat, _selected_port, _inspector_mode,
-		"1" if _is_stock_overlay_active() else "0",
-		"%.2f" % sim.money, "%.2f" % sim.reputation, str(sim.know_how),
-		str(sim.calendar.total_days), str(sim.get_harbors().size()),
-		sim.weather.current_state if sim.weather != null else "",
-		str(sim.unlocks.opened.size()), str(sim.pots.owned), str(sim.pots.pots_out()),
-		str(sim.fleet.boats.size()), str(sim.fleet.trips.size()),
-		TranslationServer.get_locale(),
+		sim.view_harbor().id, _selected_ground, _selected_boat, _selected_port, _inspector_mode,
+		str(_is_stock_overlay_active()), "%.2f %.2f %d" % [sim.money, sim.reputation, sim.know_how],
+		str(sim.calendar.total_days), sim.weather.current_state, str(sim.weather.get_forecast_days()),
+		str(sim.pots.to_dict()), str(sim.tackle.bait_total()), str(sim.inventory.journal.size()),
+		str(sim.freight.shipments.size()), str(_colorblind()), TranslationServer.get_locale(),
 	])
-	for b: Dictionary in sim.fleet.boats:
-		var bid := str(b["id"])
-		var t := sim.fleet.get_trip_for_boat(bid)
-		parts.append("b:%s:%.0f:%d" % [bid, float(b.get("condition", 100.0)), int(t.get("days_remaining", -1))])
+	for g in sim.fleet.grounds:
+		var gid := str(g["id"])
+		parts.append("%s%.2f" % [_is_open(g), sim.unlocks.progress("ground:" + gid)])
+	for h in sim.get_harbors():
+		for b: Dictionary in h.fleet.boats:
+			var t := h.fleet.get_trip_for_boat(str(b["id"]))
+			parts.append("%s %s %.0f %s %s %s" % [b["id"], b["name"], float(b.get("condition", 100.0)), t.get("ground_id", ""), t.get("phase", ""), t.get("days_remaining", -1)])
+			parts.append(str(b.get("standing_order", {})))
 	return "|".join(parts)
 
 
@@ -101,31 +91,23 @@ func invalidate_cache() -> void:
 
 
 func prewarm() -> void:
-	if sim == null or visible:
-		return
-	var sig := _state_signature()
-	if sig != "" and sig == _built_sig and _inspector_box.get_child_count() > 0:
-		return
-	_rebuild_header_pills()
-	_rebuild_inspector()
-	_rebuild_fleet_ribbon()
-	if _canvas != null:
-		_canvas.selected_ground = _selected_ground
-		_canvas.selected_boat = _selected_boat
-		_canvas.selected_port = _selected_port if _inspector_mode == "port" else ""
-		_canvas.show_stock_overlay = _is_stock_overlay_active()
-	_built_sig = sig
+	if sim != null and not visible:
+		_rebuild_if_dirty()
 
 
 func refresh_if_dirty() -> void:
-	if sim == null or not visible:
-		return
-	var sig := _state_signature()
-	if sig != "" and sig == _built_sig and _inspector_box.get_child_count() > 0:
-		if _canvas != null:
-			_canvas.queue_redraw()
-		return
-	refresh()
+	if sim != null and visible:
+		_rebuild_if_dirty()
+
+
+func _rebuild_if_dirty() -> void:
+	if _built_sig == "" or _state_signature() != _built_sig:
+		_rebuild()
+
+
+func refresh() -> void:
+	if sim != null and visible:
+		_rebuild()
 
 
 func open() -> void:
@@ -137,17 +119,11 @@ func open() -> void:
 		_selected_boat = ""
 		_inspector_mode = "ground"
 		_selected_ground = str(sim.fleet.available_grounds()[0]["id"])
-	if _selected_ground == "" and sim != null:
-		var avail := sim.fleet.available_grounds()
-		if not avail.is_empty():
-			_selected_ground = str(avail[0]["id"])
 	refresh_if_dirty()
-	modulate.a = 0.0
-	scale = Vector2(0.97, 0.97)
-	pivot_offset = size * 0.5
-	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "modulate:a", 1.0, 0.18)
-	tw.tween_property(self, "scale", Vector2.ONE, 0.18)
+	modulate.a = 1.0
+	if not HudMotion.is_reduced(self):
+		modulate.a = 0.0
+		create_tween().tween_property(self, "modulate:a", 1.0, 0.18).set_ease(Tween.EASE_OUT)
 
 
 func close() -> void:
@@ -156,27 +132,12 @@ func close() -> void:
 
 
 func _process(delta: float) -> void:
-	if not visible:
+	if not visible or HudMotion.is_reduced(self):
 		return
 	_time += delta
-	if _canvas != null:
-		_canvas.anim_time = _time
-		_canvas.queue_redraw()
-
-
-func refresh() -> void:
-	if sim == null or not visible:
-		return
-	_rebuild_header_pills()
-	_rebuild_inspector()
-	_rebuild_fleet_ribbon()
-	if _canvas != null:
-		_canvas.selected_ground = _selected_ground
-		_canvas.selected_boat = _selected_boat
-		_canvas.selected_port = _selected_port if _inspector_mode == "port" else ""
-		_canvas.show_stock_overlay = _is_stock_overlay_active()
-		_canvas.queue_redraw()
-	_built_sig = _state_signature()
+	for node: Node in _afloat.get_children():
+		var base: Vector2 = node.get("base")
+		(node as Control).position.y = base.y + sin(_time * 2.2 + base.x) * 2.0
 
 
 func _is_stock_overlay_active() -> bool:
@@ -187,152 +148,14 @@ func is_stock_overlay_visible() -> bool:
 	return _is_stock_overlay_active()
 
 
+## Shows the fish stock of every ground instead of days, cost and storm risk.
 func set_stock_overlay(enabled: bool) -> void:
-	_show_stock_overlay = enabled
+	_show_stock_overlay = enabled and sim.town.is_stock_info_unlocked()
 	refresh()
 
 
-func _apply_panel_style() -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = PARCHMENT_BG
-	sb.border_color = Color(0.68, 0.56, 0.40, 0.95)
-	sb.set_border_width_all(2)
-	sb.border_width_bottom = 5
-	sb.set_corner_radius_all(16)
-	sb.content_margin_left = 14.0
-	sb.content_margin_right = 14.0
-	sb.content_margin_top = 10.0
-	sb.content_margin_bottom = 12.0
-	sb.shadow_color = Color(0.04, 0.10, 0.14, 0.34)
-	sb.shadow_size = 18
-	sb.shadow_offset = Vector2(0, 6)
-	add_theme_stylebox_override("panel", sb)
-
-
-func _build_ui() -> void:
-	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 8)
-	add_child(root)
-
-	# --- Header bar ---
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 10)
-	root.add_child(header)
-
-	var ic := TextureRect.new()
-	ic.texture = HudIcons.get_icon("compass")
-	ic.custom_minimum_size = Vector2(26, 26)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	header.add_child(ic)
-
-	var title := Label.new()
-	title.text = "Sea Chart"
-	title.add_theme_font_override("font", HEADING_FONT)
-	title.add_theme_font_size_override("font_size", 21)
-	title.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
-	header.add_child(title)
-
-	_header_pills = HBoxContainer.new()
-	_header_pills.add_theme_constant_override("separation", 6)
-	_header_pills.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(_header_pills)
-
-	var close_btn := Button.new()
-	close_btn.name = "CloseChartButton"
-	close_btn.icon = HudIcons.get_icon("close")
-	close_btn.tooltip_text = "Close chart (M or Esc)"
-	close_btn.custom_minimum_size = Vector2(36, 36)
-	close_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	close_btn.pressed.connect(close)
-	header.add_child(close_btn)
-
-	# --- Body split: Interactive Nautical Chart + Right Inspector ---
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 10)
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(body)
-
-	var map_frame := PanelContainer.new()
-	map_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	map_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var map_sb := StyleBoxFlat.new()
-	map_sb.bg_color = SEA_DEEP
-	map_sb.border_color = BRASS.darkened(0.18)
-	map_sb.set_border_width_all(2)
-	map_sb.set_corner_radius_all(12)
-	map_sb.content_margin_left = 0.0
-	map_sb.content_margin_right = 0.0
-	map_sb.content_margin_top = 0.0
-	map_sb.content_margin_bottom = 0.0
-	map_frame.add_theme_stylebox_override("panel", map_sb)
-	body.add_child(map_frame)
-
-	_canvas = _SeaChartCanvas.new()
-	_canvas.name = "SeaChartCanvas"
-	_canvas.sim = sim
-	_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_canvas.clip_contents = true
-	_canvas.ground_clicked.connect(_on_ground_clicked)
-	_canvas.boat_clicked.connect(_on_boat_clicked)
-	_canvas.port_clicked.connect(select_port)
-	map_frame.add_child(_canvas)
-
-	var insp_frame := PanelContainer.new()
-	insp_frame.name = "ChartInspector"
-	insp_frame.custom_minimum_size = Vector2(290, 0)
-	var insp_sb := StyleBoxFlat.new()
-	insp_sb.bg_color = Color(0.988, 0.969, 0.925, 1.0)
-	insp_sb.border_color = Color(0.80, 0.70, 0.55)
-	insp_sb.set_border_width_all(1)
-	insp_sb.border_width_bottom = 3
-	insp_sb.set_corner_radius_all(12)
-	insp_sb.content_margin_left = 12.0
-	insp_sb.content_margin_right = 12.0
-	insp_sb.content_margin_top = 8.0
-	insp_sb.content_margin_bottom = 8.0
-	insp_frame.add_theme_stylebox_override("panel", insp_sb)
-	body.add_child(insp_frame)
-
-	var insp_scroll := ScrollContainer.new()
-	insp_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	insp_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var insp_col := VBoxContainer.new()
-	insp_col.add_theme_constant_override("separation", 6)
-	insp_frame.add_child(insp_col)
-	insp_col.add_child(insp_scroll)
-	_inspector_foot = VBoxContainer.new()
-	_inspector_foot.name = "ChartInspectorFoot"
-	insp_col.add_child(_inspector_foot)
-	var insp_pad := MarginContainer.new()
-	insp_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	insp_pad.add_theme_constant_override("margin_right", 12)
-	insp_scroll.add_child(insp_pad)
-
-	_inspector_box = VBoxContainer.new()
-	_inspector_box.add_theme_constant_override("separation", 4)
-	_inspector_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	insp_pad.add_child(_inspector_box)
-
-	# --- Bottom Fleet Ribbon ---
-	var ribbon_frame := PanelContainer.new()
-	ribbon_frame.name = "ChartFleetRibbon"
-	var rib_sb := StyleBoxFlat.new()
-	rib_sb.bg_color = Color(0.945, 0.910, 0.835, 1.0)
-	rib_sb.border_color = Color(0.78, 0.68, 0.52)
-	rib_sb.set_border_width_all(1)
-	rib_sb.set_corner_radius_all(10)
-	rib_sb.content_margin_left = 8.0
-	rib_sb.content_margin_right = 8.0
-	rib_sb.content_margin_top = 6.0
-	rib_sb.content_margin_bottom = 6.0
-	ribbon_frame.add_theme_stylebox_override("panel", rib_sb)
-	root.add_child(ribbon_frame)
-
-	_fleet_ribbon = HBoxContainer.new()
-	_fleet_ribbon.add_theme_constant_override("separation", 8)
-	ribbon_frame.add_child(_fleet_ribbon)
+func select_ground(ground_id: String) -> void:
+	_on_ground_clicked(ground_id)
 
 
 func _on_ground_clicked(ground_id: String) -> void:
@@ -347,345 +170,510 @@ func _on_boat_clicked(boat_id: String) -> void:
 	refresh()
 
 
-## Shows a harbor's port card: who runs it, how it does, and Sail or Charter.
+## Shows a harbor: who runs it, how it does, and Sail or Charter.
 func select_port(harbor_id: String) -> void:
 	_selected_port = harbor_id
 	_inspector_mode = "port"
 	refresh()
 
 
-func _rebuild_header_pills() -> void:
-	for c in _header_pills.get_children():
-		_header_pills.remove_child(c)
+# --- The table, built once ---
+
+func _build_table() -> void:
+	var table := Panel.new()
+	table.name = "ChartTable"
+	table.add_theme_stylebox_override("panel", HarborKit.surface_style("chart_table"))
+	table.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(table)
+
+	_canvas = Control.new()
+	_canvas.name = "SeaChartCanvas"
+	_canvas.position = SeaChartArt.CHART_AT
+	_canvas.size = SeaChartArt.CHART
+	add_child(_canvas)
+	var sheet := SeaChartArt.Sheet.new()
+	sheet.size = SeaChartArt.CHART
+	_canvas.add_child(sheet)
+	_lanes = SeaChartArt.Lanes.new()
+	_canvas.add_child(_lanes)
+	_build_title_box()
+	for hid in HARBORS:
+		var tag := SeaChartArt.PortTag.new()
+		tag.name = "PortTag_%s" % hid
+		tag.middle = SeaChartArt.PORT_TAG[hid]
+		tag.hit.name = "ChartPort_%s" % hid
+		tag.hit.pressed.connect(select_port.bind(hid))
+		_ports[hid] = tag
+		_canvas.add_child(tag)
+	_ground_ink = SeaChartArt.GroundInk.new()
+	_canvas.add_child(_ground_ink)
+	for g in sim.fleet.grounds:
+		var gid := str(g["id"])
+		if not GROUND_UV.has(gid):
+			continue
+		var mark := SeaChartArt.GroundMark.new()
+		mark.name = "GroundMark_%s" % gid
+		mark.spot = (GROUND_UV[gid] as Vector2) * SeaChartArt.CHART
+		mark.title = str(g["name"])
+		mark.number = _marks.size() + 1
+		mark.hit.name = "ChartGround_%s" % gid
+		mark.hit.pressed.connect(_on_ground_clicked.bind(gid))
+		_marks[gid] = mark
+		_canvas.add_child(mark)
+	_afloat = Control.new()
+	_afloat.name = "Afloat"
+	_afloat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.add_child(_afloat)
+	_build_switch()
+	for corner: Vector2 in [SeaChartArt.CHART_AT, SeaChartArt.CHART_AT + SeaChartArt.CHART]:
+		add_child(SeaChartArt.Weight.new(corner))
+
+	_tray = HBoxContainer.new()
+	_tray.name = "ChartFleetRibbon"
+	_tray.position = SeaChartArt.TRAY.position
+	_tray.size = SeaChartArt.TRAY.size
+	_tray.add_theme_constant_override("separation", 9)
+	add_child(_tray)
+	_build_slip()
+
+	var close_btn := Button.new()
+	close_btn.name = "CloseChartButton"
+	close_btn.theme_type_variation = &"HarborCloseButton"
+	close_btn.icon = HudIcons.get_icon("close", HarborKit.INK_DARK)
+	close_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	close_btn.tooltip_text = "Close chart (M or Esc)"
+	close_btn.position = Vector2(SeaChartArt.TABLE.x - 34.0, -8.0)
+	close_btn.size = Vector2(38, 38)
+	close_btn.pressed.connect(close)
+	add_child(close_btn)
+
+
+func _build_title_box() -> void:
+	_title_box = PanelContainer.new()
+	_title_box.name = "ChartTitleBox"
+	_title_box.position = Vector2(18, 17)
+	var outer := SeaChartArt.box_style(Color("#F7EBCB"), HarborKit.INK_DARK, 2, 0)
+	outer.set_content_margin_all(4.0)
+	_title_box.add_theme_stylebox_override("panel", outer)
+	_canvas.add_child(_title_box)
+	var frame := PanelContainer.new()
+	var inner := SeaChartArt.box_style(Color("#F7EBCB"), Color("#6A7372"), 1, 0)
+	inner.content_margin_left = 9.0
+	inner.content_margin_right = 9.0
+	inner.content_margin_top = 0.0
+	inner.content_margin_bottom = 6.0
+	frame.add_theme_stylebox_override("panel", inner)
+	_title_box.add_child(frame)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 3)
+	frame.add_child(col)
+	col.add_child(PaperKit.title("Sea Chart", 28))
+	col.add_child(PaperKit.rule(Color("#6A7372"), 1.5))
+	_forecast_row = HBoxContainer.new()
+	_forecast_row.add_theme_constant_override("separation", 11)
+	col.add_child(_forecast_row)
+
+
+func _build_switch() -> void:
+	var row := HBoxContainer.new()
+	row.name = "ChartSwitch"
+	row.add_theme_constant_override("separation", -2)
+	_canvas.add_child(row)
+	_trips_btn = _switch_button("ChartTripsButton", "Trips", true)
+	_trips_btn.tooltip_text = "Days, cost and storm risk of every ground"
+	_trips_btn.pressed.connect(set_stock_overlay.bind(false))
+	row.add_child(_trips_btn)
+	_stock_btn = _switch_button("StockOverlayToggle", "Fish stock", false)
+	_stock_btn.pressed.connect(set_stock_overlay.bind(true))
+	row.add_child(_stock_btn)
+	row.position = Vector2(20, SeaChartArt.INNER.end.y - 36.0)
+
+
+func _switch_button(node_name: String, text: String, left: bool) -> Button:
+	var btn := Button.new()
+	btn.name = node_name
+	btn.text = text
+	btn.toggle_mode = true
+	btn.custom_minimum_size.y = 30.0
+	btn.add_theme_font_override("font", HarborKit.font_heading())
+	btn.add_theme_font_size_override("font_size", 14)
+	btn.add_theme_constant_override("icon_max_width", 14)
+	btn.add_theme_constant_override("h_separation", 6)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var on := state.contains("pressed")
+		var sb := SeaChartArt.box_style(HarborKit.SELECT_YELLOW if on else (Color("#FFFFFF") if state == "hover" else Color("#FBF3E0")), HarborKit.INK_DARK, 2, 0)
+		sb.content_margin_left = 13.0
+		sb.content_margin_right = 13.0
+		for corner: String in (["top_left", "bottom_left"] if left else ["top_right", "bottom_right"]):
+			sb.set("corner_radius_" + corner, 5)
+		btn.add_theme_stylebox_override(state, sb)
+	btn.add_theme_stylebox_override("focus", HarborKit.focus_style(2.0))
+	btn.add_theme_color_override("icon_disabled_color", Color.WHITE)
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
+		btn.add_theme_color_override(state, HarborKit.INK_DARK)
+	return btn
+
+
+func _build_slip() -> void:
+	var slip := SeaChartArt.SlipPaper.new()
+	slip.name = "ChartInspector"
+	slip.position = SeaChartArt.SLIP.position
+	slip.size = SeaChartArt.SLIP.size
+	slip.add_theme_constant_override("margin_left", 16)
+	slip.add_theme_constant_override("margin_right", 10)
+	slip.add_theme_constant_override("margin_top", 20)
+	slip.add_theme_constant_override("margin_bottom", 20)
+	add_child(slip)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	slip.add_child(col)
+	var scroll := ScrollContainer.new()
+	scroll.name = "ChartInspectorScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
+	col.add_child(scroll)
+	_slip = VBoxContainer.new()
+	_slip.name = "ChartSlip"
+	_slip.custom_minimum_size.x = SLIP_WIDTH - 6.0
+	_slip.add_theme_constant_override("separation", 0)
+	scroll.add_child(_slip)
+	var foot_pad := MarginContainer.new()
+	foot_pad.add_theme_constant_override("margin_right", 6)
+	col.add_child(foot_pad)
+	_slip_foot = VBoxContainer.new()
+	_slip_foot.name = "ChartInspectorFoot"
+	_slip_foot.add_theme_constant_override("separation", 9)
+	foot_pad.add_child(_slip_foot)
+
+
+# --- Filling it in ---
+
+func _rebuild() -> void:
+	if _inspector_mode == "trip" and sim.fleet.get_boat(_selected_boat).is_empty():
+		_inspector_mode = "ground"
+	var held := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	var held_name := str(held.name) if held != null and is_ancestor_of(held) else ""
+	_fill_title_box()
+	_fill_switch()
+	_fill_grounds()
+	_fill_ports()
+	_fill_lanes()
+	_fill_afloat()
+	_fill_slip()
+	_fill_tray()
+	_built_sig = _state_signature()
+	if held_name != "":
+		var again := find_child(held_name, true, false) as Control
+		if again != null and again.focus_mode != Control.FOCUS_NONE and not (again is BaseButton and (again as BaseButton).disabled):
+			again.grab_focus()
+		elif not is_instance_valid(held) or held.is_queued_for_deletion() or not held.is_inside_tree():
+			var stops := HudPanel.focus_stops(_slip_foot)
+			if not stops.is_empty():
+				stops[-1].grab_focus()
+
+
+func _clear(box: Node) -> void:
+	for c in box.get_children():
+		box.remove_child(c)
 		c.queue_free()
-	var at_sea := sim.fleet.get_trips_count()
-	var total := sim.fleet.boats.size()
-	var berths := sim.fleet.get_max_berths()
-	_header_pills.add_child(_pill("boat", Loc.f("%d/%d at sea", [at_sea, total]), HarborHUD.ACCENT_ORANGE if at_sea > 0 else HarborHUD.INK_MUTED))
-	_header_pills.add_child(_pill("harbor", Loc.f("Berths %d/%d", [total, berths]), HudIcons.TEAL))
-	if sim.weather != null:
-		var w_info := sim.weather.get_state_info()
-		var w_pill := _pill(str(w_info.get("icon", "weather_clear")), str(w_info.get("name", "Clear")), INK_DARK)
-		var fc := sim.weather.get_forecast()
-		var fc_lines: Array[String] = [Loc.f("Today: %s", sim.weather.summary_line())]
-		for f: Dictionary in fc:
-			fc_lines.append(Loc.f("+%dd: %s", [int(f["day_offset"]), str(f["name"])]))
-		w_pill.tooltip_text = Loc.join("\n", fc_lines)
-		_header_pills.add_child(w_pill)
-		for f: Dictionary in fc:
-			var fp := _pill(str(f["icon"]), Loc.f("+%dd", int(f["day_offset"])), HarborHUD.INK_MUTED)
-			fp.name = "ForecastPill_%d" % int(f["day_offset"])
-			fp.tooltip_text = Loc.f("+%d day%s: %s\n%s", [
-				int(f["day_offset"]), "" if int(f["day_offset"]) == 1 else "s",
-				str(f["name"]), str(f.get("description", "")),
-			])
-			_header_pills.add_child(fp)
-	var stock_unlocked := sim.town != null and sim.town.is_stock_info_unlocked()
-	var stock_btn := Button.new()
-	stock_btn.name = "StockOverlayToggle"
-	stock_btn.toggle_mode = true
-	stock_btn.disabled = not stock_unlocked
-	stock_btn.button_pressed = stock_unlocked and _show_stock_overlay
-	stock_btn.text = "Stock" if stock_unlocked else "Stock (Locked)"
-	stock_btn.icon = HudIcons.get_icon("fish" if stock_unlocked else "lock")
-	stock_btn.custom_minimum_size = Vector2(0, 26)
-	stock_btn.add_theme_font_size_override("font_size", 11)
-	stock_btn.add_theme_constant_override("icon_max_width", 13)
-	stock_btn.tooltip_text = "Toggle fish stock ecology bars on the chart" if stock_unlocked else "Reach 2 hearts with Dr. Noor Haddad or finish Chapter 2 to unlock stock survey data."
-	stock_btn.pressed.connect(func() -> void:
-		_show_stock_overlay = stock_btn.button_pressed
-		refresh()
-	)
-	_header_pills.add_child(stock_btn)
-	_header_pills.add_child(_pill("clock", Loc.f("Y%d %s D%d", [sim.year, sim.get_season().capitalize(), sim.day_of_season]), HarborHUD.INK_MUTED))
 
 
-func _rebuild_inspector() -> void:
-	for c in _inspector_foot.get_children():
-		_inspector_foot.remove_child(c)
-		c.queue_free()
-	for c in _inspector_box.get_children():
-		_inspector_box.remove_child(c)
-		c.queue_free()
-	if _inspector_mode == "port":
-		_build_port_inspector(_selected_port)
-		return
-	if _inspector_mode == "trip" and _selected_boat != "":
-		var boat := sim.fleet.get_boat(_selected_boat)
-		if not boat.is_empty():
-			_build_trip_inspector(boat)
-			return
-	var g: Dictionary = sim.fleet.grounds_by_id.get(_selected_ground, {})
-	if g.is_empty():
-		_label(_inspector_box, "Select a ground node or boat chip on the chart.", 13, false, HarborHUD.INK_MUTED, true)
-		return
-	_build_ground_inspector(g)
+func _fill_title_box() -> void:
+	_clear(_forecast_row)
+	var today := sim.weather.get_state_info()
+	_forecast_row.add_child(_weather_day("ForecastToday", "Today", today, sim.weather.summary_line()))
+	for f in sim.weather.get_forecast():
+		var ahead := int(f["day_offset"])
+		_forecast_row.add_child(_weather_day("ForecastPill_%d" % ahead, "1 day" if ahead == 1 else Loc.f("%d days", ahead), f, str(f["description"])))
+	_title_box.reset_size()
 
 
-func _build_port_inspector(harbor_id: String) -> void:
-	var h := sim.get_harbor(harbor_id)
-	var def := sim.branches.get_def(harbor_id)
-	_label(_inspector_box, "HARBOR", 10, true, HarborHUD.INK_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(_inspector_box, str(def.get("name", SimHarbor.HOME_NAME)), 18, true, HarborHUD.ACCENT_ORANGE, false, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(_inspector_box, str(def.get("description", "Home. The cove, the town of Lyngvik and the lighthouse on the headland.")), 12, false, HarborHUD.INK_MUTED, true, HORIZONTAL_ALIGNMENT_CENTER)
-	_inspector_box.add_child(HSeparator.new())
-	if h == null:
-		var info := sim.branches.charter_info(harbor_id)
-		for reason: Variant in info["reasons"]:
-			_label(_inspector_box, str(reason), 12, true, HarborHUD.ACCENT_ORANGE_HOVER, true, HORIZONTAL_ALIGNMENT_CENTER)
-		if bool(info["buyable"]):
-			var charter := BranchPanel.make_charter_button(hud, sim, harbor_id)
-			if not charter.disabled:
-				_style_primary_btn(charter)
-			_inspector_box.add_child(charter)
-		return
+func _weather_day(node_name: String, when: String, state: Dictionary, tip: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = node_name
+	row.tooltip_text = tip
+	row.add_theme_constant_override("separation", 5)
+	row.add_child(HarborKit.make_picture(HudIcons.get_icon(str(state.get("icon", "weather_clear"))), Vector2(25, 25)))
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", -4)
+	col.add_child(PaperKit.body(when, 13))
+	col.add_child(PaperKit.bold(str(state["name"]), 13))
+	row.add_child(col)
+	return row
 
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	_inspector_box.add_child(grid)
-	_stat_kv(grid, "Boats out", "%d/%d" % [h.fleet.trips.size(), h.fleet.boats.size()])
-	_stat_kv(grid, "Crew", str(h.crew.hired_staff.size()))
-	_stat_kv(grid, "Fish in stock", str(h.fish_in_stock()))
-	if not h.is_home():
-		var net := SimHarbor.ledger_net(h.week)
-		_stat_kv(grid, "This week", Loc.f("%s$%.0f", ["-" if net < 0.0 else "+", absf(net)]))
-		var mgr := sim.branches.get_manager(h)
-		_label(_inspector_box, Loc.f("%s runs the office.", str(mgr["name"])) if not mgr.is_empty() else "No manager yet.", 12, true, HarborHUD.GOOD_GREEN if not mgr.is_empty() else HarborHUD.ACCENT_ORANGE_HOVER, false, HORIZONTAL_ALIGNMENT_CENTER)
-	else:
-		_stat_kv(grid, "Harbor tier", str(h.layout.tier))
+
+func _fill_switch() -> void:
+	var unlocked := sim.town.is_stock_info_unlocked()
+	var on := _is_stock_overlay_active()
+	_trips_btn.set_pressed_no_signal(not on)
+	_stock_btn.set_pressed_no_signal(on)
+	_stock_btn.disabled = not unlocked
+	_stock_btn.icon = null if unlocked else HudIcons.get_icon("lock", HarborKit.INK_DARK)
+	_stock_btn.tooltip_text = "How much fish is left on every ground" if unlocked else "Reach 2 hearts with Dr. Noor Haddad or finish Chapter 2 to see the fish stock."
+
+
+func _fill_grounds() -> void:
+	var stock_view := _is_stock_overlay_active()
+	for g in sim.fleet.grounds:
+		var gid := str(g["id"])
+		if not _marks.has(gid):
+			continue
+		var mark := _marks[gid] as SeaChartArt.GroundMark
+		mark.open = _is_open(g)
+		mark.chosen = _inspector_mode == "ground" and gid == _selected_ground
+		mark.facts = []
+		mark.lines = []
+		mark.stock = -1.0
+		mark.buoys = mini(sim.pots.strings_at(gid).size(), 4)
+		if not mark.open:
+			mark.lines = _lock_lines(g)
+		elif stock_view:
+			var avg := sim.ecology.get_ground_stock_avg(gid)
+			mark.stock = avg / 100.0
+			mark.stock_color = _stock_color(avg)
+			mark.stock_text = "%d%% %s" % [roundi(avg), Loc.t(_stock_word(avg))]
+		else:
+			var fc := _forecast(g)
+			mark.facts = [["clock", _days(int(fc["days"]))], ["coin", Money.text(float(fc["total_cost"]))], ["weather_storm", "%d%%" % roundi(float(fc["storm_odds"]) * 100.0)]]
+		mark.hit.tooltip_text = str(g["name"])
+		mark.arrange()
+	_ground_ink.marks = _marks.values()
+	_ground_ink.queue_redraw()
+
+
+func _fill_ports() -> void:
+	for hid in HARBORS:
+		var tag := _ports[hid] as SeaChartArt.PortTag
+		tag.title = _port_name(hid)
+		tag.open = sim.get_harbor(hid) != null
+		tag.here = tag.open and sim.view_harbor().id == hid
+		tag.chosen = _inspector_mode == "port" and hid == _selected_port
+		tag.note = ""
+		if not tag.open and not (sim.branches.get_def(hid).get("charter", {}) as Dictionary).get("story", false) and _charter_in_reach(hid):
+			tag.note = Loc.f("Charter for %s", Money.text(float(sim.branches.charter_info(hid)["cost"])))
+		tag.hit.tooltip_text = tag.title
+		tag.arrange()
+
+
+func _fill_lanes() -> void:
+	_lanes.quiet = []
+	_lanes.ferries = []
+	_lanes.chosen = PackedVector2Array()
+	var chosen_ground := _selected_ground if _inspector_mode == "ground" else ""
+	if _inspector_mode == "trip":
+		chosen_ground = str(sim.fleet.get_trip_for_boat(_selected_boat).get("ground_id", ""))
+	for g in sim.fleet.grounds:
+		var gid := str(g["id"])
+		if not _marks.has(gid):
+			continue
+		var route := _route(gid)
+		if gid == chosen_ground:
+			_lanes.chosen = SeaChartArt.dashes(route[0], route[1], route[2], 9.0, 5.0)
+		else:
+			_lanes.quiet.append(SeaChartArt.dashes(route[0], route[1], route[2], 7.0, 6.0))
+	for r in sim.freight.routes:
+		var a := str(r["a"])
+		var b := str(r["b"])
+		if sim.get_harbor(a) != null and sim.get_harbor(b) != null:
+			var lane := _ferry_lane(a, b)
+			_lanes.ferries.append(SeaChartArt.dashes(lane[0], lane[1], lane[2], 2.6, 5.0))
+	_lanes.queue_redraw()
+
+
+## Boats, ferry loads and buoys, each on a free place near where it belongs.
+func _fill_afloat() -> void:
+	_clear(_afloat)
+	var taken: Array[Rect2] = [
+		Rect2(_title_box.position, _title_box.get_combined_minimum_size()), Rect2(16, SeaChartArt.INNER.end.y - 40.0, 215, 40),
+		Rect2(786, 335, 92, 112), Rect2(700, 428, 110, 28),
+	]
+	taken.append_array(SeaChartArt.LANDS)
+	for tag: SeaChartArt.PortTag in _ports.values():
+		taken.append(Rect2(tag.position, tag.size))
+	for gid: String in _marks:
+		var mark := _marks[gid] as SeaChartArt.GroundMark
+		taken.append_array(mark.areas())
+		var strings := sim.pots.strings_at(gid)
+		for i in mark.buoys:
+			var kind := SeaChartArt.Floating.Kind.BUOY_READY if sim.pots.is_ready(strings[i]) else SeaChartArt.Floating.Kind.BUOY
+			_float(SeaChartArt.Floating.new(kind), mark.spot + Vector2(20.0 + i * 16.0, -14.0))
+	var here := sim.view_harbor()
+	for trip in here.fleet.trips:
+		var boat := here.fleet.get_boat(str(trip["boat_id"]))
+		var bid := str(boat["id"])
+		var mark := SeaChartArt.BoatMark.new(_hull_picture(boat), str(boat["name"]), _inspector_mode == "trip" and bid == _selected_boat)
+		mark.name = "BoatMark_%s" % bid
+		mark.hit.name = "ChartBoat_%s" % bid
+		mark.hit.tooltip_text = str(boat["name"])
+		mark.hit.pressed.connect(_on_boat_clicked.bind(bid))
+		_place_on_route(mark, trip, taken)
 	for sh in sim.freight.shipments:
-		if str(sh["to"]) == harbor_id:
-			_label(_inspector_box, Loc.f("Ferry in %d day%s: %s", [int(sh["days_left"]), "" if int(sh["days_left"]) == 1 else "s", BranchPanel.describe_load(sh)]), 11, false, HudIcons.TEAL, true, HORIZONTAL_ALIGNMENT_CENTER)
-	_inspector_box.add_child(HSeparator.new())
-	var here := h == sim.view_harbor()
-	var sail := Button.new()
-	sail.name = "ChartSailButton"
-	sail.text = "You are here" if here else Loc.f("Sail to %s", h.name)
-	sail.disabled = here
-	sail.tooltip_text = "This harbor is on screen" if here else Loc.f("Switch to %s. V sails to the next harbor.", h.name)
-	if not here:
-		sail.icon = HudIcons.get_icon("boat", Color.WHITE)
-		_style_primary_btn(sail)
-	sail.pressed.connect(func() -> void: hud.sail_requested.emit(harbor_id))
-	_inspector_box.add_child(sail)
-	var office := Button.new()
-	office.name = "ChartHarborsButton"
-	office.text = "Harbors & Freight (B)"
-	office.icon = HudIcons.get_icon("crate")
-	office.pressed.connect(func() -> void:
-		close()
-		hud.open_panel("branch"))
-	_inspector_box.add_child(office)
+		var lane := _ferry_lane(str(sh["from"]), str(sh["to"]))
+		var total := maxf(1.0, float(sh["days_total"]))
+		var load_mark := SeaChartArt.Floating.new(SeaChartArt.Floating.Kind.FERRY)
+		load_mark.name = "FerryMark_%d" % int(sh["id"])
+		var at := SeaChartArt.free_place(lane[0], lane[1], lane[2], clampf((total - float(sh["days_left"]) + 0.5) / total, 0.15, 0.85), load_mark.size, taken)
+		taken.append(Rect2(at - load_mark.size * 0.5, load_mark.size))
+		_float(load_mark, at - load_mark.size * 0.5)
+	for h in sim.get_harbors():
+		if h == here:
+			continue
+		for trip in h.fleet.trips:
+			var other := SeaChartArt.Floating.new(SeaChartArt.Floating.Kind.BOAT, _hull_picture(h.fleet.get_boat(str(trip["boat_id"]))))
+			other.name = "OtherBoat_%s_%s" % [h.id, trip["boat_id"]]
+			_place_on_route(other, trip, taken)
 
 
-## "" when the ground is fished from the harbor on screen, else that harbor.
-func _ground_harbor(g: Dictionary) -> String:
-	return str(g.get("harbor", SimHarbor.HOME))
+func _place_on_route(mark: Control, trip: Dictionary, taken: Array[Rect2]) -> void:
+	var gid := str(trip["ground_id"])
+	if not _marks.has(gid):
+		mark.free()
+		return
+	var route := _route(gid)
+	var total := maxf(1.0, float(_trip_days(trip)))
+	var way := 1.0 - _days_left(trip) / total
+	var at := SeaChartArt.free_place(route[0], route[1], route[2], lerpf(0.35, 0.85, way), mark.size, taken)
+	taken.append(Rect2(at - mark.size * 0.5, mark.size))
+	_float(mark, at - mark.size * 0.5)
 
 
-func _build_ground_inspector(g: Dictionary) -> void:
+func _float(mark: Control, at: Vector2) -> void:
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.position = at.round()
+	mark.set("base", mark.position)
+	_afloat.add_child(mark)
+
+
+# --- The slip ---
+
+func _fill_slip() -> void:
+	_clear(_slip)
+	_clear(_slip_foot)
+	match _inspector_mode:
+		"port":
+			_harbor_slip(_selected_port)
+		"trip":
+			_boat_slip(sim.fleet.get_boat(_selected_boat))
+		_:
+			var g: Dictionary = sim.fleet.grounds_by_id.get(_selected_ground, {})
+			if _is_open(g) and _is_stock_overlay_active():
+				_stock_slip(g)
+			else:
+				_ground_slip(g)
+			_ground_foot(g)
+
+
+func _ground_slip(g: Dictionary) -> void:
 	var gid := str(g["id"])
-	var gname := str(g.get("name", gid))
-	var available := bool(g.get("available", true))
-	var unlocked := sim.is_ground_unlocked(gid)
+	var open := _is_open(g)
+	_head(str(g["name"]), _water(g))
+	if not open:
+		var box := _box("Not open yet", "lock")
+		var port := _ground_harbor(g)
+		if sim.get_harbor(port) == null:
+			box.add_child(PaperKit.body(Loc.f("Boats from %s fish here. Open that harbor first.", _port_name(port)), 13, HarborKit.INK_DARK, true))
+		else:
+			_task_rows(box, _lock_tasks(g))
+			if not bool(g.get("available", true)):
+				box.add_child(PaperKit.body("Not charted yet. The story takes you here.", 13, HarborKit.INK_DARK, true))
+		_gap(6)
+	elif _ground_harbor(g) != sim.view_harbor().id:
+		_slip.add_child(PaperKit.body(Loc.f("Boats from %s fish here.", _port_name(_ground_harbor(g))), 13, HarborKit.INK_DARK, true))
+		_gap(4)
+	var fc := _forecast(g)
+	_fact("Time at sea", _days(int(fc["days"])), "clock")
+	_fact("Fuel and prep", Money.text(float(fc["total_cost"])), "coin")
+	var low := int(fc["expected_yield_min"])
+	var high := int(fc["expected_yield_max"])
+	_fact("Expected catch", Loc.f("%d to %d fish", [low, high]) if high > low else Loc.f("%d fish", high))
+	_fact("Storm risk", "%d%%" % roundi(float(fc["storm_odds"]) * 100.0), "weather_storm")
+	if open:
+		var there := sim.weather.get_ground_weather(gid, 0)
+		_fact("Weather there today", str(there["name"]), "", _bad() if bool(there["is_storm"]) else HarborKit.INK_DARK)
+	_fish_found(gid)
+	_pots(gid)
+
+
+func _fish_found(gid: String) -> void:
 	var prog := sim.journal_progress(gid)
-
-	_label(_inspector_box, "FISHING GROUND", 10, true, HarborHUD.INK_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(_inspector_box, gname, 18, true, HarborHUD.ACCENT_ORANGE, false, HORIZONTAL_ALIGNMENT_CENTER)
-
-	var badges := HFlowContainer.new()
-	badges.alignment = FlowContainer.ALIGNMENT_CENTER
-	badges.add_theme_constant_override("h_separation", 4)
-	badges.add_theme_constant_override("v_separation", 4)
-	_inspector_box.add_child(badges)
-	if not available:
-		badges.add_child(_pill("lock", "Uncharted", HarborHUD.INK_MUTED))
-		if g.has("harbor"):
-			badges.add_child(_pill("harbor", Loc.f("From %s", str(sim.branches.get_def(_ground_harbor(g)).get("name", ""))), HudIcons.TEAL))
-	elif not unlocked:
-		badges.add_child(_pill("lock", "Locked", HarborHUD.ACCENT_ORANGE))
-	else:
-		badges.add_child(_pill("check", "Open", HarborHUD.GOOD_GREEN))
-	for b in g.get("bands", []):
-		var bs := str(b)
-		var bc: Color = BAND_COLORS.get(bs, HudIcons.TEAL)
-		badges.add_child(_pill("wave", bs.capitalize(), bc))
-
-	if available and not unlocked and sim.fleet.is_local_ground(g):
-		HudPanel.add_task_rows(_inspector_box, sim, "ground:" + gid)
-	_inspector_box.add_child(HSeparator.new())
-	var fc := sim.fleet.trip_forecast(gid, "crew", [], SimFleet.DEFAULT_BOAT_ID, {})
+	_gap(8)
+	_slip.add_child(_line("Fish found", Loc.f("%d of %d", [int(prog.get("discovered", 0)), int(prog.get("total", 0))]), true))
 	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	_inspector_box.add_child(grid)
-	_stat_kv(grid, "Sea Days", Loc.f("%dd", int(g.get("sea_days", 2))))
-	_stat_kv(grid, "Travel", "Same day" if int(fc.get("travel_days", 1)) <= 0 else Loc.f("%dd", int(fc.get("travel_days", 1))))
-	_stat_kv(grid, "Fuel & Prep", Money.text(float(fc.get("total_cost", float(g.get("fuel_cost", 20)) + 22.0))))
-	_stat_kv(grid, "Storm Odds", "%d%%" % int(round(float(fc.get("storm_odds", g.get("storm_odds", 0.1))) * 100.0)))
+	grid.name = "FishFound"
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 0)
+	grid.add_theme_constant_override("v_separation", 0)
+	_slip.add_child(grid)
+	for sp in sim.species_db.catchable_species(gid):
+		var seen := int(sim.journal_entry(str(sp["id"])).get("caught", 0)) > 0
+		var fish := LogbookArt.FishDrawing.new(load("res://assets/fish/%s.png" % sp["id"]) as Texture2D, 58.0, 32.0, not seen)
+		fish.custom_minimum_size.x = (SLIP_WIDTH - 6.0) / 5.0
+		fish.mouse_filter = Control.MOUSE_FILTER_PASS
+		fish.tooltip_text = str(sp["name"]) if seen else "Not caught yet"
+		grid.add_child(fish)
 
-	_build_pots_section(gid)
 
-	# Per-ground weather forecast badge (M14 #76)
-	if sim.weather != null:
-		var gw := sim.weather.get_ground_weather(gid, 0)
-		var gw_row := HBoxContainer.new()
-		gw_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		gw_row.add_theme_constant_override("separation", 4)
-		_inspector_box.add_child(gw_row)
-		gw_row.add_child(_pill(str(gw.get("icon", "weather_clear")), Loc.f("Weather: %s", str(gw.get("name", "Clear"))), INK_DARK))
-
-	# Fish stock ecology survey overlay (M14 #80, unlocked by Dr. Haddad / Ch2)
-	if sim.ecology != null and _is_stock_overlay_active():
-		_inspector_box.add_child(HSeparator.new())
-		var stocks := sim.ecology.get_ground_stocks(gid)
-		var g_avg := sim.ecology.get_ground_stock_avg(gid)
-		var resting := sim.ecology.is_resting(gid)
-		var st_hdr := HBoxContainer.new()
-		st_hdr.name = "StockSurveySection"
-		_inspector_box.add_child(st_hdr)
-		var st_k := _label(st_hdr, "Fish Stock Survey", 11, true, HarborHUD.INK_MUTED)
-		st_k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var st_v_col := _stock_color(g_avg)
-		_label(st_hdr, Loc.f("%.0f%% avg", g_avg), 11, true, st_v_col)
-		if resting:
-			var rest_row := HBoxContainer.new()
-			rest_row.alignment = BoxContainer.ALIGNMENT_CENTER
-			_inspector_box.add_child(rest_row)
-			rest_row.add_child(_pill("check", "Resting (2x regrowth)", HarborHUD.GOOD_GREEN))
-		for st: Dictionary in stocks:
-			var sp_id := str(st.get("species_id", ""))
-			var pct := float(st.get("stock", 100.0))
-			var absent := bool(st.get("absent", false))
-			var row_vb := VBoxContainer.new()
-			row_vb.name = "StockBar_%s_%s" % [gid, sp_id]
-			row_vb.add_theme_constant_override("separation", 1)
-			_inspector_box.add_child(row_vb)
-			var rh := HBoxContainer.new()
-			row_vb.add_child(rh)
-			var rl := _label(rh, str(st.get("species_name", sp_id)), 10, false, INK_DARK)
-			rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var rv_txt := Loc.f("Absent (%.0f%%)", pct) if absent else "%.0f%%" % pct
-			_label(rh, rv_txt, 10, true, _stock_color(pct))
-			var sbar := ProgressBar.new()
-			sbar.max_value = 100.0
-			sbar.value = pct
-			sbar.show_percentage = false
-			sbar.custom_minimum_size = Vector2(0, 6)
-			_style_bar(sbar, _stock_color(pct))
-			row_vb.add_child(sbar)
-		var sea_lbl := _label(_inspector_box, Loc.f("Overall Sea Health: %.0f%%", sim.ecology.get_sea_health()), 10, false, HarborHUD.INK_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
-		sea_lbl.name = "ChartSeaHealthLabel"
-
-	# Species journal progress bar (justify-between label + count)
-	_inspector_box.add_child(HSeparator.new())
-	var disc := int(prog.get("discovered", 0))
-	var tot := maxi(1, int(prog.get("total", 1)))
-	var sp_hdr := HBoxContainer.new()
-	_inspector_box.add_child(sp_hdr)
-	var sp_k := _label(sp_hdr, "Species Seen", 11, true, HarborHUD.INK_MUTED)
-	sp_k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label(sp_hdr, "%d / %d" % [disc, int(prog.get("total", 0))], 11, true, INK_DARK)
-	var bar := ProgressBar.new()
-	bar.max_value = float(tot)
-	bar.value = float(disc)
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(0, 8)
-	_style_bar(bar, HudIcons.TEAL)
-	_inspector_box.add_child(bar)
-
-	var species := sim.species_db.catchable_species(gid)
-	if not species.is_empty():
-		var sp_flow := HFlowContainer.new()
-		sp_flow.alignment = FlowContainer.ALIGNMENT_CENTER
-		sp_flow.add_theme_constant_override("h_separation", 4)
-		sp_flow.add_theme_constant_override("v_separation", 3)
-		_inspector_box.add_child(sp_flow)
-		for sp in species.slice(0, 6):
-			var sp_id := str(sp.get("id", ""))
-			var seen := int(sim.journal_entry(sp_id).get("caught", 0)) > 0
-			var chip_text := str(sp.get("name", sp_id)) if seen else "???"
-			sp_flow.add_child(_pill("fish", chip_text, INK_DARK if seen else HarborHUD.INK_MUTED))
-
-	# Actions
-	var plan_btn := Button.new()
-	plan_btn.name = "ChartPlanTripButton"
-	plan_btn.text = "Plan Trip Here"
-	plan_btn.icon = HudIcons.get_icon("boat", Color.WHITE)
-	plan_btn.disabled = not (available and unlocked)
-	plan_btn.tooltip_text = "Open Plan Trip drawer" if available and unlocked else (sim.fleet.ground_lock_reason(gid) if available else "Ground is not yet open")
-	var base := _ground_harbor(g)
-	var elsewhere := not plan_btn.disabled and base != sim.view_harbor().id
-	if elsewhere:
-		plan_btn.text = Loc.f("Sail to %s", sim.get_harbor(base).name)
-		plan_btn.tooltip_text = Loc.f("Boats reach this ground from %s", sim.get_harbor(base).name)
-	if not plan_btn.disabled:
-		_style_primary_btn(plan_btn)
-	plan_btn.pressed.connect(func() -> void:
-		if elsewhere:
-			hud.sail_requested.emit(base)
-			return
-		close()
-		hud.open_panel("trip")
-	)
-	_inspector_foot.add_child(plan_btn)
-
-	var journal_btn := Button.new()
-	journal_btn.text = "Open Fish Journal (J)"
-	journal_btn.icon = HudIcons.get_icon("book")
-	journal_btn.pressed.connect(func() -> void:
+func _ground_foot(g: Dictionary) -> void:
+	var gid := str(g["id"])
+	_quiet_button("ChartLogbookButton", "Open in Logbook (J)", func() -> void:
 		close()
 		hud.show_journal()
-	)
-	_inspector_box.add_child(journal_btn)
+		(hud.get_panel("journal") as FishJournalPanel).show_ground(gid))
+	var port := _ground_harbor(g)
+	var away := _is_open(g) and port != sim.view_harbor().id
+	var plan := _main_button("ChartPlanTripButton", Loc.f("Sail to %s", _port_name(port)) if away else "Plan trip here")
+	if not _is_open(g):
+		plan.disabled = true
+		plan.tooltip_text = _lock_reason(g)
+	elif away:
+		plan.tooltip_text = Loc.f("Boats reach this ground from %s", _port_name(port))
+		plan.pressed.connect(func() -> void: hud.sail_requested.emit(port))
+	else:
+		plan.tooltip_text = "Choose a boat and crew"
+		plan.pressed.connect(_plan_trip.bind(gid))
+
+
+func _plan_trip(gid: String) -> void:
+	close()
+	hud.open_panel("trip")
+	(hud.get_panel("trip") as PlanTripPanel).select_ground(gid)
 
 
 ## Pots at this ground: the strings in the water, and one row to set more.
-func _build_pots_section(gid: String) -> void:
+func _pots(gid: String) -> void:
 	var species := sim.species_db.pot_species(gid)
 	if species.is_empty() or _ground_harbor(sim.fleet.grounds_by_id[gid]) != sim.view_harbor().id or not sim.is_ground_unlocked(gid):
 		return
 	var pots := sim.pots
-	_inspector_box.add_child(HSeparator.new())
+	_gap(8)
 	var section := VBoxContainer.new()
 	section.name = "PotsSection"
 	section.add_theme_constant_override("separation", 5)
-	_inspector_box.add_child(section)
-	var head := HBoxContainer.new()
-	section.add_child(head)
-	var title := _label(head, Loc.f("%s pots", str(species[0]["name"])), 12, true, HarborHUD.INK_MUTED)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label(head, Loc.f("%d of %d free", [pots.pots_free(), pots.owned]), 12, true, INK_DARK)
-	if HudPanel.add_task_rows(section, sim, SimPots.UNLOCK):
+	_slip.add_child(section)
+	section.add_child(_line(Loc.f("%s pots", str(species[0]["name"])), Loc.f("%d of %d free", [pots.pots_free(), pots.owned]), true))
+	if not sim.unlocks.is_open(SimPots.UNLOCK):
+		_task_rows(section, sim.unlocks.tasks_for(SimPots.UNLOCK))
 		return
-
 	for string in pots.strings_at(gid):
-		_add_string_row(section, string)
-
-	var out_at_risk := not pots.strings_at(gid).is_empty() or pots.pots_free() > 0
+		_pot_string(section, string)
 	var storm := pots.storm_in(gid)
-	if out_at_risk and storm > 0:
-		_label(section, "Storm tomorrow. It can wreck pots." if storm == 1 else Loc.f("Storm in %d days. It can wreck pots.", storm), 12, true, HudIcons.RED, true)
+	if storm > 0 and (not pots.strings_at(gid).is_empty() or pots.pots_free() > 0):
+		section.add_child(PaperKit.bold("Storm tomorrow. It can wreck pots." if storm == 1 else Loc.f("Storm in %d days. It can wreck pots.", storm), 13, _bad(), true))
 	if pots.pots_free() == 0 and pots.owned > 0:
 		return
+	var why_one := pots.set_reason(gid, 1)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 5)
+	row.add_theme_constant_override("separation", 4)
 	section.add_child(row)
-	var lead := _label(row, "Set", 12, true, INK_DARK)
+	var lead := PaperKit.body("Set pots, 1 bait each", 13, HarborKit.INK_DARK, true)
+	lead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lead.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(lead)
 	for n in range(1, SimPots.number("max_string") + 1):
 		var why := pots.set_reason(gid, n)
-		var btn := Button.new()
-		btn.name = "SetPots%d" % n
-		btn.text = str(n)
-		btn.icon = HudIcons.get_icon("pot")
-		btn.add_theme_constant_override("icon_max_width", 16)
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var btn := _small_button("SetPots%d" % n, str(n))
 		btn.disabled = why != ""
 		btn.tooltip_text = why if why != "" else Loc.f("Set %d pot%s for %d bait. Ready in %d days.", [n, "" if n == 1 else "s", n, SimPots.number("ready_day")])
 		btn.pressed.connect(func() -> void:
@@ -693,38 +681,37 @@ func _build_pots_section(gid: String) -> void:
 			hud.show_toast(Loc.f("%d pot%s set. Ready in %d days.", [n, "" if n == 1 else "s", SimPots.number("ready_day")]) if bool(res["ok"]) else str(res["reason"]))
 			refresh())
 		row.add_child(btn)
-	var why_one := pots.set_reason(gid, 1)
 	if why_one != "":
-		_label(section, why_one, 12, false, HarborHUD.INK_MUTED, true)
+		section.add_child(PaperKit.body(why_one, 13, HarborKit.INK_MUTED_DARK, true))
 
 
-func _add_string_row(section: VBoxContainer, string: Dictionary) -> void:
+func _pot_string(section: VBoxContainer, string: Dictionary) -> void:
 	var pots := sim.pots
 	var id := int(string["id"])
 	var state := pots.state(string)
+	var count := int(string["count"])
+	var s := "" if count == 1 else "s"
 	var left := SimPots.number("ready_day") - pots.days_out(string)
-	var notes := {
-		"soaking": [Loc.f("Ready in %d day%s", [left, "" if left == 1 else "s"]), HarborHUD.INK_MUTED],
-		"best": ["Ready to haul", HarborHUD.GOOD_GREEN],
-		"fading": ["Bait running out", HarborHUD.ACCENT_ORANGE_HOVER],
-		"empty": ["Bait gone", HudIcons.RED],
-	}
+	var text := ""
+	match state:
+		"soaking":
+			text = Loc.f("%d pot%s, ready tomorrow", [count, s]) if left == 1 else Loc.f("%d pot%s, ready in %d days", [count, s, left])
+		"best":
+			text = Loc.f("%d pot%s, ready to haul", [count, s])
+		"fading":
+			text = Loc.f("%d pot%s, bait running out", [count, s])
+		_:
+			text = Loc.f("%d pot%s, bait gone", [count, s])
 	var row := HBoxContainer.new()
 	row.name = "PotString_%d" % id
 	row.add_theme_constant_override("separation", 6)
 	section.add_child(row)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(col)
-	_label(col, Loc.f("%d pot%s", [int(string["count"]), "" if int(string["count"]) == 1 else "s"]), 13, true, INK_DARK)
-	_label(col, str(notes[state][0]), 12, true, notes[state][1] as Color)
-	var btn := Button.new()
-	btn.name = "HaulPots_%d" % id
-	btn.text = "Haul in" if state != "soaking" else "Take in"
+	var lead := PaperKit.body(text, 13, HarborKit.INK_DARK if state in ["soaking", "best"] else _bad(), true)
+	lead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lead.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(lead)
+	var btn := _small_button("HaulPots_%d" % id, "Haul in" if state != "soaking" else "Take in")
 	btn.tooltip_text = "Bring the catch to the Cold Store" if state != "soaking" else "Nothing in them yet, and the bait is lost"
-	if state == "best":
-		_style_primary_btn(btn)
 	btn.pressed.connect(func() -> void:
 		if state == "soaking" and not btn.has_meta("sure"): # the bait goes with it, so ask once
 			btn.set_meta("sure", true)
@@ -736,718 +723,548 @@ func _add_string_row(section: VBoxContainer, string: Dictionary) -> void:
 	row.add_child(btn)
 
 
-func _build_trip_inspector(boat: Dictionary) -> void:
-	var boat_id := str(boat["id"])
-	var trip := sim.fleet.get_trip_for_boat(boat_id)
-	var hull_info := sim.fleet.get_hull_info(str(boat.get("hull", "skiff")))
+func _stock_slip(g: Dictionary) -> void:
+	var gid := str(g["id"])
+	var avg := sim.ecology.get_ground_stock_avg(gid)
+	_head(str(g["name"]), _water(g))
+	var box := _box(_stock_word(avg), "", "%d%%" % roundi(avg))
+	box.name = "StockSurveySection"
+	box.add_child(SeaChartArt.Bar.new(avg / 100.0, _stock_color(avg), 10.0))
+	var advice := "There is plenty of fish here."
+	if sim.ecology.is_resting(gid):
+		advice = "Resting. The fish grow back twice as fast."
+	elif avg < 40.0:
+		advice = "Leave it alone for 30 days and it grows back twice as fast."
+	elif avg < 70.0:
+		advice = "Boats bring home less until it grows back."
+	box.add_child(PaperKit.body(advice, 13, HarborKit.INK_DARK, true))
+	_gap(4)
+	for st in sim.ecology.get_ground_stocks(gid):
+		var sp_id := str(st["species_id"])
+		var pct := float(st["stock"])
+		var row := HBoxContainer.new()
+		row.name = "StockBar_%s_%s" % [gid, sp_id]
+		row.add_theme_constant_override("separation", 8)
+		_slip.add_child(row)
+		var fish := LogbookArt.FishDrawing.new(load("res://assets/fish/%s.png" % sp_id) as Texture2D, 58.0, 40.0, false)
+		fish.custom_minimum_size.x = 46.0
+		row.add_child(fish)
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		col.add_theme_constant_override("separation", 2)
+		row.add_child(col)
+		var words := _line(str(st["species_name"]), _stock_word(pct), false)
+		(words.get_child(0) as Label).add_theme_font_override("font", HarborKit.font_heading())
+		(words.get_child(1) as Label).add_theme_font_override("font", HarborKit.font_body())
+		col.add_child(words)
+		col.add_child(SeaChartArt.Bar.new(pct / 100.0, _stock_color(pct), 8.0))
+		_slip.add_child(PaperKit.rule(SeaChartArt.RULE))
+	_gap(6)
+	var sea := _line("Whole sea", "%d%%" % roundi(sim.ecology.get_sea_health()), false)
+	sea.name = "ChartSeaHealthLabel"
+	_slip.add_child(sea)
+
+
+func _boat_slip(boat: Dictionary) -> void:
+	var bid := str(boat["id"])
+	var trip := sim.fleet.get_trip_for_boat(bid)
+	var hull := sim.fleet.get_hull_info(str(boat.get("hull", "skiff")))
 	var cond := float(boat.get("condition", 100.0))
-
-	_label(_inspector_box, Loc.t(str(hull_info.get("name", "Boat"))).to_upper(), 10, true, HarborHUD.INK_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(_inspector_box, str(boat.get("name", boat_id)), 18, true, HarborHUD.ACCENT_ORANGE, false, HORIZONTAL_ALIGNMENT_CENTER)
-
-	var cond_hdr := HBoxContainer.new()
-	_inspector_box.add_child(cond_hdr)
-	var cond_k := _label(cond_hdr, "Hull Condition", 11, true, HarborHUD.INK_MUTED)
-	cond_k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label(cond_hdr, "%d%%" % int(round(cond)), 11, true, INK_DARK)
-	var cbar := ProgressBar.new()
-	cbar.max_value = 100.0
-	cbar.value = cond
-	cbar.show_percentage = false
-	cbar.custom_minimum_size = Vector2(0, 8)
-	_style_bar(cbar, HarborHUD.GOOD_GREEN if cond >= 60.0 else (HudIcons.GOLD if cond >= 35.0 else HudIcons.RED))
-	_inspector_box.add_child(cbar)
-
-	_inspector_box.add_child(HSeparator.new())
+	_head(str(boat["name"]), Loc.f("%s, holds %d crates", [str(hull["name"]), int(hull["hold_size"])]))
+	_slip.add_child(HarborKit.make_picture(_hull_picture(boat), Vector2(0, 100)))
+	_gap(6)
 	if trip.is_empty():
-		_label(_inspector_box, Loc.f("Moored at Berth %d", (int(boat.get("berth_index", 0)) + 1)), 13, true, HudIcons.TEAL, false, HORIZONTAL_ALIGNMENT_CENTER)
-		_label(_inspector_box, "Ready to sail. Pick a fishing ground or manage standing orders.", 11, false, HarborHUD.INK_MUTED, true, HORIZONTAL_ALIGNMENT_CENTER)
+		_slip.add_child(PaperKit.bold(Loc.f("Moored at berth %d", int(boat.get("berth_index", 0)) + 1), 14))
 	else:
-		_label(_inspector_box, Loc.f("Bound for %s", str(trip.get("ground_name", ""))), 13, true, INK_DARK, false, HORIZONTAL_ALIGNMENT_CENTER)
-		var grid := GridContainer.new()
-		grid.columns = 2
-		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_theme_constant_override("h_separation", 6)
-		grid.add_theme_constant_override("v_separation", 6)
-		_inspector_box.add_child(grid)
-		_stat_kv(grid, "Phase", str(trip.get("phase", "")).capitalize())
-		_stat_kv(grid, "ETA", Loc.f("%d day%s", [int(trip.get("days_remaining", 0)), "" if int(trip.get("days_remaining", 0)) == 1 else "s"]))
-		_stat_kv(grid, "Skipper", "Owner" if str(trip.get("skipper", "")) == SimFleet.OWNER else "Crew")
-		_stat_kv(grid, "Storm Odds", "%d%%" % int(round(float(trip.get("storm_odds", 0.0)) * 100.0)))
-
-		var crew_ids: Array = trip.get("crew_ids", [])
-		if not crew_ids.is_empty():
-			_label(_inspector_box, "CREW ABOARD", 10, true, HarborHUD.INK_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
-			var cf := HFlowContainer.new()
-			cf.alignment = FlowContainer.ALIGNMENT_CENTER
-			cf.add_theme_constant_override("h_separation", 4)
-			cf.add_theme_constant_override("v_separation", 4)
-			_inspector_box.add_child(cf)
-			for cid in crew_ids:
-				var m := sim.crew.get_member(str(cid))
-				if not m.is_empty():
-					var chip := PanelContainer.new()
-					var csb := StyleBoxFlat.new()
-					csb.bg_color = Color(0.955, 0.928, 0.875)
-					csb.border_color = Color(0.78, 0.70, 0.56, 0.55)
-					csb.set_border_width_all(1)
-					csb.set_corner_radius_all(8)
-					csb.content_margin_left = 4.0
-					csb.content_margin_right = 7.0
-					csb.content_margin_top = 2.0
-					csb.content_margin_bottom = 2.0
-					chip.add_theme_stylebox_override("panel", csb)
-					var chb := HBoxContainer.new()
-					chb.add_theme_constant_override("separation", 4)
-					chip.add_child(chb)
-					var pt := TextureRect.new()
-					var tex := sim.crew.portrait_texture(m)
-					pt.texture = tex if tex != null else HudIcons.get_icon("staff", INK_DARK)
-					pt.custom_minimum_size = Vector2(20, 20)
-					pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-					pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-					chb.add_child(pt)
-					_label(chb, Loc.f("%s Lv.%d", [m["name"], int(m.get("level", 1))]), 11, true, INK_DARK)
-					cf.add_child(chip)
-		for eff: Dictionary in trip.get("pair_effects", []):
-			var kind := str(eff.get("kind", "synergy"))
-			var col := HarborHUD.GOOD_GREEN if kind == "synergy" else HarborHUD.ACCENT_ORANGE_HOVER
-			var banner := PanelContainer.new()
-			var bsb := StyleBoxFlat.new()
-			bsb.bg_color = Color(col.r, col.g, col.b, 0.09)
-			bsb.set_corner_radius_all(6)
-			bsb.content_margin_left = 6.0
-			bsb.content_margin_right = 6.0
-			bsb.content_margin_top = 3.0
-			bsb.content_margin_bottom = 3.0
-			banner.add_theme_stylebox_override("panel", bsb)
-			_label(banner, str(eff.get("message", "")), 10, true, col, true, HORIZONTAL_ALIGNMENT_CENTER)
-			_inspector_box.add_child(banner)
-
-	var order := sim.fleet.get_standing_order(boat_id)
-	if not order.is_empty() and bool(order.get("enabled", false)):
-		_inspector_box.add_child(HSeparator.new())
-		var g_label := str(sim.fleet.grounds_by_id.get(str(order.get("ground_id", "")), {}).get("name", ""))
-		var pill_row := HBoxContainer.new()
-		pill_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		_inspector_box.add_child(pill_row)
-		pill_row.add_child(_pill("repeat", Loc.f("Auto: %s (%d done)", [g_label, int(order.get("trips_completed", 0))]), HudIcons.TEAL))
+		var total := _trip_days(trip)
+		var left := _days_left(trip)
+		var day := clampi(total - left + 1, 1, total)
+		_slip.add_child(PaperKit.bold(Loc.f("Sailing to %s" if str(trip["phase"]) == "provision" else "Fishing at %s", str(trip["ground_name"])), 14, HarborKit.INK_DARK, true))
+		_gap(3)
+		_slip.add_child(SeaChartArt.Bar.new(float(day) / total, HarborKit.INK_DARK, 13.0, total))
+		_gap(2)
+		_slip.add_child(_line(Loc.f("Day %d of %d", [day, total]), Loc.f("Home on %s", _date_in(left)), false, 13))
+	_gap(6)
+	if not trip.is_empty():
+		_fact("Storm risk", "%d%%" % roundi(float(trip.get("storm_odds", 0.0)) * 100.0), "weather_storm")
+	_fact("Hull", "%d%%" % roundi(cond), "", HarborKit.INK_DARK if cond >= 35.0 else _bad())
+	var order := sim.fleet.get_standing_order(bid)
+	if bool(order.get("enabled", false)):
+		_fact("Repeats this trip", Loc.f("%d done", int(order.get("trips_completed", 0))))
+		if trip.is_empty():
+			_slip.add_child(PaperKit.body(str(sim.fleet.grounds_by_id.get(str(order.get("ground_id", "")), {}).get("name", "")), 13))
 		var paused := str(order.get("paused_reason", ""))
 		if paused != "":
-			_label(_inspector_box, paused, 11, false, HarborHUD.ACCENT_ORANGE_HOVER, true, HORIZONTAL_ALIGNMENT_CENTER)
-
-	_inspector_box.add_child(HSeparator.new())
+			_gap(4)
+			_slip.add_child(PaperKit.bold(paused, 13, _bad(), true))
+	if not trip.is_empty():
+		_crew_aboard(trip)
 	if trip.is_empty() and cond < 99.9:
-		var rep_cost := sim.fleet.get_repair_cost(boat_id)
-		var rep_btn := Button.new()
-		rep_btn.text = Loc.f("Repair Hull ($%.0f)", rep_cost)
-		rep_btn.icon = HudIcons.get_icon("wrench")
-		rep_btn.disabled = sim.money < rep_cost
-		rep_btn.pressed.connect(func() -> void:
-			var r := sim.fleet.repair_boat(boat_id)
+		var cost := sim.fleet.get_repair_cost(bid)
+		var repair := _quiet_button("ChartRepairButton", Loc.f("Repair hull, %s", Money.text(cost)), func() -> void:
+			var r := sim.fleet.repair_boat(bid)
 			hud.show_toast("Hull repaired!" if bool(r.get("ok", false)) else str(r.get("reason", "")))
-			refresh()
-		)
-		_inspector_box.add_child(rep_btn)
-
-	var shed_btn := Button.new()
-	shed_btn.text = "Open Boat Shed"
-	shed_btn.icon = HudIcons.get_icon("boat")
-	shed_btn.custom_minimum_size = Vector2(0, 34)
-	shed_btn.pressed.connect(func() -> void:
+			refresh())
+		repair.disabled = sim.money < cost
+		if repair.disabled:
+			repair.tooltip_text = "Not enough money"
+	_quiet_button("ChartBoatShedButton", "Open Boat Shed", func() -> void:
 		close()
 		hud.open_panel("boatshed")
-	)
-	_inspector_box.add_child(shed_btn)
+		(hud.get_panel("boatshed") as BoatShedPanel).select_boat(bid))
 
 
-func _rebuild_fleet_ribbon() -> void:
-	for c in _fleet_ribbon.get_children():
-		_fleet_ribbon.remove_child(c)
-		c.queue_free()
-	var title := _label(_fleet_ribbon, "FLEET", 11, true, HarborHUD.INK_MUTED)
-	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-
-	for boat in sim.fleet.boats:
-		var bid := str(boat["id"])
-		var trip := sim.fleet.get_trip_for_boat(bid)
-		var cond := int(round(float(boat.get("condition", 100.0))))
-		var btn := Button.new()
-		btn.name = "FleetChip_%s" % bid
-		btn.toggle_mode = true
-		btn.button_pressed = (_inspector_mode == "trip" and _selected_boat == bid)
-		btn.custom_minimum_size = Vector2(160, 42)
-		btn.icon = HudIcons.get_icon("boat")
-		btn.add_theme_constant_override("icon_max_width", 18)
-		var status := "At berth" if trip.is_empty() else Loc.f("%dd left", int(trip.get("days_remaining", 0)))
-		btn.text = Loc.f("%s (%d%%)  %s", [str(boat.get("name", bid)), cond, status])
-		btn.tooltip_text = Loc.f("Inspect %s", str(boat.get("name", bid)))
-		btn.pressed.connect(func() -> void: _on_boat_clicked(bid))
-		_fleet_ribbon.add_child(btn)
-
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_fleet_ribbon.add_child(spacer)
-
-	var buy_btn := Button.new()
-	buy_btn.text = "Fleet & Repair"
-	buy_btn.icon = HudIcons.get_icon("wrench")
-	buy_btn.custom_minimum_size = Vector2(0, 42)
-	buy_btn.pressed.connect(func() -> void:
-		close()
-		hud.open_panel("boatshed")
-	)
-	_fleet_ribbon.add_child(buy_btn)
-
-	var plan_btn := Button.new()
-	plan_btn.text = "Plan Trip"
-	plan_btn.icon = HudIcons.get_icon("boat", Color.WHITE)
-	plan_btn.custom_minimum_size = Vector2(0, 42)
-	_style_primary_btn(plan_btn)
-	plan_btn.pressed.connect(func() -> void:
-		close()
-		hud.open_panel("trip")
-	)
-	_fleet_ribbon.add_child(plan_btn)
+func _crew_aboard(trip: Dictionary) -> void:
+	_gap(8)
+	_slip.add_child(PaperKit.bold("Crew aboard", 14))
+	_gap(4)
+	var grid := GridContainer.new()
+	grid.name = "CrewAboard"
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	_slip.add_child(grid)
+	if str(trip.get("skipper", "")) == SimFleet.OWNER:
+		grid.add_child(_crew_tile(sim.crew.portrait_texture({"model": sim.company.owner_model()}), "You", "Skipper", ""))
+	for cid: Variant in trip.get("crew_ids", []):
+		var m := sim.crew.get_member(str(cid))
+		if not m.is_empty():
+			grid.add_child(_crew_tile(sim.crew.portrait_texture(m), str(m["name"]).get_slice(" ", 0), str(m.get("role", "")).capitalize(), Loc.f("Level %d", int(m.get("level", 1)))))
+	for eff: Dictionary in trip.get("pair_effects", []):
+		_gap(5)
+		_slip.add_child(PaperKit.bold(str(eff.get("message", "")), 13, _good() if str(eff.get("kind", "synergy")) == "synergy" else _bad(), true))
 
 
-func _label(parent: Node, text: String, size: int, heading: bool, color: Color = INK_DARK, wrap: bool = false, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.horizontal_alignment = align
-	if heading:
-		l.add_theme_font_override("font", HEADING_FONT)
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	if wrap:
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	parent.add_child(l)
-	return l
-
-
-func _cached_style(key: String, builder: Callable) -> StyleBox:
-	if _style_cache.has(key):
-		return _style_cache[key] as StyleBox
-	var sb: StyleBox = builder.call() as StyleBox
-	_style_cache[key] = sb
-	return sb
-
-
-func _stat_kv(grid: GridContainer, k: String, v: String) -> void:
-	var tile := PanelContainer.new()
-	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var tsb := _cached_style("stat_kv", func() -> StyleBox:
-		var s := StyleBoxFlat.new()
-		s.bg_color = Color(0.955, 0.928, 0.875)
-		s.border_color = Color(0.84, 0.77, 0.65, 0.55)
-		s.set_border_width_all(1)
-		s.set_corner_radius_all(8)
-		s.content_margin_left = 6.0
-		s.content_margin_right = 6.0
-		s.content_margin_top = 4.0
-		s.content_margin_bottom = 5.0
-		return s
-	)
-	tile.add_theme_stylebox_override("panel", tsb)
+func _crew_tile(face: Texture2D, who: String, role: String, level: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size.x = (SLIP_WIDTH - 12.0) * 0.5
+	row.add_theme_constant_override("separation", 6)
+	var frame := PanelContainer.new()
+	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	frame.add_theme_stylebox_override("panel", SeaChartArt.box_style(Color("#A9CDD6"), HarborKit.INK_DARK, 1, 0))
+	frame.add_child(HarborKit.make_picture(face if face != null else HudIcons.get_icon("staff", HarborKit.INK_DARK), Vector2(38, 40)))
+	row.add_child(frame)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 1)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", -4)
+	col.add_child(HarborKit.make_fitted_label(who, HarborKit.font_heading(), 14, HarborKit.INK_DARK, 66.0))
+	col.add_child(HarborKit.make_fitted_label(role, HarborKit.font_body(), 13, HarborKit.INK_DARK, 66.0))
+	if level != "":
+		col.add_child(PaperKit.body(level, 13))
+	row.add_child(col)
+	return row
+
+
+func _harbor_slip(harbor_id: String) -> void:
+	var h := sim.get_harbor(harbor_id)
+	var def := sim.branches.get_def(harbor_id)
+	_head(_port_name(harbor_id), str(def.get("description", "Home. The cove, the town of Lyngvik and the lighthouse on the headland.")))
+	if h == null:
+		_closed_harbor(harbor_id)
+		return
+	if not h.is_home():
+		var mgr := sim.branches.get_manager(h)
+		_fact("Manager", str(mgr["name"]) if not mgr.is_empty() else "Nobody yet", "", HarborKit.INK_DARK if not mgr.is_empty() else _bad())
+	_fact("Boats out", Loc.f("%d of %d", [h.fleet.trips.size(), h.fleet.boats.size()]))
+	_fact("Crew", str(h.crew.hired_staff.size()))
+	_fact("Fish in stock", str(h.fish_in_stock()))
+	if h.is_home():
+		_fact("Harbor tier", str(h.layout.get_tier_info().get("name", "")))
+	else:
+		var net := SimHarbor.ledger_net(h.week)
+		_fact("This week", ("-" if net < 0.0 else "+") + Money.text(absf(net)), "", _bad() if net < 0.0 else HarborKit.INK_DARK)
+	var loads := sim.freight.shipments.filter(func(sh: Dictionary) -> bool: return str(sh["to"]) == harbor_id)
+	if not loads.is_empty():
+		_gap(8)
+		_slip.add_child(PaperKit.bold("On the ferry", 14))
+		for sh: Dictionary in loads:
+			_gap(4)
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 9)
+			_slip.add_child(row)
+			var mark := SeaChartArt.Floating.new(SeaChartArt.Floating.Kind.FERRY)
+			mark.custom_minimum_size = mark.size
+			mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(mark)
+			var days := int(sh["days_left"])
+			var text := PaperKit.body(Loc.join("\n", [Loc.f("%s from %s", [BranchPanel.describe_load(sh), _port_name(str(sh["from"]))]), "Arrives tomorrow" if days <= 1 else Loc.f("Arrives in %d days", days)]), 13, HarborKit.INK_DARK, true)
+			text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(text)
+	_gap(8)
+	_slip.add_child(PaperKit.bold("Fished from here", 14))
+	for g in sim.fleet.grounds:
+		if _ground_harbor(g) == harbor_id:
+			_slip.add_child(PaperKit.body(str(g["name"]), 13, HarborKit.INK_DARK if _is_open(g) else HarborKit.INK_MUTED_DARK))
+	_quiet_button("ChartHarborsButton", "Harbors and freight (B)", func() -> void:
+		close()
+		hud.open_panel("branch"))
+	var here := h == sim.view_harbor()
+	var sail := _main_button("ChartSailButton", "You are here" if here else Loc.f("Sail to %s", h.name))
+	sail.disabled = here
+	sail.tooltip_text = "This harbor is on screen" if here else Loc.f("Switch to %s. V sails to the next harbor.", h.name)
+	sail.pressed.connect(func() -> void: hud.sail_requested.emit(harbor_id))
+
+
+func _closed_harbor(harbor_id: String) -> void:
+	var info := sim.branches.charter_info(harbor_id)
+	if not (info["reasons"] as Array).is_empty():
+		var box := _box("Not open yet", "lock")
+		for reason: Variant in info["reasons"]:
+			box.add_child(PaperKit.body(str(reason), 13, HarborKit.INK_DARK, true))
+	if bool(info["buyable"]):
+		_gap(4)
+		_fact("Charter", Money.text(float(info["cost"])), "coin")
+		var charter := BranchPanel.make_charter_button(hud, sim, harbor_id)
+		charter.theme_type_variation = &"HarborMainButton"
+		charter.text = Loc.f("Charter for %s", Money.text(float(info["cost"])))
+		charter.custom_minimum_size.y = 46.0
+		charter.pressed.connect(func() -> void: refresh.call_deferred())
+		_slip_foot.add_child(charter)
+
+
+# --- Pieces of the slip ---
+
+func _head(title: String, below: String) -> void:
+	_slip.add_child(HarborKit.make_fitted_label(title, HarborKit.font_alfa(), 25, HarborKit.INK_DARK, SLIP_WIDTH - 8.0, 16))
+	_slip.add_child(PaperKit.body(below, 13, HarborKit.INK_MUTED_DARK, true))
+	_gap(8)
+
+
+func _gap(height: float) -> void:
+	var gap := Control.new()
+	gap.custom_minimum_size.y = height
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_slip.add_child(gap)
+
+
+func _line(left: String, right: String, bold: bool, px: int = 14) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var key := PaperKit.bold(left, px) if bold else PaperKit.body(left, px)
+	key.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(key)
+	row.add_child(PaperKit.bold(right, px) if px > 13 else PaperKit.body(right, px))
+	return row
+
+
+func _fact(key: String, value: String, icon: String = "", color: Color = HarborKit.INK_DARK) -> void:
+	var row := _line(key, value, false)
+	row.custom_minimum_size.y = 25.0
+	(row.get_child(1) as Label).add_theme_color_override("font_color", color)
+	if icon != "":
+		var picture := HarborKit.make_picture(HudIcons.get_icon(icon), Vector2(20, 20))
+		row.add_child(picture)
+		row.move_child(picture, 0)
+	_slip.add_child(row)
+	_slip.add_child(PaperKit.rule(SeaChartArt.RULE))
+
+
+## A framed box at the top of the slip, with a heading.
+func _box(title: String, icon: String = "", right: String = "") -> VBoxContainer:
+	var frame := PanelContainer.new()
+	var sb := SeaChartArt.box_style(Color("#FFFDF4"), HarborKit.INK_DARK, 2, 0)
+	sb.set_content_margin_all(10.0)
+	sb.content_margin_top = 6.0
+	frame.add_theme_stylebox_override("panel", sb)
+	_slip.add_child(frame)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 5)
+	frame.add_child(col)
+	var row := _line(title, right, true)
+	if icon != "":
+		var picture := HarborKit.make_picture(HudIcons.get_icon(icon, HarborKit.INK_DARK), Vector2(15, 15))
+		row.add_child(picture)
+		row.move_child(picture, 0)
+	col.add_child(row)
+	return col
+
+
+func _task_rows(parent: Control, tasks: Array[Dictionary]) -> void:
+	for task in tasks:
+		var row := _line(str(task["label"]), _count(task), false, 14)
+		row.name = "TaskRow"
+		(row.get_child(0) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		(row.get_child(0) as Label).add_theme_font_size_override("font_size", 13)
+		parent.add_child(row, true)
+		parent.add_child(SeaChartArt.Bar.new(float(task["current"]) / maxf(float(task["target"]), 0.001), _good() if bool(task["done"]) else HarborKit.INK_DARK))
+
+
+func _quiet_button(node_name: String, text: String, action: Callable) -> Button:
+	var btn := Button.new()
+	btn.name = node_name
+	btn.theme_type_variation = &"HarborButton"
+	btn.text = text
+	btn.custom_minimum_size.y = 33.0
+	btn.pressed.connect(action)
+	_slip_foot.add_child(btn)
+	return btn
+
+
+func _main_button(node_name: String, text: String) -> Button:
+	var btn := Button.new()
+	btn.name = node_name
+	btn.theme_type_variation = &"HarborMainButton"
+	btn.text = text
+	btn.custom_minimum_size.y = 46.0
+	var px := 19
+	while px > 13 and SeaChartArt.text_width(HarborKit.font_alfa(), Loc.t(text), px) > SLIP_WIDTH - 36.0:
+		px -= 1
+	btn.add_theme_font_override("font", HarborKit.font_alfa())
+	btn.add_theme_font_size_override("font_size", px)
+	_slip_foot.add_child(btn)
+	return btn
+
+
+func _small_button(node_name: String, text: String) -> Button:
+	var btn := Button.new()
+	btn.name = node_name
+	btn.theme_type_variation = &"HarborButton"
+	btn.text = text
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var key := &"HarborButton"
+		var sb := hud.get_theme_stylebox(state, key).duplicate() as StyleBoxFlat
+		sb.content_margin_left = 10.0
+		sb.content_margin_right = 10.0
+		sb.content_margin_top = 3.0
+		sb.content_margin_bottom = 5.0
+		btn.add_theme_stylebox_override(state, sb)
+	return btn
+
+
+# --- The boat tray ---
+
+func _fill_tray() -> void:
+	_clear(_tray)
+	var layout := sim.view_harbor().layout
+	var tiers := layout.get_tiers()
+	var open := sim.fleet.get_max_berths()
+	var places := maxi(open, sim.fleet.boats.size())
+	for tier in tiers:
+		places = maxi(places, int(tier.get("berths", 0)))
+	for i in places:
+		if i < sim.fleet.boats.size():
+			_tray.add_child(_boat_slot(sim.fleet.boats[i], places))
+		elif i < open:
+			_tray.add_child(_empty_slot())
+		else:
+			_tray.add_child(_locked_slot(i, tiers))
+
+
+func _boat_slot(boat: Dictionary, places: int) -> MarginContainer:
+	var bid := str(boat["id"])
+	var trip := sim.fleet.get_trip_for_boat(bid)
+	var cond := roundi(float(boat.get("condition", 100.0)))
+	var chosen := _inspector_mode == "trip" and bid == _selected_boat
+	var slot := _slot()
+	var dark := Panel.new()
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := SeaChartArt.box_style(SeaChartArt.TRAY_DARK, Color("#27140A"), 2, 6)
+	sb.border_color = Color("#27140A")
+	dark.add_theme_stylebox_override("panel", sb)
+	slot.add_child(dark)
+	var pad := MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_theme_constant_override("margin_left", 7)
+	pad.add_theme_constant_override("margin_right", 6)
+	slot.add_child(pad)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 9)
+	pad.add_child(row)
+	row.add_child(HarborKit.make_picture(_hull_picture(boat), Vector2(74, 53)))
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	tile.add_child(col)
-	_label(col, k, 9, true, HarborHUD.INK_MUTED, false, HORIZONTAL_ALIGNMENT_CENTER)
-	_label(col, v, 13, true, INK_DARK, false, HORIZONTAL_ALIGNMENT_CENTER)
-	grid.add_child(tile)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", -3)
+	row.add_child(col)
+	var wide := (SeaChartArt.TRAY.size.x - 9.0 * (places - 1)) / places - 98.0
+	var state := "At berth"
+	var paused := str(sim.fleet.get_standing_order(bid).get("paused_reason", "")) != ""
+	if not trip.is_empty():
+		var left := _days_left(trip)
+		state = "1 day left" if left == 1 else Loc.f("%d days left", left)
+	elif paused:
+		state = "Repeat trip paused"
+	col.add_child(HarborKit.make_fitted_label(str(boat["name"]), HarborKit.font_heading(), 15, Color.WHITE, wide, 12))
+	col.add_child(HarborKit.make_fitted_label(state, HarborKit.font_body(), 14, Color("#F7C670") if paused else Color("#F3E6CC"), wide))
+	col.add_child(HarborKit.make_fitted_label(Loc.f("Hull %d%%", cond), HarborKit.font_body(), 14, Color("#F3E6CC") if cond >= 35 else Color("#FFB199"), wide))
+	if chosen:
+		HarborKit.add_selection_frame(slot)
+	var hit := HarborKit.make_hit_button(6)
+	hit.name = "FleetChip_%s" % bid
+	hit.tooltip_text = str(boat["name"])
+	hit.pressed.connect(_on_boat_clicked.bind(bid))
+	slot.add_child(hit)
+	return slot
 
 
-func _pill(icon_name: String, text: String, color: Color) -> PanelContainer:
-	var pc := PanelContainer.new()
-	var sb := _cached_style("pill|" + color.to_html(true), func() -> StyleBox:
-		var s := StyleBoxFlat.new()
-		s.bg_color = Color(0.95, 0.92, 0.86, 0.96)
-		s.border_color = Color(color.r, color.g, color.b, 0.55)
-		s.set_border_width_all(1)
-		s.set_corner_radius_all(6)
-		s.content_margin_left = 6.0
-		s.content_margin_right = 6.0
-		s.content_margin_top = 2.0
-		s.content_margin_bottom = 2.0
-		return s
-	)
-	pc.add_theme_stylebox_override("panel", sb)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 4)
-	pc.add_child(hb)
-	hb.add_child(HudPanel.make_icon_rect(icon_name, color, 12.0))
-	_label(hb, text, 11, true, color)
-	return pc
+func _empty_slot() -> MarginContainer:
+	var slot := _slot()
+	slot.add_child(SeaChartArt.EmptySlot.new())
+	slot.add_child(_slot_text("Empty berth\nBuy a boat", "boat"))
+	var hit := HarborKit.make_hit_button(6)
+	hit.name = "EmptyBerth"
+	hit.tooltip_text = "Open Boat Shed"
+	hit.pressed.connect(func() -> void:
+		close()
+		hud.open_panel("boatshed")
+		(hud.get_panel("boatshed") as BoatShedPanel).set_tab("buy"))
+	slot.add_child(hit)
+	return slot
+
+
+func _locked_slot(index: int, tiers: Array[Dictionary]) -> MarginContainer:
+	var slot := _slot()
+	slot.name = "LockedBerth_%d" % (index + 1)
+	slot.add_child(SeaChartArt.EmptySlot.new())
+	for tier in tiers:
+		if int(tier.get("berths", 0)) > index:
+			slot.add_child(_slot_text(Loc.f(BERTH_LOCKED[index], str(tier["name"])), "lock"))
+			break
+	return slot
+
+
+func _slot() -> MarginContainer:
+	var slot := MarginContainer.new()
+	slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slot.size_flags_stretch_ratio = 1.0
+	slot.custom_minimum_size = Vector2(10, SeaChartArt.TRAY.size.y)
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return slot
+
+
+func _slot_text(text: String, icon: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	row.add_child(HarborKit.make_picture(HudIcons.get_icon(icon, Color("#F3E6CC")), Vector2(15, 15)))
+	var lbl := PaperKit.bold(text, 13, Color("#F3E6CC"))
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lbl.add_theme_constant_override("line_spacing", -2)
+	row.add_child(lbl)
+	return row
+
+
+# --- Facts about grounds, boats and harbors ---
+
+func _ground_harbor(g: Dictionary) -> String:
+	return str(g.get("harbor", SimHarbor.HOME))
+
+
+func _port_name(harbor_id: String) -> String:
+	return "Skarra Cove" if harbor_id == SimHarbor.HOME else str(sim.branches.get_def(harbor_id).get("name", ""))
+
+
+func _is_open(g: Dictionary) -> bool:
+	var h := sim.get_harbor(_ground_harbor(g))
+	return h != null and h.fleet.is_ground_unlocked(str(g["id"]))
+
+
+## What its own harbor's first boat would do there today.
+func _forecast(g: Dictionary) -> Dictionary:
+	var h := sim.get_harbor(_ground_harbor(g))
+	if h == null:
+		h = sim.home
+	var boat_id := str(h.fleet.boats[0]["id"]) if not h.fleet.boats.is_empty() else SimFleet.DEFAULT_BOAT_ID
+	return sim.with_harbor(h.id, func() -> Dictionary: return h.fleet.trip_forecast(str(g["id"]), "crew", [], boat_id, {})) as Dictionary
+
+
+func _lock_tasks(g: Dictionary) -> Array[Dictionary]:
+	var tasks := sim.unlocks.tasks_for("ground:" + str(g["id"]))
+	if tasks.is_empty():
+		var need := float(g.get("unlock_know_how", 0))
+		tasks.append({"label": Loc.f("Reach %d know-how", int(need)), "current": minf(sim.know_how, need), "target": need, "done": sim.know_how >= need})
+	return tasks
+
+
+## The lines below the name of a closed ground.
+func _lock_lines(g: Dictionary) -> Array:
+	var port := _ground_harbor(g)
+	if sim.get_harbor(port) == null:
+		return [[Loc.f("Fished from %s", _port_name(port)), false]]
+	for task in _lock_tasks(g):
+		if not bool(task["done"]):
+			return [[Loc.t(str(task["label"])), false], [_count(task), true]]
+	return [[Loc.t("Not charted yet"), false]]
+
+
+func _lock_reason(g: Dictionary) -> String:
+	return Loc.join("\n", _lock_lines(g).map(func(line: Array) -> String: return str(line[0])))
+
+
+func _count(task: Dictionary) -> String:
+	return Loc.f("%d of %d", [floori(float(task["current"])), roundi(float(task["target"]))])
+
+
+## A harbor that may open once the ones it needs are there; money and reputation come later.
+func _charter_in_reach(harbor_id: String) -> bool:
+	var needs := str((sim.branches.get_def(harbor_id).get("charter", {}) as Dictionary).get("requires", ""))
+	return needs == "" or sim.get_harbor(needs) != null
+
+
+func _water(g: Dictionary) -> String:
+	return str(WATER.get("_".join(PackedStringArray(g.get("bands", ["shallow"]))), "Deep water"))
+
+
+func _route(gid: String) -> Array[Vector2]:
+	var mark := _marks[gid] as SeaChartArt.GroundMark
+	var from: Vector2 = SeaChartArt.PORT_START[_ground_harbor(sim.fleet.grounds_by_id[gid])]
+	var bend := SeaChartArt.route_bend(from, mark.spot)
+	return [from, bend, mark.spot + (bend - mark.spot).normalized() * 15.0]
+
+
+func _ferry_lane(from: String, to: String) -> Array[Vector2]:
+	return [SeaChartArt.ferry_dock(from, to), SeaChartArt.ferry_bend(from, to), SeaChartArt.ferry_dock(to, from)]
+
+
+func _trip_days(trip: Dictionary) -> int:
+	return int(trip.get("travel_days", 0)) + int(trip.get("total_sea_days", 1))
+
+
+## Days until the boat is home, the way out included.
+func _days_left(trip: Dictionary) -> int:
+	var left := int(trip.get("days_remaining", 1))
+	return left + int(trip.get("total_sea_days", 1)) if str(trip.get("phase", "")) == "provision" else left
+
+
+func _date_in(days: int) -> String:
+	var day := sim.calendar.season_index * SimCalendar.DAYS_PER_SEASON + sim.calendar.day_of_season - 1 + days
+	return Loc.f("%s D%d", [SimCalendar.SEASONS[(day / SimCalendar.DAYS_PER_SEASON) % 4].capitalize(), day % SimCalendar.DAYS_PER_SEASON + 1])
+
+
+func _days(count: int) -> String:
+	return Loc.f("%d day" if count == 1 else "%d days", count)
+
+
+func _hull_picture(boat: Dictionary) -> Texture2D:
+	return HarborKit.picture("res://assets/boats/%s.png" % str(boat.get("hull", "skiff")))
+
+
+func _stock_word(pct: float) -> String:
+	if pct >= 70.0:
+		return "Healthy"
+	if pct >= 40.0:
+		return "Thin"
+	return "Overfished" if pct >= SimEcology.ABSENT_THRESHOLD else "Almost gone"
 
 
 func _stock_color(pct: float) -> Color:
 	if pct >= 70.0:
-		return HarborHUD.GOOD_GREEN
-	if pct >= 40.0:
-		return Color(0.84, 0.58, 0.16)
-	return Color(0.80, 0.28, 0.20)
+		return _good()
+	return Color("#B9770E") if pct >= 40.0 else _bad()
 
 
-func _style_bar(bar: ProgressBar, fill_col: Color) -> void:
-	var bg := _cached_style("bar_bg", func() -> StyleBox:
-		var s := StyleBoxFlat.new()
-		s.bg_color = Color(0.84, 0.79, 0.70)
-		s.set_corner_radius_all(5)
-		return s
-	)
-	var fg := _cached_style("bar_fg|" + fill_col.to_html(true), func() -> StyleBox:
-		var s := StyleBoxFlat.new()
-		s.bg_color = fill_col
-		s.set_corner_radius_all(5)
-		return s
-	)
-	bar.add_theme_stylebox_override("background", bg)
-	bar.add_theme_stylebox_override("fill", fg)
+func _colorblind() -> bool:
+	return hud.get_panel("trip").panel_colorblind() if is_inside_tree() else false
 
 
-func _style_primary_btn(btn: Button) -> void:
-	var normal := _cached_style("pri_normal", func() -> StyleBox:
-		var s := StyleBoxFlat.new()
-		s.bg_color = HarborHUD.ACCENT_ORANGE
-		s.border_color = Color(0.70, 0.27, 0.09)
-		s.border_width_bottom = 3
-		s.set_corner_radius_all(9)
-		s.content_margin_left = 12.0
-		s.content_margin_right = 12.0
-		s.content_margin_top = 6.0
-		s.content_margin_bottom = 7.0
-		return s
-	) as StyleBoxFlat
-	var hover := _cached_style("pri_hover", func() -> StyleBox:
-		var s := normal.duplicate() as StyleBoxFlat
-		s.bg_color = HarborHUD.ACCENT_ORANGE.lightened(0.08)
-		return s
-	)
-	btn.add_theme_stylebox_override("normal", normal)
-	btn.add_theme_stylebox_override("hover", hover)
-	btn.add_theme_color_override("font_color", Color.WHITE)
-	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+func _good() -> Color:
+	return Color("#1B5A96") if _colorblind() else HarborKit.SAFE_GREEN
 
 
-## Inner custom Control that paints the hand-illustrated nautical sea chart.
-class _SeaChartCanvas extends Control:
-	signal ground_clicked(ground_id: String)
-	signal boat_clicked(boat_id: String)
-	signal port_clicked(harbor_id: String)
-
-	const PORT_LAND := {
-		"saltbridge": Color(0.60, 0.60, 0.46),
-		"kestrel_rock": Color(0.50, 0.54, 0.53),
-	}
-
-	## Below LAND_FULL_SIZE the land shrinks with the chart: its shapes are drawn
-	## in pixels, and a coast wider than the chart crosses itself (#275).
-	const LAND_FULL_SIZE := Vector2(640, 360)
-	const MIN_DRAW_SIZE := Vector2(100, 100)
-	## Pixels from the port. Saltbridge also runs along the left edge of the chart.
-	const LAND_OUTLINES := {
-		"saltbridge": [Vector2(6, -92), Vector2(-14, -56), Vector2(4, -24), Vector2(-6, 6), Vector2(-26, 24), Vector2(-14, 58), Vector2(-34, 96)],
-		"kestrel_rock": [Vector2(-34, 6), Vector2(-28, -14), Vector2(-10, -26), Vector2(14, -24), Vector2(32, -8), Vector2(28, 12), Vector2(6, 18), Vector2(-16, 16)],
-		"skarra": [Vector2(-92, -30), Vector2(-72, -68), Vector2(-18, -76), Vector2(54, -72), Vector2(96, -40), Vector2(88, 4), Vector2(44, -6), Vector2(12, 4), Vector2(-24, 2), Vector2(-58, -10)],
-	}
-
-	var selected_port: String = ""
-	var hovered_port: String = ""
-	var sim: HarborSim
-	var selected_ground: String = "harbor_shallows"
-	var selected_boat: String = ""
-	var hovered_ground: String = ""
-	var hovered_boat: String = ""
-	var show_stock_overlay: bool = false
-	var anim_time: float = 0.0
-
-	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseMotion:
-			var pos := (event as InputEventMouseMotion).position
-			hovered_boat = _hit_boat(pos)
-			hovered_ground = "" if hovered_boat != "" else _hit_ground(pos)
-			hovered_port = "" if hovered_boat != "" or hovered_ground != "" else _hit_port(pos)
-			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if (hovered_boat + hovered_ground + hovered_port) != "" else Control.CURSOR_ARROW
-		elif event is InputEventMouseButton:
-			var mb := event as InputEventMouseButton
-			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-				var bid := _hit_boat(mb.position)
-				if bid != "":
-					boat_clicked.emit(bid)
-					accept_event()
-					return
-				var gid := _hit_ground(mb.position)
-				if gid != "":
-					ground_clicked.emit(gid)
-					accept_event()
-					return
-				var port := _hit_port(mb.position)
-				if port != "":
-					port_clicked.emit(port)
-					accept_event()
-
-	func _uv(uv: Vector2) -> Vector2:
-		return Vector2(uv.x * size.x, uv.y * size.y)
-
-	func _route_mid(a: Vector2, b: Vector2) -> Vector2:
-		var mid := (a + b) * 0.5
-		var perp := Vector2(-(b.y - a.y), b.x - a.x).normalized()
-		return mid + perp * (a.distance_to(b) * 0.14)
-
-	func _bezier(a: Vector2, c: Vector2, b: Vector2, t: float) -> Vector2:
-		return a.lerp(c, t).lerp(c.lerp(b, t), t)
-
-	func _port_pos(harbor_id: String) -> Vector2:
-		return _uv(SeaChartPanel.PORT_UV.get(harbor_id, SeaChartPanel.COVE_UV))
-
-	func _hit_port(pos: Vector2) -> String:
-		for hid: String in SeaChartPanel.PORT_UV:
-			if pos.distance_to(_port_pos(hid) + (Vector2(0, -30) if hid == SimHarbor.HOME else Vector2.ZERO)) <= (52.0 if hid == SimHarbor.HOME else 34.0):
-				return hid
-		return ""
-
-	## Ferries bow the other way than fishing trips, so the lanes stay apart.
-	func _ferry_mid(a: Vector2, b: Vector2) -> Vector2:
-		return (a + b) * 0.5 + Vector2(0, -size.y * 0.13)
-
-	func _boat_pos(trip: Dictionary, harbor_id: String = "") -> Vector2:
-		var a := _port_pos(harbor_id if harbor_id != "" else sim.view_harbor().id)
-		var b_uv: Vector2 = SeaChartPanel.GROUND_UV.get(str(trip.get("ground_id", "")), Vector2(0.5, 0.5))
-		var b := _uv(b_uv)
-		var c := _route_mid(a, b)
-		var t := 0.5
-		var phase := str(trip.get("phase", "at_sea"))
-		if phase == "provision":
-			t = 0.22 + sin(anim_time * 1.4) * 0.02
-		else:
-			var rem := float(trip.get("days_remaining", 1))
-			var tot := maxf(1.0, float(trip.get("total_sea_days", 2)))
-			t = clampf(0.42 + (1.0 - rem / tot) * 0.48, 0.35, 0.92)
-		var p := _bezier(a, c, b, t)
-		p.y += sin(anim_time * 2.4 + float(trip.get("id", 1))) * 2.5
-		return p
-
-	func _hit_ground(pos: Vector2) -> String:
-		if sim == null:
-			return ""
-		for g in sim.fleet.grounds:
-			var gid := str(g["id"])
-			var uv: Vector2 = SeaChartPanel.GROUND_UV.get(gid, Vector2(-1, -1))
-			if uv.x < 0.0:
-				continue
-			if pos.distance_to(_uv(uv)) <= 28.0:
-				return gid
-		return ""
-
-	func _hit_boat(pos: Vector2) -> String:
-		if sim == null:
-			return ""
-		for trip in sim.fleet.trips:
-			if pos.distance_to(_boat_pos(trip)) <= 24.0:
-				return str(trip.get("boat_id", ""))
-		return ""
-
-	func _draw() -> void:
-		if size.x < MIN_DRAW_SIZE.x or size.y < MIN_DRAW_SIZE.y:
-			return
-		# 1. Bathymetry ocean layers (deep -> mid -> shallow coastal shelf)
-		draw_rect(Rect2(Vector2.ZERO, size), SeaChartPanel.SEA_DEEP)
-		var cove := _uv(SeaChartPanel.COVE_UV)
-		draw_circle(cove + Vector2(0, size.y * 0.05), size.y * 0.62, Color(0.22, 0.42, 0.52, 0.55))
-		draw_circle(cove + Vector2(0, size.y * 0.02), size.y * 0.43, SeaChartPanel.SEA_MID)
-		draw_circle(cove, size.y * 0.27, SeaChartPanel.SEA_SHALLOW)
-		# Soft contour rings
-		for r in [0.27, 0.43, 0.62, 0.80]:
-			draw_arc(cove + Vector2(0, size.y * 0.02), size.y * r, 0.0, TAU, 64, Color(0.92, 0.96, 0.96, 0.14), 1.4)
-
-		# 2. Subtle latitude/longitude grid & rhumb lines
-		var grid_col := Color(0.95, 0.92, 0.82, 0.10)
-		for i in range(1, 6):
-			var gx := size.x * float(i) / 6.0
-			draw_line(Vector2(gx, 0), Vector2(gx, size.y), grid_col, 1.0)
-		for j in range(1, 5):
-			var gy := size.y * float(j) / 5.0
-			draw_line(Vector2(0, gy), Vector2(size.x, gy), grid_col, 1.0)
-
-		# 3. Hand-drawn compass rose (lower left)
-		_draw_compass_rose(Vector2(size.x * 0.11, size.y * 0.80), minf(size.x, size.y) * 0.095)
-
-		# 4. Skarra Isle silhouette + cove pier + lighthouse star
-		_draw_skarra_isle(cove)
-
-		if sim != null:
-			_draw_branch_ports()
-			_draw_ferry_lanes()
-
-		# 5. Curved dashed routes from each harbor to its grounds
-		if sim != null:
-			for g in sim.fleet.grounds:
-				var gid := str(g["id"])
-				var uv: Vector2 = SeaChartPanel.GROUND_UV.get(gid, Vector2(-1, -1))
-				if uv.x < 0.0:
-					continue
-				var dst := _uv(uv)
-				var start := _port_pos(str(g.get("harbor", SimHarbor.HOME)))
-				var mid := _route_mid(start, dst)
-				var active := gid == selected_ground or gid == hovered_ground
-				var avail := bool(g.get("available", true))
-				var r_col := HarborHUD.ACCENT_ORANGE if active else (Color(0.98, 0.93, 0.78, 0.55) if avail else Color(0.75, 0.82, 0.84, 0.24))
-				var r_w := 2.8 if active else 1.5
-				var steps := 18
-				for s in range(0, steps, 2):
-					var p0 := _bezier(start, mid, dst, float(s) / float(steps))
-					var p1 := _bezier(start, mid, dst, float(s + 1) / float(steps))
-					draw_line(p0, p1, r_col, r_w)
-
-			# 6. Ground node pins with species-seen progress ring
-			for g in sim.fleet.grounds:
-				_draw_ground_node(g)
-
-			# 7. Animated live boat chips gliding along routes
-			for h in sim.get_harbors():
-				if h == sim.view_harbor():
-					continue
-				for trip in h.fleet.trips:
-					_draw_remote_boat(_boat_pos(trip, h.id))
-			for trip in sim.fleet.trips:
-				_draw_boat_chip(trip)
-
-		# 8. Brass chart border inset + scale bar
-		draw_rect(Rect2(Vector2(6, 6), size - Vector2(12, 12)), Color(0.95, 0.88, 0.70, 0.35), false, 1.5)
-		_draw_scale_bar(Vector2(size.x - 122, size.y - 26))
-
-	func _land_scale() -> float:
-		return minf(1.0, minf(size.x / LAND_FULL_SIZE.x, size.y / LAND_FULL_SIZE.y))
-
-	## The outline of the land around a harbor, in canvas pixels.
-	func land_outline(harbor_id: String) -> PackedVector2Array:
-		var k := _land_scale()
-		var pos := _port_pos(harbor_id)
-		var pts := PackedVector2Array()
-		if harbor_id == "saltbridge":
-			pts.append_array([Vector2.ZERO, Vector2(size.x * 0.10, 0)])
-		for off: Vector2 in LAND_OUTLINES[harbor_id]:
-			pts.append(pos + off * k)
-		if harbor_id == "saltbridge":
-			pts.append(Vector2(0, pos.y + 128.0 * k))
-		return pts
-
-	## The same outline pulled inwards, so a strip of beach shows around the land.
-	func land_inner(harbor_id: String, pts: PackedVector2Array) -> PackedVector2Array:
-		var pos := _port_pos(harbor_id)
-		var center := pos
-		var pull := 0.12
-		if harbor_id == "saltbridge":
-			center = Vector2(0, pos.y * 0.5)
-		elif harbor_id == SimHarbor.HOME:
-			center = pos + Vector2(0, -36) * _land_scale()
-			pull = 0.14
-		var inner := PackedVector2Array()
-		for p in pts:
-			inner.append(p.lerp(center, pull))
-		return inner
-
-	func _land(harbor_id: String, fill: Color, edge_width: float) -> void:
-		var pts := land_outline(harbor_id)
-		draw_colored_polygon(pts, SeaChartPanel.LAND_EDGE)
-		draw_colored_polygon(land_inner(harbor_id, pts), fill)
-		draw_polyline(pts, Color(0.28, 0.36, 0.24, 0.75), edge_width)
-
-	func _draw_branch_ports() -> void:
-		var k := _land_scale()
-		# Saltbridge: the mainland coast runs down the left edge.
-		var salt := _port_pos("saltbridge")
-		draw_circle(salt, size.y * 0.17, Color(SeaChartPanel.SEA_SHALLOW, 0.35))
-		_land("saltbridge", PORT_LAND["saltbridge"], 1.6)
-		for off: Vector2 in [Vector2(-34, -20), Vector2(-24, -26), Vector2(-14, -18), Vector2(-30, -8), Vector2(-18, -6)]:
-			draw_rect(Rect2(salt + off * k, Vector2(8, 7) * k), Color(0.66, 0.28, 0.20))
-		draw_rect(Rect2(salt + Vector2(-40, -32) * k, Vector2(4, 14) * k), Color(0.52, 0.24, 0.18)) # cannery stack
-		# Kestrel Rock: a bare rock with its lighthouse.
-		var rock := _port_pos("kestrel_rock")
-		draw_circle(rock, size.y * 0.14, Color(SeaChartPanel.SEA_SHALLOW, 0.35))
-		_land("kestrel_rock", PORT_LAND["kestrel_rock"], 1.6)
-		draw_rect(Rect2(rock + Vector2(-3, -34) * k, Vector2(7, 20) * k), Color(0.93, 0.90, 0.84))
-		draw_rect(Rect2(rock + Vector2(-3, -28) * k, Vector2(7, 5) * k), Color(0.70, 0.22, 0.17))
-		var glow := 0.5 + 0.5 * sin(anim_time * 2.2 + 1.0)
-		draw_circle(rock + Vector2(0.5, -36) * k, (4.0 + glow * 3.0) * k, Color(1.0, 0.85, 0.45, 0.45))
-		for hid: String in SeaChartPanel.PORT_UV:
-			_draw_port_tag(hid)
-
-	func _draw_port_tag(hid: String) -> void:
-		var home := hid == SimHarbor.HOME
-		var pos := _port_pos(hid) + (Vector2(0, 14) if home else Vector2(0, 32))
-		var open := sim.get_harbor(hid) != null
-		var here := sim.view_harbor().id == hid
-		var font := SeaChartPanel.HEADING_FONT
-		var text := Loc.t("Skarra Cove" if home else str(sim.branches.get_def(hid)["name"]))
-		var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		pos.x = clampf(pos.x, tw * 0.5 + 24.0, size.x - tw * 0.5 - 24.0)
-		var box := Rect2(pos + Vector2(-tw * 0.5 - 18, -11), Vector2(tw + 26, 20))
-		var active := hid == selected_port or hid == hovered_port
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = HarborHUD.ACCENT_ORANGE if active else (SeaChartPanel.CHART_PAPER if open else Color(0.76, 0.80, 0.80, 0.85))
-		sb.border_color = SeaChartPanel.INK_DARK if open else HarborHUD.INK_MUTED
-		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(6)
-		draw_style_box(sb, box)
-		var ink := Color.WHITE if active else (SeaChartPanel.INK_DARK if open else HarborHUD.INK_MUTED)
-		draw_texture_rect(HudIcons.get_icon("pin" if here else ("harbor" if open else "lock"), ink), Rect2(box.position + Vector2(4, 4), Vector2(12, 12)), false)
-		draw_string(font, box.position + Vector2(18, 14), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ink)
-
-	func _draw_ferry_lanes() -> void:
-		for r in sim.freight.routes:
-			var a := _port_pos(str(r["a"]))
-			var b := _port_pos(str(r["b"]))
-			if sim.get_harbor(str(r["a"])) == null or sim.get_harbor(str(r["b"])) == null:
-				continue
-			var mid := _ferry_mid(a, b)
-			# One batched call for the whole dotted lane.
-			var dots := PackedVector2Array()
-			for i in 40:
-				dots.append(_bezier(a, mid, b, float(i) / 40.0))
-				dots.append(_bezier(a, mid, b, (float(i) + 0.35) / 40.0))
-			draw_multiline(dots, Color(1.0, 0.98, 0.90, 0.6), 2.2)
-		for sh in sim.freight.shipments:
-			var a := _port_pos(str(sh["from"]))
-			var b := _port_pos(str(sh["to"]))
-			var total := maxf(1.0, float(sh["days_total"]))
-			var t := clampf((total - float(sh["days_left"]) + 0.5) / total, 0.1, 0.9)
-			var pos := _bezier(a, _ferry_mid(a, b), b, t) + Vector2(0, sin(anim_time * 2.0 + float(sh["id"])) * 2.0)
-			draw_circle(pos, 13.0, HudIcons.TEAL)
-			draw_arc(pos, 13.0, 0.0, TAU, 24, SeaChartPanel.CHART_PAPER, 2.0)
-			draw_texture_rect(HudIcons.get_icon("crate", Color.WHITE), Rect2(pos - Vector2(8, 8), Vector2(16, 16)), false)
-
-	## Boats of a harbor that is not on screen: small and quiet.
-	func _draw_remote_boat(pos: Vector2) -> void:
-		draw_circle(pos, 8.0, Color(0.98, 0.95, 0.88, 0.85))
-		draw_texture_rect(HudIcons.get_icon("boat"), Rect2(pos - Vector2(6, 6), Vector2(12, 12)), false)
-
-	func _draw_skarra_isle(cove: Vector2) -> void:
-		var k := _land_scale()
-		_land(SimHarbor.HOME, SeaChartPanel.LAND_FILL, 1.8)
-		# Tiny Lyngvik rooftops
-		for house_off: Vector2 in [Vector2(-16, -34), Vector2(2, -38), Vector2(18, -32), Vector2(-4, -24)]:
-			draw_rect(Rect2(cove + house_off * k, Vector2(9, 7) * k), Color(0.68, 0.22, 0.18))
-		# Headland lighthouse marker
-		var lh_pos := cove + Vector2(74, -12) * k
-		var pulse := 0.5 + 0.5 * sin(anim_time * 3.0)
-		var lh_open := sim != null and sim.town != null and sim.town.is_open("lighthouse")
-		if lh_open:
-			draw_circle(lh_pos, (11.0 + pulse * 5.0) * k, Color(1.0, 0.85, 0.45, 0.28))
-		draw_circle(lh_pos, 4.5 * k, Color(1.0, 0.88, 0.55) if lh_open else Color(0.85, 0.82, 0.74))
-		# Cove pier tick
-		draw_line(cove + Vector2(0, -6) * k, cove + Vector2(0, 8) * k, Color(0.92, 0.80, 0.60), 4.0 * k)
-		var font := SeaChartPanel.HEADING_FONT
-		draw_string(font, cove + Vector2(-46, -50) * k, Loc.t("SKARRA ISLE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.98, 0.96, 0.90))
-
-	func _draw_compass_rose(center: Vector2, r: float) -> void:
-		var line_col := Color(0.96, 0.90, 0.76, 0.45)
-		draw_arc(center, r, 0.0, TAU, 36, line_col, 1.5)
-		draw_arc(center, r * 0.72, 0.0, TAU, 32, Color(0.96, 0.90, 0.76, 0.25), 1.0)
-		for i in range(4):
-			var a := -PI * 0.5 + float(i) * PI * 0.5
-			var tip := center + Vector2(cos(a), sin(a)) * (r * 1.15)
-			var side_a := a + PI * 0.5
-			var l := center + Vector2(cos(side_a), sin(side_a)) * (r * 0.22)
-			var rr := center - Vector2(cos(side_a), sin(side_a)) * (r * 0.22)
-			var col := HarborHUD.ACCENT_ORANGE if i == 0 else Color(0.96, 0.92, 0.82, 0.82)
-			draw_colored_polygon(PackedVector2Array([tip, l, center]), col)
-			draw_colored_polygon(PackedVector2Array([tip, rr, center]), col.darkened(0.28))
-		draw_string(SeaChartPanel.HEADING_FONT, center + Vector2(-5, -r * 1.24), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, HarborHUD.ACCENT_ORANGE)
-
-	func _draw_ground_node(g: Dictionary) -> void:
-		var gid := str(g["id"])
-		var uv: Vector2 = SeaChartPanel.GROUND_UV.get(gid, Vector2(-1, -1))
-		if uv.x < 0.0:
-			return
-		var pos := _uv(uv)
-		var avail := bool(g.get("available", true))
-		var unlocked := sim.is_ground_unlocked(gid)
-		var is_sel := gid == selected_ground
-		var is_hov := gid == hovered_ground
-		var r := 18.0 if (is_sel or is_hov) else 15.0
-
-		if is_sel:
-			draw_circle(pos, r + 9.0, Color(0.95, 0.52, 0.20, 0.26))
-		elif is_hov:
-			draw_circle(pos, r + 6.0, Color(0.98, 0.92, 0.78, 0.20))
-
-		# Node medallion disc
-		var fill := SeaChartPanel.CHART_PAPER if avail else Color(0.76, 0.80, 0.80, 0.55)
-		var ring_col := HarborHUD.ACCENT_ORANGE if is_sel else (SeaChartPanel.INK_DARK if unlocked else HarborHUD.INK_MUTED)
-		draw_circle(pos, r, fill)
-		draw_arc(pos, r, 0.0, TAU, 28, ring_col, 2.5 if is_sel else 1.8)
-
-		# Species-seen progress arc around the node (or stock health arc when overlay is on)
-		var font := SeaChartPanel.HEADING_FONT
-		if show_stock_overlay and sim.ecology != null:
-			var g_avg := sim.ecology.get_ground_stock_avg(gid)
-			var st_col := HarborHUD.GOOD_GREEN if g_avg >= 70.0 else (Color(0.84, 0.58, 0.16) if g_avg >= 40.0 else Color(0.80, 0.28, 0.20))
-			draw_arc(pos, r + 4.5, 0.0, TAU, 24, Color(0.08, 0.14, 0.18, 0.45), 4.0)
-			draw_arc(pos, r + 4.5, -PI * 0.5, -PI * 0.5 + TAU * clampf(g_avg / 100.0, 0.0, 1.0), 24, st_col, 3.6)
-			var st_txt := "%d%%" % int(round(g_avg))
-			var st_w := font.get_string_size(st_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-			draw_rect(Rect2(Vector2(pos.x - st_w * 0.5 - 4.0, pos.y - r - 19.0), Vector2(st_w + 8.0, 13.0)), st_col, true)
-			draw_string(font, Vector2(pos.x - st_w * 0.5, pos.y - r - 9.0), st_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
-		else:
-			var prog := sim.journal_progress(gid)
-			var tot := maxf(1.0, float(prog.get("total", 1)))
-			var frac := clampf(float(prog.get("discovered", 0)) / tot, 0.0, 1.0)
-			if frac > 0.0:
-				draw_arc(pos, r + 4.0, -PI * 0.5, -PI * 0.5 + TAU * frac, 24, HarborHUD.GOOD_GREEN, 3.0)
-
-		# Depth band dots inside medallion
-		var bands: Array = g.get("bands", ["shallow"])
-		for i in range(bands.size()):
-			var bx := pos.x + (float(i) - float(bands.size() - 1) * 0.5) * 8.0
-			var bc: Color = SeaChartPanel.BAND_COLORS.get(str(bands[i]), HudIcons.TEAL)
-			draw_circle(Vector2(bx, pos.y), 3.6, bc)
-		_draw_pot_buoys(gid, pos, r)
-
-		# Crisp outlined ground name & travel days pill underneath
-		var gname := Loc.t(str(g.get("name", gid)))
-		var tw := font.get_string_size(gname, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		var label_pos := Vector2(pos.x - tw * 0.5, pos.y + r + 17.0)
-		draw_rect(Rect2(label_pos + Vector2(-5, -12), Vector2(tw + 10, 16)), Color(0.08, 0.14, 0.18, 0.78), true)
-		draw_string(font, label_pos, gname, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.99, 0.96, 0.90) if avail else Color(0.80, 0.84, 0.84))
-
-	## A buoy beside the ground for every string of pots, gold when ready.
-	func _draw_pot_buoys(gid: String, pos: Vector2, r: float) -> void:
-		var strings := sim.pots.strings_at(gid)
-		for i in strings.size():
-			var at := pos + Vector2(r + 13.0, -8.0 + float(i) * 15.0) + Vector2(0, sin(anim_time * 2.0 + float(i)) * 1.5)
-			var ready := sim.pots.is_ready(strings[i])
-			draw_circle(at, 9.0, HudIcons.GOLD if ready else SeaChartPanel.CHART_PAPER)
-			draw_arc(at, 9.0, 0.0, TAU, 20, SeaChartPanel.INK_DARK, 1.4)
-			draw_texture_rect(HudIcons.get_icon("pot"), Rect2(at - Vector2(6, 6), Vector2(12, 12)), false)
-
-	func _draw_boat_chip(trip: Dictionary) -> void:
-		var pos := _boat_pos(trip)
-		var bid := str(trip.get("boat_id", ""))
-		var is_sel := bid == selected_boat or bid == hovered_boat
-		# Gentle wake rings behind the chip
-		var wake_r := 14.0 + fmod(anim_time * 14.0, 10.0)
-		draw_arc(pos, wake_r, 0.0, TAU, 16, Color(0.95, 0.98, 1.0, 0.25 * (1.0 - (wake_r - 14.0) / 10.0)), 1.5)
-		draw_circle(pos, 15.0 if is_sel else 13.0, HarborHUD.ACCENT_ORANGE if is_sel else Color(0.98, 0.95, 0.88))
-		draw_arc(pos, 15.0 if is_sel else 13.0, 0.0, TAU, 20, SeaChartPanel.INK_DARK, 2.0)
-		# Mini boat silhouette
-		var hull_pts := PackedVector2Array([
-			pos + Vector2(-8, 1), pos + Vector2(8, 1), pos + Vector2(5, 6), pos + Vector2(-5, 6)
-		])
-		var hc := Color.WHITE if is_sel else SeaChartPanel.INK_DARK
-		draw_colored_polygon(hull_pts, hc)
-		draw_rect(Rect2(pos + Vector2(-3, -4), Vector2(6, 5)), hc)
-		# Name tag pill above chip
-		var bname := str(trip.get("boat_name", bid))
-		var font := SeaChartPanel.HEADING_FONT
-		var tw := font.get_string_size(bname, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-		draw_rect(Rect2(pos + Vector2(-tw * 0.5 - 4, -29), Vector2(tw + 8, 14)), Color(0.95, 0.40, 0.17, 0.94))
-		draw_string(font, pos + Vector2(-tw * 0.5, -18), bname, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
-
-	func _draw_scale_bar(origin: Vector2) -> void:
-		draw_line(origin, origin + Vector2(96, 0), Color(0.96, 0.92, 0.82, 0.68), 2.0)
-		draw_line(origin + Vector2(0, -4), origin + Vector2(0, 4), Color(0.96, 0.92, 0.82, 0.68), 2.0)
-		draw_line(origin + Vector2(48, -3), origin + Vector2(48, 3), Color(0.96, 0.92, 0.82, 0.68), 1.5)
-		draw_line(origin + Vector2(96, -4), origin + Vector2(96, 4), Color(0.96, 0.92, 0.82, 0.68), 2.0)
-		draw_string(SeaChartPanel.HEADING_FONT, origin + Vector2(20, 14), "10 nm", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.96, 0.92, 0.82, 0.72))
+func _bad() -> Color:
+	return Color("#8A4300") if _colorblind() else HarborKit.WARN_RED

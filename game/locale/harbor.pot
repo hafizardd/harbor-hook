@@ -5570,7 +5570,7 @@ msgstr ""
 msgid "Trader"
 msgstr ""
 
-#: ids ui/panels/branch_panel.gd
+#: ids ui/panels/branch_panel.gd ui/panels/sea_chart_panel.gd
 msgid "Trips"
 msgstr ""
 
@@ -5978,7 +5978,7 @@ msgstr ""
 msgid "%d (%d snap)"
 msgstr ""
 
-#: scripts/fishing/fishing_hud.gd ui/panels/branch_panel.gd
+#: scripts/fishing/fishing_hud.gd ui/panels/branch_panel.gd ui/panels/sea_chart_panel.gd
 msgid "%d fish"
 msgstr ""
 
@@ -6530,11 +6530,11 @@ msgstr ""
 msgid "%d/%d XP to level %d."
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/panels/sea_chart_panel.gd
+#: scripts/harbor_hud.gd
 msgid "%dd"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/panels/crew_panel.gd ui/panels/sea_chart_panel.gd
+#: scripts/harbor_hud.gd ui/panels/crew_panel.gd ui/panels/stock_panel.gd
 msgid "%dd left"
 msgstr ""
 
@@ -6578,7 +6578,7 @@ msgstr ""
 msgid "%s: %s is finished."
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/panels/sea_chart_panel.gd
+#: scripts/harbor_hud.gd
 msgid "+%dd: %s"
 msgstr ""
 
@@ -6790,7 +6790,7 @@ msgstr ""
 msgid "Landed %d crate%s in the Cold Store!"
 msgstr ""
 
-#: scripts/harbor_hud.gd
+#: scripts/harbor_hud.gd ui/panels/sea_chart_panel.gd
 msgid "Level %d"
 msgstr ""
 
@@ -7022,7 +7022,7 @@ msgstr ""
 msgid "Tier %d/%d"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/panels/sea_chart_panel.gd
+#: scripts/harbor_hud.gd
 msgid "Today: %s"
 msgstr ""
 
@@ -7046,7 +7046,7 @@ msgstr ""
 msgid "Upgrade available"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/panels/sea_chart_panel.gd
+#: scripts/harbor_hud.gd
 msgid "Y%d %s D%d"
 msgstr ""
 
@@ -7803,7 +7803,7 @@ msgid "Cannot repair while at sea."
 msgstr ""
 
 #: sim/modules/fleet.gd
-msgid "Condition below %.0f%% — repair needed."
+msgid "Condition below %.0f%%: repair needed."
 msgstr ""
 
 #: sim/modules/fleet.gd
@@ -7918,7 +7918,7 @@ msgstr ""
 msgid "Pine Mist"
 msgstr ""
 
-#: sim/modules/fleet.gd sim/modules/unlocks.gd
+#: sim/modules/fleet.gd sim/modules/unlocks.gd ui/panels/sea_chart_panel.gd
 msgid "Reach %d know-how"
 msgstr ""
 
@@ -9850,7 +9850,7 @@ msgstr ""
 msgid "Day only"
 msgstr ""
 
-#: ui/panels/boat_shed_panel.gd ui/panels/net_loft_panel.gd
+#: ui/panels/boat_shed_panel.gd ui/panels/net_loft_panel.gd ui/panels/sea_chart_panel.gd
 msgid "Deep water"
 msgstr ""
 
@@ -9894,7 +9894,7 @@ msgstr ""
 msgid "Holds %d crates"
 msgstr ""
 
-#: ui/panels/boat_shed_panel.gd
+#: ui/panels/boat_shed_panel.gd ui/panels/sea_chart_panel.gd
 msgid "Hull %d%%"
 msgstr ""
 
@@ -9962,7 +9962,7 @@ msgstr ""
 msgid "No free berth. Upgrade the harbor to open one."
 msgstr ""
 
-#: ui/panels/boat_shed_panel.gd ui/panels/sea_chart_panel.gd ui/panels/town_panel.gd
+#: ui/panels/boat_shed_panel.gd ui/panels/town_panel.gd
 msgid "Open"
 msgstr ""
 
@@ -10026,7 +10026,7 @@ msgstr ""
 msgid "Storm safety"
 msgstr ""
 
-#: ui/panels/boat_shed_panel.gd ui/panels/sea_chart_panel.gd
+#: ui/panels/boat_shed_panel.gd
 msgid "Travel"
 msgstr ""
 
@@ -10066,7 +10066,7 @@ msgstr ""
 msgid "%d crew"
 msgstr ""
 
-#: ui/panels/branch_panel.gd ui/panels/sea_chart_panel.gd
+#: ui/panels/branch_panel.gd
 msgid "%d day%s"
 msgstr ""
 
@@ -10094,7 +10094,7 @@ msgstr ""
 msgid "%s now runs %s."
 msgstr ""
 
-#: ui/panels/branch_panel.gd ui/panels/sea_chart_panel.gd
+#: ui/panels/branch_panel.gd
 msgid "%s runs the office."
 msgstr ""
 
@@ -10238,7 +10238,7 @@ msgstr ""
 msgid "Loads onto today's ferry"
 msgstr ""
 
-#: ui/panels/branch_panel.gd
+#: ui/panels/branch_panel.gd ui/panels/sea_chart_panel.gd
 msgid "Manager"
 msgstr ""
 
@@ -10962,7 +10962,7 @@ msgstr ""
 msgid "You hired everyone this week."
 msgstr ""
 
-#: ui/panels/crew_panel.gd ui/panels/sea_chart_panel.gd
+#: ui/panels/crew_panel.gd
 msgid "boat"
 msgstr ""
 
@@ -11202,7 +11202,7 @@ msgstr ""
 msgid "No record yet. Catch one to fill this page."
 msgstr ""
 
-#: ui/panels/fish_journal_panel.gd
+#: ui/panels/fish_journal_panel.gd ui/panels/sea_chart_panel.gd
 msgid "Not caught yet"
 msgstr ""
 
@@ -11470,7 +11470,7 @@ msgstr ""
 msgid "Keep crates my quests need"
 msgstr ""
 
-#: ui/panels/market_panel.gd ui/panels/plan_trip_panel.gd ui/panels/sea_chart_panel.gd
+#: ui/panels/market_panel.gd ui/panels/plan_trip_panel.gd
 msgid "Locked"
 msgstr ""
 
@@ -11774,7 +11774,7 @@ msgstr ""
 msgid "Make bait"
 msgstr ""
 
-#: ui/panels/net_loft_panel.gd
+#: ui/panels/net_loft_panel.gd ui/panels/sea_chart_panel.gd
 msgid "Mid water"
 msgstr ""
 
@@ -11818,7 +11818,7 @@ msgstr ""
 msgid "Rod, reel and line"
 msgstr ""
 
-#: ui/panels/net_loft_panel.gd
+#: ui/panels/net_loft_panel.gd ui/panels/sea_chart_panel.gd
 msgid "Shallow water"
 msgstr ""
 
@@ -11866,7 +11866,7 @@ msgstr ""
 msgid "-%d%% sway"
 msgstr ""
 
-#: ui/panels/plan_trip_panel.gd
+#: ui/panels/plan_trip_panel.gd ui/panels/sea_chart_panel.gd
 msgid "1 day"
 msgstr ""
 
@@ -12002,7 +12002,7 @@ msgstr ""
 msgid "Pick the best available hired skipper."
 msgstr ""
 
-#: ui/panels/plan_trip_panel.gd ui/panels/sea_chart_panel.gd ui/quest_jump.gd
+#: ui/panels/plan_trip_panel.gd ui/quest_jump.gd
 msgid "Plan Trip"
 msgstr ""
 
@@ -12026,7 +12026,7 @@ msgstr ""
 msgid "Sailing for %s"
 msgstr ""
 
-#: ui/panels/plan_trip_panel.gd ui/panels/sea_chart_panel.gd
+#: ui/panels/plan_trip_panel.gd
 msgid "Same day"
 msgstr ""
 
@@ -12086,7 +12086,7 @@ msgstr ""
 msgid "You skipper and fish each sea day by hand."
 msgstr ""
 
-#: ui/panels/quest_panel.gd
+#: ui/panels/quest_panel.gd ui/panels/sea_chart_panel.gd
 msgid "%d days left"
 msgstr ""
 
@@ -12122,7 +12122,7 @@ msgstr ""
 msgid "%s of %s"
 msgstr ""
 
-#: ui/panels/quest_panel.gd
+#: ui/panels/quest_panel.gd ui/panels/sea_chart_panel.gd
 msgid "1 day left"
 msgstr ""
 
@@ -12267,7 +12267,7 @@ msgid "Save & Load"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "%.0f%% avg"
+msgid "%d done"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -12275,19 +12275,39 @@ msgid "%d of %d free"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "%d pot%s"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
 msgid "%d pot%s set. Ready in %d days."
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "%d/%d at sea"
+msgid "%d pot%s, bait gone"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "%s Lv.%d"
+msgid "%d pot%s, bait running out"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "%d pot%s, ready in %d days"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "%d pot%s, ready to haul"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "%d pot%s, ready tomorrow"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "%d to %d fish"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "%s D%d"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "%s from %s"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -12295,19 +12315,19 @@ msgid "%s pots"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "+%d day%s: %s\n%s"
+msgid "%s, holds %d crates"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "+%dd"
+msgid "Almost gone"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "10 nm"
+msgid "Arrives in %d days"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Absent (%.0f%%)"
+msgid "Arrives tomorrow"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -12315,19 +12335,15 @@ msgid "At berth"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Auto: %s (%d done)"
+msgid "Boats bring home less until it grows back."
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Bait gone"
+msgid "Boats from %s fish here."
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Bait running out"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
-msgid "Berths %d/%d"
+msgid "Boats from %s fish here. Open that harbor first."
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -12339,15 +12355,19 @@ msgid "Boats reach this ground from %s"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Bound for %s"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
 msgid "Bring the catch to the Cold Store"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "CREW ABOARD"
+msgid "Charter"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "Charter for %s"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "Choose a boat and crew"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -12355,23 +12375,27 @@ msgid "Close chart (M or Esc)"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "ETA"
+msgid "Crew aboard"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "FISHING GROUND"
+msgid "Day %d of %d"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "FLEET"
+msgid "Days, cost and storm risk of every ground"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Ferry in %d day%s: %s"
+msgid "Empty berth\nBuy a boat"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Fish Stock Survey"
+msgid "Expected catch"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "Fish found"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -12379,27 +12403,31 @@ msgid "Fish in stock"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Fleet & Repair"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd ui/panels/town_panel.gd
-msgid "From %s"
+msgid "Fish stock"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Fuel & Prep"
+msgid "Fished from %s"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Ground is not yet open"
+msgid "Fished from here"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "HARBOR"
+msgid "Fishing at %s"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Harbors & Freight (B)"
+msgid "Fourth berth opens\nat %s tier"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "Fuel and prep"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "Harbors and freight (B)"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -12407,11 +12435,19 @@ msgid "Haul in"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
+msgid "Healthy"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "Home on %s"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
 msgid "Home. The cove, the town of Lyngvik and the lighthouse on the headland."
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Hull Condition"
+msgid "How much fish is left on every ground"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -12419,7 +12455,7 @@ msgid "Hull repaired!"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Inspect %s"
+msgid "Leave it alone for 30 days and it grows back twice as fast."
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -12427,11 +12463,31 @@ msgid "Lose the bait?"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Moored at Berth %d"
+msgid "Mid and deep water"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "No manager yet."
+msgid "Moored at berth %d"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "Nobody yet"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "Not charted yet"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "Not charted yet. The story takes you here."
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "Not enough money"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "Not open yet"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -12439,27 +12495,19 @@ msgid "Nothing in them yet, and the bait is lost"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Open Fish Journal (J)"
+msgid "On the ferry"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Open Plan Trip drawer"
+msgid "Open in Logbook (J)"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Overall Sea Health: %.0f%%"
+msgid "Overfished"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Owner"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
-msgid "Phase"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
-msgid "Plan Trip Here"
+msgid "Plan trip here"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -12467,31 +12515,23 @@ msgid "Pots back on the quay."
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Reach 2 hearts with Dr. Noor Haddad or finish Chapter 2 to unlock stock survey data."
+msgid "Reach 2 hearts with Dr. Noor Haddad or finish Chapter 2 to see the fish stock."
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Ready in %d day%s"
+msgid "Repair hull, %s"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Ready to haul"
+msgid "Repeat trip paused"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Ready to sail. Pick a fishing ground or manage standing orders."
+msgid "Repeats this trip"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Repair Hull ($%.0f)"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
-msgid "Resting (2x regrowth)"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
-msgid "SKARRA ISLE"
+msgid "Resting. The fish grow back twice as fast."
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -12499,15 +12539,11 @@ msgid "Sail to %s"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Sea Days"
+msgid "Sailing to %s"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Select a ground node or boat chip on the chart."
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
-msgid "Set"
+msgid "Second berth opens\nat %s tier"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -12515,23 +12551,19 @@ msgid "Set %d pot%s for %d bait. Ready in %d days."
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Species Seen"
+msgid "Set pots, 1 bait each"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Stock"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
-msgid "Stock (Locked)"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
-msgid "Storm Odds"
+msgid "Shallow and mid water"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
 msgid "Storm in %d days. It can wreck pots."
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "Storm risk"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -12547,27 +12579,35 @@ msgid "Take in"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
+msgid "There is plenty of fish here."
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "Thin"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
+msgid "Third berth opens\nat %s tier"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd
 msgid "This harbor is on screen"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Toggle fish stock ecology bars on the chart"
+msgid "Time at sea"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd ui/save_slot_picker.gd
+msgid "Today"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Uncharted"
+msgid "Weather there today"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
-msgid "Weather: %s"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
-msgid "fish"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd
-msgid "harbor"
+msgid "Whole sea"
 msgstr ""
 
 #: ui/panels/stock_panel.gd
@@ -12784,6 +12824,10 @@ msgstr ""
 
 #: ui/panels/town_panel.gd
 msgid "Fresh requests post weekly. Missed deadlines expire and rotate back into the harbor board."
+msgstr ""
+
+#: ui/panels/town_panel.gd
+msgid "From %s"
 msgstr ""
 
 #: ui/panels/town_panel.gd
@@ -13175,10 +13219,6 @@ msgid "This file can't be opened."
 msgstr ""
 
 #: ui/save_slot_picker.gd
-msgid "Today"
-msgstr ""
-
-#: ui/save_slot_picker.gd
 msgid "Unreadable save"
 msgstr ""
 
@@ -13188,6 +13228,10 @@ msgstr ""
 
 #: ui/save_slot_picker.gd
 msgid "Your save from %s is replaced by today."
+msgstr ""
+
+#: ui/sea_chart_art.gd
+msgid "10 nautical miles"
 msgstr ""
 
 #: ui/settings_page.gd

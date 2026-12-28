@@ -77,6 +77,11 @@ Ships as separate PRs in this order, with a playtest between them.
 | 5 | Tutorial | **Gunnar guides the first day** step by step, locking off-path controls (greyed dock buttons with lock icons, clock paused until time-pass, Mira Solis hired, boat returns before unlock). Skip lives in the harbor menu (`Esc`) with a confirmation. First-time tips for later features, replayable unlocked from the Help page (#243). |
 | 6 | Map depth | Terraced, richer Skarra terrain; distant islands and haze behind all three harbors; a backdrop per fishing ground; clear shallows, seabed and darker deep water. Inside the existing draw-call and fps budgets. Built in `sea_backdrop.gd`; the farthest zoom tilts up (-44° to -29°) so the islands are in frame. |
 
+The Sea Chart (#276) is a folded paper chart on a wooden table. Every ground shows
+its days, cost and storm risk, or what still keeps it closed, without a click. A
+paper slip on the right tells more about the chosen ground, boat or harbor and has
+the one main button; a tray below has a place for every berth.
+
 The Logbook is an open book as wide as the screen between the top bar and the
 dock. Popups never cover a panel: while one is open, toasts and banners use the
 gap in the top bar, one at a time.
@@ -385,7 +390,7 @@ room like today's `cutaway_room.gd`.
 - **Grounds:** 6 home grounds (Harbor Shallows, Outer Shelf, Kelp Trench, Seal
   Rocks, Northern Banks, The Deep) + 2 per branch harbor. Each shows travel
   days, bands, species seen, **stock %** (after Ch3), and weather.
-- **Boats as chips** that move along routes; click for the trip card.
+- **Boats** on their routes with a name flag; click for the trip.
 - **Fleet:** boats are data with a hull class (Skiff, Cutter, Longliner,
   Trawler), crew slots, hold size and part slots (§8.3). Several trips can run
   at once (one per boat).

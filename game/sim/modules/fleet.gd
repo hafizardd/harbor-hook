@@ -896,7 +896,7 @@ func tick_standing_orders() -> void:
 		if is_boat_at_sea(boat_id):
 			continue
 		if float(b.get("condition", 100.0)) < float(order.get("condition_limit", 30.0)):
-			order["paused_reason"] = Loc.f("Condition below %.0f%% — repair needed.", float(order.get("condition_limit", 30.0)))
+			order["paused_reason"] = Loc.f("Condition below %.0f%%: repair needed.", float(order.get("condition_limit", 30.0)))
 			continue
 		var skipper_id := str(order.get("skipper_id", "crew"))
 		var crew_ids: Array = order.get("crew_ids", [])

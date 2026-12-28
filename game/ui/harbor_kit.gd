@@ -33,9 +33,10 @@ const SURFACE_PATHS := {
 	"focus_ring": "res://assets/textures/ui/focus_ring.png",
 	"pegboard": "res://assets/textures/ui/pegboard.png",
 	"tackle_box": "res://assets/textures/ui/tackle_box.png",
+	"chart_table": "res://assets/textures/ui/chart_table.png",
 }
 
-const DARK_SURFACES := ["chalkboard", "blueprint", "red_roof", "wood_frame", "tackle_box"]
+const DARK_SURFACES := ["chalkboard", "blueprint", "red_roof", "wood_frame", "tackle_box", "chart_table"]
 ## Surfaces with a 12 px 9-slice margin; the others use 16.
 const SLIM_SURFACES := ["wood_crate", "focus_ring", "tackle_box"]
 
