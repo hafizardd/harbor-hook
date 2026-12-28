@@ -72,7 +72,7 @@
       "buyer_name": "Harbor Wholesaler",
       "title": "Oak-Smoked Parcel",
       "species_id": "",
-      "species_name": "Any Smoked Fish",
+      "species_name": "Any smoked fish",
       "is_smoked": true,
       "qty_per_cycle": 3,
       "interval_days": 10,

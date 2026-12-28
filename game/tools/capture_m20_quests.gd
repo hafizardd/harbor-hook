@@ -81,11 +81,10 @@ func _run() -> void:
 	await _save("quests_story.png")
 
 	qp.set_tab("side")
-	qp.set_side_filter("available")
 	await _wait_frames(10)
 	await _save("quests_side_avail.png")
 
-	qp.set_side_filter("active")
+	qp.select_quest(str(sim.quests.get_side_quests("active")[0]["id"]) if not sim.quests.get_side_quests("active").is_empty() else "")
 	await _wait_frames(10)
 	await _save("quests_side_active.png")
 

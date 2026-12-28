@@ -2120,9 +2120,6 @@ msgstr "Atlas The Deep"
 msgid "Any Fish"
 msgstr "Ikan Apa Saja"
 
-msgid "Any Smoked Fish"
-msgstr "Ikan Asap Apa Saja"
-
 msgid "Banks Redfish Stall"
 msgstr "Lapak Redfish"
 
@@ -3664,9 +3661,6 @@ msgstr "Jual tangkapan"
 
 msgid "Send the boat out"
 msgstr "Berangkatkan kapal"
-
-msgid "Side quests start when you accept them. Go To takes you straight to the place."
-msgstr "Misi sampingan mulai setelah kamu terima. Ke Sana langsung membawamu ke tempatnya."
 
 msgid "Skip to tomorrow with +1d"
 msgstr "Langsung ke besok dengan +1 hari"
@@ -8489,17 +8483,8 @@ msgstr "Kamu (pancing sendiri)"
 msgid "needs a skipper"
 msgstr "butuh nakhoda"
 
-msgid "%.2f Rep"
-msgstr "%.2f Rep"
-
-msgid "%d cycles (%dd each)"
-msgstr "%d kiriman (tiap %d hari)"
-
 msgid "%d more side quest%s open in later story chapters."
 msgstr "%1$d misi sampingan lagi terbuka di bab berikutnya."
-
-msgid "%dd to finish after accepting"
-msgstr "Selesaikan dalam %d hari setelah diterima"
 
 msgid "Accept"
 msgstr "Terima"
@@ -8510,38 +8495,11 @@ msgstr "Terima dan mulai lacak misi ini"
 msgid "Accepted: %s"
 msgstr "Diterima: %s"
 
-msgid "Active (%d)"
-msgstr "Aktif (%d)"
-
-msgid "Available (%d)"
-msgstr "Tersedia (%d)"
-
-msgid "Award"
-msgstr "Pencapaian"
-
 msgid "Awards"
 msgstr "Pencapaian"
 
-msgid "Board %dd"
-msgstr "Sisa %d hari"
-
-msgid "Completed (%d)"
-msgstr "Selesai (%d)"
-
-msgid "Completed Steps (%d)"
-msgstr "Langkah Selesai (%d)"
-
 msgid "Could not accept quest."
 msgstr "Misinya tidak bisa diterima."
-
-msgid "Current Chapter"
-msgstr "Bab Saat Ini"
-
-msgid "Cycle %d of %d"
-msgstr "Kiriman %d dari %d"
-
-msgid "Done x%d"
-msgstr "Selesai x%d"
 
 msgid "Earned"
 msgstr "Diraih"
@@ -8549,62 +8507,17 @@ msgstr "Diraih"
 msgid "Everything in reach is open."
 msgstr "Semua yang bisa dibuka sudah terbuka."
 
-msgid "Focus"
-msgstr "Fokus"
-
-msgid "Focused"
-msgstr "Difokuskan"
-
 msgid "Freeplay"
 msgstr "Main bebas"
 
 msgid "From %s"
 msgstr "Dari %s"
 
-msgid "Logbook Hint"
-msgstr "Petunjuk Logbook"
-
-msgid "Milestones Unlocked"
-msgstr "Pencapaian Diraih"
-
-msgid "Missed cycle penalty: -%.2f reputation"
-msgstr "Denda kiriman terlewat: -%.2f reputasi"
-
-msgid "No active side quests. Accept a request, atlas or contract from Available to start tracking it."
-msgstr "Belum ada misi sampingan aktif. Terima permintaan, atlas, atau kontrak dari Tersedia untuk mulai melacaknya."
-
-msgid "No completed side quests yet."
-msgstr "Belum ada misi sampingan yang selesai."
-
-msgid "No side quests are on offer right now. Advance the story or wait for the next Notice Board posting."
-msgstr "Tidak ada misi sampingan saat ini. Lanjutkan cerita atau tunggu kabar baru di Papan Pengumuman."
-
-msgid "No story step is active right now. Check Side Quests for harbor requests and contracts."
-msgstr "Tidak ada langkah cerita saat ini. Lihat Misi Sampingan untuk permintaan dan kontrak."
-
-msgid "Objective"
-msgstr "Tujuan"
-
-msgid "Pin this quest as the HUD's focused quest"
-msgstr "Jadikan misi ini fokus di layar"
-
-msgid "Shown on the left HUD tracker"
-msgstr "Tampil di panel kiri layar"
-
-msgid "Side (%d)"
-msgstr "Sampingan (%d)"
-
-msgid "Side Quests"
-msgstr "Misi Sampingan"
-
 msgid "Sign"
 msgstr "Teken"
 
 msgid "Sign this standing contract"
 msgstr "Teken kontrak tetap ini"
-
-msgid "Unlocked"
-msgstr "Terbuka"
 
 msgid "Unlocks"
 msgstr "Buka Kunci"
@@ -10294,3 +10207,129 @@ msgstr "Air dangkal"
 
 msgid "You need %s more"
 msgstr "Kurang %s"
+
+msgid "Any smoked fish"
+msgstr "Ikan asap apa saja"
+
+msgid "10 trips, nothing spoiled"
+msgstr "10 trip tanpa busuk"
+
+msgid "Build the Port"
+msgstr "Jadi Pelabuhan Besar"
+
+msgid "Catch a golden fish"
+msgstr "Tangkap ikan emas"
+
+msgid "Finish 3 contracts"
+msgstr "3 kontrak selesai"
+
+msgid "Land 10 by hand"
+msgstr "Pancing 10 ikan"
+
+msgid "Land your first fish"
+msgstr "Ikan pancing pertama"
+
+msgid "Log 20 species"
+msgstr "Catat 20 jenis ikan"
+
+msgid "Restore 5 places"
+msgstr "Pulihkan 5 tempat"
+
+msgid "Win the festival"
+msgstr "Menangkan festival"
+
+msgid "Side quests start when you accept them. The orange button takes you straight to the place."
+msgstr "Misi sampingan mulai setelah kamu terima. Tombol oranye langsung membawamu ke tempatnya."
+
+msgid "%d days left"
+msgstr "Sisa %d hari"
+
+msgid "%d days to finish."
+msgstr "Waktunya %d hari."
+
+msgid "%d deliveries, one every %d days."
+msgstr "%d kiriman, tiap %d hari sekali."
+
+msgid "%d of %d earned"
+msgstr "%d dari %d diraih"
+
+msgid "%d of %d open"
+msgstr "%d dari %d terbuka"
+
+msgid "%d of %d steps done"
+msgstr "%d dari %d langkah selesai"
+
+msgid "%d x %d days"
+msgstr "%d x %d hari"
+
+msgid "%s of %s"
+msgstr "%s dari %s"
+
+msgid "1 day left"
+msgstr "Sisa 1 hari"
+
+msgid "Delivery %d of %d."
+msgstr "Kiriman %d dari %d."
+
+msgid "Doing"
+msgstr "Dikerjakan"
+
+msgid "Done %d times"
+msgstr "Selesai %d kali"
+
+msgid "Finished"
+msgstr "Sudah selesai"
+
+msgid "Friendship with %s: +%.1f hearts"
+msgstr "Persahabatan dengan %s: +%.1f hati"
+
+msgid "Last day"
+msgstr "Hari terakhir"
+
+msgid "Miss a delivery: -%.2f reputation"
+msgstr "Kiriman terlewat: -%.2f reputasi"
+
+msgid "No limit"
+msgstr "Tanpa batas"
+
+msgid "No story step is active right now. Side quests has requests and contracts from the harbor."
+msgstr "Belum ada langkah cerita saat ini. Permintaan dan kontrak ada di Misi sampingan."
+
+msgid "Nothing new on the Notice Board. New requests come every few days."
+msgstr "Belum ada yang baru di Papan Pengumuman. Permintaan baru datang tiap beberapa hari."
+
+msgid "Nothing yet. Accept an offer below."
+msgstr "Belum ada. Terima tawaran di bawah."
+
+msgid "On offer"
+msgstr "Tawaran"
+
+msgid "On the board for %d more days."
+msgstr "Masih di papan %d hari lagi."
+
+msgid "On the board until tomorrow."
+msgstr "Di papan sampai besok."
+
+msgid "Opens next"
+msgstr "Terbuka berikutnya"
+
+msgid "Reward"
+msgstr "Hadiah"
+
+msgid "Show on harbor screen"
+msgstr "Tampilkan di layar"
+
+msgid "Shown on harbor screen"
+msgstr "Tampil di layar"
+
+msgid "Side quests"
+msgstr "Misi sampingan"
+
+msgid "Stamps"
+msgstr "Perangko"
+
+msgid "The harbor screen shows this quest at the top left"
+msgstr "Misi ini tampil di kiri atas layar pelabuhan"
+
+msgid "Go to %s"
+msgstr "Ke %s"

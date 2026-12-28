@@ -4,6 +4,7 @@
     {
       "id": "ms_first_catch",
       "title": "Salt on Your Sleeves",
+      "label": "Land your first fish",
       "description": "Land your very first fish.",
       "achievement_id": "ACH_FIRST_CATCH",
       "metric": "hand_catches",
@@ -13,6 +14,7 @@
     {
       "id": "ms_ten_hand_catches",
       "title": "Steady Wrist",
+      "label": "Land 10 by hand",
       "description": "Land 10 fish by hand.",
       "achievement_id": "ACH_HAND_10",
       "metric": "hand_catches",
@@ -22,6 +24,7 @@
     {
       "id": "ms_sell_one_tonne",
       "title": "First Tonne",
+      "label": "Sell 1,000 kg of fish",
       "description": "Sell 1,000 kg of fish across your career.",
       "achievement_id": "ACH_SELL_1000KG",
       "metric": "sold_weight_kg",
@@ -31,6 +34,7 @@
     {
       "id": "ms_sell_hundred_kg",
       "title": "Busy Scales",
+      "label": "Sell 100 kg of fish",
       "description": "Sell 100 kg of fish across your career.",
       "achievement_id": "ACH_SELL_100KG",
       "metric": "sold_weight_kg",
@@ -40,6 +44,7 @@
     {
       "id": "ms_clean_trips_10",
       "title": "Cold Hold Discipline",
+      "label": "10 trips, nothing spoiled",
       "description": "Complete 10 boat trips with no spoiled crates.",
       "achievement_id": "ACH_CLEAN_TRIPS_10",
       "metric": "clean_trips",
@@ -49,6 +54,7 @@
     {
       "id": "ms_golden_morph",
       "title": "Gold in the Net",
+      "label": "Catch a golden fish",
       "description": "Catch a rare golden morph fish.",
       "achievement_id": "ACH_GOLDEN_MORPH",
       "metric": "golden_morphs",
@@ -58,6 +64,7 @@
     {
       "id": "ms_species_10",
       "title": "Gunnar's Master Rod",
+      "label": "Log 10 species",
       "description": "Discover 10 species in the fish journal.",
       "achievement_id": "ACH_SPECIES_10",
       "metric": "species_count",
@@ -67,6 +74,7 @@
     {
       "id": "ms_species_20",
       "title": "Island Naturalist",
+      "label": "Log 20 species",
       "description": "Discover 20 species in the fish journal.",
       "achievement_id": "ACH_SPECIES_20",
       "metric": "species_count",
@@ -76,6 +84,7 @@
     {
       "id": "ms_festival_win",
       "title": "Harbor Cup Winner",
+      "label": "Win the festival",
       "description": "Win 1st place at the Harbor Festival.",
       "achievement_id": "ACH_FESTIVAL_WIN",
       "metric": "festival_wins",
@@ -85,6 +94,7 @@
     {
       "id": "ms_contracts_3",
       "title": "Trusted Supplier",
+      "label": "Finish 3 contracts",
       "description": "Complete 3 buyer contracts without breaching.",
       "achievement_id": "ACH_CONTRACTS_3",
       "metric": "contracts_completed",
@@ -94,6 +104,7 @@
     {
       "id": "ms_town_5",
       "title": "Lights on the Hill",
+      "label": "Restore 5 places",
       "description": "Open 5 Lyngvik town restoration projects.",
       "achievement_id": "ACH_TOWN_5",
       "metric": "town_projects",
@@ -103,6 +114,7 @@
     {
       "id": "ms_tier_4",
       "title": "Port of Lyngvik",
+      "label": "Build the Port",
       "description": "Expand the harbor to Tier 4 Port.",
       "achievement_id": "ACH_TIER_4",
       "metric": "harbor_tier",
