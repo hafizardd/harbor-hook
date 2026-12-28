@@ -69,7 +69,7 @@ const DRAWER_OUT_TIME := 0.12
 
 ## Real seconds from midnight to midnight at 1x; 2x and 3x divide it.
 const DAY_SECONDS := 300.0
-const WARMUP_FRAME_GAP := 2
+const WARMUP_FRAME_GAP := 4
 
 var sim: HarborSim
 var _speed_level: int = 0 # 0=paused, 1=1x, 2=2x, 3=3x

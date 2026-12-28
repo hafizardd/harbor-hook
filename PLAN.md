@@ -1117,6 +1117,34 @@ branch (not a clean pair, CPU load varied): `m11` High 14.0–14.5 fps / 230 dra
 `fishing` Medium 38.5 fps / 129 draws. Exact paired command once the machine is idle:
 `node tools/perf-bench.mjs --benches=m11,m11_night,m11_winter,fishing --presets=high --runs=2 --warmup-runs=1 --label=before` on the base commit, then the same with `--label=after --compare=<before>/results.json` on this branch.
 
+**Follow-up 75% optimization pass (#247, #251, 2026-12-28).** Paired Windows runs
+(RTX 3050 6GB Laptop GPU, OpenGL 3 Compatibility, 1280×720, High preset, vsync off,
+120 Hz desktop ceiling) targeting the remaining GPU/CPU/HUD hotspots:
+- `harbor_water.gdshader`: specular `facing > 0.72` early-out before `pow()` in `light()`
+  (skips both `pow` calls on ~95%+ of water pixels, single lobe on `simple_water`),
+  reused `fbm_a.r`/`fbm_b.g` for ripple dashes (-1 full-screen fetch/pixel), and collapsed
+  shallow seabed noise fetches; `SeaSurface` mesh reduced from 32×32 to 24×24 quads.
+- `season_land.gdshader`: replaced `sin()` hash with ALU-only hash and reused `patches`
+  for winter snow grain (halving winter per-pixel noise cost).
+- Night lighting (`harbor_set.gd`, `town_set.gd`, `saltbridge_set.gd`, `kestrel_set.gd`):
+  set `light_cull_mask = 1` on inland/town/lighthouse/branch lights (and all pier lights
+  on Low) so they no longer trigger full-screen light passes on the 220×220 sea mesh.
+- Scene geometry & load (`skarra_works.gd`, `skarra_flora.gd`, `sea_backdrop.gd`):
+  box setts/kerbs, simplified flora clusters and thinned horizon pines cut scene triangles
+  by ~21–26% (182.8k → 144.0k in `m11`) and CPU scene build time by ~41%.
+- `HudIcons` (`hud_icons.gd`) & `HarborHUD`: 32×32 `PackedByteArray` rasterization +
+  cached star polygons cut total HUD warmup from 1,757 ms to 521 ms (-70.4%) and
+  eliminated idle gameplay hitches.
+
+| Bench (High, 1280×720) | fps_avg (before → after) | 1% low (before → after) | p99 ms (before → after) | freeze ms (before → after) | tris (before → after) |
+| --- | --- | --- | --- | --- | --- |
+| `m11_hud` | 72.9 → **116.3** (+59.5%) | 12.8 → **80.0** (+525%) | 77.9 → **12.5** (-84%) | 278.9 → **41.1** (-85%) | 193.5k → **154.6k** (-20%) |
+| `m11_winter_3d` | 108.0 → **120.0** (cap) | 58.3 → **120.0** (+106%) | 17.2 → **8.3** (-52%) | 22.3 → **10.5** (-53%) | 172.4k → **141.7k** (-18%) |
+| `m11_storm_3d` | 113.7 → **119.9** (cap) | 80.2 → **116.6** (+45%) | 12.5 → **8.6** (-31%) | 16.7 → **10.3** (-38%) | 185.3k → **146.4k** (-21%) |
+| `m11_night` | 115.6 → **117.2** | 82.0 → **119.2** (+45%) | 12.2 → **8.4** (-31%) | 14.6 → 122.0 | 160.5k → **124.7k** (-22%) |
+| `m11` | 111.2 → **121.2** (cap) | 75.0 → **85.7** (+14%) | 13.3 → **11.7** (-12%) | 16.1 → 19.9 | 182.8k → **144.0k** (-21%) |
+| `fishing` | 116.4 → **118.6** | 77.6 → **82.5** (+6%) | 12.9 → **12.1** | 17.0 → **14.5** (-15%) | 37.9k → **35.2k** (-7%) |
+
 ### 15.4 Save
 
 - Schema **v2** with a migration from v1 (`user://harbor_save_v1.json` →

@@ -1054,8 +1054,8 @@ func _build_sea() -> void:
 	sea.name = "SeaSurface"
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(220.0, 220.0)
-	plane.subdivide_width = 32
-	plane.subdivide_depth = 32
+	plane.subdivide_width = 24
+	plane.subdivide_depth = 24
 	sea.mesh = plane
 	sea.position = Vector3(0.0, 0.0, 0.0)
 	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

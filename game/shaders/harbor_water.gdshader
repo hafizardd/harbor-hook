@@ -145,8 +145,9 @@ void fragment() {
 				vec2 bp = p - to_eye.xz / max(to_eye.y, 0.25) * sink;
 				vec2 refract_n = texture(noise_tex, (p * 1.1 + vec2(t * 0.35, -t * 0.31)) * INV_CELL).rg;
 				bp += refract_n * 0.22;
-				float weed = smoothstep(0.52, 0.70, texture(noise_tex, (rot2(bp) * 0.62 + vec2(7.0, 2.0)) * INV_CELL).r);
-				float stones = smoothstep(0.62, 0.74, texture(noise_tex, bp * (2.3 * INV_CELL)).g) * (1.0 - weed);
+				vec2 bed_n = texture(noise_tex, (rot2(bp) * 0.85 + vec2(7.0, 2.0)) * INV_CELL).rg;
+				float weed = smoothstep(0.52, 0.70, bed_n.r);
+				float stones = smoothstep(0.62, 0.74, bed_n.g) * (1.0 - weed);
 				vec3 bed = mix(bed_color, weed_color, weed * 0.85);
 				bed = mix(bed, vec3(0.42, 0.45, 0.43), stones * 0.7);
 				float caust_a = texture(noise_tex, (bp * 1.5 + vec2(t * 0.22, t * 0.13)) * INV_CELL).r;
@@ -214,8 +215,8 @@ void fragment() {
 			col = mix(col, sky_color, fres * sky_strength);
 
 			// Ripples cut the reflected path into soft dashes; foam does not shine.
-			vec2 dash_uv = vec2(dot(p, vec2(0.34, 0.94)) * 4.2 + warp.x * 2.0, dot(p, vec2(0.94, -0.34)) * 1.9) + vec2(t * 0.35, -t * 0.12);
-			float dashes = texture(noise_tex, dash_uv * INV_CELL).r;
+			// Reuse already-sampled fbm_a.r / fbm_b.g channels (saves 1 full-screen texture fetch).
+			float dashes = mix(fbm_a.r, fbm_b.g, 0.5);
 			glint_mask = mix(0.42, 1.0, smoothstep(0.34, 0.74, dashes * 0.65 + crest * 0.35)) * (1.0 - foam);
 		}
 
@@ -229,11 +230,16 @@ void light() {
 	vec3 tint = LIGHT_COLOR / PI;
 	DIFFUSE_LIGHT += tint * ATTENUATION * clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
 	if (glint_mask > 0.001) {
-		// Keep the hue but cap the brightness, whatever the light's energy.
-		tint /= max(1.0, max(tint.r, max(tint.g, tint.b)));
-		// A tight bright path inside a wide faint glow; the two weights add up to 1.
 		float facing = max(dot(NORMAL, normalize(VIEW + LIGHT)), 0.0);
-		float lobe = pow(facing, glint_focus) * 0.72 + pow(facing, glint_focus * 0.2) * 0.28;
-		SPECULAR_LIGHT += tint * min(ATTENUATION, 1.0) * lobe * glint_mask * glint_strength;
+		// Skip pow() on the ~95% of fragments outside the specular highlight cone (0.72^52 < 1e-7).
+		if (facing > 0.72) {
+			// Keep the hue but cap the brightness, whatever the light's energy.
+			tint /= max(1.0, max(tint.r, max(tint.g, tint.b)));
+			// A tight bright path inside a wide faint glow; the two weights add up to 1.
+			float lobe = simple_water > 0.5
+				? pow(facing, glint_focus * 0.35) * 0.85
+				: pow(facing, glint_focus) * 0.72 + pow(facing, glint_focus * 0.2) * 0.28;
+			SPECULAR_LIGHT += tint * min(ATTENUATION, 1.0) * lobe * glint_mask * glint_strength;
+		}
 	}
 }

@@ -207,30 +207,29 @@ static func _mesh(kind: String) -> ArrayMesh:
 				var reach := 0.10 + 0.05 * float(i % 3)
 				_blade(b, out * 0.03, out * reach + Vector3(0.0, 0.24 + 0.05 * float(i % 2), 0.0), 0.06, Color(0.38, 0.50, 0.28), Color(0.58, 0.68, 0.38))
 		"Wildflowers":
-			for i in 5:
-				var a := TAU * float(i) / 5.0 + 0.4
+			for i in 4:
+				var a := TAU * float(i) / 4.0 + 0.4
 				var at := Vector3(cos(a), 0.0, sin(a)) * (0.10 + 0.05 * float(i % 2))
 				var top := at * 1.35 + Vector3(0.0, 0.20 + 0.05 * float(i % 3), 0.0)
-				_blade(b, at * 0.5, top, 0.03, Color(0.36, 0.50, 0.28), Color(0.44, 0.58, 0.32))
-				_blade(b, at * 0.4, at * 2.0 + Vector3(0.0, 0.11, 0.0), 0.05, Color(0.36, 0.50, 0.28), Color(0.50, 0.62, 0.36))
-				b.blob(Vector3(0.058, 0.040, 0.058), Transform3D(Basis.IDENTITY, top + Vector3(0.0, 0.01, 0.0)), Color(1.04, 1.04, 1.04), 5, 3)
+				_blade(b, at * 0.5, top, 0.035, Color(0.36, 0.50, 0.28), Color(0.44, 0.58, 0.32))
+				b.blob(Vector3(0.062, 0.042, 0.062), Transform3D(Basis.IDENTITY, top + Vector3(0.0, 0.01, 0.0)), Color(1.04, 1.04, 1.04), 4, 2)
 		"Ferns":
-			for i in 7:
-				var a := TAU * float(i) / 7.0
+			for i in 6:
+				var a := TAU * float(i) / 6.0
 				var out := Vector3(cos(a), 0.0, sin(a))
 				_frond(b, out, 0.34 + 0.05 * float(i % 2), 0.20 + 0.05 * float(i % 3))
 		"HeatherBushes":
-			for spec: Array in [[Vector3(0, 0.10, 0), 0.24], [Vector3(0.17, 0.07, 0.09), 0.17], [Vector3(-0.13, 0.08, 0.13), 0.18], [Vector3(-0.02, 0.06, -0.18), 0.16]]:
+			for spec: Array in [[Vector3(0, 0.10, 0), 0.25], [Vector3(0.16, 0.07, 0.09), 0.18], [Vector3(-0.14, 0.07, -0.10), 0.18]]:
 				var r := float(spec[1])
-				b.blob(Vector3(r, r * 0.92, r), Transform3D(Basis(Vector3.UP, r * 20.0), spec[0]), Color(0.86, 0.88, 0.82), 6, 4)
+				b.blob(Vector3(r, r * 0.92, r), Transform3D(Basis(Vector3.UP, r * 20.0), spec[0]), Color(0.86, 0.88, 0.82), 5, 2)
 		"MossyRocks":
 			_rock(b)
 		_:
-			for i in 5:
-				var a := TAU * float(i) / 5.0 + 0.6 * float(i % 2)
-				var r := 0.075 + 0.028 * float((i * 7) % 3)
-				var at := Vector3(cos(a), 0.0, sin(a)) * (0.05 + 0.055 * float(i))
-				b.cyl(r, r * 0.55, r * 0.75, Transform3D(Basis(Vector3.UP, a).scaled(Vector3(1.25, 1.0, 0.9)), at), [Color(0.76, 0.74, 0.69), Color(0.62, 0.63, 0.62), Color(0.84, 0.79, 0.70)][i % 3] as Color, 6)
+			for i in 3:
+				var a := TAU * float(i) / 3.0 + 0.6 * float(i % 2)
+				var r := 0.085 + 0.028 * float((i * 7) % 3)
+				var at := Vector3(cos(a), 0.0, sin(a)) * (0.05 + 0.065 * float(i))
+				b.cyl(r, r * 0.55, r * 0.75, Transform3D(Basis(Vector3.UP, a).scaled(Vector3(1.25, 1.0, 0.9)), at), [Color(0.76, 0.74, 0.69), Color(0.62, 0.63, 0.62), Color(0.84, 0.79, 0.70)][i % 3] as Color, 5)
 	return b.mesh()
 
 
@@ -266,8 +265,8 @@ static func _frond(b: WorldBatch, out: Vector3, reach: float, lift: float) -> vo
 
 ## Faceted boulder, moss on the faces that look at the sky.
 static func _rock(b: WorldBatch) -> void:
-	var rings: Array = [[0.62, -0.12, 0.0], [0.98, 0.18, 0.25], [0.78, 0.56, 0.6], [0.36, 0.80, 0.2]]
-	var sides := 7
+	var rings: Array = [[0.62, -0.12, 0.0], [0.98, 0.24, 0.25], [0.54, 0.70, 0.5]]
+	var sides := 5
 	var pts: Array = []
 	for r in rings.size():
 		var row: Array[Vector3] = []

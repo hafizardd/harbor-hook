@@ -1149,6 +1149,7 @@ func _light(pos: Vector3, energy: float, reach: float) -> void:
 	light.light_color = HarborArt.LANTERN
 	light.omni_range = reach
 	light.omni_attenuation = 1.4
+	light.light_cull_mask = 1 # quay lanterns skip full-screen sea light pass (#251)
 	light.position = pos
 	add_child(light)
 	if time_of_day != null:

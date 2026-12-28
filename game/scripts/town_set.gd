@@ -580,6 +580,7 @@ func _build_lamps() -> void:
 		light.light_color = HarborArt.LANTERN
 		light.omni_range = 6.5
 		light.omni_attenuation = 1.4
+		light.light_cull_mask = 1 # town terrace lights skip full-screen sea light pass (#251)
 		add_child(light)
 		if _tod != null:
 			_tod.register_lantern(light, 1.5, null)
