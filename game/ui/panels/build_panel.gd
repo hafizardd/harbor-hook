@@ -904,7 +904,9 @@ func _populate_what_you_get(parent: VBoxContainer, next_info: Dictionary, next_t
 		var btxt := str(first.get("name", ""))
 		if unlocked_buildings.size() > 1:
 			btxt = Loc.f("%s +%d more", [btxt, unlocked_buildings.size() - 1])
-		_paper_lbl(brow, Loc.f("New building: %s", btxt), 12, true, HarborKit.INK_DARK, true)
+		var blbl := _paper_lbl(brow, Loc.f("New building: %s", btxt), 12, true, HarborKit.INK_DARK, true)
+		blbl.name = "NewBuildingLabel"
+		blbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL # or it wraps after every letter
 
 
 func _build_top_tier_card() -> void:
