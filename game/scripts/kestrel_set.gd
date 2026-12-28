@@ -834,6 +834,7 @@ func _build_lamp() -> void:
 	light.light_color = HarborArt.LANTERN
 	light.omni_range = 11.0
 	light.omni_attenuation = 1.2
+	light.light_cull_mask = 1 # tower lantern skips full-screen sea light pass (#251)
 	light.position = TOWER + Vector3(0.9, 4.6, 1.6)
 	add_child(light)
 	if time_of_day != null:
@@ -1245,6 +1246,7 @@ func _build_lanterns() -> void:
 		light.light_color = HarborArt.LANTERN
 		light.omni_range = 6.0
 		light.omni_attenuation = 1.3
+		light.light_cull_mask = 1 # stone lanterns skip full-screen sea light pass (#251)
 		light.position = p + Vector3(0.0, 1.9, 0.3)
 		add_child(light)
 		if time_of_day != null:

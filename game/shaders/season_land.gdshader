@@ -27,7 +27,9 @@ varying vec3 world_pos;
 varying vec3 world_normal;
 
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
 }
 
 float noise(vec2 p) {
@@ -76,11 +78,11 @@ void fragment() {
 		}
 	}
 	float cover = 0.0;
-	if (season_snow > 0.0) {
+	if (season_snow > 0.0 && snow > 0.0) {
 		float up = normalize(world_normal).y;
 		cover = smoothstep(0.42, 0.72, up + (patches - 0.5) * 0.35) * snow * season_snow;
 		cover *= smoothstep(snow_from, snow_from + 0.35, world_pos.y);
-		c = mix(c, vec3(0.93, 0.95, 0.98) - 0.05 * noise(world_pos.xz * 3.1), cover);
+		c = mix(c, vec3(0.93, 0.95, 0.98) - 0.05 * patches, cover);
 	}
 	ALBEDO = c;
 	ROUGHNESS = rough;

@@ -4,7 +4,9 @@ extends RefCounted
 ## Avoids font glyph gaps on Web (★ ✓ ○ ⚓ …) and keeps the UI asset-free and crisp at any scale.
 
 const SIZE := 64
+const RASTER_SIZE := 32 # rasterise SDF at 32x32 (4x fewer GDScript pixels), native resize to 64x64
 static var _cache: Dictionary = {}
+static var _star_cache: Dictionary = {}
 
 
 ## Drops the cached icon textures (App.quit() calls this, see #10).
@@ -24,14 +26,23 @@ static func get_icon(icon_name: String, tint: Color = Color(0, 0, 0, 0)) -> Imag
 	var key := icon_name + "|" + tint.to_html()
 	if _cache.has(key):
 		return _cache[key]
-	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	for y in range(SIZE):
-		for x in range(SIZE):
-			var p := Vector2((float(x) + 0.5) / SIZE * 2.0 - 1.0, (float(y) + 0.5) / SIZE * 2.0 - 1.0)
+	var buf := PackedByteArray()
+	buf.resize(RASTER_SIZE * RASTER_SIZE * 4)
+	var inv_size := 2.0 / float(RASTER_SIZE)
+	var idx := 0
+	for y in range(RASTER_SIZE):
+		var py := (float(y) + 0.5) * inv_size - 1.0
+		for x in range(RASTER_SIZE):
+			var p := Vector2((float(x) + 0.5) * inv_size - 1.0, py)
 			var c := _shade(icon_name, p, tint)
 			if c.a > 0.0:
-				img.set_pixel(x, y, c)
+				buf[idx] = clampi(int(c.r * 255.0 + 0.5), 0, 255)
+				buf[idx + 1] = clampi(int(c.g * 255.0 + 0.5), 0, 255)
+				buf[idx + 2] = clampi(int(c.b * 255.0 + 0.5), 0, 255)
+				buf[idx + 3] = clampi(int(c.a * 255.0 + 0.5), 0, 255)
+			idx += 4
+	var img := Image.create_from_data(RASTER_SIZE, RASTER_SIZE, false, Image.FORMAT_RGBA8, buf)
+	img.resize(SIZE, SIZE, Image.INTERPOLATE_BILINEAR)
 	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
 	_cache[key] = tex
@@ -74,17 +85,21 @@ static func _poly(p: Vector2, pts: PackedVector2Array) -> float:
 
 
 static func _star_pts(r_out: float, r_in: float, center: Vector2) -> PackedVector2Array:
+	var key := "%.3f|%.3f|%.3f|%.3f" % [r_out, r_in, center.x, center.y]
+	if _star_cache.has(key):
+		return _star_cache[key] as PackedVector2Array
 	var pts := PackedVector2Array()
 	for i in range(10):
 		var a := -PI * 0.5 + float(i) * PI / 5.0
 		var r := r_out if i % 2 == 0 else r_in
 		pts.append(center + Vector2(cos(a), sin(a)) * r)
+	_star_cache[key] = pts
 	return pts
 
 
 static func _cov(d: float) -> float:
-	# anti-aliased coverage, ~1.5px feather
-	return clampf(0.5 - d * float(SIZE) * 0.5 / 1.4, 0.0, 1.0)
+	# anti-aliased coverage, ~1.5px feather at raster resolution
+	return clampf(0.5 - d * float(RASTER_SIZE) * 0.5 / 1.4, 0.0, 1.0)
 
 
 static func _over(dst: Color, col: Color, cov: float) -> Color:

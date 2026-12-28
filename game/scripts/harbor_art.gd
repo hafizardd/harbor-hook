@@ -104,8 +104,9 @@ static func configure_harbor_sun(sun: DirectionalLight3D, settings: Node = null)
 	sun.shadow_normal_bias = 1.2
 	sun.shadow_blur = 1.6
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 42.0 if on_web else 55.0
-	if on_web:
+	var quality := str(settings.call("get_effects_quality")) if settings != null and settings.has_method("get_effects_quality") else "high"
+	sun.directional_shadow_max_distance = 42.0 if (on_web or quality != "high") else 55.0
+	if on_web or quality == "medium":
 		RenderingServer.directional_shadow_atlas_set_size(1024, true)
 	sun.light_angular_distance = 1.5
 

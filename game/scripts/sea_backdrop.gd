@@ -344,7 +344,7 @@ func _land(b: KestrelSet.Batch, spec: Array) -> void:
 				elif beach and mid.y < 0.7:
 					col = SAND.darkened(v * 0.12)
 				b.tri(p0, p1, p2, col, col, col, Vector3(mid.x - c.x, absf(nn.normalized().y) * 40.0 + 0.5, mid.z - c.z))
-				if flat > 0.72 and mid.y > 0.9 and _rng.randf() < float(style["pines"]):
+				if flat > 0.72 and mid.y > 0.9 and _rng.randf() < float(style["pines"]) * 0.45:
 					var s := _rng.randf_range(0.9, 1.7)
 					_pines.append(Transform3D(Basis(Vector3.UP, v * TAU).scaled(Vector3(s, s, s)), mid - Vector3(0.0, 0.7 * s, 0.0)))
 					_pine_colors.append(Color(0.18, 0.33, 0.25).lerp(Color(0.30, 0.45, 0.31), _rng.randf()))

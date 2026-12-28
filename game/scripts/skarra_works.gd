@@ -25,8 +25,8 @@ static func build(b: WorldBatch) -> void:
 	var paths := Ground.PATHS
 	for i in paths.size():
 		var path: Dictionary = paths[i]
-		var line := _resample(path["points"] as Array, 0.3)
 		var kind := str(path["kind"])
+		var line := _resample(path["points"] as Array, 0.46 if kind == "cobble" else 0.40)
 		var half := float(path["width"]) * 0.5
 		match kind:
 			"cobble":
@@ -56,7 +56,7 @@ static func _wall(b: WorldBatch, face: float, low: float, high: float) -> void:
 		var x := -Ground.WALL_HALF_X - float(c % 2) * 0.2
 		var y := low + tall * float(c)
 		while x < Ground.WALL_HALF_X:
-			var w := 0.42 + Ground.hash2(x, face + float(c)) * 0.42
+			var w := 0.54 + Ground.hash2(x, face + float(c)) * 0.44
 			var out := 0.05 + Ground.hash2(x + 2.0, face) * 0.07
 			var at := Transform3D(Basis(Vector3.RIGHT, -0.05), Vector3(x + w * 0.5, y - 0.02, face - 0.16 + out - float(c) * 0.02))
 			b.slab(Vector3(w - 0.03, tall - 0.015, 0.34), at, _stone(x, face + float(c), 1.0 if c == 0 else 0.35), 0.05)
@@ -177,7 +177,7 @@ static func _covered(p: Vector2, index: int) -> bool:
 
 
 static func _setts(b: WorldBatch, line: Array, half: float, index: int) -> void:
-	var across := maxi(2, roundi(half * 2.0 / 0.31))
+	var across := maxi(2, roundi(half * 2.0 / 0.42))
 	var flush := str(Ground.PATHS[index]["id"]) == "quay_lane" # crew walk here, keep it level
 	for i in line.size() - 1:
 		var p: Vector2 = line[i][0]
@@ -193,14 +193,17 @@ static func _setts(b: WorldBatch, line: Array, half: float, index: int) -> void:
 			if _covered(q, index):
 				continue
 			var size := Vector3(w - 0.045 - salt * 0.02, 0.07, step - 0.05 - salt * 0.03)
-			b.slab(size, Transform3D(Basis(Vector3.UP, yaw + (salt - 0.5) * 0.16), _on_ground(q, (-0.040 if flush else -0.018) + salt * 0.008)), SETTS[int(salt * 3.99)].darkened(Ground.hash2(q.x, q.y) * 0.12), 0.022)
+			var pos := _on_ground(q, (-0.040 if flush else -0.018) + salt * 0.008) + Vector3(0.0, size.y * 0.5, 0.0)
+			b.box(size, Transform3D(Basis(Vector3.UP, yaw + (salt - 0.5) * 0.16), pos), SETTS[int(salt * 3.99)].darkened(Ground.hash2(q.x, q.y) * 0.12))
 		# Kerb stones, a little proud of the setts
 		for edge: float in [-1.0, 1.0]:
 			var q := p + side * edge * (half + 0.05) + dir * step * 0.5
 			if _covered(q, index) or Ground.footprint_distance(q.x, q.y) < 0.0:
 				continue
 			var salt := Ground.hash2(q.x, q.y)
-			b.slab(Vector3(0.13 + salt * 0.04, 0.12, step - 0.03), Transform3D(Basis(Vector3.UP, yaw + (salt - 0.5) * 0.1), _on_ground(q, -0.052 if flush else -0.03)), _stone(q.x, q.y, 0.6), 0.03)
+			var ksize := Vector3(0.13 + salt * 0.04, 0.12, step - 0.03)
+			var kpos := _on_ground(q, -0.052 if flush else -0.03) + Vector3(0.0, ksize.y * 0.5, 0.0)
+			b.box(ksize, Transform3D(Basis(Vector3.UP, yaw + (salt - 0.5) * 0.1), kpos), _stone(q.x, q.y, 0.6))
 
 
 ## Loose kerb stones, and log steps wherever the trail is steep.
@@ -216,7 +219,8 @@ static func _gravel_edges(b: WorldBatch, line: Array, half: float, index: int) -
 			if salt < 0.18 or _covered(q, index) or Ground.path_distance(q.x, q.y) < -0.12:
 				continue
 			var size := 0.13 + salt * 0.13
-			b.slab(Vector3(size, 0.09 + salt * 0.07, size * 1.25), Transform3D(Basis(Vector3.UP, salt * 9.0), _on_ground(q, -0.035)), _stone(q.x, q.y, 0.7), 0.045)
+			var gsize := Vector3(size, 0.09 + salt * 0.07, size * 1.25)
+			b.box(gsize, Transform3D(Basis(Vector3.UP, salt * 9.0), _on_ground(q, -0.035) + Vector3(0.0, gsize.y * 0.5, 0.0)), _stone(q.x, q.y, 0.7))
 		var ahead := _on_ground(line[i + 1][0] as Vector2, 0.0)
 		var run := p.distance_to(line[i + 1][0] as Vector2)
 		if absf(ahead.y - here.y) / maxf(run, 0.01) > 0.28 and not _covered(p, index):

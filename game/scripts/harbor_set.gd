@@ -172,6 +172,10 @@ func set_low_effects(low: bool) -> void:
 	var laundry := get_node_or_null("LaundryLine") as Node3D
 	if laundry != null:
 		laundry.visible = not low
+	for i in [2, 3]:
+		var ln := get_node_or_null("LanternLight%d" % i) as OmniLight3D
+		if ln != null:
+			ln.light_cull_mask = 1 if low else 0xFFFFFFFF
 
 
 func _build_deck() -> void:
@@ -381,6 +385,7 @@ func _build_lighthouse() -> void:
 	light.position = Vector3(0.0, y + 0.4, 0.0)
 	light.light_color = HarborArt.LANTERN
 	light.omni_range = 10.0
+	light.light_cull_mask = 1 # high in lantern room; skip full-screen sea light pass (#251)
 	lh.add_child(light)
 	_lighthouse_light = light
 	if time_of_day != null:
@@ -419,6 +424,7 @@ func _build_lighthouse() -> void:
 	_lighthouse_sweep.spot_range = 24.0
 	_lighthouse_sweep.spot_angle = 17.0
 	_lighthouse_sweep.spot_attenuation = 0.7
+	_lighthouse_sweep.light_cull_mask = 1 # sweeps over roofs and rocks, not the 220m sea mesh (#251)
 	_lighthouse_sweep.rotation_degrees = Vector3(-15.0, -90.0, 0.0)
 	_lighthouse_sweep.visible = false
 	_beam.add_child(_lighthouse_sweep)
@@ -482,6 +488,8 @@ func _build_lanterns() -> void:
 		light.omni_range = 5.5
 		light.omni_attenuation = 1.4
 		light.position = base + Vector3(0.44, 1.9, 0.0)
+		if i < 2:
+			light.light_cull_mask = 1 # inland pier lanterns skip full-screen sea light pass (#251)
 		add_child(light)
 		if time_of_day != null:
 			time_of_day.register_lantern(light, 1.6, lantern_mat if i == 0 else null)
