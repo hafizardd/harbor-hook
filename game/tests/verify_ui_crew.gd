@@ -7,6 +7,8 @@ extends SceneTree
 ##  - Roster tab: CrewCard_*, Portrait_*, PickPerk_*, XpBar_*, AssignSelect_*, synergy strip
 ##  - Training tab: unbuilt prompt + built Training Shed with In Progress & Train_* cards
 ##  - highlight_role() works recursively inside 2-column grids
+##  - A rebuild keeps the cards whose facts did not change (#287): a sale, money,
+##    one member's news, the station picker and the keyboard focus
 ##  - Fits cleanly inside 1280x720 and 2560x1440 in English and Indonesian
 ##  - Zero forbidden glyphs and clean exit via App.quit(0)
 
@@ -107,9 +109,157 @@ func _run_checks() -> void:
 			break
 	_assert(found_deckhand, "CandidateCard_* with candidate_role metadata exists inside grid")
 
+	await _check_cards_stay(sim, hud, cp)
+
 	hud.close_panel()
 	await _frames(2)
 	_finish(scene)
+
+
+func _ids(cp: CrewPanel, pattern: String) -> Dictionary:
+	var out := {}
+	for node in cp.content.find_children(pattern, "Control", true, false):
+		out[str(node.name)] = node.get_instance_id()
+	return out
+
+
+func _check_cards_stay(sim: HarborSim, hud: HarborHUD, cp: CrewPanel) -> void:
+	# Hiring: money only turns the buttons on and off.
+	sim.company.money = 5000.0
+	cp.set_tab("hire")
+	await _frames(2)
+	var before := _ids(cp, "CandidateCard_*")
+	var hire := cp.content.find_children("Hire_*", "Button", true, false)[0] as Button
+	_assert(not hire.disabled, "Hire works with money")
+	sim.company.money = 0.0
+	hud.refresh()
+	_assert(_ids(cp, "CandidateCard_*") == before, "being broke keeps the candidate cards")
+	_assert(hire.disabled and hire.tooltip_text != "", "Hire is off without money, and says why")
+	hud.close_panel()
+	sim.company.money = 5000.0
+	hud.open_panel("staff")
+	_assert(not hire.disabled and _ids(cp, "CandidateCard_*") == before, "Hire is back on when the panel opens again")
+	var first_id := str(hire.get_meta("candidate"))
+	sim.hire_staff(first_id)
+	hud.refresh()
+	var after := _ids(cp, "CandidateCard_*")
+	_assert(not after.has("CandidateCard_" + first_id) and after.size() == before.size() - 1, "a hired candidate leaves the board")
+	for key: String in after:
+		_assert(after[key] == before[key], "%s stays when somebody else is hired" % key)
+
+	# Training: the same for the courses.
+	cp.set_tab("train")
+	await _frames(2)
+	var course := cp.content.find_children("Train_*", "Button", true, false)[0] as Button
+	_assert(not course.disabled, "a course can be bought with money")
+	sim.company.money = 0.0
+	hud.refresh()
+	_assert(is_instance_valid(course) and course.is_inside_tree() and course.disabled, "a course is off without money")
+	sim.company.money = 5000.0
+
+	# Roster: a sale is no news for the crew (no clerk aboard, who would learn from it).
+	for i in range(sim.crew.hired_staff.size() - 1, -1, -1):
+		if str(sim.crew.hired_staff[i]["role"]) == "clerk":
+			sim.crew.hired_staff.remove_at(i)
+	while sim.crew.hired_staff.size() < 4:
+		var extra: Dictionary = sim.crew.get_member("mira_solis").duplicate(true)
+		extra["id"] = "extra_%d" % sim.crew.hired_staff.size()
+		sim.crew.hired_staff.append(extra)
+	cp.set_tab("roster")
+	await _frames(8)
+	var order := _card_order(cp, sim)
+	_assert(order == "", "roster cards follow the crew list (%s)" % order)
+	before = _ids(cp, "CrewCard_*")
+	_assert(before.size() == sim.hired_staff.size(), "every crew member has a card after a few frames (%d)" % before.size())
+	var sp := sim.species_db.get_by_id("cod")
+	var crate := {
+		"id": sim.next_id(), "species_id": "cod", "species_name": str(sp["name"]), "qty": 2, "grade": "B",
+		"weight_kg": 4.0, "base_price": float(sp["base_price"]), "source": "crew", "days_in_store": 0,
+		"days_until_spoil": 4, "cost_basis": 0.0,
+	}
+	sim.inventory.cold_store.append(crate)
+	var money := sim.money
+	sim.market.sell_all_best_price(false)
+	hud.refresh()
+	await _frames(4)
+	_assert(sim.money > money, "the cod is sold")
+	_assert(_ids(cp, "CrewCard_*") == before, "selling fish keeps the crew cards")
+
+	# News about one member replaces that card alone, in its place.
+	var second := str(sim.hired_staff[1]["id"])
+	sim.hired_staff[1]["fatigue"] = float(sim.hired_staff[1].get("fatigue", 0.0)) + 21.0
+	hud.refresh()
+	await _frames(2)
+	after = _ids(cp, "CrewCard_*")
+	for key: String in after:
+		_assert((after[key] == before[key]) == (key != "CrewCard_" + second), "only the tired member gets a new card (%s)" % key)
+	_assert(_card_order(cp, sim) == "", "the new card is in the old one's place")
+
+	# News about all of them: every card is right a few frames later.
+	for m in sim.hired_staff:
+		m["name"] = "New " + str(m["id"])
+	hud.refresh()
+	_assert(_ids(cp, "CrewCard_*").size() == sim.hired_staff.size(), "no card is missing while the new ones are made")
+	await _frames(sim.hired_staff.size() + 1)
+	for m in sim.hired_staff:
+		var card := cp.content.find_child("CrewCard_%s" % m["id"], true, false)
+		_assert(_has_text(card, "New " + str(m["id"])), "%s shows the new name" % m["id"])
+	_assert(_card_order(cp, sim) == "", "all new cards keep the order")
+
+	# The station picker fills when it opens, and keeps its width and choice.
+	var free_id := ""
+	var picker: CrewPanel.StationPicker = null
+	for m in sim.hired_staff:
+		picker = cp.content.find_child("AssignSelect_%s" % m["id"], true, false) as CrewPanel.StationPicker
+		if picker != null and not picker.filled:
+			free_id = str(m["id"])
+			break
+	_assert(free_id != "", "somebody ashore has a picker that is not filled yet")
+	if free_id != "":
+		var width := picker.size.x
+		var label := picker.text
+		picker.grab_focus()
+		for down: bool in [true, false]:
+			var ev := InputEventKey.new()
+			ev.keycode = KEY_ENTER
+			ev.physical_keycode = KEY_ENTER
+			ev.pressed = down
+			root.push_input(ev)
+			await _frames(2)
+		_assert(picker.get_popup().visible, "Enter opens the station list")
+		_assert(picker.item_count == picker.choices.size() and picker.item_count > 4, "the list has every station (%d)" % picker.item_count)
+		_assert(picker.text == label and is_equal_approx(picker.size.x, width), "the picker looks the same with its list (%.0f, %.0f)" % [width, picker.size.x])
+		picker.get_popup().hide()
+		await _frames(1)
+		var office := -1
+		for i in picker.choices.size():
+			if str(picker.choices[i][0]) == "room:office":
+				office = i
+		picker.select(office)
+		picker.item_selected.emit(office)
+		await _frames(3)
+		_assert(sim.crew.get_assignment(free_id) == "room:office", "a station can be chosen")
+		var now := cp.content.find_child("AssignSelect_%s" % free_id, true, false) as OptionButton
+		_assert(now != null and now.text == "Office", "the card shows the new station")
+		var held := root.gui_get_focus_owner()
+		_assert(held != null and cp.content.is_ancestor_of(held), "the keyboard stays in the list (%s)" % held)
+
+
+func _card_order(cp: CrewPanel, sim: HarborSim) -> String:
+	var names := PackedStringArray()
+	for node in cp.content.find_children("CrewCard_*", "Control", false, false):
+		names.append(str(node.name).trim_prefix("CrewCard_"))
+	var want := PackedStringArray()
+	for m in sim.hired_staff:
+		want.append(str(m["id"]))
+	return "" if names == want else "%s, not %s" % [names, want]
+
+
+func _has_text(node: Node, text: String) -> bool:
+	for lbl in node.find_children("*", "Label", true, false):
+		if (lbl as Label).text == text:
+			return true
+	return false
 
 
 func _check_role_palette_and_contrast() -> void:

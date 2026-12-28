@@ -166,9 +166,7 @@ func prewarm() -> void:
 	var title_txt := get_title()
 	if _title_lbl.text != title_txt:
 		_title_lbl.text = title_txt
-	for c in content.get_children():
-		content.remove_child(c)
-		c.queue_free()
+	_clear_content()
 	_build(content)
 	_built_sig = _state_signature()
 	_warmed = true
@@ -198,23 +196,41 @@ func refresh() -> void:
 	var title_txt := get_title()
 	if _title_lbl.text != title_txt:
 		_title_lbl.text = title_txt
-	# Keyboard play: the rebuild frees the focused button, so its successor takes over.
-	var at := -1
-	var held := get_viewport().gui_get_focus_owner()
-	if held != null and held.has_focus(true) and content.is_ancestor_of(held):
-		at = focus_stops(content).find(held)
-	for c in content.get_children():
-		content.remove_child(c)
-		c.queue_free()
+	var at := _focus_index()
+	_clear_content()
 	_build(content)
 	_built_sig = _state_signature()
 	_warmed = true
-	if at >= 0:
-		var stops := focus_stops(content)
-		if not stops.is_empty():
-			stops[mini(at, stops.size() - 1)].grab_focus()
+	_restore_focus(at)
 	if keep > 0:
 		_restore_scroll.call_deferred(keep)
+
+
+## Empties the content box before a rebuild. A panel that reuses its cards
+## overrides this and leaves those in place.
+func _clear_content() -> void:
+	for c in content.get_children():
+		content.remove_child(c)
+		c.queue_free()
+
+
+## Which focus stop the keyboard is on, or -1 when it is not in this list.
+func _focus_index() -> int:
+	var held := get_viewport().gui_get_focus_owner()
+	if held != null and held.has_focus(true) and content.is_ancestor_of(held):
+		return focus_stops(content).find(held)
+	return -1
+
+
+## Keyboard play: when the focused button is gone or off, its successor takes over.
+func _restore_focus(at: int) -> void:
+	if at < 0:
+		return
+	var stops := focus_stops(content)
+	var held := get_viewport().gui_get_focus_owner()
+	if stops.is_empty() or (held != null and stops.has(held)):
+		return
+	stops[mini(at, stops.size() - 1)].grab_focus()
 
 
 ## Returns an instance-cached StyleBox built lazily on first request.

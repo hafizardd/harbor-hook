@@ -47,7 +47,51 @@ const TRAIT_SHORT := {
 	"stubborn": "Clashes with Grumpy",
 }
 
+## New crew cards made at once. The rest follow one a frame, and until then the
+## old card (or a gap as high) stays, so a big crew does not stop the game (#287).
+const CARDS_AT_ONCE := 2
+## Room kept for a card that is still to come, until one has been measured.
+const CARD_HEIGHT := 126.0
+
 var _tab: String = "roster" # "roster" | "hire" | "train"
+## Cards on screen by key. A rebuild leaves a card alone while its facts are the same.
+var _cards: Dictionary = {}
+var _used_cards: Dictionary = {}
+var _price_sig: String = ""
+var _tabs_sig: String = ""
+var _footer_sig: String = ""
+var _card_height: float = CARD_HEIGHT
+## Crew cards still to come: [card key, facts, make].
+var _waiting: Array[Array] = []
+## Width of a station picker with all its stations, by the list of stations.
+var _picker_widths: Dictionary = {}
+
+
+## A station list that fills itself when it opens. Eleven menu entries on every
+## card were half the cost of showing it (#287).
+class StationPicker extends OptionButton:
+	var choices: Array[Array] = []
+	var chosen: int = 0
+	var filled: bool = false
+	var width_key: String = ""
+
+	func setup(p_choices: Array[Array], p_chosen: int) -> void:
+		choices = p_choices
+		chosen = p_chosen
+		add_item(str(choices[chosen][1]))
+		select(0)
+
+	func _pressed() -> void: # runs before the list shows
+		fill()
+
+	func fill() -> void:
+		if filled:
+			return
+		filled = true
+		clear()
+		for i in choices.size():
+			add_item(str(choices[i][1]), i)
+		select(chosen)
 
 
 func _init() -> void:
@@ -101,23 +145,54 @@ func _pulse_role(role: String) -> void:
 			return
 
 
+## Only what the open tab shows. Money is not in it: it decides which buttons
+## work, and _sync_prices() sees to those without a rebuild.
 func _state_signature() -> String:
 	if sim == null:
 		return ""
+	var crew := sim.crew
 	var parts := PackedStringArray([
-		sim.view_harbor().id, _tab, "%.2f" % sim.money,
-		str(sim.crew.to_dict()), str(sim.get_available_staff()),
-		str(sim.layout.to_dict()), str(sim.town.to_dict()) if sim.town != null else "",
-		"1" if panel_colorblind() else "0", panel_locale(),
+		sim.view_harbor().id, _tab, _look_sig(), str(crew.hired_staff),
+		str(crew.training_sessions), str(crew.pending_perks),
 	])
+	match _tab:
+		"hire":
+			parts.append_array([
+				str(crew.hiring_pool), str(crew.days_until_refresh), str(sim.get_available_staff()),
+				"1" if sim.town != null and sim.town.is_open("boat_club") else "0",
+			])
+		"train":
+			parts.append("1" if sim.layout.has_building("training_shed") else "0")
+		_:
+			parts.append(str(_station_choices()))
+			for m in sim.hired_staff:
+				parts.append(crew.assignment_label(str(m.get("assignment", ""))))
 	if visible and hud != null and not hud._recent_crew_level_ups.is_empty():
 		parts.append("lu:%s" % str(hud._recent_crew_level_ups))
 	return "|".join(parts)
 
 
+func _look_sig() -> String:
+	return "%d %s" % [1 if panel_colorblind() else 0, panel_locale()]
+
+
+func invalidate_cache() -> void:
+	super.invalidate_cache()
+	for card: Control in _cards.values():
+		card.set_meta("card_facts", "stale") # the next build makes every card again
+	_price_sig = ""
+	_tabs_sig = ""
+	_footer_sig = ""
+
+
+func refresh_if_dirty() -> void:
+	super.refresh_if_dirty()
+	if is_open() and sim != null:
+		_sync_prices()
+
+
 func _build(_box: VBoxContainer) -> void:
-	_clear_slot(top_slot)
-	_clear_slot(bottom_slot)
+	_waiting.clear()
 	_build_tabs()
 	content.add_theme_constant_override("separation", 6)
 	match _tab:
@@ -128,6 +203,119 @@ func _build(_box: VBoxContainer) -> void:
 		_:
 			_build_roster_tab()
 	_build_footer_bar()
+	_drop_unused_cards()
+	_price_sig = ""
+	_sync_prices()
+
+
+# --- Cards that outlive a rebuild ---
+
+func _clear_content() -> void:
+	_used_cards.clear()
+	for c in content.get_children():
+		if _cards.get(str(c.get_meta("card_key", ""))) != c:
+			content.remove_child(c)
+			c.queue_free()
+
+
+## Puts the card `key` last in `parent`: the one already there when `facts` are
+## the same, else a new one from `make`.
+func _place_card(parent: Node, key: String, facts: String, make: Callable, force_new: bool = false) -> Control:
+	var card := _cards.get(key) as Control
+	if not force_new and _is_card_current(parent, key, facts):
+		parent.move_child(card, -1)
+	else:
+		if card != null:
+			_free_card(card)
+		card = make.call() as Control
+		card.set_meta("card_key", key)
+		card.set_meta("card_facts", facts)
+		parent.add_child(card)
+		_cards[key] = card
+	_used_cards[key] = true
+	return card
+
+
+func _is_card_current(parent: Node, key: String, facts: String) -> bool:
+	var card := _cards.get(key) as Control
+	return card != null and card.get_parent() == parent and str(card.get_meta("card_facts")) == facts
+
+
+## Keeps the old card of a member where the new one will go, or a gap as high.
+func _hold_place(key: String) -> void:
+	var card := _cards.get(key) as Control
+	if card != null and card.get_parent() == content:
+		card.set_meta("card_facts", "stale")
+		content.move_child(card, -1)
+		_used_cards[key] = true
+		return
+	_place_card(content, key, "stale", func() -> Control:
+		var gap := Control.new()
+		gap.custom_minimum_size.y = _card_height
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return gap
+	, true)
+
+
+func _process(_delta: float) -> void:
+	if not _waiting.is_empty():
+		_make_waiting_card()
+
+
+func _make_waiting_card() -> void:
+	var next: Array = _waiting.pop_front()
+	var key := str(next[0])
+	var old := _cards.get(key) as Control
+	if old == null or old.get_parent() != content:
+		return
+	var at := old.get_index()
+	var focus_at := _focus_index()
+	var card := _place_card(content, key, str(next[1]), next[2] as Callable)
+	content.move_child(card, at)
+	_note_picker_width(card)
+	_restore_focus(focus_at)
+	var first := content.find_child("CrewCard_*", false, false) as Control
+	if first != null:
+		_card_height = maxf(CARD_HEIGHT, first.size.y)
+
+
+func _drop_unused_cards() -> void:
+	for key: String in _cards.keys():
+		if not _used_cards.has(key):
+			_free_card(_cards[key] as Control)
+			_cards.erase(key)
+
+
+func _free_card(card: Control) -> void:
+	if card.get_parent() != null:
+		card.get_parent().remove_child(card)
+	card.queue_free()
+
+
+## Turns Hire and course buttons on or off for the money in hand.
+func _sync_prices() -> void:
+	if _tab == "roster":
+		return
+	var guide := hud.guide if hud != null else null
+	var sig := "%.2f %s" % [sim.money, guide.step_id() if guide != null and guide.is_locked() else ""]
+	if sig == _price_sig:
+		return
+	_price_sig = sig
+	var at := _focus_index()
+	for node in content.find_children("*", "Button", true, false):
+		var btn := node as Button
+		if not btn.has_meta("cost"):
+			continue
+		var cost := float(btn.get_meta("cost"))
+		btn.disabled = sim.money < cost
+		if not btn.has_meta("candidate"):
+			continue
+		if guide != null and not guide.allows_hire_candidate(str(btn.get_meta("candidate"))):
+			btn.disabled = true
+			btn.tooltip_text = "Gunnar recommends hiring Mira Solis first."
+		else:
+			btn.tooltip_text = Loc.f("Need $%d.", int(cost)) if btn.disabled else Loc.f("Hire %s", str(btn.get_meta("candidate_name")))
+	_restore_focus(at)
 
 
 func _clear_slot(slot: VBoxContainer) -> void:
@@ -139,6 +327,11 @@ func _clear_slot(slot: VBoxContainer) -> void:
 
 
 func _build_tabs() -> void:
+	var sig := "%s %d %s" % [_tab, sim.hired_staff.size(), panel_locale()]
+	if sig == _tabs_sig:
+		return
+	_tabs_sig = sig
+	_clear_slot(top_slot)
 	var host: VBoxContainer = top_slot if top_slot != null else content
 	var tabs := [
 		["roster", Loc.f("Roster (%d)", sim.hired_staff.size())],
@@ -147,6 +340,7 @@ func _build_tabs() -> void:
 	]
 	host.add_child(HarborKit.make_tab_strip(tabs, _tab, func(tid: String) -> void:
 		_tab = tid
+		_tabs_sig = "" # a second press must not leave the open tab unpressed
 		refresh()
 	, "CrewTab"))
 
@@ -160,6 +354,13 @@ func _build_footer_bar() -> void:
 		if not sim.crew.is_busy(str(m["id"])):
 			free_count += 1
 	var pending_count := sim.crew.pending_perks.size()
+	var sig := "%s %d %d %d %.2f %s" % [
+		_tab, free_count, pending_count, sim.crew.training_sessions.size(), sim.get_daily_wages(), panel_locale(),
+	]
+	if sig == _footer_sig:
+		return
+	_footer_sig = sig
+	_clear_slot(bottom_slot)
 
 	var bar := PanelContainer.new()
 	bar.name = "CrewFooterBar"
@@ -282,11 +483,54 @@ func _build_roster_tab() -> void:
 			cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			buff_row.add_child(cb)
 
+	var choices := _station_choices()
+	var stations := str(choices)
+	var made := 0
 	for m in sim.hired_staff:
-		content.add_child(_member_card(m))
+		var sid := str(m["id"])
+		var facts := "|".join(PackedStringArray([
+			_look_sig(), str(m), str(sim.crew.get_pending_perks_for(sid)),
+			sim.crew.assignment_label(str(m.get("assignment", ""))), stations,
+		]))
+		var leveled := visible and hud != null and hud._recent_crew_level_ups.has(sid)
+		var key := "member:" + sid
+		var make := _member_card.bind(m, choices)
+		if leveled or not _is_card_current(content, key, facts):
+			made += 1
+			if made > CARDS_AT_ONCE and not leveled:
+				_hold_place(key)
+				_waiting.append([key, facts, make])
+				continue
+		_note_picker_width(_place_card(content, key, facts, make, leveled))
 
 
-func _member_card(m: Dictionary) -> Control:
+## The first picker is a full one and tells the others how wide the list makes it.
+func _note_picker_width(card: Control) -> void:
+	var picker := card.find_child("AssignSelect_*", true, false) as StationPicker
+	if picker != null and picker.filled and not _picker_widths.has(picker.width_key):
+		_picker_widths[picker.width_key] = picker.get_combined_minimum_size().x
+
+
+## Where a crew member can work: [assignment, name].
+func _station_choices() -> Array[Array]:
+	var choices: Array[Array] = [
+		["", "Free"],
+		["rest", "Resting"],
+		["room:office", "Office"],
+		["room:cold_store", "Cold Store"],
+	]
+	# Skarra always lists its smoker and net loft; a branch only what it built.
+	if sim.is_home_view() or sim.layout.has_building("smoker"):
+		choices.append(["room:smoker", "Smokehouse"])
+	if sim.is_home_view():
+		choices.append(["room:net_loft", "Net Loft"])
+	for bid: String in ["boat_shed", "crew_mess", "sales_counter", "bait_station", "aquarium", "cannery"]:
+		if sim.layout.has_building(bid):
+			choices.append(["room:" + bid, bid.replace("_", " ").capitalize()])
+	return choices
+
+
+func _member_card(m: Dictionary, choices: Array[Array]) -> Control:
 	var sid := str(m["id"])
 	var role := str(m.get("role", "deckhand"))
 	var rcol: Color = ROLE_COLORS.get(role, ROLE_COLORS["skipper"])
@@ -411,32 +655,20 @@ func _member_card(m: Dictionary) -> Control:
 		var st_col := ROLE_COLORS["skipper"] if sim.crew.is_at_sea(sid) else Color("#7B4D0E")
 		foot.add_child(_icon_pill("boat" if sim.crew.is_at_sea(sid) else "train", sim.crew.assignment_label(assignment), st_col))
 	else:
-		var opt := OptionButton.new()
+		var opt := StationPicker.new()
 		opt.name = "AssignSelect_%s" % sid
-		opt.custom_minimum_size = Vector2(118, 26)
+		opt.width_key = panel_locale() + str(choices)
+		opt.custom_minimum_size = Vector2(maxf(118.0, float(_picker_widths.get(opt.width_key, 0.0))), 26)
 		opt.theme_type_variation = &"HarborButton"
 		opt.add_theme_font_size_override("font_size", 12)
 		_compact_button_padding(opt, 8.0, 2.0, 3.0)
-		var choices: Array[Array] = [
-			["", "Free"],
-			["rest", "Resting"],
-			["room:office", "Office"],
-			["room:cold_store", "Cold Store"],
-		]
-		# Skarra always lists its smoker and net loft; a branch only what it built.
-		if sim.is_home_view() or sim.layout.has_building("smoker"):
-			choices.append(["room:smoker", "Smokehouse"])
-		if sim.is_home_view():
-			choices.append(["room:net_loft", "Net Loft"])
-		for bid in ["boat_shed", "crew_mess", "sales_counter", "bait_station", "aquarium", "cannery"]:
-			if sim.layout.has_building(bid):
-				choices.append(["room:" + bid, bid.replace("_", " ").capitalize()])
 		var sel_idx := 0
 		for i in range(choices.size()):
-			opt.add_item(str(choices[i][1]), i)
 			if str(choices[i][0]) == assignment:
 				sel_idx = i
-		opt.select(sel_idx)
+		opt.setup(choices, sel_idx)
+		if not _picker_widths.has(opt.width_key):
+			opt.fill()
 		opt.item_selected.connect(func(idx: int) -> void:
 			var target := str(choices[idx][0])
 			var r: Dictionary
@@ -448,6 +680,7 @@ func _member_card(m: Dictionary) -> Control:
 				r = sim.crew.assign_to_room(sid, target.trim_prefix("room:"))
 			if not bool(r.get("ok", false)):
 				hud.show_toast(str(r.get("reason", "Cannot reassign")))
+				root_ctrl.set_meta("card_facts", "") # a new card shows the station they still have
 			refresh()
 		)
 		foot.add_child(opt)
@@ -480,8 +713,7 @@ func _build_hiring_tab() -> void:
 	if board.is_empty():
 		_label(content, "You hired everyone this week.", 13, true, HarborKit.INK_DARK, true)
 	else:
-		var weekly_grid := _make_candidate_grid("WeeklyGrid", board)
-		content.add_child(weekly_grid)
+		_place_candidate_grid("WeeklyGrid", board)
 
 	var sep_gap := Control.new()
 	sep_gap.custom_minimum_size = Vector2(0, 2)
@@ -493,11 +725,23 @@ func _build_hiring_tab() -> void:
 	if specialists.is_empty():
 		_label(content, "All hired.", 13, true, HarborKit.INK_DARK)
 	else:
-		var spec_grid := _make_candidate_grid("SpecialistsGrid", specialists)
-		content.add_child(spec_grid)
+		_place_candidate_grid("SpecialistsGrid", specialists)
 
 
-func _make_candidate_grid(grid_name: String, list: Array[Dictionary]) -> GridContainer:
+func _place_candidate_grid(grid_name: String, list: Array[Dictionary]) -> void:
+	var grid := _place_card(content, grid_name, "", _make_candidate_grid.bind(grid_name))
+	for cand in list:
+		_place_card(grid, "candidate:" + str(cand["id"]), _look_sig() + str(cand), _candidate_card.bind(cand))
+	if list.size() == 1:
+		_place_card(grid, grid_name + ":filler", "", func() -> Control:
+			var filler := Control.new()
+			filler.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			filler.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			return filler
+		)
+
+
+func _make_candidate_grid(grid_name: String) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.name = grid_name
 	grid.columns = 2
@@ -505,13 +749,6 @@ func _make_candidate_grid(grid_name: String, list: Array[Dictionary]) -> GridCon
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 4)
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for cand in list:
-		grid.add_child(_candidate_card(cand))
-	if list.size() == 1:
-		var filler := Control.new()
-		filler.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		filler.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		grid.add_child(filler)
 	return grid
 
 
@@ -604,12 +841,9 @@ func _candidate_card(cand: Dictionary) -> Control:
 	hire.name = "Hire_%s" % cid
 	hire.text = Loc.f("Hire $%d", int(cost))
 	hire.theme_type_variation = &"HarborButton"
-	var tour_locked := hud != null and hud.guide != null and not hud.guide.allows_hire_candidate(cid)
-	hire.disabled = sim.money < cost or tour_locked
-	if tour_locked:
-		hire.tooltip_text = "Gunnar recommends hiring Mira Solis first."
-	else:
-		hire.tooltip_text = Loc.f("Need $%d.", int(cost)) if hire.disabled else Loc.f("Hire %s", str(cand["name"]))
+	hire.set_meta("cost", cost) # _sync_prices() turns it on or off
+	hire.set_meta("candidate", cid)
+	hire.set_meta("candidate_name", str(cand["name"]))
 	if cid == "mira_solis":
 		hire.set_meta("guide_pick", true)
 	hire.custom_minimum_size = Vector2(0, 26)
@@ -707,7 +941,7 @@ func _build_training_tab() -> void:
 			b.theme_type_variation = &"HarborButton"
 			b.add_theme_font_size_override("font_size", 12)
 			_compact_button_padding(b, 6.0, 4.0, 5.0)
-			b.disabled = sim.money < cost
+			b.set_meta("cost", cost)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.pressed.connect(func() -> void:
 				var r := sim.crew.start_training(sid, cid)
