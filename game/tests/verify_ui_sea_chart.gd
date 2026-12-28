@@ -276,6 +276,8 @@ func _check_slip(where: String) -> void:
 
 func _test_motion() -> void:
 	var settings := root.get_node("Settings")
+	settings.call("set_value", "ui/reduce_motion", false) # an earlier test may have left it on
+	await _frames(2)
 	var boat := _find("BoatMark_boat_2")
 	var tag := _mark("harbor_shallows")
 	var before := [boat.position, tag.position]
