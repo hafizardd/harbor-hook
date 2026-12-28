@@ -1301,6 +1301,7 @@ func _build_layout() -> void:
 	tr_box.add_child(save_btn)
 
 	_day_night_btn = Button.new()
+	_day_night_btn.name = "DayNightButton"
 	_day_night_btn.text = ""
 	_day_night_btn.icon = HudIcons.get_icon("moon")
 	_day_night_btn.custom_minimum_size = Vector2(26, 26)
@@ -1412,6 +1413,7 @@ func _build_layout() -> void:
 		btn.add_theme_font_size_override("font_size", 11)
 		btn.add_theme_constant_override("icon_max_width", 14)
 		_tighten_button_style(btn, bool(spec[2]), 10.0, 3.0)
+		_style_locked_dock_button(btn)
 		var pid: String = str(spec[1])
 		if pid == "chart":
 			btn.pressed.connect(toggle_sea_chart)
@@ -2050,6 +2052,35 @@ func _slim_chrome_style(pad_x: float = 9.0, pad_y: float = 5.0) -> StyleBoxFlat:
 	csb.shadow_offset = Vector2(0, 2)
 	csb.anti_aliasing_size = 1.2
 	return csb
+
+
+## The first day opens the dock one button at a time (#243). A locked one lies
+## flat, keeps its name and shows a small lock where its icon was.
+func lock_dock_button(btn: Button, locked: bool) -> void:
+	btn.disabled = locked
+	if locked == btn.has_meta("open_icon"):
+		return
+	if locked:
+		btn.set_meta("open_icon", btn.icon)
+		btn.set_meta("open_tooltip", btn.tooltip_text)
+		btn.icon = HudIcons.get_icon("lock", INK_MUTED)
+		btn.tooltip_text = "Finish your first day to open this."
+	else:
+		btn.icon = btn.get_meta("open_icon") as Texture2D
+		btn.tooltip_text = str(btn.get_meta("open_tooltip"))
+		btn.remove_meta("open_icon")
+		btn.remove_meta("open_tooltip")
+
+
+## The look of a dock button that is locked: the shape stays, nothing to press.
+func _style_locked_dock_button(btn: Button) -> void:
+	var flat := (btn.get_theme_stylebox("normal") as StyleBoxFlat).duplicate() as StyleBoxFlat
+	flat.bg_color = Color(0.80, 0.70, 0.55, 0.13)
+	flat.set_border_width_all(0)
+	flat.shadow_size = 0
+	btn.add_theme_stylebox_override("disabled", flat)
+	btn.add_theme_color_override("font_disabled_color", Color(INK_MUTED, 0.85))
+	btn.add_theme_color_override("icon_disabled_color", Color(1.0, 1.0, 1.0, 0.8))
 
 
 func _tighten_button_style(btn: Button, primary: bool, pad_x: float = 8.0, pad_y: float = -1.0) -> void:

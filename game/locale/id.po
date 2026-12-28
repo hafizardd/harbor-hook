@@ -10420,3 +10420,9 @@ msgstr "Seluruh laut"
 
 msgid "10 nautical miles"
 msgstr "10 mil laut"
+
+msgid "Click here"
+msgstr "Klik di sini"
+
+msgid "Finish your first day to open this."
+msgstr "Selesaikan hari pertamamu untuk membuka ini."

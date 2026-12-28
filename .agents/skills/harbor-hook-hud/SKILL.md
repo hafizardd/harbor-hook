@@ -21,7 +21,8 @@ shared harbor kit (reference mockups: `docs/mockups/ui-redesign/`):
 | **Quest Journal** | Spiral-bound notebook with a red cloth cover, lined paper and four index tabs on the right edge | drawn in code, `PaperKit` |
 | **Sea Chart** | Folded paper chart, a paper slip and a boat tray on a wooden table | `chart_table` + `sea_chart.png`, `SeaChartArt` |
 
-The **top bar, dock, camera pill, and fishing screen stay as they are**. Keep
+The **top bar, dock, camera pill, and fishing screen stay as they are** (approved
+exception: a locked dock button on the first day, see §4). Keep
 **one panel in the left drawer** at a time with the harbor diorama in view. All
 harbor-object panels share one title, tab strip, and close button, built from
 shared 2× 9-slice textures (`game/assets/textures/ui/`) and the tokens and
@@ -209,6 +210,8 @@ Color & contrast rules:
 | Money in a text | `Money.text()` (`$1,400`), `Money.short()` (`$1.25M`) where room is short; `Loc.f` groups `$%d` by itself | `scripts/money.gd` |
 | A line that nobody says aloud | `kind` on a dialogue line: `thought`, `memory`, `letter`, `logbook`; plain speech has none | `ui/dialogue_box.gd` |
 | A curved gauge | `GaugeArc` (the fight and Pella's stove share it): segments, ticks and the colorblind-aware good and bad colors | `ui/gauge_arc.gd` |
+| Pointing at a button (tutorial, tips) | `HarborGuide`: a yellow ring and a paper tag with "Click here" and the key. Never draw a mouse arrow, it looks like a second cursor | `ui/harbor_guide.gd` |
+| A dock button that is locked for now | `hud.lock_dock_button(btn, true)`: flat, name kept, a small lock in place of the icon, tooltip says why. Nothing is laid over the button | `harbor_hud.gd` |
 | Icon | `HudIcons.get_icon(name, tint)` | Add new shapes to `_shade()` |
 
 Panel behavior: open fades from alpha 0 and scale 0.97 to full in 0.16 s

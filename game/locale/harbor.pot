@@ -6726,6 +6726,10 @@ msgstr ""
 msgid "Ferry pier"
 msgstr ""
 
+#: scripts/harbor_hud.gd
+msgid "Finish your first day to open this."
+msgstr ""
+
 #: scripts/harbor_hud.gd ui/panels/fish_journal_panel.gd ui/panels/net_loft_panel.gd
 msgid "Fish"
 msgstr ""
@@ -8952,6 +8956,10 @@ msgstr ""
 
 #: ui/harbor_guide.gd
 msgid "%s (Enter)"
+msgstr ""
+
+#: ui/harbor_guide.gd
+msgid "Click here"
 msgstr ""
 
 #: ui/harbor_guide.gd

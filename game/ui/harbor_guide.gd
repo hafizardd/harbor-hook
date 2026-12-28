@@ -35,6 +35,9 @@ const FISH_TO_CATCH := 3
 ## The rest of the screen dims this long when the card points at something new.
 const SPOT_TIME := 1.8
 const SPOT_DIM := 0.42
+## From the button to the paper tag, tail included.
+const TAG_GAP := 18.0
+const BIG_TARGET := 60.0
 
 var sim: HarborSim
 var hud: HarborHUD
@@ -152,9 +155,10 @@ func is_replay() -> bool:
 	return _replay
 
 
-## True during a mandatory first-day tour (never during a Help-page replay).
+## True during a mandatory first-day tour (never during a Help-page replay). The
+## last step says that everything is open, so there it is.
 func is_locked() -> bool:
-	return is_running() and not _replay
+	return is_running() and not _replay and step_index() < _steps.size() - 1
 
 
 func step_id() -> String:
@@ -303,36 +307,20 @@ func _sync_locks() -> void:
 		return
 	_lock_sig = sig
 
-	# 1. Dock buttons: grey out locked buttons with a small lock icon overlay
+	# 1. Dock buttons: a locked one shows a small lock instead of its icon
 	var dock := hud.find_child("BottomDock", true, false)
 	if dock != null:
 		for btn_node in dock.find_children("Dock_*", "Button", true, false):
 			var btn := btn_node as Button
 			var pid := str(btn.name).trim_prefix("Dock_")
 			var ok := allows_dock(pid)
-			btn.disabled = not ok
-			var badge := btn.get_node_or_null("TourLockIcon") as TextureRect
-			if not ok:
-				if badge == null:
-					badge = TextureRect.new()
-					badge.name = "TourLockIcon"
-					badge.texture = HudIcons.get_icon("lock", HarborHUD.INK_MUTED)
-					badge.custom_minimum_size = Vector2(11, 11)
-					badge.size = Vector2(11, 11)
-					badge.position = Vector2(2, 2)
-					badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-					badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-					badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					btn.add_child(badge)
-				badge.visible = true
-			elif badge != null:
-				badge.visible = false
+			hud.lock_dock_button(btn, not ok)
 
 	# 2. Clock controls: stopped and locked before "day", Pause + +1d open during "day", all open after
 	var pause_btn := hud.find_child("PauseButton", true, false) as Button
-	var speed_btn := hud.find_child("SpeedButton", true, false) as Button
+	var speed_btn := hud.find_child("SpeedCycleButton", true, false) as Button
 	var step_btn := hud.find_child("StepDayButton", true, false) as Button
-	var night_btn := hud.find_child("DayNightBtn", true, false) as Button
+	var night_btn := hud.find_child("DayNightButton", true, false) as Button
 	if locked:
 		if sid != "day":
 			if hud._speed_level != 0:
@@ -476,6 +464,7 @@ func _open_place() -> String:
 # --- Frame ---
 
 var _ring_box: StyleBoxFlat
+var _tag_box: StyleBoxFlat
 var _was_drawing: bool = false
 
 
@@ -924,11 +913,12 @@ func _draw() -> void:
 			_ring_box.draw_center = false
 			_ring_box.set_corner_radius_all(12)
 			_ring_box.set_border_width_all(3)
-			_ring_box.border_color = HarborHUD.ACCENT_ORANGE
+			_ring_box.border_color = HarborKit.SELECT_YELLOW
 			_ring_box.shadow_size = 5
-		_ring_box.shadow_color = Color(HarborHUD.ACCENT_ORANGE, 0.48 if _nudge_t > 0.0 else (0.16 + 0.16 * beat))
+		_ring_box.shadow_color = Color(HarborKit.SELECT_YELLOW, 0.48 if _nudge_t > 0.0 else (0.16 + 0.16 * beat))
 		draw_style_box(_ring_box, r.grow(5.0 if _nudge_t > 0.0 else (3.0 + 3.0 * beat)))
-		_draw_click(r, beat)
+		if has_tag():
+			_draw_tag(r, beat)
 	var at: Variant = _place_point()
 	if at != null:
 		_draw_pointer(at as Vector2 - Vector2(0.0, 6.0 + 8.0 * beat))
@@ -948,17 +938,64 @@ func _draw_spot(r: Rect2) -> void:
 	draw_style_box(_card.get_theme_stylebox("panel"), card) # the card itself stays bright
 
 
-## A pointer that clicks on the target again and again.
-func _draw_click(r: Rect2, beat: float) -> void:
-	var at := Vector2(minf(r.end.x - 6.0, r.get_center().x + 26.0), r.end.y - 6.0) + Vector2(5.0, 6.0) * (1.0 - beat)
-	if beat > 0.8:
-		draw_arc(at, 6.0 + 26.0 * (beat - 0.8), 0.0, TAU, 20, Color(HarborHUD.ACCENT_ORANGE, 0.8), 2.0, true)
-	var shape := PackedVector2Array([Vector2(0, 0), Vector2(0, 21), Vector2(5, 16.5), Vector2(8.5, 24), Vector2(12.5, 22), Vector2(9, 15), Vector2(15.5, 14.5)])
-	for i in shape.size():
-		shape[i] += at
-	draw_colored_polygon(shape, GaugeArc.PAPER)
-	shape.append(shape[0])
-	draw_polyline(shape, HudIcons.INK, 2.0, true)
+## The key that does the current action, or "" when the guide names none.
+func pointer_key() -> String:
+	if not is_running():
+		return ""
+	if _in_fishing():
+		return str((_fishing_line().get("keys", [""]) as Array)[0])
+	for action: Dictionary in current_step().get("do", []) as Array:
+		if not is_action_done(action):
+			return str((action.get("keys", [""]) as Array)[0])
+	return ""
+
+
+## A ring alone is enough around something Gunnar only mentions.
+func has_tag() -> bool:
+	return pointer_key() != "" or get_target() is BaseButton
+
+
+## Where the paper tag hangs: over a button, under a big card (its heading is
+## above it), and on the other side when there is no room.
+static func tag_rect(target: Rect2, tag: Vector2, screen: Vector2) -> Rect2:
+	var above := target.position.y - TAG_GAP - tag.y
+	var below := target.end.y + TAG_GAP
+	var under := target.size.y > BIG_TARGET and below + tag.y < screen.y - 4.0
+	var y := below if under or above < 4.0 else above
+	return Rect2(clampf(target.get_center().x - tag.x * 0.5, 4.0, maxf(4.0, screen.x - tag.x - 4.0)), y, tag.x, tag.y)
+
+
+## A paper tag that points at the target and shows the key for it. A drawn mouse
+## arrow looked like a second cursor.
+func _draw_tag(r: Rect2, beat: float) -> void:
+	var words := Loc.t("Click here")
+	var key := pointer_key()
+	var words_w := HEADING_FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var key_w := KeyHint.width_of(key) + 8.0 if key != "" else 0.0
+	var box := tag_rect(r, Vector2(words_w + key_w + 24.0, 37.0), size)
+	var over := box.position.y < r.position.y
+	box.position.y += (-3.0 if over else 3.0) * beat
+	if _tag_box == null:
+		_tag_box = StyleBoxFlat.new()
+		_tag_box.bg_color = KeyHint.FACE
+		_tag_box.border_color = KeyHint.EDGE
+		_tag_box.set_border_width_all(1)
+		_tag_box.border_width_bottom = 3
+		_tag_box.set_corner_radius_all(9)
+		_tag_box.shadow_color = Color(0.04, 0.10, 0.14, 0.30)
+		_tag_box.shadow_size = 5
+		_tag_box.shadow_offset = Vector2(0, 2)
+	draw_style_box(_tag_box, box)
+	# The tail: a dark one, and a paper one inside it that opens into the tag.
+	var x := clampf(r.get_center().x, box.position.x + 16.0, box.end.x - 16.0)
+	var edge := box.end.y - 1.0 if over else box.position.y + 1.0
+	var way := 1.0 if over else -1.0
+	var inset := 2.2 if over else 0.2
+	draw_colored_polygon(PackedVector2Array([Vector2(x - 9.0, edge), Vector2(x + 9.0, edge), Vector2(x, edge + 10.0 * way)]), KeyHint.EDGE)
+	draw_colored_polygon(PackedVector2Array([Vector2(x - 7.5, edge - inset * way), Vector2(x + 7.5, edge - inset * way), Vector2(x, edge + 7.0 * way)]), KeyHint.FACE)
+	draw_string(HEADING_FONT, box.position + Vector2(12.0, 22.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, HudIcons.INK)
+	if key != "":
+		KeyHint.draw_key(self, Vector2(box.end.x - 12.0 - KeyHint.width_of(key), box.position.y + 5.0), key, false)
 
 
 ## A chunky arrow over a place in the harbor.
