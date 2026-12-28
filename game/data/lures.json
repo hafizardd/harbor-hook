@@ -10,6 +10,7 @@
       "color": "#d9dee2",
       "starter": true,
       "cost": 8,
+      "good_for": ["mackerel", "herring"],
       "description": "Flashes near the surface. Mackerel and herring love it."
     },
     {
@@ -21,6 +22,7 @@
       "color": "#e0a33a",
       "starter": true,
       "cost": 10,
+      "good_for": ["cod", "pollock", "ling"],
       "description": "Sinks fast to mid water. For cod, pollock and ling."
     },
     {
@@ -32,6 +34,7 @@
       "color": "#7fb07a",
       "starter": true,
       "cost": 9,
+      "good_for": ["sea_bass", "bream"],
       "description": "Swims slowly in the shallows for sea bass and bream."
     },
     {
@@ -43,6 +46,7 @@
       "color": "#e86f45",
       "starter": false,
       "cost": 14,
+      "good_for": ["garfish", "bluefin_tuna"],
       "description": "Splashes across the surface for garfish and summer tuna."
     },
     {
@@ -54,6 +58,7 @@
       "color": "#e98aa8",
       "starter": false,
       "cost": 16,
+      "good_for": ["squid", "cuttlefish"],
       "description": "Sinks slowly for squid and cuttlefish, best at night."
     },
     {
@@ -65,6 +70,7 @@
       "color": "#b06a3c",
       "starter": false,
       "cost": 22,
+      "good_for": ["halibut", "monkfish"],
       "description": "A heavy copper rig for the deep. Let it sink to the bottom."
     },
     {

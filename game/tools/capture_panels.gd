@@ -37,7 +37,7 @@ func _run() -> void:
 	hud.get_modal().visible = false
 	var shots: Array[Array] = [
 		["trip", ""], ["boatshed", ""], ["market", "market"], ["market", "stock"],
-		["staff", "roster"], ["staff", "hire"], ["staff", "train"], ["netloft", ""], ["build", ""],
+		["staff", "roster"], ["staff", "hire"], ["staff", "train"], ["netloft", "gear"], ["netloft", "lures"], ["netloft", "pots"], ["build", ""],
 		["town", "town"], ["town", "npcs"], ["quests", "story"], ["quests", "side"], ["aquarium", ""], ["branch", ""],
 	]
 	for shot in shots:

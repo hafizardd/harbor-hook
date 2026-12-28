@@ -31,15 +31,20 @@ const SURFACE_PATHS := {
 	"red_roof": "res://assets/textures/ui/red_roof.png",
 	"wood_crate": "res://assets/textures/ui/wood_crate.png",
 	"focus_ring": "res://assets/textures/ui/focus_ring.png",
+	"pegboard": "res://assets/textures/ui/pegboard.png",
+	"tackle_box": "res://assets/textures/ui/tackle_box.png",
 }
 
-const DARK_SURFACES := ["chalkboard", "blueprint", "red_roof", "wood_frame"]
+const DARK_SURFACES := ["chalkboard", "blueprint", "red_roof", "wood_frame", "tackle_box"]
+## Surfaces with a 12 px 9-slice margin; the others use 16.
+const SLIM_SURFACES := ["wood_crate", "focus_ring", "tackle_box"]
 
 static var _font_cache: Dictionary = {}
 static var _tex_cache: Dictionary = {}
 static var _style_cache: Dictionary = {}
 static var _pin_cache: Dictionary = {}
 static var _check_cache: Dictionary = {}
+static var _grey_cache: Dictionary = {}
 
 
 ## Drops every cached Font, Texture2D and StyleBox so nothing leaks at exit (#10).
@@ -49,6 +54,7 @@ static func clear_caches() -> void:
 	_style_cache = {}
 	_pin_cache = {}
 	_check_cache = {}
+	_grey_cache = {}
 
 
 # ---- OFL fonts (with Nunito fallbacks) ----
@@ -104,9 +110,7 @@ static func surface_texture(kind: String) -> Texture2D:
 
 
 static func surface_margin(kind: String) -> float:
-	if kind == "wood_crate" or kind == "focus_ring":
-		return 12.0
-	return 16.0
+	return 12.0 if SLIM_SURFACES.has(kind) else 16.0
 
 
 static func surface_style(kind: String, pad_x: float = 14.0, pad_y: float = 12.0) -> StyleBoxTexture:
@@ -225,7 +229,98 @@ static func make_selection_wrapper(inner: Control, selected: bool, bg: Color = C
 	return outer
 
 
+# ---- Text and pictures ----
+
+static func make_label(text: String, font: Font, px: int, color: Color, wrap: bool = false) -> Label:
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.add_theme_font_override("font", font)
+	lbl.add_theme_font_size_override("font_size", px)
+	lbl.add_theme_color_override("font_color", color)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if wrap:
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return lbl
+
+
+## A one-line label that uses a smaller size when its (translated) text is wider
+## than `width`, and cuts the text off only below `min_px`.
+static func make_fitted_label(text: String, font: Font, px: int, color: Color, width: float, min_px: int = 11) -> Label:
+	var shown := Loc.t(text)
+	while px > min_px and font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x > width:
+		px -= 1
+	var lbl := make_label(text, font, px, color)
+	lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	lbl.clip_text = true
+	return lbl
+
+
+## A picture from res://assets/, in grey tones for something still locked.
+static func picture(path: String, grey: bool = false) -> Texture2D:
+	var tex := load(path) as Texture2D
+	if not grey or tex == null:
+		return tex
+	if _grey_cache.has(path):
+		return _grey_cache[path] as Texture2D
+	var img := tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.clear_mipmaps()
+	img.convert(Image.FORMAT_RGBA8)
+	img.adjust_bcs(0.92, 0.75, 0.0)
+	_grey_cache[path] = ImageTexture.create_from_image(img)
+	return _grey_cache[path] as Texture2D
+
+
+static func make_picture(tex: Texture2D, box: Vector2) -> TextureRect:
+	var rect := TextureRect.new()
+	rect.texture = tex
+	rect.custom_minimum_size = box
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
+
+
 # ---- Shared pieces ----
+
+## Yellow frame with a dark edge and a tick badge, drawn over `target` without
+## changing its size. `target` must be a container that fits its children, like a
+## MarginContainer.
+static func add_selection_frame(target: Control) -> void:
+	var frame := SelectionFrame.new()
+	frame.name = "SelectionFrame"
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	target.add_child(frame)
+	var tick := make_tick_badge(20.0)
+	tick.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	tick.offset_left = -13.0
+	tick.offset_top = -9.0
+	tick.offset_right = 7.0
+	tick.offset_bottom = 11.0
+	frame.add_child(tick)
+
+
+## A see-through button over a card, for mouse and keyboard.
+static func make_hit_button(radius: int = 4) -> Button:
+	var hit := Button.new()
+	var hover_key := "hit|%d" % radius
+	if not _style_cache.has(hover_key):
+		var hover_sb := StyleBoxFlat.new()
+		hover_sb.bg_color = Color(1.0, 0.98, 0.92, 0.16)
+		hover_sb.border_color = Color(1.0, 0.98, 0.92, 0.85)
+		hover_sb.set_border_width_all(2)
+		hover_sb.set_corner_radius_all(radius)
+		_style_cache[hover_key] = hover_sb
+	if not _style_cache.has("empty"):
+		_style_cache["empty"] = StyleBoxEmpty.new()
+	for state: String in ["normal", "disabled"]:
+		hit.add_theme_stylebox_override(state, _style_cache["empty"])
+	for state: String in ["hover", "pressed", "hover_pressed"]:
+		hit.add_theme_stylebox_override(state, _style_cache[hover_key])
+	hit.add_theme_stylebox_override("focus", focus_style(3.0))
+	return hit
+
 
 ## Dark timber tab strip shared by every multi-tab harbor-object panel.
 ## Each entry in `tabs` is either `[id, label]` or `{"id": ..., "label": ...}`.
@@ -905,3 +1000,33 @@ class DashedDivider extends Control:
 			var x2 := minf(x + dash_len, size.x)
 			draw_line(Vector2(x, y), Vector2(x2, y), dash_color, 1.5, true)
 			x += dash_len + gap_len
+
+
+class SelectionFrame extends Control:
+	func _draw() -> void:
+		var area := Rect2(Vector2.ZERO, size)
+		draw_style_box(_edge(INK_DARK, 2, 6), area.grow(2.0))
+		draw_style_box(_edge(SELECT_YELLOW, 3, 4), area)
+		draw_style_box(_edge(INK_DARK, 1, 2), area.grow(-3.0))
+
+	func _edge(color: Color, width: int, radius: int) -> StyleBoxFlat:
+		var key := "edge|%s|%d|%d" % [color.to_html(), width, radius]
+		if not HarborKit._style_cache.has(key):
+			var sb := StyleBoxFlat.new()
+			sb.draw_center = false
+			sb.border_color = color
+			sb.set_border_width_all(width)
+			sb.set_corner_radius_all(radius)
+			HarborKit._style_cache[key] = sb
+		return HarborKit._style_cache[key] as StyleBoxFlat
+
+
+## An empty place: only a dashed outline.
+class DashedBox extends Control:
+	var dash_color: Color = INK_MUTED_DARK
+
+	func _draw() -> void:
+		var area := Rect2(Vector2.ZERO, size).grow(-1.0)
+		var corners := [area.position, Vector2(area.end.x, area.position.y), area.end, Vector2(area.position.x, area.end.y)]
+		for i in 4:
+			draw_dashed_line(corners[i], corners[(i + 1) % 4], dash_color, 1.0, 4.0)

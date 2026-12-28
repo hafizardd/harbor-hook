@@ -118,6 +118,7 @@ func _test_scenes() -> void:
 	await _frames(3)
 	_assert(_sim.view_harbor().id == "saltbridge", "afterwards the player is back where they were")
 	_hud.open_panel("netloft")
+	(_hud.get_panel("netloft") as NetLoftPanel).set_tab("pots")
 	await _frames(2)
 	_assert(_hud.find_child("BuildBaitStation", true, false) == null, "a branch offers no Bait Station it cannot build")
 	_hud.close_panel()

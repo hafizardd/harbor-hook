@@ -329,6 +329,10 @@ static func perform(hud: HarborHUD, obj: Dictionary) -> Dictionary:
 			var plot_id := _find_plot_for_building(sim, tid)
 			if plot_id != "" and panel.has_method("select_plot"):
 				panel.call("select_plot", plot_id)
+		"netloft":
+			(panel as NetLoftPanel).set_tab("gear")
+			(panel as NetLoftPanel).select_gear(tid)
+			node_name = "GearCard_%s" % tid
 		"journal":
 			if panel.has_method("show_journal"):
 				panel.call("show_journal")

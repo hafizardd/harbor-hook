@@ -20,7 +20,7 @@ const MONO_ICONS := {
 	"net": true, "pot": true, "winch": true, "wave": true,
 	"wrench": true, "galley": true, "bolt": true, "repeat": true,
 	"train": true, "pin": true, "clock": true, "book": true,
-	"crate": true, "compass": true,
+	"crate": true, "compass": true, "arrow_right": true,
 }
 
 var hud: HarborHUD

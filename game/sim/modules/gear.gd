@@ -61,9 +61,12 @@ func next_tier(slot: String) -> int:
 ## Cost of the next tier; -1 at the top tier.
 func cost(slot: String) -> int:
 	var next := next_tier(slot)
-	if next <= 0:
-		return -1
-	var base := int(tier_entry(slot, next).get("cost", 0))
+	return price(slot, next) if next > 0 else -1
+
+
+## What a tier costs today, with the town's discount.
+func price(slot: String, p_tier: int) -> int:
+	var base := int(tier_entry(slot, p_tier).get("cost", 0))
 	var s := sim()
 	if s != null and s.town != null:
 		var disc := s.town.get_gear_discount()
@@ -101,10 +104,10 @@ func buy(slot: String) -> Dictionary:
 	var task := s.unlocks.reason("%s:%d" % [slot, next]) if s != null else ""
 	if task != "":
 		return {"ok": false, "reason": Loc.f("%s.", task)}
-	var price := cost(slot)
-	if s == null or s.company.money < float(price):
-		return {"ok": false, "reason": Loc.f("Need $%d for the %s.", [price, tier_name(slot, next)])}
-	s.company.add_money(-float(price))
+	var due := cost(slot)
+	if s == null or s.company.money < float(due):
+		return {"ok": false, "reason": Loc.f("Need $%d for the %s.", [due, tier_name(slot, next)])}
+	s.company.add_money(-float(due))
 	tiers[slot] = next
 	s.upgrades_changed.emit()
 	if s.quests != null:

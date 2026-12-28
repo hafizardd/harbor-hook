@@ -1412,7 +1412,7 @@ harbor still looks alive. Checked by `verify_m19_sim`, `verify_m19_ui` and
   Shallows and the Outer Shelf at low odds; rod, reel, line and lure add `rare_luck`.
 - **Upgrades are visible.** Rod tiers (`RodModel`), hulls and boat parts
   (`BoatModel`), Cold Store and Net Loft level 2 (`UpgradeDressing`), and
-  before/after bars in every shop card (`UpgradeCard`).
+  before/after stats in every shop panel.
 - **World.** Skarra has painted ground, paths, stairs and flora (`skarra_ground.gd`,
   `skarra_works.gd`, `skarra_flora.gd`). Villagers grow from 3 to 9 as the town
   reopens. World labels go through `WorldLabels`, so two never overlap.

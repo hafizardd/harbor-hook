@@ -329,21 +329,9 @@ func _check_upgrade_ui(sim: HarborSim, hud: HarborHUD) -> void:
 			_assert(panel.find_child("UpgradeStatDelta", true, false) != null or panel.find_child("UpgradeDoneNote", true, false) != null, "build shows upgrade stat status")
 			_assert(panel.find_child("OpenBuildingShortcut", true, false) != null, "build shows Open building shortcut")
 		else:
-			var cards := _find_upgrade_cards(panel)
-			_assert(not cards.is_empty(), "%s uses UpgradeCard" % panel_id)
-			var has_badge := false
-			var has_pips := false
-			var has_bars := false
-			for c in cards:
-				if c.find_child("TierBadge_*", true, false) != null:
-					has_badge = true
-				if c.find_child("TierPips", true, false) != null:
-					has_pips = true
-				if c.find_child("StatBars", true, false) != null:
-					has_bars = true
-			_assert(has_badge, "%s UpgradeCard shows tier badge" % panel_id)
-			_assert(has_pips, "%s UpgradeCard shows tier pips" % panel_id)
-			_assert(has_bars, "%s UpgradeCard shows Before->After stat bars" % panel_id)
+			for slot in SimGear.SLOTS:
+				_assert(panel.find_child("GearCard_%s" % slot, true, false) != null, "net loft shows every %s level" % slot)
+			_assert(panel.find_child("GearStats", true, false) != null, "net loft shows Before-to-After stats")
 		_check_no_forbidden(panel, panel_id)
 		hud.close_panel()
 		await _frames(2)
@@ -389,15 +377,6 @@ func _snap_cam(cam: DioramaCamera, z: int, r: int) -> void:
 	cam._target_pitch_deg = float(cam.call("_pitch_for_zoom", z))
 	cam._current_pitch_deg = cam._target_pitch_deg
 	cam.call("_apply_diorama_transform")
-
-
-func _find_upgrade_cards(node: Node) -> Array[UpgradeCard]:
-	var out: Array[UpgradeCard] = []
-	if node is UpgradeCard:
-		out.append(node as UpgradeCard)
-	for child in node.get_children():
-		out.append_array(_find_upgrade_cards(child))
-	return out
 
 
 func _check_no_forbidden(node: Node, label: String) -> void:

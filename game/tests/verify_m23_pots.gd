@@ -302,6 +302,7 @@ func _test_harbor_scene() -> void:
 	var dressing := scene.find_child("PotDressing", true, false) as PotDressing
 	_assert(dressing != null and dressing.shown() == Vector2i.ZERO, "no pots on the first day")
 	hud.open_panel("netloft")
+	(hud.get_panel("netloft") as NetLoftPanel).set_tab("pots")
 	await _frames(2)
 	var buy := hud.get_panel("netloft").find_child("BuyPot", true, false) as Button
 	_assert(buy.disabled, "the Net Loft shows pots locked")

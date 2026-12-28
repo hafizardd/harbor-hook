@@ -301,7 +301,7 @@ func _init_warmup_queue() -> void:
 			["hammer", none], ["chevron_right", white],
 		]],
 		["netloft", [
-			["rod", none], ["winch", none], ["pot", none], ["net", white],
+			["arrow_right", white], ["alert", HarborKit.WARN_RED], ["wave", white],
 		]],
 		["town", [
 			["talk", HarborKit.INK_DARK], ["gift", HarborKit.INK_DARK],

@@ -512,6 +512,9 @@ static func _shade(icon_name: String, p: Vector2, tint: Color) -> Color:
 			c = _over(c, ink, _cov(_poly(cp, PackedVector2Array([
 				Vector2(-0.34, -0.54), Vector2(0.46, 0.0), Vector2(-0.34, 0.54),
 			]))))
+		"arrow_right":
+			c = _over(c, ink, _cov(minf(_seg(p, Vector2(-0.78, 0.0), Vector2(0.70, 0.0), 0.10),
+				minf(_seg(p, Vector2(0.32, -0.40), Vector2(0.74, 0.0), 0.10), _seg(p, Vector2(0.32, 0.40), Vector2(0.74, 0.0), 0.10)))))
 		"weather_clear":
 			var sc: Color = tint if tint.a > 0.0 else GOLD
 			c = _over(c, sc.darkened(0.18), _cov(_circle(p, Vector2(0.0, 0.05), 0.36)))

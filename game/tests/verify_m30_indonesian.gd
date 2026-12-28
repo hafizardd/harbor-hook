@@ -190,7 +190,7 @@ func _look_at_harbor() -> void:
 	_settings.call("set_value", "ui/language", "id")
 	await _frames(4)
 	_look("harbor after the switch")
-	for spec: Array in [["trip"], ["boatshed", "parts", "fleet", "buy"], ["market", "market", "stock"], ["staff", "roster", "hire", "train"], ["netloft"], ["build"],
+	for spec: Array in [["trip"], ["boatshed", "parts", "fleet", "buy"], ["market", "market", "stock"], ["staff", "roster", "hire", "train"], ["netloft", "gear", "lures", "pots"], ["build"],
 			["town", "town", "npcs", "board", "kitchen"], ["quests", "story", "side", "unlocks", "awards"], ["aquarium", "tanks", "trophies", "ledger"], ["branch"], ["journal"]]:
 		_quiet()
 		_hud.open_panel(str(spec[0]))

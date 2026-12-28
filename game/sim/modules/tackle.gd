@@ -101,6 +101,14 @@ func add_lure(lure_id: String, count: int = 1) -> int:
 	return count
 
 
+## What one lure costs today, with the town's discount.
+func lure_price(lure_id: String) -> int:
+	var base := int(lure_data(lure_id).get("cost", 10))
+	var s := sim()
+	var disc := s.town.get_lure_discount() if s != null and s.town != null else 0.0
+	return maxi(1, int(round(float(base) * (1.0 - disc)))) if disc > 0.0 else base
+
+
 ## Buy one lure at the Net Loft. Bait is crafted, not bought.
 func buy_lure(lure_id: String) -> Dictionary:
 	var id := _alias(lure_id)
@@ -108,16 +116,11 @@ func buy_lure(lure_id: String) -> Dictionary:
 		return {"ok": false, "reason": "Unknown lure."}
 	if id == BAIT_LURE_ID:
 		return {"ok": false, "reason": "Craft bait at the Bait Station."}
-	var base_price := int(lure_data(id).get("cost", 10))
 	var s := sim()
 	var task := s.unlocks.reason("lure:" + id) if s != null else ""
 	if task != "":
 		return {"ok": false, "reason": Loc.f("%s.", task)}
-	var price := base_price
-	if s != null and s.town != null:
-		var disc := s.town.get_lure_discount()
-		if disc > 0.0:
-			price = maxi(1, int(round(float(base_price) * (1.0 - disc))))
+	var price := lure_price(id)
 	if s == null or s.company.money < float(price):
 		return {"ok": false, "reason": Loc.f("Need $%d for the %s.", [price, str(lure_data(id).get("name", id))])}
 	s.company.add_money(-float(price))

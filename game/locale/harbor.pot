@@ -5002,7 +5002,7 @@ msgstr ""
 msgid "Claim it from Gunnar at the Net Loft (Gear, L)"
 msgstr ""
 
-#: data/unlocks.json
+#: data/unlocks.json ui/panels/net_loft_panel.gd
 msgid "Crab and lobster pots"
 msgstr ""
 
@@ -5386,7 +5386,7 @@ msgstr ""
 msgid "Overhead"
 msgstr ""
 
-#: ids ui/panels/net_loft_panel.gd
+#: ids
 msgid "Pots"
 msgstr ""
 
@@ -5846,7 +5846,7 @@ msgstr ""
 msgid "%.1f cm"
 msgstr ""
 
-#: scripts/fishing/fishing_hud.gd ui/panels/net_loft_panel.gd
+#: scripts/fishing/fishing_hud.gd
 msgid "%.1f m"
 msgstr ""
 
@@ -6394,7 +6394,7 @@ msgstr ""
 msgid "%d new unlocks"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/hud_modal.gd ui/panels/quest_panel.gd
+#: scripts/harbor_hud.gd ui/hud_modal.gd ui/panels/net_loft_panel.gd
 msgid "%d of %d"
 msgstr ""
 
@@ -9706,7 +9706,7 @@ msgstr ""
 msgid "Bought %s!"
 msgstr ""
 
-#: ui/panels/boat_shed_panel.gd
+#: ui/panels/boat_shed_panel.gd ui/panels/net_loft_panel.gd
 msgid "Buy %s"
 msgstr ""
 
@@ -9734,7 +9734,7 @@ msgstr ""
 msgid "Day only"
 msgstr ""
 
-#: ui/panels/boat_shed_panel.gd
+#: ui/panels/boat_shed_panel.gd ui/panels/net_loft_panel.gd
 msgid "Deep water"
 msgstr ""
 
@@ -9826,7 +9826,7 @@ msgstr ""
 msgid "Need %s"
 msgstr ""
 
-#: ui/panels/boat_shed_panel.gd ui/panels/stock_panel.gd
+#: ui/panels/boat_shed_panel.gd ui/panels/net_loft_panel.gd ui/panels/stock_panel.gd
 msgid "Need %s."
 msgstr ""
 
@@ -10386,7 +10386,7 @@ msgstr ""
 msgid "Base -> Sharpened"
 msgstr ""
 
-#: ui/panels/build_panel.gd
+#: ui/panels/build_panel.gd ui/panels/net_loft_panel.gd
 msgid "Build for %s"
 msgstr ""
 
@@ -10610,7 +10610,7 @@ msgstr ""
 msgid "You have %s"
 msgstr ""
 
-#: ui/panels/build_panel.gd
+#: ui/panels/build_panel.gd ui/panels/net_loft_panel.gd
 msgid "You keep %s"
 msgstr ""
 
@@ -10934,7 +10934,7 @@ msgstr ""
 msgid "Best weather"
 msgstr ""
 
-#: ui/panels/fish_journal_panel.gd ui/panels/net_loft_panel.gd
+#: ui/panels/fish_journal_panel.gd
 msgid "Buy"
 msgstr ""
 
@@ -11018,7 +11018,7 @@ msgstr ""
 msgid "Legends"
 msgstr ""
 
-#: ui/panels/fish_journal_panel.gd ui/panels/market_panel.gd ui/panels/net_loft_panel.gd
+#: ui/panels/fish_journal_panel.gd ui/panels/market_panel.gd ui/panels/plan_trip_panel.gd
 msgid "Locked"
 msgstr ""
 
@@ -11467,31 +11467,67 @@ msgid "hand-caught +%d%%"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "%.0f m"
-msgstr ""
-
-#: ui/panels/net_loft_panel.gd
 msgid "%.2fx"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "%d cut and %d live"
+msgid "%d cut"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "+%.0f m %s"
+msgid "%d cut bait"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "+%.1f m %s"
+msgid "%d in the water"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid ", %d in the water"
+msgid "%d left"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "%d live"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "%d live bait"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "%d of %d pots"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "%d%% strong"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "%d%% worn"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "%s (%d of %d)"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "%s m"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "%s m cast"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "%s m of line"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
 msgid "Add one to the tackle box."
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Bait"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
@@ -11511,11 +11547,11 @@ msgid "Bought the %s."
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "Build Bait Station ($%d)"
+msgid "Buy a pot %s"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "Buy ($%d)"
+msgid "Buy for %s"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
@@ -11523,11 +11559,11 @@ msgid "Buy the %s."
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "Cannot buy"
+msgid "Bycatch"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "Cannot claim"
+msgid "Cannot buy"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd ui/panels/stock_panel.gd
@@ -11550,20 +11586,36 @@ msgstr ""
 msgid "Crab and lobster go in pots. Set them from the Sea Chart (M)."
 msgstr ""
 
+#: ui/panels/net_loft_panel.gd
+msgid "Cut"
+msgstr ""
+
 #: ui/panels/net_loft_panel.gd ui/panels/stock_panel.gd
 msgid "Cut %d bait."
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "Cut bait"
+msgid "Every fish bites it, live bait best of all"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "Free reward"
+msgid "Free place"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "Grade %s: %dx %s (%.1f kg)%s"
+msgid "Get the %s first"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Gift"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Grade D"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Grade D fish become cut bait. Small hand-caught fish become live bait."
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
@@ -11571,7 +11623,7 @@ msgid "Green zone"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "Gunnar builds it free once ten species are in the journal."
+msgid "Gunnar builds it for free"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
@@ -11579,15 +11631,27 @@ msgid "Gunnar's master rod claimed!"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "Gunnar's master rod: %d/%d species"
+msgid "Hand-caught, %.1f kg"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "Journal goal"
+msgid "Hand-caught, %.1f kg each"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "Line capacity"
+msgid "In the water"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "In use"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Keep alive"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Line on reel"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
@@ -11598,12 +11662,12 @@ msgstr ""
 msgid "Line strength"
 msgstr ""
 
-#: ui/panels/net_loft_panel.gd
-msgid "Live bait"
-msgstr ""
-
 #: ui/panels/net_loft_panel.gd ui/panels/stock_panel.gd
 msgid "Live bait: +%d."
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Log 10 species for Gunnar"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
@@ -11611,15 +11675,31 @@ msgid "Lures"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
+msgid "Make bait"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Mid water"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
 msgid "Need $%d for the Bait Station."
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "Needs grade D or small hand-caught fish."
+msgid "No fish for bait in the Cold Store."
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
 msgid "None left"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "On the quay"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Pots and bait"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
@@ -11631,7 +11711,23 @@ msgid "Reel speed"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
+msgid "Replaced"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Replaced by the %s"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
 msgid "Rod, reel and line"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Set them from the Sea Chart (M)."
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Shallow water"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
@@ -11643,23 +11739,11 @@ msgid "The Bait Station is on %s. Bait is shared by all harbors."
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "Then: %s"
-msgstr ""
-
-#: ui/panels/net_loft_panel.gd
 msgid "Turns grade-D and small hand-caught fish into bait."
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "Wear"
-msgstr ""
-
-#: ui/panels/net_loft_panel.gd
-msgid "You have %d"
-msgstr ""
-
-#: ui/panels/net_loft_panel.gd
-msgid "You have %d of %d pots"
+msgid "You need %s more"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
@@ -12708,10 +12792,6 @@ msgstr ""
 
 #: ui/panels/town_panel.gd
 msgid "of %d"
-msgstr ""
-
-#: ui/panels/upgrade_card.gd
-msgid "Top tier"
 msgstr ""
 
 #: ui/quest_complete_card.gd

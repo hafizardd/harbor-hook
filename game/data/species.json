@@ -393,6 +393,7 @@
       "base_length_cm": 60,
       "notice_radius": 2.6,
       "lure_likes": [
+        "popper",
         "shad",
         "spoon"
       ],
@@ -1064,6 +1065,7 @@
       "base_length_cm": 120,
       "notice_radius": 3.4,
       "lure_likes": [
+        "popper",
         "spoon",
         "jig"
       ],
