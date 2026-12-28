@@ -20,16 +20,30 @@
 | `textures/ui/*.png` | Original 2× 9-slice UI textures and the Sea Chart (`game/tools/build_ui_kit_textures.gd`) | Original to Harbor Hook |
 | Lowpoly Animated Fish (shape reference only) | Quaternius (quaternius.com) | CC0 1.0 |
 
+## Original music (#108)
+
+Written for Harbor Hook with AI help (Claude) as code in `tools/soundtrack/compose.py`,
+and played by [FluidSynth](https://www.fluidsynth.org) with the
+[GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) 2.0.3 sound bank by
+S. Christian Collins (License v2.0: free for music, private or commercial). Steam's
+content survey asks to disclose the AI help.
+
+| File | Title | Played |
+| --- | --- | --- |
+| `audio/music/menu.ogg` | The Heir Comes Home | Main menu |
+| `audio/music/harbor_day.ogg` | Nets Out at Skarra | Harbor by day |
+| `audio/music/harbor_night.ogg` | Lamps Along the Quay | Harbor by night |
+| `audio/music/fishing_fight.ogg` | Fish On! | Any fish on the line |
+| `audio/music/fishing_legendary.ogg` | She Runs Deep | A legendary fish on the line |
+| `audio/music/festival.ogg` | Herring Night Reel | Festival |
+| `audio/stingers/first_catch.ogg` | First Catch | First catch of a species |
+| `audio/stingers/chapter_complete.ogg` | Chapter Closed | A chapter ends |
+
 ## Music (M17, CC-BY 4.0)
 
 | File (State) | Title | Author | URL | License | Downloaded |
 | --- | --- | --- | --- | --- | --- |
-| `audio/music/menu.ogg` (Menu) | Skye Cuillin | Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100346 | CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 2026-12-22 |
-| `audio/music/harbor_day.ogg` (Harbor Day) | Village Consort | Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700007 | CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 2026-12-22 |
-| `audio/music/harbor_night.ogg` (Harbor Dusk/Night) | Midnight Tale | Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900004 | CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 2026-12-22 |
 | `audio/music/fishing_calm.ogg` (Fishing Calm) | Morning | Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300003 | CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 2026-12-22 |
-| `audio/music/fishing_fight.ogg` (Fishing Fight) | Celtic Impulse | Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100297 | CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 2026-12-22 |
-| `audio/music/festival.ogg` (Festival) | Galway | Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700016 | CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 2026-12-22 |
 | `audio/music/storm.ogg` (Storm) | Crossing the Chasm | Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700026 | CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 2026-12-22 |
 | `audio/music/story.ogg` (Story Moment) | With the Sea | Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100008 | CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 2026-12-22 |
 | `audio/music/ending.ogg` (Ending) | Ascending the Vale | Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600064 | CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 2026-12-22 |
@@ -38,7 +52,7 @@
 
 | File(s) | Title / Pack | Author | URL | License | Downloaded |
 | --- | --- | --- | --- | --- | --- |
-| `audio/stingers/first_catch.ogg`, `record.ogg`, `legendary.ogg`, `chapter_complete.ogg`, `level_up.ogg` | Music Jingles (`PIZZI10`, `STEEL10`, `HIT00`, `PIZZI16`, `STEEL02`) | Kenney | https://kenney.nl/assets/music-jingles | CC0 1.0 (`audio/License_Kenney.txt`) | 2026-12-22 |
+| `audio/stingers/record.ogg`, `legendary.ogg`, `level_up.ogg` | Music Jingles (`STEEL10`, `HIT00`, `STEEL02`) | Kenney | https://kenney.nl/assets/music-jingles | CC0 1.0 (`audio/License_Kenney.txt`) | 2026-12-22 |
 | `audio/sfx/reel_click.ogg`, `gaff.ogg`, `net.ogg`, `coin_bag.ogg`, `book_flip.ogg`; `audio/ambience/rope_creak.ogg` | RPG Audio (`metalClick`, `drawKnife1`, `cloth2`, `handleCoins`, `bookFlip1`, `creak1`–`3`) | Kenney | https://kenney.nl/assets/rpg-audio | CC0 1.0 (`audio/License_Kenney.txt`) | 2026-12-22 |
 | `audio/sfx/hammer.ogg`, `gaff.ogg` | Impact Sounds (`impactWood_medium_001`, `impactMetal_light_001`) | Kenney | https://kenney.nl/assets/impact-sounds | CC0 1.0 (`audio/License_Kenney.txt`) | 2026-12-22 |
 

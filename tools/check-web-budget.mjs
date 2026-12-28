@@ -59,6 +59,7 @@ const DEMO_MUSIC_TRACKS = [
   "harbor_night.ogg",
   "fishing_calm.ogg",
   "fishing_fight.ogg",
+  "fishing_legendary.ogg",
   "festival.ogg",
   "storm.ogg",
   "story.ogg",
@@ -225,7 +226,7 @@ function auditPckFile(pckPath, label, enforceDemoBudget = true) {
 
   // Verify excluded categories are actually absent for Web Demo.
   const musicAudio = entries.filter((e) =>
-    /\/imported\/(menu|harbor_day|harbor_night|fishing_calm|fishing_fight|festival|storm|story|ending)\.ogg-/.test(e.path)
+    /\/imported\/(menu|harbor_day|harbor_night|fishing_calm|fishing_fight|fishing_legendary|festival|storm|story|ending)\.ogg-/.test(e.path)
   );
   if (musicAudio.length > 0) {
     failures.push(`Web .pck still contains ${musicAudio.length} bundled music track(s)`);

@@ -10,11 +10,11 @@ controls time-to-menu.
 
 | Artifact | Budget | Measured (`Web` preset) |
 | --- | --- | --- |
-| Web Demo `.pck` (uncompressed) | **≤ 7.00 MB** | **6.71 MB** (6.40 MiB) — down from 15.25 MB (14.54 MiB) |
+| Web Demo `.pck` (uncompressed) | **≤ 7.00 MB** | **6.9 MB** — down from 15.25 MB (14.54 MiB) |
 | Web Demo `.pck` (Brotli-11) | — | **5.77 MB** (5.50 MiB) — down from 12.98 MB (12.38 MiB) |
 | Engine `.wasm` (single-threaded 4.8) | — | ~32.0 MB raw → ~9.5 MB Brotli |
 | First load total (Brotli) | **≤ 20.00 MB** | **~15.4 MB** — down from ~22.6 MB |
-| Deferred soundtrack (`music/*.ogg`) | Loaded after menu | **5.32 MB** (9 OGG tracks, fetched on demand after startup) |
+| Deferred soundtrack (`music/*.ogg`) | Loaded after menu | **7.51 MB** (10 OGG tracks, fetched on demand after startup) |
 
 What shrank the `.pck` from **15.25 MB → 6.71 MB (-56%)**:
 
@@ -24,7 +24,7 @@ What shrank the `.pck` from **15.25 MB → 6.71 MB (-56%)**:
    `HTTPRequest` after the main menu is already visible and decodes it with
    `AudioStreamOggVorbis.load_from_buffer()`. If `music/` is omitted or offline,
    the game stays silent with zero errors or warnings. Desktop builds keep all
-   9 tracks bundled in the `.pck`.
+   10 tracks bundled in the `.pck`.
 2. **Kenney colormaps (-0.81 MB):** The five Kenney `colormap.png` files are
    gradient palette strips where all 23,911 model UVs sit at strip centers.
    Importing them at `256×256` lossless (`compress/mode=0`,
@@ -57,7 +57,7 @@ godot --headless --path game --export-release "Web" ../exports/web/index.html
 node tools/check-web-budget.mjs --dir exports/web --prepare
 ```
 
-Pass `--demo-music` with `--prepare` to copy only the 8 Chapter 1 tracks
+Pass `--demo-music` with `--prepare` to copy only the 9 Chapter 1 tracks
 (omitting `ending.ogg`).
 
 Without Godot export templates installed (for example in local checks or CI),

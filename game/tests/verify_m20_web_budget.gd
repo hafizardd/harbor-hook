@@ -130,7 +130,7 @@ func _test_music_missing_tracks_and_web_deferred() -> void:
 		_assert(not bool(m.call("set_state", st)), "set_state('%s') returns false cleanly when track absent" % st)
 		_assert(str(m.get("current_state")) == st, "current_state updates to '%s' even without audio file" % st)
 		_assert(bool(m.call("is_state_missing", st)), "Missing track '%s' is cached to skip repeated lookups" % st)
-	_assert(seen_states.size() == states.size(), "All 9 state_changed signals emitted when tracks absent")
+	_assert(seen_states.size() == states.size(), "All 10 state_changed signals emitted when tracks absent")
 
 	# Repeated set_state on an already-missing current state does not spam signals
 	var before_repeat := seen_states.size()
