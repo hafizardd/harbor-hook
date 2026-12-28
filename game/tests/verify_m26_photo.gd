@@ -38,6 +38,32 @@ func _key(code: Key) -> void:
 	await _frames(2)
 
 
+## A key as a keyboard sends it into a text field: with its letter.
+func _type(words: String) -> void:
+	for i in words.length():
+		var ev := InputEventKey.new()
+		ev.unicode = words.unicode_at(i)
+		ev.keycode = OS.find_keycode_from_string(words[i].to_upper()) if words[i] != " " else KEY_SPACE
+		ev.physical_keycode = ev.keycode
+		ev.pressed = true
+		root.push_input(ev)
+		var up := ev.duplicate() as InputEventKey
+		up.pressed = false
+		root.push_input(up)
+	await _frames(2)
+
+
+func _click(at: Vector2) -> void:
+	for down: bool in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.position = at
+		ev.global_position = at
+		ev.pressed = down
+		root.push_input(ev)
+	await _frames(2)
+
+
 func _picture(size: Vector2i = Vector2i(1280, 720)) -> Image:
 	return Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 
@@ -63,6 +89,7 @@ func _run() -> void:
 	await _test_gates()
 	await _test_camera()
 	await _test_looks()
+	await _test_title()
 	_test_files()
 	await _test_sizes()
 	await _test_branches()
@@ -216,6 +243,88 @@ func _test_looks() -> void:
 	_photo.close()
 
 
+func _test_title() -> void:
+	_scene.call("open_photo_mode")
+	await _frames(2)
+	var field := _photo.find_child("PhotoTitle", true, false) as LineEdit
+	var tip := _photo.find_child("TitleTip", true, false).get_child(0) as Label
+	var fallback := "Greetings from %s" % _photo.get("_place")
+	await _key(KEY_N)
+	_assert(not field.is_visible_in_tree() and not _photo.is_typing(), "no title field without the postcard")
+	await _key(KEY_B)
+	_assert(field.is_visible_in_tree() and not _photo.is_typing(), "the postcard takes a title and leaves the keys alone")
+	_assert(Rect2(0, 720 * 0.87, 1280, 720 * 0.13).encloses(field.get_global_rect()), "the title is written on the card itself")
+	_assert(_photo.postcard_title() == fallback, "the title is the default until one is typed")
+	await _key(KEY_N)
+	_assert(_photo.is_typing() and field.text == "", "N starts typing and is not typed itself")
+	var shots := [0]
+	var count := func() -> void: shots[0] += 1
+	_photo.shutter.connect(count)
+	var before := [_photo.time_index, _photo.filter_index, _photo.frame_index, _photo.vignette, _photo.logo, _photo.get("_focus"), _photo.get("_yaw"), _photo.get("_pitch"), _photo.get("_height")]
+	Input.action_press("ui_left") # held keys must not steer either
+	await _type("wasd qerf tcbvlhkn")
+	Input.action_release("ui_left")
+	_assert(field.text == "wasd qerf tcbvlhkn", "shortcut letters and Space are typed")
+	_assert(_photo.is_open() and _photo.is_typing() and shots[0] == 0, "and neither close photo mode nor take a picture")
+	_assert(before == [_photo.time_index, _photo.filter_index, _photo.frame_index, _photo.vignette, _photo.logo, _photo.get("_focus"), _photo.get("_yaw"), _photo.get("_pitch"), _photo.get("_height")], "and change no option and no camera")
+	_assert((_photo.find_child("Controls", true, false) as Control).visible, "and don't hide the bar")
+	_assert(_photo.postcard_title() == "wasd qerf tcbvlhkn", "the card shows the typed title")
+	for done: Key in [KEY_ENTER, KEY_ESCAPE, KEY_TAB]:
+		_photo.edit_title()
+		await _key(done)
+		_assert(_photo.is_open() and not _photo.is_typing() and shots[0] == 0, "%s only ends the typing" % OS.get_keycode_string(done))
+	await _click(field.get_global_rect().get_center())
+	_assert(_photo.is_typing(), "a click starts typing too")
+	await _click(Vector2(640, 500))
+	_assert(not _photo.is_typing(), "a click on the picture ends it")
+	await _key(KEY_V)
+	_assert(_photo.vignette, "then the shortcuts work again")
+	# Never into the logo, never off the card, and the default stays full size.
+	for area: Vector2 in [Vector2(1024, 768), Vector2(1280, 720), Vector2(2560, 1080)]:
+		for with_logo: bool in [true, false]:
+			_photo.logo = with_logo
+			field.text = ""
+			_assert(is_equal_approx(_photo.title_size(area), 5.2 * area.y / 100.0), "the default title keeps its size at %s" % area)
+			field.text = "W".repeat(PhotoMode.TITLE_MAX)
+			var wide := PhotoMode.HEADING_FONT.get_string_size(field.text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(_photo.title_size(area))).x
+			_assert(wide <= _photo.title_room(area) + 1.0, "the widest title fits at %s" % area)
+	_photo.logo = true
+	field.text = ""
+	_photo.edit_title()
+	await _type("x".repeat(PhotoMode.TITLE_MAX + 8))
+	_assert(field.text.length() == PhotoMode.TITLE_MAX, "the field stops at %d letters" % PhotoMode.TITLE_MAX)
+	_assert(field.get_scroll_offset() == 0.0, "all of a long title stays in sight")
+	_assert(tip.text.contains("at most") and tip.text.contains(str(PhotoMode.TITLE_MAX)), "and the tip says why it stops")
+	field.clear()
+	await _type("Cod \u6d77day")
+	_assert(field.text == "Cod day" and field.caret_column == 7, "a character the font lacks is left out")
+	await _type("\u6d77")
+	_assert(tip.text.contains("can't print"), "and the tip says so")
+	await _type("s")
+	_assert(field.text == "Cod days" and tip.text.begins_with("8 "), "the next letter counts on")
+	_assert(PhotoMode.printable("a\nb\tc") == "a b c", "a pasted line break is a space")
+	field.text = "  Two boats  "
+	await _key(KEY_ENTER)
+	_assert(field.text == "Two boats", "spaces at the ends go when the typing ends")
+	field.text = "   "
+	_assert(_photo.postcard_title() == fallback, "only spaces count as empty")
+	field.text = "Fish"
+	await _key(KEY_ENTER)
+	await _photo.take()
+	_assert(_photo.postcard_title() == "Fish", "the picture keeps the title")
+	await _key(KEY_TAB)
+	_assert(not field.is_visible_in_tree(), "a hidden bar shows the card as it will be")
+	await _key(KEY_TAB)
+	_photo.next_frame()
+	_assert(not field.is_visible_in_tree(), "another frame hides the field")
+	_photo.shutter.disconnect(count)
+	_photo.close()
+	_scene.call("open_photo_mode")
+	_photo.next_frame()
+	_assert(_photo.postcard_title() == fallback, "every visit starts with the default title")
+	_photo.close()
+
+
 func _test_files() -> void:
 	var a := _photo.store(_picture())
 	var b := _photo.store(_picture())
@@ -244,9 +353,10 @@ func _test_sizes() -> void:
 		root.size = size
 		await _frames(3)
 		_scene.call("open_photo_mode")
+		_photo.next_frame()
 		await _frames(3)
 		var view := root.get_visible_rect()
-		for id: String in ["Controls", "PhotoSave", "PhotoTime"]:
+		for id: String in ["Controls", "PhotoSave", "PhotoTime", "PhotoTitle"]:
 			var c := _photo.find_child(id, true, false) as Control
 			_assert(view.encloses(c.get_global_rect()), "%s fits at %s" % [id, size])
 		_photo.close()

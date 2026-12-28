@@ -7279,7 +7279,19 @@ msgid "%sM"
 msgstr ""
 
 #: scripts/photo_mode.gd
+msgid "%d of %d characters. Enter when done"
+msgstr ""
+
+#: scripts/photo_mode.gd
+msgid "A title has %d characters at most"
+msgstr ""
+
+#: scripts/photo_mode.gd
 msgid "Can't write to %s"
+msgstr ""
+
+#: scripts/photo_mode.gd
+msgid "Click the title to change it (N)"
 msgstr ""
 
 #: scripts/photo_mode.gd
@@ -7404,6 +7416,10 @@ msgstr ""
 
 #: scripts/photo_mode.gd
 msgid "Take Photo (Enter)"
+msgstr ""
+
+#: scripts/photo_mode.gd
+msgid "The card can't print that character"
 msgstr ""
 
 #: scripts/photo_mode.gd
