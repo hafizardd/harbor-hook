@@ -2002,7 +2002,7 @@ msgstr ""
 msgid "Shipwright"
 msgstr ""
 
-#: data/npcs.json
+#: data/npcs.json ui/panels/fish_journal_panel.gd
 msgid "Solveig"
 msgstr ""
 
@@ -2123,11 +2123,35 @@ msgid "Tuned outboard"
 msgstr ""
 
 #: data/perks.json
+msgid "1 in 4 strikes: fish starts at 70% HP"
+msgstr ""
+
+#: data/perks.json
+msgid "A clue about a legend each trip"
+msgstr ""
+
+#: data/perks.json
+msgid "A little more time to strike"
+msgstr ""
+
+#: data/perks.json
 msgid "A little more time to strike before the fish spits the lure."
 msgstr ""
 
 #: data/perks.json
+msgid "Another 15% farther"
+msgstr ""
+
+#: data/perks.json
+msgid "Another 5% for hand-caught fish"
+msgstr ""
+
+#: data/perks.json
 msgid "Another 5% for the hand-caught tag."
+msgstr ""
+
+#: data/perks.json
+msgid "Another 5% on every sale"
 msgstr ""
 
 #: data/perks.json
@@ -2139,7 +2163,19 @@ msgid "Big-Game Back"
 msgstr ""
 
 #: data/perks.json
+msgid "Contracts pay 15% more"
+msgstr ""
+
+#: data/perks.json
 msgid "Eagle Eye"
+msgstr ""
+
+#: data/perks.json
+msgid "Even more time to strike"
+msgstr ""
+
+#: data/perks.json
+msgid "Every sale earns 5% more"
 msgstr ""
 
 #: data/perks.json
@@ -2167,7 +2203,15 @@ msgid "Fish notice the lure from another 15% farther away."
 msgstr ""
 
 #: data/perks.json
+msgid "Fish see the lure from 15% farther"
+msgstr ""
+
+#: data/perks.json
 msgid "Hand Tag"
+msgstr ""
+
+#: data/perks.json
+msgid "Hand-caught fish earn 5% more"
 msgstr ""
 
 #: data/perks.json
@@ -2187,7 +2231,19 @@ msgid "Heavy fish lose HP another 15% faster."
 msgstr ""
 
 #: data/perks.json
+msgid "Heavy fish tire 15% faster"
+msgstr ""
+
+#: data/perks.json
+msgid "Heavy fish tire another 15% faster"
+msgstr ""
+
+#: data/perks.json
 msgid "Iron Wrist"
+msgstr ""
+
+#: data/perks.json
+msgid "Land fish from 1.5 m farther out"
 msgstr ""
 
 #: data/perks.json
@@ -2219,6 +2275,14 @@ msgid "Quick Set"
 msgstr ""
 
 #: data/perks.json
+msgid "Rare fish 20% more often"
+msgstr ""
+
+#: data/perks.json
+msgid "Rare fish and colors 30% more often"
+msgstr ""
+
+#: data/perks.json
 msgid "Rare fish and rare colorings show up 30% more often."
 msgstr ""
 
@@ -2227,7 +2291,15 @@ msgid "Rare fish show up 20% more often."
 msgstr ""
 
 #: data/perks.json
+msgid "Reel 8% faster"
+msgstr ""
+
+#: data/perks.json
 msgid "Reel 8% faster."
+msgstr ""
+
+#: data/perks.json
+msgid "Reel another 8% faster"
 msgstr ""
 
 #: data/perks.json
@@ -2264,6 +2336,14 @@ msgstr ""
 
 #: data/perks.json
 msgid "The strike window opens wider still."
+msgstr ""
+
+#: data/perks.json
+msgid "Wider green zone again"
+msgstr ""
+
+#: data/perks.json
+msgid "Wider green zone in a fight"
 msgstr ""
 
 #: data/perks.json
@@ -5990,7 +6070,7 @@ msgstr ""
 msgid "Curious"
 msgstr ""
 
-#: scripts/fishing/fishing_hud.gd ui/panels/fish_journal_panel.gd
+#: scripts/fishing/fishing_hud.gd
 msgid "Depth"
 msgstr ""
 
@@ -6430,7 +6510,7 @@ msgstr ""
 msgid "%d new unlocks"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/hud_modal.gd ui/panels/net_loft_panel.gd
+#: scripts/harbor_hud.gd ui/hud_modal.gd ui/panels/fish_journal_panel.gd
 msgid "%d of %d"
 msgstr ""
 
@@ -6702,7 +6782,7 @@ msgstr ""
 msgid "Jump to this objective"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/hud_modal.gd ui/panels/quest_panel.gd
+#: scripts/harbor_hud.gd ui/hud_modal.gd ui/panels/fish_journal_panel.gd
 msgid "Know-how"
 msgstr ""
 
@@ -6766,7 +6846,7 @@ msgstr ""
 msgid "Max tier reached"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/panels/fish_journal_panel.gd
+#: scripts/harbor_hud.gd
 msgid "Maximum level."
 msgstr ""
 
@@ -6846,7 +6926,7 @@ msgstr ""
 msgid "Rep %s needed"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/hud_modal.gd ui/panels/quest_panel.gd
+#: scripts/harbor_hud.gd ui/hud_modal.gd ui/panels/fish_journal_panel.gd
 msgid "Reputation"
 msgstr ""
 
@@ -7014,7 +7094,7 @@ msgstr ""
 msgid "+%.2f rep"
 msgstr ""
 
-#: scripts/harbor_spike.gd ui/panels/fish_journal_panel.gd
+#: scripts/harbor_spike.gd
 msgid "+%d know-how"
 msgstr ""
 
@@ -7034,7 +7114,7 @@ msgstr ""
 msgid "Ferry stage"
 msgstr ""
 
-#: scripts/harbor_spike.gd
+#: scripts/harbor_spike.gd ui/panels/fish_journal_panel.gd
 msgid "Ground"
 msgstr ""
 
@@ -7390,27 +7470,27 @@ msgstr ""
 msgid "No fish landed (bait used: %d, snaps: %d)%s."
 msgstr ""
 
-#: sim/modules/angler.gd ui/panels/fish_journal_panel.gd
+#: sim/modules/angler.gd
 msgid "Already learned."
 msgstr ""
 
 #: sim/modules/angler.gd
-msgid "Need $%d to reforge perks."
+msgid "Need $%d to reset the perks."
 msgstr ""
 
 #: sim/modules/angler.gd sim/modules/aquarium.gd sim/modules/harbor_layout.gd
 msgid "No harbor."
 msgstr ""
 
-#: sim/modules/angler.gd ui/panels/fish_journal_panel.gd
+#: sim/modules/angler.gd
 msgid "No perk points: fish to level up."
 msgstr ""
 
 #: sim/modules/angler.gd
-msgid "No perks to reforge."
+msgid "No perks to reset."
 msgstr ""
 
-#: sim/modules/angler.gd ui/panels/fish_journal_panel.gd
+#: sim/modules/angler.gd
 msgid "Requires %s first."
 msgstr ""
 
@@ -10887,43 +10967,47 @@ msgid "boat"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "\"%s\" — Solveig"
+msgid "\"%s\" title"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "%.2f kg, %.1f cm"
+msgid "%d of %d XP to level %d"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "%d of %d pages. %d of %d sets complete."
+msgid "%d of %d fish found. Fill a ground to earn its reward."
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "%d point%s"
+msgid "%d of %d grounds complete"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "%d/%d caught"
+msgid "%d of %d learned"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "%s morph: %d seen"
+msgid "%d points to spend"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "%s morph: not seen yet"
+msgid "%s: not seen yet"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "%s: %d point%s"
+msgid "%s: seen %d times"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "+%.2f reputation"
+msgid "1 point to spend"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "A legend is close. Watch the deep water."
+msgid "? cm"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
+msgid "A lure for your tackle box"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -10939,27 +11023,23 @@ msgid "All fish"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "All grounds"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
-msgid "Angler level %d"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
 msgid "Angler level and perks (P)"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Available"
+msgid "Back to the contents (Backspace)"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Back to the list (Backspace)"
+msgid "Baited pots"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Baited pots, set from the Sea Chart (M)"
+msgid "Best %.2f kg"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
+msgid "Best catch %.2f kg"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -10971,10 +11051,6 @@ msgid "Best weather"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Buy"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
 msgid "Cancel"
 msgstr ""
 
@@ -10983,7 +11059,7 @@ msgid "Cannot learn"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Cannot reforge"
+msgid "Cannot reset"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -10991,7 +11067,15 @@ msgid "Catch & release"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
+msgid "Catch one to find out"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
 msgid "Caught"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
+msgid "Caught %d times"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -10999,7 +11083,7 @@ msgid "Caught in pots"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Caught in pots. Not part of the ground's set."
+msgid "Caught once"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -11007,15 +11091,35 @@ msgid "Caught with"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Click again to reforge and return all points."
+msgid "Click again to get every point back."
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Complete"
+msgid "Colors seen"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Confirm reforge ($%d)"
+msgid "Complete! You earned"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
+msgid "Confirm reset $%d"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
+msgid "Contents"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
+msgid "Depth: deep water"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
+msgid "Depth: mid water"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
+msgid "Depth: shallow water"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -11023,11 +11127,19 @@ msgid "Drag to turn the fish"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "First page"
+msgid "Every perk point is back."
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Fish Journal"
+msgid "Find all %d to earn"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
+msgid "Fish (the animals)"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
+msgid "Fish to level up and earn a point"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -11035,15 +11147,19 @@ msgid "Fish you have caught and where to find the rest (J)"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Fishing grounds"
+msgid "Get every perk point back for $%d."
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Grounds"
+msgid "Learn %s first"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Last page"
+msgid "Learn for 1 point"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
+msgid "Learned"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -11054,8 +11170,8 @@ msgstr ""
 msgid "Legends"
 msgstr ""
 
-#: ui/panels/fish_journal_panel.gd ui/panels/market_panel.gd ui/panels/plan_trip_panel.gd
-msgid "Locked"
+#: ui/panels/fish_journal_panel.gd
+msgid "Level"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -11063,15 +11179,11 @@ msgid "Missing"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Morphs seen"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
-msgid "Mounted on the Aquarium Trophy Wall"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
 msgid "New page: %s"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
+msgid "Next page"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -11083,27 +11195,27 @@ msgid "No favourite."
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "No pages."
+msgid "No fish here."
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "No record yet"
+msgid "No record yet. Catch one to fill this page."
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "No species here yet."
+msgid "Not caught yet"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Not yet caught"
+msgid "Nothing to reset yet: no perk is learned."
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Not yet caught."
+msgid "On the Trophy Wall"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Owned"
+msgid "Page %d"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -11111,15 +11223,11 @@ msgid "Page %d of %d"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Pages"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
-msgid "Perk branches"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
 msgid "Pots only"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
+msgid "Previous page"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -11127,51 +11235,19 @@ msgid "Previous page (Left arrow)"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Ready to claim"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
-msgid "Record length"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
-msgid "Record weight"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
-msgid "Record: %s"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
-msgid "Reforge perks ($%d)"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
-msgid "Reforged: every point returned."
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
-msgid "Return every perk point for $%d."
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
-msgid "Reward for the full set"
+msgid "Reset perks $%d"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
 msgid "Season"
 msgstr ""
 
-#: ui/panels/fish_journal_panel.gd
-msgid "Set reward earned"
+#: ui/panels/fish_journal_panel.gd ui/panels/net_loft_panel.gd
+msgid "Set them from the Sea Chart (M)."
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
 msgid "Show %s"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
-msgid "Show the %s perks"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -11183,6 +11259,10 @@ msgid "Solveig's clue"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
+msgid "This is the highest level."
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
 msgid "This page is missing from the catalogue."
 msgstr ""
 
@@ -11191,23 +11271,7 @@ msgid "Time"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "Times caught"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
-msgid "Title \"%s\""
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
-msgid "Title: %s"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
 msgid "Unlocks with the island chart."
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
-msgid "Unspent %d"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -11215,15 +11279,7 @@ msgid "Where and when"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
-msgid "XP: %d / %d to level %d"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
-msgid "level"
-msgstr ""
-
-#: ui/panels/fish_journal_panel.gd
-msgid "pages"
+msgid "Your title: %s"
 msgstr ""
 
 #: ui/panels/hud_panel.gd ui/panels/kitchen_tab.gd
@@ -11412,6 +11468,10 @@ msgstr ""
 
 #: ui/panels/market_panel.gd
 msgid "Keep crates my quests need"
+msgstr ""
+
+#: ui/panels/market_panel.gd ui/panels/plan_trip_panel.gd ui/panels/sea_chart_panel.gd
+msgid "Locked"
 msgstr ""
 
 #: ui/panels/market_panel.gd
@@ -11756,10 +11816,6 @@ msgstr ""
 
 #: ui/panels/net_loft_panel.gd
 msgid "Rod, reel and line"
-msgstr ""
-
-#: ui/panels/net_loft_panel.gd
-msgid "Set them from the Sea Chart (M)."
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd

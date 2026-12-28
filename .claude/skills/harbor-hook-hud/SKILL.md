@@ -17,6 +17,7 @@ shared harbor kit (reference mockups: `docs/mockups/ui-redesign/`):
 | **Plan Trip** | Sea chart and a trip ticket | `chart + ticket` |
 | **Harbor Board** | Builder's sign with a site plan | `painted boards + paper` |
 | **Net Loft** (Gear) | Pegboard with paper tags; a red tackle box for the lures | `pegboard + tackle box` |
+| **Logbook** | Open leather book over the harbor, no panel around it; index tabs, ribbon, folded corners | drawn in code, `LogbookArt` |
 | **Quest Journal** | Spiral-bound notebook with a red cloth cover, lined paper and four index tabs on the right edge | drawn in code, `PaperKit` |
 
 The **top bar, dock, camera pill, and fishing screen stay as they are**. Keep
@@ -326,9 +327,12 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 - A thing locked behind a task (`data/unlocks.json`) shows its tasks on its own
   card with `HudPanel.add_task_rows(parent, sim, key)`; its button is disabled and
   the tooltip repeats `sim.unlocks.reason(key)`.
-- The Logbook (`fish_journal_panel.gd`) is the one wide panel: an open book with a
-  left and a right page. Its paper, fold, water plate and stamp are in
-  `ui/logbook_art.gd`. Everything must fit both pages at 1280x720.
+- The Logbook (`fish_journal_panel.gd`) is the one wide panel: a book of a fixed
+  size (`LogbookArt.SIZE`) with a left and a right page and nothing around it. Cover, pages, watercolor
+  plate, pen circles, stamps and page corners are in `ui/logbook_art.gd`; the two textures come from
+  `tools/build_logbook_textures.gd`. It never scrolls: a longer list gets more pages. Everything must
+  fit both pages at 1280x720 (`verify_ui_logbook` checks every fish). The 3D fish rests side-on, turns
+  only while dragged and is drawn again only while it moves.
 - Gunnar's guide (`ui/harbor_guide.gd`) has one card: bottom right above the camera
   pill, under the day buttons while fishing, in the top bar's gap over the Logbook
   and Sea Chart (a running tour only says it is on hold there: steps don't fit). Its texts and targets are in `data/tutorial.json`. A step says why in one

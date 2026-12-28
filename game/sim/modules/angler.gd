@@ -135,10 +135,10 @@ func respec() -> Dictionary:
 	if s == null:
 		return {"ok": false, "reason": "No harbor."}
 	if spent_points() <= 0:
-		return {"ok": false, "reason": "No perks to reforge."}
+		return {"ok": false, "reason": "No perks to reset."}
 	var price := respec_cost()
 	if s.company.money < float(price):
-		return {"ok": false, "reason": Loc.f("Need $%d to reforge perks.", price)}
+		return {"ok": false, "reason": Loc.f("Need $%d to reset the perks.", price)}
 	s.company.add_money(-float(price))
 	ranks.clear()
 	respec_count += 1

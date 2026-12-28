@@ -5,6 +5,7 @@
       "id": "quick_set",
       "branch": "finesse",
       "name": "Quick Set",
+      "short": "A little more time to strike",
       "description": "A little more time to strike before the fish spits the lure.",
       "requires": "",
       "effects": {"strike_window": 0.25}
@@ -13,6 +14,7 @@
       "id": "steady_nerves",
       "branch": "finesse",
       "name": "Steady Nerves",
+      "short": "Even more time to strike",
       "description": "The strike window opens wider still.",
       "requires": "quick_set",
       "effects": {"strike_window": 0.25}
@@ -21,6 +23,7 @@
       "id": "feel_the_line",
       "branch": "finesse",
       "name": "Feel the Line",
+      "short": "Wider green zone in a fight",
       "description": "The green zone in a fight gets wider.",
       "requires": "",
       "effects": {"band_bonus": 0.12}
@@ -29,6 +32,7 @@
       "id": "fine_tip",
       "branch": "finesse",
       "name": "Fine Tip",
+      "short": "Wider green zone again",
       "description": "The rod tip reads the fish's pull: a wider green zone again.",
       "requires": "feel_the_line",
       "effects": {"band_bonus": 0.12}
@@ -37,6 +41,7 @@
       "id": "perfect_hook",
       "branch": "finesse",
       "name": "Perfect Hook",
+      "short": "1 in 4 strikes: fish starts at 70% HP",
       "description": "One strike in four sets the hook clean: the fish starts at 70% HP.",
       "requires": "fine_tip",
       "effects": {"perfect_hook": 0.25}
@@ -45,6 +50,7 @@
       "id": "strong_arms",
       "branch": "strength",
       "name": "Strong Arms",
+      "short": "Reel 8% faster",
       "description": "Reel 8% faster.",
       "requires": "",
       "effects": {"reel_speed": 0.08}
@@ -53,6 +59,7 @@
       "id": "iron_wrist",
       "branch": "strength",
       "name": "Iron Wrist",
+      "short": "Reel another 8% faster",
       "description": "Reel another 8% faster.",
       "requires": "strong_arms",
       "effects": {"reel_speed": 0.08}
@@ -61,6 +68,7 @@
       "id": "heavy_hauler",
       "branch": "strength",
       "name": "Heavy Hauler",
+      "short": "Heavy fish tire 15% faster",
       "description": "Heavy fish lose HP 15% faster.",
       "requires": "",
       "effects": {"heavy_drain": 0.15}
@@ -69,6 +77,7 @@
       "id": "big_game_back",
       "branch": "strength",
       "name": "Big-Game Back",
+      "short": "Heavy fish tire another 15% faster",
       "description": "Heavy fish lose HP another 15% faster.",
       "requires": "heavy_hauler",
       "effects": {"heavy_drain": 0.15}
@@ -77,6 +86,7 @@
       "id": "sure_gaff",
       "branch": "strength",
       "name": "Sure Gaff",
+      "short": "Land fish from 1.5 m farther out",
       "description": "You land fish from 1.5 m farther out.",
       "requires": "big_game_back",
       "effects": {"land_window": 0.30}
@@ -85,6 +95,7 @@
       "id": "far_sight",
       "branch": "instinct",
       "name": "Far Sight",
+      "short": "Fish see the lure from 15% farther",
       "description": "Fish notice the lure from 15% farther away.",
       "requires": "",
       "effects": {"notice_radius": 0.15}
@@ -93,6 +104,7 @@
       "id": "eagle_eye",
       "branch": "instinct",
       "name": "Eagle Eye",
+      "short": "Another 15% farther",
       "description": "Fish notice the lure from another 15% farther away.",
       "requires": "far_sight",
       "effects": {"notice_radius": 0.15}
@@ -101,6 +113,7 @@
       "id": "lucky_lure",
       "branch": "instinct",
       "name": "Lucky Lure",
+      "short": "Rare fish 20% more often",
       "description": "Rare fish show up 20% more often.",
       "requires": "",
       "effects": {"rare_luck": 0.20}
@@ -109,6 +122,7 @@
       "id": "morph_hunter",
       "branch": "instinct",
       "name": "Morph Hunter",
+      "short": "Rare fish and colors 30% more often",
       "description": "Rare fish and rare colorings show up 30% more often.",
       "requires": "lucky_lure",
       "effects": {"rare_luck": 0.30}
@@ -117,6 +131,7 @@
       "id": "legend_seeker",
       "branch": "instinct",
       "name": "Legend Seeker",
+      "short": "A clue about a legend each trip",
       "description": "The journal reveals a legendary's feeding clue each session.",
       "requires": "morph_hunter",
       "effects": {"legend_clues": true}
@@ -125,6 +140,7 @@
       "id": "haggler",
       "branch": "trader",
       "name": "Haggler",
+      "short": "Every sale earns 5% more",
       "description": "Every sale earns 5% more.",
       "requires": "",
       "effects": {"haggle": 0.05}
@@ -133,6 +149,7 @@
       "id": "sharp_dealer",
       "branch": "trader",
       "name": "Sharp Dealer",
+      "short": "Another 5% on every sale",
       "description": "Another 5% on every sale.",
       "requires": "haggler",
       "effects": {"haggle": 0.05}
@@ -141,6 +158,7 @@
       "id": "hand_tag",
       "branch": "trader",
       "name": "Hand Tag",
+      "short": "Hand-caught fish earn 5% more",
       "description": "Hand-caught fish earn 5% more at premium buyers.",
       "requires": "",
       "effects": {"hand_premium": 0.05}
@@ -149,6 +167,7 @@
       "id": "premium_contact",
       "branch": "trader",
       "name": "Premium Contact",
+      "short": "Another 5% for hand-caught fish",
       "description": "Another 5% for the hand-caught tag.",
       "requires": "hand_tag",
       "effects": {"hand_premium": 0.05}
@@ -157,6 +176,7 @@
       "id": "contract_book",
       "branch": "trader",
       "name": "Contract Book",
+      "short": "Contracts pay 15% more",
       "description": "Contracts pay 15% more per delivery.",
       "requires": "premium_contact",
       "effects": {"contract_pay": 0.15}
