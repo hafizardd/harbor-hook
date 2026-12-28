@@ -16,6 +16,7 @@ shared harbor kit (reference mockups: `docs/mockups/ui-redesign/`):
 | **Town** | Noticeboard on the square | `cork + paper` |
 | **Plan Trip** | Sea chart and a trip ticket | `chart + ticket` |
 | **Harbor Board** | Builder's sign with a site plan | `painted boards + paper` |
+| **Net Loft** (Gear) | Pegboard with paper tags; a red tackle box for the lures | `pegboard + tackle box` |
 
 The **top bar, dock, camera pill, and fishing screen stay as they are**. Keep
 **one panel in the left drawer** at a time with the harbor diorama in view. All
@@ -111,7 +112,7 @@ has a token.
 | Panel bg (parchment chrome) | `Color(0.988, 0.969, 0.925, 0.96)` | Idle HUD `PanelContainer`s and modals (from the theme) |
 | Panel border (parchment) | `Color(0.80, 0.70, 0.55)`: 1 px sides, **4 px bottom** | Paper-card edge |
 | Panel shadow | `Color(0.04, 0.10, 0.14, 0.22)`, size 10, offset (0, 4) | |
-| 9-slice panel textures | `game/assets/textures/ui/` (drawn at 2× for 1440p) | Wood frame, chalkboard, paper, cork, painted boards, blueprint, red roof, wood crate, focus ring. Corners stay fixed; the middle repeats and never stretches |
+| 9-slice panel textures | `game/assets/textures/ui/` (drawn at 2× for 1440p) | Wood frame, chalkboard, paper, cork, painted boards, blueprint, red roof, wood crate, pegboard, tackle box, focus ring. Corners stay fixed; the middle repeats and never stretches |
 | Button bg / hover | `Color(0.965, 0.925, 0.845)` / `Color(1, 0.975, 0.92)` with a clear hover state | Quiet paper buttons; hover must look visually distinct from selected |
 | Main action button orange | `#C24412` (`Color(0.761, 0.267, 0.071)`) with white text and icon | **One main action per screen, or none when all choices are equal** (e.g., Crew Hiring) |
 | Ink text (light surfaces) | `Color(0.11, 0.17, 0.19)` (`#1C2B30`) | Default label and button text on paper, painted boards, cork, chart |
@@ -188,7 +189,10 @@ Color & contrast rules:
 | Choosing a save slot | `SaveSlotPicker` (`CHOOSE`, `LOAD` or `MANAGE` mode; asks before overwriting) | `ui/save_slot_picker.gd` |
 | A finished quest | `QuestCompleteCard` (story and accepted side quests; milestones use the banner) | `ui/quest_complete_card.gd` |
 | "Take me there" button | `QuestJump` | `ui/quest_jump.gd` |
-| Anything with tiers to buy | `UpgradeCard`: tier badge, pips, before/after bars, one buy button | `ui/panels/upgrade_card.gd` |
+| Anything with levels to buy | Every level as a picture with a tag (name, main stat, price or state); the chosen one goes to one strip with stats before and after, the money left and the only main button | `NetLoftPanel._gear_strip()`, `ui/panels/net_loft_panel.gd` |
+| Chosen card or tag | `HarborKit.add_selection_frame(container)` over it and `HarborKit.make_hit_button()` for mouse and keyboard; neither changes its size | `ui/harbor_kit.gd` |
+| Text that must stay on one line | `HarborKit.make_fitted_label()`: a smaller size when the translation is longer | `ui/harbor_kit.gd` |
+| Picture of something locked | `HarborKit.picture(path, true)`: grey tones, always with a lock icon and its task next to it | `ui/harbor_kit.gd` |
 | Hover text or a nameplate in the world | Register it with `WorldLabels`, which spaces labels and hides the less important one | `scripts/world_labels.gd` |
 | Short feedback | `hud.show_toast("Sold 3x Cod for $42.00")`, one line, 3.2 s | |
 | The one main action on a bar | `_style_primary_button(btn)` with a white-tinted icon | Only one per bar |
@@ -228,8 +232,7 @@ Panel content (PLAN §0e & harbor-object standard):
   padding and sit 10-12 px apart. Say each fact once: a blocker that stops every
   trip belongs to the Crew step, and a ground card adds only its own reason.
   Descriptions go in tooltips; cards show icons, numbers and bars.
-  `UpgradeCard` stat bars take `only_changes` to skip stats the next tier leaves
-  alone. Look at every panel with `game/tools/capture_panels.gd` (run it hidden).
+  A stat the next level leaves alone shows once, without an arrow. Look at every panel with `game/tools/capture_panels.gd` (run it hidden).
 
 Crew portraits & fish sprites: display real 3D bust renders from `game/assets/crew/`
 via `SimCrew.portrait_texture(member)` (roster 68 px, hiring 58 px, training 36–38 px,
@@ -246,7 +249,7 @@ it collapses the card body.
   cached. Existing names: `coin star book check ring boat fish market staff build
   pause play sun moon menu save load rot_left rot_right zoom_in zoom_out close
   chevron_down chevron_up crate clock chart compass wrench galley heart bolt
-  repeat alert train lock perk rod winch net bait harbor wave town lighthouse`.
+  repeat alert arrow_right train lock perk rod winch net bait harbor wave town lighthouse`.
 - **Never use emoji, Unicode symbols (★ ✓ ⚓ ○ ▶), or text-separator slop (`|`, `•`, `—`, `·`) in UI text.**
   Symbols show up as blank boxes on web, and glued separators clutter cards. Use
   real structure instead: `VSeparator`, pill badges, rounded stat tiles, or

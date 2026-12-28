@@ -310,13 +310,16 @@ func _check_logbook(sim: HarborSim, hud: HarborHUD) -> void:
 func _check_net_loft(sim: HarborSim, hud: HarborHUD) -> void:
 	hud.open_panel("netloft")
 	await process_frame
-	var panel := hud.get_panel("netloft")
+	var panel := hud.get_panel("netloft") as NetLoftPanel
 	_assert(panel != null and panel.get_title() == "Net Loft", "Net Loft opens")
 	if panel == null:
 		return
-	var text := _text_of(panel)
-	for part: String in ["Rod, reel and line", "Lures", "Bait Station", "Silver spoon", "Deep rig"]:
-		_assert(text.contains(part), "the Net Loft shows %s" % part)
+	for part: Array in [["gear", "Fiberglass rod"], ["lures", "Silver spoon"], ["lures", "Deep rig"], ["pots", "Bait Station"]]:
+		panel.set_tab(str(part[0]))
+		_assert(_text_of(panel).contains(str(part[1])), "the Net Loft shows %s" % part[1])
+	panel.set_tab("gear")
+	panel.select_gear("rod")
+	await process_frame
 
 	var rod_before := sim.gear.tier("rod")
 	var rod := _find_button_named(panel, "GearBuy_rod")
@@ -326,6 +329,8 @@ func _check_net_loft(sim: HarborSim, hud: HarborHUD) -> void:
 		await process_frame
 	_assert(sim.gear.tier("rod") == rod_before + 1, "Buying the rod raises its tier")
 
+	panel.set_tab("lures")
+	await process_frame
 	var shad_before := int(sim.tackle.stock.get("shad", 0))
 	var shad := _find_button_named(panel, "LureBuy_shad")
 	_assert(shad != null and not shad.disabled, "a lure can be bought")
@@ -334,6 +339,8 @@ func _check_net_loft(sim: HarborSim, hud: HarborHUD) -> void:
 		await process_frame
 	_assert(int(sim.tackle.stock.get("shad", 0)) == shad_before + 1, "buying a lure adds stock")
 
+	panel.set_tab("pots")
+	await process_frame
 	_assert(not sim.layout.bait_station_unlocked, "the Bait Station starts locked")
 	var build := _find_button_named(panel, "BuildBaitStation")
 	_assert(build != null and not build.disabled, "the Net Loft offers the Bait Station")
@@ -371,8 +378,16 @@ func _check_net_loft(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(sim.tackle.bait_live == live_before + 1, "live bait is crafted")
 
 	# A live refresh keeps the reader's place; a fresh open starts at the top.
+	var store_before := sim.cold_store.duplicate(true)
+	for _i in 8:
+		var extra := CatchResult.new()
+		extra.add_catch(sim.species_db.get_by_id("mackerel"), 0.1, true)
+		sim.ingest_catch_result(extra)
+	panel.refresh()
+	await process_frame
+	await process_frame
 	var scroll := panel.scroll_box
-	_assert(scroll.get_child_count() > 0 and scroll.get_child(0).size.y > scroll.size.y, "Net Loft content is taller than its scroll viewport")
+	_assert(scroll.get_child_count() > 0 and scroll.get_child(0).size.y > scroll.size.y, "a full Cold Store makes the bait list taller than the panel")
 	scroll.scroll_vertical = 80
 	await process_frame
 	var kept := scroll.scroll_vertical
@@ -386,6 +401,7 @@ func _check_net_loft(sim: HarborSim, hud: HarborHUD) -> void:
 	await process_frame
 	await process_frame
 	_assert(scroll.scroll_vertical == 0, "opening the Net Loft resets its scroll")
+	sim.home.inventory.cold_store.assign(store_before)
 
 
 func _check_boat_shed(sim: HarborSim, hud: HarborHUD) -> void:

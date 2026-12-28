@@ -41,6 +41,8 @@ func _check_textures() -> void:
 		"red_roof": Vector2i(288, 288),
 		"wood_crate": Vector2i(192, 192),
 		"focus_ring": Vector2i(96, 96),
+		"pegboard": Vector2i(288, 288),
+		"tackle_box": Vector2i(96, 96),
 	}
 	for kind: String in expected_sizes:
 		var tex := HarborKit.surface_texture(kind)

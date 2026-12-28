@@ -43,7 +43,7 @@ through `HarborArt.tex_mat()`. Shore-distance masks (`shore_mask`,
 
 Shared 2× 9-slice UI panel textures live in `game/assets/textures/ui/`: wood
 frame, chalkboard, paper, cork, painted boards, blueprint, red roof, wood crate,
-and focus ring (drawn at 2× for 1440p; corners stay fixed, the middle repeats
+pegboard, tackle box and focus ring (drawn at 2× for 1440p; corners stay fixed, the middle repeats
 and never stretches).
 
 ### Other
@@ -56,6 +56,9 @@ and never stretches).
   renders of the CC0 Kenney Mini Characters kit). Regenerate with
   `game/tools/render_crew_portraits.gd` and load through `SimCrew.portrait_texture(m)`
   (direct `load()`, no static Resource cache).
+- Gear pictures: `game/assets/gear/` (rods, reels, line spools, lures and the pot, made from
+  `RodModel` and small code-built models). Regenerate with `game/tools/render_gear_pictures.gd`.
+  Pictures shown small are imported lossy (`compress/mode=1`, quality 0.85) to save web download size.
 - Fish meshes & materials: `game/scripts/fish_mesh.gd` (`FishMeshBuilder`)
   builds every species from eleven smooth-lofted anatomical body archetypes
   (with species sub-profiles, 300–1000 tris, smooth normals, anatomical UV/UV2

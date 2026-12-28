@@ -1,9 +1,10 @@
 extends SceneTree
-## Generates the 9 shared 2x 9-slice UI textures in game/assets/textures/ui/ (#226).
+## Generates the shared 2x 9-slice UI textures in game/assets/textures/ui/ (#226).
 ## Corners stay fixed; every middle tile is mathematically periodic so StyleBoxTexture
 ## tiles seamlessly without stretching at 1280x720 and 2560x1440.
 ##
-## Run: godot --headless --path game -s res://tools/build_ui_kit_textures.gd
+## Run: godot --headless --path game -s res://tools/build_ui_kit_textures.gd [-- name ...]
+## With names, only those textures are written again.
 
 const OUT_DIR := "res://assets/textures/ui"
 
@@ -16,17 +17,18 @@ func _run() -> void:
 	var abs_dir := ProjectSettings.globalize_path(OUT_DIR)
 	DirAccess.make_dir_recursive_absolute(abs_dir)
 
-	_save("wood_frame.png", _make_wood_frame())
-	_save("chalkboard.png", _make_chalkboard())
-	_save("paper.png", _make_paper())
-	_save("cork.png", _make_cork())
-	_save("painted_boards.png", _make_painted_boards())
-	_save("blueprint.png", _make_blueprint())
-	_save("red_roof.png", _make_red_roof())
-	_save("wood_crate.png", _make_wood_crate())
-	_save("focus_ring.png", _make_focus_ring())
+	var makers := {
+		"wood_frame": _make_wood_frame, "chalkboard": _make_chalkboard, "paper": _make_paper, "cork": _make_cork,
+		"painted_boards": _make_painted_boards, "blueprint": _make_blueprint, "red_roof": _make_red_roof,
+		"wood_crate": _make_wood_crate, "focus_ring": _make_focus_ring,
+		"pegboard": _make_pegboard, "tackle_box": _make_tackle_box,
+	}
+	var only := OS.get_cmdline_user_args()
+	for id: String in makers:
+		if only.is_empty() or only.has(id):
+			_save(id + ".png", (makers[id] as Callable).call() as Image)
 
-	print("UI_KIT_TEXTURES_OK: generated 9 textures in %s" % OUT_DIR)
+	print("UI_KIT_TEXTURES_OK: textures written to %s" % OUT_DIR)
 	quit(0)
 
 
@@ -469,5 +471,66 @@ func _make_focus_ring() -> Image:
 				lerpf(dark.b, bright.b, bright_mix),
 				ring_alpha
 			)
+			img.set_pixel(x, y, c)
+	return img
+
+
+# ---- 10. Pegboard (288x288, margin 16, middle 256x256, two rows of holes every 32px) ----
+
+func _make_pegboard() -> Image:
+	var size := 288
+	var margin := 16
+	var mid := size - margin * 2
+	var step := 32 # 8 exact periods in 256, with a second hole in the middle of each square
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var base := Color("#8AAD91")
+	var tone := Color("#84A88C")
+	var hole := Color("#3F6650")
+	var lip := Color("#A9C6AE")
+	var rim := Color("#4F765F")
+	for y in range(size):
+		for x in range(size):
+			var mx := _wrap_i(x - margin, mid)
+			var my := _wrap_i(y - margin, mid)
+			var c := _blend(base, tone, 1.0 if _pnoise(float(mx), float(my), mid, mid, 64.0, 211) > 0.5 else 0.0)
+			for off: int in [0, step / 2]:
+				var lx := float(_wrap_i(mx + off, step)) + 0.5 - float(step) * 0.5
+				var ly := float(_wrap_i(my + off, step)) + 0.5 - float(step) * 0.5
+				var d := Vector2(lx, ly).length()
+				c = _blend(c, lip, clampf(3.0 - Vector2(lx - 0.6, ly - 0.8).length(), 0.0, 1.0) * 0.55)
+				c = _blend(c, hole, clampf(2.4 - d, 0.0, 1.0))
+			var edge := mini(mini(x, size - 1 - x), mini(y, size - 1 - y))
+			if edge < 2:
+				c = _blend(c, rim, 0.85 if edge == 0 else 0.35)
+			img.set_pixel(x, y, c)
+	return img
+
+
+# ---- 11. Tackle box (96x96, margin 12, red enamel tray with a rolled edge) ----
+
+func _make_tackle_box() -> Image:
+	var size := 96
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var half := Vector2(size * 0.5, size * 0.5)
+	var outline := Color("#561A10")
+	var edge_col := Color("#CC5440")
+	var edge_lo := Color("#8C2D1D")
+	var floor_col := Color("#A83826")
+	for y in range(size):
+		for x in range(size):
+			var p := Vector2(float(x) + 0.5, float(y) + 0.5) - half
+			var depth := -_rbox_sdf(p, half - Vector2(0.5, 0.5), 9.0)
+			var c := floor_col
+			# Light from the top left: the rolled edge is bright there and dark below.
+			var lit := p.x + p.y < 0.0
+			if depth < 2.0:
+				c = outline
+			elif depth < 5.0:
+				c = edge_col if lit else edge_col.lerp(edge_lo, 0.45)
+			elif depth < 6.5:
+				c = edge_lo
+			elif depth < 9.0 and lit:
+				c = floor_col.lerp(edge_lo, 0.5)
+			c.a = clampf(depth + 0.5, 0.0, 1.0)
 			img.set_pixel(x, y, c)
 	return img

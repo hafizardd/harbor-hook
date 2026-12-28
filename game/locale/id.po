@@ -8258,23 +8258,8 @@ msgstr "hidup +%d%%"
 msgid "hand +%d%%"
 msgstr "pancing +%d%%"
 
-msgid "%.0f m"
-msgstr "%.0f m"
-
 msgid "%.2fx"
 msgstr "%.2fx"
-
-msgid "%d cut and %d live"
-msgstr "%d potong dan %d hidup"
-
-msgid "+%.0f m %s"
-msgstr "+%.0f m %s"
-
-msgid "+%.1f m %s"
-msgstr "+%.1f m %s"
-
-msgid ", %d in the water"
-msgstr ", %d di air"
 
 msgid "Add one to the tackle box."
 msgstr "Tambahkan satu ke tas pancing."
@@ -8291,20 +8276,11 @@ msgstr "Bubu dibeli. Pasang dari Peta Laut (M)."
 msgid "Bought the %s."
 msgstr "%s dibeli."
 
-msgid "Build Bait Station ($%d)"
-msgstr "Bangun Pos Umpan ($%d)"
-
-msgid "Buy ($%d)"
-msgstr "Beli ($%d)"
-
 msgid "Buy the %s."
 msgstr "Beli %s."
 
 msgid "Cannot buy"
 msgstr "Tidak bisa membeli"
-
-msgid "Cannot claim"
-msgstr "Tidak bisa diambil"
 
 msgid "Cannot craft bait"
 msgstr "Tidak bisa membuat umpan"
@@ -8324,41 +8300,17 @@ msgstr "Kepiting dan lobster ditangkap dengan bubu. Pasang dari Peta Laut (M)."
 msgid "Cut %d bait."
 msgstr "%d umpan dipotong."
 
-msgid "Cut bait"
-msgstr "Potong umpan"
-
-msgid "Free reward"
-msgstr "Hadiah gratis"
-
-msgid "Grade %s: %dx %s (%.1f kg)%s"
-msgstr "Grade %s: %dx %s (%.1f kg)%s"
-
 msgid "Green zone"
 msgstr "Zona hijau"
 
-msgid "Gunnar builds it free once ten species are in the journal."
-msgstr "Gunnar membuatkannya gratis kalau jurnalmu sudah berisi sepuluh jenis ikan."
-
 msgid "Gunnar's master rod claimed!"
 msgstr "Joran istimewa Gunnar sudah diambil!"
-
-msgid "Gunnar's master rod: %d/%d species"
-msgstr "Joran istimewa Gunnar: %d/%d jenis"
-
-msgid "Journal goal"
-msgstr "Target jurnal"
-
-msgid "Line capacity"
-msgstr "Panjang senar"
 
 msgid "Line stealth"
 msgstr "Senar tersamar"
 
 msgid "Line strength"
 msgstr "Kekuatan senar"
-
-msgid "Live bait"
-msgstr "Umpan hidup"
 
 msgid "Live bait: +%d."
 msgstr "Umpan hidup: +%d."
@@ -8368,9 +8320,6 @@ msgstr "Lure"
 
 msgid "Need $%d for the Bait Station."
 msgstr "Perlu $%d untuk Pos Umpan."
-
-msgid "Needs grade D or small hand-caught fish."
-msgstr "Perlu ikan Grade D atau ikan kecil hasil pancing."
 
 msgid "None left"
 msgstr "Habis"
@@ -8390,20 +8339,8 @@ msgstr "Bidikan stabil"
 msgid "The Bait Station is on %s. Bait is shared by all harbors."
 msgstr "Pos Umpan ada di %s. Umpannya dipakai bersama semua pelabuhan."
 
-msgid "Then: %s"
-msgstr "Lalu: %s"
-
 msgid "Turns grade-D and small hand-caught fish into bait."
 msgstr "Mengubah ikan Grade D dan ikan kecil hasil pancing jadi umpan."
-
-msgid "Wear"
-msgstr "Aus"
-
-msgid "You have %d"
-msgstr "Kamu punya %d"
-
-msgid "You have %d of %d pots"
-msgstr "Kamu punya %d dari %d bubu"
 
 msgid "%d to %d"
 msgstr "%d sampai %d"
@@ -9115,9 +9052,6 @@ msgstr "Warga"
 
 msgid "You already chatted today. Gifts and requests build friendship faster."
 msgstr "Kalian sudah mengobrol hari ini. Hadiah dan permintaan bikin lebih cepat akrab."
-
-msgid "Top tier"
-msgstr "Tier tertinggi"
 
 msgid "Contract Complete"
 msgstr "Kontrak Selesai"
@@ -10234,3 +10168,129 @@ msgstr "Peta"
 
 msgid "Sea Chart (M): fishing grounds, weather and routes"
 msgstr "Peta Laut (M): lokasi memancing, cuaca, dan rute"
+
+msgid "%d cut"
+msgstr "%d potong"
+
+msgid "%d cut bait"
+msgstr "%d umpan potong"
+
+msgid "%d in the water"
+msgstr "%d di laut"
+
+msgid "%d left"
+msgstr "Sisa %d"
+
+msgid "%d live"
+msgstr "%d hidup"
+
+msgid "%d live bait"
+msgstr "%d umpan hidup"
+
+msgid "%d of %d pots"
+msgstr "%d dari %d bubu"
+
+msgid "%d%% strong"
+msgstr "Kekuatan %d%%"
+
+msgid "%d%% worn"
+msgstr "Aus %d%%"
+
+msgid "%s (%d of %d)"
+msgstr "%s (%d dari %d)"
+
+msgid "%s m"
+msgstr "%s m"
+
+msgid "%s m cast"
+msgstr "Lempar %s m"
+
+msgid "%s m of line"
+msgstr "Senar %s m"
+
+msgid "Bait"
+msgstr "Umpan"
+
+msgid "Buy a pot %s"
+msgstr "Beli bubu %s"
+
+msgid "Buy for %s"
+msgstr "Beli %s"
+
+msgid "Bycatch"
+msgstr "Tangkapan sampingan"
+
+msgid "Cut"
+msgstr "Potong"
+
+msgid "Every fish bites it, live bait best of all"
+msgstr "Semua ikan suka, apalagi umpan hidup"
+
+msgid "Free place"
+msgstr "Tempat kosong"
+
+msgid "Gift"
+msgstr "Hadiah"
+
+msgid "Get the %s first"
+msgstr "Beli %s dulu"
+
+msgid "Grade D"
+msgstr "Grade D"
+
+msgid "Grade D fish become cut bait. Small hand-caught fish become live bait."
+msgstr "Ikan Grade D jadi umpan potong. Ikan kecil hasil pancing jadi umpan hidup."
+
+msgid "Gunnar builds it for free"
+msgstr "Dibuatkan Gunnar, gratis"
+
+msgid "Hand-caught, %.1f kg"
+msgstr "Hasil pancing, %.1f kg"
+
+msgid "Hand-caught, %.1f kg each"
+msgstr "Hasil pancing, %.1f kg per ekor"
+
+msgid "In the water"
+msgstr "Di laut"
+
+msgid "In use"
+msgstr "Dipakai"
+
+msgid "Keep alive"
+msgstr "Biarkan hidup"
+
+msgid "Line on reel"
+msgstr "Panjang senar"
+
+msgid "Log 10 species for Gunnar"
+msgstr "Catat 10 spesies untuk Gunnar"
+
+msgid "Make bait"
+msgstr "Buat umpan"
+
+msgid "Mid water"
+msgstr "Air tengah"
+
+msgid "No fish for bait in the Cold Store."
+msgstr "Belum ada ikan untuk umpan di Cold Storage."
+
+msgid "On the quay"
+msgstr "Di dermaga"
+
+msgid "Pots and bait"
+msgstr "Bubu dan umpan"
+
+msgid "Replaced"
+msgstr "Sudah diganti"
+
+msgid "Replaced by the %s"
+msgstr "Diganti %s"
+
+msgid "Set them from the Sea Chart (M)."
+msgstr "Pasang dari Peta Laut (M)."
+
+msgid "Shallow water"
+msgstr "Air dangkal"
+
+msgid "You need %s more"
+msgstr "Kurang %s"
