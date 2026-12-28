@@ -206,6 +206,13 @@ func _check_cards_stay(sim: HarborSim, hud: HarborHUD, cp: CrewPanel) -> void:
 		_assert(_has_text(card, "New " + str(m["id"])), "%s shows the new name" % m["id"])
 	_assert(_card_order(cp, sim) == "", "all new cards keep the order")
 
+	# News of the sale is on screen, and nothing behind a popup takes the keyboard.
+	for _i in 10:
+		hud._modal_queue.clear()
+		hud.get_modal().visible = false
+		hud.get_dialogue_box().finish()
+		await _frames(1)
+
 	# The station picker fills when it opens, and keeps its width and choice.
 	var free_id := ""
 	var picker: CrewPanel.StationPicker = null
