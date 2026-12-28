@@ -163,10 +163,12 @@ func _test_first_day() -> void:
 	_assert(_guide.is_locked(), "a new harbor starts with the mandatory tutorial lock active (#243)")
 	_assert(not (_guide.find_child("GuideSkip", true, false) as Control).visible, "no Skip button on the card during mandatory tour")
 	var dock_market := _hud.find_child("Dock_market", true, false) as Button
-	_assert(dock_market != null and dock_market.disabled and dock_market.find_child("TourLockIcon", true, false) != null, "locked dock buttons are disabled with a lock icon")
+	var lock_icon := HudIcons.get_icon("lock", HarborHUD.INK_MUTED)
+	_assert(dock_market != null and dock_market.disabled and dock_market.icon == lock_icon, "locked dock buttons are disabled with a lock for an icon")
+	_assert(dock_market.get_child_count() == 0 and dock_market.text == "Market" and dock_market.size.y < 40.0, "the lock covers nothing and the name stays (%s)" % dock_market.size)
+	_assert(dock_market.tooltip_text.contains("first day"), "a locked button says why")
+	var locked_width := dock_market.size.x
 	var dock_chart := _hud.find_child("Dock_chart", true, false) as Button
-	if dock_chart != null:
-		_assert(dock_chart.tooltip_text.contains("(M)"), "Map dock button exists with M shortcut tooltip (#218)")
 	_assert(_hud.is_clock_stopped(), "clock is stopped before Let time pass step")
 	_assert(_text().contains(_sim.player_name), "he greets the player by name")
 	_assert(_ticks() == "--" and _guide.find_child("GuideActions", true, false).get_child_count() == 2, "it lists what to try (%s)" % _ticks())
@@ -179,9 +181,19 @@ func _test_first_day() -> void:
 	_assert(_step() == "catch", "Enter goes on")
 	_assert(_target_name() == "Dock_fish", "the Fish button is ringed (%s)" % _target_name())
 	_assert(_guide._place_point() != null, "the pier is marked in the harbor")
+	var dock_fish := _hud.find_child("Dock_fish", true, false) as Button
+	_assert(not dock_fish.disabled and dock_fish.icon != lock_icon, "the button to press is open")
+	_assert(_guide.has_tag() and _guide.pointer_key() == "F", "the paper tag shows the key (%s)" % _guide.pointer_key())
+	var screen := _guide.get_viewport_rect()
+	var tag := HarborGuide.tag_rect(dock_fish.get_global_rect(), Vector2(130, 37), screen.size)
+	_assert(screen.encloses(tag) and not tag.intersects(dock_fish.get_global_rect()), "the tag hangs over the button and covers none of it (%s)" % tag)
+	var top := Rect2(1240, 10, 30, 26)
+	tag = HarborGuide.tag_rect(top, Vector2(130, 37), screen.size)
+	_assert(screen.encloses(tag) and tag.position.y > top.end.y, "at the top edge it hangs below (%s)" % tag)
 	_hud.open_panel("fish")
 	await _settle()
 	_assert(_target_name() == "FishSpot_pier" and _card().visible, "then the pier choice (%s)" % _target_name())
+	_assert(_guide.pointer_key() == "mouse", "which is a click (%s)" % _guide.pointer_key())
 	_hud.get_modal().visible = false
 	_hud.open_harbor_menu()
 	await _settle()
@@ -230,10 +242,13 @@ func _test_first_day() -> void:
 	_sim.tick_day()
 	await _settle()
 	_assert(_step() == "done", "a day later the tour ends")
+	_assert(not _guide.has_tag(), "nothing to click on the last step, so no paper tag")
 	(_guide.find_child("GuideNext", true, false) as Button).pressed.emit()
 	await _settle()
 	_assert(not _guide.is_running() and not _guide.is_locked(), "the last button ends the tour and unlocks everything")
 	_assert(dock_market != null and not dock_market.disabled, "dock buttons unlock after tour finishes")
+	_assert(dock_market.icon != lock_icon and dock_market.tooltip_text.contains("(X)") and is_equal_approx(dock_market.size.x, locked_width), "with their own icon, tooltip and width")
+	_assert(dock_chart != null and dock_chart.tooltip_text.contains("(M)"), "Map dock button exists with M shortcut tooltip (#218)")
 	# Map dock button opens and closes Sea Chart directly (#218)
 	if dock_chart != null:
 		dock_chart.pressed.emit()
