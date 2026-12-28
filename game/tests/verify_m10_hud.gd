@@ -105,14 +105,23 @@ func _check_book(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(rect.position.x >= 0.0 and rect.end.x <= 1280.0, "the book fits the screen (%s)" % rect)
 	for bar: String in ["TopRow", "BottomDock"]:
 		_assert(not rect.intersects((hud.find_child(bar, true, false) as Control).get_global_rect()), "the book leaves %s clear" % bar)
+	var book := (panel.find_child("Book", true, false) as Control).get_global_rect()
+	_assert(book.position.y > 46.0 and book.end.y < (hud.find_child("BottomDock", true, false) as Control).get_global_rect().position.y, "the cover stays between the bars (%s)" % book)
 	var left := panel.find_child("LeftPage", true, false) as Control
 	var right := panel.find_child("RightPage", true, false) as Control
 	_assert(left != null and right != null and absf(left.size.x - right.size.x) < 2.0, "both pages are equally wide")
 	(panel.find_child("Ground_all", true, false) as Button).pressed.emit()
 	await process_frame
 	await process_frame
-	var grid_scroll := panel.find_child("JournalGridScroll", true, false) as ScrollContainer
-	_assert((grid_scroll.get_child(0) as Control).size.y > grid_scroll.size.y, "all grounds together scroll on the right page")
+	var seen := {}
+	for i in 4: # all fish together take four pages, without a scroll bar
+		for cell in panel.find_child("JournalGridScroll", true, false).find_children("Fish_*", "Button", true, false):
+			seen[cell.name] = true
+		if i < 3:
+			(panel.find_child("NextPage", true, false) as Button).pressed.emit()
+	_assert(seen.size() == sim.species_db.all_species().size(), "All fish shows every fish on its pages (%d)" % seen.size())
+	(panel.find_child("PrevPage", true, false) as Button).pressed.emit()
+	_assert(panel._list_page == 2, "and turns back")
 
 	panel._ground_filter = "outer_shelf"
 	var order := panel.page_order()
@@ -123,10 +132,10 @@ func _check_book(sim: HarborSim, hud: HarborHUD) -> void:
 		await process_frame
 		await process_frame
 		var turn := panel.find_child("NextPage", true, false) as Control
-		_assert(panel.get_global_rect().size.is_equal_approx(rect.size) and turn.get_global_rect().end.y < rect.end.y, "%s's spread keeps the book's size" % sp_id)
+		_assert(panel.get_global_rect().size.is_equal_approx(rect.size) and (turn == null or turn.get_global_rect().end.y < book.end.y), "%s's spread keeps the book's size" % sp_id)
 		sim.inventory.journal.erase(sp_id)
 	panel.select_species(order[0])
-	_assert((panel.find_child("PrevPage", true, false) as Button).disabled, "the first page has no previous page")
+	_assert(panel.find_child("PrevPage", true, false) == null and panel.find_child("BackToJournal", true, false) != null, "the first page turns back to the contents")
 	(panel.find_child("NextPage", true, false) as Button).pressed.emit()
 	_assert(panel._selected == order[1], "Next turns the page")
 	panel._input(_key_event(KEY_LEFT))
@@ -134,7 +143,7 @@ func _check_book(sim: HarborSim, hud: HarborHUD) -> void:
 	panel._input(_key_event(KEY_LEFT))
 	_assert(panel._selected == order[0], "and stops at the cover")
 	panel.select_species(order[-1])
-	_assert((panel.find_child("NextPage", true, false) as Button).disabled, "the last page has no next page")
+	_assert(panel.find_child("NextPage", true, false) == null, "the last page has no next page")
 	panel._input(_key_event(KEY_BACKSPACE))
 	_assert(panel._selected == "", "Backspace returns to the list")
 
@@ -175,9 +184,9 @@ func _check_logbook(sim: HarborSim, hud: HarborHUD) -> void:
 	hud.open_panel("journal")
 	await process_frame
 	var text := _text_of(panel)
-	_assert(text.contains("Fish Journal") and text.contains("Angler"), "Logbook shows the Journal and Angler tabs")
-	_assert(text.contains("of 41 pages") and text.contains("of 10 sets complete"), "the hero shows one compact completion line")
-	_assert(text.contains("All grounds") and text.contains("Legends"), "the ground rail has All grounds and Legends")
+	_assert(panel.find_child("JournalTab", true, false) != null and panel.find_child("AnglerTab", true, false) != null, "Logbook shows the Journal and Angler tabs")
+	_assert(text.contains("of 41 fish found"), "the first page shows one compact completion line")
+	_assert(text.contains("All fish") and text.contains("Legends"), "the ground rail has All fish and Legends")
 	_assert(panel.find_child("TitlesLine", true, false) == null, "the long all-titles line is gone")
 	for ground in sim.grounds:
 		_assert(text.contains(str(ground.get("name", ""))), "the rail lists %s" % ground.get("name", ""))
@@ -219,7 +228,7 @@ func _check_logbook(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(detail.contains("Cod"), "the species page shows the name")
 	_assert(detail.contains("Lead jig"), "the species page shows the best lure")
 	_assert(detail.contains("Golden 1"), "the morph gallery shows seen counts")
-	_assert(detail.contains("Times caught"), "the species page shows times caught")
+	_assert(detail.contains("Caught 2 times"), "the species page shows times caught")
 	_assert(detail.contains("New page: Cod"), "a first catch shows the NewPage banner")
 	panel.back_to_journal()
 	await process_frame
@@ -261,36 +270,37 @@ func _check_logbook(sim: HarborSim, hud: HarborHUD) -> void:
 	panel.back_to_journal()
 	await process_frame
 
-	# Angler tab: buy a perk, then confirm the reforge.
+	# Angler tab: buy a perk, then confirm the reset.
 	panel.show_angler()
 	await process_frame
 	var angler_text := _text_of(panel)
 	for branch: String in ["Finesse", "Strength", "Instinct", "Trader"]:
 		_assert(angler_text.contains(branch), "the Angler tab shows the %s branch" % branch)
-	_assert(angler_text.contains("Unspent"), "the Angler tab shows unspent points")
+	_assert(angler_text.contains("to spend"), "the Angler tab shows unspent points")
 	var points_before := sim.angler.perk_points()
+	panel.select_perk("quick_set")
 	var buy := _find_button_named(panel, "PerkBuy_quick_set")
 	_assert(buy != null and not buy.disabled, "Quick Set is available to buy")
 	if buy != null:
 		buy.pressed.emit()
 		await process_frame
-	_assert(sim.angler.perk_rank("quick_set") == 1, "pressing Buy learns the perk")
+	_assert(sim.angler.perk_rank("quick_set") == 1, "pressing Learn learns the perk")
 	_assert(sim.angler.perk_points() == points_before - 1, "a perk costs one point")
-	_assert(_text_of(panel).contains("Owned"), "the owned perk row shows its state")
+	_assert(_text_of(panel).contains("Learned") and _find_button_named(panel, "PerkBuy_quick_set") == null, "the learned perk shows its state")
 
 	var money_before := sim.company.money
-	var reforge := _find_button_named(panel, "RespecButton")
-	_assert(reforge != null and not reforge.disabled, "reforge is offered once a perk is learned")
-	if reforge != null:
-		reforge.pressed.emit()
+	var reset := _find_button_named(panel, "RespecButton")
+	_assert(reset != null and not reset.disabled, "reset is offered once a perk is learned")
+	if reset != null:
+		reset.pressed.emit()
 		await process_frame
-	reforge = _find_button_named(panel, "RespecButton")
-	_assert(reforge != null and reforge.text == "Confirm reforge ($250)", "reforge asks for a second click")
-	if reforge != null:
-		reforge.pressed.emit()
+	reset = _find_button_named(panel, "RespecButton")
+	_assert(reset != null and reset.text == "Confirm reset $250", "reset asks for a second click")
+	if reset != null:
+		reset.pressed.emit()
 		await process_frame
-	_assert(sim.angler.spent_points() == 0 and sim.angler.perk_points() == points_before, "reforge returns every point")
-	_assert(is_equal_approx(sim.company.money, money_before - 250.0), "reforge charges its fee")
+	_assert(sim.angler.spent_points() == 0 and sim.angler.perk_points() == points_before, "reset returns every point")
+	_assert(is_equal_approx(sim.company.money, money_before - 250.0), "reset charges its fee")
 
 	# Legend Seeker turns a legendary's hint into Solveig's clue.
 	panel.show_journal()
@@ -572,7 +582,7 @@ func _check_shortcuts(scene: Node, hud: HarborHUD) -> void:
 	await process_frame
 	var panel := hud.get_panel("journal") as FishJournalPanel
 	_assert(hud.get_active_panel() == "journal", "P opens the Logbook")
-	_assert(panel != null and _text_of(panel).contains("Angler level"), "P lands on the Angler tab")
+	_assert(panel != null and _text_of(panel).contains("XP to level"), "P lands on the Angler tab")
 	hud.close_panel()
 	scene._unhandled_input(_key_event(KEY_L))
 	await process_frame

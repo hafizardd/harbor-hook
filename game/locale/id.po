@@ -5429,17 +5429,11 @@ msgstr "Tidak ada ikan (umpan terpakai: %d, senar putus: %d)%s."
 msgid "Already learned."
 msgstr "Sudah dipelajari."
 
-msgid "Need $%d to reforge perks."
-msgstr "Perlu $%d untuk mengatur ulang perk."
-
 msgid "No harbor."
 msgstr "Tidak ada pelabuhan."
 
 msgid "No perk points: fish to level up."
 msgstr "Tidak ada poin perk: memancinglah untuk naik level."
-
-msgid "No perks to reforge."
-msgstr "Belum ada perk untuk diatur ulang."
 
 msgid "Requires %s first."
 msgstr "Perlu %s dulu."
@@ -7532,9 +7526,6 @@ msgstr "Pelabuhan belum bisa di-upgrade."
 msgid "Choose a building for this plot."
 msgstr "Pilih bangunan untuk lahan ini."
 
-msgid "Complete"
-msgstr "Selesai"
-
 msgid "Crew skill bonus"
 msgstr "Bonus skill kru"
 
@@ -7799,36 +7790,6 @@ msgstr "Semua calon minggu ini sudah kamu rekrut."
 msgid "boat"
 msgstr "kapal"
 
-msgid "\"%s\" — Solveig"
-msgstr "\"%s\" — Solveig"
-
-msgid "%.2f kg, %.1f cm"
-msgstr "%.2f kg, %.1f cm"
-
-msgid "%d of %d pages. %d of %d sets complete."
-msgstr "%d dari %d halaman. %d dari %d set lengkap."
-
-msgid "%d point%s"
-msgstr "%1$d poin"
-
-msgid "%d/%d caught"
-msgstr "%d/%d tertangkap"
-
-msgid "%s morph: %d seen"
-msgstr "Varian %s: terlihat %d"
-
-msgid "%s morph: not seen yet"
-msgstr "Varian %s: belum pernah terlihat"
-
-msgid "%s: %d point%s"
-msgstr "%1$s: %2$d poin"
-
-msgid "+%.2f reputation"
-msgstr "+%.2f reputasi"
-
-msgid "A legend is close. Watch the deep water."
-msgstr "Ada legenda di dekat sini. Awasi laut dalam."
-
 msgid "All"
 msgstr "Semua"
 
@@ -7838,23 +7799,8 @@ msgstr "Semua perairan Skarra"
 msgid "All fish"
 msgstr "Semua ikan"
 
-msgid "All grounds"
-msgstr "Semua perairan"
-
-msgid "Angler level %d"
-msgstr "Pemancing level %d"
-
 msgid "Angler level and perks (P)"
 msgstr "Level dan perk pemancing (P)"
-
-msgid "Available"
-msgstr "Tersedia"
-
-msgid "Back to the list (Backspace)"
-msgstr "Kembali ke daftar (Backspace)"
-
-msgid "Baited pots, set from the Sea Chart (M)"
-msgstr "Bubu berumpan, dipasang dari Peta Laut (M)"
 
 msgid "Best lure"
 msgstr "Lure terbaik"
@@ -7862,17 +7808,11 @@ msgstr "Lure terbaik"
 msgid "Best weather"
 msgstr "Cuaca terbaik"
 
-msgid "Buy"
-msgstr "Beli"
-
 msgid "Cancel"
 msgstr "Batal"
 
 msgid "Cannot learn"
 msgstr "Tidak bisa dipelajari"
-
-msgid "Cannot reforge"
-msgstr "Tidak bisa diatur ulang"
 
 msgid "Catch & release"
 msgstr "Tangkap & lepas"
@@ -7883,38 +7823,14 @@ msgstr "Tertangkap"
 msgid "Caught in pots"
 msgstr "Tertangkap di bubu"
 
-msgid "Caught in pots. Not part of the ground's set."
-msgstr "Tertangkap di bubu. Tidak masuk set perairan ini."
-
 msgid "Caught with"
 msgstr "Ditangkap dengan"
-
-msgid "Click again to reforge and return all points."
-msgstr "Klik lagi untuk mengatur ulang dan mengembalikan semua poin."
-
-msgid "Confirm reforge ($%d)"
-msgstr "Yakin atur ulang? ($%d)"
 
 msgid "Drag to turn the fish"
 msgstr "Seret untuk memutar ikan"
 
-msgid "First page"
-msgstr "Halaman pertama"
-
-msgid "Fish Journal"
-msgstr "Jurnal Ikan"
-
 msgid "Fish you have caught and where to find the rest (J)"
 msgstr "Ikan yang sudah kamu tangkap dan tempat mencari sisanya (J)"
-
-msgid "Fishing grounds"
-msgstr "Perairan"
-
-msgid "Grounds"
-msgstr "Perairan"
-
-msgid "Last page"
-msgstr "Halaman terakhir"
 
 msgid "Learned %s."
 msgstr "%s dipelajari."
@@ -7925,12 +7841,6 @@ msgstr "Legenda"
 msgid "Missing"
 msgstr "Belum ada"
 
-msgid "Morphs seen"
-msgstr "Varian terlihat"
-
-msgid "Mounted on the Aquarium Trophy Wall"
-msgstr "Terpasang di Dinding Trofi Akuarium"
-
 msgid "New page: %s"
 msgstr "Halaman baru: %s"
 
@@ -7940,32 +7850,8 @@ msgstr "Halaman berikutnya (panah kanan)"
 msgid "No favourite."
 msgstr "Tidak ada favorit."
 
-msgid "No pages."
-msgstr "Tidak ada halaman."
-
-msgid "No record yet"
-msgstr "Belum ada rekor"
-
-msgid "No species here yet."
-msgstr "Belum ada jenis ikan di sini."
-
-msgid "Not yet caught"
-msgstr "Belum tertangkap"
-
-msgid "Not yet caught."
-msgstr "Belum tertangkap."
-
-msgid "Owned"
-msgstr "Dimiliki"
-
 msgid "Page %d of %d"
 msgstr "Halaman %d dari %d"
-
-msgid "Pages"
-msgstr "Halaman"
-
-msgid "Perk branches"
-msgstr "Cabang perk"
 
 msgid "Pots only"
 msgstr "Hanya bubu"
@@ -7973,41 +7859,11 @@ msgstr "Hanya bubu"
 msgid "Previous page (Left arrow)"
 msgstr "Halaman sebelumnya (panah kiri)"
 
-msgid "Ready to claim"
-msgstr "Siap diambil"
-
-msgid "Record length"
-msgstr "Rekor panjang"
-
-msgid "Record weight"
-msgstr "Rekor berat"
-
-msgid "Record: %s"
-msgstr "Rekor: %s"
-
-msgid "Reforge perks ($%d)"
-msgstr "Atur ulang perk ($%d)"
-
-msgid "Reforged: every point returned."
-msgstr "Sudah diatur ulang: semua poin kembali."
-
-msgid "Return every perk point for $%d."
-msgstr "Kembalikan semua poin perk seharga $%d."
-
-msgid "Reward for the full set"
-msgstr "Hadiah untuk set lengkap"
-
 msgid "Season"
 msgstr "Musim"
 
-msgid "Set reward earned"
-msgstr "Hadiah set diterima"
-
 msgid "Show %s"
 msgstr "Tampilkan %s"
-
-msgid "Show the %s perks"
-msgstr "Tampilkan perk %s"
 
 msgid "Six old stories. They are not part of any set."
 msgstr "Enam kisah lama. Tidak masuk set mana pun."
@@ -8021,32 +7877,11 @@ msgstr "Halaman ini tidak ada di katalog."
 msgid "Time"
 msgstr "Waktu"
 
-msgid "Times caught"
-msgstr "Total tangkap"
-
-msgid "Title \"%s\""
-msgstr "Gelar \"%s\""
-
-msgid "Title: %s"
-msgstr "Gelar: %s"
-
 msgid "Unlocks with the island chart."
 msgstr "Terbuka setelah kamu punya peta pulau."
 
-msgid "Unspent %d"
-msgstr "Sisa %d"
-
 msgid "Where and when"
 msgstr "Tempat dan waktu"
-
-msgid "XP: %d / %d to level %d"
-msgstr "XP: %d / %d menuju level %d"
-
-msgid "level"
-msgstr "level"
-
-msgid "pages"
-msgstr "halaman"
 
 msgid "Close"
 msgstr "Tutup"
@@ -10333,3 +10168,210 @@ msgstr "Misi ini tampil di kiri atas layar pelabuhan"
 
 msgid "Go to %s"
 msgstr "Ke %s"
+
+msgid "Need $%d to reset the perks."
+msgstr "Butuh $%d untuk mengatur ulang perk."
+
+msgid "No perks to reset."
+msgstr "Belum ada perk untuk diatur ulang."
+
+msgid "\"%s\" title"
+msgstr "Gelar \"%s\""
+
+msgid "%d of %d XP to level %d"
+msgstr "%d dari %d XP ke level %d"
+
+msgid "%d of %d fish found. Fill a ground to earn its reward."
+msgstr "%d dari %d ikan ditemukan. Lengkapi satu lokasi untuk hadiahnya."
+
+msgid "%d of %d grounds complete"
+msgstr "%d dari %d lokasi lengkap"
+
+msgid "%d of %d learned"
+msgstr "%d dari %d dipelajari"
+
+msgid "%d points to spend"
+msgstr "%d poin tersisa"
+
+msgid "%s: not seen yet"
+msgstr "%s: belum pernah terlihat"
+
+msgid "%s: seen %d times"
+msgstr "%s: terlihat %d kali"
+
+msgid "1 point to spend"
+msgstr "1 poin tersisa"
+
+msgid "? cm"
+msgstr "? cm"
+
+msgid "A lure for your tackle box"
+msgstr "Lure untuk kotak pancingmu"
+
+msgid "Back to the contents (Backspace)"
+msgstr "Kembali ke daftar isi (Backspace)"
+
+msgid "Baited pots"
+msgstr "Bubu berumpan"
+
+msgid "Best %.2f kg"
+msgstr "Terberat %.2f kg"
+
+msgid "Best catch %.2f kg"
+msgstr "Terberat %.2f kg"
+
+msgid "Cannot reset"
+msgstr "Tidak bisa diatur ulang"
+
+msgid "Catch one to find out"
+msgstr "Tangkap dulu untuk tahu"
+
+msgid "Caught %d times"
+msgstr "Tertangkap %d kali"
+
+msgid "Caught once"
+msgstr "Tertangkap sekali"
+
+msgid "Click again to get every point back."
+msgstr "Klik sekali lagi untuk mengembalikan semua poin."
+
+msgid "Colors seen"
+msgstr "Warna yang terlihat"
+
+msgid "Complete! You earned"
+msgstr "Lengkap! Kamu dapat"
+
+msgid "Confirm reset $%d"
+msgstr "Yakin atur ulang $%d"
+
+msgid "Contents"
+msgstr "Daftar isi"
+
+msgid "Depth: deep water"
+msgstr "Kedalaman: dalam"
+
+msgid "Depth: mid water"
+msgstr "Kedalaman: sedang"
+
+msgid "Depth: shallow water"
+msgstr "Kedalaman: dangkal"
+
+msgid "Every perk point is back."
+msgstr "Semua poin perk kembali."
+
+msgid "Find all %d to earn"
+msgstr "Temukan semua %d untuk dapat"
+
+msgid "Fish to level up and earn a point"
+msgstr "Memancing untuk naik level dan dapat poin"
+
+msgid "Get every perk point back for $%d."
+msgstr "Dapatkan kembali semua poin perk seharga $%d."
+
+msgid "Learn %s first"
+msgstr "Pelajari %s dulu"
+
+msgid "Learn for 1 point"
+msgstr "Pelajari, 1 poin"
+
+msgid "Learned"
+msgstr "Dipelajari"
+
+msgid "Next page"
+msgstr "Halaman berikutnya"
+
+msgid "No fish here."
+msgstr "Tidak ada ikan di sini."
+
+msgid "No record yet. Catch one to fill this page."
+msgstr "Belum ada rekor. Tangkap satu untuk mengisi halaman ini."
+
+msgid "Not caught yet"
+msgstr "Belum tertangkap"
+
+msgid "Nothing to reset yet: no perk is learned."
+msgstr "Belum ada yang bisa diatur ulang: belum ada perk yang dipelajari."
+
+msgid "On the Trophy Wall"
+msgstr "Di Dinding Trofi"
+
+msgid "Page %d"
+msgstr "Halaman %d"
+
+msgid "Previous page"
+msgstr "Halaman sebelumnya"
+
+msgid "Reset perks $%d"
+msgstr "Atur ulang perk $%d"
+
+msgid "This is the highest level."
+msgstr "Ini level tertinggi."
+
+msgid "Your title: %s"
+msgstr "Gelarmu: %s"
+
+msgid "A little more time to strike"
+msgstr "Waktu untuk strike sedikit lebih lama"
+
+msgid "Even more time to strike"
+msgstr "Waktu untuk strike bertambah lagi"
+
+msgid "Wider green zone in a fight"
+msgstr "Zona hijau lebih lebar"
+
+msgid "Wider green zone again"
+msgstr "Zona hijau lebih lebar lagi"
+
+msgid "1 in 4 strikes: fish starts at 70% HP"
+msgstr "1 dari 4 strike: HP ikan mulai dari 70%"
+
+msgid "Reel 8% faster"
+msgstr "Gulung 8% lebih cepat"
+
+msgid "Reel another 8% faster"
+msgstr "Gulung 8% lebih cepat lagi"
+
+msgid "Heavy fish tire 15% faster"
+msgstr "Ikan berat lelah 15% lebih cepat"
+
+msgid "Heavy fish tire another 15% faster"
+msgstr "Ikan berat lelah 15% lebih cepat lagi"
+
+msgid "Land fish from 1.5 m farther out"
+msgstr "Angkat ikan dari 1.5 m lebih jauh"
+
+msgid "Fish see the lure from 15% farther"
+msgstr "Ikan melihat lure 15% lebih jauh"
+
+msgid "Another 15% farther"
+msgstr "15% lebih jauh lagi"
+
+msgid "Rare fish 20% more often"
+msgstr "Ikan langka 20% lebih sering"
+
+msgid "Rare fish and colors 30% more often"
+msgstr "Ikan dan warna langka 30% lebih sering"
+
+msgid "A clue about a legend each trip"
+msgstr "Satu petunjuk ikan legenda tiap trip"
+
+msgid "Every sale earns 5% more"
+msgstr "Harga jual naik 5%"
+
+msgid "Another 5% on every sale"
+msgstr "Harga jual naik 5% lagi"
+
+msgid "Hand-caught fish earn 5% more"
+msgstr "Harga hasil pancing naik 5%"
+
+msgid "Another 5% for hand-caught fish"
+msgstr "Harga hasil pancing naik 5% lagi"
+
+msgid "Contracts pay 15% more"
+msgstr "Bayaran kontrak naik 15%"
+
+msgid "Fish (the animals)"
+msgstr "Ikan"
+
+msgid "Level"
+msgstr "Level"

@@ -408,7 +408,7 @@ func _side_row(q: Dictionary, state: String) -> MarginContainer:
 	card.name = ("QuestCard_%s" if not contract or state == "completed" else ("ActiveContract_%s" if state == "active" else "ContractOffer_%s")) % quest_id
 	card.custom_minimum_size.y = 40.0
 	if chosen:
-		var marker := Highlighter.new()
+		var marker := PaperKit.Highlighter.new()
 		marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(marker)
 	var row := HBoxContainer.new()
@@ -916,13 +916,6 @@ class SpiralRings extends Control:
 			for j in shine.size():
 				shine[j] += Vector2(0.0, -0.8)
 			draw_polyline(shine, Color("#F4DB92"), 1.4, true)
-
-
-class Highlighter extends Control:
-	func _draw() -> void:
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(-3.0, 1.0), Vector2(size.x - 6.0, 1.0), Vector2(size.x - 1.0, size.y * 0.4), Vector2(size.x - 5.0, size.y - 1.0), Vector2(0.0, size.y - 1.0),
-		]), HarborKit.SELECT_YELLOW)
 
 
 class StepPath extends Control:

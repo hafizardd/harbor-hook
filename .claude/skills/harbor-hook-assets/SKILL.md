@@ -58,6 +58,8 @@ and never stretches).
   (direct `load()`, no static Resource cache).
 - Boat pictures: `game/assets/boats/` (side view of every hull, from `BoatModel`). Regenerate with
   `game/tools/render_boat_pictures.gd`; also imported lossy.
+- Logbook textures: `game/assets/logbook/` (repeating page paper, a grey watercolor wash that is tinted by
+  depth). Regenerate with `game/tools/build_logbook_textures.gd`.
 - Gear pictures: `game/assets/gear/` (rods, reels, line spools, lures and the pot, made from
   `RodModel` and small code-built models). Regenerate with `game/tools/render_gear_pictures.gd`.
   Pictures shown small are imported lossy (`compress/mode=1`, quality 0.85) to save web download size.

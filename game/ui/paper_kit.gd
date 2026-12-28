@@ -225,6 +225,14 @@ class NoteCard extends PanelContainer:
 			PaperKit.draw_tape(self, Vector2(x, 6.0), Vector2(58.0, 17.0), -0.05 if i == 0 else 0.05)
 
 
+## A streak of yellow marker over the chosen line.
+class Highlighter extends Control:
+	func _draw() -> void:
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-3.0, 1.0), Vector2(size.x - 6.0, 1.0), Vector2(size.x - 1.0, size.y * 0.4), Vector2(size.x - 5.0, size.y - 1.0), Vector2(0.0, size.y - 1.0),
+		]), HarborKit.SELECT_YELLOW)
+
+
 class InkBar extends Control:
 	var share := 0.0
 
