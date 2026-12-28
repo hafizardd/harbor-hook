@@ -230,10 +230,15 @@ func allows_hire_candidate(cand_id: String) -> bool:
 		return true
 	if sim != null and sim.crew != null:
 		var mira_available := false
-		for c: Dictionary in sim.crew.get_hire_board():
+		for c: Dictionary in sim.crew.get_available_staff():
 			if str(c.get("id", "")) == "mira_solis":
 				mira_available = true
 				break
+		if not mira_available:
+			for c: Dictionary in sim.crew.get_hiring_board():
+				if str(c.get("id", "")) == "mira_solis":
+					mira_available = true
+					break
 		if not mira_available:
 			return true # older-save safety: never get stuck if Mira is already hired/absent
 	return false

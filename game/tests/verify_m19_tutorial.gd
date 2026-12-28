@@ -231,6 +231,10 @@ func _test_first_day() -> void:
 	_hud.open_panel("staff")
 	await _settle()
 	_assert(_step() == "hire" and (_target_name() == "CrewTab_hire" or _target_name().begins_with("Hire_")), "hiring is ringed (%s)" % _target_name())
+	var crew_panel := _hud.get_panel("staff") as CrewPanel
+	crew_panel.set_tab("hire")
+	await _settle()
+	_assert(_guide.allows_hire_candidate("mira_solis") and not _guide.allows_hire_candidate("tomas_reed"), "hire step locks non-Mira candidates without error")
 	_hud.close_panel()
 	await _finish_quest("pro_04_hire_deckhand")
 	_assert(_step() == "sail" and _target_name() == "Dock_trip", "then the boat (%s)" % _target_name())
