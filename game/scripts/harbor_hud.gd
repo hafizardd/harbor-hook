@@ -1301,6 +1301,7 @@ func _build_layout() -> void:
 	tr_box.add_child(save_btn)
 
 	_day_night_btn = Button.new()
+	_day_night_btn.name = "DayNightButton"
 	_day_night_btn.text = ""
 	_day_night_btn.icon = HudIcons.get_icon("moon")
 	_day_night_btn.custom_minimum_size = Vector2(26, 26)

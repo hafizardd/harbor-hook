@@ -170,6 +170,8 @@ func _test_first_day() -> void:
 	var locked_width := dock_market.size.x
 	var dock_chart := _hud.find_child("Dock_chart", true, false) as Button
 	_assert(_hud.is_clock_stopped(), "clock is stopped before Let time pass step")
+	for button_name: String in ["PauseButton", "SpeedCycleButton", "StepDayButton", "DayNightButton"]:
+		_assert((_hud.find_child(button_name, true, false) as Button).disabled, "%s is locked with it" % button_name)
 	_assert(_text().contains(_sim.player_name), "he greets the player by name")
 	_assert(_ticks() == "--" and _guide.find_child("GuideActions", true, false).get_child_count() == 2, "it lists what to try (%s)" % _ticks())
 	(_scene.get("camera_rig") as DioramaCamera).rotate_step(1)
@@ -243,6 +245,15 @@ func _test_first_day() -> void:
 	await _settle()
 	_assert(_step() == "done", "a day later the tour ends")
 	_assert(not _guide.has_tag(), "nothing to click on the last step, so no paper tag")
+	_assert(_guide.is_running() and not _guide.is_locked() and _card().visible, "the last step opens everything while Gunnar still talks")
+	for node in _hud.find_child("BottomDock", true, false).find_children("Dock_*", "Button", true, false):
+		_assert(not (node as Button).disabled and (node as Button).icon != lock_icon, "%s is open on the last step" % node.name)
+	for button_name: String in ["PauseButton", "SpeedCycleButton", "StepDayButton", "DayNightButton"]:
+		_assert(not (_hud.find_child(button_name, true, false) as Button).disabled, "%s is open on the last step" % button_name)
+	await _key(KEY_X)
+	await _settle()
+	_assert(_hud.get_active_panel() == "market" and _step() == "done", "the player can look around before thanking him (%s)" % _hud.get_active_panel())
+	_hud.close_panel()
 	(_guide.find_child("GuideNext", true, false) as Button).pressed.emit()
 	await _settle()
 	_assert(not _guide.is_running() and not _guide.is_locked(), "the last button ends the tour and unlocks everything")

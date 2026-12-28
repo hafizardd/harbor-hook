@@ -155,9 +155,10 @@ func is_replay() -> bool:
 	return _replay
 
 
-## True during a mandatory first-day tour (never during a Help-page replay).
+## True during a mandatory first-day tour (never during a Help-page replay). The
+## last step says that everything is open, so there it is.
 func is_locked() -> bool:
-	return is_running() and not _replay
+	return is_running() and not _replay and step_index() < _steps.size() - 1
 
 
 func step_id() -> String:
@@ -317,9 +318,9 @@ func _sync_locks() -> void:
 
 	# 2. Clock controls: stopped and locked before "day", Pause + +1d open during "day", all open after
 	var pause_btn := hud.find_child("PauseButton", true, false) as Button
-	var speed_btn := hud.find_child("SpeedButton", true, false) as Button
+	var speed_btn := hud.find_child("SpeedCycleButton", true, false) as Button
 	var step_btn := hud.find_child("StepDayButton", true, false) as Button
-	var night_btn := hud.find_child("DayNightBtn", true, false) as Button
+	var night_btn := hud.find_child("DayNightButton", true, false) as Button
 	if locked:
 		if sid != "day":
 			if hud._speed_level != 0:
