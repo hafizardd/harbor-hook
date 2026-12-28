@@ -1,758 +1,1007 @@
 class_name QuestPanel
 extends HudPanel
-## Quest Journal panel (M13 #67, #71; M20 #175):
-## - Four calm tabs: Story, Side Quests (Available / Active / Completed), Unlocks, Awards
-## - Clear card hierarchy: header, concise description, bold objective progress,
-##   boxed Logbook hint, reward strip, Focus and Go To jump buttons
-## - No forbidden glyphs or delimiter clutter; respects reduced motion.
+## The Quest Journal (M13 #67, #71; M20 #175; #271): a spiral-bound notebook with a
+## red cloth cover, lined paper and four index tabs on its right edge.
+## - Story: the chapter's steps, the current quest with the giver's photo, a to-do
+##   list, the hint, the reward and one button to the right place; finished steps below.
+## - Side quests: one list (Doing, On offer, Finished); the taped note shows the chosen one.
+## - Unlocks: what opens next, where, and how far it is.
+## - Awards: a stamp page.
+## Quest names and texts are handwritten; facts and progress stay in Nunito.
 
-const RULE_COLOR := Color(0.82, 0.74, 0.60, 0.75)
-const CARD_BG := Color(0.992, 0.978, 0.945, 1.0)
-const FOCUSED_BG := Color(1.0, 0.968, 0.910, 1.0)
-const HINT_BG := Color(0.918, 0.955, 0.952, 0.95)
-const HINT_BORDER := Color(0.20, 0.49, 0.53, 0.55)
-const WARN_BG := Color(0.992, 0.918, 0.855, 1.0)
-const BOOKMARK_STORY := Color(0.949, 0.400, 0.169)
-const BOOKMARK_OTHER := Color(0.20, 0.49, 0.53)
-const BOOKMARK_CONTRACT := Color(0.72, 0.48, 0.16)
-## Icons by the unlock's kind, or by boat part where that says more.
-const UNLOCK_ICONS := {
-	"ground": "chart", "rod": "rod", "reel": "rod", "line": "rod", "lure": "bait", "hull": "boat", "pots": "pot",
-	"building": "build", "buyer": "market", "engine": "engine", "sonar": "sonar",
-	"icebox": "icebox", "winch": "winch", "lights": "lights",
-}
+const TABS := [["story", "Story", "#2F6F86"], ["side", "Side quests", "#1F6B4C"], ["unlocks", "Unlocks", "#85551F"], ["awards", "Awards", "#5A4777"]]
 const CHAPTER_LABELS := {
-	"prologue": "Prologue",
-	"ch1": "Chapter 1",
-	"ch1_active": "Chapter 1",
-	"ch2": "Chapter 2",
-	"ch2_active": "Chapter 2",
-	"ch3": "Chapter 3",
-	"ch3_active": "Chapter 3",
-	"ch4": "Chapter 4",
-	"ch4_active": "Chapter 4",
-	"finale": "Finale",
-	"finale_active": "Finale",
+	"prologue": "Prologue", "ch1": "Chapter 1", "ch2": "Chapter 2", "ch3": "Chapter 3", "ch4": "Chapter 4", "finale": "Finale",
 }
+## Where an unlock waits: [place, panel].
+const PLACES := {
+	"ground": ["Sea Chart", "chart"], "rod": ["Net Loft", "netloft"], "reel": ["Net Loft", "netloft"], "line": ["Net Loft", "netloft"],
+	"lure": ["Net Loft", "netloft"], "gear": ["Net Loft", "netloft"], "hull": ["Boat Shed", "boatshed"], "part": ["Boat Shed", "boatshed"],
+	"building": ["Harbor Board", "build"], "buyer": ["Market", "market"],
+}
+const PART_ICONS := {"engine": "engine", "sonar": "sonar", "icebox": "icebox", "winch": "winch", "lights": "lights", "hull": "hull"}
+## The picture and paper color of every award's stamp.
+const STAMPS := {
+	"ms_first_catch": ["fish/cod", "#BFDEDC"], "ms_ten_hand_catches": ["gear/rod_1", "#EFD9A4"], "ms_golden_morph": ["fish/bream_golden", "#2C6A86"],
+	"ms_sell_hundred_kg": ["fish/mackerel", "#F0C9A8"], "ms_sell_one_tonne": ["fish/bluefin_tuna", "#BFDEDC"], "ms_clean_trips_10": ["boats/cutter", "#CFE3D2"],
+	"ms_species_10": ["gear/rod_4", "#EFD9A4"], "ms_species_20": ["fish/flounder", "#D9D3EA"], "ms_festival_win": ["town/festival_stage_restored", "#FFFFFF"],
+	"ms_contracts_3": ["town/fish_market_hall_restored", "#FFFFFF"], "ms_town_5": ["town/pella_cafe_restored", "#FFFFFF"], "ms_tier_4": ["harbor_board/tier_4", "#FFFFFF"],
+}
+const COVER := Color("#7B322F")
+const COVER_EDGE := Color("#4A1A19")
+const PAGE_W := 446.0
+const URGENT_DAYS := 2
 
-var _tab: String = "story" # "story" | "side" | "unlocks" | "awards"
-var _side_filter: String = "available" # "available" | "active" | "completed"
+var _tab: String = "story"
+## The side quest on the taped note; "" picks the first one.
+var _picked: String = ""
+var _tabs: Dictionary = {} # id -> PaperKit.IndexTab
+var _chapter: Label
 
 
 func _init() -> void:
 	panel_id = "quests"
 
 
+func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
+	super.setup(p_hud, p_sim)
+	_bind_book()
+
+
 func get_title() -> String:
 	return "Quest Journal"
 
 
-## Accepts "story", "side", "unlocks", "awards" and maps legacy M13 tab ids cleanly.
+## Accepts "story", "side", "unlocks" and "awards"; older links used other names for the side quests.
 func set_tab(tab_id: String) -> void:
-	match tab_id:
-		"active":
-			_tab = "side"
-			_side_filter = "active"
-		"requests", "atlas", "contracts":
-			_tab = "side"
-			_side_filter = "available"
-		"story", "side", "unlocks", "awards":
-			_tab = tab_id
-		_:
-			_tab = "story"
+	if tab_id in ["active", "requests", "atlas", "contracts"]:
+		tab_id = "side"
+	_tab = tab_id if _tabs.has(tab_id) else "story"
 	if visible:
 		refresh()
-
-
-func set_side_filter(filter_id: String) -> void:
-	if filter_id in ["available", "active", "completed"]:
-		_side_filter = filter_id
-		_tab = "side"
-		if visible:
-			refresh()
+		scroll_box.scroll_vertical = 0
 
 
 func get_tab() -> String:
 	return _tab
 
 
-func get_side_filter() -> String:
-	return _side_filter
+## Puts one side quest on the taped note.
+func select_quest(quest_id: String) -> void:
+	_picked = quest_id
+	_tab = "side"
+	if visible:
+		refresh()
+
+
+func get_selected_quest() -> String:
+	return _picked
 
 
 func _state_signature() -> String:
 	if sim == null or sim.quests == null:
 		return ""
-	var parts := PackedStringArray([
-		_tab, _side_filter, sim.quests.focused_id, str(sim.calendar.total_days),
+	return "|".join(PackedStringArray([
+		_tab, _picked, sim.quests.focused_id, str(sim.calendar.total_days),
 		sim.story.active_chapter, sim.story.chapter, str(sim.story.flags),
 		str(sim.quests.quest_states), str(sim.quests.board_offers),
 		str(sim.quests.active_contracts), str(sim.quests.unlocked_milestones),
 		str(sim.quests.expired_log), str(sim.quests.stats),
 		str(sim.unlocks.to_dict()), str(sim.home.fleet.grounds),
-		str(sim.get_harbors().size()), panel_locale(),
-	])
-	return "|".join(parts)
+		str(sim.inventory.discovered_species.size()),
+		str(sim.get_harbors().size()), "1" if panel_colorblind() else "0", panel_locale(),
+	]))
+
+
+## The note below the list is rebuilt too, so its buttons keep the keyboard as well.
+func refresh() -> void:
+	var held := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	var from_note := held != null and held.has_focus(true) and bottom_slot.is_ancestor_of(held)
+	var held_name := str(held.name) if from_note else ""
+	super.refresh()
+	if not from_note:
+		return
+	var same := bottom_slot.find_child(held_name, true, false) as Button
+	if same == null or same.disabled:
+		same = content.find_child("QuestRow_%s" % _picked, true, false) as Button
+	if same != null:
+		same.grab_focus()
 
 
 func _build(_box: VBoxContainer) -> void:
-	_build_tab_bar()
+	for old in bottom_slot.get_children():
+		bottom_slot.remove_child(old)
+		old.queue_free()
+	for id: String in _tabs:
+		(_tabs[id] as PaperKit.IndexTab).active = id == _tab
+	_place_tabs()
+	_chapter.text = _chapter_name() if _tab == "story" else ""
+	content.add_theme_constant_override("separation", 7)
 	match _tab:
 		"story":
-			_build_story_tab()
+			_build_story()
 		"side":
-			_build_side_tab()
+			_build_side()
 		"unlocks":
-			_build_unlocks_tab()
+			_build_unlocks()
 		"awards":
-			_build_milestones_tab()
+			_build_awards()
 
 
-func _build_tab_bar() -> void:
-	var wrap := VBoxContainer.new()
-	wrap.add_theme_constant_override("separation", 0)
-	content.add_child(wrap)
-	var row := HBoxContainer.new()
-	row.name = "QuestTabs"
-	row.add_theme_constant_override("separation", 6)
-	wrap.add_child(row)
-	var side_active_count := sim.quests.get_side_quests("active").size()
-	var side_label := Loc.f("Side (%d)", side_active_count) if side_active_count > 0 else "Side Quests"
-	for spec in [
-		["story", "Story"],
-		["side", side_label],
-		["unlocks", "Unlocks"],
-		["awards", "Awards"],
-	]:
-		var tid := str(spec[0])
-		var active := (_tab == tid)
-		var btn := Button.new()
-		btn.name = "QuestTab_%s" % tid
-		btn.text = str(spec[1])
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.flat = true
-		btn.custom_minimum_size = Vector2(0, 32)
-		btn.add_theme_font_override("font", HEADING_FONT)
-		btn.add_theme_font_size_override("font_size", 12)
-		btn.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE if active else HarborHUD.INK_MUTED)
-		btn.add_theme_color_override("font_hover_color", HudIcons.INK)
-		btn.add_theme_stylebox_override("normal", _tab_underline(HarborHUD.ACCENT_ORANGE if active else Color.TRANSPARENT))
-		btn.add_theme_stylebox_override("hover", _tab_underline(HarborHUD.ACCENT_ORANGE if active else RULE_COLOR))
-		btn.add_theme_stylebox_override("pressed", _tab_underline(HarborHUD.ACCENT_ORANGE))
-		btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-		btn.pressed.connect(func() -> void: set_tab(tid))
-		row.add_child(btn)
-	_hairline(wrap)
+# --- The book itself ---
+
+## Swaps the plain panel for the notebook: cover, page, rings and index tabs.
+func _bind_book() -> void:
+	var cover := StyleBoxFlat.new()
+	cover.bg_color = COVER
+	cover.border_color = COVER_EDGE
+	cover.set_border_width_all(2)
+	cover.set_corner_radius_all(9)
+	cover.shadow_color = Color(0, 0, 0, 0.28)
+	cover.shadow_size = 7
+	cover.shadow_offset = Vector2(0, 4)
+	cover.content_margin_left = 22.0
+	cover.content_margin_top = 11.0
+	cover.content_margin_right = 12.0
+	cover.content_margin_bottom = 14.0
+	add_theme_stylebox_override("panel", cover)
+
+	var old := get_child(0)
+	for node: Control in [_title_lbl, _close_btn, scroll_box]:
+		node.get_parent().remove_child(node)
+	remove_child(old)
+	old.queue_free()
+
+	var page := LinedPage.new()
+	page.name = "JournalPage"
+	add_child(page)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	page.add_child(col)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	col.add_child(head)
+	_title_lbl.theme_type_variation = &"HarborPanelTitle"
+	_title_lbl.remove_theme_font_override("font")
+	_title_lbl.remove_theme_font_size_override("font_size")
+	_title_lbl.add_theme_color_override("font_color", HarborKit.INK_DARK)
+	head.add_child(_title_lbl)
+	_chapter = PaperKit.hand("", 20, HarborKit.INK_DARK)
+	_chapter.name = "JournalChapter"
+	_chapter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_chapter)
+	var corner := Control.new() # room for the close button
+	corner.custom_minimum_size.x = 22.0
+	head.add_child(corner)
+
+	col.add_child(scroll_box)
+	# The scroll bar gets its own strip, so it never touches the numbers on the right.
+	var strip := MarginContainer.new()
+	strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_box.remove_child(content)
+	scroll_box.add_child(strip)
+	strip.add_child(content)
+	var bar := scroll_box.get_v_scroll_bar()
+	bar.visibility_changed.connect(func() -> void: strip.add_theme_constant_override("margin_right", 8 if bar.visible else 0))
+	bottom_slot = VBoxContainer.new()
+	bottom_slot.name = "BottomSlot"
+	col.add_child(bottom_slot)
+
+	var top := Control.new()
+	top.name = "JournalBinding"
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(top)
+	var rings := SpiralRings.new()
+	rings.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rings.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	top.add_child(rings)
+	for spec: Array in TABS:
+		var id := str(spec[0])
+		var tab := PaperKit.IndexTab.new()
+		tab.name = "QuestTab_%s" % id
+		tab.label = str(spec[1])
+		tab.color = Color(str(spec[2]))
+		tab.tooltip_text = str(spec[1])
+		tab.pressed.connect(set_tab.bind(id))
+		top.add_child(tab)
+		_tabs[id] = tab
+
+	_close_btn.theme_type_variation = &"HarborCloseButton"
+	_close_btn.icon = HudIcons.get_icon("close", HarborKit.INK_DARK)
+	_close_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_close_btn.custom_minimum_size = Vector2(34, 34)
+	top.add_child(_close_btn)
+	_close_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_close_btn.offset_left = -24.0
+	_close_btn.offset_right = 10.0
+	_close_btn.offset_top = -15.0
+	_close_btn.offset_bottom = 19.0
 
 
-# --- Tab 1: Story ---
+## Every tab is as long as its name, which changes with the language.
+func _place_tabs() -> void:
+	var y := 40.0
+	for spec: Array in TABS:
+		var tab := _tabs[str(spec[0])] as PaperKit.IndexTab
+		var length := tab.length()
+		tab.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		tab.offset_left = 12.0
+		tab.offset_right = 12.0 + tab.depth
+		tab.offset_top = y
+		tab.offset_bottom = y + length
+		y += length + 8.0
 
-func _build_story_tab() -> void:
-	var ch_raw := str(sim.story.active_chapter if sim.story.active_chapter != "" else sim.story.chapter)
-	var ch_name := str(CHAPTER_LABELS.get(ch_raw, "Freeplay" if ch_raw == "" else ch_raw.replace("_", " ").capitalize()))
-	_kv_banner("Current Chapter", ch_name)
 
+# --- Story ---
+
+func _chapter_id() -> String:
 	var active := sim.quests.get_quests_by_type("story", "active")
+	if not active.is_empty():
+		return str(active[0]["chapter"])
+	var id := str(sim.story.active_chapter if sim.story.active_chapter != "" else sim.story.chapter)
+	return id.trim_suffix("_active")
+
+
+func _chapter_name() -> String:
+	var id := _chapter_id()
+	return str(CHAPTER_LABELS.get(id, "Freeplay" if id == "" else id.replace("_", " ").capitalize()))
+
+
+func _build_story() -> void:
+	var active := sim.quests.get_quests_by_type("story", "active")
+	_build_steps()
 	if active.is_empty():
-		var empty := _card(RULE_COLOR, false)
-		content.add_child(empty)
-		var el := Label.new()
-		el.text = "No story step is active right now. Check Side Quests for harbor requests and contracts."
-		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		el.add_theme_font_size_override("font_size", 12)
-		el.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
-		empty.add_child(el)
-	else:
-		for q: Dictionary in active:
-			_build_quest_card(q, "active")
+		content.add_child(PaperKit.hand("No story step is active right now. Side quests has requests and contracts from the harbor.", 18, PaperKit.PEN_BLUE, true))
+	for i in active.size():
+		_build_story_quest(active[i], i == 0)
 
 	var done := sim.quests.get_quests_by_type("story", "completed")
-	if not done.is_empty():
-		_ledger_heading(Loc.f("Completed Steps (%d)", done.size()))
-		for q: Dictionary in done:
-			_build_quest_card(q, "completed")
+	if done.is_empty():
+		return
+	content.add_child(_gap(4.0))
+	content.add_child(PaperKit.heading("Done", str(done.size())))
+	done.reverse()
+	for q: Dictionary in done:
+		content.add_child(_done_row(q))
 
 
-# --- Tab 2: Side Quests (Available / Active / Completed) ---
-
-func _build_side_tab() -> void:
-	var avail := sim.quests.get_side_quests("available")
-	var active := sim.quests.get_side_quests("active")
-	var done := sim.quests.get_side_quests("completed")
-
-	var seg_wrap := PanelContainer.new()
-	var seg_sb := StyleBoxFlat.new()
-	seg_sb.bg_color = Color(0.925, 0.890, 0.820)
-	seg_sb.set_corner_radius_all(9)
-	seg_sb.content_margin_left = 3.0
-	seg_sb.content_margin_right = 3.0
-	seg_sb.content_margin_top = 3.0
-	seg_sb.content_margin_bottom = 3.0
-	seg_wrap.add_theme_stylebox_override("panel", seg_sb)
-	content.add_child(seg_wrap)
-
+## "Step 2 of 5" and the chapter's path. A chapter's next steps show no names.
+func _build_steps() -> void:
+	var chapter := _chapter_id()
+	var ids: Array[String] = []
+	for quest_id: String in sim.quests.catalog:
+		var def: Dictionary = sim.quests.catalog[quest_id]
+		if str(def.get("type", "")) == "story" and str(def.get("chapter", "")) == chapter:
+			ids.append(quest_id)
+	if ids.is_empty():
+		return
+	ids.sort_custom(func(a: String, b: String) -> bool: return int(sim.quests.catalog[a].get("order", 0)) < int(sim.quests.catalog[b].get("order", 0)))
+	var states: Array[String] = []
+	for quest_id in ids:
+		states.append(sim.quests.get_quest_state(quest_id))
 	var row := HBoxContainer.new()
-	row.name = "SideQuestFilters"
-	row.add_theme_constant_override("separation", 3)
-	seg_wrap.add_child(row)
-	for spec in [
-		["available", Loc.f("Available (%d)", avail.size())],
-		["active", Loc.f("Active (%d)", active.size())],
-		["completed", Loc.f("Completed (%d)", done.size())],
-	]:
-		var fid := str(spec[0])
-		var is_sel := (_side_filter == fid)
-		var b := Button.new()
-		b.name = "SideFilter_%s" % fid
-		b.text = str(spec[1])
-		b.toggle_mode = true
-		b.button_pressed = is_sel
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 28)
-		b.add_theme_font_override("font", HEADING_FONT)
-		b.add_theme_font_size_override("font_size", 11)
-		var sb := StyleBoxFlat.new()
-		sb.set_corner_radius_all(7)
-		if is_sel:
-			sb.bg_color = Color(1.0, 0.99, 0.96)
-			sb.border_color = Color(0.82, 0.74, 0.62)
-			sb.set_border_width_all(1)
-			sb.border_width_bottom = 2
-			for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-				b.add_theme_color_override(st, HarborHUD.ACCENT_ORANGE)
-		else:
-			sb.bg_color = Color(0, 0, 0, 0)
-			for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-				b.add_theme_color_override(st, HarborHUD.INK_MUTED)
-		for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
-			b.add_theme_stylebox_override(st, sb)
-		b.pressed.connect(func() -> void: set_side_filter(fid))
-		row.add_child(b)
-
-	match _side_filter:
-		"available":
-			if avail.is_empty():
-				add_label("No side quests are on offer right now. Advance the story or wait for the next Notice Board posting.", HarborHUD.INK_MUTED)
-			else:
-				for q: Dictionary in avail:
-					_build_quest_card(q, "available")
-			var locked := sim.quests.locked_side_quest_count()
-			if locked > 0:
-				var more := Label.new()
-				more.text = Loc.f("%d more side quest%s open in later story chapters.", [locked, "" if locked == 1 else "s"])
-				more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				more.add_theme_font_size_override("font_size", 11)
-				more.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
-				content.add_child(more)
-		"active":
-			if active.is_empty():
-				add_label("No active side quests. Accept a request, atlas or contract from Available to start tracking it.", HarborHUD.INK_MUTED)
-			else:
-				for q: Dictionary in active:
-					_build_quest_card(q, "active")
-		"completed":
-			if done.is_empty():
-				add_label("No completed side quests yet.", HarborHUD.INK_MUTED)
-			else:
-				for q: Dictionary in done:
-					_build_quest_card(q, "completed")
-
-
-# --- Unified Quest Card (header, description, bold objectives, boxed hint, reward + actions) ---
-
-func _build_quest_card(q: Dictionary, mode: String) -> void:
-	var qid := str(q.get("id", ""))
-	var qtype := str(q.get("type", "request"))
-	var is_done := (mode == "completed")
-	var is_avail := (mode == "available")
-	var is_active := (mode == "active")
-	var is_focused := is_active and sim.quests.is_focused(qid)
-	var stripe := _stripe_color(qtype, is_done, is_focused)
-	var blocked := str(q.get("blocked", "")) if is_avail else ""
-
-	var pc := _card(stripe, is_focused)
-	pc.name = ("ContractOffer_%s" if (is_avail and qtype == "contract") else ("ActiveContract_%s" if (is_active and qtype == "contract") else "QuestCard_%s")) % qid
-	if blocked != "":
-		pc.modulate = Color(1.0, 1.0, 1.0, 0.78)
-	content.add_child(pc)
-
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
-	pc.add_child(vb)
-
-	# 1. Header: icon + title + pills (type / timer / cycle)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 6)
-	vb.add_child(head)
-
-	var ic := TextureRect.new()
-	ic.texture = HudIcons.get_icon("check" if is_done else _type_icon(qtype), HarborHUD.GOOD_GREEN if is_done else stripe)
-	ic.custom_minimum_size = Vector2(16, 16)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(ic)
-
-	var title := Label.new()
-	title.text = str(q.get("title", qid))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.add_theme_font_override("font", HEADING_FONT)
-	title.add_theme_font_size_override("font_size", 14)
-	title.add_theme_color_override("font_color", HarborHUD.INK_MUTED if is_done else HudIcons.INK)
-	head.add_child(title)
-
-	if is_done:
-		var times := int(q.get("times", 1))
-		head.add_child(_pill(Loc.f("Done x%d", times) if times > 1 else "Done", HarborHUD.GOOD_GREEN))
-	else:
-		if qtype != "story":
-			head.add_child(_pill(_type_label(qtype), stripe))
-		var days_left := int(q.get("days_left", -1))
-		if is_active and days_left >= 0:
-			var urgent := days_left <= 2
-			head.add_child(_pill(Loc.f("%dd left", days_left), HudIcons.RED if urgent else HarborHUD.INK_MUTED))
-		elif is_avail and qtype == "request" and days_left >= 0:
-			head.add_child(_pill(Loc.f("Board %dd", days_left), HarborHUD.ACCENT_ORANGE if days_left <= 2 else HarborHUD.INK_MUTED))
-
-	# Compact subtitle for giver / contract cycle / deadline
-	var sub_bits: Array[String] = []
-	var giver := str(q.get("giver", ""))
-	if giver != "" and not is_done:
-		if qtype == "contract":
-			sub_bits.append(giver)
-		else:
-			var npc := sim.town.get_npc(giver)
-			sub_bits.append(Loc.f("From %s", str(npc.get("name", giver.capitalize()))))
-	if qtype == "contract" and not is_done:
-		if is_active:
-			sub_bits.append(Loc.f("Cycle %d of %d", [int(q.get("cycle", 1)), int(q.get("cycles_total", 1))]))
-		else:
-			sub_bits.append(Loc.f("%d cycles (%dd each)", [int(q.get("cycles_total", 1)), int(q.get("interval_days", 7))]))
-	elif is_avail and int(q.get("deadline_days", 0)) > 0:
-		sub_bits.append(Loc.f("%dd to finish after accepting", int(q["deadline_days"])))
-	if not sub_bits.is_empty():
-		var sub := Label.new()
-		sub.text = Loc.join(", ", sub_bits)
-		sub.add_theme_font_size_override("font_size", 11)
-		sub.add_theme_color_override("font_color", stripe if qtype == "contract" else HudIcons.TEAL)
-		vb.add_child(sub)
-
-	# 2. Concise description
-	var desc := str(q.get("description", ""))
-	if desc != "":
-		var dlabel := Label.new()
-		dlabel.text = desc
-		dlabel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		dlabel.add_theme_font_size_override("font_size", 12)
-		dlabel.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
-		vb.add_child(dlabel)
-
-	# 3. Bold objective progress rows + chunky segmented tally bar
-	for raw_obj: Variant in (q.get("objectives", []) as Array):
-		var obj: Dictionary = raw_obj as Dictionary
-		var cur := float(obj.get("current", 0.0))
-		var tgt := maxf(1.0, float(obj.get("target", 1.0)))
-		var obj_done := bool(obj.get("done", false)) or is_done
-		var obox := VBoxContainer.new()
-		obox.add_theme_constant_override("separation", 3)
-		vb.add_child(obox)
-		var orow := HBoxContainer.new()
-		orow.add_theme_constant_override("separation", 8)
-		obox.add_child(orow)
-		var ol := Label.new()
-		ol.text = str(obj.get("label", "Objective"))
-		ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		ol.add_theme_font_override("font", HEADING_FONT)
-		ol.add_theme_font_size_override("font_size", 12)
-		ol.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN if obj_done else HudIcons.INK)
-		orow.add_child(ol)
-		var ov := Label.new()
-		ov.text = "%d / %d" % [int(floor(tgt if is_done else cur)), int(round(tgt))]
-		ov.add_theme_font_override("font", HEADING_FONT)
-		ov.add_theme_font_size_override("font_size", 12)
-		ov.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN if obj_done else stripe)
-		orow.add_child(ov)
-		obox.add_child(QuestPanel.make_progress_bar(tgt if is_done else cur, tgt, stripe, obj_done, 10.0, 5))
-
-	# 4. Separated boxed Logbook Hint (tip or offer fairness note)
-	if not is_done:
-		var tip := str(q.get("tip", ""))
-		if is_avail:
-			var note := SimQuests.fairness_note(q)
-			tip = Loc.join(" ", [tip, note]).strip_edges() if tip != "" else note
-		if tip != "":
-			vb.add_child(_hint_box("book", "Logbook Hint", tip, HINT_BG, HINT_BORDER, HudIcons.TEAL))
-		if blocked != "":
-			vb.add_child(_hint_box("lock", "Locked", blocked, WARN_BG, HarborHUD.ACCENT_ORANGE, HarborHUD.ACCENT_ORANGE_HOVER))
-		elif is_avail and qtype == "contract":
-			var pen := Label.new()
-			pen.text = Loc.f("Missed cycle penalty: -%.2f reputation", float(q.get("breach_rep_penalty", 0.2)))
-			pen.add_theme_font_size_override("font_size", 10)
-			pen.add_theme_color_override("font_color", HudIcons.RED)
-			vb.add_child(pen)
-
-	# 5. Tidy reward strip + action buttons
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 6)
-	vb.add_child(foot)
-
-	var rewards: Dictionary = q.get("rewards", {}) as Dictionary
-	var rew_box := HFlowContainer.new()
-	rew_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rew_box.add_theme_constant_override("h_separation", 10)
-	rew_box.add_theme_constant_override("v_separation", 2)
-	foot.add_child(rew_box)
-	if not rewards.is_empty():
-		_reward_line(rew_box, rewards)
-
-	if is_active:
-		var pin_btn := Button.new()
-		pin_btn.name = "PinQuest_%s" % qid
-		pin_btn.text = "Focused" if is_focused else "Focus"
-		pin_btn.icon = HudIcons.get_icon("pin", Color.WHITE if is_focused else HarborHUD.INK_MUTED)
-		pin_btn.toggle_mode = true
-		pin_btn.button_pressed = is_focused
-		pin_btn.custom_minimum_size = Vector2(74, 28)
-		pin_btn.add_theme_font_size_override("font_size", 11)
-		pin_btn.add_theme_constant_override("icon_max_width", 12)
-		pin_btn.tooltip_text = "Shown on the left HUD tracker" if is_focused else "Pin this quest as the HUD's focused quest"
-		if is_focused:
-			var fsb := StyleBoxFlat.new()
-			fsb.bg_color = HINT_BG
-			fsb.border_color = HINT_BORDER
-			fsb.set_border_width_all(1)
-			fsb.border_width_bottom = 2
-			fsb.set_corner_radius_all(8)
-			fsb.content_margin_left = 8.0
-			fsb.content_margin_right = 8.0
-			fsb.content_margin_top = 3.0
-			fsb.content_margin_bottom = 4.0
-			for st in ["normal", "hover", "pressed", "hover_pressed"]:
-				pin_btn.add_theme_stylebox_override(st, fsb)
-			for st in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-				pin_btn.add_theme_color_override(st, HudIcons.TEAL)
-			pin_btn.icon = HudIcons.get_icon("pin", HudIcons.TEAL)
-		pin_btn.pressed.connect(func() -> void:
-			sim.quests.focus_quest(qid)
-			hud.refresh()
-		)
-		foot.add_child(pin_btn)
-
-		var open_obj := QuestJump.first_open_objective(q)
-		if not open_obj.is_empty():
-			var jinfo := QuestJump.resolve(sim, open_obj)
-			var go_btn := Button.new()
-			go_btn.name = "GoQuest_%s" % qid
-			go_btn.text = str(jinfo.get("label", "Go"))
-			go_btn.custom_minimum_size = Vector2(0, 28)
-			go_btn.add_theme_font_size_override("font_size", 11)
-			go_btn.tooltip_text = str(jinfo.get("tooltip", "Jump to this objective"))
-			if is_focused:
-				HarborHUD.style_primary(go_btn)
-				var psb := go_btn.get_theme_stylebox("normal") as StyleBoxFlat
-				if psb != null:
-					psb.content_margin_left = 10.0
-					psb.content_margin_right = 10.0
-					psb.content_margin_top = 4.0
-					psb.content_margin_bottom = 5.0
-					psb.border_width_bottom = 2
-			go_btn.pressed.connect(func() -> void: QuestJump.perform(hud, open_obj))
-			foot.add_child(go_btn)
-	elif is_avail:
-		var accept_btn := Button.new()
-		accept_btn.name = ("SignContract_%s" if qtype == "contract" else "AcceptOffer_%s") % qid
-		accept_btn.text = "Sign" if qtype == "contract" else "Accept"
-		accept_btn.disabled = blocked != ""
-		accept_btn.custom_minimum_size = Vector2(82, 28)
-		accept_btn.add_theme_font_size_override("font_size", 11)
-		accept_btn.tooltip_text = blocked if blocked != "" else ("Sign this standing contract" if qtype == "contract" else "Accept and start tracking this quest")
-		if not accept_btn.disabled:
-			HarborHUD.style_primary(accept_btn)
-			var asb := accept_btn.get_theme_stylebox("normal") as StyleBoxFlat
-			if asb != null:
-				asb.content_margin_left = 12.0
-				asb.content_margin_right = 12.0
-				asb.content_margin_top = 4.0
-				asb.content_margin_bottom = 5.0
-				asb.border_width_bottom = 2
-		accept_btn.pressed.connect(func() -> void:
-			var res := sim.quests.accept_side_quest(qid)
-			if bool(res.get("ok", false)):
-				hud.show_toast(Loc.f("Accepted: %s", str(q.get("title", qid))))
-			else:
-				hud.show_toast(str(res.get("reason", "Could not accept quest.")))
-			hud.refresh()
-		)
-		foot.add_child(accept_btn)
-
-
-func _hint_box(icon_name: String, heading: String, text: String, bg: Color, border: Color, fg: Color) -> PanelContainer:
-	var box := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(1)
-	sb.border_width_left = 3
-	sb.set_corner_radius_all(7)
-	sb.content_margin_left = 8.0
-	sb.content_margin_right = 8.0
-	sb.content_margin_top = 5.0
-	sb.content_margin_bottom = 5.0
-	box.add_theme_stylebox_override("panel", sb)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	box.add_child(row)
-	var ic := TextureRect.new()
-	ic.texture = HudIcons.get_icon(icon_name, fg)
-	ic.custom_minimum_size = Vector2(13, 13)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(ic)
-	var lbl := Label.new()
-	lbl.text = Loc.f("%s: %s", [heading, text])
+	row.name = "ChapterSteps"
+	content.add_child(row)
+	var at := states.find("active")
+	var text := Loc.f("Step %d of %d", [at + 1, ids.size()]) if at >= 0 else Loc.f("%d of %d steps done", [states.count("completed"), ids.size()])
+	var lbl := PaperKit.bold(text, 13)
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl.add_theme_font_size_override("font_size", 11)
-	lbl.add_theme_color_override("font_color", fg)
 	row.add_child(lbl)
-	return box
+	var path := StepPath.new()
+	path.states = states
+	path.custom_minimum_size = Vector2(minf(270.0, 62.0 * (ids.size() - 1) + 28.0), 28.0)
+	path.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(path)
 
 
-func _reward_line(parent: Node, rewards: Dictionary) -> void:
-	if float(rewards.get("money", 0.0)) > 0.0:
-		_inline_metric(parent, "coin", Money.text(float(rewards["money"])), HarborHUD.GOOD_GREEN)
-	if int(rewards.get("know_how", 0)) > 0:
-		_inline_metric(parent, "book", Loc.f("%d KH", int(rewards["know_how"])), HudIcons.TEAL)
-	if float(rewards.get("reputation", 0.0)) > 0.0:
-		_inline_metric(parent, "star", Loc.f("%.2f Rep", float(rewards["reputation"])), HudIcons.GOLD.darkened(0.28))
-	var hearts: Variant = rewards.get("hearts", {})
-	if typeof(hearts) == TYPE_DICTIONARY:
-		for nid_var: Variant in (hearts as Dictionary):
-			var nname := sim.town.short_name(str(nid_var))
-			_inline_metric(parent, "heart", Loc.f("%s +%.1f", [nname, float((hearts as Dictionary)[nid_var])]), HudIcons.RED)
+func _build_story_quest(q: Dictionary, first: bool) -> void:
+	var quest_id := str(q["id"])
+	var card := VBoxContainer.new()
+	card.name = "QuestCard_%s" % quest_id
+	card.add_theme_constant_override("separation", 8)
+	content.add_child(card)
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	card.add_child(top)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 2)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(words)
+	var name_lbl := PaperKit.title(str(q["title"]), 20)
+	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_lbl.add_theme_constant_override("line_spacing", -4)
+	words.add_child(name_lbl)
+	words.add_child(PaperKit.hand(str(q["description"]), 19, PaperKit.PEN_BLUE, true))
+	top.add_child(_giver_photo(q, Vector2(98, 98)))
+
+	for obj: Dictionary in q["objectives"]:
+		card.add_child(_todo(obj))
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	card.add_child(row)
+	if str(q["tip"]) != "":
+		var hint := PaperKit.note(PaperKit.NOTE_BLUE, 1, Vector2(13, 9), -0.7)
+		hint.name = "QuestHint"
+		hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hint.size_flags_stretch_ratio = 2.0
+		hint.add_child(PaperKit.hand(str(q["tip"]), 17, HarborKit.INK_DARK, true))
+		row.add_child(hint)
+	var prize := VBoxContainer.new()
+	prize.add_theme_constant_override("separation", 4)
+	prize.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	prize.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(prize)
+	prize.add_child(PaperKit.bold("Reward", 13))
+	prize.add_child(_rewards(q["rewards"]))
+	card.add_child(_action_row(q, first))
 
 
-func _inline_metric(parent: Node, icon_name: String, text: String, col: Color) -> void:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 3)
-	parent.add_child(h)
-	var ic := TextureRect.new()
-	ic.texture = HudIcons.get_icon(icon_name, col if icon_name in ["heart", "star"] else Color(0, 0, 0, 0))
-	ic.custom_minimum_size = Vector2(12, 12)
-	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(ic)
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_override("font", HEADING_FONT)
-	l.add_theme_font_size_override("font_size", 11)
-	l.add_theme_color_override("font_color", col)
-	h.add_child(l)
+func _done_row(q: Dictionary) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "QuestCard_%s" % q["id"]
+	row.add_theme_constant_override("separation", 10)
+	row.add_child(PaperKit.check(true, 21.0))
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", -3)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(words)
+	var name_lbl := PaperKit.struck(str(q["title"]), 19)
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	words.add_child(name_lbl)
+	words.add_child(PaperKit.body(_goal_text(q), 12, HarborKit.INK_MUTED_DARK, true))
+	var prize := _rewards(q["rewards"], false)
+	prize.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(prize)
+	return row
 
 
-# --- Tab 3: Unlocks ---
+# --- Side quests ---
 
-func _build_unlocks_tab() -> void:
+func _build_side() -> void:
+	content.add_theme_constant_override("separation", 0)
+	var doing := sim.quests.get_side_quests("active")
+	var offers := sim.quests.get_side_quests("available")
+	var done := sim.quests.get_side_quests("completed")
+	var all: Dictionary = {} # id -> [view, state]
+	for part: Array in [[done, "completed"], [offers, "available"], [doing, "active"]]:
+		for q: Dictionary in part[0]:
+			all[str(q["id"])] = [q, part[1]]
+	if not all.has(_picked):
+		_picked = ""
+		for part: Array[Dictionary] in [doing, offers, done]:
+			if _picked == "" and not part.is_empty():
+				_picked = str(part[0]["id"])
+
+	_side_list("Doing", doing, "active", "Nothing yet. Accept an offer below.")
+	_side_list("On offer", offers, "available", "Nothing new on the Notice Board. New requests come every few days.")
+	var later := sim.quests.locked_side_quest_count()
+	if later > 0:
+		var more := PaperKit.body(Loc.f("%d more side quest%s open in later story chapters.", [later, "" if later == 1 else "s"]), 12, HarborKit.INK_MUTED_DARK, true)
+		more.name = "LaterSideQuests"
+		content.add_child(more)
+	if not done.is_empty():
+		_side_list("Finished", done, "completed", "")
+	if all.has(_picked):
+		bottom_slot.add_child(_side_note(all[_picked][0], str(all[_picked][1])))
+
+
+func _side_list(head: String, quests: Array[Dictionary], state: String, empty: String) -> void:
+	if content.get_child_count() > 0:
+		content.add_child(_gap(6.0))
+	content.add_child(PaperKit.heading(head, str(quests.size())))
+	if quests.is_empty():
+		content.add_child(PaperKit.body(empty, 12, HarborKit.INK_MUTED_DARK, true))
+	for q in quests:
+		content.add_child(_side_row(q, state))
+		content.add_child(PaperKit.rule())
+
+
+func _side_row(q: Dictionary, state: String) -> MarginContainer:
+	var quest_id := str(q["id"])
+	var contract := str(q["type"]) == "contract"
+	var blocked := str(q.get("blocked", "")) != "" and state == "available"
+	var chosen := quest_id == _picked
+	var card := MarginContainer.new()
+	card.name = ("QuestCard_%s" if not contract or state == "completed" else ("ActiveContract_%s" if state == "active" else "ContractOffer_%s")) % quest_id
+	card.custom_minimum_size.y = 40.0
+	if chosen:
+		var marker := Highlighter.new()
+		marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(marker)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 7)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(row)
+	row.add_child(_gap(0.0))
+	var face := PaperKit.photo(_giver_picture(q), "", Vector2(27, 27), 0.0, false)
+	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(face)
+
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", -4)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(words)
+	var name_lbl := PaperKit.struck(str(q["title"]), 18) if state == "completed" else PaperKit.hand(str(q["title"]), 18, HarborKit.INK_DARK)
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	words.add_child(name_lbl)
+	var goal := PaperKit.body(_goal_text(q, state != "completed"), 12)
+	goal.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	words.add_child(goal)
+
+	var days := int(q.get("days_left", -1))
+	var urgent := state == "active" and days >= 0 and days <= URGENT_DAYS
+	if blocked or urgent:
+		row.add_child(make_icon_rect("lock" if blocked else "alert", HarborKit.INK_MUTED_DARK if blocked else _bad(), 13.0))
+	row.add_child(PaperKit.bold(_days_text(q, state), 13, _bad()) if urgent else PaperKit.body(_days_text(q, state), 13))
+	var pay := HarborKit.make_label(Money.text(float((q["rewards"] as Dictionary).get("money", 0.0))), HarborKit.font_alfa(), 16, HarborKit.INK_DARK)
+	pay.custom_minimum_size.x = 56.0
+	pay.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(pay)
+	row.add_child(_gap(0.0, 15.0))
+	if chosen:
+		var tick := HarborKit.make_tick_badge(19.0)
+		var corner := MarginContainer.new()
+		corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		corner.size_flags_horizontal = Control.SIZE_SHRINK_END
+		corner.add_child(tick)
+		card.add_child(corner)
+	var hit := HarborKit.make_hit_button()
+	hit.name = "QuestRow_%s" % quest_id
+	hit.tooltip_text = Loc.join("\n", [str(q["title"]), _goal_text(q, true)])
+	hit.add_theme_stylebox_override("hover", get_cached_style("row_hover", func() -> StyleBox:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.17, 0.43, 0.49, 0.14)
+		sb.set_corner_radius_all(4)
+		return sb))
+	hit.add_theme_stylebox_override("focus", HarborKit.focus_style(0.0))
+	hit.pressed.connect(select_quest.bind(quest_id))
+	card.add_child(hit)
+	return card
+
+
+func _side_note(q: Dictionary, state: String) -> PaperKit.NoteCard:
+	var quest_id := str(q["id"])
+	var contract := str(q["type"]) == "contract"
+	var blocked := str(q.get("blocked", "")) if state == "available" else ""
+	var note := PaperKit.note(PaperKit.NOTE_WHITE, 2, Vector2(15, 11), -0.35)
+	note.name = "QuestNote"
+	note.custom_minimum_size.y = 196.0
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 5)
+	note.add_child(col)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 10)
+	top.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(top)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 1)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(words)
+	var name_lbl := PaperKit.title(str(q["title"]), 17)
+	name_lbl.name = "QuestNoteTitle"
+	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.add_child(name_lbl)
+	words.add_child(PaperKit.hand(str(q["description"]), 18, PaperKit.PEN_BLUE, true))
+	if state == "active":
+		for obj: Dictionary in q["objectives"]:
+			words.add_child(PaperKit.bold(Loc.f("%s (%s)", [str(obj["label"]), _progress_text(obj)]), 13, HarborKit.INK_DARK, true))
+	var facts := _facts(q, state)
+	if facts != "":
+		words.add_child(PaperKit.body(facts, 12, HarborKit.INK_DARK, true))
+	if contract and state != "completed":
+		var risk := HBoxContainer.new()
+		risk.add_theme_constant_override("separation", 5)
+		risk.add_child(make_icon_rect("alert", _bad(), 13.0))
+		var risk_lbl := PaperKit.bold(Loc.f("Miss a delivery: -%.2f reputation", float(q.get("breach_rep_penalty", 0.2))), 12, _bad(), true)
+		risk_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		risk.add_child(risk_lbl)
+		words.add_child(risk)
+	top.add_child(_giver_photo(q, Vector2(70, 70), false))
+	col.add_child(PaperKit.rule(Color("#D8CDAF")))
+
+	if state == "active":
+		col.add_child(_rewards(q["rewards"]))
+		col.add_child(_action_row(q, true))
+		return note
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 10)
+	col.add_child(foot)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 3)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	foot.add_child(left)
+	left.add_child(_rewards(q["rewards"]))
+	if state == "completed":
+		foot.add_child(PaperKit.check(true, 22.0))
+		foot.add_child(PaperKit.bold(_days_text(q, state), 14, _good()))
+		return note
+	if blocked != "":
+		var why := HBoxContainer.new()
+		why.name = "BlockedReason"
+		why.add_theme_constant_override("separation", 5)
+		why.add_child(make_icon_rect("lock", HarborKit.INK_MUTED_DARK, 13.0))
+		var why_lbl := PaperKit.bold(blocked, 12, HarborKit.INK_DARK, true)
+		why_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		why.add_child(why_lbl)
+		left.add_child(why)
+	var take := Button.new()
+	take.name = ("SignContract_%s" if contract else "AcceptOffer_%s") % quest_id
+	take.theme_type_variation = &"HarborMainButton"
+	take.text = "Sign" if contract else "Accept"
+	take.disabled = blocked != ""
+	take.custom_minimum_size = Vector2(98, 38)
+	take.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	take.tooltip_text = blocked if blocked != "" else ("Sign this standing contract" if contract else "Accept and start tracking this quest")
+	take.pressed.connect(func() -> void:
+		var res := sim.quests.accept_side_quest(quest_id)
+		hud.show_toast(Loc.f("Accepted: %s", str(q["title"])) if bool(res.get("ok", false)) else str(res.get("reason", "Could not accept quest.")))
+		hud.refresh())
+	foot.add_child(take)
+	return note
+
+
+## What the row has no room for: the clock, what counts, the cycles, the tip.
+func _facts(q: Dictionary, state: String) -> String:
+	var parts: Array = []
+	if state == "completed":
+		return ""
+	if str(q["type"]) == "contract":
+		if state == "active":
+			parts.append(Loc.f("Delivery %d of %d.", [int(q["cycle"]), int(q["cycles_total"])]))
+		else:
+			parts.append(Loc.f("%d deliveries, one every %d days.", [int(q["cycles_total"]), int(q["interval_days"])]))
+	elif state == "available":
+		var limit := int(q["deadline_days"])
+		if limit > 0:
+			parts.append(Loc.f("%d days to finish.", limit))
+	if state == "available":
+		parts.append(SimQuests.fairness_note(q))
+		var stays := int(q.get("days_left", -1))
+		if str(q["type"]) == "request" and stays >= 0:
+			parts.append("On the board until tomorrow." if stays <= 1 else Loc.f("On the board for %d more days.", stays))
+	if str(q["tip"]) != "":
+		parts.append(str(q["tip"]))
+	return Loc.join(" ", parts)
+
+
+func _days_text(q: Dictionary, state: String) -> String:
+	if state == "completed":
+		var times := int(q.get("times", 1))
+		return Loc.f("Done %d times", times) if times > 1 else "Done"
+	if state == "active":
+		var days := int(q["days_left"])
+		if days < 0:
+			return "No limit"
+		return "Last day" if days == 0 else ("1 day left" if days == 1 else Loc.f("%d days left", days))
+	if str(q["type"]) == "contract":
+		return Loc.f("%d x %d days", [int(q["cycles_total"]), int(q["interval_days"])])
+	return Loc.f("%d days", int(q["deadline_days"])) if int(q["deadline_days"]) > 0 else "No limit"
+
+
+# --- Unlocks ---
+
+func _build_unlocks() -> void:
 	var defs := sim.unlocks.defs
 	var opened := defs.filter(func(d: Dictionary) -> bool: return sim.unlocks.is_open(str(d["id"]))).size()
-	_kv_banner("Unlocked", Loc.f("%d of %d", [opened, defs.size()]))
+	content.add_theme_constant_override("separation", 5)
+	content.add_child(PaperKit.heading("Opens next", Loc.f("%d of %d open", [opened, defs.size()])))
 	var list := sim.unlocks.upcoming()
 	if list.is_empty():
-		add_label("Everything in reach is open.", HarborHUD.INK_MUTED)
+		content.add_child(PaperKit.hand("Everything in reach is open.", 18))
 	for entry: Dictionary in list:
-		var key := str(entry["id"])
-		var card := _card(BOOKMARK_STORY if float(entry["progress"]) >= 0.5 else RULE_COLOR, false)
-		card.name = "Unlock_%s" % key.replace(":", "_")
-		content.add_child(card)
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 4)
-		card.add_child(col)
-		var head := HBoxContainer.new()
-		head.add_theme_constant_override("separation", 7)
-		col.add_child(head)
-		var icon := TextureRect.new()
-		icon.texture = HudIcons.get_icon(str(UNLOCK_ICONS.get(key.get_slice(":", 1), UNLOCK_ICONS.get(key.get_slice(":", 0), "lock"))))
-		icon.custom_minimum_size = Vector2(16, 16)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		head.add_child(icon)
-		var title := Label.new()
-		title.text = str(entry["name"])
-		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		title.add_theme_font_override("font", HEADING_FONT)
-		title.add_theme_font_size_override("font_size", 13)
-		head.add_child(title)
-		add_task_rows(col, sim, key)
+		content.add_child(_unlock_row(entry))
+		content.add_child(PaperKit.rule())
 
 
-# --- Tab 4: Awards (Milestones) ---
-
-func _build_milestones_tab() -> void:
-	var list := sim.quests.get_milestones()
-	var unlocked_count := 0
-	for m: Dictionary in list:
-		if bool(m.get("unlocked", false)):
-			unlocked_count += 1
-	_kv_banner("Milestones Unlocked", Loc.f("%d of %d", [unlocked_count, list.size()]))
-	for m: Dictionary in list:
-		var unlocked := bool(m.get("unlocked", false))
-		var cur := float(m.get("current", 0.0))
-		var tgt := maxf(1.0, float(m.get("target", 1.0)))
-		var pc := _card(HarborHUD.GOOD_GREEN if unlocked else RULE_COLOR, unlocked)
-		pc.name = "Milestone_%s" % str(m.get("id", ""))
-		content.add_child(pc)
-		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 4)
-		pc.add_child(vb)
-		var head := HBoxContainer.new()
-		head.add_theme_constant_override("separation", 8)
-		vb.add_child(head)
-		var ic := TextureRect.new()
-		ic.texture = HudIcons.get_icon("trophy", HarborHUD.GOOD_GREEN if unlocked else HarborHUD.INK_MUTED)
-		ic.custom_minimum_size = Vector2(16, 16)
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		head.add_child(ic)
-		var tl := Label.new()
-		tl.text = str(m.get("title", ""))
-		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tl.add_theme_font_override("font", HEADING_FONT)
-		tl.add_theme_font_size_override("font_size", 13)
-		head.add_child(tl)
-		head.add_child(_pill("Earned" if unlocked else "%d / %d" % [int(floor(cur)), int(round(tgt))], HarborHUD.GOOD_GREEN if unlocked else HarborHUD.INK_MUTED))
-		var dl := Label.new()
-		dl.text = str(m.get("description", ""))
-		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		dl.add_theme_font_size_override("font_size", 12)
-		dl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
-		vb.add_child(dl)
-		if not unlocked:
-			vb.add_child(QuestPanel.make_progress_bar(cur, tgt, HarborHUD.ACCENT_ORANGE, false, 10.0, 5))
-
-
-# --- Helpers ---
-
-func _kv_banner(label_txt: String, value_txt: String) -> void:
+func _unlock_row(entry: Dictionary) -> MarginContainer:
+	var key := str(entry["id"])
+	var place: Array = PLACES.get(key.get_slice(":", 0), ["Harbor", "build"])
+	var card := MarginContainer.new()
+	card.name = "Unlock_%s" % key.replace(":", "_")
 	var row := HBoxContainer.new()
-	content.add_child(row)
-	var l := Label.new()
-	l.text = Loc.t(label_txt).to_upper()
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.add_theme_font_override("font", HEADING_FONT)
-	l.add_theme_font_size_override("font_size", 10)
-	l.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
-	row.add_child(l)
-	var v := Label.new()
-	v.text = value_txt
-	v.add_theme_font_override("font", HEADING_FONT)
-	v.add_theme_font_size_override("font_size", 13)
-	v.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
-	row.add_child(v)
-	_hairline(content)
+	row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(row)
+	row.add_child(PaperKit.check(false, 21.0))
+	row.add_child(_unlock_picture(key))
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", -3)
+	words.custom_minimum_size.x = 142.0
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(words)
+	words.add_child(HarborKit.make_fitted_label(str(entry["name"]), HarborKit.font_hand(), 20, HarborKit.INK_DARK, 142.0, 14))
+	words.add_child(PaperKit.body(str(place[0]), 12, HarborKit.INK_MUTED_DARK))
+	var tasks := VBoxContainer.new()
+	tasks.add_theme_constant_override("separation", 3)
+	tasks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tasks.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tasks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(tasks)
+	for task: Dictionary in entry["tasks"]:
+		var line := HBoxContainer.new()
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tasks.add_child(line)
+		var what := PaperKit.body(str(task["label"]), 12, HarborKit.INK_DARK, true)
+		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		what.add_theme_constant_override("line_spacing", -3)
+		line.add_child(what)
+		var count := PaperKit.bold(Loc.f("%s of %s", Array(str(task["text"]).split("/"))), 12)
+		count.size_flags_vertical = Control.SIZE_SHRINK_END
+		line.add_child(count)
+		tasks.add_child(PaperKit.progress(float(task["current"]), float(task["target"])))
+	var hit := HarborKit.make_hit_button()
+	hit.name = "UnlockGo_%s" % key.replace(":", "_")
+	hit.tooltip_text = str(entry.get("where", ""))
+	hit.pressed.connect(func() -> void:
+		if str(place[1]) == "chart":
+			hud.open_sea_chart()
+		else:
+			hud.open_panel(str(place[1])))
+	card.add_child(hit)
+	return card
 
 
-func _ledger_heading(text: String) -> void:
-	var l := Label.new()
-	l.text = Loc.t(text).to_upper()
-	l.add_theme_font_override("font", HEADING_FONT)
-	l.add_theme_font_size_override("font_size", 10)
-	l.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
-	content.add_child(l)
-	_hairline(content)
+func _unlock_picture(key: String) -> Control:
+	var parts := key.split(":")
+	var path := ""
+	match parts[0]:
+		"rod", "reel", "line":
+			path = "gear/%s_%s" % [parts[0], parts[1]]
+		"lure":
+			path = "gear/lure_%s" % parts[1]
+		"gear":
+			path = "gear/pot"
+		"hull":
+			path = "boats/%s" % parts[1]
+		"building":
+			path = "harbor_board/b_%s" % parts[1]
+		"ground":
+			return _ground_fish(parts[1])
+	path = "res://assets/%s.png" % path
+	if ResourceLoader.exists(path):
+		return HarborKit.make_picture(load(path) as Texture2D, Vector2(66, 46))
+	var holder := CenterContainer.new()
+	holder.custom_minimum_size = Vector2(66, 46)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(make_icon_rect("market" if parts[0] == "buyer" else str(PART_ICONS.get(parts[1], "lock")), Color(0, 0, 0, 0), 32.0))
+	return holder
 
 
-func _stripe_color(qtype: String, is_done: bool, is_focused: bool) -> Color:
-	if is_done:
-		return HarborHUD.GOOD_GREEN
-	if is_focused or qtype == "story":
-		return BOOKMARK_STORY
-	if qtype == "contract":
-		return BOOKMARK_CONTRACT
-	return BOOKMARK_OTHER
+## A fish that lives at a ground; only its shape while it is not in the Logbook.
+func _ground_fish(ground_id: String) -> TextureRect:
+	for sp: Dictionary in sim.species_db.all_species():
+		if sim.species_db.grounds_for(sp).has(ground_id):
+			var pic := HarborKit.make_picture(load(str(sp["sprite"])) as Texture2D, Vector2(66, 46))
+			if not sim.inventory.discovered_species.has(str(sp["id"])):
+				pic.self_modulate = Color(0.22, 0.28, 0.31, 0.75)
+			return pic
+	return HarborKit.make_picture(null, Vector2(66, 46))
 
 
-func _type_label(qtype: String) -> String:
-	match qtype:
-		"story": return "Story"
-		"request": return "Request"
-		"collection": return "Atlas"
-		"contract": return "Contract"
-		"milestone": return "Award"
-		_: return "Quest"
+# --- Awards ---
+
+func _build_awards() -> void:
+	var list := sim.quests.get_milestones()
+	var earned := list.filter(func(m: Dictionary) -> bool: return bool(m["unlocked"])).size()
+	content.add_child(PaperKit.heading("Stamps", Loc.f("%d of %d earned", [earned, list.size()])))
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 4)
+	content.add_child(grid)
+	for i in list.size():
+		grid.add_child(_award(list[i], i))
 
 
-func _type_icon(qtype: String) -> String:
-	match qtype:
-		"story": return "quest"
-		"request": return "board"
-		"collection": return "book"
-		"contract": return "contract"
-		"milestone": return "trophy"
-		_: return "quest"
+func _award(award: Dictionary, index: int) -> VBoxContainer:
+	var id := str(award["id"])
+	var earned := bool(award["unlocked"])
+	var look: Array = STAMPS.get(id, ["fish/cod", "#BFDEDC"])
+	var width := (PAGE_W - 26.0) / 4.0
+	var col := VBoxContainer.new()
+	col.name = "Milestone_%s" % id
+	col.add_theme_constant_override("separation", -3)
+	col.custom_minimum_size.x = width
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.tooltip_text = str(award["description"])
+	col.mouse_filter = Control.MOUSE_FILTER_STOP
+	var stamp := Stamp.new()
+	stamp.earned = earned
+	stamp.paper = Color(str(look[1]))
+	stamp.tex = HarborKit.picture("res://assets/%s.png" % str(look[0]), not earned)
+	stamp.whole = str(look[1]) == "#FFFFFF"
+	stamp.tilt = deg_to_rad([-2.0, 1.5, -1.0, 2.0][index % 4])
+	stamp.custom_minimum_size = Vector2(width, 77.0)
+	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(stamp)
+	var lines: Array[Label] = [
+		HarborKit.make_fitted_label(str(award["title"]), HarborKit.font_hand(), 17, HarborKit.INK_DARK, width, 13),
+		PaperKit.body(str(award.get("label", award["description"])), 12, HarborKit.INK_DARK if earned else HarborKit.INK_MUTED_DARK, true),
+		PaperKit.bold("Earned" if earned else Loc.f("%s of %s", [Money.digits(floorf(float(award["current"]))), Money.digits(float(award["target"]))]), 13, _good() if earned else HarborKit.INK_DARK),
+	]
+	lines[1].add_theme_constant_override("line_spacing", -3)
+	for lbl in lines:
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		col.add_child(lbl)
+	return col
 
 
-func _pill(text: String, color: Color) -> PanelContainer:
-	var pc := PanelContainer.new()
-	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(color.r, color.g, color.b, 0.14)
-	sb.set_corner_radius_all(5)
-	sb.content_margin_left = 6.0
-	sb.content_margin_right = 6.0
-	sb.content_margin_top = 1.0
-	sb.content_margin_bottom = 2.0
-	pc.add_theme_stylebox_override("panel", sb)
-	var lbl := Label.new()
-	lbl.text = text
-	lbl.add_theme_font_override("font", HEADING_FONT)
-	lbl.add_theme_font_size_override("font_size", 9)
-	lbl.add_theme_color_override("font_color", color)
-	pc.add_child(lbl)
-	return pc
+# --- Shared pieces ---
+
+## "Sell catch worth $10 or more", ticked when done, with its progress.
+func _todo(obj: Dictionary) -> VBoxContainer:
+	var done := bool(obj["done"])
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 5)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	col.add_child(row)
+	row.add_child(PaperKit.check(done, 22.0))
+	var what := PaperKit.bold(str(obj["label"]), 15, HarborKit.INK_DARK, true)
+	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(what)
+	row.add_child(PaperKit.bold(_progress_text(obj), 15))
+	if float(obj["target"]) > 1.0:
+		col.add_child(PaperKit.progress(float(obj["current"]), float(obj["target"]), 12.0))
+	return col
 
 
-func _card(stripe: Color, highlight: bool) -> PanelContainer:
-	var pc := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = FOCUSED_BG if highlight else CARD_BG
-	sb.border_color = Color(stripe.r, stripe.g, stripe.b, 0.55)
-	sb.set_border_width_all(1)
-	sb.border_width_left = 3
-	sb.border_width_bottom = 2
-	sb.set_corner_radius_all(9)
-	sb.content_margin_left = 10.0
-	sb.content_margin_right = 10.0
-	sb.content_margin_top = 8.0
-	sb.content_margin_bottom = 8.0
-	sb.anti_aliasing_size = 1.2
-	pc.add_theme_stylebox_override("panel", sb)
-	return pc
+func _progress_text(obj: Dictionary) -> String:
+	var current := floorf(float(obj["current"]))
+	var target := float(obj["target"])
+	if str(obj.get("kind", "")) == "sell_total":
+		return Loc.f("%s of %s", [Money.text(current), Money.text(target)])
+	return Loc.f("%s of %s", [Money.digits(current), Money.digits(target)])
 
 
-func _hairline(parent: Node) -> void:
-	var r := ColorRect.new()
-	r.color = RULE_COLOR
-	r.custom_minimum_size = Vector2(0, 1)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(r)
+func _goal_text(q: Dictionary, with_progress: bool = false) -> String:
+	var parts: Array = []
+	for obj: Dictionary in q["objectives"]:
+		if with_progress and float(obj["target"]) > 1.0 and float(obj["current"]) > 0.0:
+			parts.append(Loc.f("%s (%s)", [str(obj["label"]), _progress_text(obj)]))
+		else:
+			parts.append(str(obj["label"]))
+	return Loc.join(", ", parts)
 
 
-func _tab_underline(color: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color.TRANSPARENT
-	sb.border_width_bottom = 2
-	sb.border_color = color
-	sb.content_margin_left = 4.0
-	sb.content_margin_right = 4.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 6.0
-	return sb
+func _rewards(rewards: Dictionary, flow: bool = true) -> Container:
+	var row: Container = HFlowContainer.new() if flow else HBoxContainer.new()
+	row.name = "Rewards"
+	if flow:
+		row.add_theme_constant_override("h_separation", 13)
+		row.add_theme_constant_override("v_separation", 3)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	else:
+		row.add_theme_constant_override("separation", 11)
+	if float(rewards.get("money", 0.0)) > 0.0:
+		_prize(row, "coin", Money.text(float(rewards["money"])), "Money")
+	if int(rewards.get("know_how", 0)) > 0:
+		_prize(row, "book", str(int(rewards["know_how"])), "Know-how")
+	if float(rewards.get("reputation", 0.0)) > 0.0:
+		_prize(row, "star", "+%.2f" % float(rewards["reputation"]), "Reputation")
+	var hearts: Dictionary = rewards.get("hearts", {})
+	for npc_id: String in hearts:
+		_prize(row, "heart", sim.town.short_name(npc_id), Loc.f("Friendship with %s: +%.1f hearts", [sim.town.short_name(npc_id), float(hearts[npc_id])]))
+	return row
+
+
+func _prize(parent: Container, icon: String, text: String, tip: String) -> void:
+	var item := HBoxContainer.new()
+	item.add_theme_constant_override("separation", 5)
+	item.tooltip_text = tip
+	item.mouse_filter = Control.MOUSE_FILTER_PASS
+	item.add_child(make_icon_rect(icon, HarborKit.WARN_RED if icon == "heart" else Color(0, 0, 0, 0), 14.0))
+	item.add_child(PaperKit.bold(text, 13))
+	parent.add_child(item)
+
+
+## Show it on the harbor screen, and go where it is done.
+func _action_row(q: Dictionary, main: bool) -> HBoxContainer:
+	var quest_id := str(q["id"])
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var shown := sim.quests.is_focused(quest_id)
+	var pin := Button.new()
+	pin.name = "PinQuest_%s" % quest_id
+	pin.theme_type_variation = &"HarborButton"
+	pin.text = "Shown on harbor screen" if shown else "Show on harbor screen"
+	pin.icon = HudIcons.get_icon("tick" if shown else "pin", HarborKit.INK_DARK)
+	pin.add_theme_constant_override("icon_max_width", 13)
+	pin.toggle_mode = true
+	pin.button_pressed = shown
+	pin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pin.tooltip_text = "The harbor screen shows this quest at the top left"
+	apply_compact_button_padding(pin, 11.0, 5.0, 6.0)
+	pin.add_theme_font_size_override("font_size", 13)
+	pin.pressed.connect(func() -> void:
+		sim.quests.focus_quest(quest_id)
+		hud.refresh())
+	row.add_child(pin)
+	var gap := _gap(0.0)
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(gap)
+	var next := QuestJump.first_open_objective(q)
+	if not next.is_empty():
+		var go := Button.new()
+		go.name = "GoQuest_%s" % quest_id
+		go.theme_type_variation = &"HarborMainButton" if main else &"HarborButton"
+		go.text = QuestJump.action_text(sim, next)
+		go.tooltip_text = str(QuestJump.resolve(sim, next).get("tooltip", ""))
+		go.custom_minimum_size.y = 38.0
+		go.pressed.connect(func() -> void: QuestJump.perform(hud, next))
+		row.add_child(go)
+	return row
+
+
+func _giver_photo(q: Dictionary, px: Vector2, taped: bool = true) -> Control:
+	var giver := str(q["giver"])
+	var known := not sim.town.get_npc(giver).is_empty()
+	var pic := PaperKit.photo(_giver_picture(q), sim.town.short_name(giver) if known else "", px, 3.0 if taped else 2.0, taped)
+	pic.tooltip_text = str(sim.town.get_npc(giver).get("name", giver))
+	return pic
+
+
+## The giver's portrait; a contract comes from a buyer, who has none.
+func _giver_picture(q: Dictionary) -> Texture2D:
+	var npc := sim.town.get_npc(str(q["giver"]))
+	return HudIcons.get_icon("market") if npc.is_empty() else sim.town.npc_portrait_texture(npc)
+
+
+func _gap(height: float, width: float = 0.0) -> Control:
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(width, height)
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return gap
+
+
+func _good() -> Color:
+	return Color("#1B5A96") if panel_colorblind() else HarborKit.SAFE_GREEN
+
+
+func _bad() -> Color:
+	return Color("#8A4300") if panel_colorblind() else HarborKit.WARN_RED
+
+
+# --- Drawn parts of the notebook ---
+
+class LinedPage extends PanelContainer:
+	const LINE := 29.0
+
+	func _init() -> void:
+		var sb := StyleBoxEmpty.new()
+		sb.content_margin_left = 44.0
+		sb.content_margin_top = 12.0
+		sb.content_margin_right = 24.0
+		sb.content_margin_bottom = 14.0
+		add_theme_stylebox_override("panel", sb)
+
+	func _draw() -> void:
+		for i in range(2, -1, -1): # the pages below this one
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = PaperKit.PAGE if i == 0 else PaperKit.PAGE.darkened(0.05 * i)
+			sb.border_color = PaperKit.PAGE_EDGE
+			sb.set_border_width_all(1)
+			sb.set_corner_radius_all(7)
+			draw_style_box(sb, Rect2(0.0, 0.0, size.x - 5.0 + i * 2.5, size.y - 5.0 + i * 2.5))
+		var y := 52.0
+		while y < size.y - 14.0:
+			draw_line(Vector2(6.0, y), Vector2(size.x - 8.0, y), Color(PaperKit.RULE, 0.42), 1.0)
+			y += LINE
+		draw_line(Vector2(34.0, 1.0), Vector2(34.0, size.y - 6.0), Color(PaperKit.MARGIN_RED, 0.75), 1.5)
+
+
+class SpiralRings extends Control:
+	const STEP := 30.0
+
+	func _draw() -> void:
+		var count := int((size.y - 24.0) / STEP)
+		var first := (size.y - STEP * (count - 1)) * 0.5
+		for i in count:
+			var y := first + STEP * i
+			draw_circle(Vector2(15.0, y + 5.0), 4.2, Color("#3B2A20"))
+			var ring := PackedVector2Array()
+			for step in 17:
+				var a := lerpf(0.12 * PI, 1.72 * PI, step / 16.0)
+				ring.append(Vector2(-7.0 + cos(a) * 23.0, y + sin(a) * 8.0))
+			draw_polyline(ring, Color("#4B3010"), 6.0, true)
+			draw_polyline(ring, Color("#C08D2C"), 3.8, true)
+			var shine := ring.slice(8, 15)
+			for j in shine.size():
+				shine[j] += Vector2(0.0, -0.8)
+			draw_polyline(shine, Color("#F4DB92"), 1.4, true)
+
+
+class Highlighter extends Control:
+	func _draw() -> void:
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(-3.0, 1.0), Vector2(size.x - 6.0, 1.0), Vector2(size.x - 1.0, size.y * 0.4), Vector2(size.x - 5.0, size.y - 1.0), Vector2(0.0, size.y - 1.0),
+		]), HarborKit.SELECT_YELLOW)
+
+
+class StepPath extends Control:
+	var states: Array[String] = []
+
+	func _draw() -> void:
+		var r := 12.0
+		var y := size.y * 0.5
+		var step := (size.x - r * 2.0 - 4.0) / maxf(1.0, states.size() - 1)
+		var font := HarborKit.font_hand()
+		for i in states.size():
+			var at := Vector2(size.x - r - 2.0 - step * (states.size() - 1 - i), y)
+			if i > 0:
+				draw_dashed_line(at + Vector2(-step + r + 2.0, 0.0), at + Vector2(-r - 2.0, 0.0), HarborKit.INK_DARK, 1.5, 6.0)
+			match states[i]:
+				"completed":
+					draw_circle(at, r, Color("#FFFDF5"), true, -1.0, true)
+					draw_arc(at, r, 0.0, TAU, 32, HarborKit.INK_DARK, 2.0, true)
+					PaperKit.draw_tick(self, Rect2(at - Vector2(7, 7), Vector2(14, 14)), HarborKit.SAFE_GREEN, 3.0)
+					continue
+				"active":
+					draw_circle(at, r + 2.0, HarborKit.SELECT_YELLOW, true, -1.0, true)
+					draw_arc(at, r + 2.0, 0.0, TAU, 32, HarborKit.INK_DARK, 2.0, true)
+				_:
+					for part in 8:
+						draw_arc(at, r, TAU * part / 8.0, TAU * (part + 0.6) / 8.0, 6, HarborKit.INK_DARK, 1.6, true)
+			var text := str(i + 1)
+			var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18).x
+			draw_string(font, at + Vector2(-width * 0.5, 6.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, HarborKit.INK_DARK)
+
+
+## An award: a perforated stamp when earned, else a dashed place with a pencil picture.
+class Stamp extends Control:
+	var earned := false
+	var paper := Color.WHITE
+	var tex: Texture2D
+	var whole := false ## The picture fills the stamp.
+	var tilt := 0.0
+
+	func _draw() -> void:
+		var card := Vector2(minf(100.0, size.x - 6.0), 67.0)
+		var center := size * 0.5
+		if not earned:
+			var area := Rect2(center - card * 0.5, card)
+			if tex != null:
+				_picture(area.grow(-3.0), Color(1, 1, 1, 0.34))
+			var corners := [area.position, Vector2(area.end.x, area.position.y), area.end, Vector2(area.position.x, area.end.y)]
+			for i in 4:
+				draw_dashed_line(corners[i], corners[(i + 1) % 4], HarborKit.INK_MUTED_DARK, 1.6, 5.0)
+			return
+		PaperKit.draw_sheet(self, Rect2(center - card * 0.5, card), tilt, PaperKit.NOTE_WHITE)
+		draw_set_transform(center, tilt)
+		var inner := Rect2(-card * 0.5, card).grow(-6.0)
+		draw_rect(inner, paper)
+		_picture(inner, Color.WHITE)
+		var x := -card.x * 0.5 + 4.0
+		while x < card.x * 0.5:
+			draw_circle(Vector2(x, -card.y * 0.5), 1.9, PaperKit.PAGE)
+			draw_circle(Vector2(x, card.y * 0.5), 1.9, PaperKit.PAGE)
+			x += 6.0
+		var y := -card.y * 0.5 + 4.0
+		while y < card.y * 0.5:
+			draw_circle(Vector2(-card.x * 0.5, y), 1.9, PaperKit.PAGE)
+			draw_circle(Vector2(card.x * 0.5, y), 1.9, PaperKit.PAGE)
+			y += 6.0
+		var seal := card * 0.5 - Vector2(14, 14)
+		draw_circle(seal, 14.0, PaperKit.NOTE_WHITE, true, -1.0, true)
+		draw_arc(seal, 14.0, 0.0, TAU, 36, HarborKit.SAFE_GREEN, 2.0, true)
+		PaperKit.draw_tick(self, Rect2(seal - Vector2(8, 8), Vector2(16, 16)), HarborKit.SAFE_GREEN, 3.4)
+		draw_set_transform(Vector2.ZERO)
+
+	func _picture(area: Rect2, tint: Color) -> void:
+		var full := tex.get_size()
+		if whole: # cut to the shape of the stamp
+			var cut := area.size * minf(full.x / area.size.x, full.y / area.size.y)
+			draw_texture_rect_region(tex, area, Rect2((full - cut) * 0.5, cut), tint)
+			return
+		var share := minf(area.size.x / full.x, area.size.y / full.y) * (1.35 if absf(full.x - full.y) < 1.0 else 1.0)
+		draw_texture_rect(tex, Rect2(area.get_center() - full * share * 0.5, full * share), false, tint)
 
 
 ## Builds Option 1 (Segmented Tally Pips) for countable integer goals up to 10 steps,

@@ -318,8 +318,8 @@ func _init_warmup_queue() -> void:
 		]],
 		["boatshed", []],
 		["quests", [
-			["quest", HarborHUD.ACCENT_ORANGE], ["board", HudIcons.TEAL],
-			["contract", HudIcons.TEAL], ["trophy", none],
+			["tick", HarborKit.INK_DARK], ["pin", HarborKit.INK_DARK],
+			["lock", HarborKit.INK_MUTED_DARK], ["alert", HarborKit.WARN_RED],
 		]],
 		["aquarium", [["aquarium", none]]],
 		["branch", [["pin", none], ["lock", Color("#56686C")]]],

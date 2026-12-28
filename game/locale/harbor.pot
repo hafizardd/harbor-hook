@@ -2835,7 +2835,7 @@ msgid "Any Fish"
 msgstr ""
 
 #: data/quests/contracts.json
-msgid "Any Smoked Fish"
+msgid "Any smoked fish"
 msgstr ""
 
 #: data/quests/contracts.json
@@ -2955,7 +2955,19 @@ msgid "Speak with Mayor Ingrid Moen ahead of the vote"
 msgstr ""
 
 #: data/quests/milestones.json
+msgid "10 trips, nothing spoiled"
+msgstr ""
+
+#: data/quests/milestones.json
+msgid "Build the Port"
+msgstr ""
+
+#: data/quests/milestones.json
 msgid "Busy Scales"
+msgstr ""
+
+#: data/quests/milestones.json
+msgid "Catch a golden fish"
 msgstr ""
 
 #: data/quests/milestones.json
@@ -2984,6 +2996,10 @@ msgstr ""
 
 #: data/quests/milestones.json
 msgid "Expand the harbor to Tier 4 Port."
+msgstr ""
+
+#: data/quests/milestones.json
+msgid "Finish 3 contracts"
 msgstr ""
 
 #: data/quests/milestones.json
@@ -3019,7 +3035,15 @@ msgid "Island Naturalist"
 msgstr ""
 
 #: data/quests/milestones.json
+msgid "Land 10 by hand"
+msgstr ""
+
+#: data/quests/milestones.json
 msgid "Land 10 fish by hand."
+msgstr ""
+
+#: data/quests/milestones.json
+msgid "Land your first fish"
 msgstr ""
 
 #: data/quests/milestones.json
@@ -3028,6 +3052,14 @@ msgstr ""
 
 #: data/quests/milestones.json
 msgid "Lights on the Hill"
+msgstr ""
+
+#: data/quests/milestones.json data/unlocks.json
+msgid "Log 10 species"
+msgstr ""
+
+#: data/quests/milestones.json
+msgid "Log 20 species"
 msgstr ""
 
 #: data/quests/milestones.json
@@ -3039,11 +3071,23 @@ msgid "Port of Lyngvik"
 msgstr ""
 
 #: data/quests/milestones.json
+msgid "Restore 5 places"
+msgstr ""
+
+#: data/quests/milestones.json
 msgid "Salt on Your Sleeves"
+msgstr ""
+
+#: data/quests/milestones.json data/unlocks.json
+msgid "Sell 1,000 kg of fish"
 msgstr ""
 
 #: data/quests/milestones.json
 msgid "Sell 1,000 kg of fish across your career."
+msgstr ""
+
+#: data/quests/milestones.json data/unlocks.json
+msgid "Sell 100 kg of fish"
 msgstr ""
 
 #: data/quests/milestones.json
@@ -3068,6 +3112,10 @@ msgstr ""
 
 #: data/quests/milestones.json
 msgid "Win 1st place at the Harbor Festival."
+msgstr ""
+
+#: data/quests/milestones.json
+msgid "Win the festival"
 msgstr ""
 
 #: data/quests/prologue.json
@@ -4770,7 +4818,7 @@ msgstr ""
 msgid "Go fishing"
 msgstr ""
 
-#: data/tutorial.json ui/panels/build_panel.gd ui/quest_jump.gd
+#: data/tutorial.json ui/panels/build_panel.gd ui/panels/quest_panel.gd
 msgid "Harbor Board"
 msgstr ""
 
@@ -4878,7 +4926,7 @@ msgstr ""
 msgid "Rods, reels, lines, lures and bait. A locked piece shows the task that opens it."
 msgstr ""
 
-#: data/tutorial.json ui/panels/sea_chart_panel.gd ui/quest_jump.gd
+#: data/tutorial.json ui/panels/quest_panel.gd ui/panels/sea_chart_panel.gd
 msgid "Sea Chart"
 msgstr ""
 
@@ -4899,7 +4947,7 @@ msgid "Send the boat out"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Side quests start when you accept them. Go To takes you straight to the place."
+msgid "Side quests start when you accept them. The orange button takes you straight to the place."
 msgstr ""
 
 #: data/tutorial.json
@@ -5119,10 +5167,6 @@ msgid "Land a fish over 8 kg by hand"
 msgstr ""
 
 #: data/unlocks.json
-msgid "Log 10 species"
-msgstr ""
-
-#: data/unlocks.json
 msgid "Log 12 species"
 msgstr ""
 
@@ -5175,10 +5219,6 @@ msgid "Sail there from the Sea Chart (M)"
 msgstr ""
 
 #: data/unlocks.json
-msgid "Sell 1,000 kg of fish"
-msgstr ""
-
-#: data/unlocks.json
 msgid "Sell 1,500 kg of fish"
 msgstr ""
 
@@ -5188,10 +5228,6 @@ msgstr ""
 
 #: data/unlocks.json
 msgid "Sell 100 kg at Saltbridge"
-msgstr ""
-
-#: data/unlocks.json
-msgid "Sell 100 kg of fish"
 msgstr ""
 
 #: data/unlocks.json
@@ -6366,7 +6402,7 @@ msgstr ""
 msgid "$%d short"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/panels/quest_panel.gd ui/panels/town_panel.gd
+#: scripts/harbor_hud.gd ui/panels/town_panel.gd
 msgid "%d KH"
 msgstr ""
 
@@ -6418,7 +6454,7 @@ msgstr ""
 msgid "%dd"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/panels/crew_panel.gd ui/panels/quest_panel.gd
+#: scripts/harbor_hud.gd ui/panels/crew_panel.gd ui/panels/sea_chart_panel.gd
 msgid "%dd left"
 msgstr ""
 
@@ -6502,7 +6538,7 @@ msgstr ""
 msgid "Angler level 1. Logbook (J)."
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/panels/quest_panel.gd
+#: scripts/harbor_hud.gd
 msgid "Atlas"
 msgstr ""
 
@@ -6570,7 +6606,7 @@ msgstr ""
 msgid "Complete: %s"
 msgstr ""
 
-#: scripts/harbor_hud.gd sim/modules/quests.gd ui/panels/quest_panel.gd
+#: scripts/harbor_hud.gd sim/modules/quests.gd ui/quest_complete_card.gd
 msgid "Contract"
 msgstr ""
 
@@ -6626,7 +6662,7 @@ msgstr ""
 msgid "Gear"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/panels/quest_panel.gd ui/quest_jump.gd
+#: scripts/harbor_hud.gd ui/quest_jump.gd
 msgid "Go"
 msgstr ""
 
@@ -6662,11 +6698,11 @@ msgstr ""
 msgid "Journal"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/panels/quest_panel.gd
+#: scripts/harbor_hud.gd
 msgid "Jump to this objective"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/hud_modal.gd ui/quest_complete_card.gd
+#: scripts/harbor_hud.gd ui/hud_modal.gd ui/panels/quest_panel.gd
 msgid "Know-how"
 msgstr ""
 
@@ -6718,7 +6754,7 @@ msgstr ""
 msgid "Map"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/quest_jump.gd
+#: scripts/harbor_hud.gd ui/panels/quest_panel.gd ui/quest_jump.gd
 msgid "Market"
 msgstr ""
 
@@ -6790,7 +6826,7 @@ msgstr ""
 msgid "Quay wall"
 msgstr ""
 
-#: scripts/harbor_hud.gd sim/modules/market.gd ui/panels/quest_panel.gd
+#: scripts/harbor_hud.gd sim/modules/market.gd ui/panels/town_panel.gd
 msgid "Quest"
 msgstr ""
 
@@ -6810,7 +6846,7 @@ msgstr ""
 msgid "Rep %s needed"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/hud_modal.gd ui/panels/town_panel.gd
+#: scripts/harbor_hud.gd ui/hud_modal.gd ui/panels/quest_panel.gd
 msgid "Reputation"
 msgstr ""
 
@@ -8370,7 +8406,7 @@ msgstr ""
 msgid "Opens later in the story."
 msgstr ""
 
-#: sim/modules/quests.gd ui/panels/quest_panel.gd ui/panels/town_panel.gd
+#: sim/modules/quests.gd ui/panels/town_panel.gd
 msgid "Request"
 msgstr ""
 
@@ -8838,7 +8874,7 @@ msgstr ""
 msgid "Skip the tour"
 msgstr ""
 
-#: ui/harbor_guide.gd
+#: ui/harbor_guide.gd ui/panels/quest_panel.gd
 msgid "Step %d of %d"
 msgstr ""
 
@@ -9182,7 +9218,7 @@ msgstr ""
 msgid "Main Menu"
 msgstr ""
 
-#: ui/hud_modal.gd
+#: ui/hud_modal.gd ui/panels/quest_panel.gd
 msgid "Money"
 msgstr ""
 
@@ -11995,11 +12031,15 @@ msgid "You skipper and fish each sea day by hand."
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "%.2f Rep"
+msgid "%d days left"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "%d cycles (%dd each)"
+msgid "%d days to finish."
+msgstr ""
+
+#: ui/panels/quest_panel.gd
+msgid "%d deliveries, one every %d days."
 msgstr ""
 
 #: ui/panels/quest_panel.gd
@@ -12007,7 +12047,27 @@ msgid "%d more side quest%s open in later story chapters."
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "%dd to finish after accepting"
+msgid "%d of %d earned"
+msgstr ""
+
+#: ui/panels/quest_panel.gd
+msgid "%d of %d open"
+msgstr ""
+
+#: ui/panels/quest_panel.gd
+msgid "%d of %d steps done"
+msgstr ""
+
+#: ui/panels/quest_panel.gd
+msgid "%d x %d days"
+msgstr ""
+
+#: ui/panels/quest_panel.gd
+msgid "%s of %s"
+msgstr ""
+
+#: ui/panels/quest_panel.gd
+msgid "1 day left"
 msgstr ""
 
 #: ui/panels/quest_panel.gd ui/panels/town_panel.gd
@@ -12023,31 +12083,7 @@ msgid "Accepted: %s"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "Active (%d)"
-msgstr ""
-
-#: ui/panels/quest_panel.gd
-msgid "Available (%d)"
-msgstr ""
-
-#: ui/panels/quest_panel.gd
-msgid "Award"
-msgstr ""
-
-#: ui/panels/quest_panel.gd
 msgid "Awards"
-msgstr ""
-
-#: ui/panels/quest_panel.gd
-msgid "Board %dd"
-msgstr ""
-
-#: ui/panels/quest_panel.gd
-msgid "Completed (%d)"
-msgstr ""
-
-#: ui/panels/quest_panel.gd
-msgid "Completed Steps (%d)"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
@@ -12055,15 +12091,15 @@ msgid "Could not accept quest."
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "Current Chapter"
+msgid "Delivery %d of %d."
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "Cycle %d of %d"
+msgid "Doing"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "Done x%d"
+msgid "Done %d times"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
@@ -12075,67 +12111,71 @@ msgid "Everything in reach is open."
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "Focus"
-msgstr ""
-
-#: ui/panels/quest_panel.gd
-msgid "Focused"
+msgid "Finished"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
 msgid "Freeplay"
 msgstr ""
 
-#: ui/panels/quest_panel.gd ui/panels/sea_chart_panel.gd ui/panels/town_panel.gd
-msgid "From %s"
+#: ui/panels/quest_panel.gd
+msgid "Friendship with %s: +%.1f hearts"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "Logbook Hint"
+msgid "Last day"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "Milestones Unlocked"
+msgid "Miss a delivery: -%.2f reputation"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "Missed cycle penalty: -%.2f reputation"
+msgid "No limit"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "No active side quests. Accept a request, atlas or contract from Available to start tracking it."
+msgid "No story step is active right now. Side quests has requests and contracts from the harbor."
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "No completed side quests yet."
+msgid "Nothing new on the Notice Board. New requests come every few days."
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "No side quests are on offer right now. Advance the story or wait for the next Notice Board posting."
+msgid "Nothing yet. Accept an offer below."
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "No story step is active right now. Check Side Quests for harbor requests and contracts."
+msgid "On offer"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "Objective"
+msgid "On the board for %d more days."
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "Pin this quest as the HUD's focused quest"
+msgid "On the board until tomorrow."
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "Shown on the left HUD tracker"
+msgid "Opens next"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "Side (%d)"
+msgid "Reward"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "Side Quests"
+msgid "Show on harbor screen"
+msgstr ""
+
+#: ui/panels/quest_panel.gd
+msgid "Shown on harbor screen"
+msgstr ""
+
+#: ui/panels/quest_panel.gd
+msgid "Side quests"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
@@ -12147,7 +12187,11 @@ msgid "Sign this standing contract"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "Unlocked"
+msgid "Stamps"
+msgstr ""
+
+#: ui/panels/quest_panel.gd
+msgid "The harbor screen shows this quest at the top left"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
@@ -12280,6 +12324,10 @@ msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
 msgid "Fleet & Repair"
+msgstr ""
+
+#: ui/panels/sea_chart_panel.gd ui/panels/town_panel.gd
+msgid "From %s"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
@@ -12836,6 +12884,10 @@ msgstr ""
 
 #: ui/quest_jump.gd
 msgid "Go Fish"
+msgstr ""
+
+#: ui/quest_jump.gd
+msgid "Go to %s"
 msgstr ""
 
 #: ui/quest_jump.gd

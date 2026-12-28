@@ -25,6 +25,14 @@ static func button_label(sim: HarborSim, obj: Dictionary) -> String:
 	return str(r.get("label", "Go"))
 
 
+## The words for one big button: "Plan Trip" as it is, a place as "Go to Market".
+static func action_text(sim: HarborSim, obj: Dictionary) -> String:
+	var label := button_label(sim, obj)
+	if label in ["Go Fish", "Build Smokehouse", "Hire Crew", "Plan Trip"] or str(obj.get("kind", "")) in ["talk", "restore_project"]:
+		return label
+	return Loc.f("Go to %s", label)
+
+
 ## Resolves one objective dictionary into a concrete navigation descriptor:
 ## {ok, label, panel, tab, target_id, target_node_name, bookmark, tooltip}.
 static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
@@ -354,7 +362,8 @@ static func scroll_and_pulse(panel: HudPanel, target_name: String) -> void:
 	for i in 3:
 		if not is_instance_valid(panel) or not is_instance_valid(node) or not panel.is_inside_tree():
 			return
-		panel.scroll_box.ensure_control_visible(node)
+		if panel.scroll_box.is_ancestor_of(node):
+			panel.scroll_box.ensure_control_visible(node)
 		await panel.get_tree().process_frame
 
 

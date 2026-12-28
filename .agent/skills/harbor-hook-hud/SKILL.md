@@ -17,6 +17,7 @@ shared harbor kit (reference mockups: `docs/mockups/ui-redesign/`):
 | **Plan Trip** | Sea chart and a trip ticket | `chart + ticket` |
 | **Harbor Board** | Builder's sign with a site plan | `painted boards + paper` |
 | **Net Loft** (Gear) | Pegboard with paper tags; a red tackle box for the lures | `pegboard + tackle box` |
+| **Quest Journal** | Spiral-bound notebook with a red cloth cover, lined paper and four index tabs on the right edge | drawn in code, `PaperKit` |
 
 The **top bar, dock, camera pill, and fishing screen stay as they are**. Keep
 **one panel in the left drawer** at a time with the harbor diorama in view. All
@@ -190,6 +191,7 @@ Color & contrast rules:
 | A finished quest | `QuestCompleteCard` (story and accepted side quests; milestones use the banner) | `ui/quest_complete_card.gd` |
 | "Take me there" button | `QuestJump` | `ui/quest_jump.gd` |
 | Anything with levels to buy | Every level as a picture with a tag (name, main stat, price or state); the chosen one goes to one strip with stats before and after, the money left and the only main button | `NetLoftPanel._gear_strip()`, `ui/panels/net_loft_panel.gd` |
+| Paper things in a book: taped photo or note, check box, crossed-out line, index tab, ink progress bar | `PaperKit.photo()`, `note()`, `check()`, `struck()`, `IndexTab`, `progress()`; handwriting is `PaperKit.hand()`, facts and numbers stay in Nunito | `ui/paper_kit.gd` |
 | Chosen card or tag | `HarborKit.add_selection_frame(container)` over it and `HarborKit.make_hit_button()` for mouse and keyboard; neither changes its size | `ui/harbor_kit.gd` |
 | Text that must stay on one line | `HarborKit.make_fitted_label()`: a smaller size when the translation is longer | `ui/harbor_kit.gd` |
 | Picture of something locked | `HarborKit.picture(path, true)`: grey tones, always with a lock icon and its task next to it | `ui/harbor_kit.gd` |

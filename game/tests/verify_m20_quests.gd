@@ -582,7 +582,7 @@ func _test_ui_panels() -> void:
 	_assert(go_btn != null and go_btn.is_visible_in_tree(), "TrackerCard expanded with Go button while story active")
 	_assert(hud.find_child("OpenQuestJournalButton", true, false) != null, "TrackerCard keeps OpenQuestJournalButton")
 
-	# QuestPanel new 4-tab structure + side filters + legacy aliases.
+	# QuestPanel new 4-tab structure + legacy aliases.
 	hud.open_panel("quests")
 	await create_timer(0.2).timeout
 	await process_frame
@@ -592,12 +592,10 @@ func _test_ui_panels() -> void:
 		await process_frame
 		_assert(qp.find_child("QuestTab_%s" % tab_id, true, false) != null, "QuestPanel has %s tab" % tab_id)
 	qp.set_tab("side")
-	for fid: String in ["available", "active", "completed"]:
-		qp.set_side_filter(fid)
-		await process_frame
-		_assert(qp.find_child("SideFilter_%s" % fid, true, false) != null, "Side Quests has %s filter" % fid)
-	qp.set_tab("requests")
-	_assert(qp.get_tab() == "side" and qp.get_side_filter() == "available", "legacy requests tab maps cleanly")
+	for old_id: String in ["requests", "contracts", "atlas", "active"]:
+		qp.set_tab("story")
+		qp.set_tab(old_id)
+		_assert(qp.get_tab() == "side", "the old name %s opens Side quests" % old_id)
 
 	# QuestJump pans camera to headland for lighthouse and opens Town Restoration.
 	var bookmarks: Array[String] = []
