@@ -2,11 +2,12 @@ extends SceneTree
 ## Dev-only: photo mode (#110): the bar, the frames, the filters, the hours, low
 ## camera angles in every harbor and the photo of a catch.
 ## Run hidden: powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m26.gd <out_dir> [part]
-## part: all (default), harbor or catch.
+## part: all (default), harbor, title or catch.
 
 var _out := "user://m26"
 var _scene: Node
 var _photo: PhotoMode
+var _title_only := false
 
 
 func _initialize() -> void:
@@ -46,9 +47,10 @@ func _run() -> void:
 	_photo = _scene.call("get_photo_mode")
 	_photo.folder_override = ProjectSettings.globalize_path(_out)
 	await _frames(40)
+	_title_only = part == "title"
 	if part != "catch":
 		await _harbor(sim)
-	if part != "harbor":
+	if part == "all" or part == "catch":
 		await _catch("pier")
 		await _catch("boat")
 	root.get_node("App").call("quit")
@@ -65,6 +67,29 @@ func _harbor(sim: HarborSim) -> void:
 	await _shot("postcard_honey")
 	await _photo.take()
 	await _shot("note")
+	var title := _photo.find_child("PhotoTitle", true, false) as LineEdit
+	await _shot("title_idle")
+	_photo.edit_title()
+	await _shot("title_empty")
+	title.text = "Our first cod, first day!"
+	title.text_changed.emit(title.text)
+	title.caret_column = title.text.length()
+	await _shot("title_typing")
+	title.select(4, 9)
+	await _shot("title_selected")
+	title.deselect()
+	title.text = "W".repeat(PhotoMode.TITLE_MAX)
+	title.text_changed.emit(title.text)
+	title.caret_column = title.text.length()
+	title.insert_text_at_caret("W")
+	await _shot("title_widest")
+	title.text = "Our first cod, first day!"
+	title.text_changed.emit(title.text)
+	await _photo.take()
+	print("M26 titled picture ", _photo.last_path)
+	if _title_only:
+		_photo.close()
+		return
 	_photo.next_frame()
 	_photo.toggle_vignette()
 	await _shot("square_vignette")

@@ -5402,6 +5402,18 @@ msgstr "Ambil Foto (Enter)"
 msgid "The picture could not be taken."
 msgstr "Fotonya gagal diambil."
 
+msgid "%d of %d characters. Enter when done"
+msgstr "%d dari %d karakter. Tekan Enter kalau sudah"
+
+msgid "A title has %d characters at most"
+msgstr "Judul paling panjang %d karakter"
+
+msgid "Click the title to change it (N)"
+msgstr "Klik judulnya untuk mengganti (N)"
+
+msgid "The card can't print that character"
+msgstr "Karakter itu tidak bisa dicetak di kartu"
+
 msgid "Vignette (V)"
 msgstr "Vinyet (V)"
 

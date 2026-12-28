@@ -32,6 +32,11 @@ const PAN_SPEED := 0.62 # of the picture's height per second
 const TURN_SPEED := 62.0
 const TILT_SPEED := 34.0
 const NOTE_TIME := 3.2
+const TITLE_MAX := 32
+const CARD_EDGE := 3.4 # the postcard's border, in hundredths of the picture's height
+const CARD_FOOT := 13.0
+const TITLE_PX := 5.2
+const NOT_PRINTABLE := "The card can't print that character"
 
 ## Pictures go here; "" = the player's Pictures folder. Tests set their own.
 var folder_override: String = ""
@@ -77,6 +82,10 @@ var _flash: ColorRect
 var _note: PanelContainer
 var _note_lbl: Label
 var _note_t: float = 0.0
+var _title: LineEdit # lies on the card; the frame draws its words
+var _tip: PanelContainer
+var _tip_lbl: Label
+var _tip_error: String = ""
 var _values: Dictionary = {}
 
 
@@ -108,7 +117,9 @@ func _ready() -> void:
 	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_frame.draw.connect(_draw_frame)
 	_root.add_child(_frame)
+	_build_title()
 	_build_bar()
+	_bar.visibility_changed.connect(_apply_title)
 	_frame.resized.connect(_apply_look)
 	_flash = _full_rect("Flash")
 	_flash.color = Color(1.0, 0.99, 0.95)
@@ -158,6 +169,8 @@ func open(shot: Dictionary, time_of_day: TimeOfDay) -> void:
 	frame_index = 0
 	vignette = false
 	logo = true
+	_title.text = ""
+	_tip_error = ""
 	get_tree().paused = true
 	visible = true
 	_bar.visible = true
@@ -173,6 +186,7 @@ func open(shot: Dictionary, time_of_day: TimeOfDay) -> void:
 func close() -> void:
 	if not _open or _busy:
 		return
+	_title.release_focus()
 	_tod.set_time(_real_time)
 	if is_instance_valid(_old_cam):
 		_old_cam.make_current()
@@ -241,12 +255,18 @@ func _process(delta: float) -> void:
 		if _note_t <= 0.0:
 			_note.visible = false
 	_flash.modulate.a = move_toward(_flash.modulate.a, 0.0, delta * 3.0)
-	if _busy:
+	if _busy or is_typing(): # the camera keys are letters of the title now
+		_glide(delta)
 		return
 	pan(Vector2(_axis([KEY_A, KEY_LEFT], [KEY_D, KEY_RIGHT]), _axis([KEY_W, KEY_UP], [KEY_S, KEY_DOWN])) * PAN_SPEED * delta)
 	turn(_axis([KEY_Q], [KEY_E]) * TURN_SPEED * delta)
 	tilt(_axis([KEY_R], [KEY_F]) * TILT_SPEED * delta)
 	zoom(1.0 + _axis([KEY_PAGEUP, KEY_EQUAL, KEY_KP_ADD], [KEY_PAGEDOWN, KEY_MINUS, KEY_KP_SUBTRACT]) * 0.9 * delta)
+	_glide(delta)
+
+
+## The camera follows where it was sent.
+func _glide(delta: float) -> void:
 	var k := 1.0 - exp(-12.0 * delta)
 	var before := [_now_focus, _now_yaw, _now_pitch, _now_height]
 	_now_focus = _now_focus.lerp(_focus, k)
@@ -271,10 +291,20 @@ static func _axis(less: Array[Key], more: Array[Key]) -> float:
 
 # ----------------------------------------------------------------- input ----
 
-## Every key belongs to photo mode while it is open.
+## Every key belongs to photo mode while it is open, and to the title while one
+## is typed: then only Enter, Esc and Tab are ours, and they end the typing.
 func _input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click != null and click.pressed and is_typing() and not _title.get_global_rect().has_point(click.position):
+		_title.release_focus()
 	var key := event as InputEventKey
 	if key == null:
+		return
+	if is_typing() and not _busy and not _router_busy():
+		if key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE, KEY_TAB]:
+			get_viewport().set_input_as_handled()
+			if key.pressed and not key.echo:
+				_title.release_focus()
 		return
 	get_viewport().set_input_as_handled()
 	if not key.pressed or key.echo or _busy or _router_busy():
@@ -296,6 +326,8 @@ func _input(event: InputEvent) -> void:
 			toggle_vignette()
 		KEY_L:
 			toggle_logo()
+		KEY_N:
+			edit_title()
 
 
 ## Looked up by path: -s scripts compile this class before autoloads exist.
@@ -355,6 +387,116 @@ func toggle_logo() -> void:
 	_apply_look()
 
 
+## Puts the cursor on the card, when the frame has a title to write.
+func edit_title() -> void:
+	if _title.is_visible_in_tree():
+		_title.edit()
+
+
+func is_typing() -> bool:
+	return _title.has_focus()
+
+
+func default_title() -> String:
+	return Loc.f("Greetings from %s", _place)
+
+
+## What the postcard says: the player's words, or the default when there are none.
+func postcard_title() -> String:
+	var own := _title.text.strip_edges()
+	return own if own != "" else default_title()
+
+
+## What the card's font can print: no line breaks, no emoji, no letters it lacks.
+static func printable(words: String) -> String:
+	var out := ""
+	for c in words.replace("\n", " ").replace("\t", " "):
+		if HEADING_FONT.has_char(c.unicode_at(0)):
+			out += c
+	return out
+
+
+func _on_title_changed(words: String) -> void:
+	# A full field sends this after it refused letters: that tip stays.
+	if words.length() < TITLE_MAX or _tip_error == NOT_PRINTABLE:
+		_tip_error = ""
+	var clean := printable(words)
+	if clean != words:
+		var at := printable(words.left(_title.caret_column)).length()
+		_title.text = clean
+		_title.caret_column = at
+		_tip_error = NOT_PRINTABLE
+	_apply_title()
+
+
+## The field took what fits and refused the rest.
+func _on_title_too_long(_rest: String) -> void:
+	_tip_error = Loc.f("A title has %d characters at most", TITLE_MAX)
+	_apply_title()
+
+
+func _on_title_focus(typing: bool) -> void:
+	_tip_error = ""
+	if not typing:
+		_title.text = _title.text.strip_edges()
+	_apply_title()
+
+
+## Lays the field exactly over the words the frame draws, and says how to use it.
+func _apply_title() -> void:
+	var area := _frame.size
+	var u := area.y / 100.0
+	_title.visible = FRAMES[frame_index] == "Postcard" and _bar.visible
+	_tip.visible = _title.visible
+	if _title.visible:
+		var px := int(title_size(area))
+		_title.add_theme_font_size_override("font_size", px)
+		_title.add_theme_constant_override("caret_width", maxi(2, int(0.35 * u)))
+		_title.size = Vector2(title_room(area) + 0.6 * u, HEADING_FONT.get_height(px))
+		_title.position = _title_foot(area) - Vector2(0.0, HEADING_FONT.get_ascent(px))
+		_title.caret_column = _title.caret_column # a smaller size lets it scroll back
+		if _tip_error != "":
+			_tip_lbl.text = _tip_error
+		elif is_typing():
+			_tip_lbl.text = Loc.f("%d of %d characters. Enter when done", [_title.text.length(), TITLE_MAX])
+		else:
+			_tip_lbl.text = "Click the title to change it (N)"
+		var full := is_typing() and _title.text.length() >= TITLE_MAX
+		_tip_lbl.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE.lightened(0.35) if full or _tip_error != "" else HudIcons.CREAM)
+		_tip.size = Vector2.ZERO # as small as its words
+		_tip.position = Vector2(CARD_EDGE * u + 12.0, area.y - CARD_FOOT * u - _tip.get_combined_minimum_size().y - 10.0)
+	_frame.queue_redraw()
+
+
+## Where the title's first letter stands.
+func _title_foot(area: Vector2) -> Vector2:
+	var u := area.y / 100.0
+	return Vector2((CARD_EDGE + 0.4) * u, area.y - (CARD_FOOT - 6.6) * u)
+
+
+func _draw_title(area: Vector2) -> void:
+	var foot := _title_foot(area)
+	var u := area.y / 100.0
+	var px := title_size(area)
+	var ink := HarborArt.SHED_SLATE.darkened(0.35)
+	var typing := is_typing()
+	var words := _shown_title()
+	if typing and _title.text == "":
+		ink.a = 0.35 # what the card says when nothing is written
+	_text(foot, words, px, ink)
+	if not _title.visible: # the picture itself, or the bar is hidden
+		return
+	var wide := HEADING_FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px)).x
+	var y := foot.y + 1.35 * u
+	_frame.draw_dashed_line(Vector2(foot.x, y), Vector2(foot.x + clampf(wide, 24.0 * u, title_room(area)), y),
+			HarborHUD.ACCENT_ORANGE if typing else HarborHUD.INK_MUTED, maxf(1.5, 0.3 * u), 1.1 * u)
+
+
+## While typing, exactly what is in the field, so the caret stands where it should.
+func _shown_title() -> String:
+	return _title.text if is_typing() and _title.text != "" else postcard_title()
+
+
 func toggle_bar() -> void:
 	_bar.visible = not _bar.visible
 	if not _bar.visible:
@@ -378,7 +520,7 @@ func _apply_look() -> void:
 	for row: Array in [["time", TIMES[time_index]["name"]], ["filter", look["name"]], ["frame", FRAMES[frame_index]],
 			["vignette", "On" if vignette else "Off"], ["logo", "On" if logo else "Off"]]:
 		(_values[row[0]] as Button).text = str(row[1])
-	_frame.queue_redraw()
+	_apply_title()
 
 
 ## The part of the screen that ends up in the picture.
@@ -394,15 +536,15 @@ func _draw_frame() -> void:
 	var pic := picture_rect(area)
 	var u := pic.size.y / 100.0
 	if FRAMES[frame_index] == "Postcard":
-		var edge := 3.4 * u
-		var foot := 13.0 * u
+		var edge := CARD_EDGE * u
+		var foot := CARD_FOOT * u
 		for r: Rect2 in [Rect2(0, 0, area.x, edge), Rect2(0, edge, edge, area.y - edge), Rect2(area.x - edge, edge, edge, area.y - edge), Rect2(edge, area.y - foot, area.x - edge * 2.0, foot)]:
 			_frame.draw_rect(r, PAPER)
 		var inner := Rect2(edge, edge, area.x - edge * 2.0, area.y - edge - foot)
 		_frame.draw_rect(inner.grow(0.5 * u), HarborHUD.ACCENT_ORANGE, false, maxf(1.0, 0.28 * u))
 		var base := area.y - foot
-		_text(Vector2(edge + 0.4 * u, base + 6.6 * u), Loc.f("Greetings from %s", _place), 5.2 * u, HarborArt.SHED_SLATE.darkened(0.35))
-		_text(Vector2(edge + 0.5 * u, base + 10.6 * u), _caption, 2.7 * u, HarborHUD.INK_MUTED)
+		_draw_title(area)
+		_text(Vector2(edge + 0.5 * u, base + 10.6 * u), Loc.t(_caption), 2.7 * u, HarborHUD.INK_MUTED)
 		if logo:
 			_draw_logo(Vector2(area.x - edge - 0.4 * u, base + 8.2 * u), 4.6 * u, HarborHUD.ACCENT_ORANGE, false)
 		return
@@ -414,16 +556,36 @@ func _draw_frame() -> void:
 		_draw_logo(pic.end - Vector2(3.0, 3.2) * u, 4.4 * u, HudIcons.CREAM, true)
 
 
+## The room for the title on the card: from the left edge to the logo.
+func title_room(area: Vector2) -> float:
+	var u := area.y / 100.0
+	return area.x - 2.0 * (CARD_EDGE + 0.4) * u - (_logo_width(4.6 * u) + 3.0 * u if logo else 0.0)
+
+
+## Text size of the title: smaller when the words would not fit in their room.
+func title_size(area: Vector2) -> float:
+	var px := TITLE_PX * area.y / 100.0
+	var words := _shown_title()
+	var room := title_room(area)
+	while px > 6.0 and HEADING_FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px)).x > room:
+		px -= 1.0
+	return px
+
+
+func _logo_width(px: float) -> float:
+	return HEADING_FONT.get_string_size(Loc.t("Harbor Hook"), HORIZONTAL_ALIGNMENT_LEFT, -1, int(px)).x + px * 1.37
+
+
 func _draw_logo(right_foot: Vector2, px: float, col: Color, outline: bool) -> void:
-	var words := "Harbor Hook"
+	var words := Loc.t("Harbor Hook")
 	var wide := HEADING_FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px)).x
 	_text(right_foot - Vector2(wide, 0.0), words, px, col, outline)
 	var icon := px * 1.15
 	_frame.draw_texture_rect(HudIcons.get_icon("harbor", col), Rect2(right_foot + Vector2(-wide - icon - px * 0.22, -px * 0.90), Vector2(icon, icon)), false)
 
 
+## Draws the words as they are: a title the player typed is never translated.
 func _text(at: Vector2, words: String, px: float, col: Color, outline: bool = false) -> void:
-	words = Loc.t(words)
 	if outline:
 		_frame.draw_string_outline(HEADING_FONT, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px), int(px * 0.24), Color(0.05, 0.09, 0.12, 0.55))
 	_frame.draw_string(HEADING_FONT, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px), col)
@@ -543,6 +705,47 @@ func _build_bar() -> void:
 	_note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_note.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_note.offset_top = 112
+	_note.add_theme_stylebox_override("panel", _pill())
+	_note_lbl = Label.new()
+	_note_lbl.add_theme_color_override("font_color", HudIcons.CREAM)
+	_note.add_child(_note_lbl)
+	_root.add_child(_note)
+
+
+## Only the postcard has a title. The field is see-through: it brings the caret,
+## the selection and the keyboard, and the frame draws the words under it.
+func _build_title() -> void:
+	_title = LineEdit.new()
+	_title.name = "PhotoTitle"
+	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED # the player's own words
+	_title.max_length = TITLE_MAX
+	_title.focus_mode = Control.FOCUS_CLICK
+	_title.context_menu_enabled = false
+	_title.caret_blink = true
+	_title.add_theme_font_override("font", HEADING_FONT)
+	for box: String in ["normal", "focus", "read_only"]:
+		_title.add_theme_stylebox_override(box, StyleBoxEmpty.new())
+	for col: String in ["font_color", "font_selected_color"]:
+		_title.add_theme_color_override(col, Color.TRANSPARENT)
+	_title.add_theme_color_override("caret_color", HarborHUD.ACCENT_ORANGE)
+	_title.add_theme_color_override("selection_color", Color(HarborHUD.ACCENT_ORANGE, 0.28))
+	_title.add_theme_constant_override("minimum_character_width", 0)
+	_title.text_changed.connect(_on_title_changed)
+	_title.text_change_rejected.connect(_on_title_too_long)
+	_title.focus_entered.connect(_on_title_focus.bind(true))
+	_title.focus_exited.connect(_on_title_focus.bind(false))
+	_root.add_child(_title)
+	_tip = PanelContainer.new()
+	_tip.name = "TitleTip"
+	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tip.add_theme_stylebox_override("panel", _pill())
+	_tip_lbl = Label.new()
+	_tip_lbl.add_theme_font_size_override("font_size", 14)
+	_tip.add_child(_tip_lbl)
+	_root.add_child(_tip)
+
+
+static func _pill() -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0.11, 0.17, 0.20, 0.92)
 	box.set_corner_radius_all(20)
@@ -550,11 +753,7 @@ func _build_bar() -> void:
 	box.content_margin_right = 18
 	box.content_margin_top = 7
 	box.content_margin_bottom = 7
-	_note.add_theme_stylebox_override("panel", box)
-	_note_lbl = Label.new()
-	_note_lbl.add_theme_color_override("font_color", HudIcons.CREAM)
-	_note.add_child(_note_lbl)
-	_root.add_child(_note)
+	return box
 
 
 ## A caption with its key over a button that shows the choice and steps to the next.
