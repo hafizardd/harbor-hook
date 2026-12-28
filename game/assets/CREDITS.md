@@ -33,26 +33,23 @@ content survey asks to disclose the AI help.
 | `audio/music/menu.ogg` | The Heir Comes Home | Main menu |
 | `audio/music/harbor_day.ogg` | Nets Out at Skarra | Harbor by day |
 | `audio/music/harbor_night.ogg` | Lamps Along the Quay | Harbor by night |
+| `audio/music/fishing_calm.ogg` | Reading the Water | Fishing, no fish on the line |
 | `audio/music/fishing_fight.ogg` | Fish On! | Any fish on the line |
 | `audio/music/fishing_legendary.ogg` | She Runs Deep | A legendary fish on the line |
 | `audio/music/festival.ogg` | Herring Night Reel | Festival |
+| `audio/music/storm.ogg` | Weather Over the Wall | Storm in the harbor |
+| `audio/music/story.ogg` | Solveig's Letter | Cutscenes |
+| `audio/music/ending.ogg` | Everyone Home | The endings |
 | `audio/stingers/first_catch.ogg` | First Catch | First catch of a species |
+| `audio/stingers/record.ogg` | Biggest Yet | A new record |
+| `audio/stingers/legendary.ogg` | The Old Name | A legend is seen, hooked or landed |
+| `audio/stingers/level_up.ogg` | One Rung Up | Level up |
 | `audio/stingers/chapter_complete.ogg` | Chapter Closed | A chapter ends |
 
-## Music (M17, CC-BY 4.0)
-
-| File (State) | Title | Author | URL | License | Downloaded |
-| --- | --- | --- | --- | --- | --- |
-| `audio/music/fishing_calm.ogg` (Fishing Calm) | Morning | Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300003 | CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 2026-12-22 |
-| `audio/music/storm.ogg` (Storm) | Crossing the Chasm | Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700026 | CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 2026-12-22 |
-| `audio/music/story.ogg` (Story Moment) | With the Sea | Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100008 | CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 2026-12-22 |
-| `audio/music/ending.ogg` (Ending) | Ascending the Vale | Kevin MacLeod | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600064 | CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/) | 2026-12-22 |
-
-## Stingers, SFX & ambience (M17, CC0 1.0)
+## SFX & ambience (M17, CC0 1.0)
 
 | File(s) | Title / Pack | Author | URL | License | Downloaded |
 | --- | --- | --- | --- | --- | --- |
-| `audio/stingers/record.ogg`, `legendary.ogg`, `level_up.ogg` | Music Jingles (`STEEL10`, `HIT00`, `STEEL02`) | Kenney | https://kenney.nl/assets/music-jingles | CC0 1.0 (`audio/License_Kenney.txt`) | 2026-12-22 |
 | `audio/sfx/reel_click.ogg`, `gaff.ogg`, `net.ogg`, `coin_bag.ogg`, `book_flip.ogg`; `audio/ambience/rope_creak.ogg` | RPG Audio (`metalClick`, `drawKnife1`, `cloth2`, `handleCoins`, `bookFlip1`, `creak1`–`3`) | Kenney | https://kenney.nl/assets/rpg-audio | CC0 1.0 (`audio/License_Kenney.txt`) | 2026-12-22 |
 | `audio/sfx/hammer.ogg`, `gaff.ogg` | Impact Sounds (`impactWood_medium_001`, `impactMetal_light_001`) | Kenney | https://kenney.nl/assets/impact-sounds | CC0 1.0 (`audio/License_Kenney.txt`) | 2026-12-22 |
 

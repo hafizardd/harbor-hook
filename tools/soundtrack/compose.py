@@ -79,9 +79,10 @@ class Part:
 
 
 class Song:
-    def __init__(self, name, title, bpm, beats, bar, loop=True, lufs=-16.5, seed=""):
+    def __init__(self, name, title, bpm, beats, bar, loop=True, lufs=-16.5, seed="", tail=2.0, rate="112k"):
         self.name, self.title, self.bpm, self.beats, self.bar, self.loop, self.lufs = name, title, bpm, beats, bar, loop, lufs
         self.parts, self.chords, self.seed = [], [], seed or name
+        self.tail, self.rate = tail, rate if loop else "64k"  # stingers ship in the web .pck
 
     def part(self, *a, **k):
         self.parts.append(Part(*a, **k))
@@ -143,9 +144,14 @@ def render(song, stem, work):
         a = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").reshape(-1, 2).astype(np.float64) / 32768
     n = round(song.seconds() * RATE)
     if song.loop:
-        a = a[n:2 * n]
+        # The first pass runs straight into the second: its last 40 ms lead back to the start.
+        k, join = RATE // 25, a[n - RATE // 25:n].copy()
+        a = a[n:2 * n].copy()
+        if len(a) == n:
+            w = np.linspace(0, 1, k)[:, None]
+            a[-k:] = a[-k:] * np.cos(w * np.pi / 2) ** 2 + join * np.sin(w * np.pi / 2) ** 2
     else:
-        n += RATE * 2
+        n += round(RATE * song.tail)
     out = np.zeros((n, 2))
     out[:min(n, len(a))] = a[:n]
     return out
@@ -171,6 +177,7 @@ def soft_limit(a, top=0.89):
 
 # dB on whole stems, so the tune sits on top of the band.
 TRIM = {
+    "storm": {"bed": 2, "percussion": 1}, "story": {"bed": 4}, "ending": {"percussion": 8, "bed": 1},
     "menu": {"melody": 3},
     "harbor_day": {"melody": 4, "percussion": 10}, "festival": {"melody": 3.5}, "fishing_legendary": {"bed": 1.5}, "fishing_fight": {"melody": 2, "percussion": 2},
     "first_catch": {"melody": 4}, "chapter_complete": {"melody": 3, "percussion": 4},
@@ -186,7 +193,7 @@ def make(song):
         stems[s] = stems[s] * 10 ** (db / 20)
     mix = sum(stems.values())
     gain = 10 ** ((song.lufs - loudness(mix)) / 20)
-    encode(soft_limit(mix * gain), HERE / f"{song.name}.ogg", "112k" if song.loop else "64k")  # stingers ship in the web .pck
+    encode(soft_limit(mix * gain), HERE / f"{song.name}.ogg", song.rate)
     for s, a in stems.items():
         encode(soft_limit(a * gain), HERE / "stems" / f"{song.name}_{s}.ogg")
     # Is the join as smooth as the music around it?
@@ -549,6 +556,186 @@ def fishing_fight():
     return s
 
 
+def fishing_calm():
+    # Reading the water: a few notes, then room to look.
+    s = Song("fishing_calm", "Reading the Water", 72, 24 * 3, 3, lufs=-18.5, rate="96k")
+    s.chords = "G D G D Em Bm G A D G D G Bm G Em A G D Em Bm G D G A".split()
+    whi = s.part("melody", WHISTLE, 66, 72, 95)
+    pno = s.part("melody", PIANO, 84, 52, 90)
+    cel = s.part("melody", CELLO, 56, 82, 90)
+    nyl = s.part("bed", NYLON, 92, 44, 70)
+    pad = s.part("bed", STRINGS, 38, 64, 105)
+    low = s.part("bed", BASS, 58, 64, 40)
+    whi.tune(0, "r:3 | a5:2 f#5:1 | b5:1.5 a5:.5 g5:1 | f#5:3 | r:3 | f#5:1 e5:.5 d5:.5 b4:1 | d5:3 | e5:3", vel=74, swell=True)
+    pno.tune(24, "r:1 d5:1 f#5:1 | b5:3 | r:1 a5:1 f#5:1 | d5:3 | r:1 d5:1 f#5:1 | g5:2 b5:1 | g5:1.5 f#5:.5 e5:1 | e5:3", vel=58, legato=1.5)
+    whi.tune(48, "d5:1.5 e5:.5 g5:1 | a5:2 f#5:1 | g5:1.5 f#5:.5 e5:1 | d5:3 | b4:1 d5:1 g5:1 | f#5:3 | g5:2 d5:1 | e5:3", vel=72, swell=True)
+    second_voice(s, whi, cel, 48, 72, 62)
+    for b, c in enumerate(s.chords):
+        at, tones = b * 3, pcs(c)
+        low.add(at, 2.8, near(tones[0], 38), 54)
+        base = near(tones[0], 45)
+        run = [base, near(tones[2], base), near(tones[1], base + 12), near(tones[0], base + 12), near(tones[2], base + 12)]
+        for i, p in enumerate(run if b % 2 == 0 else run[:3]):
+            nyl.add(at + i * 0.5, 2.4, p, 64 - i * 4)
+        for t in tones:
+            pad.add(at, 2.95, near(t, 57), 48)
+        pad.swells.append((at, 3, 74, 100))
+    return s
+
+
+STORM_A = """b4:1.5 c#5:.5 d5:1 | f#5:2 d5:1 | g5:1.5 f#5:.5 e5:1 | d5:2 b4:1
+             d5:1 c#5:.5 b4:.5 g4:1 | b4:1.5 c#5:.5 e5:1 | c#5:2 d5:.5 e5:.5 | c#5:2 f#4:1"""
+
+
+def storm():
+    # The theme turned to minor, under a drone and slow drums like swell on the wall.
+    s = Song("storm", "Weather Over the Wall", 94, 32 * 3, 3, lufs=-17.0, rate="96k")
+    a = "Bm D Em Bm G Em F#m F#m".split()
+    s.chords = ["Bm"] * 4 + ["G", "Em", "Bm", "F#m"] + a + a + "G A Bm Bm G Em F#m F#m".split()
+    cel = s.part("melody", CELLO, 98, 56, 70)
+    fid = s.part("melody", FIDDLE, 80, 78, 85)
+    org = s.part("bed", HARMONIUM, 52, 64, 80)
+    stg = s.part("bed", STRINGS, 62, 72, 90)
+    low = s.part("bed", BASS, 84, 64, 30)
+    gtr = s.part("bed", STEEL, 60, 40, 50)
+    drm = s.part("percussion", TAIKO, 96, 60, 80)
+    kit = s.part("percussion", DRUMS, 58, 70, 90)
+    cel.tune(24, STORM_A, vel=88, shift=-12, swell=True)
+    fid.tune(48, STORM_A, vel=86, swell=True)
+    second_voice(s, fid, cel, 48, 72, 72)
+    fid.tune(72, "b5:3 | a5:2 e5:1 | f#5:3 | d5:3 | b4:1 d5:1 g5:1 | g5:1.5 f#5:.5 e5:1 | c#5:3 | c#5:3", vel=80, swell=True)
+    for b, c in enumerate(s.chords):
+        at, tones = b * 3, pcs(c)
+        root = near(tones[0], 35)
+        low.add(at, 2.8, root, 82)
+        org.add(at, 2.98, near(tones[0], 47), 66)
+        org.add(at, 2.98, near(tones[2], 47), 56)
+        for t in tones:
+            stg.add(at, 2.95, near(t, 54), 54 if b < 16 else 70)
+        stg.swells.append((at, 3, 70, 118) if b % 2 == 0 else (at, 3, 90, 104))
+        for i in range(6):  # wind in the rigging
+            gtr.add(at + i * 0.5, 0.6, near(tones[(0, 2, 0, 1, 0, 2)[i]], 50 if i % 2 == 0 else 57), (66, 42, 50, 56, 44, 48)[i])
+        for i, v in enumerate((96, 0, 0, 44, 70, 52) if b % 2 == 0 else (80, 0, 40, 0, 62, 0)):
+            if v:
+                drm.add(at + i * 0.5, 1.0, 41 if i == 0 else 48, v)
+        if b % 8 == 7:
+            for i in range(8):
+                drm.add(at + 1 + i * 0.25, 0.5, 44 + i % 2 * 3, 44 + i * 6)
+        if b % 8 == 0:
+            kit.add(at, 3, 49, 46)  # a wave breaks
+    return s
+
+
+def story():
+    # Cutscenes: close and quiet, it must leave room for the words.
+    s = Song("story", "Solveig's Letter", 66, 24 * 3, 3, lufs=-18.5, rate="96k")
+    s.chords = "Bm G D A G Bm G A G A F#m Bm Em G A A D G Bm F#m G Em A D".split()
+    pno = s.part("melody", PIANO, 100, 58, 85)
+    cel = s.part("melody", CELLO, 74, 76, 90)
+    lft = s.part("bed", PIANO, 78, 56, 85)
+    pad = s.part("bed", STRINGS, 42, 64, 105)
+    pno.tune(0, "f#5:2 e5:1 | d5:3 | a5:2 f#5:1 | e5:3 | g5:2 f#5:1 | d5:1 c#5:1 b4:1 | b4:1.5 c#5:.5 d5:1 | c#5:3", vel=62, legato=1.2)
+    cel.tune(24, "b5:2 a5:1 | c#6:1 b5:1 a5:1 | a5:2 f#5:1 | f#5:1 d5:1 b4:1 | g5:2 b5:1 | d6:1.5 b5:.5 g5:1 | e5:2 c#5:1 | e5:3", vel=78, shift=-12, swell=True)
+    pno.tune(48, "d5:1.5 e5:.5 f#5:1 | b5:2 g5:1 | f#5:1 e5:.5 d5:.5 b4:1 | c#5:2 a4:1 | d5:1.5 e5:.5 g5:1 | g5:1 f#5:1 e5:1 | e5:2 c#5:1 | d5:3", vel=66, legato=1.2)
+    second_voice(s, pno, cel, 48, 72, 56)
+    for b, c in enumerate(s.chords):
+        at, tones = b * 3, pcs(c)
+        base = near(tones[0], 40)
+        for i, p in enumerate((base, near(tones[2], base), near(tones[1], base + 12))):
+            lft.add(at + i, 3 - i * 0.6, p, 56 - i * 6)
+        if b >= 8:
+            for t in tones:
+                pad.add(at, 2.95, near(t, 55), 50)
+            pad.swells.append((at, 3, 76, 104))
+    return s
+
+
+THEME_B4 = """b5:3 c#6 d6:4 | c#6:2 a5:6 | b5:2 g5:2 d5:4 | f#5:6 a5:2
+              g5:3 f#5 e5:4 | d5:2 g5:2 b5:4 | g5:3 e5 c5:4 | e5:4 a4:4"""
+
+
+def ending():
+    # The theme in four: no longer a waltz, a walk home with everyone.
+    s = Song("ending", "Everyone Home", 92, 24 * 4, 4, lufs=-16.5)
+    s.chords = CH_A2[:6] + ["A", "D"] + CH_B + CH_A2[:6] + ["A", "D"]
+    pno = s.part("melody", PIANO, 100, 56, 75)
+    fid = s.part("melody", FIDDLE, 84, 78, 75)
+    acc = s.part("melody", ACCORDION, 80, 50, 60)
+    whi = s.part("melody", WHISTLE, 52, 70, 85)
+    gtr = s.part("bed", STEEL, 78, 42, 50)
+    stg = s.part("bed", STRINGS, 60, 64, 100)
+    bas = s.part("bed", BASS, 86, 64, 30)
+    drm = s.part("percussion", TAIKO, 72, 62, 60)
+    kit = s.part("percussion", DRUMS, 66, 68, 60)
+    pno.tune(0, REEL_C, unit=0.5, vel=76, legato=1.15)
+    fid.tune(32, THEME_B4, unit=0.5, vel=84, swell=True)
+    second_voice(s, fid, acc, 32, 64, 64)
+    fid.tune(64, REEL_C, unit=0.5, vel=92, swell=True)
+    whi.tune(64, REEL_C, unit=0.5, vel=80, shift=12, swell=True)
+    second_voice(s, fid, acc, 64, 96, 80)
+    for b, c in enumerate(s.chords):
+        at, tones = b * 4, pcs(c)
+        root = near(tones[0], 38)
+        five = near(tones[2], 33)
+        bas.add(at, 1.9, root, 76 if b < 8 else 90)
+        bas.add(at + 2, 1.9, root if b < 8 else five, 70 if b < 8 else 80)
+        low = near(tones[0], 45)
+        shape = [low, near(tones[2], low), near(tones[0], low + 8), near(tones[1], low + 12), near(tones[2], low + 14), near(tones[1], low + 12), near(tones[0], low + 8), near(tones[2], low)]
+        for i, p in enumerate(shape):
+            gtr.add(at + i * 0.5, 1.4, p, (78, 52, 58, 62, 70, 54, 58, 50)[i])
+        if b >= 4:
+            for t in tones:
+                stg.add(at, 3.95, near(t, 57), 54 if b < 16 else 72)
+                if b >= 16:
+                    stg.add(at, 3.95, near(t, 69), 54)
+            stg.swells.append((at, 4, 82, 114))
+        if b >= 8:
+            for i, v in ((0, 78), (2, 58), (3.5, 36)):
+                drm.add(at + i, 0.8, 43 if i == 0 else 50, v if b >= 16 else int(v * 0.7))
+        if b >= 16:
+            for i in range(8):
+                kit.add(at + i * 0.5, 0.1, 54, 50 if i in (2, 6) else 26)
+        if b in (8, 16):
+            kit.add(at, 3, 49, 50)
+    return s
+
+
+def record():
+    s = Song("record", "Biggest Yet", 138, 3.5, 4, loop=False, lufs=-17.0, tail=0.9)
+    dul = s.part("melody", DULCIMER, 104, 60, 55)
+    glo = s.part("melody", GLOCK, 60, 74, 70)
+    acc = s.part("bed", ACCORDION, 70, 54, 50)
+    dul.tune(0, "a4:.25 d5:.25 f#5:.25 a5:.25 b5:.5 a5:.5 d6:1.5", vel=100)
+    glo.tune(2, "d6:1.5", vel=84)
+    for t in ("d4", "f#4", "a4"):
+        acc.add(2, 1.3, pitch(t), 78)
+    return s
+
+
+def legendary():
+    # Open fifths, no third: it leads into the minor fight and crowns a landing in major.
+    s = Song("legendary", "The Old Name", 100, 2.5, 4, loop=False, lufs=-16.0, tail=0.9)
+    fid = s.part("melody", FIDDLE, 92, 74, 80)
+    cel = s.part("melody", CELLO, 96, 54, 70)
+    drm = s.part("percussion", TAIKO, 104, 64, 70)
+    for part, low in ((cel, 0), (fid, 12)):
+        part.tune(0, "d3:.5 a3:.5 d4:1.5", vel=104, shift=low, swell=True)
+        part.add(1, 1.45, pitch("a3") + low, 88)
+    for at, v in ((0, 104), (0.5, 72), (0.75, 84), (1, 118)):
+        drm.add(at, 1, 41, v)
+    return s
+
+
+def level_up():
+    s = Song("level_up", "One Rung Up", 132, 2, 4, loop=False, lufs=-18.0, tail=0.9)
+    glo = s.part("melody", GLOCK, 74, 70, 60)
+    nyl = s.part("melody", NYLON, 104, 56, 45)
+    glo.tune(0.5, "a5:.25 d6:1", vel=86)
+    nyl.tune(0, "d4:.25 a4:.25 d5:.25 f#5:1.2", vel=94)
+    nyl.add(0.75, 1.2, pitch("a4"), 74)
+    return s
+
+
 def first_catch():
     s = Song("first_catch", "First Catch", 132, 5, 5, loop=False, lufs=-17.0)
     dul = s.part("melody", DULCIMER, 100, 60, 60)
@@ -588,7 +775,8 @@ def chapter_complete():
     return s
 
 
-SONGS = [menu, harbor_day, harbor_night, festival, fishing_fight, fishing_legendary, first_catch, chapter_complete]
+SONGS = [menu, harbor_day, harbor_night, fishing_calm, fishing_fight, fishing_legendary, festival, storm, story, ending,
+         first_catch, record, legendary, chapter_complete, level_up]
 
 if __name__ == "__main__":
     pick = [f() for f in SONGS if len(sys.argv) < 2 or any(a in f.__name__ for a in sys.argv[1:])]

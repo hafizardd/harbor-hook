@@ -42,7 +42,7 @@ Last updated: 2026-12-15
 | 1 | Harbor expansion | **Grow, then branch.** The home cove grows through 4 tiers (Pier Shack → Dock → Harbor → Port) on coastal plots. Late game opens 2 branch harbors on other islands, reached on the sea chart. |
 | 2 | Animation | **Rigged CC0 characters** (the Kenney Mini Characters we already ship have 30+ clips) plus procedural animation for boats, rods, fish, cranes, flags and UI. |
 | 3 | Fishing | **Full redesign: hybrid 3D + fight.** Fish in the 3D world from the pier or boat: read the water, aim and cast, work a lure, strike, then fight with one button (§0e). Replaces the 2D side cut-away. |
-| 4 | Music | **CC0/CC-BY tracks now, originals before Steam**, played through an adaptive music system. |
+| 4 | Music | **Original soundtrack** (#108; free tracks stood in until 2026-12-28), played through an adaptive music system. |
 | 5 | Fish | **Low-poly 3D fish** (CC0 base meshes recolored to our palette) with a swim shader, plus 2D card renders made from the same models. Size variants and rare color morphs. |
 | 6 | Map | **Island diorama**: the harbor sits in a sheltered cove on the island's south coast, the town on the slope behind, a lighthouse on the headland. Fishing grounds and branch harbors are on a separate **sea chart**. |
 | 7 | Manual fishing depth | All four upgrade tracks: **rod / reel / line**, **lures and bait**, **boat parts**, **angler perks** (owner XP). |
@@ -918,11 +918,10 @@ the festival, low drones and percussion for storms.
 - Option B — compose: Bosca Ceoil / LMMS / BeepBox for sketches, record a real
   instrument or two over the top.
 - Deliver stems (melody, bed, percussion) so the music system can layer them.
-- **Started 2026-12-28 with option B:** `tools/soundtrack/compose.py` writes and
-  renders menu, harbor day and night, both fights, festival, first catch and
-  chapter complete around one shared theme. Loops stay near a minute to keep the
-  8 MB web budget. Still placeholders: Fishing Calm, Storm, Story, Ending, and
-  the record, legendary and level-up stingers.
+- **Done 2026-12-28 with option B:** `tools/soundtrack/compose.py` writes and
+  renders all ten loops and five stingers around one shared theme. Loops stay
+  near a minute to keep the 8 MB web budget, so the game plays the mixes; the
+  stems are rendered next to them but not shipped.
 
 ### 14.4 Web budget
 

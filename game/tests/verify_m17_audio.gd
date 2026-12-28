@@ -124,8 +124,8 @@ func _test_music_files_budget_and_credits() -> void:
 	for st in EXPECTED_STATES:
 		_assert(credits.contains("audio/music/%s.ogg" % st), "CREDITS.md credits audio/music/%s.ogg" % st)
 	_assert(credits.contains("GeneralUser GS"), "CREDITS.md credits the sound bank of the original tracks")
-	_assert(credits.contains("CC-BY 4.0"), "CREDITS.md logs CC-BY 4.0 license")
-	_assert(credits.contains("kenney.nl/assets/music-jingles"), "CREDITS.md logs Kenney Music Jingles")
+	for sg in EXPECTED_STINGERS:
+		_assert(credits.contains("audio/stingers/%s.ogg" % sg), "CREDITS.md credits audio/stingers/%s.ogg" % sg)
 	_assert(credits.contains("kenney.nl/assets/rpg-audio"), "CREDITS.md logs Kenney RPG Audio")
 	_assert(credits.contains("kenney.nl/assets/impact-sounds"), "CREDITS.md logs Kenney Impact Sounds")
 
