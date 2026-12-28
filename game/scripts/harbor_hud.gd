@@ -138,6 +138,7 @@ var _modal: HudModal
 var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_timer: float = 0.0
+var _toast_tween: Tween
 var _modal_backdrop: ColorRect
 var _center_layer: CenterContainer
 var _cafe: CafeKitchen
@@ -398,8 +399,12 @@ func _process(delta: float) -> void:
 	_place_popups()
 	if _toast_timer > 0.0:
 		_toast_timer = maxf(0.0, _toast_timer - delta)
-		if _toast_timer <= 0.0 and _toast_panel != null:
-			_toast_panel.visible = false
+		if _toast_panel != null:
+			if _toast_timer <= 0.0:
+				_toast_panel.visible = false
+				_toast_panel.modulate.a = 1.0
+			elif _toast_timer < 0.25 and not HudMotion.is_reduced(self):
+				_toast_panel.modulate.a = clampf(_toast_timer / 0.25, 0.0, 1.0)
 	if _banner_timer > 0.0 and _banner_panel.visible:
 		_banner_timer = maxf(0.0, _banner_timer - delta)
 		if _banner_timer <= 0.0 and _banner_panel != null:
@@ -903,10 +908,19 @@ func show_toast(msg: String) -> void:
 	_toast_label.text = msg
 	_toast_panel.visible = true
 	_toast_timer = 3.2
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
+	if HudMotion.is_reduced(self):
+		_toast_panel.modulate.a = 1.0
+	else:
+		_toast_panel.modulate.a = 0.0
+		_toast_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_toast_tween.tween_property(_toast_panel, "modulate:a", 1.0, 0.16)
 
 
-## Popups never cover a panel's buttons: while a panel or the Sea Chart is open
-## they use the gap in the top bar, one at a time.
+## Popups never cover a panel's buttons: the toast always sits in the top bar's
+## center channel so it appears in the exact same place whether idle or browsing
+## a panel; completion banners move there while a panel or Sea Chart is open.
 func _place_popups() -> void:
 	if _level_burst_pending and is_visible_in_tree() and _motion != null:
 		var pill := _level_lbl.get_parent() as Control
@@ -919,27 +933,27 @@ func _place_popups() -> void:
 	var banner_active := _banner_timer > 0.0
 	if not toast_vis and not banner_active and _last_popup_layout.size() == 7 and bool(_last_popup_layout[0]) == busy and not bool(_last_popup_layout[3]) and not bool(_last_popup_layout[5]) and is_equal_approx(float(_last_popup_layout[6]), size.x):
 		return
-	var left := 0.0
-	var right := 0.0
-	if busy:
-		var gap := top_bar_gap()
-		left = gap.x
-		right = gap.y - size.x
+	var gap := top_bar_gap()
+	var toast_left := gap.x
+	var toast_right := gap.y - size.x
+	var banner_left := toast_left if busy else 0.0
+	var banner_right := toast_right if busy else 0.0
 	var toast_txt := _toast_label.text if toast_vis else ""
-	var state := [busy, left, right, toast_vis, toast_txt, banner_active, size.x]
+	var state := [busy, toast_left, toast_right, toast_vis, toast_txt, banner_active, size.x]
 	if state == _last_popup_layout:
 		return
 	_last_popup_layout = state
-	for wrap: HBoxContainer in [_toast_wrap, _banner_wrap]:
-		wrap.offset_left = left
-		wrap.offset_right = right
-	_toast_wrap.offset_top = 4.0 if busy else 72.0
+	_toast_wrap.offset_left = toast_left
+	_toast_wrap.offset_right = toast_right
+	_toast_wrap.offset_top = 10.0
+	_banner_wrap.offset_left = banner_left
+	_banner_wrap.offset_right = banner_right
 	_banner_wrap.offset_top = 4.0 if busy else 112.0
 	if not toast_vis and not banner_active:
 		return
 	# Long messages wrap instead of running over the bar.
 	var text_w := HEADING_FONT.get_string_size(Loc.t(_toast_label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, _toast_label.get_theme_font_size("font_size")).x + 2.0
-	var room := size.x + right - left - 40.0
+	var room := maxf(80.0, size.x + toast_right - toast_left - 56.0)
 	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if text_w > room else TextServer.AUTOWRAP_OFF
 	_toast_label.custom_minimum_size.x = minf(text_w, room) if text_w > room else 0.0
 	if banner_active:
@@ -1540,35 +1554,59 @@ func _build_layout() -> void:
 	_modal.fishing_spot_chosen.connect(choose_fishing)
 	_modal.new_game_plus_chosen.connect(func() -> void: new_game_plus_requested.emit())
 
-	# Toast centered near top
+	# Toast fixed in the top bar's center channel (same place idle or with any panel open)
 	var toast_wrap := HBoxContainer.new()
 	_toast_wrap = toast_wrap
 	toast_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
 	toast_wrap.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	toast_wrap.offset_top = 72.0
+	toast_wrap.offset_top = 10.0
 	add_child(toast_wrap)
 
 	_toast_panel = PanelContainer.new()
 	_toast_panel.name = "ToastPanel"
 	_toast_panel.visible = false
+	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var toast_style := StyleBoxFlat.new()
-	toast_style.bg_color = Color(0.11, 0.17, 0.20, 0.92)
-	toast_style.set_corner_radius_all(20)
-	toast_style.content_margin_left = 18.0
-	toast_style.content_margin_right = 18.0
-	toast_style.content_margin_top = 8.0
-	toast_style.content_margin_bottom = 9.0
-	toast_style.shadow_color = Color(0, 0, 0, 0.25)
+	toast_style.bg_color = Color(0.11, 0.17, 0.20, 0.96)
+	toast_style.border_color = Color(0.24, 0.35, 0.39, 1.0)
+	toast_style.border_width_left = 1
+	toast_style.border_width_top = 1
+	toast_style.border_width_right = 1
+	toast_style.border_width_bottom = 3
+	toast_style.set_corner_radius_all(10)
+	toast_style.content_margin_left = 12.0
+	toast_style.content_margin_right = 14.0
+	toast_style.content_margin_top = 6.0
+	toast_style.content_margin_bottom = 7.0
+	toast_style.shadow_color = Color(0.04, 0.10, 0.14, 0.24)
 	toast_style.shadow_size = 8
 	toast_style.shadow_offset = Vector2(0, 3)
+	toast_style.anti_aliasing_size = 1.2
 	_toast_panel.add_theme_stylebox_override("panel", toast_style)
 	toast_wrap.add_child(_toast_panel)
+	var toast_row := HBoxContainer.new()
+	toast_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	toast_row.add_theme_constant_override("separation", 7)
+	_toast_panel.add_child(toast_row)
+	var toast_dot := Panel.new()
+	toast_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast_dot.custom_minimum_size = Vector2(8, 8)
+	toast_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var dot_sb := StyleBoxFlat.new()
+	dot_sb.bg_color = Color(0.941, 0.769, 0.298, 1.0)
+	dot_sb.set_corner_radius_all(4)
+	dot_sb.anti_aliasing_size = 1.0
+	toast_dot.add_theme_stylebox_override("panel", dot_sb)
+	toast_row.add_child(toast_dot)
 	_toast_label = Label.new()
+	_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_label.add_theme_color_override("font_color", Color(0.99, 0.96, 0.90))
 	_toast_label.add_theme_font_override("font", HEADING_FONT)
-	_toast_panel.add_child(_toast_label)
+	_toast_label.add_theme_font_size_override("font_size", 13)
+	toast_row.add_child(_toast_label)
 
 	# --- QUEST / MILESTONE COMPLETION BANNER (M13 #67) ---
 	var banner_wrap := HBoxContainer.new()
@@ -1806,13 +1844,14 @@ func _rebuild_tracker_card(focused: Dictionary) -> void:
 			go_btn.custom_minimum_size = Vector2(0, 24)
 			go_btn.add_theme_font_size_override("font_size", 11)
 			style_primary(go_btn)
-			var gsb := go_btn.get_theme_stylebox("normal") as StyleBoxFlat
-			if gsb != null:
-				gsb.content_margin_left = 8.0
-				gsb.content_margin_right = 8.0
-				gsb.content_margin_top = 3.0
-				gsb.content_margin_bottom = 4.0
-				gsb.border_width_bottom = 2
+			for state_name: String in ["normal", "hover", "pressed", "hover_pressed"]:
+				var gsb := go_btn.get_theme_stylebox(state_name) as StyleBoxFlat
+				if gsb != null:
+					gsb.content_margin_left = 8.0
+					gsb.content_margin_right = 8.0
+					gsb.content_margin_top = 3.0
+					gsb.content_margin_bottom = 4.0
+					gsb.border_width_bottom = 1 if state_name in ["pressed", "hover_pressed"] else 2
 			go_btn.pressed.connect(func() -> void: QuestJump.perform(self, open_obj))
 			acts.add_child(go_btn)
 

@@ -90,7 +90,7 @@ and unobstructed so the 3D harbor, boats and lighthouse stay the hero.
 | Bottom right (`ViewsCard`) | Single translucent icon-only camera pill (3 view bookmarks + `VSeparator` + rotate L/R + zoom +/-) | 0.72 alpha idle, 1.0 on hover; 26×28 buttons |
 | Left drawer (`DrawerLayer`) | `DRAWER_WIDTH := 568`, `DRAWER_TOP := 72`, `DRAWER_BOTTOM := 84`, subtle click-to-close backdrop | Holds one `548 px` management panel at a time (keeps top bar, dock and right column clear) |
 | Full-width overlay (`SeaChartLayer`) | `SeaChartPanel` over a dimmed navy click-to-close scrim (`SeaChartBackdrop`, alpha `0.62`) | Opened with `M` or `Chart` inside `Plan Trip` |
-| Center overlay (`CenterOverlays`) | `HudModal` (`EventModal`, 580 wide) over a full-screen `ModalBackdrop`, and toast 72 px from top | Centered headers + symmetric stat tiles. The backdrop blocks clicks, camera and hotkeys |
+| Center overlay (`CenterOverlays`) | `HudModal` (`EventModal`, 580 wide) over a full-screen `ModalBackdrop`, and the toast, always centered in the gap of the top bar (10 px from top), with or without a panel open | Centered headers + symmetric stat tiles. The backdrop blocks clicks, camera and hotkeys |
 
 Fishing HUD zones: title, clock and catch at top-left; Auto-fish / End day
 buttons at top-right; lure panel at bottom-left; hint line at bottom center (16 px,
