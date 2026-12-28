@@ -1041,6 +1041,17 @@ class _SeaChartCanvas extends Control:
 		"kestrel_rock": Color(0.50, 0.54, 0.53),
 	}
 
+	## Below LAND_FULL_SIZE the land shrinks with the chart: its shapes are drawn
+	## in pixels, and a coast wider than the chart crosses itself (#275).
+	const LAND_FULL_SIZE := Vector2(640, 360)
+	const MIN_DRAW_SIZE := Vector2(100, 100)
+	## Pixels from the port. Saltbridge also runs along the left edge of the chart.
+	const LAND_OUTLINES := {
+		"saltbridge": [Vector2(6, -92), Vector2(-14, -56), Vector2(4, -24), Vector2(-6, 6), Vector2(-26, 24), Vector2(-14, 58), Vector2(-34, 96)],
+		"kestrel_rock": [Vector2(-34, 6), Vector2(-28, -14), Vector2(-10, -26), Vector2(14, -24), Vector2(32, -8), Vector2(28, 12), Vector2(6, 18), Vector2(-16, 16)],
+		"skarra": [Vector2(-92, -30), Vector2(-72, -68), Vector2(-18, -76), Vector2(54, -72), Vector2(96, -40), Vector2(88, 4), Vector2(44, -6), Vector2(12, 4), Vector2(-24, 2), Vector2(-58, -10)],
+	}
+
 	var selected_port: String = ""
 	var hovered_port: String = ""
 	var sim: HarborSim
@@ -1138,7 +1149,7 @@ class _SeaChartCanvas extends Control:
 		return ""
 
 	func _draw() -> void:
-		if size.x < 10.0 or size.y < 10.0:
+		if size.x < MIN_DRAW_SIZE.x or size.y < MIN_DRAW_SIZE.y:
 			return
 		# 1. Bathymetry ocean layers (deep -> mid -> shallow coastal shelf)
 		draw_rect(Rect2(Vector2.ZERO, size), SeaChartPanel.SEA_DEEP)
@@ -1206,37 +1217,60 @@ class _SeaChartCanvas extends Control:
 		draw_rect(Rect2(Vector2(6, 6), size - Vector2(12, 12)), Color(0.95, 0.88, 0.70, 0.35), false, 1.5)
 		_draw_scale_bar(Vector2(size.x - 122, size.y - 26))
 
-	func _land(pts: PackedVector2Array, center: Vector2, fill: Color) -> void:
-		draw_colored_polygon(pts, SeaChartPanel.LAND_EDGE)
+	func _land_scale() -> float:
+		return minf(1.0, minf(size.x / LAND_FULL_SIZE.x, size.y / LAND_FULL_SIZE.y))
+
+	## The outline of the land around a harbor, in canvas pixels.
+	func land_outline(harbor_id: String) -> PackedVector2Array:
+		var k := _land_scale()
+		var pos := _port_pos(harbor_id)
+		var pts := PackedVector2Array()
+		if harbor_id == "saltbridge":
+			pts.append_array([Vector2.ZERO, Vector2(size.x * 0.10, 0)])
+		for off: Vector2 in LAND_OUTLINES[harbor_id]:
+			pts.append(pos + off * k)
+		if harbor_id == "saltbridge":
+			pts.append(Vector2(0, pos.y + 128.0 * k))
+		return pts
+
+	## The same outline pulled inwards, so a strip of beach shows around the land.
+	func land_inner(harbor_id: String, pts: PackedVector2Array) -> PackedVector2Array:
+		var pos := _port_pos(harbor_id)
+		var center := pos
+		var pull := 0.12
+		if harbor_id == "saltbridge":
+			center = Vector2(0, pos.y * 0.5)
+		elif harbor_id == SimHarbor.HOME:
+			center = pos + Vector2(0, -36) * _land_scale()
+			pull = 0.14
 		var inner := PackedVector2Array()
 		for p in pts:
-			inner.append(p.lerp(center, 0.12))
-		draw_colored_polygon(inner, fill)
-		draw_polyline(pts, Color(0.28, 0.36, 0.24, 0.75), 1.6)
+			inner.append(p.lerp(center, pull))
+		return inner
+
+	func _land(harbor_id: String, fill: Color, edge_width: float) -> void:
+		var pts := land_outline(harbor_id)
+		draw_colored_polygon(pts, SeaChartPanel.LAND_EDGE)
+		draw_colored_polygon(land_inner(harbor_id, pts), fill)
+		draw_polyline(pts, Color(0.28, 0.36, 0.24, 0.75), edge_width)
 
 	func _draw_branch_ports() -> void:
+		var k := _land_scale()
 		# Saltbridge: the mainland coast runs down the left edge.
 		var salt := _port_pos("saltbridge")
 		draw_circle(salt, size.y * 0.17, Color(SeaChartPanel.SEA_SHALLOW, 0.35))
-		var coast := PackedVector2Array([Vector2(0, 0), Vector2(size.x * 0.10, 0)])
-		for off: Vector2 in [Vector2(6, -92), Vector2(-14, -56), Vector2(4, -24), Vector2(-6, 6), Vector2(-26, 24), Vector2(-14, 58), Vector2(-34, 96)]:
-			coast.append(salt + off)
-		coast.append(Vector2(0, salt.y + 128))
-		_land(coast, Vector2(0, salt.y * 0.5), PORT_LAND["saltbridge"])
+		_land("saltbridge", PORT_LAND["saltbridge"], 1.6)
 		for off: Vector2 in [Vector2(-34, -20), Vector2(-24, -26), Vector2(-14, -18), Vector2(-30, -8), Vector2(-18, -6)]:
-			draw_rect(Rect2(salt + off, Vector2(8, 7)), Color(0.66, 0.28, 0.20))
-		draw_rect(Rect2(salt + Vector2(-40, -32), Vector2(4, 14)), Color(0.52, 0.24, 0.18)) # cannery stack
+			draw_rect(Rect2(salt + off * k, Vector2(8, 7) * k), Color(0.66, 0.28, 0.20))
+		draw_rect(Rect2(salt + Vector2(-40, -32) * k, Vector2(4, 14) * k), Color(0.52, 0.24, 0.18)) # cannery stack
 		# Kestrel Rock: a bare rock with its lighthouse.
 		var rock := _port_pos("kestrel_rock")
 		draw_circle(rock, size.y * 0.14, Color(SeaChartPanel.SEA_SHALLOW, 0.35))
-		var isle := PackedVector2Array()
-		for off: Vector2 in [Vector2(-34, 6), Vector2(-28, -14), Vector2(-10, -26), Vector2(14, -24), Vector2(32, -8), Vector2(28, 12), Vector2(6, 18), Vector2(-16, 16)]:
-			isle.append(rock + off)
-		_land(isle, rock, PORT_LAND["kestrel_rock"])
-		draw_rect(Rect2(rock + Vector2(-3, -34), Vector2(7, 20)), Color(0.93, 0.90, 0.84))
-		draw_rect(Rect2(rock + Vector2(-3, -28), Vector2(7, 5)), Color(0.70, 0.22, 0.17))
+		_land("kestrel_rock", PORT_LAND["kestrel_rock"], 1.6)
+		draw_rect(Rect2(rock + Vector2(-3, -34) * k, Vector2(7, 20) * k), Color(0.93, 0.90, 0.84))
+		draw_rect(Rect2(rock + Vector2(-3, -28) * k, Vector2(7, 5) * k), Color(0.70, 0.22, 0.17))
 		var glow := 0.5 + 0.5 * sin(anim_time * 2.2 + 1.0)
-		draw_circle(rock + Vector2(0.5, -36), 4.0 + glow * 3.0, Color(1.0, 0.85, 0.45, 0.45))
+		draw_circle(rock + Vector2(0.5, -36) * k, (4.0 + glow * 3.0) * k, Color(1.0, 0.85, 0.45, 0.45))
 		for hid: String in SeaChartPanel.PORT_UV:
 			_draw_port_tag(hid)
 
@@ -1290,38 +1324,22 @@ class _SeaChartCanvas extends Control:
 		draw_texture_rect(HudIcons.get_icon("boat"), Rect2(pos - Vector2(6, 6), Vector2(12, 12)), false)
 
 	func _draw_skarra_isle(cove: Vector2) -> void:
-		var pts := PackedVector2Array([
-			cove + Vector2(-92, -30),
-			cove + Vector2(-72, -68),
-			cove + Vector2(-18, -76),
-			cove + Vector2(54, -72),
-			cove + Vector2(96, -40),
-			cove + Vector2(88, 4),
-			cove + Vector2(44, -6),
-			cove + Vector2(12, 4),
-			cove + Vector2(-24, 2),
-			cove + Vector2(-58, -10),
-		])
-		draw_colored_polygon(pts, SeaChartPanel.LAND_EDGE)
-		var inner := PackedVector2Array()
-		for p in pts:
-			inner.append(p.lerp(cove + Vector2(0, -36), 0.14))
-		draw_colored_polygon(inner, SeaChartPanel.LAND_FILL)
-		draw_polyline(pts, Color(0.28, 0.36, 0.24, 0.75), 1.8)
+		var k := _land_scale()
+		_land(SimHarbor.HOME, SeaChartPanel.LAND_FILL, 1.8)
 		# Tiny Lyngvik rooftops
-		for house_off in [Vector2(-16, -34), Vector2(2, -38), Vector2(18, -32), Vector2(-4, -24)]:
-			draw_rect(Rect2(cove + house_off, Vector2(9, 7)), Color(0.68, 0.22, 0.18))
+		for house_off: Vector2 in [Vector2(-16, -34), Vector2(2, -38), Vector2(18, -32), Vector2(-4, -24)]:
+			draw_rect(Rect2(cove + house_off * k, Vector2(9, 7) * k), Color(0.68, 0.22, 0.18))
 		# Headland lighthouse marker
-		var lh_pos := cove + Vector2(74, -12)
+		var lh_pos := cove + Vector2(74, -12) * k
 		var pulse := 0.5 + 0.5 * sin(anim_time * 3.0)
 		var lh_open := sim != null and sim.town != null and sim.town.is_open("lighthouse")
 		if lh_open:
-			draw_circle(lh_pos, 11.0 + pulse * 5.0, Color(1.0, 0.85, 0.45, 0.28))
-		draw_circle(lh_pos, 4.5, Color(1.0, 0.88, 0.55) if lh_open else Color(0.85, 0.82, 0.74))
+			draw_circle(lh_pos, (11.0 + pulse * 5.0) * k, Color(1.0, 0.85, 0.45, 0.28))
+		draw_circle(lh_pos, 4.5 * k, Color(1.0, 0.88, 0.55) if lh_open else Color(0.85, 0.82, 0.74))
 		# Cove pier tick
-		draw_line(cove + Vector2(0, -6), cove + Vector2(0, 8), Color(0.92, 0.80, 0.60), 4.0)
+		draw_line(cove + Vector2(0, -6) * k, cove + Vector2(0, 8) * k, Color(0.92, 0.80, 0.60), 4.0 * k)
 		var font := SeaChartPanel.HEADING_FONT
-		draw_string(font, cove + Vector2(-46, -50), Loc.t("SKARRA ISLE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.98, 0.96, 0.90))
+		draw_string(font, cove + Vector2(-46, -50) * k, Loc.t("SKARRA ISLE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.98, 0.96, 0.90))
 
 	func _draw_compass_rose(center: Vector2, r: float) -> void:
 		var line_col := Color(0.96, 0.90, 0.76, 0.45)
