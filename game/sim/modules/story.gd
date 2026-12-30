@@ -97,6 +97,11 @@ func load_data() -> void:
 							legends_by_id[lid] = entry
 
 
+## False only in a new harbor that was saved before its first scene.
+func has_begun() -> bool:
+	return chapter != "" or active_chapter != "" or not flags.is_empty()
+
+
 ## Starts a brand-new story run in the Prologue (S1 ferry arrival + S2 shack).
 func begin_new_game(play_intro_cutscene: bool = true) -> void:
 	var s := sim()
