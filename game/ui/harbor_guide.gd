@@ -164,6 +164,11 @@ func is_locked() -> bool:
 	return is_running() and not _replay and step_index() < _steps.size() - 1
 
 
+## The first day keeps the clock stopped, and Pause locked, up to the step about time.
+func holds_clock() -> bool:
+	return is_locked() and step_id() != "day"
+
+
 func step_id() -> String:
 	return str(current_step().get("id", ""))
 
@@ -298,7 +303,10 @@ func start(replay: bool = false) -> void:
 func skip() -> void:
 	if not is_running():
 		return
+	var held := holds_clock()
 	_finish()
+	if held:
+		hud.set_speed(1)
 	hud.show_toast("Gunnar's notes are in the harbor menu (Esc) under Help.")
 
 

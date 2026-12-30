@@ -138,8 +138,17 @@ func _start_post_load_routines() -> void:
 	elif _bench in ["m11", "m11_night"]:
 		_start_m11_bench.call_deferred()
 	elif _is_new_game:
-		_walk.set_on_foot(true, true) # Gunnar explains the keys
-		sim.story.begin_new_game.call_deferred(true)
+		_begin_first_day()
+
+
+func _begin_first_day() -> void:
+	_walk.set_on_foot(true, true) # Gunnar explains the keys
+	sim.story.begin_new_game.call_deferred(true)
+
+
+## A new game is saved at once, so a save can be older than its own first scene.
+func _is_untouched() -> bool:
+	return not sim.story.has_begun() and sim.calendar.total_days == 0
 
 
 func is_load_complete() -> bool:
@@ -432,6 +441,7 @@ func _apply_launch_params(cfg: Dictionary) -> void:
 			if home != "":
 				sim.current_slot = home # the autosave knows whose it is
 			_is_loaded_game = true
+			_is_new_game = _is_untouched()
 	else:
 		sim.player_name = str(cfg.get("player_name", "Skipper"))
 		sim.player_look = str(cfg.get("player_look", "oilskin"))
@@ -692,10 +702,12 @@ func _apply_shore(mask_path: String, bounds: Vector4, rect_a: Variant, rect_b: V
 # --- Pause and the harbor menu (M19 #134, #136) ---
 
 ## True while Pause holds the harbor still. Cutscenes and the fishing view run
-## on their own time.
+## on their own time. The first day stops only the clock: nobody could press Pause
+## to go on, and the player has to walk.
 func is_world_paused() -> bool:
 	return pause_freezes_world and _harbor_hud != null and _harbor_hud.visible \
-		and _harbor_hud.is_clock_stopped() and not _harbor_hud.get_cutscene_player().is_playing()
+		and _harbor_hud.is_clock_stopped() and not _harbor_hud.get_cutscene_player().is_playing() \
+		and not (_harbor_hud.guide != null and _harbor_hud.guide.holds_clock())
 
 
 ## Pause stops everything that moves in the world (#309): crew, boats, sea,
@@ -1281,6 +1293,8 @@ func _on_harbor_loaded() -> void:
 	_sync_music_state()
 	_sync_world_pause(true)
 	_walk.on_loaded()
+	if _is_untouched():
+		_begin_first_day()
 
 
 ## Gunnar's first day and tips, above both the harbor and the fishing HUD.

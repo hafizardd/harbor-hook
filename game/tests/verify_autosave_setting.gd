@@ -120,6 +120,7 @@ func _test_periodic_autosave_and_deferral(settings: Node) -> void:
 	settings.call("set_autosave_minutes", 5, false)
 	var seed_sim := HarborSim.new(303)
 	seed_sim.player_name = "Nora"
+	seed_sim.story.set_flag(SimStory.TUTORIAL_FLAG, HarborGuide.FINISHED) # a harbor past its first scene
 	seed_sim.save_slot("slot_1")
 	var router := root.get_node("SceneRouter")
 	router.set("_pending_params", {"load_save": true, "load_path": SaveGame.slot_path("slot_1")})
