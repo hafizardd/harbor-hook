@@ -4,9 +4,13 @@ extends SimModule
 
 const RIVAL_GROWTH: float = 0.6 # kg a year
 const EVENT_INTERVAL_DAYS: int = 20
+const FESTIVALS_PATH := "res://data/festivals.json"
+## The festival at which Lyngvik votes.
+const VOTE_FESTIVAL := "harbor"
 
 var events_pool: Array[Dictionary] = []
 var festival_rivals: Array[Dictionary] = []
+var festivals: Array[Dictionary] = [] # {id, name, season, day, icon, text}
 var pending_event: Dictionary = {}
 var days_since_event: int = 0
 var festival_wins: int = 0
@@ -21,6 +25,7 @@ func module_id() -> String:
 
 
 func load_data() -> void:
+	SimModule.load_json_list(FESTIVALS_PATH, "festivals", festivals, {})
 	events_pool.clear()
 	festival_rivals.clear()
 	var path := "res://data/events.json"
@@ -46,11 +51,19 @@ func tick_day() -> void:
 		var ev: Dictionary = events_pool[s.rng.randi() % events_pool.size()]
 		trigger_event(str(ev["id"]))
 
-	if s.calendar.get_season() == "autumn" and s.calendar.day_of_season == 15:
+	if str(festival_today().get("id", "")) == VOTE_FESTIVAL:
 		if s.story != null and s.story.is_vote_due():
 			s.story.trigger_council_vote()
 		else:
 			s.festival_ready.emit(get_festival_rivals())
+
+
+## The festival on this date, or {}.
+func festival_today() -> Dictionary:
+	for fest in festivals:
+		if str(fest["season"]) == sim().calendar.get_season() and int(fest["day"]) == sim().calendar.day_of_season:
+			return fest
+	return {}
 
 
 func trigger_event(event_id: String) -> Dictionary:

@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "festivals": [
+    {"id": "harbor", "name": "Harbor Festival", "season": "autumn", "day": 15, "icon": "trophy", "text": "The big contest: land the heaviest catch of the day."}
+  ]
+}

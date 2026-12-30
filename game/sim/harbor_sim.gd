@@ -54,6 +54,9 @@ signal chapter_changed(chapter_id: String)
 signal story_flag_set(flag: String, value: Variant)
 ## Pella's kitchen (#111). A sold dish is {recipe_id, name, tier, pay}.
 signal kitchen_changed
+## Season goals (#295): one was chosen, or a bronze, silver or gold step was paid.
+signal ambitions_changed
+signal ambition_reached(medal: String, goal: String, pay: Dictionary)
 signal dish_sold(info: Dictionary)
 ## M14 weather, ecology & aquarium.
 signal weather_changed(info: Dictionary)
@@ -110,6 +113,7 @@ var branches: SimBranches
 var freight: SimFreight
 var unlocks: SimUnlocks
 var kitchen: SimKitchen
+var ambitions: SimAmbitions
 
 # --- Harbors (M16 #91) ---
 ## The home harbor. Company-wide modules (quests, town, events...) use it.
@@ -154,6 +158,7 @@ func _init(seed_val: int = 2026) -> void:
 	branches = SimBranches.new(self)
 	unlocks = SimUnlocks.new(self)
 	kitchen = SimKitchen.new(self)
+	ambitions = SimAmbitions.new(self)
 
 	layout.load_data()
 	town.load_data()
@@ -170,6 +175,7 @@ func _init(seed_val: int = 2026) -> void:
 	branches.load_data()
 	kitchen.load_data()
 	unlocks.load_data()
+	ambitions.load_data()
 	ecology.ensure_initialized()
 	market.init_market()
 	quests.refresh_board(true) # needs every module: grounds, buyers, season
@@ -177,7 +183,7 @@ func _init(seed_val: int = 2026) -> void:
 
 ## Every module in save / tick order.
 func get_modules() -> Array[SimModule]:
-	return [calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, home.pots, events, quests, story, town, ecology, weather, aquarium, branches, freight, kitchen, unlocks]
+	return [calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, home.pots, events, quests, story, town, ecology, weather, aquarium, branches, freight, kitchen, unlocks, ambitions]
 
 
 # --- Harbors: context and view (M16 #91) ---
@@ -693,6 +699,7 @@ func tick_day() -> Dictionary:
 	# Quests, notice board refresh, deadlines and buyer contracts (M13)
 	quests.tick_day()
 	unlocks.check()
+	ambitions.tick_day()
 
 	# Year-end review on rollover
 	if rolled_year:

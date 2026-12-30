@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "rank_scale": [1.0, 1.25, 1.6, 2.0, 2.5, 3.0, 3.0],
+  "money_scale": [1.0, 2.0, 4.0, 7.0, 11.0, 15.0, 15.0],
+  "rewards": [
+    {"money": 60, "know_how": 2, "reputation": 0.03},
+    {"money": 120, "know_how": 4, "reputation": 0.05},
+    {"money": 240, "know_how": 7, "reputation": 0.08}
+  ],
+  "ambitions": [
+    {"id": "hand_fish", "text": "Land fish by hand", "path": "angler", "name": "Hands on the rod", "label": "Land %s fish by hand", "metric": "hand_fish", "steps": [12, 24, 40], "icon": "rod"},
+    {"id": "species", "text": "Log new species", "path": "angler", "name": "New faces in the net", "label": "Log %s new species", "metric": "species", "steps": [2, 4, 6], "icon": "book", "flat": true},
+    {"id": "grade_a", "text": "Sell fresh Grade A fish", "path": "angler", "name": "Only the finest", "label": "Sell %s fresh Grade A fish", "metric": "grade_a", "steps": [8, 18, 32], "icon": "star"},
+    {"id": "sold_money", "text": "Earn money from fish", "path": "trader", "name": "A full till", "label": "Sell fish for $%s", "metric": "sold_money", "steps": [400, 800, 1400], "icon": "coin", "money": true},
+    {"id": "sold_kg", "text": "Sell fish by weight", "path": "trader", "name": "Heavy crates", "label": "Sell %s kg of fish", "metric": "sold_kg", "steps": [50, 100, 170], "icon": "crate"},
+    {"id": "trips", "text": "Finish crew trips", "path": "trader", "name": "Boats that never rest", "label": "Finish %s crew trips", "metric": "trips", "steps": [2, 4, 7], "icon": "boat", "needs": "skipper"},
+    {"id": "hearts", "text": "Earn hearts in Lyngvik", "path": "neighbour", "name": "Friend of the island", "label": "Earn %s hearts in Lyngvik", "metric": "hearts", "steps": [2, 3, 5], "icon": "heart", "flat": true},
+    {"id": "requests", "text": "Finish side quests", "path": "neighbour", "name": "Always a helping hand", "label": "Finish %s side quests", "metric": "requests", "steps": [2, 4, 6], "icon": "quest", "flat": true, "needs": "story"},
+    {"id": "dishes", "text": "Serve dishes at Pella's", "path": "neighbour", "name": "Supper for everyone", "label": "Serve %s dishes at Pella's", "metric": "dishes", "steps": [4, 8, 14], "icon": "galley", "flat": true, "needs": "kitchen"}
+  ]
+}

@@ -10687,3 +10687,216 @@ msgstr "Baca lagi tawaran Calder Voss untuk teluk ini."
 
 msgid "The story is told: %s"
 msgstr "Akhir cerita: %s"
+
+msgid "A full till"
+msgstr "Laci uang penuh"
+
+msgid "Always a helping hand"
+msgstr "Selalu siap membantu"
+
+msgid "Boats that never rest"
+msgstr "Kapal yang tak pernah diam"
+
+msgid "Earn %s hearts in Lyngvik"
+msgstr "Dapatkan %s hati di Lyngvik"
+
+msgid "Earn hearts in Lyngvik"
+msgstr "Dapatkan hati warga Lyngvik"
+
+msgid "Earn money from fish"
+msgstr "Cari uang dari ikan"
+
+msgid "Finish %s crew trips"
+msgstr "Selesaikan %s trip kru"
+
+msgid "Finish %s side quests"
+msgstr "Selesaikan %s misi sampingan"
+
+msgid "Finish crew trips"
+msgstr "Selesaikan trip kru"
+
+msgid "Finish side quests"
+msgstr "Selesaikan misi sampingan"
+
+msgid "Friend of the island"
+msgstr "Sahabat pulau"
+
+msgid "Hands on the rod"
+msgstr "Tangan di joran"
+
+msgid "Heavy crates"
+msgstr "Peti yang berat"
+
+msgid "Land %s fish by hand"
+msgstr "Pancing %s ikan sendiri"
+
+msgid "Land fish by hand"
+msgstr "Pancing ikan sendiri"
+
+msgid "Log %s new species"
+msgstr "Catat %s spesies baru"
+
+msgid "Log new species"
+msgstr "Catat spesies baru"
+
+msgid "New faces in the net"
+msgstr "Wajah baru di jaring"
+
+msgid "Only the finest"
+msgstr "Hanya yang terbaik"
+
+msgid "Sell %s fresh Grade A fish"
+msgstr "Jual %s ikan segar Grade A"
+
+msgid "Sell %s kg of fish"
+msgstr "Jual %s kg ikan"
+
+msgid "Sell fish by weight"
+msgstr "Jual ikan sebanyak-banyaknya"
+
+msgid "Sell fish for $%s"
+msgstr "Jual ikan senilai $%s"
+
+msgid "Sell fresh Grade A fish"
+msgstr "Jual ikan segar Grade A"
+
+msgid "Serve %s dishes at Pella's"
+msgstr "Sajikan %s masakan di tempat Pella"
+
+msgid "Serve dishes at Pella's"
+msgstr "Sajikan masakan di tempat Pella"
+
+msgid "Supper for everyone"
+msgstr "Makan malam untuk semua"
+
+msgid "The big contest: land the heaviest catch of the day."
+msgstr "Lomba besar: siapa yang tangkapannya paling berat hari itu?"
+
+msgid "%s in 3 days."
+msgstr "%s 3 hari lagi."
+
+msgid "%s is today!"
+msgstr "%s hari ini!"
+
+msgid "%s medal: %s (+%s)"
+msgstr "Medali %s: %s (+%s)"
+
+msgid "It is %s's birthday today."
+msgstr "Hari ini ulang tahun %s."
+
+msgid "Open the calendar (Y)"
+msgstr "Buka kalender (Y)"
+
+msgid "Season goal: %s. Open the calendar with Y."
+msgstr "Target musim ini: %s. Buka kalender dengan Y."
+
+msgid "%s begins"
+msgstr "Awal %s"
+
+msgid "%s comes home"
+msgstr "%s pulang"
+
+msgid "%s is finished"
+msgstr "%s selesai dibangun"
+
+msgid "%s's birthday"
+msgstr "Ulang tahun %s"
+
+msgid "A gift counts three times on this day."
+msgstr "Hadiah di hari ini bernilai tiga kali lipat."
+
+msgid "Ferry to %s arrives"
+msgstr "Feri ke %s tiba"
+
+msgid "Last day for this quest."
+msgstr "Hari terakhir untuk misi ini."
+
+msgid "Lyngvik chooses who looks after the bay."
+msgstr "Lyngvik memilih siapa yang menjaga teluk."
+
+msgid "The boat"
+msgstr "Kapal"
+
+msgid "The delivery is due."
+msgstr "Batas akhir pengiriman."
+
+msgid "Time to choose a new season goal."
+msgstr "Waktunya memilih target musim yang baru."
+
+msgid "Bronze"
+msgstr "Perunggu"
+
+msgid "Gold"
+msgstr "Emas"
+
+msgid "Silver"
+msgstr "Perak"
+
+msgid "That goal is not on offer this season."
+msgstr "Target itu tidak ada musim ini."
+
+msgid "You already have a goal for this season."
+msgstr "Kamu sudah punya target untuk musim ini."
+
+msgid "%s at %s: +%s"
+msgstr "%s di %s: +%s"
+
+msgid "Choose a season goal"
+msgstr "Pilih target musim ini"
+
+msgid "Decide later in the calendar"
+msgstr "Nanti saja, lewat kalender"
+
+msgid "One goal until the season ends. Every step pays at once."
+msgstr "Satu target sampai akhir musim. Tiap tingkat langsung dibayar."
+
+msgid "Season goal: %s"
+msgstr "Target musim ini: %s"
+
+msgid "%d days ago"
+msgstr "%d hari lalu"
+
+msgid "%s Day %d"
+msgstr "%s Hari ke-%d"
+
+msgid "%s, Year %d"
+msgstr "%s, Tahun %d"
+
+msgid "Calendar"
+msgstr "Kalender"
+
+msgid "Choose a goal"
+msgstr "Pilih target"
+
+msgid "In %d days"
+msgstr "%d hari lagi"
+
+msgid "Nothing planned for this day."
+msgstr "Tidak ada acara di hari ini."
+
+msgid "Nothing planned today. %s is in %d days."
+msgstr "Hari ini tidak ada acara. %s %d hari lagi."
+
+msgid "Season after"
+msgstr "Musim berikutnya"
+
+msgid "Season before"
+msgstr "Musim sebelumnya"
+
+msgid "Season goal"
+msgstr "Target musim ini"
+
+msgid "Show"
+msgstr "Lihat"
+
+msgid "Tomorrow"
+msgstr "Besok"
+
+msgid "%s, Year %d: %s"
+msgstr "%s, Tahun %d: %s"
+
+msgid "Reach a step of your season goal, and its medal hangs here when the season ends."
+msgstr "Capai satu tingkat target musimmu, medalinya dipajang di sini saat musim berakhir."
+
+msgid "Season medals"
+msgstr "Medali musim"

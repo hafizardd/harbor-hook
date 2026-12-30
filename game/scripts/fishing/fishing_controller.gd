@@ -948,7 +948,8 @@ func finish() -> void:
 
 
 func _finish(played: float) -> void:
-	if state == State.SUMMARY:
+	# Leaving the pier before a session has begun leaves nothing to sum up.
+	if state == State.SUMMARY or result == null:
 		return
 	play_log.on_finish(played, result)
 	charging = false

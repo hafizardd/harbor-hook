@@ -5,6 +5,7 @@ extends Button
 
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
 const PAD := 14
+const MAX_WIDTH := 240.0
 const FISH_PX := 74.0
 const PLATE_HEIGHT := 92.0
 ## Fish nobody has landed yet stay a dark shape.
@@ -40,8 +41,10 @@ func setup(title: String, icon_name: String = "") -> void:
 	lbl.name = "CardTitle"
 
 
+## Grows with its rows, so a longer language never runs over the edge.
 func _fit() -> void:
-	custom_minimum_size.y = _inner.get_combined_minimum_size().y
+	var need := _inner.get_combined_minimum_size()
+	custom_minimum_size = Vector2(minf(need.x, MAX_WIDTH), need.y)
 
 
 ## Fish on a plate of water above the name.

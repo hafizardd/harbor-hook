@@ -616,6 +616,28 @@ func _show_dish_result(result: Dictionary) -> void:
 	_dismiss_btn.name = "DishDoneBtn"
 
 
+## The season's three goals side by side (#295).
+func show_season_goals() -> void:
+	var offers := sim.ambitions.get_offers()
+	if offers.is_empty() or not sim.ambitions.needs_choice():
+		return
+	_begin("Choose a season goal", "One goal until the season ends. Every step pays at once.", sim.calendar.get_season().capitalize())
+	for offer in offers:
+		var id := str(offer["id"])
+		var steps: Array = offer["steps"]
+		var card := _add_card(str(offer["name"]), str(offer["icon"]), func() -> void:
+			var result := sim.ambitions.choose(id)
+			visible = false
+			hud.show_toast(Loc.f("Season goal: %s", str(offer["name"])) if bool(result["ok"]) else str(result["reason"]))
+			hud.refresh()
+		)
+		card.name = "Goal_%s" % id
+		card.add_text(str(offer["text"]))
+		for i in 3:
+			card.add_fact("star", Loc.f("%s at %s: +%s", [SimAmbitions.MEDALS[i], Money.text(float(steps[i])) if bool(offer["money"]) else Money.digits(float(steps[i])), Money.text(float(sim.ambitions.reward(i)["money"]))]))
+	_dismiss_btn = _add_quiet("Decide later in the calendar", _dismiss)
+
+
 ## Calder Voss buyout confirmation dialog (M15 #87): what the player gets and that there
 ## is no way back. It never says which ending this is.
 func show_buyout_confirm(amount: float) -> void:

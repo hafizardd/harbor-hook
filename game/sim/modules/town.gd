@@ -6,6 +6,7 @@ extends SimModule
 const DATA_PATH := "res://data/town_projects.json"
 const NPCS_PATH := "res://data/npcs.json"
 const MAX_HEARTS: float = 5.0
+const BIRTHDAY_GIFT_MULT: float = 3.0
 const FAVORITE_GIFT_HEARTS: float = 1.0
 const NORMAL_GIFT_HEARTS: float = 0.35
 const TALK_HEARTS: float = 0.05
@@ -265,6 +266,12 @@ func is_favorite_fish(npc_id: String, species_id: String) -> bool:
 	return false
 
 
+func is_birthday(npc_id: String) -> bool:
+	var born: Array = (npcs_by_id.get(npc_id, {}) as Dictionary).get("birthday", []) as Array
+	var today := sim().calendar
+	return born.size() == 2 and str(born[0]) == today.get_season() and int(born[1]) == today.day_of_season
+
+
 ## Gifts one fresh fish from a cold-store crate to an NPC (once per day per NPC).
 func gift_fish(npc_id: String, crate_id: int) -> Dictionary:
 	if not npcs_by_id.has(npc_id):
@@ -282,6 +289,9 @@ func gift_fish(npc_id: String, crate_id: int) -> Dictionary:
 	var sp_name := str(crate.get("species_name", sp_id))
 	var fav := is_favorite_fish(npc_id, sp_id)
 	var delta := FAVORITE_GIFT_HEARTS if fav else NORMAL_GIFT_HEARTS
+	var birthday := is_birthday(npc_id)
+	if birthday:
+		delta *= BIRTHDAY_GIFT_MULT
 
 	s.home.inventory.take_fish(crate_id, 1)
 
@@ -297,6 +307,7 @@ func gift_fish(npc_id: String, crate_id: int) -> Dictionary:
 		"species_id": sp_id,
 		"species_name": sp_name,
 		"favorite": fav,
+		"birthday": birthday,
 		"delta": delta,
 		"hearts": new_hearts,
 	}

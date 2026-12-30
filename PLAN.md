@@ -187,6 +187,8 @@ sections, this one counts.
 | Chapter | The quest card and the journal name the chapter and the step (#293). |
 | Unlocks | Every row says what the thing does before it says what it needs (`gives` in `unlocks.json`, #297). |
 | Kitchen | Dishes sit under "Ready to cook", "Fish still missing" and "Pella teaches these later". A dish without fish has one button that leads to it (#299). |
+| Calendar | A paper wall calendar (`Y`, or click the date): one season a page, festivals, birthdays (gifts count three times), deadlines, boats, freight and works (`SimAgenda`, #291). |
+| Season goals | Each season the player picks one of three goals (angler, trader, neighbour) with bronze, silver and gold steps. A step pays the moment it is reached; the medal hangs in the Awards tab when the season ends (`SimAmbitions`, #295). |
 | Pause | Everything in the world stands still, the sea and the weather too (`WorldTime`, #309). |
 
 ---

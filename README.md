@@ -57,6 +57,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Harbors & Freight: manager rules, ferry, weekly reports | Harbor name in the top bar | `B` |
   | Sail to the next harbor | Sea Chart → harbor → Sail, or Harbors & Freight | `V` |
   | Camera bookmarks: cove / town / headland | Left column's Camera Views buttons | `1` / `2` / `3` |
+  | Open the calendar (festivals, deadlines, season goal) | Click the date in the top bar | `Y` |
   | Pause / resume the harbor (everything in the world stands still) | Top bar's Pause button | `Space` |
   | Photo mode: free camera, hour, filters, frames; on the catch card you pose with the fish | Harbor menu → Photo Mode, or the catch card's button | `K`; `Enter` takes the picture, `N` writes the postcard's title, `Tab` hides the bar, `Esc` leaves |
   | Harbor menu: resume, save or load a slot, photo mode, settings, help, return to title | Top bar's menu button | `Esc` with nothing open |
