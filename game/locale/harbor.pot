@@ -754,8 +754,20 @@ msgstr ""
 msgid "Two days out, one lighthouse, four sheep. Nobody comes to Kestrel Rock by accident."
 msgstr ""
 
+#: data/dialogue/chapter_1.json data/quests/chapter_1.json
+msgid "A Table on the Green"
+msgstr ""
+
 #: data/dialogue/chapter_1.json
 msgid "A good cup of coffee tastes twice as fine when a boat comes home full. Check the Notice Board if you want extra orders for the chalk menu."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "A note inside the lid"
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Alder Smoke"
 msgstr ""
 
 #: data/dialogue/chapter_1.json
@@ -770,6 +782,10 @@ msgstr ""
 msgid "Ask what fish sells best"
 msgstr ""
 
+#: data/dialogue/chapter_1.json data/dialogue/chapter_2.json data/dialogue/chapter_3.json
+msgid "Aunt Solveig"
+msgstr ""
+
 #: data/dialogue/chapter_1.json
 msgid "Bright mackerel, sea trout, or john dory! Every heart we share means I pay even better for hand-caught crates."
 msgstr ""
@@ -780,6 +796,10 @@ msgstr ""
 
 #: data/dialogue/chapter_1.json
 msgid "Bring me squid or kelp wrasse when you can, and I will gladly share my stock survey notes with your Sea Chart."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "By the end I owed more than she was worth. Northgate paid on the day. A week later she had a new name, and she was fishing our own Shelf at night."
 msgstr ""
 
 #: data/dialogue/chapter_1.json data/dialogue/chapter_2.json data/dialogue/finale.json
@@ -804,6 +824,14 @@ msgstr ""
 
 #: data/dialogue/chapter_1.json
 msgid "Cove Survey Notes"
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Did you see the man at the back, with the very clean boots? He didn't clap. He wrote something down. That was Northgate."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Do you know what Northgate calls us in its letters? \"An area without active use.\" They don't want the town. They want the bay with nobody in it, so nobody can see what they take."
 msgstr ""
 
 #: data/dialogue/chapter_1.json data/dialogue/chapter_3.json data/dialogue/finale.json
@@ -834,12 +862,32 @@ msgstr ""
 msgid "First Plate"
 msgstr ""
 
-#: data/dialogue/chapter_1.json data/dialogue/hearts.json data/dialogue/prologue.json
+#: data/dialogue/chapter_1.json
+msgid "Forty boats in the spring. Then thirty-one, then nineteen, and today none. Nobody threw them out. The cod was gone from the Shelf, the bank wanted its money, and a man from Northgate paid cash for empty boats."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "From up here I can see your lamp at night. You can't see mine. Climb up to me when you have breath to spare, and I'll tell you why."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Good. Bring something better than that shiny spoon."
+msgstr ""
+
+#: data/dialogue/chapter_1.json data/dialogue/chapter_4.json data/dialogue/finale.json
 msgid "Gunnar"
 msgstr ""
 
 #: data/dialogue/chapter_1.json
 msgid "Gunnar's Slipway"
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Hal came down to look. He didn't say a word, he just stood there and breathed in. Go and talk to him. And to Mara Quinn, before she comes to you."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Heavy Enough"
 msgstr ""
 
 #: data/dialogue/chapter_1.json
@@ -851,7 +899,27 @@ msgid "I heard an engine out past the marker buoys and nearly dropped the soup p
 msgstr ""
 
 #: data/dialogue/chapter_1.json
+msgid "I stood on the pier and waved to every one of them. One day somebody will ask why they left, and everybody will have a different answer. I wrote mine on five pages."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "I watched you from the quay. You reel like someone with a ferry to catch. But the fish stayed on."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "I'll be there"
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "If the green is full for one evening, I can put that letter in the stove. So I'm not waiting for the calendar. We hang up the lanterns this week. Bring your rod."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
 msgid "If you bring fish, I will open the café again. Three clean deliveries of Grade B or better and I will hang the lantern out front."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "It started with fish rotting on the quay. Two hot summers and not enough ice. She always said a real cold store and a smoker would have bought us time."
 msgstr ""
 
 #: data/dialogue/chapter_1.json
@@ -860,10 +928,6 @@ msgstr ""
 
 #: data/dialogue/chapter_1.json
 msgid "Keep the harbor thriving and Northgate Trawling will have a hard time convincing anyone to sell."
-msgstr ""
-
-#: data/dialogue/chapter_1.json
-msgid "Keep your nets honest and your coffers steady. Lyngvik is waking up."
 msgstr ""
 
 #: data/dialogue/chapter_1.json
@@ -894,7 +958,7 @@ msgstr ""
 msgid "Mainland docks pay well when the crates arrive cold. Give me steady trade and I will cut your ferry freight rates every step of the way."
 msgstr ""
 
-#: data/dialogue/chapter_1.json data/dialogue/hearts.json data/events.json
+#: data/dialogue/chapter_1.json data/dialogue/chapter_3.json data/dialogue/chapter_4.json
 msgid "Mara Quinn"
 msgstr ""
 
@@ -911,7 +975,15 @@ msgid "My family fished Skarra waters for three generations. Nothing wakes up a 
 msgstr ""
 
 #: data/dialogue/chapter_1.json
+msgid "My mother fished here, and so did hers. We were the last to leave and I was the first to come back. I'd like it to have been worth the fare."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
 msgid "Northgate Business"
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Now that's a sentence I like. I'll get my hammer."
 msgstr ""
 
 #: data/dialogue/chapter_1.json data/dialogue/chapter_2.json data/dialogue/finale.json
@@ -926,16 +998,12 @@ msgstr ""
 msgid "Old Sea Tales"
 msgstr ""
 
-#: data/dialogue/chapter_1.json data/dialogue/chapter_2.json data/dialogue/finale.json
+#: data/dialogue/chapter_1.json data/dialogue/chapter_2.json data/dialogue/chapter_3.json
 msgid "Pella"
 msgstr ""
 
 #: data/dialogue/chapter_1.json ui/quest_jump.gd
 msgid "Pella's Kitchen"
-msgstr ""
-
-#: data/dialogue/chapter_1.json
-msgid "Pella's windows are glowing, the smoker chimney smells like old times, and the council has approved plans for a proper Tier 2 Dock."
 msgstr ""
 
 #: data/dialogue/chapter_1.json
@@ -951,7 +1019,23 @@ msgid "Respect the fish, keep ice tight, and your crew will stick with you throu
 msgstr ""
 
 #: data/dialogue/chapter_1.json
+msgid "Room for Two"
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Room for two boats, and she doesn't creak. I stood on her at five this morning to be sure."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
 msgid "Seal Rocks looks calm in the morning, but the tide flips like a trout. Always train your deckhands before sending them out past the shelf."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "She cut five pages out of the logbook last autumn and gave each to somebody she trusted. This one was mine."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "She didn't tell me, and I didn't ask. They'll come to you when it's time. Start with the ice."
 msgstr ""
 
 #: data/dialogue/chapter_1.json
@@ -959,11 +1043,51 @@ msgid "She holds tight for coastal work. Bring me cod or haddock sometime and I 
 msgstr ""
 
 #: data/dialogue/chapter_1.json
+msgid "She said \"we\". I think that's the first time anybody here has."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
 msgid "Shutters Half Up"
 msgstr ""
 
 #: data/dialogue/chapter_1.json
-msgid "Solveig's heir? Not bad at all. The whole slope came down to watch the scales tonight."
+msgid "Sixty-one people. I counted them twice. The council has approved the plans for a real dock, and nobody even asked what it costs."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Smell that? Alder. The whole slope used to smell like this in autumn. I'd forgotten."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "So don't fish the way I did. Catch fewer. Catch better."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "So you're what Solveig left us. I thought you'd be taller."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Solveig's Lure Box"
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Solveig's kid. Not bad. Not bad at all. The whole slope came down to look at the scales."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Somebody to Beat"
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Somebody to beat. Do you know how dull it is to win against yourself?"
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "The Biggest Boat"
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "The First Page"
 msgstr ""
 
 #: data/dialogue/chapter_1.json
@@ -971,7 +1095,47 @@ msgid "The brass lamp still shines when I polish it. One day we will light that 
 msgstr ""
 
 #: data/dialogue/chapter_1.json
+msgid "The café is warm again, then. I said I'd wait for that."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "The festival used to have forty tables. Last year it had one. It was mine, and it was biscuits."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "The red one belonged to Mara's grandmother. I won it fairly. Don't mention it to Mara."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
 msgid "The stove is lit, and it is yours whenever you like. Choose a dish and I will tell you what goes in it."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Then let's build them"
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "There's a contest, the Harbor Cup. Four boats entered last year and one of them sank. Win something, and people here will look up from their windows again."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "They came because she's gone. They thought there would be nobody here."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Three years of nets coming up half empty. We blamed the seals. We blamed the weather. We never blamed the big trawlers we were so proud of, and mine was the biggest."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "To whoever opens this: the big ones at the bottom aren't shy. They're slow. Let the lure sink, count to five and wait."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Torn page, 1 of 5"
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Two lead jigs, dry as the day she put them away. Down to the bottom, then."
 msgstr ""
 
 #: data/dialogue/chapter_1.json
@@ -982,24 +1146,60 @@ msgstr ""
 msgid "We will keep your kitchen busy"
 msgstr ""
 
+#: data/dialogue/chapter_1.json
+msgid "What's in it for you?"
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Who has the other pages?"
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Word is out, by the way. Pella is borrowing chairs. You'd better see Ingrid before she writes a speech."
+msgstr ""
+
+#: data/dialogue/chapter_1.json data/dialogue/chapter_2.json data/dialogue/chapter_3.json
+msgid "You"
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "You want to know why I sold my trawler. They all do. They ask it with their eyebrows."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
+msgid "Your aunt had a box of lures that nobody else was allowed to touch. If I were you, I'd find that before I found me."
+msgstr ""
+
+#: data/dialogue/chapter_2.json data/quests/chapter_2.json
+msgid "A Hundred and Four Steps"
+msgstr ""
+
+#: data/dialogue/chapter_2.json
+msgid "A hundred and four steps. Sit down, everybody does."
+msgstr ""
+
+#: data/dialogue/chapter_2.json
+msgid "All Three"
+msgstr ""
+
 #: data/dialogue/chapter_2.json
 msgid "Ask to see the contract"
 msgstr ""
 
 #: data/dialogue/chapter_2.json
-msgid "Fair enough. Your harbor, your ledger. Just watch how cold those waters get when Northgate fishes the Outer Shelf."
+msgid "Calder Voss, Northgate Trawling. You have a sound pier, a brave little lamp and no debts. That last part is very inconvenient for us."
 msgstr ""
 
 #: data/dialogue/chapter_2.json
-msgid "Good timber, brave little lamp. Still, winter storms punish small harbors. Northgate Trawling wants exclusive rights to the bay."
-msgstr ""
-
-#: data/dialogue/chapter_2.json
-msgid "I am offering twelve thousand on the table. Keep Solveig's shack, retire early, and let steel trawlers run Skarra waters."
+msgid "Fair enough. Your aunt said the same, and she made better coffee. Do watch the Outer Shelf, though. We'll be fishing it."
 msgstr ""
 
 #: data/dialogue/chapter_2.json
 msgid "I can see the sweep from the soup pot! Even the gulls look relieved."
+msgstr ""
+
+#: data/dialogue/chapter_2.json
+msgid "Nine years of sardines. She never told the town, she thought they'd be ashamed. So Northgate has no paper on us any more. Now they need somebody to sign. That's you."
 msgstr ""
 
 #: data/dialogue/chapter_2.json data/quests/chapter_2.json
@@ -1007,7 +1207,15 @@ msgid "Northgate at the Pier"
 msgstr ""
 
 #: data/dialogue/chapter_2.json
+msgid "Now she needs glass, oil and somebody to pay for it. The town has half a wallet. I'm hoping you have the other half."
+msgstr ""
+
+#: data/dialogue/chapter_2.json
 msgid "Refuse: Lyngvik is not for sale"
+msgstr ""
+
+#: data/dialogue/chapter_2.json
+msgid "So I took three pieces out of her, so nobody could sell her behind my back. Then I hid them so well that I can't find them. Would you?"
 msgstr ""
 
 #: data/dialogue/chapter_2.json
@@ -1019,19 +1227,67 @@ msgid "Ten winters dark, and look at her now. A warm finger of amber sweeping cl
 msgstr ""
 
 #: data/dialogue/chapter_2.json
+msgid "That is how they do it. They never buy a harbor. They buy what a harbor owes, and then they wait. I paid it back myself. It took nine years. I finished this March."
+msgstr ""
+
+#: data/dialogue/chapter_2.json
 msgid "The Beam Returns"
 msgstr ""
 
 #: data/dialogue/chapter_2.json
-msgid "The terms are right there on the desk. Sign only if you are ready to close the book on Lyngvik."
+msgid "The Second Page"
+msgstr ""
+
+#: data/dialogue/chapter_2.json
+msgid "The burner, the key and the wick box. I could have sworn the key was in the teapot."
+msgstr ""
+
+#: data/dialogue/chapter_2.json
+msgid "The harbor had a loan at the mainland bank. When the fish went, we couldn't pay it. That winter the bank sold the loan, and the buyer was Northgate."
+msgstr ""
+
+#: data/dialogue/chapter_2.json
+msgid "The harbor paid for the oil, and the fleet paid the harbor. When the last boat left, the oil stopped. I've polished her every morning since. Ten years."
+msgstr ""
+
+#: data/dialogue/chapter_2.json
+msgid "The terms are on the desk. Sign only if you're ready to close the book on Lyngvik."
+msgstr ""
+
+#: data/dialogue/chapter_2.json
+msgid "Torn page, 2 of 5"
+msgstr ""
+
+#: data/dialogue/chapter_2.json
+msgid "We want the bay. All of it, for our boats only. I'm offering twelve thousand. Keep the shack, keep the view, and let steel trawlers do the work."
 msgstr ""
 
 #: data/dialogue/chapter_2.json
 msgid "Windows up on the slope are lighting one by one. Night fishing is safe again, and my glass gives you two full days of storm warning."
 msgstr ""
 
-#: data/dialogue/chapter_2.json data/dialogue/chapter_3.json data/dialogue/hearts.json
-msgid "You"
+#: data/dialogue/chapter_2.json
+msgid "Without a lamp the mainland boats go around us. No boats, no buyers. No buyers, no harbor. Northgate knows that well enough. They have asked the council twice to sell them this tower."
+msgstr ""
+
+#: data/dialogue/chapter_2.json
+msgid "You've fished under her now, so you've earned this. Page two. I've read it until the folds gave out."
+msgstr ""
+
+#: data/dialogue/chapter_3.json
+msgid "A Queue in Lyngvik"
+msgstr ""
+
+#: data/dialogue/chapter_3.json
+msgid "But people don't look after numbers. They look after what they've seen. I want a window in this harbor, so a child can stand nose to nose with a cod."
+msgstr ""
+
+#: data/dialogue/chapter_3.json data/quests/chapter_3.json
+msgid "Everybody's Shelf"
+msgstr ""
+
+#: data/dialogue/chapter_3.json
+msgid "I checked her figures. She was completely sure. She was only afraid of what it would do to her neighbors."
 msgstr ""
 
 #: data/dialogue/chapter_3.json
@@ -1039,7 +1295,23 @@ msgid "I stepped off the ferry with a box of waterproof notebooks and bad news. 
 msgstr ""
 
 #: data/dialogue/chapter_3.json
+msgid "I took the numbers to the council. Good people, with boats to pay off. They asked if I was sure. I said, \"not completely\". I have thought about those two words every day since."
+msgstr ""
+
+#: data/dialogue/chapter_3.json
 msgid "I understand payroll weighs heavy, Captain. Still, the Outer Shelf cannot absorb another winter like that."
+msgstr ""
+
+#: data/dialogue/chapter_3.json
+msgid "I wrote down every landing for forty years. Two years before the end I could see it in my own handwriting. The Shelf was dying, and it wasn't Northgate. It was us."
+msgstr ""
+
+#: data/dialogue/chapter_3.json
+msgid "I'd sign that with both hands. It's thirty years late, but I'd sign it."
+msgstr ""
+
+#: data/dialogue/chapter_3.json
+msgid "I'll go around to the others as well. They still listen to me, as long as I leave out the waves."
 msgstr ""
 
 #: data/dialogue/chapter_3.json
@@ -1055,7 +1327,23 @@ msgid "Keep fishing it (+$600 now, -15% stock, -0.25 rep)"
 msgstr ""
 
 #: data/dialogue/chapter_3.json
+msgid "Leave the Shelf alone for a season? My mother would have laughed in your face."
+msgstr ""
+
+#: data/dialogue/chapter_3.json
+msgid "Let them. I'll make the pollock so good that they forget what they were crying about. Put my name down."
+msgstr ""
+
+#: data/dialogue/chapter_3.json
+msgid "My mother also ended up without a boat. Fine. I'll fish the cove, and I'll complain about it every single day."
+msgstr ""
+
+#: data/dialogue/chapter_3.json
 msgid "Next season we bring the mainland ferry home. Juno Park is already waiting by the old landing."
+msgstr ""
+
+#: data/dialogue/chapter_3.json
+msgid "No cod on the menu until the Shelf is well? People will cry."
 msgstr ""
 
 #: data/dialogue/chapter_3.json
@@ -1063,7 +1351,7 @@ msgid "Rest or Keep Fishing?"
 msgstr ""
 
 #: data/dialogue/chapter_3.json
-msgid "Rest the Shelf (+18% recovery, +rep, +hearts)"
+msgid "Rest the Shelf (+8% recovery, +rep, +hearts)"
 msgstr ""
 
 #: data/dialogue/chapter_3.json
@@ -1071,7 +1359,15 @@ msgid "Sail to three grounds so I can confirm the baseline. I will share my stoc
 msgstr ""
 
 #: data/dialogue/chapter_3.json
+msgid "She gave me this in my first summer here. \"For when somebody asks the right question,\" she said. You just asked it."
+msgstr ""
+
+#: data/dialogue/chapter_3.json
 msgid "Six hours hauling on the Outer Shelf and barely a crate of undersized cod. Northgate's lights sat out there all night."
+msgstr ""
+
+#: data/dialogue/chapter_3.json
+msgid "So this time nobody gets to say \"not completely\". Fill your logbook. Every species you can show me is a line they can't argue with."
 msgstr ""
 
 #: data/dialogue/chapter_3.json
@@ -1087,11 +1383,111 @@ msgid "The Shelf Breathes Again"
 msgstr ""
 
 #: data/dialogue/chapter_3.json
+msgid "The Third Page"
+msgstr ""
+
+#: data/dialogue/chapter_3.json
 msgid "The numbers are clear. Slow fish like cod and ling need quiet water to rebuild. Will you publicly rest the Outer Shelf, or keep fishing it through the rush?"
+msgstr ""
+
+#: data/dialogue/chapter_3.json
+msgid "There was a queue. In Lyngvik! I joined it twice, only to stand in it."
+msgstr ""
+
+#: data/dialogue/chapter_3.json
+msgid "This is the moment to ask them. The Shelf only comes back if everybody leaves it alone, not just you. Start with the three who shout the loudest."
+msgstr ""
+
+#: data/dialogue/chapter_3.json
+msgid "Torn page, 3 of 5"
+msgstr ""
+
+#: data/dialogue/chapter_3.json data/quests/chapter_3.json
+msgid "Twelve Lines"
+msgstr ""
+
+#: data/dialogue/chapter_3.json
+msgid "Twelve! Do you know that my institute thinks two of these are gone from this coast? I'm going to write them a very polite letter."
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "A letter to my son. Dear Anders. The lamp is lit. That's a whole letter already, isn't it?"
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "All of it counted, all of it paid. The mainland asked who runs this harbor. I said your name. It felt good to have a name to say."
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "And don't say that I miss them. Say that the boat club needs painting. It's the same thing."
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "Before you put money in this landing, you should read something. It has hung in my wheelhouse for years. It's page four."
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "Counted and Paid"
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "Eleven Letters"
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "Eleven letters! The mail bag hasn't been this heavy since I started. I put it on the front seat."
 msgstr ""
 
 #: data/dialogue/chapter_4.json
 msgid "Hear that horn? First fresh timber ramp in ten years, and the Saltbridge manifest is already stacked high with Lyngvik crates."
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "I paid for the ones who couldn't. It was all I had, and I'd do it again. I told them the island would write when there was something to come back to."
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "I'm a terrible liar, so they'll have known. But write it anyway. It should be on paper."
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "If anybody comes, they'll come hungry. Nobody decides to stay somewhere on an empty stomach. Will you cook with me?"
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "Northgate has asked for a vote on the bay. So have I. Come and see me, and close the door behind you."
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "Passengers, last week of October. The Quinns, the Bergs, the Holms, the mayor's son with his wife and the little girl. Twelve men off the Grete."
+msgstr ""
+
+#: data/dialogue/chapter_4.json data/quests/chapter_4.json
+msgid "Room at the Table"
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "Seven people! Seven, off one ferry, and two of them cried into the soup."
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "She never got to write that letter. There was never anything to put in it. Is there now?"
+msgstr ""
+
+#: data/dialogue/chapter_4.json data/quests/chapter_4.json
+msgid "Something to Come Back To"
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "Soon"
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "Soon is further than anybody has got in ten years. Let's fix the landing."
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "Tell the Holms that their boat is still in my shed. I told them I'd sold it for parts."
 msgstr ""
 
 #: data/dialogue/chapter_4.json data/quests/chapter_4.json sim/modules/quests.gd
@@ -1099,23 +1495,115 @@ msgid "The Ferry Home"
 msgstr ""
 
 #: data/dialogue/chapter_4.json
+msgid "The Fourth Page"
+msgstr ""
+
+#: data/dialogue/chapter_4.json
 msgid "The council vote is coming. Make every lantern on this slope count."
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "The little Berg girl asked if your pier was the one from her grandmother's stories. I don't know which stories. I said yes."
 msgstr ""
 
 #: data/dialogue/chapter_4.json
 msgid "The mainland is listening now. Let us open the Saltbridge route and finish Tier 4 Port when you are ready."
 msgstr ""
 
+#: data/dialogue/chapter_4.json
+msgid "Then we need a landing that holds more than one goat at a time."
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "They'll stay if there's work, and there's work if the mainland buys from us. Show them we can fill an order. An honest one, nothing swept up at night."
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "Torn page, 4 of 5"
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "Write that the fishing is good and the company is terrible. My cousins will be on the next ferry just to check."
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "Write that the stove in the school works. Write that I never rented out his house. No, write that I never even swept it. He'll know what I mean."
+msgstr ""
+
+#: data/dialogue/chapter_4.json
+msgid "Yes. I think there is"
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "\"Completely.\" I've been practicing in front of the mirror. The first ten times it sounded like a question."
+msgstr ""
+
+#: data/dialogue/finale.json data/quests/finale.json
+msgid "After the Signature"
+msgstr ""
+
 #: data/dialogue/finale.json
 msgid "And if you are tired of fighting the ledger, my buyout offer still stands."
 msgstr ""
 
-#: data/dialogue/finale.json data/dialogue/prologue.json data/npcs.json
-msgid "Aunt Solveig"
+#: data/dialogue/finale.json
+msgid "Anybody who has lived here can read wood."
 msgstr ""
 
 #: data/dialogue/finale.json
 msgid "Business is business. Steel trawlers will moor where the skiffs once bobbed, and the cove belongs to Northgate now."
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "But you should know what you're up against. Go and ask Mr. Voss what happens after the signature. He'll tell you. I've never understood why, but he always does."
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "Call the Council"
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "Everybody who wants to speak has been to see me. Some of them twice. Shall I call the council together?"
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "First the small boats stop. Nobody orders it, they simply can't keep up. Then the shop, then the school. It takes about six years. We leave the lighthouse on. It looks well in the brochure."
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "Five pages, five people. She made sure I'd have to talk to every one of them."
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "Four days, then. I'll have the lanterns hung on the green. Get some sleep, one of us should."
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "Give me a little longer"
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "He looked at the water the whole time he was talking."
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "I can't tell you how they'll vote. I've known them for thirty years, and I couldn't tell you what they'll have for lunch."
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "I don't do speeches. I'll bring one plank from the old pier and one from the new one, and put them on the table."
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "I'll say: I can see boats again. Then I'll sit down. If they need more than that, they're too young to vote."
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "I'm bringing forty years of her numbers and four of mine. And if they ask whether I'm sure..."
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "I'm not trying to frighten you. Your aunt made me promise to answer if anybody ever asked. She gave me coffee, and I gave her my word."
 msgstr ""
 
 #: data/dialogue/finale.json
@@ -1134,8 +1622,24 @@ msgstr ""
 msgid "Northgate Bay"
 msgstr ""
 
+#: data/dialogue/finale.json
+msgid "Once I ring for them, it's four days. Anything you still want to put right, do it before then."
+msgstr ""
+
 #: data/dialogue/finale.json sim/modules/story.gd
 msgid "Our Little Cove"
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "Ring the bell"
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "Seven Chairs"
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "She also told me there was a fifth page, and that I would never find it. \"Under the feet of whoever looks for it,\" she said. I have looked."
 msgstr ""
 
 #: data/dialogue/finale.json
@@ -1144,6 +1648,14 @@ msgstr ""
 
 #: data/dialogue/finale.json
 msgid "Small, warm, and stubbornly alive. The café glows, the lamp turns, and your boats still come home full."
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "So the bay isn't finished. It was only waiting for somebody to be good to it. I'm too old to start again. You're not. Whatever you answer them, answer them out loud. S."
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "Take the time you need. I'll be here. I'm always here."
 msgstr ""
 
 #: data/dialogue/finale.json data/quests/finale.json sim/agenda.gd
@@ -1155,6 +1667,14 @@ msgid "The Lantern Harbor"
 msgstr ""
 
 #: data/dialogue/finale.json
+msgid "The Last Page"
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "The council has seven chairs. For the third time Northgate asks them to hand over the bay. This time they want a yes or a no, and so do I."
+msgstr ""
+
+#: data/dialogue/finale.json
 msgid "The old fleet families are sailing back into the cove! Children are pressing their noses against the aquarium glass!"
 msgstr ""
 
@@ -1163,7 +1683,23 @@ msgid "The sea still gives, if you listen. Thank you for listening."
 msgstr ""
 
 #: data/dialogue/finale.json
+msgid "The year the boats left, I watched him turn at the breakwater and swim out. I took it personally. Then one evening this spring he was back, right under the pier, looking up at me like a landlord."
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "They want me to speak. I haven't spoken in that hall since the lamp went out."
+msgstr ""
+
+#: data/dialogue/finale.json
 msgid "Thirty days in the red is hard on any skipper, but Lyngvik does not let its harbor sink. The island bank has authorized a low-interest rescue loan."
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "This is the last page, and it isn't about the fleet. There is a fish in this bay that is older than any of us. The Harbor King. My father saw him. I have seen him twice."
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "Torn page, 5 of 5"
 msgstr ""
 
 #: data/dialogue/finale.json
@@ -1175,7 +1711,23 @@ msgid "We tallied every restoration lantern, every crate sold with care, and the
 msgstr ""
 
 #: data/dialogue/finale.json
+msgid "What Ebbe Will Say"
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "What Gunnar Will Say"
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "What Noor Will Say"
+msgstr ""
+
+#: data/dialogue/finale.json
 msgid "You kept Aunt Solveig's shack and a spot at the end of the pier. There is always another tide if you choose to try again."
+msgstr ""
+
+#: data/dialogue/finale.json
+msgid "You want to know what comes after the signature. People rarely ask."
 msgstr ""
 
 #: data/dialogue/hearts.json
@@ -1791,11 +2343,11 @@ msgid "Aunt Solveig's Logbook"
 msgstr ""
 
 #: data/dialogue/prologue.json
-msgid "Careful with that talk or I will charge you less for brass bolts. Bring your crew when you are ready."
+msgid "Careful with that talk, or I'll charge you less for the bolts."
 msgstr ""
 
 #: data/dialogue/prologue.json
-msgid "Dust, gull feathers, and ten winters of stubborn spruce. She will float. Probably."
+msgid "Dust, gull feathers and ten winters of stubborn spruce. The last boat of the old fleet, and nobody bought her because nobody asked your aunt twice."
 msgstr ""
 
 #: data/dialogue/prologue.json
@@ -1803,19 +2355,15 @@ msgid "First Lines Full"
 msgstr ""
 
 #: data/dialogue/prologue.json
-msgid "First promise to an old harbor-master: land three fish by hand today."
+msgid "Good. Sell them while they're fresh. The sea still gives, if you listen."
 msgstr ""
 
 #: data/dialogue/prologue.json
-msgid "Good. Press F whenever you are ready to step onto the pier planks."
+msgid "Ha! Solveig's blood, all right. Never swear on a seam before it has tasted the sea."
 msgstr ""
 
 #: data/dialogue/prologue.json
-msgid "Ha! Solveig's blood, all right. A shipwright never swears on a seam before it tastes sea."
-msgstr ""
-
-#: data/dialogue/prologue.json
-msgid "I tightened the planks while you were counting coins. Stop by my card in Town before you take her past the buoys."
+msgid "I said no to them for as long as I lived. Now you'll have to answer them. Not today. Today you only have to eat."
 msgstr ""
 
 #: data/dialogue/prologue.json
@@ -1823,7 +2371,7 @@ msgid "If the line sings bright red, ease off reeling until the rod bows back in
 msgstr ""
 
 #: data/dialogue/prologue.json
-msgid "If you are reading this on the quay, the salt got into your boots too. The pier shack is yours."
+msgid "If you're reading this on the quay, the salt got into your boots too. I was harbor-master here for forty years. Now somebody else has to be. The pier and the shack are yours."
 msgstr ""
 
 #: data/dialogue/prologue.json
@@ -1839,19 +2387,31 @@ msgid "Logbook Tip: Reading the Cove"
 msgstr ""
 
 #: data/dialogue/prologue.json
-msgid "Mind the rope, heir. Skarra Isle does not look much like the postcards after ten quiet years."
+msgid "Mind the rope. You're Solveig's family, aren't you? You stand like her. As if the quay owed you money."
 msgstr ""
 
 #: data/dialogue/prologue.json
-msgid "Never hoard fish on the quay. They lose a grade every few days, even in the cold store. Sell them, or build a smoker."
+msgid "Now sell them before they lose their grade. Fish doesn't wait for anybody."
 msgstr ""
 
 #: data/dialogue/prologue.json
-msgid "Now move them before the spoil clock bites. Open Market and sell your catch while the grade is still high."
+msgid "One. And it's under a tarp. The lighthouse is dark, half the shops are shut, and I only stop here once a week."
 msgstr ""
 
 #: data/dialogue/prologue.json
 msgid "Promise to keep the pier alive"
+msgstr ""
+
+#: data/dialogue/prologue.json data/quests/prologue.json
+msgid "Pull the Tarp Off"
+msgstr ""
+
+#: data/dialogue/prologue.json
+msgid "She'll float. Probably. Come and see me on the quay before you take her past the buoys."
+msgstr ""
+
+#: data/dialogue/prologue.json
+msgid "So here is the first promise of every harbor-master: land three fish by hand before you worry about anything else."
 msgstr ""
 
 #: data/dialogue/prologue.json
@@ -1859,7 +2419,11 @@ msgid "Tarp Off"
 msgstr ""
 
 #: data/dialogue/prologue.json
-msgid "Ten years, and it still smells of tar and salt. All right, Aunt. Let's see what you left me."
+msgid "Ten winters I kept her dry. Your aunt paid me every spring and never said what for. I think she was waiting for you."
+msgstr ""
+
+#: data/dialogue/prologue.json
+msgid "Ten years ago forty boats tied up here. Go on, count them now."
 msgstr ""
 
 #: data/dialogue/prologue.json
@@ -1871,7 +2435,11 @@ msgid "The Ferry Arrival"
 msgstr ""
 
 #: data/dialogue/prologue.json
-msgid "The headland lighthouse is dark, half of Lyngvik is shuttered, and the ferry only stops once a week now."
+msgid "The hull is sound now. She needs somebody to sail her. I can't do that part."
+msgstr ""
+
+#: data/dialogue/prologue.json
+msgid "The last pages are gone. Five of them, cut out with a knife, very neatly. Why would she do that?"
 msgstr ""
 
 #: data/dialogue/prologue.json
@@ -1879,15 +2447,27 @@ msgid "The letter in your pocket"
 msgstr ""
 
 #: data/dialogue/prologue.json
-msgid "The sea still gives, if you listen. Start at the edge of the pier with a light spoon and steady hands."
+msgid "The summer I stayed with her I fell in twice. She laughed both times. All right, Aunt. Let's see what you left me."
 msgstr ""
 
 #: data/dialogue/prologue.json
-msgid "Three silver fish in the net, and the cove remembers how a splash sounds. I left space in the journal for every fin in these waters."
+msgid "There you are. Give me your hand. No, the other one, this one's all tar."
+msgstr ""
+
+#: data/dialogue/prologue.json
+msgid "Three fish. The first year I was harbor-master, this pier landed three tons before breakfast. Yours are better. You caught them yourself."
 msgstr ""
 
 #: data/dialogue/prologue.json
 msgid "Watch for jumpers near the buoys. Small flickers mean sardines; heavy silver arcs mean something worth holding on for."
+msgstr ""
+
+#: data/dialogue/prologue.json
+msgid "Whoever runs this pier has a say in what happens to the whole bay. That's why a company called Northgate wants it. They have bought five harbors on this coast. Nobody fishes there now but them."
+msgstr ""
+
+#: data/dialogue/prologue.json
+msgid "You found the cut pages, I see it in your face. Don't ask me yet. Get the lights on in the café first. Then come and ask."
 msgstr ""
 
 #: data/events.json
@@ -3959,7 +4539,15 @@ msgid "West Quay Plot"
 msgstr ""
 
 #: data/quests/chapter_1.json
-msgid "Autumn Day 15 brings the Harbor Festival. Enter the contest and place on the podium (top 3) to win Lyngvik's trust."
+msgid "A little brass key"
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Ask Captain Hal why he sold his boat"
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Ask Gunnar about the missing pages"
 msgstr ""
 
 #: data/quests/chapter_1.json
@@ -3967,7 +4555,59 @@ msgid "Build the Smokehouse"
 msgstr ""
 
 #: data/quests/chapter_1.json
-msgid "Enter the festival on Autumn Day 15 and beat at least one rival haul weight. A podium you already won counts."
+msgid "Catch 3 fish of 1 kg or more by hand"
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Cook 2 dishes for the festival table"
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Cook one dish in Pella's kitchen"
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Down to the Bottom"
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Find the little key near the Notice Board"
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Find the lure box by the ice house"
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Finish in the top 3 at the harbor contest"
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Five Missing Pages"
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Five pages were cut out of the logbook. Gunnar promised to talk once the café was lit. It is lit."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Flounder lie near the bottom. Let the lure sink before you reel. Sea trout count too."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Go to Pella's Kitchen in Town, pick a dish you have the fish for, and keep the pan at the right heat."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Gunnar gave you the first torn page. The cod ran out, the bank wanted its money, and Northgate paid cash for empty boats. That is how forty boats became none."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Hal sold his trawler because he owed more than she was worth. Mara was the last to leave and the first to come back, and she wants somebody to beat."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Hal sold his trawler to Northgate. Mara's family left on the last boat. Hear it from them."
 msgstr ""
 
 #: data/quests/chapter_1.json
@@ -3976,6 +4616,38 @@ msgstr ""
 
 #: data/quests/chapter_1.json sim/modules/quests.gd
 msgid "Lights in the Café"
+msgstr ""
+
+#: data/quests/chapter_1.json data/quests/chapter_2.json
+msgid "Look around on foot. Things you can pick up have a bright ring around them."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Mara says Solveig kept a box of lures that nobody else was allowed to touch. It must still be in the harbor, and so must its key."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Mayor Moen has the lanterns out and the scales on the stage. Enter the contest and finish in the top 3 to win Lyngvik's trust."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Mayor Moen told you what Northgate wants: the bay with nobody in it, so nobody can see what they take."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Mayor Moen wants a real festival, with tables and people at them. Cook for the stall, then tell her you're in."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Meet Mara Quinn"
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Nobody Else's Lures"
+msgstr ""
+
+#: data/quests/chapter_1.json data/quests/chapter_2.json data/quests/chapter_3.json
+msgid "On foot, walk up and press E. From above, use Town (T)."
 msgstr ""
 
 #: data/quests/chapter_1.json
@@ -3991,7 +4663,7 @@ msgid "Pella has half-raised the shutters on her café. Supply Pella's Café thr
 msgstr ""
 
 #: data/quests/chapter_1.json
-msgid "Place in the top 3 at the Harbor Festival"
+msgid "Pella heard the engine and opened the shutters of her café. You kept her kitchen in fish until the lights stayed on."
 msgstr ""
 
 #: data/quests/chapter_1.json
@@ -4007,7 +4679,43 @@ msgid "Sell Grade B or better crates directly to Pella's Café in Market (requir
 msgstr ""
 
 #: data/quests/chapter_1.json
+msgid "Solveig's lure box"
+msgstr ""
+
+#: data/quests/chapter_1.json
 msgid "Supply Pella's Café (3 deliveries)"
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Tell Mayor Moen the table is set"
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "The First Plate"
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "The Old Fleet Families"
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "The calendar (Y) shows the day. If you miss the podium, Mara asks for a rematch a few days later."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "The new dock was finished. There is room for two boats now."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "The scales at the contest like heavy fish and don't care about excuses. Practice before anybody is watching."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "The stove is lit, but a stove isn't a kitchen. Cook one dish with Pella so there is something on the chalkboard again."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Two dishes from Pella's kitchen will do. You can cook them on different days."
 msgstr ""
 
 #: data/quests/chapter_1.json
@@ -4026,12 +4734,40 @@ msgstr ""
 msgid "With the café glowing and the town behind you, Chapter 1 is complete. Save $3,000 and 1.5 reputation to expand into the Tier 2 Dock."
 msgstr ""
 
+#: data/quests/chapter_1.json
+msgid "You built what Solveig always wanted: real ice and a smokehouse. The slope smells of alder again."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "You cooked the first plate in that kitchen since Solveig used to stand there."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "You found Solveig's secret lures, and a note in the lid that Mara should never see."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "You learned to wait for the heavy ones at the bottom."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "You stood on the podium in front of the whole slope. At the back, a man in clean boots wrote something down."
+msgstr ""
+
 #: data/quests/chapter_2.json
 msgid "Answer Calder Voss's buyout offer"
 msgstr ""
 
 #: data/quests/chapter_2.json
+msgid "Ask Old Ebbe for his page"
+msgstr ""
+
+#: data/quests/chapter_2.json
 msgid "Calder Voss has moored a steel trawler beside Aunt Solveig's pier. Answer his first buyout offer to decide Skarra Isle's course."
+msgstr ""
+
+#: data/quests/chapter_2.json
+msgid "Calder Voss offered twelve thousand for the bay. You gave him an answer."
 msgstr ""
 
 #: data/quests/chapter_2.json
@@ -4040,6 +4776,30 @@ msgstr ""
 
 #: data/quests/chapter_2.json
 msgid "Catch by Beamlight"
+msgstr ""
+
+#: data/quests/chapter_2.json
+msgid "Ebbe gave you the second page. Northgate had bought the harbor's debt, and Solveig paid it back alone. It took her nine years, and she told nobody."
+msgstr ""
+
+#: data/quests/chapter_2.json
+msgid "Ebbe has been carrying a page of the logbook in his coat. He says you have earned it now."
+msgstr ""
+
+#: data/quests/chapter_2.json
+msgid "Ebbe took the lamp apart so nobody could sell it, and hid the pieces from himself as well."
+msgstr ""
+
+#: data/quests/chapter_2.json
+msgid "Find the brass burner on the headland path"
+msgstr ""
+
+#: data/quests/chapter_2.json
+msgid "Find the lamp key on the slope by the boat club"
+msgstr ""
+
+#: data/quests/chapter_2.json
+msgid "Find the wick box on the beach by the ferry"
 msgstr ""
 
 #: data/quests/chapter_2.json
@@ -4059,6 +4819,14 @@ msgid "Northgate waits for rough weather to scare small boats back to shore. Sen
 msgstr ""
 
 #: data/quests/chapter_2.json
+msgid "Old Ebbe has kept the lamp polished for ten years, in the dark. Climb up to the headland and ask him why it went out."
+msgstr ""
+
+#: data/quests/chapter_2.json
+msgid "Old Ebbe told you why the lamp went out: no fleet, no money, no oil. He has polished it every morning anyway."
+msgstr ""
+
+#: data/quests/chapter_2.json
 msgid "Open Town (T), select Restoration, and fund the Lighthouse project."
 msgstr ""
 
@@ -4075,7 +4843,27 @@ msgid "Speak with Calder Voss or respond to the buyout choice to move into Chapt
 msgstr ""
 
 #: data/quests/chapter_2.json
+msgid "The brass burner"
+msgstr ""
+
+#: data/quests/chapter_2.json
 msgid "The headland tower has been dark for ten winters. Restore the Lighthouse in Lyngvik Town so night fishing and storm warnings return to Skarra Isle."
+msgstr ""
+
+#: data/quests/chapter_2.json
+msgid "The lamp key"
+msgstr ""
+
+#: data/quests/chapter_2.json
+msgid "The lighthouse was lit for the first time in ten years."
+msgstr ""
+
+#: data/quests/chapter_2.json
+msgid "The wick box"
+msgstr ""
+
+#: data/quests/chapter_2.json
+msgid "Three Pieces of a Lamp"
 msgstr ""
 
 #: data/quests/chapter_2.json
@@ -4083,7 +4871,27 @@ msgid "Through the Storm Season"
 msgstr ""
 
 #: data/quests/chapter_2.json
+msgid "Visit Old Ebbe on the headland"
+msgstr ""
+
+#: data/quests/chapter_2.json
+msgid "What the Harbor Owed"
+msgstr ""
+
+#: data/quests/chapter_2.json
 msgid "With the beacon sweeping the cove, nocturnal feeders rise near the pier and Outer Shelf. Land a fish after dusk to chart the night tide."
+msgstr ""
+
+#: data/quests/chapter_2.json
+msgid "You fished a night under the beam."
+msgstr ""
+
+#: data/quests/chapter_2.json
+msgid "You found the three pieces Ebbe had hidden so well that he couldn't find them himself."
+msgstr ""
+
+#: data/quests/chapter_2.json
+msgid "Your boats went out in the storm season and came home."
 msgstr ""
 
 #: data/quests/chapter_3.json
@@ -4091,11 +4899,39 @@ msgid "A Window Into the Cove"
 msgstr ""
 
 #: data/quests/chapter_3.json
-msgid "Bring Outer Shelf fish stocks back to 65% or healthier so Dr. Haddad can present real recovery numbers at the island council."
+msgid "Ask Captain Hal to sign"
+msgstr ""
+
+#: data/quests/chapter_3.json
+msgid "Ask Dr. Haddad about Solveig's numbers"
+msgstr ""
+
+#: data/quests/chapter_3.json
+msgid "Ask Mara Quinn to fish elsewhere"
+msgstr ""
+
+#: data/quests/chapter_3.json
+msgid "Ask Pella to take cod off the menu"
+msgstr ""
+
+#: data/quests/chapter_3.json
+msgid "Bring Outer Shelf fish stocks back to 75% or healthier so Dr. Haddad can present real recovery numbers at the island council."
+msgstr ""
+
+#: data/quests/chapter_3.json
+msgid "Dr. Haddad asked you to choose in public: rest the Shelf, or go on fishing it. You chose."
 msgstr ""
 
 #: data/quests/chapter_3.json
 msgid "Dr. Haddad asks for your public pledge on the Outer Shelf: give the ground time to recover, or keep trawling while demand is hot."
+msgstr ""
+
+#: data/quests/chapter_3.json
+msgid "Dr. Haddad knew Solveig for three summers. Ask her what really happened to the Shelf."
+msgstr ""
+
+#: data/quests/chapter_3.json
+msgid "Every species in your logbook is a line in Dr. Haddad's report. She needs twelve before anybody will listen."
 msgstr ""
 
 #: data/quests/chapter_3.json
@@ -4114,8 +4950,20 @@ msgstr ""
 msgid "Living Proof"
 msgstr ""
 
+#: data/quests/chapter_3.json data/unlocks.json
+msgid "Log 12 species"
+msgstr ""
+
+#: data/quests/chapter_3.json
+msgid "Mara, Hal and Pella promised to leave the Outer Shelf in peace."
+msgstr ""
+
 #: data/quests/chapter_3.json
 msgid "Northgate trawlers swept the Outer Shelf overnight. Sail out to three different fishing grounds so Dr. Noor Haddad can chart what remains."
+msgstr ""
+
+#: data/quests/chapter_3.json
+msgid "Northgate's trawlers emptied the Outer Shelf in a few nights. You sailed to three grounds so Dr. Haddad could count what was left."
 msgstr ""
 
 #: data/quests/chapter_3.json
@@ -4123,7 +4971,7 @@ msgid "Open the Harbor Aquarium"
 msgstr ""
 
 #: data/quests/chapter_3.json
-msgid "Recover Outer Shelf stock to 65%+"
+msgid "Recover Outer Shelf stock to 75%+"
 msgstr ""
 
 #: data/quests/chapter_3.json
@@ -4150,12 +4998,72 @@ msgstr ""
 msgid "Talk with Dr. Noor Haddad in Town (T) to record your ecology decision."
 msgstr ""
 
+#: data/quests/chapter_3.json
+msgid "The Outer Shelf only recovers if the whole harbor leaves it alone. Ask the three who shout the loudest."
+msgstr ""
+
+#: data/quests/chapter_3.json
+msgid "The Right Question"
+msgstr ""
+
+#: data/quests/chapter_3.json
+msgid "The aquarium opened. There was a queue, and the mayor stood in it twice."
+msgstr ""
+
+#: data/quests/chapter_3.json
+msgid "The third page was the hardest. It wasn't Northgate that first emptied the Shelf, it was Lyngvik itself. Solveig had the numbers, and she said she wasn't completely sure."
+msgstr ""
+
+#: data/quests/chapter_3.json
+msgid "What you have caught before counts. Other grounds, seasons and lures bring other fish."
+msgstr ""
+
+#: data/quests/chapter_3.json
+msgid "You filled twelve pages of the logbook, and Dr. Haddad got a report nobody could argue with."
+msgstr ""
+
+#: data/quests/chapter_3.json
+msgid "Young cod came back to the Outer Shelf."
+msgstr ""
+
+#: data/quests/chapter_4.json
+msgid "Ask Gunnar for his lines"
+msgstr ""
+
+#: data/quests/chapter_4.json
+msgid "Ask Mara Quinn for her lines"
+msgstr ""
+
+#: data/quests/chapter_4.json
+msgid "Ask Mayor Moen for her lines"
+msgstr ""
+
+#: data/quests/chapter_4.json
+msgid "Cook 3 dishes for the guests"
+msgstr ""
+
+#: data/quests/chapter_4.json
+msgid "Cook in Pella's Kitchen in Town. The dishes can be from different days."
+msgstr ""
+
 #: data/quests/chapter_4.json
 msgid "Every buyer counts, at Skarra and at Saltbridge. Sell All in the Market finds the best price for each crate."
 msgstr ""
 
 #: data/quests/chapter_4.json
+msgid "Juno Park has something in her wheelhouse that you should read before you rebuild the landing."
+msgstr ""
+
+#: data/quests/chapter_4.json
 msgid "Juno Park's mainland ferry can only carry Lyngvik crates once the old landing stops sagging. Restore the Ferry Pier to reconnect Skarra Isle."
+msgstr ""
+
+#: data/quests/chapter_4.json
+msgid "Juno gave you the fourth page, a list of passengers. Solveig had paid for everybody who couldn't, and promised a letter when there was something to come back to."
+msgstr ""
+
+#: data/quests/chapter_4.json
+msgid "Juno opened the route to Saltbridge."
 msgstr ""
 
 #: data/quests/chapter_4.json
@@ -4179,7 +5087,15 @@ msgid "Sell $1,000 worth of harbor catch"
 msgstr ""
 
 #: data/quests/chapter_4.json
+msgid "Seven people came back on one ferry. Two of them cried into the soup."
+msgstr ""
+
+#: data/quests/chapter_4.json
 msgid "Show the council Skarra Isle can supply serious buyers without trawlers. Move $1,000 of fish through the Market."
+msgstr ""
+
+#: data/quests/chapter_4.json
+msgid "Solveig promised the families a letter when there was something to come back to. Collect what people want to say."
 msgstr ""
 
 #: data/quests/chapter_4.json
@@ -4187,11 +5103,35 @@ msgid "Talk to Juno Park in Town (T) to sign off on the Saltbridge charter."
 msgstr ""
 
 #: data/quests/chapter_4.json
+msgid "Talk to Juno at the ferry landing"
+msgstr ""
+
+#: data/quests/chapter_4.json
 msgid "The Mainland Order"
 msgstr ""
 
 #: data/quests/chapter_4.json
+msgid "The Passenger List"
+msgstr ""
+
+#: data/quests/chapter_4.json
+msgid "The ferry landing was rebuilt."
+msgstr ""
+
+#: data/quests/chapter_4.json
+msgid "The first ferry with old names on the list is on its way. Pella wants every pot on the stove."
+msgstr ""
+
+#: data/quests/chapter_4.json
 msgid "With the ferry ramp braced, speak with Juno Park to open the mainland branch route to Saltbridge."
+msgstr ""
+
+#: data/quests/chapter_4.json
+msgid "You collected the lines for the letter Solveig never got to write. Eleven envelopes went over with the ferry."
+msgstr ""
+
+#: data/quests/chapter_4.json
+msgid "You filled an order for the mainland, every fish of it counted and paid."
 msgstr ""
 
 #: data/quests/collections.json
@@ -4387,7 +5327,27 @@ msgid "Whitefish Menu Contract"
 msgstr ""
 
 #: data/quests/finale.json
+msgid "Ask Calder Voss what comes after"
+msgstr ""
+
+#: data/quests/finale.json
+msgid "Calder Voss always answers a straight question. Ask him what happens to a harbor once Northgate owns it."
+msgstr ""
+
+#: data/quests/finale.json
+msgid "Calder Voss told you what happens after the signature: first the boats stop, then the shop, then the school."
+msgstr ""
+
+#: data/quests/finale.json
 msgid "Catch The Harbor King"
+msgstr ""
+
+#: data/quests/finale.json
+msgid "Ebbe, Noor and Gunnar told you what they would say to the council."
+msgstr ""
+
+#: data/quests/finale.json
+msgid "Find the last page on the pier"
 msgstr ""
 
 #: data/quests/finale.json
@@ -4395,7 +5355,35 @@ msgid "Fish any ground with 4.0+ reputation to hook The Harbor King."
 msgstr ""
 
 #: data/quests/finale.json
-msgid "On the next Autumn Day 15, Lyngvik votes on who looks after the bay. By then the town and the sea will have made up their minds about you."
+msgid "Four Days"
+msgstr ""
+
+#: data/quests/finale.json
+msgid "Listen to Dr. Haddad"
+msgstr ""
+
+#: data/quests/finale.json
+msgid "Listen to Gunnar"
+msgstr ""
+
+#: data/quests/finale.json
+msgid "Listen to Old Ebbe"
+msgstr ""
+
+#: data/quests/finale.json
+msgid "Look around the pier on foot. The page has a bright ring around it."
+msgstr ""
+
+#: data/quests/finale.json
+msgid "Northgate asked the council for the bay. This time the council will answer."
+msgstr ""
+
+#: data/quests/finale.json
+msgid "Northgate has asked the council for the bay, and this time the council has to answer. Mayor Moen wants to see you first."
+msgstr ""
+
+#: data/quests/finale.json
+msgid "People Who Can Read Wood"
 msgstr ""
 
 #: data/quests/finale.json
@@ -4407,11 +5395,51 @@ msgid "Speak with Mayor Ingrid Moen ahead of the vote"
 msgstr ""
 
 #: data/quests/finale.json
+msgid "Tell Mayor Moen when you are ready"
+msgstr ""
+
+#: data/quests/finale.json
+msgid "The fifth page"
+msgstr ""
+
+#: data/quests/finale.json
+msgid "The fifth page is \"under the feet of whoever looks for it\". Solveig spent her whole life on one pier."
+msgstr ""
+
+#: data/quests/finale.json
 msgid "The last page of the logbook is about one fish: The Harbor King. He only shows himself to a skipper the whole island trusts."
 msgstr ""
 
 #: data/quests/finale.json
+msgid "There is no hurry. Finish what you want to finish first."
+msgstr ""
+
+#: data/quests/finale.json
+msgid "Three people have been asked to speak at the council. Hear what they are going to say."
+msgstr ""
+
+#: data/quests/finale.json
+msgid "Under Your Feet"
+msgstr ""
+
+#: data/quests/finale.json
+msgid "When you are ready, tell Mayor Moen to call the council. The vote is four days later. Until you say so, nothing happens."
+msgstr ""
+
+#: data/quests/finale.json
+msgid "You asked Mayor Moen to call the council."
+msgstr ""
+
+#: data/quests/finale.json
 msgid "You find the mayor in Town (T), under Townsfolk."
+msgstr ""
+
+#: data/quests/finale.json
+msgid "You found the last page under the pier. The Harbor King came back this spring, and Solveig saw him."
+msgstr ""
+
+#: data/quests/finale.json
+msgid "You met the Harbor King."
 msgstr ""
 
 #: data/quests/hearts.json
@@ -4935,6 +5963,10 @@ msgid "Gunnar helped haul Aunt Solveig's skiff clear of the dust. Talk to Gunnar
 msgstr ""
 
 #: data/quests/prologue.json
+msgid "Gunnar pulled the tarp off Solveig's boat. He had kept her dry for ten winters without knowing what for."
+msgstr ""
+
+#: data/quests/prologue.json
 msgid "Hire your first crew member"
 msgstr ""
 
@@ -4967,10 +5999,6 @@ msgid "Press F to fish from the pier. Any three shallow fish count, even sardine
 msgstr ""
 
 #: data/quests/prologue.json
-msgid "Pull the Tarp Off"
-msgstr ""
-
-#: data/quests/prologue.json
 msgid "Sell catch worth $10 or more"
 msgstr ""
 
@@ -4980,6 +6008,22 @@ msgstr ""
 
 #: data/quests/prologue.json
 msgid "Take the skiff out yourself or dispatch your crew to Harbor Shallows. Bring the old pier back into business."
+msgstr ""
+
+#: data/quests/prologue.json
+msgid "The boat went out past the buoys and came home again."
+msgstr ""
+
+#: data/quests/prologue.json
+msgid "You came back to Lyngvik on the weekly ferry. Aunt Solveig, harbor-master for forty years, left you her pier, her shack and a logbook with five pages cut out."
+msgstr ""
+
+#: data/quests/prologue.json
+msgid "You hired the first crew Lyngvik has seen since the fleet left."
+msgstr ""
+
+#: data/quests/prologue.json
+msgid "You sold your first catch. It was the first fish from this pier in a long time."
 msgstr ""
 
 #: data/quests/requests.json
@@ -7479,7 +8523,7 @@ msgid "Weather Wise and Steady Hand worked like clockwork."
 msgstr ""
 
 #: data/tutorial.json
-msgid "A boat needs a skipper. Hire Mira Solis so she can take the boat out."
+msgid "A boat needs a skipper. Mira Solis is the first to ask for work here in years. Hire her."
 msgstr ""
 
 #: data/tutorial.json
@@ -7535,10 +8579,6 @@ msgid "Every fish you land gets a page here: where it lives, when it bites and t
 msgstr ""
 
 #: data/tutorial.json
-msgid "Everything is open now. Use Map (M) or your Quest card anytime for what's next."
-msgstr ""
-
-#: data/tutorial.json
 msgid "Fighting a fish"
 msgstr ""
 
@@ -7547,11 +8587,7 @@ msgid "Fish like a lure that moves. When a gold ! appears, press once."
 msgstr ""
 
 #: data/tutorial.json
-msgid "Fish lose value every few days, so sell them fresh."
-msgstr ""
-
-#: data/tutorial.json
-msgid "Fish pay for everything here, and you catch the first three yourself."
+msgid "Fish lose value every few days. That cost the old fleet dearly, so sell yours fresh."
 msgstr ""
 
 #: data/tutorial.json
@@ -7560,6 +8596,10 @@ msgstr ""
 
 #: data/tutorial.json
 msgid "Fishing from the boat"
+msgstr ""
+
+#: data/tutorial.json
+msgid "Forty boats used to feed this town. Today it's only you, so you catch the first three yourself."
 msgstr ""
 
 #: data/tutorial.json
@@ -7623,7 +8663,15 @@ msgid "Lyngvik"
 msgstr ""
 
 #: data/tutorial.json
-msgid "Morning, {name}. I'm Gunnar. Let me show you the job once: catch fish, sell them, send out a boat."
+msgid "Morning, {name}. I'm Gunnar, I kept your aunt's boat dry. Her job: catch fish, sell them, send out a boat."
+msgstr ""
+
+#: data/tutorial.json
+msgid "No boat has left this pier in ten years. Send Mira out to Harbor Shallows."
+msgstr ""
+
+#: data/tutorial.json
+msgid "Northgate wants it too, but that's for another day. Your Quest card shows what's next."
 msgstr ""
 
 #: data/tutorial.json ui/panels/plan_trip_panel.gd
@@ -7688,10 +8736,6 @@ msgstr ""
 
 #: data/tutorial.json
 msgid "Sell the catch"
-msgstr ""
-
-#: data/tutorial.json
-msgid "Send Mira out to Harbor Shallows. Check grounds anytime on the Map (M)."
 msgstr ""
 
 #: data/tutorial.json
@@ -8008,10 +9052,6 @@ msgstr ""
 
 #: data/unlocks.json
 msgid "Lets the boat sail at night"
-msgstr ""
-
-#: data/unlocks.json
-msgid "Log 12 species"
 msgstr ""
 
 #: data/unlocks.json
@@ -9446,7 +10486,7 @@ msgstr ""
 msgid "%s is open"
 msgstr ""
 
-#: scripts/harbor_hud.gd
+#: scripts/harbor_hud.gd sim/modules/quests.gd
 msgid "%s is today!"
 msgstr ""
 
@@ -10783,11 +11823,19 @@ msgid "Event"
 msgstr ""
 
 #: sim/modules/events.gd
+msgid "Harbor Evening"
+msgstr ""
+
+#: sim/modules/events.gd
 msgid "Invalid choice."
 msgstr ""
 
 #: sim/modules/events.gd
 msgid "No pending event."
+msgstr ""
+
+#: sim/modules/events.gd
+msgid "The mayor calls the harbor together: land the heaviest catch."
 msgstr ""
 
 #: sim/modules/fleet.gd ui/harbor_kit.gd ui/panels/boat_shed_panel.gd
@@ -11471,7 +12519,15 @@ msgid "%s ferry route"
 msgstr ""
 
 #: sim/modules/quests.gd
+msgid "%s in %d days."
+msgstr ""
+
+#: sim/modules/quests.gd
 msgid "%s is out of season."
+msgstr ""
+
+#: sim/modules/quests.gd
+msgid "%s is tomorrow."
 msgstr ""
 
 #: sim/modules/quests.gd
@@ -11532,6 +12588,18 @@ msgstr ""
 
 #: sim/modules/quests.gd
 msgid "Hire a skipper (Staff)"
+msgstr ""
+
+#: sim/modules/quests.gd
+msgid "Meanwhile: %s has something to ask you."
+msgstr ""
+
+#: sim/modules/quests.gd
+msgid "Meanwhile: look at the Notice Board in Town."
+msgstr ""
+
+#: sim/modules/quests.gd
+msgid "Meanwhile: work on your season goal."
 msgstr ""
 
 #: sim/modules/quests.gd
@@ -11604,6 +12672,10 @@ msgstr ""
 
 #: sim/modules/quests.gd
 msgid "Your boats cannot reach any %s yet."
+msgstr ""
+
+#: sim/modules/story.gd ui/harbor_kit.gd
+msgid "%s x%d"
 msgstr ""
 
 #: sim/modules/story.gd
@@ -12086,10 +13158,6 @@ msgstr ""
 msgid "%d days"
 msgstr ""
 
-#: ui/harbor_kit.gd
-msgid "%s x%d"
-msgstr ""
-
 #: ui/harbor_kit.gd ui/hud_modal.gd ui/panels/market_panel.gd
 msgid "Alive"
 msgstr ""
@@ -12355,6 +13423,10 @@ msgid "Fish today by hand"
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "Fishing contest"
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "For"
 msgstr ""
 
@@ -12571,7 +13643,7 @@ msgid "Skarra Savings"
 msgstr ""
 
 #: ui/hud_modal.gd
-msgid "Skip this year"
+msgid "Skip this one"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -12652,10 +13724,6 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "Year %d complete"
-msgstr ""
-
-#: ui/hud_modal.gd
-msgid "Yearly fishing contest"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -15447,6 +16515,14 @@ msgid "Awards"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
+msgid "Back to the quest"
+msgstr ""
+
+#: ui/panels/quest_panel.gd
+msgid "Bottle"
+msgstr ""
+
+#: ui/panels/quest_panel.gd
 msgid "Could not accept quest."
 msgstr ""
 
@@ -15484,6 +16560,10 @@ msgstr ""
 
 #: ui/panels/quest_panel.gd
 msgid "Last day"
+msgstr ""
+
+#: ui/panels/quest_panel.gd
+msgid "Letters in bottles"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
@@ -15555,7 +16635,15 @@ msgid "Sign this standing contract"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
+msgid "Solveig's torn pages"
+msgstr ""
+
+#: ui/panels/quest_panel.gd
 msgid "Stamps"
+msgstr ""
+
+#: ui/panels/quest_panel.gd
+msgid "Story so far"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
@@ -16291,7 +17379,7 @@ msgid "Build the Smokehouse on the Harbor Board first."
 msgstr ""
 
 #: ui/quest_jump.gd
-msgid "Fish to prepare for the Autumn Day 15 Harbor Festival."
+msgid "Fish to get ready for the contest."
 msgstr ""
 
 #: ui/quest_jump.gd

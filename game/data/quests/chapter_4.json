@@ -2,15 +2,55 @@
   "version": 1,
   "quests": [
     {
-      "id": "ch4_01_restore_ferry",
+      "id": "ch4_05_fourth_page",
       "type": "story",
       "chapter": "ch4",
       "order": 1,
+      "title": "The Passenger List",
+      "giver": "juno_park",
+      "description": "Juno Park has something in her wheelhouse that you should read before you rebuild the landing.",
+      "tip": "On foot, walk up and press E. From above, use Town (T).",
+      "prereqs": [
+        "ch3_04_recover_shelf"
+      ],
+      "objectives": [
+        {
+          "id": "juno",
+          "kind": "talk",
+          "label": "Talk to Juno at the ferry landing",
+          "npc_id": "juno_park",
+          "scene": "c4_fourth_page",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 100,
+        "know_how": 6,
+        "reputation": 0.03,
+        "hearts": {
+          "juno_park": 0.25
+        }
+      },
+      "on_complete": {
+        "unlock_quests": [
+          "ch4_01_restore_ferry"
+        ]
+      },
+      "recap": "Juno gave you the fourth page, a list of passengers. Solveig had paid for everybody who couldn't, and promised a letter when there was something to come back to."
+    },
+    {
+      "id": "ch4_01_restore_ferry",
+      "type": "story",
+      "chapter": "ch4",
+      "order": 2,
       "title": "The Ferry Home",
       "giver": "juno_park",
       "description": "Juno Park's mainland ferry can only carry Lyngvik crates once the old landing stops sagging. Restore the Ferry Pier to reconnect Skarra Isle.",
       "tip": "Open Town (T), select Restoration, and fund the Ferry Pier.",
-      "prereqs": ["ch3_04_recover_shelf"],
+      "prereqs": [
+        "ch4_05_fourth_page"
+      ],
       "objectives": [
         {
           "id": "restore_ferry",
@@ -25,25 +65,32 @@
         "money": 900,
         "know_how": 16,
         "reputation": 0.15,
-        "hearts": { "juno_park": 1.5 }
+        "hearts": {
+          "juno_park": 1.5
+        }
       },
       "on_complete": {
-        "unlock_quests": ["ch4_02_open_branch"],
+        "unlock_quests": [
+          "ch4_02_open_branch"
+        ],
         "set_flag": "ferry_pier_restored",
         "dialogue_id": "s10_the_ferry",
         "cutscene_id": "s10_the_ferry"
-      }
+      },
+      "recap": "The ferry landing was rebuilt."
     },
     {
       "id": "ch4_02_open_branch",
       "type": "story",
       "chapter": "ch4",
-      "order": 2,
+      "order": 3,
       "title": "Route to Saltbridge",
       "giver": "juno_park",
       "description": "With the ferry ramp braced, speak with Juno Park to open the mainland branch route to Saltbridge.",
       "tip": "Talk to Juno Park in Town (T) to sign off on the Saltbridge charter.",
-      "prereqs": ["ch4_01_restore_ferry"],
+      "prereqs": [
+        "ch4_01_restore_ferry"
+      ],
       "objectives": [
         {
           "id": "talk_juno",
@@ -58,24 +105,123 @@
         "money": 1100,
         "know_how": 18,
         "reputation": 0.14,
-        "hearts": { "juno_park": 1 }
+        "hearts": {
+          "juno_park": 1
+        }
       },
       "on_complete": {
-        "unlock_quests": ["ch4_03_mainland_contract"],
+        "unlock_quests": [
+          "ch4_06_letters"
+        ],
         "unlock_branch": "saltbridge",
         "set_flag": "branch_saltbridge_open"
-      }
+      },
+      "recap": "Juno opened the route to Saltbridge."
+    },
+    {
+      "id": "ch4_06_letters",
+      "type": "story",
+      "chapter": "ch4",
+      "order": 4,
+      "title": "Something to Come Back To",
+      "giver": "juno_park",
+      "description": "Solveig promised the families a letter when there was something to come back to. Collect what people want to say.",
+      "tip": "On foot, walk up and press E. From above, use Town (T).",
+      "prereqs": [
+        "ch4_02_open_branch"
+      ],
+      "objectives": [
+        {
+          "id": "moen",
+          "kind": "talk",
+          "label": "Ask Mayor Moen for her lines",
+          "npc_id": "mayor_moen",
+          "scene": "c4_letter_mayor",
+          "target": 1
+        },
+        {
+          "id": "gunnar",
+          "kind": "talk",
+          "label": "Ask Gunnar for his lines",
+          "npc_id": "gunnar",
+          "scene": "c4_letter_gunnar",
+          "target": 1
+        },
+        {
+          "id": "mara",
+          "kind": "talk",
+          "label": "Ask Mara Quinn for her lines",
+          "npc_id": "mara_quinn",
+          "scene": "c4_letter_mara",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 140,
+        "know_how": 7,
+        "reputation": 0.04,
+        "hearts": {
+          "juno_park": 0.25
+        }
+      },
+      "on_complete": {
+        "dialogue_id": "c4_letters_sent",
+        "unlock_quests": [
+          "ch4_07_guests"
+        ]
+      },
+      "recap": "You collected the lines for the letter Solveig never got to write. Eleven envelopes went over with the ferry."
+    },
+    {
+      "id": "ch4_07_guests",
+      "type": "story",
+      "chapter": "ch4",
+      "order": 5,
+      "title": "Room at the Table",
+      "giver": "pella",
+      "description": "The first ferry with old names on the list is on its way. Pella wants every pot on the stove.",
+      "tip": "Cook in Pella's Kitchen in Town. The dishes can be from different days.",
+      "prereqs": [
+        "ch4_06_letters"
+      ],
+      "objectives": [
+        {
+          "id": "cook_three",
+          "kind": "cook",
+          "label": "Cook 3 dishes for the guests",
+          "target": 3
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 180,
+        "know_how": 7,
+        "reputation": 0.05,
+        "hearts": {
+          "pella": 0.5
+        }
+      },
+      "on_complete": {
+        "dialogue_id": "c4_guests",
+        "unlock_quests": [
+          "ch4_03_mainland_contract"
+        ]
+      },
+      "recap": "Seven people came back on one ferry. Two of them cried into the soup."
     },
     {
       "id": "ch4_03_mainland_contract",
       "type": "story",
       "chapter": "ch4",
-      "order": 3,
+      "order": 6,
       "title": "The Mainland Order",
       "giver": "mayor_moen",
       "description": "Show the council Skarra Isle can supply serious buyers without trawlers. Move $1,000 of fish through the Market.",
       "tip": "Every buyer counts, at Skarra and at Saltbridge. Sell All in the Market finds the best price for each crate.",
-      "prereqs": ["ch4_02_open_branch"],
+      "prereqs": [
+        "ch4_07_guests"
+      ],
       "objectives": [
         {
           "id": "mainland_sales",
@@ -90,15 +236,23 @@
         "money": 1500,
         "know_how": 24,
         "reputation": 0.2,
-        "hearts": { "mayor_moen": 1.25 }
+        "hearts": {
+          "mayor_moen": 1.25
+        }
       },
       "on_complete": {
         "complete_chapter": "ch4",
         "start_chapter": "finale_active",
-        "unlock_quests": ["fin_01_prepare_vote"],
+        "unlock_quests": [
+          "fin_01_prepare_vote"
+        ],
         "set_flag": "ch4_complete",
-        "unlock_grounds": ["the_deep"]
-      }
+        "unlock_grounds": [
+          "the_deep"
+        ],
+        "dialogue_id": "c4_order_done"
+      },
+      "recap": "You filled an order for the mainland, every fish of it counted and paid."
     }
   ]
 }

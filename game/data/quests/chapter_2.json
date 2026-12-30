@@ -2,15 +2,122 @@
   "version": 1,
   "quests": [
     {
-      "id": "ch2_01_fund_lighthouse",
+      "id": "ch2_05_dark_lamp",
       "type": "story",
       "chapter": "ch2",
       "order": 1,
+      "title": "A Hundred and Four Steps",
+      "giver": "old_ebbe",
+      "description": "Old Ebbe has kept the lamp polished for ten years, in the dark. Climb up to the headland and ask him why it went out.",
+      "tip": "On foot, walk up and press E. From above, use Town (T).",
+      "prereqs": [
+        "ch1_04_unlock_dock"
+      ],
+      "objectives": [
+        {
+          "id": "ebbe",
+          "kind": "talk",
+          "label": "Visit Old Ebbe on the headland",
+          "npc_id": "old_ebbe",
+          "scene": "c2_dark_lamp",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 60,
+        "know_how": 4,
+        "reputation": 0.02,
+        "hearts": {
+          "old_ebbe": 0.25
+        }
+      },
+      "on_complete": {
+        "unlock_quests": [
+          "ch2_06_lamp_parts"
+        ]
+      },
+      "recap": "Old Ebbe told you why the lamp went out: no fleet, no money, no oil. He has polished it every morning anyway."
+    },
+    {
+      "id": "ch2_06_lamp_parts",
+      "type": "story",
+      "chapter": "ch2",
+      "order": 2,
+      "title": "Three Pieces of a Lamp",
+      "giver": "old_ebbe",
+      "description": "Ebbe took the lamp apart so nobody could sell it, and hid the pieces from himself as well.",
+      "tip": "Look around on foot. Things you can pick up have a bright ring around them.",
+      "prereqs": [
+        "ch2_05_dark_lamp"
+      ],
+      "objectives": [
+        {
+          "id": "burner",
+          "kind": "find",
+          "label": "Find the brass burner on the headland path",
+          "target": 1,
+          "at": [
+            12.6,
+            -6.4
+          ],
+          "prop": "cup",
+          "thing": "The brass burner"
+        },
+        {
+          "id": "key",
+          "kind": "find",
+          "label": "Find the lamp key on the slope by the boat club",
+          "target": 1,
+          "at": [
+            14.0,
+            -13.0
+          ],
+          "prop": "key",
+          "thing": "The lamp key"
+        },
+        {
+          "id": "wick",
+          "kind": "find",
+          "label": "Find the wick box on the beach by the ferry",
+          "target": 1,
+          "at": [
+            -15.6,
+            3.4
+          ],
+          "prop": "box",
+          "thing": "The wick box"
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 80,
+        "know_how": 4,
+        "reputation": 0.03,
+        "hearts": {
+          "old_ebbe": 0.25
+        }
+      },
+      "on_complete": {
+        "dialogue_id": "c2_lamp_parts",
+        "unlock_quests": [
+          "ch2_01_fund_lighthouse"
+        ]
+      },
+      "recap": "You found the three pieces Ebbe had hidden so well that he couldn't find them himself."
+    },
+    {
+      "id": "ch2_01_fund_lighthouse",
+      "type": "story",
+      "chapter": "ch2",
+      "order": 3,
       "title": "Light the Dark Headland",
       "giver": "old_ebbe",
       "description": "The headland tower has been dark for ten winters. Restore the Lighthouse in Lyngvik Town so night fishing and storm warnings return to Skarra Isle.",
       "tip": "Open Town (T), select Restoration, and fund the Lighthouse project.",
-      "prereqs": ["ch1_04_unlock_dock"],
+      "prereqs": [
+        "ch2_06_lamp_parts"
+      ],
       "objectives": [
         {
           "id": "restore_lighthouse",
@@ -25,25 +132,32 @@
         "money": 450,
         "know_how": 10,
         "reputation": 0.12,
-        "hearts": { "old_ebbe": 1.5 }
+        "hearts": {
+          "old_ebbe": 1.5
+        }
       },
       "on_complete": {
-        "unlock_quests": ["ch2_02_night_catch"],
+        "unlock_quests": [
+          "ch2_02_night_catch"
+        ],
         "set_flag": "night_fishing_unlocked",
         "dialogue_id": "s8_lighthouse_lit",
         "cutscene_id": "s8_lighthouse_lit"
-      }
+      },
+      "recap": "The lighthouse was lit for the first time in ten years."
     },
     {
       "id": "ch2_02_night_catch",
       "type": "story",
       "chapter": "ch2",
-      "order": 2,
+      "order": 4,
       "title": "Catch by Beamlight",
       "giver": "old_ebbe",
       "description": "With the beacon sweeping the cove, nocturnal feeders rise near the pier and Outer Shelf. Land a fish after dusk to chart the night tide.",
       "tip": "Press N for night, then F to fish. A night species counts by day too.",
-      "prereqs": ["ch2_01_fund_lighthouse"],
+      "prereqs": [
+        "ch2_01_fund_lighthouse"
+      ],
       "objectives": [
         {
           "id": "catch_night",
@@ -58,23 +172,68 @@
         "money": 320,
         "know_how": 10,
         "reputation": 0.09,
-        "hearts": { "old_ebbe": 0.75 }
+        "hearts": {
+          "old_ebbe": 0.75
+        }
       },
       "on_complete": {
-        "unlock_quests": ["ch2_03_storm_season"],
+        "unlock_quests": [
+          "ch2_07_second_page"
+        ],
         "set_flag": "night_catch_logged"
-      }
+      },
+      "recap": "You fished a night under the beam."
+    },
+    {
+      "id": "ch2_07_second_page",
+      "type": "story",
+      "chapter": "ch2",
+      "order": 5,
+      "title": "What the Harbor Owed",
+      "giver": "old_ebbe",
+      "description": "Ebbe has been carrying a page of the logbook in his coat. He says you have earned it now.",
+      "tip": "On foot, walk up and press E. From above, use Town (T).",
+      "prereqs": [
+        "ch2_02_night_catch"
+      ],
+      "objectives": [
+        {
+          "id": "page",
+          "kind": "talk",
+          "label": "Ask Old Ebbe for his page",
+          "npc_id": "old_ebbe",
+          "scene": "c2_second_page",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 80,
+        "know_how": 5,
+        "reputation": 0.03,
+        "hearts": {
+          "old_ebbe": 0.25
+        }
+      },
+      "on_complete": {
+        "unlock_quests": [
+          "ch2_03_storm_season"
+        ]
+      },
+      "recap": "Ebbe gave you the second page. Northgate had bought the harbor's debt, and Solveig paid it back alone. It took her nine years, and she told nobody."
     },
     {
       "id": "ch2_03_storm_season",
       "type": "story",
       "chapter": "ch2",
-      "order": 3,
+      "order": 6,
       "title": "Through the Storm Season",
       "giver": "captain_hal",
       "description": "Northgate waits for rough weather to scare small boats back to shore. Send out two voyages past the breakwater to prove Lyngvik's fleet can hold.",
       "tip": "Launch two trips from Fleet or Sea Chart (M). Upgrade hull parts for storm safety.",
-      "prereqs": ["ch2_02_night_catch"],
+      "prereqs": [
+        "ch2_07_second_page"
+      ],
       "objectives": [
         {
           "id": "storm_trips",
@@ -88,25 +247,32 @@
         "money": 480,
         "know_how": 12,
         "reputation": 0.14,
-        "hearts": { "captain_hal": 1 }
+        "hearts": {
+          "captain_hal": 1
+        }
       },
       "on_complete": {
-        "unlock_quests": ["ch2_04_the_offer"],
+        "unlock_quests": [
+          "ch2_04_the_offer"
+        ],
         "set_flag": "storm_season_weathered",
         "dialogue_id": "s7_the_offer",
         "cutscene_id": "s7_the_offer"
-      }
+      },
+      "recap": "Your boats went out in the storm season and came home."
     },
     {
       "id": "ch2_04_the_offer",
       "type": "story",
       "chapter": "ch2",
-      "order": 4,
+      "order": 7,
       "title": "Northgate at the Pier",
       "giver": "calder_voss",
       "description": "Calder Voss has moored a steel trawler beside Aunt Solveig's pier. Answer his first buyout offer to decide Skarra Isle's course.",
       "tip": "Speak with Calder Voss or respond to the buyout choice to move into Chapter 3.",
-      "prereqs": ["ch2_03_storm_season"],
+      "prereqs": [
+        "ch2_03_storm_season"
+      ],
       "objectives": [
         {
           "id": "answer_offer",
@@ -125,10 +291,15 @@
       "on_complete": {
         "complete_chapter": "ch2",
         "start_chapter": "ch3_active",
-        "unlock_quests": ["ch3_01_survey_grounds"],
+        "unlock_quests": [
+          "ch3_01_survey_grounds"
+        ],
         "set_flag": "ch2_complete",
-        "unlock_grounds": ["seal_rocks"]
-      }
+        "unlock_grounds": [
+          "seal_rocks"
+        ]
+      },
+      "recap": "Calder Voss offered twelve thousand for the bay. You gave him an answer."
     }
   ]
 }

@@ -103,6 +103,208 @@
           "text": "And if you are tired of fighting the ledger, my buyout offer still stands."
         }
       ]
+    },
+    "f_mayor_vote": {
+      "id": "f_mayor_vote",
+      "title": "Seven Chairs",
+      "lines": [
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "The council has seven chairs. For the third time Northgate asks them to hand over the bay. This time they want a yes or a no, and so do I."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "I can't tell you how they'll vote. I've known them for thirty years, and I couldn't tell you what they'll have for lunch."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "But you should know what you're up against. Go and ask Mr. Voss what happens after the signature. He'll tell you. I've never understood why, but he always does."
+        }
+      ]
+    },
+    "f_voss": {
+      "id": "f_voss",
+      "title": "After the Signature",
+      "lines": [
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/calder_voss.png",
+          "text": "You want to know what comes after the signature. People rarely ask."
+        },
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/calder_voss.png",
+          "text": "First the small boats stop. Nobody orders it, they simply can't keep up. Then the shop, then the school. It takes about six years. We leave the lighthouse on. It looks well in the brochure."
+        },
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/calder_voss.png",
+          "text": "I'm not trying to frighten you. Your aunt made me promise to answer if anybody ever asked. She gave me coffee, and I gave her my word."
+        },
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/calder_voss.png",
+          "text": "She also told me there was a fifth page, and that I would never find it. \"Under the feet of whoever looks for it,\" she said. I have looked."
+        },
+        {
+          "speaker": "You",
+          "kind": "thought",
+          "text": "He looked at the water the whole time he was talking."
+        }
+      ]
+    },
+    "f_fifth_page": {
+      "id": "f_fifth_page",
+      "title": "The Last Page",
+      "lines": [
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/solveig.png",
+          "text": "This is the last page, and it isn't about the fleet. There is a fish in this bay that is older than any of us. The Harbor King. My father saw him. I have seen him twice.",
+          "kind": "logbook",
+          "source": "Torn page, 5 of 5",
+          "page": 5
+        },
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/solveig.png",
+          "text": "The year the boats left, I watched him turn at the breakwater and swim out. I took it personally. Then one evening this spring he was back, right under the pier, looking up at me like a landlord.",
+          "kind": "logbook",
+          "source": "Torn page, 5 of 5",
+          "page": 5
+        },
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/solveig.png",
+          "text": "So the bay isn't finished. It was only waiting for somebody to be good to it. I'm too old to start again. You're not. Whatever you answer them, answer them out loud. S.",
+          "kind": "logbook",
+          "source": "Torn page, 5 of 5",
+          "page": 5
+        },
+        {
+          "speaker": "You",
+          "kind": "thought",
+          "text": "Five pages, five people. She made sure I'd have to talk to every one of them."
+        }
+      ]
+    },
+    "f_voice_ebbe": {
+      "id": "f_voice_ebbe",
+      "title": "What Ebbe Will Say",
+      "lines": [
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "They want me to speak. I haven't spoken in that hall since the lamp went out."
+        },
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "I'll say: I can see boats again. Then I'll sit down. If they need more than that, they're too young to vote."
+        }
+      ]
+    },
+    "f_voice_noor": {
+      "id": "f_voice_noor",
+      "title": "What Noor Will Say",
+      "lines": [
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "I'm bringing forty years of her numbers and four of mine. And if they ask whether I'm sure..."
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "\"Completely.\" I've been practicing in front of the mirror. The first ten times it sounded like a question."
+        }
+      ]
+    },
+    "f_voice_gunnar": {
+      "id": "f_voice_gunnar",
+      "title": "What Gunnar Will Say",
+      "lines": [
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "I don't do speeches. I'll bring one plank from the old pier and one from the new one, and put them on the table."
+        },
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "Anybody who has lived here can read wood."
+        }
+      ]
+    },
+    "f_ready": {
+      "id": "f_ready",
+      "title": "Call the Council",
+      "lines": [
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "Everybody who wants to speak has been to see me. Some of them twice. Shall I call the council together?"
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "decide": true,
+          "choices": [
+            {
+              "label": "Ring the bell",
+              "effects": [
+                {
+                  "type": "set_flag",
+                  "flag": "council_called",
+                  "value": true
+                }
+              ],
+              "next_line": 2
+            },
+            {
+              "label": "Give me a little longer",
+              "effects": [],
+              "next_line": 3
+            }
+          ],
+          "text": "Once I ring for them, it's four days. Anything you still want to put right, do it before then."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "end": true,
+          "text": "Four days, then. I'll have the lanterns hung on the green. Get some sleep, one of us should."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "end": true,
+          "text": "Take the time you need. I'll be here. I'm always here."
+        }
+      ]
     }
   }
 }

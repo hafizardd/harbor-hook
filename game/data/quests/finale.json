@@ -8,16 +8,19 @@
       "order": 1,
       "title": "The Council Vote",
       "giver": "mayor_moen",
-      "description": "On the next Autumn Day 15, Lyngvik votes on who looks after the bay. By then the town and the sea will have made up their minds about you.",
+      "description": "Northgate has asked the council for the bay, and this time the council has to answer. Mayor Moen wants to see you first.",
       "tip": "You find the mayor in Town (T), under Townsfolk.",
-      "prereqs": ["ch4_03_mainland_contract"],
+      "prereqs": [
+        "ch4_03_mainland_contract"
+      ],
       "objectives": [
         {
           "id": "council_rep",
           "kind": "talk",
           "label": "Speak with Mayor Ingrid Moen ahead of the vote",
           "npc_id": "mayor_moen",
-          "target": 1
+          "target": 1,
+          "scene": "f_mayor_vote"
         }
       ],
       "deadline_days": 0,
@@ -25,23 +28,191 @@
         "money": 1000,
         "know_how": 20,
         "reputation": 0.12,
-        "hearts": { "mayor_moen": 1 }
+        "hearts": {
+          "mayor_moen": 1
+        }
       },
       "on_complete": {
-        "unlock_quests": ["fin_02_harbor_king"],
+        "unlock_quests": [
+          "fin_03_voss"
+        ],
         "set_flag": "council_prepared"
-      }
+      },
+      "recap": "Northgate asked the council for the bay. This time the council will answer."
+    },
+    {
+      "id": "fin_03_voss",
+      "type": "story",
+      "chapter": "finale",
+      "order": 2,
+      "title": "After the Signature",
+      "giver": "calder_voss",
+      "description": "Calder Voss always answers a straight question. Ask him what happens to a harbor once Northgate owns it.",
+      "tip": "On foot, walk up and press E. From above, use Town (T).",
+      "prereqs": [
+        "fin_01_prepare_vote"
+      ],
+      "objectives": [
+        {
+          "id": "voss",
+          "kind": "talk",
+          "label": "Ask Calder Voss what comes after",
+          "npc_id": "calder_voss",
+          "scene": "f_voss",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 120,
+        "know_how": 7,
+        "reputation": 0.03
+      },
+      "on_complete": {
+        "unlock_quests": [
+          "fin_04_fifth_page"
+        ]
+      },
+      "recap": "Calder Voss told you what happens after the signature: first the boats stop, then the shop, then the school."
+    },
+    {
+      "id": "fin_04_fifth_page",
+      "type": "story",
+      "chapter": "finale",
+      "order": 3,
+      "title": "Under Your Feet",
+      "giver": "solveig",
+      "description": "The fifth page is \"under the feet of whoever looks for it\". Solveig spent her whole life on one pier.",
+      "tip": "Look around the pier on foot. The page has a bright ring around it.",
+      "prereqs": [
+        "fin_03_voss"
+      ],
+      "objectives": [
+        {
+          "id": "page",
+          "kind": "find",
+          "label": "Find the last page on the pier",
+          "target": 1,
+          "at": [
+            1.4,
+            4.6
+          ],
+          "prop": "letter",
+          "thing": "The fifth page"
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 120,
+        "know_how": 8,
+        "reputation": 0.03
+      },
+      "on_complete": {
+        "dialogue_id": "f_fifth_page",
+        "unlock_quests": [
+          "fin_05_voices",
+          "fin_02_harbor_king"
+        ]
+      },
+      "recap": "You found the last page under the pier. The Harbor King came back this spring, and Solveig saw him."
+    },
+    {
+      "id": "fin_05_voices",
+      "type": "story",
+      "chapter": "finale",
+      "order": 4,
+      "title": "People Who Can Read Wood",
+      "giver": "mayor_moen",
+      "description": "Three people have been asked to speak at the council. Hear what they are going to say.",
+      "tip": "On foot, walk up and press E. From above, use Town (T).",
+      "prereqs": [
+        "fin_04_fifth_page"
+      ],
+      "objectives": [
+        {
+          "id": "ebbe",
+          "kind": "talk",
+          "label": "Listen to Old Ebbe",
+          "npc_id": "old_ebbe",
+          "scene": "f_voice_ebbe",
+          "target": 1
+        },
+        {
+          "id": "noor",
+          "kind": "talk",
+          "label": "Listen to Dr. Haddad",
+          "npc_id": "noor_haddad",
+          "scene": "f_voice_noor",
+          "target": 1
+        },
+        {
+          "id": "gunnar",
+          "kind": "talk",
+          "label": "Listen to Gunnar",
+          "npc_id": "gunnar",
+          "scene": "f_voice_gunnar",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 150,
+        "know_how": 8,
+        "reputation": 0.04
+      },
+      "on_complete": {
+        "unlock_quests": [
+          "fin_06_call_council"
+        ]
+      },
+      "recap": "Ebbe, Noor and Gunnar told you what they would say to the council."
+    },
+    {
+      "id": "fin_06_call_council",
+      "type": "story",
+      "chapter": "finale",
+      "order": 5,
+      "title": "Four Days",
+      "giver": "mayor_moen",
+      "description": "When you are ready, tell Mayor Moen to call the council. The vote is four days later. Until you say so, nothing happens.",
+      "tip": "There is no hurry. Finish what you want to finish first.",
+      "prereqs": [
+        "fin_05_voices"
+      ],
+      "objectives": [
+        {
+          "id": "ready",
+          "kind": "answer",
+          "label": "Tell Mayor Moen when you are ready",
+          "npc_id": "mayor_moen",
+          "scene": "f_ready",
+          "flag": "council_called",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 100,
+        "know_how": 8,
+        "reputation": 0.03
+      },
+      "on_complete": {
+        "call_council_days": 4
+      },
+      "recap": "You asked Mayor Moen to call the council."
     },
     {
       "id": "fin_02_harbor_king",
       "type": "story",
       "chapter": "finale",
-      "order": 2,
+      "order": 6,
       "title": "Solveig's Last Page",
       "giver": "solveig",
       "description": "The last page of the logbook is about one fish: The Harbor King. He only shows himself to a skipper the whole island trusts.",
       "tip": "Fish any ground with 4.0+ reputation to hook The Harbor King.",
-      "prereqs": ["fin_01_prepare_vote"],
+      "prereqs": [
+        "fin_04_fifth_page"
+      ],
       "objectives": [
         {
           "id": "catch_king",
@@ -60,7 +231,9 @@
       },
       "on_complete": {
         "set_flag": "harbor_king_caught"
-      }
+      },
+      "recap": "You met the Harbor King.",
+      "parallel": true
     }
   ]
 }

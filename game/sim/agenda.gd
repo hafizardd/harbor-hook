@@ -32,11 +32,7 @@ static func items(sim: HarborSim, first: int, last: int) -> Array[Dictionary]:
 	for year in range(first / YEAR_DAYS + 1, last / YEAR_DAYS + 2):
 		for fest in sim.events.festivals:
 			var day := day_number(year, SimCalendar.SEASONS.find(str(fest["season"])), int(fest["day"]))
-			var vote := str(fest["id"]) == SimEvents.VOTE_FESTIVAL and sim.story.is_vote_due() and day >= now and day < now + YEAR_DAYS
-			if vote:
-				_add(out, day, "vote", "town", "The Council Vote", "Lyngvik chooses who looks after the bay.", "town")
-			else:
-				_add(out, day, "festival", str(fest["icon"]), str(fest["name"]), str(fest["text"]), "")
+			_add(out, day, "festival", str(fest["icon"]), str(fest["name"]), str(fest["text"]), "")
 		for npc: Dictionary in sim.town.get_npcs(false):
 			var born: Array = npc.get("birthday", []) as Array
 			if born.size() == 2:
@@ -44,6 +40,10 @@ static func items(sim: HarborSim, first: int, last: int) -> Array[Dictionary]:
 					Loc.f("%s's birthday", str(npc["short_name"])), "A gift counts three times on this day.", "town")
 		for season in SimCalendar.SEASONS.size():
 			_add(out, day_number(year, season, 1), "season", "calendar", Loc.f("%s begins", SimCalendar.SEASONS[season].capitalize()), "Time to choose a new season goal.", "")
+	if sim.events.called_contest >= 0:
+		_add(out, sim.events.called_contest, "festival", str(SimEvents.CALLED["icon"]), str(SimEvents.CALLED["name"]), str(SimEvents.CALLED["text"]), "")
+	if sim.events.called_vote >= 0:
+		_add(out, sim.events.called_vote, "vote", "town", "The Council Vote", "Lyngvik chooses who looks after the bay.", "town")
 	for quest in sim.quests.get_quests_by_type("", "active"):
 		if int(quest["days_left"]) >= 0:
 			_add(out, now + int(quest["days_left"]), "quest", "quest", str(quest["title"]), "Last day for this quest.", "quests")

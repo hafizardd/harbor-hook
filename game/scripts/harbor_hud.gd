@@ -1201,7 +1201,7 @@ func refresh() -> void:
 				float(open_obj.get("current", 0.0)), float(open_obj.get("target", 1.0)),
 				str(bool(open_obj.get("done", false))), jlbl, str(jinfo.get("tooltip", "")),
 			]
-		tracker_sig += str(sim.story.is_over()) + str(sim.ambitions.get_current()) + sim.today.line()
+		tracker_sig += str(sim.story.is_over()) + str(sim.ambitions.get_current()) + sim.today.line() + str(sim.quests.waiting_lines())
 		if _hud_cache.get("tracker", "__init__") != tracker_sig:
 			_hud_cache["tracker"] = tracker_sig
 			_rebuild_tracker_card(focused)
@@ -1846,6 +1846,14 @@ func _announce_dates() -> void:
 
 func _rebuild_tracker_card(focused: Dictionary) -> void:
 	_build_quest_rows(focused)
+	if _tracker_box != null and sim != null:
+		for text in sim.quests.waiting_lines():
+			var wait := Label.new()
+			wait.name = "TrackerWait"
+			wait.text = text
+			wait.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			wait.add_theme_font_size_override("font_size", 11)
+			_tracker_box.add_child(wait)
 	if _tracker_box != null and sim != null and sim.today.line() != "":
 		var day := Label.new()
 		day.name = "TrackerToday"

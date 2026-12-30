@@ -24,6 +24,193 @@
           "text": "The council vote is coming. Make every lantern on this slope count."
         }
       ]
+    },
+    "c4_fourth_page": {
+      "id": "c4_fourth_page",
+      "title": "The Fourth Page",
+      "lines": [
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "Before you put money in this landing, you should read something. It has hung in my wheelhouse for years. It's page four."
+        },
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/solveig.png",
+          "text": "Passengers, last week of October. The Quinns, the Bergs, the Holms, the mayor's son with his wife and the little girl. Twelve men off the Grete.",
+          "kind": "logbook",
+          "source": "Torn page, 4 of 5",
+          "page": 4
+        },
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/solveig.png",
+          "text": "I paid for the ones who couldn't. It was all I had, and I'd do it again. I told them the island would write when there was something to come back to.",
+          "kind": "logbook",
+          "source": "Torn page, 4 of 5",
+          "page": 4
+        },
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "choices": [
+            {
+              "label": "Yes. I think there is",
+              "effects": [
+                {
+                  "type": "change_hearts",
+                  "npc_id": "juno_park",
+                  "delta": 0.25
+                }
+              ],
+              "next_line": 4
+            },
+            {
+              "label": "Soon",
+              "effects": [
+                {
+                  "type": "know_how",
+                  "amount": 1
+                }
+              ],
+              "next_line": 5
+            }
+          ],
+          "text": "She never got to write that letter. There was never anything to put in it. Is there now?"
+        },
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "end": true,
+          "text": "Then we need a landing that holds more than one goat at a time."
+        },
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "end": true,
+          "text": "Soon is further than anybody has got in ten years. Let's fix the landing."
+        }
+      ]
+    },
+    "c4_letter_mayor": {
+      "id": "c4_letter_mayor",
+      "title": "Something to Come Back To",
+      "lines": [
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "A letter to my son. Dear Anders. The lamp is lit. That's a whole letter already, isn't it?"
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "Write that the stove in the school works. Write that I never rented out his house. No, write that I never even swept it. He'll know what I mean."
+        }
+      ]
+    },
+    "c4_letter_gunnar": {
+      "id": "c4_letter_gunnar",
+      "title": "Something to Come Back To",
+      "lines": [
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "Tell the Holms that their boat is still in my shed. I told them I'd sold it for parts."
+        },
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "I'm a terrible liar, so they'll have known. But write it anyway. It should be on paper."
+        }
+      ]
+    },
+    "c4_letter_mara": {
+      "id": "c4_letter_mara",
+      "title": "Something to Come Back To",
+      "lines": [
+        {
+          "speaker": "Mara Quinn",
+          "npc_id": "mara_quinn",
+          "portrait": "res://assets/crew/mara_quinn.png",
+          "text": "Write that the fishing is good and the company is terrible. My cousins will be on the next ferry just to check."
+        },
+        {
+          "speaker": "Mara Quinn",
+          "npc_id": "mara_quinn",
+          "portrait": "res://assets/crew/mara_quinn.png",
+          "text": "And don't say that I miss them. Say that the boat club needs painting. It's the same thing."
+        }
+      ]
+    },
+    "c4_letters_sent": {
+      "id": "c4_letters_sent",
+      "title": "Eleven Letters",
+      "lines": [
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "Eleven letters! The mail bag hasn't been this heavy since I started. I put it on the front seat."
+        },
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "If anybody comes, they'll come hungry. Nobody decides to stay somewhere on an empty stomach. Will you cook with me?"
+        }
+      ]
+    },
+    "c4_guests": {
+      "id": "c4_guests",
+      "title": "Room at the Table",
+      "lines": [
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "Seven people! Seven, off one ferry, and two of them cried into the soup."
+        },
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "The little Berg girl asked if your pier was the one from her grandmother's stories. I don't know which stories. I said yes."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "They'll stay if there's work, and there's work if the mainland buys from us. Show them we can fill an order. An honest one, nothing swept up at night."
+        }
+      ]
+    },
+    "c4_order_done": {
+      "id": "c4_order_done",
+      "title": "Counted and Paid",
+      "lines": [
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "All of it counted, all of it paid. The mainland asked who runs this harbor. I said your name. It felt good to have a name to say."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "Northgate has asked for a vote on the bay. So have I. Come and see me, and close the door behind you."
+        }
+      ]
     }
   }
 }

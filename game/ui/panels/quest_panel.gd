@@ -32,6 +32,7 @@ const URGENT_DAYS := 2
 var _tab: String = "story"
 ## The side quest on the taped note; "" picks the first one.
 var _picked: String = ""
+var _reading: bool = false # "Story so far" is open on the story page
 var _tabs: Dictionary = {} # id -> PaperKit.IndexTab
 var _chapter: Label
 
@@ -54,6 +55,7 @@ func set_tab(tab_id: String) -> void:
 	if tab_id in ["active", "requests", "atlas", "contracts"]:
 		tab_id = "side"
 	_tab = tab_id if _tabs.has(tab_id) else "story"
+	_reading = false
 	if visible:
 		refresh()
 		scroll_box.scroll_vertical = 0
@@ -79,7 +81,7 @@ func _state_signature() -> String:
 	if sim == null or sim.quests == null:
 		return ""
 	return "|".join(PackedStringArray([
-		_tab, _picked, sim.quests.focused_id, str(sim.calendar.total_days),
+		_tab, _picked, str(_reading), str(sim.today.letters_read), str(sim.story.seen_dialogues.size()), sim.quests.focused_id, str(sim.calendar.total_days),
 		sim.story.active_chapter, sim.story.chapter, str(sim.story.flags),
 		str(sim.quests.quest_states), str(sim.quests.board_offers),
 		str(sim.quests.active_contracts), str(sim.quests.unlocked_milestones),
@@ -239,8 +241,13 @@ func _chapter_name() -> String:
 
 
 func _build_story() -> void:
+	if _reading:
+		_build_story_so_far()
+		return
 	var active := sim.quests.get_quests_by_type("story", "active")
 	_build_steps()
+	if not sim.quests.get_quests_by_type("story", "completed").is_empty():
+		content.add_child(_reading_button("Story so far", "book", true))
 	if sim.story.is_over():
 		var told := PaperKit.hand("The story of Lyngvik is told, and its quests are closed. The harbor goes on: festivals, legends, contracts and awards are still yours.", 19, PaperKit.PEN_BLUE, true)
 		told.name = "StoryTold"
@@ -331,6 +338,67 @@ func _build_story_quest(q: Dictionary, first: bool) -> void:
 	prize.add_child(PaperKit.bold("Reward", 13))
 	prize.add_child(_rewards(q["rewards"]))
 	card.add_child(_action_row(q, first))
+
+
+func _reading_button(text: String, icon: String, open: bool) -> Button:
+	var btn := Button.new()
+	btn.name = "StorySoFarButton" if open else "StoryBackButton"
+	btn.theme_type_variation = &"HarborButton"
+	btn.text = text
+	btn.icon = HudIcons.get_icon(icon, HarborKit.INK_DARK)
+	btn.add_theme_constant_override("icon_max_width", 15)
+	btn.add_theme_font_size_override("font_size", 13)
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	apply_compact_button_padding(btn, 11.0, 5.0, 6.0)
+	btn.pressed.connect(func() -> void:
+		_reading = open
+		refresh()
+		scroll_box.scroll_vertical = 0
+		var other := content.find_child("StoryBackButton" if open else "StorySoFarButton", true, false) as Button
+		if other != null:
+			other.grab_focus())
+	return btn
+
+
+## What happened up to now, chapter by chapter, with the torn pages and the
+## letters from the sea to read again (#294).
+func _build_story_so_far() -> void:
+	content.add_child(_reading_button("Back to the quest", "chevron_left", false))
+	for chapter: String in SimQuests.CHAPTERS:
+		var told: Array[String] = []
+		for quest_id in sim.quests.chapter_steps(chapter):
+			if sim.quests.is_quest_completed(quest_id):
+				told.append(Loc.t(str(sim.quests.get_quest_def(quest_id).get("recap", ""))))
+		if told.is_empty():
+			continue
+		var names: Array = SimQuests.CHAPTER_NAMES[chapter]
+		content.add_child(PaperKit.heading(Loc.f("%s: %s", [str(names[0]), str(names[1])])))
+		var text := PaperKit.hand(" ".join(PackedStringArray(told)), 19, PaperKit.PEN_BLUE, true)
+		text.name = "Recap_%s" % chapter
+		content.add_child(text)
+	var pages := sim.story.read_pages()
+	if not pages.is_empty():
+		content.add_child(_gap(4.0))
+		content.add_child(PaperKit.heading("Solveig's torn pages", Loc.f("%d of %d", [pages.size(), 5])))
+		for entry in pages:
+			_paper("TornPage_%d" % int(entry["page"]), entry["text"] as Array, int(entry["page"]))
+	if sim.today.letters_read > 0:
+		var letters: Array = sim.today.rules["letters"]
+		content.add_child(_gap(4.0))
+		content.add_child(PaperKit.heading("Letters in bottles", Loc.f("%d of %d", [sim.today.letters_read, letters.size()])))
+		for i in sim.today.letters_read:
+			_paper("BottleLetter_%d" % (i + 1), [str((letters[i] as Dictionary)["text"])], i)
+
+
+func _paper(node_name: String, texts: Array, turn: int) -> void:
+	var card := PaperKit.note(PaperKit.NOTE_BLUE if node_name.begins_with("Bottle") else PaperKit.NOTE_WHITE, 1, Vector2(16, 11), -0.4 if turn % 2 == 0 else 0.4)
+	card.name = node_name
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var words: Array[String] = []
+	for text: String in texts:
+		words.append(Loc.t(text))
+	card.add_child(PaperKit.hand("\n".join(PackedStringArray(words)), 18, HarborKit.INK_DARK, true))
+	content.add_child(card)
 
 
 func _done_row(q: Dictionary) -> HBoxContainer:

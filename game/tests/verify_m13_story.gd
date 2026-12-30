@@ -300,13 +300,22 @@ func _test_prologue_and_chapter_1_flow() -> void:
 	for _i in range(3):
 		sim.quests.on_sale({"buyer_id": "cafe", "species_id": "mackerel", "qty": 1, "grade": "A", "is_smoked": false, "net": 25.0, "weight_kg": 1.0})
 	_assert(sim.quests.is_quest_completed("ch1_01_meet_pella") and sim.town.is_open("pella_cafe"), "Ch1 step 1 opens Pella's Café")
+	_finish_steps(sim, ["ch1_05_first_plate", "ch1_06_torn_page"])
 	sim.unlock_smoker()
 	sim.upgrade_cold_store()
-	_assert(sim.quests.is_quest_completed("ch1_02_build_cold_smoker") and sim.quests.is_quest_active("ch1_03_festival_place"), "Ch1 step 2 -> 3")
+	_assert(sim.quests.is_quest_completed("ch1_02_build_cold_smoker") and sim.quests.is_quest_active("ch1_07_rivals"), "Ch1 smoker -> the fleet families")
+	_finish_steps(sim, ["ch1_07_rivals", "ch1_08_lure_box", "ch1_09_practice", "ch1_10_stall"])
+	_assert(sim.quests.is_quest_active("ch1_03_festival_place"), "Ch1 stall -> contest")
 	sim.quests.on_festival_result(2)
 	_assert(sim.quests.is_quest_completed("ch1_03_festival_place"), "Ch1 step 3 completes")
 	_assert(sim.story.is_chapter_completed("ch1") and sim.story.chapter == "ch1", "Chapter 1 completes and updates story.chapter")
 	_assert(bool(sim.can_upgrade_tier().get("ok", false)), "Tier 2 Dock unlocks after Chapter 1!")
+
+
+func _finish_steps(sim: HarborSim, steps: Array) -> void:
+	for id: String in steps:
+		_assert(sim.quests.is_quest_active(id), "%s is active" % id)
+		sim.quests._complete_quest(id)
 
 
 func _test_save_load_round_trip() -> void:

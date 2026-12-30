@@ -10,7 +10,9 @@
       "giver": "pella",
       "description": "Pella has half-raised the shutters on her café. Supply Pella's Café three times with fresh or smoked stock to get the hearth warm again.",
       "tip": "Sell Grade B or better crates directly to Pella's Café in Market (requires 0.8 reputation).",
-      "prereqs": ["pro_05_first_trip"],
+      "prereqs": [
+        "pro_05_first_trip"
+      ],
       "objectives": [
         {
           "id": "supply_pella",
@@ -26,24 +28,105 @@
         "money": 180,
         "know_how": 6,
         "reputation": 0.11,
-        "hearts": { "pella": 1 },
+        "hearts": {
+          "pella": 1
+        },
         "open_project": "pella_cafe"
       },
       "on_complete": {
-        "unlock_quests": ["ch1_02_build_cold_smoker"],
+        "unlock_quests": [
+          "ch1_05_first_plate"
+        ],
         "set_flag": "pella_cafe_supplied"
-      }
+      },
+      "recap": "Pella heard the engine and opened the shutters of her café. You kept her kitchen in fish until the lights stayed on."
+    },
+    {
+      "id": "ch1_05_first_plate",
+      "type": "story",
+      "chapter": "ch1",
+      "order": 2,
+      "title": "The First Plate",
+      "giver": "pella",
+      "description": "The stove is lit, but a stove isn't a kitchen. Cook one dish with Pella so there is something on the chalkboard again.",
+      "tip": "Go to Pella's Kitchen in Town, pick a dish you have the fish for, and keep the pan at the right heat.",
+      "prereqs": [
+        "ch1_01_meet_pella"
+      ],
+      "objectives": [
+        {
+          "id": "cook_one",
+          "kind": "cook",
+          "label": "Cook one dish in Pella's kitchen",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 60,
+        "know_how": 3,
+        "reputation": 0.03,
+        "hearts": {
+          "pella": 0.25
+        }
+      },
+      "on_complete": {
+        "unlock_quests": [
+          "ch1_06_torn_page"
+        ]
+      },
+      "recap": "You cooked the first plate in that kitchen since Solveig used to stand there."
+    },
+    {
+      "id": "ch1_06_torn_page",
+      "type": "story",
+      "chapter": "ch1",
+      "order": 3,
+      "title": "Five Missing Pages",
+      "giver": "gunnar",
+      "description": "Five pages were cut out of the logbook. Gunnar promised to talk once the café was lit. It is lit.",
+      "tip": "On foot, walk up and press E. From above, use Town (T).",
+      "prereqs": [
+        "ch1_05_first_plate"
+      ],
+      "objectives": [
+        {
+          "id": "ask_gunnar",
+          "kind": "talk",
+          "label": "Ask Gunnar about the missing pages",
+          "npc_id": "gunnar",
+          "scene": "c1_torn_page",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 40,
+        "know_how": 3,
+        "reputation": 0.02,
+        "hearts": {
+          "gunnar": 0.25
+        }
+      },
+      "on_complete": {
+        "unlock_quests": [
+          "ch1_02_build_cold_smoker"
+        ]
+      },
+      "recap": "Gunnar gave you the first torn page. The cod ran out, the bank wanted its money, and Northgate paid cash for empty boats. That is how forty boats became none."
     },
     {
       "id": "ch1_02_build_cold_smoker",
       "type": "story",
       "chapter": "ch1",
-      "order": 2,
+      "order": 4,
       "title": "Ice and Alder Smoke",
       "giver": "gunnar",
       "description": "Upgrade the Cold Store to hold fish longer and unlock the Smokehouse so catch can wait for top market days.",
       "tip": "Open Harbor (H) or use the plot upgrades to upgrade Cold Store to Lv.2 and build the Smokehouse.",
-      "prereqs": ["ch1_01_meet_pella"],
+      "prereqs": [
+        "ch1_06_torn_page"
+      ],
       "objectives": [
         {
           "id": "build_smoker",
@@ -68,25 +151,213 @@
         "reputation": 0.11
       },
       "on_complete": {
-        "unlock_quests": ["ch1_03_festival_place"],
-        "set_flag": "cold_and_smoker_ready"
-      }
+        "unlock_quests": [
+          "ch1_07_rivals"
+        ],
+        "set_flag": "cold_and_smoker_ready",
+        "dialogue_id": "c1_smoke"
+      },
+      "recap": "You built what Solveig always wanted: real ice and a smokehouse. The slope smells of alder again."
+    },
+    {
+      "id": "ch1_07_rivals",
+      "type": "story",
+      "chapter": "ch1",
+      "order": 5,
+      "title": "The Old Fleet Families",
+      "giver": "captain_hal",
+      "description": "Hal sold his trawler to Northgate. Mara's family left on the last boat. Hear it from them.",
+      "tip": "On foot, walk up and press E. From above, use Town (T).",
+      "prereqs": [
+        "ch1_02_build_cold_smoker"
+      ],
+      "objectives": [
+        {
+          "id": "hal",
+          "kind": "talk",
+          "label": "Ask Captain Hal why he sold his boat",
+          "npc_id": "captain_hal",
+          "scene": "c1_hal_sold",
+          "target": 1
+        },
+        {
+          "id": "mara",
+          "kind": "talk",
+          "label": "Meet Mara Quinn",
+          "npc_id": "mara_quinn",
+          "scene": "c1_mara_dare",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 50,
+        "know_how": 3,
+        "reputation": 0.03,
+        "hearts": {
+          "captain_hal": 0.25
+        }
+      },
+      "on_complete": {
+        "unlock_quests": [
+          "ch1_08_lure_box"
+        ]
+      },
+      "recap": "Hal sold his trawler because he owed more than she was worth. Mara was the last to leave and the first to come back, and she wants somebody to beat."
+    },
+    {
+      "id": "ch1_08_lure_box",
+      "type": "story",
+      "chapter": "ch1",
+      "order": 6,
+      "title": "Nobody Else's Lures",
+      "giver": "solveig",
+      "description": "Mara says Solveig kept a box of lures that nobody else was allowed to touch. It must still be in the harbor, and so must its key.",
+      "tip": "Look around on foot. Things you can pick up have a bright ring around them.",
+      "prereqs": [
+        "ch1_07_rivals"
+      ],
+      "objectives": [
+        {
+          "id": "key",
+          "kind": "find",
+          "label": "Find the little key near the Notice Board",
+          "target": 1,
+          "at": [
+            1.0,
+            -7.2
+          ],
+          "prop": "key",
+          "thing": "A little brass key"
+        },
+        {
+          "id": "box",
+          "kind": "find",
+          "label": "Find the lure box by the ice house",
+          "target": 1,
+          "at": [
+            4.0,
+            -7.0
+          ],
+          "prop": "box",
+          "thing": "Solveig's lure box"
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 40,
+        "know_how": 3,
+        "reputation": 0.02
+      },
+      "on_complete": {
+        "dialogue_id": "c1_lure_box",
+        "unlock_quests": [
+          "ch1_09_practice"
+        ]
+      },
+      "recap": "You found Solveig's secret lures, and a note in the lid that Mara should never see."
+    },
+    {
+      "id": "ch1_09_practice",
+      "type": "story",
+      "chapter": "ch1",
+      "order": 7,
+      "title": "Down to the Bottom",
+      "giver": "mara_quinn",
+      "description": "The scales at the contest like heavy fish and don't care about excuses. Practice before anybody is watching.",
+      "tip": "Flounder lie near the bottom. Let the lure sink before you reel. Sea trout count too.",
+      "prereqs": [
+        "ch1_08_lure_box"
+      ],
+      "objectives": [
+        {
+          "id": "heavy",
+          "kind": "catch",
+          "label": "Catch 3 fish of 1 kg or more by hand",
+          "target": 3,
+          "hand_caught": true,
+          "min_weight_kg": 1.0
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 70,
+        "know_how": 4,
+        "reputation": 0.03,
+        "hearts": {
+          "mara_quinn": 0.25
+        }
+      },
+      "on_complete": {
+        "dialogue_id": "c1_practice_done",
+        "unlock_quests": [
+          "ch1_10_stall"
+        ]
+      },
+      "recap": "You learned to wait for the heavy ones at the bottom."
+    },
+    {
+      "id": "ch1_10_stall",
+      "type": "story",
+      "chapter": "ch1",
+      "order": 8,
+      "title": "A Table on the Green",
+      "giver": "mayor_moen",
+      "description": "Mayor Moen wants a real festival, with tables and people at them. Cook for the stall, then tell her you're in.",
+      "tip": "Two dishes from Pella's kitchen will do. You can cook them on different days.",
+      "prereqs": [
+        "ch1_09_practice"
+      ],
+      "objectives": [
+        {
+          "id": "cook_two",
+          "kind": "cook",
+          "label": "Cook 2 dishes for the festival table",
+          "target": 2
+        },
+        {
+          "id": "moen",
+          "kind": "talk",
+          "label": "Tell Mayor Moen the table is set",
+          "npc_id": "mayor_moen",
+          "scene": "c1_stall",
+          "target": 1,
+          "last": true
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 90,
+        "know_how": 4,
+        "reputation": 0.04,
+        "hearts": {
+          "mayor_moen": 0.25
+        }
+      },
+      "on_complete": {
+        "unlock_quests": [
+          "ch1_03_festival_place"
+        ]
+      },
+      "recap": "Mayor Moen told you what Northgate wants: the bay with nobody in it, so nobody can see what they take."
     },
     {
       "id": "ch1_03_festival_place",
       "type": "story",
       "chapter": "ch1",
-      "order": 3,
+      "order": 9,
       "title": "Prove It at the Festival",
       "giver": "mara_quinn",
-      "description": "Autumn Day 15 brings the Harbor Festival. Enter the contest and place on the podium (top 3) to win Lyngvik's trust.",
-      "tip": "Enter the festival on Autumn Day 15 and beat at least one rival haul weight. A podium you already won counts.",
-      "prereqs": ["ch1_02_build_cold_smoker"],
+      "description": "Mayor Moen has the lanterns out and the scales on the stage. Enter the contest and finish in the top 3 to win Lyngvik's trust.",
+      "tip": "The calendar (Y) shows the day. If you miss the podium, Mara asks for a rematch a few days later.",
+      "prereqs": [
+        "ch1_10_stall"
+      ],
       "objectives": [
         {
           "id": "podium_finish",
           "kind": "festival_place",
-          "label": "Place in the top 3 at the Harbor Festival",
+          "label": "Finish in the top 3 at the harbor contest",
           "max_rank": 3,
           "count_existing": true,
           "target": 1
@@ -97,26 +368,35 @@
         "money": 400,
         "know_how": 10,
         "reputation": 0.18,
-        "hearts": { "mara_quinn": 1, "mayor_moen": 1 }
+        "hearts": {
+          "mara_quinn": 1,
+          "mayor_moen": 1
+        }
       },
       "on_complete": {
         "complete_chapter": "ch1",
-        "unlock_quests": ["ch1_04_unlock_dock"],
+        "unlock_quests": [
+          "ch1_04_unlock_dock"
+        ],
         "dialogue_id": "s6_festival_y1",
         "cutscene_id": "s6_festival_y1",
         "set_flag": "ch1_complete"
-      }
+      },
+      "recap": "You stood on the podium in front of the whole slope. At the back, a man in clean boots wrote something down.",
+      "call_festival_days": 4
     },
     {
       "id": "ch1_04_unlock_dock",
       "type": "story",
       "chapter": "ch1",
-      "order": 4,
+      "order": 10,
       "title": "Raise the Dock",
       "giver": "mayor_moen",
       "description": "With the café glowing and the town behind you, Chapter 1 is complete. Save $3,000 and 1.5 reputation to expand into the Tier 2 Dock.",
       "tip": "Open Harbor (H) to inspect the Dock requirements and begin construction.",
-      "prereqs": ["ch1_03_festival_place"],
+      "prereqs": [
+        "ch1_03_festival_place"
+      ],
       "objectives": [
         {
           "id": "tier_2",
@@ -134,9 +414,13 @@
       },
       "on_complete": {
         "start_chapter": "ch2_active",
-        "unlock_quests": ["ch2_01_fund_lighthouse"],
-        "set_flag": "dock_unlocked"
-      }
+        "unlock_quests": [
+          "ch2_05_dark_lamp"
+        ],
+        "set_flag": "dock_unlocked",
+        "dialogue_id": "c1_dock_done"
+      },
+      "recap": "The new dock was finished. There is room for two boats now."
     }
   ]
 }

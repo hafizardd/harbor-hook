@@ -249,6 +249,8 @@ func activate_quest(quest_id: String, custom_def: Dictionary = {}) -> bool:
 		"deadline_day": (today + deadline_days) if deadline_days > 0 else 0,
 		"data": def if not catalog.has(quest_id) else {},
 	}
+	if s != null and s.events != null and def.has("call_festival_days"):
+		s.events.keep_called()
 	_evaluate_passive_objectives(quest_id)
 	if s != null:
 		s.quest_accepted.emit(get_quest_view(quest_id))
@@ -501,10 +503,11 @@ func after_load() -> void:
 	if _story_over():
 		close_for_ending() # saves from before quests ended with the story
 		return
+	_pass_missed_steps()
 	for qid_var: Variant in quest_states.keys():
 		var qid := str(qid_var)
 		var def := get_quest_def(qid)
-		if str(def.get("type", "")) != "story" or not is_quest_completed(qid):
+		if str(def.get("type", "")) != "story" or not is_quest_completed(qid) or bool((quest_states[qid] as Dictionary).get("held", false)):
 			continue
 		var after: Dictionary = def.get("on_complete", {}) as Dictionary
 		_open_places(after)
@@ -515,6 +518,31 @@ func after_load() -> void:
 		_check_completion(str(view["id"]))
 	if board_offers.is_empty() and s != null:
 		refresh_board(true)
+
+
+## Story steps written after this harbor had already passed them count as done,
+## without a reward, so an old save goes on where it was. Their scenes count as
+## seen, so the pages in them can be read in "Story so far".
+func _pass_missed_steps() -> void:
+	var s := sim()
+	var steps: Array[String] = []
+	for chapter in CHAPTERS:
+		steps.append_array(chapter_steps(chapter))
+	var last := -1
+	for i in steps.size():
+		if get_quest_state(steps[i]) != "locked" and not bool((catalog[steps[i]] as Dictionary).get("parallel", false)):
+			last = i
+	for i in last:
+		if get_quest_state(steps[i]) != "locked":
+			continue
+		var def: Dictionary = catalog[steps[i]]
+		# A side step of the chapter being played can still open by itself.
+		if bool(def.get("parallel", false)) and str(def["chapter"]) == str((catalog[steps[last]] as Dictionary)["chapter"]):
+			continue
+		quest_states[steps[i]] = {"id": steps[i], "state": "completed", "progress": {}, "accepted_day": 0, "deadline_day": 0, "data": {}, "passed": true}
+		s.story.mark_dialogue_seen(str((def["on_complete"] as Dictionary).get("dialogue_id", "")))
+		for obj: Dictionary in def["objectives"] as Array:
+			s.story.mark_dialogue_seen(str(obj.get("scene", "")))
 
 
 func get_quests_by_type(qtype: String = "", state_filter: String = "") -> Array[Dictionary]:
@@ -885,6 +913,14 @@ func on_talk(npc_id: String, dialogue_id: String = "") -> void:
 			_emit_and_check(qid)
 
 
+## The player gave the answer a step was waiting for.
+func on_flag(flag: String) -> void:
+	for qid in _active_ids():
+		for obj: Dictionary in _quest_def_ref(qid).get("objectives", []) as Array:
+			if str(obj.get("kind", "")) == "answer" and str(obj["flag"]) == flag and _set_progress(qid, str(obj["id"]), 1.0):
+				_emit_and_check(qid)
+
+
 ## A dish from Pella's kitchen is ready. "min_tier" asks for one cooked that well.
 func on_dish_cooked(recipe_id: String, tier: String) -> void:
 	for qid in _active_ids():
@@ -945,6 +981,8 @@ func recorded_progress(obj: Dictionary) -> float:
 		"journal":
 			var gid := str(obj.get("ground_id", ""))
 			return float(s.home.inventory.journal_progress(gid)["discovered"]) if gid != "" else float(s.home.inventory.discovered_species.size())
+		"answer":
+			met = s.story.has_flag(str(obj["flag"]))
 		"keep_stock":
 			met = s.ecology == null or s.ecology.get_ground_stock_avg(str(obj.get("ground_id", ""))) >= float(obj.get("min_pct", 50.0))
 		"restore_project":
@@ -1064,8 +1102,12 @@ func _complete_quest(quest_id: String) -> void:
 	rewards.merge(_reward_extras(def))
 	if s != null:
 		s.quest_completed.emit(get_quest_view(quest_id), rewards)
-		if not after.is_empty():
+		if _is_chapter_unfinished(quest_id):
+			st["held"] = true
+		elif not after.is_empty():
 			_run_on_complete(after)
+		if str(def.get("type", "")) == "story":
+			_close_held_chapter(str(def.get("chapter", "")))
 
 
 ## What finishing a quest leads to, for the completion card: the next story
@@ -1073,10 +1115,14 @@ func _complete_quest(quest_id: String) -> void:
 func _reward_extras(def: Dictionary) -> Dictionary:
 	var s := sim()
 	var after: Dictionary = def.get("on_complete", {}) as Dictionary
+	if _is_chapter_unfinished(str(def.get("id", ""))):
+		after = {} # what it opens comes with the end of the chapter
 	var next_title := ""
 	for next: Variant in (after.get("unlock_quests", []) as Array):
 		if next_title == "" and get_quest_state(str(next)) == "locked":
 			next_title = str(get_quest_def(str(next)).get("title", ""))
+	if next_title == "" and str(def.get("type", "")) == "story":
+		next_title = str(get_quest_def(_current_story_id()).get("title", ""))
 	var opened: Array[String] = []
 	if s != null:
 		var pid := str((def.get("rewards", {}) as Dictionary).get("open_project", ""))
@@ -1096,6 +1142,22 @@ func _reward_extras(def: Dictionary) -> Dictionary:
 	return {"next_quest_title": next_title, "unlocks": opened}
 
 
+## A step that runs beside the others ("parallel") closes its chapter only when
+## the rest of the chapter is done as well.
+func _is_chapter_unfinished(quest_id: String) -> bool:
+	var def := _quest_def_ref(quest_id)
+	return bool(def.get("parallel", false)) and (def["on_complete"] as Dictionary).has("complete_chapter") \
+		and chapter_steps(str(def["chapter"])).any(func(id: String) -> bool: return id != quest_id and get_quest_state(id) in ["locked", "active"])
+
+
+func _close_held_chapter(chapter: String) -> void:
+	for id in chapter_steps(chapter):
+		var st: Dictionary = quest_states.get(id, {})
+		if bool(st.get("held", false)) and not _is_chapter_unfinished(id):
+			st.erase("held")
+			_run_on_complete((catalog[id] as Dictionary)["on_complete"] as Dictionary)
+
+
 func _run_on_complete(after: Dictionary) -> void:
 	var s := sim()
 	var chapter_done := str(after.get("complete_chapter", ""))
@@ -1113,6 +1175,8 @@ func _run_on_complete(after: Dictionary) -> void:
 	if chapter_next != "":
 		open_chapter_wave()
 	s.story.hold_autosave = outer_hold
+	if after.has("call_council_days"):
+		s.events.call_council(int(after["call_council_days"]))
 	if not outer_hold and (chapter_done != "" or chapter_next != ""):
 		s.autosave("chapter_start")
 	var cutscene := str(after.get("cutscene_id", ""))
@@ -1359,6 +1423,43 @@ func accept_board_offer(offer_id: String) -> Dictionary:
 	return {"ok": false, "reason": "Request is no longer on the board."}
 
 
+## For the quest card while the story waits for a date, the sea or savings: how long
+## it takes, and something to do until then (#298).
+func waiting_lines() -> Array[String]:
+	var out: Array[String] = []
+	var s := sim()
+	if _story_over():
+		return out
+	var kinds: Array = (get_focused_quest().get("objectives", []) as Array).filter(func(o: Dictionary) -> bool: return not bool(o["done"])).map(func(o: Dictionary) -> String: return str(o["kind"]))
+	var for_date := "festival_place" in kinds or s.story.is_vote_due()
+	if not for_date and not "keep_stock" in kinds and not "reach_tier" in kinds:
+		return out
+	if for_date:
+		var next := SimAgenda.next_festival(s)
+		if not next.is_empty():
+			var days := int(next["in_days"])
+			out.append(Loc.f("%s is today!", str(next["title"])) if days == 0 else (Loc.f("%s is tomorrow.", str(next["title"])) if days == 1 else Loc.f("%s in %d days.", [str(next["title"]), days])))
+	for npc: Dictionary in s.town.get_npcs(false):
+		if s.talk.mark_of(str(npc["id"])) == "ask":
+			out.append(Loc.f("Meanwhile: %s has something to ask you.", str(npc["short_name"])))
+			return out
+	var goal := s.ambitions.get_current()
+	if not goal.is_empty() and int(goal["reached"]) < 3:
+		out.append("Meanwhile: work on your season goal.")
+	elif not board_offers.is_empty():
+		out.append("Meanwhile: look at the Notice Board in Town.")
+	return out
+
+
+## In how many days a story step wants a contest called, -1 when none does.
+func contest_wanted_in() -> int:
+	for qid in _active_ids():
+		var def := _quest_def_ref(qid)
+		if def.has("call_festival_days"):
+			return int(def["call_festival_days"])
+	return -1
+
+
 # --- Asked in person (#305, #306) ---
 
 ## The next personal story somebody has for you: hearts high enough, the one
@@ -1396,13 +1497,14 @@ func board_offer_of(npc_id: String) -> Dictionary:
 func awaited_scene(npc_id: String) -> String:
 	for qid in _active_ids():
 		var def := _quest_def_ref(qid)
-		if str(def.get("type", "")) != "heart":
+		if not str(def.get("type", "")) in ["story", "heart"]:
 			continue
 		var progress: Dictionary = (quest_states[qid] as Dictionary)["progress"]
 		for obj: Dictionary in def["objectives"] as Array:
-			if str(obj["kind"]) == "talk" and str(obj["npc_id"]) == npc_id and float(progress.get(obj["id"], 0.0)) < 1.0 \
+			var scene := str(obj.get("scene", obj.get("dialogue_id", "")))
+			if scene != "" and str(obj["kind"]) in ["talk", "answer"] and str(obj["npc_id"]) == npc_id and float(progress.get(obj["id"], 0.0)) < 1.0 \
 					and (not bool(obj.get("last", false)) or _is_ready_for_last(qid)):
-				return str(obj["dialogue_id"])
+				return scene
 	return ""
 
 

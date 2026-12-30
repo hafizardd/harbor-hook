@@ -133,12 +133,15 @@ func _test_ch2_ch3_ch4_full_story() -> void:
 	sim.plan_trip("harbor_shallows", "", "mira_solis")
 	for _i in range(3):
 		sim.quests.on_sale({"buyer_id": "cafe", "species_id": "mackerel", "qty": 1, "grade": "A", "is_smoked": false, "net": 25.0, "weight_kg": 1.0})
+	_finish_steps(sim, ["ch1_05_first_plate", "ch1_06_torn_page"])
 	sim.unlock_smoker()
 	sim.upgrade_cold_store()
+	_finish_steps(sim, ["ch1_07_rivals", "ch1_08_lure_box", "ch1_09_practice", "ch1_10_stall"])
 	sim.quests.on_festival_result(1)
 	_assert(sim.story.is_chapter_completed("ch1"), "Ch1 completed")
 	sim.debug_set_tier(2)
 	sim.quests.on_tier_reached(2)
+	_finish_steps(sim, ["ch2_05_dark_lamp", "ch2_06_lamp_parts"])
 	_assert(sim.quests.is_quest_active("ch2_01_fund_lighthouse"), "Ch2 starts cleanly after Tier 2 Dock")
 
 	# Chapter 2: The Dark Headland
@@ -149,6 +152,7 @@ func _test_ch2_ch3_ch4_full_story() -> void:
 	_assert(sim.quests.is_quest_active("ch2_02_night_catch"), "ch2_02 activates")
 	sim.quests.on_catch({"species_id": "cod", "grade": "B", "hand_caught": true, "weight_kg": 2.0, "morph": "normal", "night": true})
 	_assert(sim.quests.is_quest_completed("ch2_02_night_catch"), "ch2_02 completes on night catch")
+	_finish_steps(sim, ["ch2_07_second_page"])
 	sim.quests.on_trip("harbor_shallows", false)
 	sim.quests.on_trip("outer_shelf", false)
 	_assert(sim.quests.is_quest_completed("ch2_03_storm_season"), "ch2_03 completes after 2 voyages")
@@ -169,28 +173,41 @@ func _test_ch2_ch3_ch4_full_story() -> void:
 	_assert(sim.story.has_flag("ch3_chose_rest"), "Rest-the-Shelf choice sets flag")
 	sim.story.record_talk("noor_haddad", "ch3_rest_choice")
 	_assert(sim.quests.is_quest_completed("ch3_02_rest_or_fish"), "ch3_02 completes")
+	_assert(sim.quests.is_quest_active("ch3_04_recover_shelf"), "the Shelf recovers while the chapter goes on")
+	_finish_steps(sim, ["ch3_05_third_page", "ch3_06_samples"])
 	_assert(bool(sim.town.restore_project("aquarium").get("ok", false)), "Restore aquarium in Ch3")
 	_assert(sim.quests.is_quest_completed("ch3_03_build_aquarium"), "ch3_03 completes")
-	# Ensure Outer Shelf is above 65% to finish Ch3
+	# Ensure Outer Shelf is above 75% to finish Ch3
 	for sp_id: Variant in (sim.ecology.stock["outer_shelf"] as Dictionary).keys():
-		sim.ecology.set_stock("outer_shelf", str(sp_id), 72.0)
+		sim.ecology.set_stock("outer_shelf", str(sp_id), 82.0)
 	sim.tick_day()
+	_assert(sim.quests.is_quest_completed("ch3_04_recover_shelf") and not sim.story.is_chapter_completed("ch3"), "a healthy Shelf waits for the rest of the chapter")
+	_finish_steps(sim, ["ch3_07_everybodys_shelf"])
 	_assert(sim.story.is_chapter_completed("ch3"), "Chapter 3 completes after Outer Shelf recovery")
 	_assert(sim.fleet.is_ground_unlocked("northern_banks"), "Northern Banks unlocked after Ch3")
 
 	# Chapter 4: The Ferry Home
 	_assert(not sim.story.get_cutscene("s10_the_ferry").is_empty(), "Cutscene S10 exists")
+	_finish_steps(sim, ["ch4_05_fourth_page"])
 	_assert(bool(sim.town.restore_project("ferry_pier").get("ok", false)), "Restore Ferry Pier in Ch4")
 	_assert(sim.quests.is_quest_completed("ch4_01_restore_ferry"), "ch4_01 completes")
 	sim.story.record_talk("juno_park", "juno_chat")
 	_assert(sim.quests.is_quest_completed("ch4_02_open_branch"), "ch4_02 completes")
 	_assert(sim.branches.is_branch_open("saltbridge"), "Saltbridge branch route unlocked in Ch4")
+	_finish_steps(sim, ["ch4_06_letters", "ch4_07_guests"])
 	sim.quests.on_sale({"buyer_id": "market_hall", "species_id": "cod", "qty": 10, "grade": "A", "is_smoked": false, "net": 1200.0, "weight_kg": 20.0})
 	_assert(sim.story.is_chapter_completed("ch4"), "Chapter 4 completes and starts Finale")
 	_assert(sim.fleet.is_ground_unlocked("the_deep"), "The Deep unlocked for Finale")
 	_assert(sim.quests.is_quest_active("fin_01_prepare_vote"), "The council vote comes first in the finale")
 	sim.story.record_talk("mayor_moen", "moen_chat")
+	_finish_steps(sim, ["fin_03_voss", "fin_04_fifth_page"])
 	_assert(sim.quests.is_quest_active("fin_02_harbor_king"), "Harbor King finale quest active")
+
+
+func _finish_steps(sim: HarborSim, steps: Array) -> void:
+	for id: String in steps:
+		_assert(sim.quests.is_quest_active(id), "%s is active" % id)
+		sim.quests._complete_quest(id)
 
 
 func _test_legendary_fish_and_phases() -> void:

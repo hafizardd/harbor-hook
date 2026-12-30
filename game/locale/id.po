@@ -701,8 +701,8 @@ msgstr "Musim depan giliran feri daratan yang kita hidupkan lagi. Juno Park suda
 msgid "Rest or Keep Fishing?"
 msgstr "Istirahatkan atau Lanjut?"
 
-msgid "Rest the Shelf (+18% recovery, +rep, +hearts)"
-msgstr "Istirahatkan Outer Shelf (+18% pemulihan, +rep, +hati)"
+msgid "Rest the Shelf (+8% recovery, +rep, +hearts)"
+msgstr "Istirahatkan Outer Shelf (+8% pemulihan, +rep, +hati)"
 
 msgid "Sail to three grounds so I can confirm the baseline. I will share my stock overlay on your Sea Chart right away."
 msgstr "Berlayarlah ke tiga perairan supaya aku punya data awal yang pasti. Data stok ikanku langsung kutampilkan di Peta Lautmu."
@@ -1967,8 +1967,8 @@ msgstr "Setelah mercusuar menyala, ikan malam naik di dekat dermaga dan di Outer
 msgid "A Window Into the Cove"
 msgstr "Jendela ke Dasar Teluk"
 
-msgid "Bring Outer Shelf fish stocks back to 65% or healthier so Dr. Haddad can present real recovery numbers at the island council."
-msgstr "Pulihkan stok ikan Outer Shelf sampai 65% atau lebih, supaya Dr. Haddad punya angka nyata untuk ditunjukkan ke dewan."
+msgid "Bring Outer Shelf fish stocks back to 75% or healthier so Dr. Haddad can present real recovery numbers at the island council."
+msgstr "Pulihkan stok ikan Outer Shelf sampai 75% atau lebih, supaya Dr. Haddad punya angka nyata untuk ditunjukkan ke dewan."
 
 msgid "Dr. Haddad asks for your public pledge on the Outer Shelf: give the ground time to recover, or keep trawling while demand is hot."
 msgstr "Dr. Haddad meminta keputusanmu soal Outer Shelf: beri waktu untuk pulih, atau terus melaut di sana selagi pembeli ramai."
@@ -1991,8 +1991,8 @@ msgstr "Semalaman kapal pukat Northgate menguras Outer Shelf. Berlayarlah ke tig
 msgid "Open the Harbor Aquarium"
 msgstr "Buka Akuarium Pelabuhan"
 
-msgid "Recover Outer Shelf stock to 65%+"
-msgstr "Pulihkan stok Outer Shelf sampai 65%+"
+msgid "Recover Outer Shelf stock to 75%+"
+msgstr "Pulihkan stok Outer Shelf sampai 75%+"
 
 msgid "Rest the Outer Shelf (avoid sailing there for 30 days) to double its daily regrowth."
 msgstr "Istirahatkan Outer Shelf: jangan ke sana selama 30 hari, dan stoknya pulih dua kali lebih cepat setiap hari."
@@ -12976,3 +12976,921 @@ msgstr "Botol berisi surat"
 
 msgid "Letter in a bottle, %d of %d"
 msgstr "Surat dalam botol, %d dari %d"
+
+msgid "A Table on the Green"
+msgstr "Satu Meja di Lapangan"
+
+msgid "A note inside the lid"
+msgstr "Catatan di balik tutup"
+
+msgid "Alder Smoke"
+msgstr "Asap Alder"
+
+msgid "By the end I owed more than she was worth. Northgate paid on the day. A week later she had a new name, and she was fishing our own Shelf at night."
+msgstr "Akhirnya utangku lebih besar dari harga kapalnya. Northgate bayar hari itu juga. Seminggu kemudian namanya sudah diganti, dan malam-malam dia menjaring di Outer Shelf kita sendiri."
+
+msgid "Did you see the man at the back, with the very clean boots? He didn't clap. He wrote something down. That was Northgate."
+msgstr "Kamu lihat orang di belakang tadi, yang sepatunya bersih sekali? Dia tidak tepuk tangan. Dia mencatat sesuatu. Itu orang Northgate."
+
+msgid "Do you know what Northgate calls us in its letters? \"An area without active use.\" They don't want the town. They want the bay with nobody in it, so nobody can see what they take."
+msgstr "Tahu Northgate menyebut kita apa di surat-suratnya? \"Wilayah tanpa kegiatan.\" Mereka tidak butuh kotanya. Mereka mau teluk yang kosong, supaya tidak ada yang melihat apa yang mereka ambil."
+
+msgid "Forty boats in the spring. Then thirty-one, then nineteen, and today none. Nobody threw them out. The cod was gone from the Shelf, the bank wanted its money, and a man from Northgate paid cash for empty boats."
+msgstr "Musim semi masih empat puluh kapal. Lalu tiga puluh satu, lalu sembilan belas, dan hari ini habis. Tidak ada yang mengusir mereka. Cod di Outer Shelf sudah habis, bank menagih utang, dan orang Northgate membayar tunai untuk kapal kosong."
+
+msgid "From up here I can see your lamp at night. You can't see mine. Climb up to me when you have breath to spare, and I'll tell you why."
+msgstr "Dari atas sini lampumu kelihatan kalau malam. Lampuku tidak kelihatan dari sana. Naiklah kalau napasmu kuat, nanti kuceritakan kenapa."
+
+msgid "Good. Bring something better than that shiny spoon."
+msgstr "Bagus. Bawa yang lebih baik dari spoon mengilap itu."
+
+msgid "Hal came down to look. He didn't say a word, he just stood there and breathed in. Go and talk to him. And to Mara Quinn, before she comes to you."
+msgstr "Hal turun untuk melihat. Dia tidak bilang apa-apa, cuma berdiri di sana dan menghirup baunya. Coba ajak dia bicara. Mara Quinn juga, sebelum dia yang mendatangimu."
+
+msgid "Heavy Enough"
+msgstr "Cukup Berat"
+
+msgid "I stood on the pier and waved to every one of them. One day somebody will ask why they left, and everybody will have a different answer. I wrote mine on five pages."
+msgstr "Aku berdiri di dermaga dan melambai ke mereka satu per satu. Suatu hari akan ada yang bertanya kenapa mereka pergi, dan jawabannya pasti beda-beda. Jawabanku kutulis di lima halaman."
+
+msgid "I watched you from the quay. You reel like someone with a ferry to catch. But the fish stayed on."
+msgstr "Tadi kulihat kamu dari dermaga. Kamu menggulung seperti orang mengejar feri. Tapi ikannya tidak lepas."
+
+msgid "I'll be there"
+msgstr "Aku pasti datang"
+
+msgid "If the green is full for one evening, I can put that letter in the stove. So I'm not waiting for the calendar. We hang up the lanterns this week. Bring your rod."
+msgstr "Kalau lapangan itu penuh satu malam saja, surat tadi bisa kulempar ke tungku. Jadi aku tidak mau menunggu kalender. Minggu ini lampionnya kita pasang. Bawa joranmu."
+
+msgid "It started with fish rotting on the quay. Two hot summers and not enough ice. She always said a real cold store and a smoker would have bought us time."
+msgstr "Semuanya berawal dari ikan yang membusuk di dermaga. Dua musim panas yang terik, dan es tidak pernah cukup. Kata dia, seandainya ada cold storage yang layak dan rumah asap, kita masih punya waktu."
+
+msgid "My mother fished here, and so did hers. We were the last to leave and I was the first to come back. I'd like it to have been worth the fare."
+msgstr "Ibuku mencari ikan di sini, nenekku juga. Kami yang terakhir pergi, dan aku yang pertama pulang. Semoga ongkos ferinya tidak sia-sia."
+
+msgid "Now that's a sentence I like. I'll get my hammer."
+msgstr "Nah, itu baru enak didengar. Kuambil dulu paluku."
+
+msgid "Room for Two"
+msgstr "Muat untuk Dua"
+
+msgid "Room for two boats, and she doesn't creak. I stood on her at five this morning to be sure."
+msgstr "Muat dua kapal, dan tidak berderit. Jam lima pagi tadi aku berdiri di atasnya untuk memastikan."
+
+msgid "She cut five pages out of the logbook last autumn and gave each to somebody she trusted. This one was mine."
+msgstr "Musim gugur lalu dia memotong lima halaman dari logbook, lalu menitipkannya satu-satu ke orang yang dia percaya. Yang ini bagianku."
+
+msgid "She didn't tell me, and I didn't ask. They'll come to you when it's time. Start with the ice."
+msgstr "Dia tidak bilang, dan aku tidak bertanya. Nanti juga sampai ke tanganmu kalau sudah waktunya. Mulai dari esnya dulu."
+
+msgid "She said \"we\". I think that's the first time anybody here has."
+msgstr "Dia bilang \"kita\". Rasanya baru kali ini ada orang sini yang bilang begitu."
+
+msgid "Sixty-one people. I counted them twice. The council has approved the plans for a real dock, and nobody even asked what it costs."
+msgstr "Enam puluh satu orang. Kuhitung dua kali. Dewan sudah menyetujui rancangan dermaga yang sungguhan, dan tidak ada yang bertanya soal biayanya."
+
+msgid "Smell that? Alder. The whole slope used to smell like this in autumn. I'd forgotten."
+msgstr "Tercium, tidak? Kayu alder. Dulu tiap musim gugur seluruh lereng baunya begini. Aku sampai lupa."
+
+msgid "So don't fish the way I did. Catch fewer. Catch better."
+msgstr "Jadi jangan melaut seperti caraku dulu. Tangkap lebih sedikit. Tangkap yang lebih bagus."
+
+msgid "So you're what Solveig left us. I thought you'd be taller."
+msgstr "Jadi kamu yang ditinggalkan Solveig untuk kami. Kukira lebih tinggi."
+
+msgid "Solveig's Lure Box"
+msgstr "Kotak Lure Solveig"
+
+msgid "Solveig's kid. Not bad. Not bad at all. The whole slope came down to look at the scales."
+msgstr "Keponakannya Solveig. Lumayan. Lumayan sekali. Orang sekampung turun semua demi melihat timbangan."
+
+msgid "Somebody to Beat"
+msgstr "Lawan yang Sepadan"
+
+msgid "Somebody to beat. Do you know how dull it is to win against yourself?"
+msgstr "Akhirnya ada lawan. Kamu tahu bosannya menang dari diri sendiri?"
+
+msgid "The Biggest Boat"
+msgstr "Kapal Paling Besar"
+
+msgid "The First Page"
+msgstr "Halaman Pertama"
+
+msgid "The café is warm again, then. I said I'd wait for that."
+msgstr "Jadi kafenya sudah hangat lagi. Aku memang janji menunggu sampai itu."
+
+msgid "The festival used to have forty tables. Last year it had one. It was mine, and it was biscuits."
+msgstr "Dulu festival ini punya empat puluh meja. Tahun lalu cuma satu. Itu mejaku, dan isinya biskuit."
+
+msgid "The red one belonged to Mara's grandmother. I won it fairly. Don't mention it to Mara."
+msgstr "Yang merah itu dulu punya nenek Mara. Aku memenangkannya dengan jujur. Jangan bilang-bilang ke Mara."
+
+msgid "Then let's build them"
+msgstr "Kalau begitu, ayo kita bangun"
+
+msgid "There's a contest, the Harbor Cup. Four boats entered last year and one of them sank. Win something, and people here will look up from their windows again."
+msgstr "Ada lombanya, Piala Pelabuhan. Tahun lalu empat kapal ikut, satu tenggelam. Menangkan sesuatu, supaya orang-orang di sini mau menengok dari jendela lagi."
+
+msgid "They came because she's gone. They thought there would be nobody here."
+msgstr "Mereka datang karena dia sudah tiada. Mereka kira di sini sudah tidak ada orang."
+
+msgid "Three years of nets coming up half empty. We blamed the seals. We blamed the weather. We never blamed the big trawlers we were so proud of, and mine was the biggest."
+msgstr "Tiga tahun jaring kami naik setengah kosong. Kami menyalahkan anjing laut. Kami menyalahkan cuaca. Tidak pernah kami menyalahkan kapal pukat besar yang kami banggakan, padahal kapalkulah yang paling besar."
+
+msgid "To whoever opens this: the big ones at the bottom aren't shy. They're slow. Let the lure sink, count to five and wait."
+msgstr "Untuk siapa pun yang membuka ini: ikan besar di dasar itu bukan pemalu. Mereka lamban. Biarkan lure-nya tenggelam, hitung sampai lima, lalu tunggu."
+
+msgid "Torn page, 1 of 5"
+msgstr "Halaman robek, 1 dari 5"
+
+msgid "Two lead jigs, dry as the day she put them away. Down to the bottom, then."
+msgstr "Dua jig timah, masih kering seperti waktu dia menyimpannya. Berarti sekarang kita coba ke dasar."
+
+msgid "What's in it for you?"
+msgstr "Kamu sendiri dapat apa?"
+
+msgid "Who has the other pages?"
+msgstr "Halaman lainnya ada di siapa?"
+
+msgid "Word is out, by the way. Pella is borrowing chairs. You'd better see Ingrid before she writes a speech."
+msgstr "Omong-omong, kabarnya sudah menyebar. Pella sampai meminjam kursi. Sebaiknya temui Ingrid sebelum dia menulis pidato."
+
+msgid "You want to know why I sold my trawler. They all do. They ask it with their eyebrows."
+msgstr "Kamu mau tahu kenapa kapal pukatku kujual. Semua orang juga mau tahu. Kelihatan dari alis mereka."
+
+msgid "Your aunt had a box of lures that nobody else was allowed to touch. If I were you, I'd find that before I found me."
+msgstr "Bibimu punya sekotak lure yang tidak boleh disentuh siapa pun. Kalau aku jadi kamu, kucari itu dulu sebelum aku yang menemukannya."
+
+msgid "A Hundred and Four Steps"
+msgstr "Seratus Empat Anak Tangga"
+
+msgid "A hundred and four steps. Sit down, everybody does."
+msgstr "Seratus empat anak tangga. Duduk dulu, semua orang juga begitu."
+
+msgid "All Three"
+msgstr "Lengkap Tiga"
+
+msgid "Calder Voss, Northgate Trawling. You have a sound pier, a brave little lamp and no debts. That last part is very inconvenient for us."
+msgstr "Calder Voss, Northgate Trawling. Dermagamu kokoh, lampu kecilmu berani, dan kamu tidak punya utang. Yang terakhir itu sangat merepotkan kami."
+
+msgid "Fair enough. Your aunt said the same, and she made better coffee. Do watch the Outer Shelf, though. We'll be fishing it."
+msgstr "Baiklah. Bibimu juga menjawab begitu, dan kopinya lebih enak. Tapi awasi Outer Shelf. Kami akan menjaring di sana."
+
+msgid "Nine years of sardines. She never told the town, she thought they'd be ashamed. So Northgate has no paper on us any more. Now they need somebody to sign. That's you."
+msgstr "Sembilan tahun hidup dari sarden. Dia tidak pernah cerita ke warga, takut mereka malu. Jadi Northgate tidak pegang surat utang kita lagi. Sekarang mereka butuh tanda tangan seseorang. Tanda tanganmu."
+
+msgid "Now she needs glass, oil and somebody to pay for it. The town has half a wallet. I'm hoping you have the other half."
+msgstr "Sekarang dia butuh kaca, minyak, dan orang yang mau membayarnya. Kas kota cuma cukup setengah. Semoga setengahnya lagi ada padamu."
+
+msgid "So I took three pieces out of her, so nobody could sell her behind my back. Then I hid them so well that I can't find them. Would you?"
+msgstr "Jadi kulepas tiga bagiannya, supaya tidak ada yang bisa menjualnya di belakangku. Lalu kusembunyikan rapi sekali, sampai aku sendiri tidak bisa menemukannya. Bisa tolong carikan?"
+
+msgid "That is how they do it. They never buy a harbor. They buy what a harbor owes, and then they wait. I paid it back myself. It took nine years. I finished this March."
+msgstr "Begitu cara mereka. Mereka tidak pernah membeli pelabuhan. Mereka membeli utangnya, lalu menunggu. Utang itu kulunasi sendiri. Sembilan tahun lamanya. Baru lunas Maret ini."
+
+msgid "The Second Page"
+msgstr "Halaman Kedua"
+
+msgid "The burner, the key and the wick box. I could have sworn the key was in the teapot."
+msgstr "Pembakar, kunci, dan kotak sumbunya. Padahal aku yakin sekali kuncinya ada di teko."
+
+msgid "The harbor had a loan at the mainland bank. When the fish went, we couldn't pay it. That winter the bank sold the loan, and the buyer was Northgate."
+msgstr "Pelabuhan ini punya pinjaman di bank daratan. Waktu ikannya habis, kami tidak sanggup membayar. Musim dingin itu bank menjual utangnya, dan pembelinya Northgate."
+
+msgid "The harbor paid for the oil, and the fleet paid the harbor. When the last boat left, the oil stopped. I've polished her every morning since. Ten years."
+msgstr "Pelabuhan yang membayar minyaknya, dan armada yang membiayai pelabuhan. Waktu kapal terakhir pergi, minyaknya ikut berhenti. Sejak itu lampunya tetap kupoles setiap pagi. Sudah sepuluh tahun."
+
+msgid "The terms are on the desk. Sign only if you're ready to close the book on Lyngvik."
+msgstr "Syaratnya ada di meja. Tanda tangani hanya kalau kamu siap menutup buku untuk Lyngvik."
+
+msgid "Torn page, 2 of 5"
+msgstr "Halaman robek, 2 dari 5"
+
+msgid "We want the bay. All of it, for our boats only. I'm offering twelve thousand. Keep the shack, keep the view, and let steel trawlers do the work."
+msgstr "Kami mau teluknya. Semuanya, khusus untuk kapal kami. Kutawarkan dua belas ribu. Gubuknya tetap milikmu, pemandangannya juga, dan biar kapal pukat baja yang bekerja."
+
+msgid "Without a lamp the mainland boats go around us. No boats, no buyers. No buyers, no harbor. Northgate knows that well enough. They have asked the council twice to sell them this tower."
+msgstr "Tanpa lampu, kapal daratan memilih memutar. Tidak ada kapal, tidak ada pembeli. Tidak ada pembeli, tidak ada pelabuhan. Northgate tahu betul soal itu. Sudah dua kali mereka minta dewan menjual menara ini."
+
+msgid "You've fished under her now, so you've earned this. Page two. I've read it until the folds gave out."
+msgstr "Kamu sudah melaut di bawah sinarnya, jadi ini hakmu. Halaman dua. Sudah kubaca terus sampai lipatannya sobek."
+
+msgid "A Queue in Lyngvik"
+msgstr "Antrean di Lyngvik"
+
+msgid "But people don't look after numbers. They look after what they've seen. I want a window in this harbor, so a child can stand nose to nose with a cod."
+msgstr "Tapi orang tidak menjaga angka. Orang menjaga apa yang pernah mereka lihat sendiri. Aku mau ada kaca di pelabuhan ini, supaya seorang anak bisa beradu hidung dengan cod."
+
+msgid "Everybody's Shelf"
+msgstr "Outer Shelf Milik Bersama"
+
+msgid "I checked her figures. She was completely sure. She was only afraid of what it would do to her neighbors."
+msgstr "Sudah kuperiksa angka-angkanya. Dia sebenarnya yakin sekali. Dia cuma takut pada akibatnya bagi tetangganya."
+
+msgid "I took the numbers to the council. Good people, with boats to pay off. They asked if I was sure. I said, \"not completely\". I have thought about those two words every day since."
+msgstr "Angka itu kubawa ke dewan. Mereka orang baik, tapi cicilan kapalnya belum lunas. Mereka bertanya apa aku yakin. Kujawab, \"tidak sepenuhnya\". Dua kata itu kupikirkan setiap hari sejak saat itu."
+
+msgid "I wrote down every landing for forty years. Two years before the end I could see it in my own handwriting. The Shelf was dying, and it wasn't Northgate. It was us."
+msgstr "Empat puluh tahun kucatat setiap ikan yang mendarat. Dua tahun sebelum semuanya berakhir, sudah kelihatan di tulisan tanganku sendiri. Outer Shelf sekarat, dan bukan karena Northgate. Karena kami."
+
+msgid "I'd sign that with both hands. It's thirty years late, but I'd sign it."
+msgstr "Kutandatangani dengan dua tangan sekalipun. Terlambat tiga puluh tahun, tapi tetap kutandatangani."
+
+msgid "I'll go around to the others as well. They still listen to me, as long as I leave out the waves."
+msgstr "Nanti kudatangi yang lain juga. Mereka masih mau mendengarku, asal aku tidak cerita soal ombak."
+
+msgid "Leave the Shelf alone for a season? My mother would have laughed in your face."
+msgstr "Satu musim tidak menyentuh Outer Shelf? Ibuku pasti menertawakanmu."
+
+msgid "Let them. I'll make the pollock so good that they forget what they were crying about. Put my name down."
+msgstr "Biar saja. Pollock-nya kumasak seenak mungkin sampai mereka lupa tadi menangis karena apa. Tulis namaku."
+
+msgid "My mother also ended up without a boat. Fine. I'll fish the cove, and I'll complain about it every single day."
+msgstr "Ibuku juga akhirnya kehilangan kapal. Baiklah. Aku melaut di teluk kecil saja, dan aku akan mengeluh setiap hari."
+
+msgid "No cod on the menu until the Shelf is well? People will cry."
+msgstr "Tidak ada cod di menu sampai Outer Shelf pulih? Nanti orang-orang menangis."
+
+msgid "She gave me this in my first summer here. \"For when somebody asks the right question,\" she said. You just asked it."
+msgstr "Dia memberikan ini di musim panas pertamaku di sini. \"Untuk nanti, kalau ada yang menanyakan hal yang benar,\" katanya. Barusan kamu menanyakannya."
+
+msgid "So this time nobody gets to say \"not completely\". Fill your logbook. Every species you can show me is a line they can't argue with."
+msgstr "Jadi kali ini tidak boleh ada yang bilang \"tidak sepenuhnya\". Isi logbook-mu. Setiap spesies yang bisa kamu tunjukkan adalah satu baris yang tidak bisa mereka bantah."
+
+msgid "The Third Page"
+msgstr "Halaman Ketiga"
+
+msgid "There was a queue. In Lyngvik! I joined it twice, only to stand in it."
+msgstr "Ada antrean. Di Lyngvik! Aku ikut antre dua kali, cuma supaya bisa berdiri di situ."
+
+msgid "This is the moment to ask them. The Shelf only comes back if everybody leaves it alone, not just you. Start with the three who shout the loudest."
+msgstr "Sekarang saatnya meminta mereka. Outer Shelf baru pulih kalau semua orang membiarkannya, bukan kamu saja. Mulai dari tiga orang yang suaranya paling keras."
+
+msgid "Torn page, 3 of 5"
+msgstr "Halaman robek, 3 dari 5"
+
+msgid "Twelve Lines"
+msgstr "Dua Belas Baris"
+
+msgid "Twelve! Do you know that my institute thinks two of these are gone from this coast? I'm going to write them a very polite letter."
+msgstr "Dua belas! Kamu tahu, menurut lembagaku dua di antaranya sudah hilang dari pesisir ini. Akan kutulis surat yang sangat sopan untuk mereka."
+
+msgid "A letter to my son. Dear Anders. The lamp is lit. That's a whole letter already, isn't it?"
+msgstr "Surat untuk putraku. Anders yang baik. Lampunya sudah menyala. Itu saja sudah cukup jadi satu surat, kan?"
+
+msgid "All of it counted, all of it paid. The mainland asked who runs this harbor. I said your name. It felt good to have a name to say."
+msgstr "Semua dihitung, semua dibayar. Orang daratan bertanya siapa yang mengurus pelabuhan ini. Kusebut namamu. Senang rasanya punya nama untuk disebut."
+
+msgid "And don't say that I miss them. Say that the boat club needs painting. It's the same thing."
+msgstr "Dan jangan tulis aku kangen mereka. Tulis saja klub kapal perlu dicat. Artinya sama."
+
+msgid "Before you put money in this landing, you should read something. It has hung in my wheelhouse for years. It's page four."
+msgstr "Sebelum kamu keluar uang untuk dermaga feri ini, ada yang perlu kamu baca. Sudah bertahun-tahun tergantung di ruang kemudiku. Ini halaman empat."
+
+msgid "Counted and Paid"
+msgstr "Dihitung dan Dibayar"
+
+msgid "Eleven Letters"
+msgstr "Sebelas Surat"
+
+msgid "Eleven letters! The mail bag hasn't been this heavy since I started. I put it on the front seat."
+msgstr "Sebelas surat! Belum pernah tas posku seberat ini sejak aku mulai kerja. Kutaruh di kursi depan."
+
+msgid "I paid for the ones who couldn't. It was all I had, and I'd do it again. I told them the island would write when there was something to come back to."
+msgstr "Yang tidak mampu, ongkosnya kubayar. Itu semua uang yang kupunya, dan aku tidak menyesal. Kubilang ke mereka, pulau ini akan menulis surat kalau sudah ada alasan untuk pulang."
+
+msgid "I'm a terrible liar, so they'll have known. But write it anyway. It should be on paper."
+msgstr "Aku tidak pandai bohong, jadi mereka pasti sudah tahu. Tapi tulis saja. Biar ada di atas kertas."
+
+msgid "If anybody comes, they'll come hungry. Nobody decides to stay somewhere on an empty stomach. Will you cook with me?"
+msgstr "Kalau ada yang datang, pasti dalam keadaan lapar. Tidak ada orang yang memutuskan tinggal dengan perut kosong. Mau memasak bersamaku?"
+
+msgid "Northgate has asked for a vote on the bay. So have I. Come and see me, and close the door behind you."
+msgstr "Northgate meminta pemungutan suara soal teluk. Aku juga. Temui aku, dan tutup pintunya."
+
+msgid "Passengers, last week of October. The Quinns, the Bergs, the Holms, the mayor's son with his wife and the little girl. Twelve men off the Grete."
+msgstr "Penumpang, minggu terakhir Oktober. Keluarga Quinn, Berg, Holm, putra wali kota dengan istri dan gadis kecilnya. Dua belas awak kapal Grete."
+
+msgid "Room at the Table"
+msgstr "Masih Ada Tempat di Meja"
+
+msgid "Seven people! Seven, off one ferry, and two of them cried into the soup."
+msgstr "Tujuh orang! Tujuh, dari satu feri, dan dua di antaranya menangis sampai ke sup."
+
+msgid "She never got to write that letter. There was never anything to put in it. Is there now?"
+msgstr "Surat itu tidak pernah sempat dia tulis. Selama ini tidak ada yang bisa diceritakan. Sekarang sudah ada?"
+
+msgid "Something to Come Back To"
+msgstr "Alasan untuk Pulang"
+
+msgid "Soon"
+msgstr "Sebentar lagi"
+
+msgid "Soon is further than anybody has got in ten years. Let's fix the landing."
+msgstr "\"Sebentar lagi\" itu sudah lebih jauh dari siapa pun selama sepuluh tahun ini. Ayo kita perbaiki dermaga ferinya."
+
+msgid "Tell the Holms that their boat is still in my shed. I told them I'd sold it for parts."
+msgstr "Bilang ke keluarga Holm, kapal mereka masih ada di bengkelku. Dulu kubilang sudah kujual kiloan."
+
+msgid "The Fourth Page"
+msgstr "Halaman Keempat"
+
+msgid "The little Berg girl asked if your pier was the one from her grandmother's stories. I don't know which stories. I said yes."
+msgstr "Gadis kecil keluarga Berg bertanya apa dermagamu ini yang ada di cerita neneknya. Aku tidak tahu cerita yang mana. Kujawab iya."
+
+msgid "Then we need a landing that holds more than one goat at a time."
+msgstr "Kalau begitu, kita butuh dermaga feri yang muat lebih dari satu kambing."
+
+msgid "They'll stay if there's work, and there's work if the mainland buys from us. Show them we can fill an order. An honest one, nothing swept up at night."
+msgstr "Mereka mau tinggal kalau ada pekerjaan, dan pekerjaan ada kalau daratan membeli dari kita. Tunjukkan kita sanggup memenuhi pesanan. Yang jujur, bukan hasil sapuan malam-malam."
+
+msgid "Torn page, 4 of 5"
+msgstr "Halaman robek, 4 dari 5"
+
+msgid "Write that the fishing is good and the company is terrible. My cousins will be on the next ferry just to check."
+msgstr "Tulis ikannya banyak dan orang-orangnya menyebalkan. Sepupu-sepupuku pasti naik feri berikutnya untuk membuktikan."
+
+msgid "Write that the stove in the school works. Write that I never rented out his house. No, write that I never even swept it. He'll know what I mean."
+msgstr "Tulis tungku di sekolah masih menyala. Tulis rumahnya tidak pernah kusewakan. Jangan, tulis saja menyapunya pun aku tidak pernah. Dia pasti paham maksudku."
+
+msgid "Yes. I think there is"
+msgstr "Ya. Kurasa sudah ada"
+
+msgid "\"Completely.\" I've been practicing in front of the mirror. The first ten times it sounded like a question."
+msgstr "\"Sepenuhnya.\" Aku sudah berlatih di depan cermin. Sepuluh kali pertama kedengarannya seperti bertanya."
+
+msgid "After the Signature"
+msgstr "Setelah Tanda Tangan"
+
+msgid "Anybody who has lived here can read wood."
+msgstr "Siapa pun yang pernah tinggal di sini bisa membaca kayu."
+
+msgid "But you should know what you're up against. Go and ask Mr. Voss what happens after the signature. He'll tell you. I've never understood why, but he always does."
+msgstr "Tapi kamu perlu tahu apa yang kamu hadapi. Tanyakan ke Tuan Voss apa yang terjadi setelah tanda tangan. Dia akan menjawab. Aku tidak pernah paham kenapa, tapi dia selalu menjawab."
+
+msgid "Call the Council"
+msgstr "Panggil Dewan"
+
+msgid "Everybody who wants to speak has been to see me. Some of them twice. Shall I call the council together?"
+msgstr "Semua yang mau bicara sudah menemuiku. Ada yang sampai dua kali. Mau kupanggil dewannya sekarang?"
+
+msgid "First the small boats stop. Nobody orders it, they simply can't keep up. Then the shop, then the school. It takes about six years. We leave the lighthouse on. It looks well in the brochure."
+msgstr "Mula-mula kapal kecil berhenti. Tidak ada yang menyuruh, mereka cuma tidak sanggup bersaing. Lalu tokonya, lalu sekolahnya. Kira-kira enam tahun. Mercusuarnya tetap kami nyalakan. Bagus untuk brosur."
+
+msgid "Five pages, five people. She made sure I'd have to talk to every one of them."
+msgstr "Lima halaman, lima orang. Dia memang sengaja, supaya aku harus bicara dengan mereka semua."
+
+msgid "Four days, then. I'll have the lanterns hung on the green. Get some sleep, one of us should."
+msgstr "Empat hari lagi, kalau begitu. Lampionnya kusuruh pasang di lapangan. Tidurlah, salah satu dari kita harus tidur."
+
+msgid "Give me a little longer"
+msgstr "Beri aku waktu sedikit lagi"
+
+msgid "He looked at the water the whole time he was talking."
+msgstr "Selama bicara dia terus menatap air."
+
+msgid "I can't tell you how they'll vote. I've known them for thirty years, and I couldn't tell you what they'll have for lunch."
+msgstr "Aku tidak bisa menebak suara mereka. Tiga puluh tahun kenal, makan siang mereka apa saja aku tidak tahu."
+
+msgid "I don't do speeches. I'll bring one plank from the old pier and one from the new one, and put them on the table."
+msgstr "Aku tidak pandai pidato. Kubawa satu papan dari dermaga lama dan satu dari yang baru, lalu kutaruh di meja."
+
+msgid "I'll say: I can see boats again. Then I'll sit down. If they need more than that, they're too young to vote."
+msgstr "Aku akan bilang: aku bisa melihat kapal lagi. Lalu aku duduk. Kalau itu belum cukup, mereka terlalu muda untuk ikut memilih."
+
+msgid "I'm bringing forty years of her numbers and four of mine. And if they ask whether I'm sure..."
+msgstr "Aku membawa empat puluh tahun catatannya dan empat tahun catatanku. Dan kalau mereka bertanya apa aku yakin..."
+
+msgid "I'm not trying to frighten you. Your aunt made me promise to answer if anybody ever asked. She gave me coffee, and I gave her my word."
+msgstr "Aku tidak bermaksud menakutimu. Bibimu memintaku berjanji untuk menjawab kalau ada yang bertanya. Dia menyuguhkan kopi, dan aku memberikan janjiku."
+
+msgid "Once I ring for them, it's four days. Anything you still want to put right, do it before then."
+msgstr "Begitu kubunyikan loncengnya, waktunya empat hari. Kalau masih ada yang mau kamu bereskan, bereskan dulu."
+
+msgid "Ring the bell"
+msgstr "Bunyikan loncengnya"
+
+msgid "Seven Chairs"
+msgstr "Tujuh Kursi"
+
+msgid "She also told me there was a fifth page, and that I would never find it. \"Under the feet of whoever looks for it,\" she said. I have looked."
+msgstr "Dia juga bilang ada halaman kelima, dan aku tidak akan pernah menemukannya. \"Di bawah kaki orang yang mencarinya,\" katanya. Sudah kucari."
+
+msgid "So the bay isn't finished. It was only waiting for somebody to be good to it. I'm too old to start again. You're not. Whatever you answer them, answer them out loud. S."
+msgstr "Jadi teluk ini belum habis. Dia cuma menunggu ada yang mau baik padanya. Aku sudah terlalu tua untuk mulai lagi. Kamu belum. Apa pun jawabanmu untuk mereka, ucapkan dengan lantang. S."
+
+msgid "Take the time you need. I'll be here. I'm always here."
+msgstr "Pakai waktu sebanyak yang kamu perlu. Aku di sini. Aku selalu di sini."
+
+msgid "The Last Page"
+msgstr "Halaman Terakhir"
+
+msgid "The council has seven chairs. For the third time Northgate asks them to hand over the bay. This time they want a yes or a no, and so do I."
+msgstr "Dewan punya tujuh kursi. Untuk ketiga kalinya Northgate meminta mereka menyerahkan teluk. Kali ini mereka mau jawaban ya atau tidak, dan aku juga."
+
+msgid "The year the boats left, I watched him turn at the breakwater and swim out. I took it personally. Then one evening this spring he was back, right under the pier, looking up at me like a landlord."
+msgstr "Di tahun kapal-kapal itu pergi, kulihat dia berbalik di pemecah ombak dan berenang ke laut lepas. Aku sampai tersinggung. Lalu suatu sore di musim semi ini dia kembali, tepat di bawah dermaga, menatapku seperti pemilik kontrakan."
+
+msgid "They want me to speak. I haven't spoken in that hall since the lamp went out."
+msgstr "Mereka mau aku bicara. Aku belum pernah bicara lagi di balai itu sejak lampunya padam."
+
+msgid "This is the last page, and it isn't about the fleet. There is a fish in this bay that is older than any of us. The Harbor King. My father saw him. I have seen him twice."
+msgstr "Ini halaman terakhir, dan isinya bukan soal armada. Di teluk ini ada ikan yang lebih tua dari kita semua. Raja Pelabuhan. Ayahku pernah melihatnya. Aku sudah dua kali."
+
+msgid "Torn page, 5 of 5"
+msgstr "Halaman robek, 5 dari 5"
+
+msgid "What Ebbe Will Say"
+msgstr "Yang Akan Ebbe Katakan"
+
+msgid "What Gunnar Will Say"
+msgstr "Yang Akan Gunnar Katakan"
+
+msgid "What Noor Will Say"
+msgstr "Yang Akan Noor Katakan"
+
+msgid "You want to know what comes after the signature. People rarely ask."
+msgstr "Kamu mau tahu apa yang terjadi setelah tanda tangan. Jarang ada yang bertanya."
+
+msgid "Careful with that talk, or I'll charge you less for the bolts."
+msgstr "Hati-hati kalau bicara begitu, nanti harga bautnya kuturunkan."
+
+msgid "Dust, gull feathers and ten winters of stubborn spruce. The last boat of the old fleet, and nobody bought her because nobody asked your aunt twice."
+msgstr "Debu, bulu camar, dan kayu spruce keras kepala yang sudah melewati sepuluh musim dingin. Kapal terakhir dari armada lama, dan tidak ada yang membelinya karena tidak ada yang berani menawar dua kali ke bibimu."
+
+msgid "Good. Sell them while they're fresh. The sea still gives, if you listen."
+msgstr "Bagus. Jual selagi segar. Laut masih mau memberi, asal kamu mau mendengar."
+
+msgid "Ha! Solveig's blood, all right. Never swear on a seam before it has tasted the sea."
+msgstr "Ha! Memang darah Solveig. Jangan pernah bersumpah soal sambungan kapal sebelum kena air laut."
+
+msgid "I said no to them for as long as I lived. Now you'll have to answer them. Not today. Today you only have to eat."
+msgstr "Seumur hidup aku menolak mereka. Sekarang giliranmu yang menjawab. Tidak hari ini. Hari ini kamu cuma perlu makan."
+
+msgid "If you're reading this on the quay, the salt got into your boots too. I was harbor-master here for forty years. Now somebody else has to be. The pier and the shack are yours."
+msgstr "Kalau kamu membaca ini di dermaga, berarti garamnya sudah masuk ke sepatu botmu juga. Empat puluh tahun aku jadi kepala pelabuhan di sini. Sekarang harus ada yang menggantikan. Dermaga dan gubuknya milikmu."
+
+msgid "Mind the rope. You're Solveig's family, aren't you? You stand like her. As if the quay owed you money."
+msgstr "Awas talinya. Kamu keluarganya Solveig, kan? Berdirimu persis dia. Seakan-akan dermaga ini berutang padamu."
+
+msgid "Now sell them before they lose their grade. Fish doesn't wait for anybody."
+msgstr "Sekarang jual sebelum grade-nya turun. Ikan tidak mau menunggu siapa pun."
+
+msgid "One. And it's under a tarp. The lighthouse is dark, half the shops are shut, and I only stop here once a week."
+msgstr "Satu. Itu pun di bawah terpal. Mercusuarnya mati, separuh toko tutup, dan aku cuma mampir ke sini seminggu sekali."
+
+msgid "She'll float. Probably. Come and see me on the quay before you take her past the buoys."
+msgstr "Dia bakal mengapung. Mungkin. Temui aku di dermaga sebelum kamu membawanya lewat pelampung."
+
+msgid "So here is the first promise of every harbor-master: land three fish by hand before you worry about anything else."
+msgstr "Jadi ini janji pertama setiap kepala pelabuhan: tangkap tiga ikan dengan tangan sendiri sebelum memikirkan yang lain."
+
+msgid "Ten winters I kept her dry. Your aunt paid me every spring and never said what for. I think she was waiting for you."
+msgstr "Sepuluh musim dingin kujaga dia tetap kering. Bibimu membayarku setiap musim semi dan tidak pernah bilang untuk apa. Kurasa dia menunggumu."
+
+msgid "Ten years ago forty boats tied up here. Go on, count them now."
+msgstr "Sepuluh tahun lalu ada empat puluh kapal yang bersandar di sini. Coba hitung sekarang."
+
+msgid "The hull is sound now. She needs somebody to sail her. I can't do that part."
+msgstr "Lambungnya sudah kuat. Sekarang dia butuh orang untuk melayarkannya. Itu di luar kemampuanku."
+
+msgid "The last pages are gone. Five of them, cut out with a knife, very neatly. Why would she do that?"
+msgstr "Halaman-halaman terakhirnya hilang. Lima lembar, dipotong dengan pisau, rapi sekali. Buat apa dia melakukan itu?"
+
+msgid "The summer I stayed with her I fell in twice. She laughed both times. All right, Aunt. Let's see what you left me."
+msgstr "Waktu aku menginap di sini satu musim panas, dua kali aku tercebur. Dua-duanya dia tertawa. Baiklah, Bi. Kita lihat apa yang Bibi tinggalkan untukku."
+
+msgid "There you are. Give me your hand. No, the other one, this one's all tar."
+msgstr "Nah, itu dia. Sini tanganmu. Bukan, yang satunya, yang ini penuh ter."
+
+msgid "Three fish. The first year I was harbor-master, this pier landed three tons before breakfast. Yours are better. You caught them yourself."
+msgstr "Tiga ikan. Di tahun pertamaku jadi kepala pelabuhan, dermaga ini menerima tiga ton sebelum sarapan. Punyamu lebih bagus. Kamu menangkapnya sendiri."
+
+msgid "Whoever runs this pier has a say in what happens to the whole bay. That's why a company called Northgate wants it. They have bought five harbors on this coast. Nobody fishes there now but them."
+msgstr "Siapa pun yang mengurus dermaga ini ikut menentukan nasib seluruh teluk. Itu sebabnya perusahaan bernama Northgate menginginkannya. Lima pelabuhan di pesisir ini sudah mereka beli. Sekarang cuma mereka yang melaut di sana."
+
+msgid "You found the cut pages, I see it in your face. Don't ask me yet. Get the lights on in the café first. Then come and ask."
+msgstr "Kamu menemukan halaman yang dipotong itu, kelihatan dari wajahmu. Jangan tanya dulu. Nyalakan dulu lampu kafenya. Setelah itu baru datang dan tanya."
+
+msgid "A little brass key"
+msgstr "Sebuah kunci kuningan kecil"
+
+msgid "Ask Captain Hal why he sold his boat"
+msgstr "Tanya Kapten Hal kenapa kapalnya dijual"
+
+msgid "Ask Gunnar about the missing pages"
+msgstr "Tanya Gunnar soal halaman yang hilang"
+
+msgid "Catch 3 fish of 1 kg or more by hand"
+msgstr "Pancing sendiri 3 ikan seberat 1 kg atau lebih"
+
+msgid "Cook 2 dishes for the festival table"
+msgstr "Masak 2 hidangan untuk meja festival"
+
+msgid "Cook one dish in Pella's kitchen"
+msgstr "Masak satu hidangan di dapur Pella"
+
+msgid "Down to the Bottom"
+msgstr "Sampai ke Dasar"
+
+msgid "Find the little key near the Notice Board"
+msgstr "Temukan kunci kecil di dekat Papan Pengumuman"
+
+msgid "Find the lure box by the ice house"
+msgstr "Temukan kotak lure di dekat pabrik es"
+
+msgid "Finish in the top 3 at the harbor contest"
+msgstr "Masuk 3 besar di lomba pelabuhan"
+
+msgid "Five Missing Pages"
+msgstr "Lima Halaman yang Hilang"
+
+msgid "Five pages were cut out of the logbook. Gunnar promised to talk once the café was lit. It is lit."
+msgstr "Lima halaman dipotong dari logbook. Gunnar janji bercerita kalau kafenya sudah menyala. Sekarang sudah."
+
+msgid "Flounder lie near the bottom. Let the lure sink before you reel. Sea trout count too."
+msgstr "Ikan sebelah ada di dekat dasar. Biarkan lure tenggelam sebelum kamu menggulung. Sea trout juga dihitung."
+
+msgid "Go to Pella's Kitchen in Town, pick a dish you have the fish for, and keep the pan at the right heat."
+msgstr "Buka dapur Pella di Kota, pilih hidangan yang ikannya kamu punya, dan jaga panas pancinya."
+
+msgid "Gunnar gave you the first torn page. The cod ran out, the bank wanted its money, and Northgate paid cash for empty boats. That is how forty boats became none."
+msgstr "Gunnar memberimu halaman robek yang pertama. Cod habis, bank menagih utang, dan Northgate membayar tunai untuk kapal kosong. Begitulah empat puluh kapal jadi nol."
+
+msgid "Hal sold his trawler because he owed more than she was worth. Mara was the last to leave and the first to come back, and she wants somebody to beat."
+msgstr "Hal menjual kapal pukatnya karena utangnya lebih besar dari harga kapalnya. Mara yang terakhir pergi dan yang pertama pulang, dan dia mencari lawan."
+
+msgid "Hal sold his trawler to Northgate. Mara's family left on the last boat. Hear it from them."
+msgstr "Hal menjual kapal pukatnya ke Northgate. Keluarga Mara pergi dengan kapal terakhir. Dengar langsung dari mereka."
+
+msgid "Look around on foot. Things you can pick up have a bright ring around them."
+msgstr "Cari sambil berjalan kaki. Benda yang bisa diambil dikelilingi lingkaran terang."
+
+msgid "Mara says Solveig kept a box of lures that nobody else was allowed to touch. It must still be in the harbor, and so must its key."
+msgstr "Kata Mara, Solveig menyimpan sekotak lure yang tidak boleh disentuh siapa pun. Pasti masih ada di pelabuhan, begitu juga kuncinya."
+
+msgid "Mayor Moen has the lanterns out and the scales on the stage. Enter the contest and finish in the top 3 to win Lyngvik's trust."
+msgstr "Wali Kota Moen sudah memasang lampion dan menaruh timbangan di panggung. Ikut lombanya dan masuk 3 besar supaya Lyngvik percaya padamu."
+
+msgid "Mayor Moen told you what Northgate wants: the bay with nobody in it, so nobody can see what they take."
+msgstr "Wali Kota Moen memberitahumu apa yang Northgate mau: teluk yang kosong, supaya tidak ada yang melihat apa yang mereka ambil."
+
+msgid "Mayor Moen wants a real festival, with tables and people at them. Cook for the stall, then tell her you're in."
+msgstr "Wali Kota Moen mau festival sungguhan, ada mejanya dan ada orangnya. Masak untuk stannya, lalu bilang kamu ikut."
+
+msgid "Meet Mara Quinn"
+msgstr "Temui Mara Quinn"
+
+msgid "Nobody Else's Lures"
+msgstr "Lure yang Tak Boleh Disentuh"
+
+msgid "On foot, walk up and press E. From above, use Town (T)."
+msgstr "Kalau berjalan kaki, dekati lalu tekan E. Dari atas, pakai Kota (T)."
+
+msgid "Pella heard the engine and opened the shutters of her café. You kept her kitchen in fish until the lights stayed on."
+msgstr "Pella mendengar suara mesin dan membuka jendela kafenya. Kamu terus memasok ikan sampai lampunya menyala lagi."
+
+msgid "Solveig's lure box"
+msgstr "Kotak lure Solveig"
+
+msgid "Tell Mayor Moen the table is set"
+msgstr "Bilang ke Wali Kota Moen mejanya sudah siap"
+
+msgid "The First Plate"
+msgstr "Piring Pertama"
+
+msgid "The Old Fleet Families"
+msgstr "Keluarga Armada Lama"
+
+msgid "The calendar (Y) shows the day. If you miss the podium, Mara asks for a rematch a few days later."
+msgstr "Harinya bisa dilihat di kalender (Y). Kalau gagal naik podium, Mara minta tanding ulang beberapa hari kemudian."
+
+msgid "The new dock was finished. There is room for two boats now."
+msgstr "Dermaga baru selesai. Sekarang muat dua kapal."
+
+msgid "The scales at the contest like heavy fish and don't care about excuses. Practice before anybody is watching."
+msgstr "Timbangan lomba suka ikan berat dan tidak menerima alasan. Berlatihlah sebelum ada yang menonton."
+
+msgid "The stove is lit, but a stove isn't a kitchen. Cook one dish with Pella so there is something on the chalkboard again."
+msgstr "Tungkunya sudah menyala, tapi tungku saja belum jadi dapur. Masak satu hidangan bersama Pella, supaya papan menunya terisi lagi."
+
+msgid "Two dishes from Pella's kitchen will do. You can cook them on different days."
+msgstr "Dua hidangan dari dapur Pella sudah cukup. Boleh dimasak di hari yang berbeda."
+
+msgid "You built what Solveig always wanted: real ice and a smokehouse. The slope smells of alder again."
+msgstr "Kamu membangun yang selalu Solveig inginkan: es sungguhan dan rumah asap. Lereng itu bau alder lagi."
+
+msgid "You cooked the first plate in that kitchen since Solveig used to stand there."
+msgstr "Kamu memasak piring pertama di dapur itu sejak Solveig dulu berdiri di sana."
+
+msgid "You found Solveig's secret lures, and a note in the lid that Mara should never see."
+msgstr "Kamu menemukan lure rahasia Solveig, dan catatan di tutupnya yang tidak boleh dilihat Mara."
+
+msgid "You learned to wait for the heavy ones at the bottom."
+msgstr "Kamu belajar menunggu ikan berat di dasar."
+
+msgid "You stood on the podium in front of the whole slope. At the back, a man in clean boots wrote something down."
+msgstr "Kamu naik podium di depan orang sekampung. Di belakang, seorang pria bersepatu bersih mencatat sesuatu."
+
+msgid "Ask Old Ebbe for his page"
+msgstr "Minta halaman milik Ebbe Tua"
+
+msgid "Calder Voss offered twelve thousand for the bay. You gave him an answer."
+msgstr "Calder Voss menawar teluk itu dua belas ribu. Kamu sudah memberinya jawaban."
+
+msgid "Ebbe gave you the second page. Northgate had bought the harbor's debt, and Solveig paid it back alone. It took her nine years, and she told nobody."
+msgstr "Ebbe memberimu halaman kedua. Northgate pernah membeli utang pelabuhan, dan Solveig melunasinya sendirian. Sembilan tahun lamanya, dan dia tidak cerita ke siapa pun."
+
+msgid "Ebbe has been carrying a page of the logbook in his coat. He says you have earned it now."
+msgstr "Selama ini Ebbe membawa satu halaman logbook di mantelnya. Katanya sekarang kamu berhak membacanya."
+
+msgid "Ebbe took the lamp apart so nobody could sell it, and hid the pieces from himself as well."
+msgstr "Ebbe membongkar lampunya supaya tidak bisa dijual, lalu menyembunyikan bagian-bagiannya sampai dia sendiri lupa."
+
+msgid "Find the brass burner on the headland path"
+msgstr "Temukan pembakar kuningan di jalan ke tanjung"
+
+msgid "Find the lamp key on the slope by the boat club"
+msgstr "Temukan kunci lampu di lereng dekat klub kapal"
+
+msgid "Find the wick box on the beach by the ferry"
+msgstr "Temukan kotak sumbu di pantai dekat feri"
+
+msgid "Old Ebbe has kept the lamp polished for ten years, in the dark. Climb up to the headland and ask him why it went out."
+msgstr "Sepuluh tahun Ebbe Tua memoles lampu itu, dalam gelap. Naiklah ke tanjung dan tanyakan kenapa lampunya padam."
+
+msgid "Old Ebbe told you why the lamp went out: no fleet, no money, no oil. He has polished it every morning anyway."
+msgstr "Ebbe Tua bercerita kenapa lampunya padam: tidak ada armada, tidak ada uang, tidak ada minyak. Tapi tetap dia poles setiap pagi."
+
+msgid "The brass burner"
+msgstr "Pembakar kuningan"
+
+msgid "The lamp key"
+msgstr "Kunci lampu"
+
+msgid "The lighthouse was lit for the first time in ten years."
+msgstr "Mercusuar menyala untuk pertama kalinya dalam sepuluh tahun."
+
+msgid "The wick box"
+msgstr "Kotak sumbu"
+
+msgid "Three Pieces of a Lamp"
+msgstr "Tiga Bagian Lampu"
+
+msgid "Visit Old Ebbe on the headland"
+msgstr "Kunjungi Ebbe Tua di tanjung"
+
+msgid "What the Harbor Owed"
+msgstr "Utang Pelabuhan"
+
+msgid "You fished a night under the beam."
+msgstr "Kamu melaut semalam di bawah sinar mercusuar."
+
+msgid "You found the three pieces Ebbe had hidden so well that he couldn't find them himself."
+msgstr "Kamu menemukan tiga bagian yang disembunyikan Ebbe sampai dia sendiri tidak bisa menemukannya."
+
+msgid "Your boats went out in the storm season and came home."
+msgstr "Kapal-kapalmu melaut di musim badai dan pulang dengan selamat."
+
+msgid "Ask Captain Hal to sign"
+msgstr "Minta tanda tangan Kapten Hal"
+
+msgid "Ask Dr. Haddad about Solveig's numbers"
+msgstr "Tanya Dr. Haddad soal angka-angka Solveig"
+
+msgid "Ask Mara Quinn to fish elsewhere"
+msgstr "Minta Mara Quinn melaut di tempat lain"
+
+msgid "Ask Pella to take cod off the menu"
+msgstr "Minta Pella menghapus cod dari menu"
+
+msgid "Dr. Haddad asked you to choose in public: rest the Shelf, or go on fishing it. You chose."
+msgstr "Dr. Haddad memintamu memilih di depan umum: istirahatkan Outer Shelf, atau tetap menangkap ikan di sana. Kamu sudah memilih."
+
+msgid "Dr. Haddad knew Solveig for three summers. Ask her what really happened to the Shelf."
+msgstr "Dr. Haddad mengenal Solveig selama tiga musim panas. Tanyakan apa yang sebenarnya terjadi pada Outer Shelf."
+
+msgid "Every species in your logbook is a line in Dr. Haddad's report. She needs twelve before anybody will listen."
+msgstr "Setiap spesies di logbook-mu adalah satu baris di laporan Dr. Haddad. Dia butuh dua belas supaya ada yang mau mendengar."
+
+msgid "Mara, Hal and Pella promised to leave the Outer Shelf in peace."
+msgstr "Mara, Hal, dan Pella berjanji tidak mengganggu Outer Shelf."
+
+msgid "Northgate's trawlers emptied the Outer Shelf in a few nights. You sailed to three grounds so Dr. Haddad could count what was left."
+msgstr "Kapal pukat Northgate menguras Outer Shelf dalam beberapa malam. Kamu berlayar ke tiga perairan supaya Dr. Haddad bisa menghitung sisanya."
+
+msgid "The Outer Shelf only recovers if the whole harbor leaves it alone. Ask the three who shout the loudest."
+msgstr "Outer Shelf baru pulih kalau seluruh pelabuhan membiarkannya. Minta ke tiga orang yang suaranya paling keras."
+
+msgid "The Right Question"
+msgstr "Pertanyaan yang Tepat"
+
+msgid "The aquarium opened. There was a queue, and the mayor stood in it twice."
+msgstr "Akuarium dibuka. Sampai ada antrean, dan wali kota ikut antre dua kali."
+
+msgid "The third page was the hardest. It wasn't Northgate that first emptied the Shelf, it was Lyngvik itself. Solveig had the numbers, and she said she wasn't completely sure."
+msgstr "Halaman ketiga yang paling berat. Yang pertama menguras Outer Shelf bukan Northgate, tapi Lyngvik sendiri. Solveig punya angkanya, dan dia bilang tidak sepenuhnya yakin."
+
+msgid "What you have caught before counts. Other grounds, seasons and lures bring other fish."
+msgstr "Tangkapan lamamu ikut dihitung. Perairan, musim, dan lure lain mendatangkan ikan lain."
+
+msgid "You filled twelve pages of the logbook, and Dr. Haddad got a report nobody could argue with."
+msgstr "Kamu mengisi dua belas halaman logbook, dan Dr. Haddad punya laporan yang tidak bisa dibantah siapa pun."
+
+msgid "Young cod came back to the Outer Shelf."
+msgstr "Cod muda kembali ke Outer Shelf."
+
+msgid "Ask Gunnar for his lines"
+msgstr "Minta titipan kalimat dari Gunnar"
+
+msgid "Ask Mara Quinn for her lines"
+msgstr "Minta titipan kalimat dari Mara Quinn"
+
+msgid "Ask Mayor Moen for her lines"
+msgstr "Minta titipan kalimat dari Wali Kota Moen"
+
+msgid "Cook 3 dishes for the guests"
+msgstr "Masak 3 hidangan untuk para tamu"
+
+msgid "Cook in Pella's Kitchen in Town. The dishes can be from different days."
+msgstr "Masak di dapur Pella di Kota. Boleh di hari yang berbeda."
+
+msgid "Juno Park has something in her wheelhouse that you should read before you rebuild the landing."
+msgstr "Di ruang kemudi Juno Park ada sesuatu yang perlu kamu baca sebelum memperbaiki dermaga feri."
+
+msgid "Juno gave you the fourth page, a list of passengers. Solveig had paid for everybody who couldn't, and promised a letter when there was something to come back to."
+msgstr "Juno memberimu halaman keempat, sebuah daftar penumpang. Solveig membayari semua yang tidak mampu, dan menjanjikan surat kalau sudah ada alasan untuk pulang."
+
+msgid "Juno opened the route to Saltbridge."
+msgstr "Juno membuka rute ke Saltbridge."
+
+msgid "Seven people came back on one ferry. Two of them cried into the soup."
+msgstr "Tujuh orang pulang dengan satu feri. Dua di antaranya menangis sampai ke sup."
+
+msgid "Solveig promised the families a letter when there was something to come back to. Collect what people want to say."
+msgstr "Solveig menjanjikan surat kepada keluarga-keluarga itu kalau sudah ada alasan untuk pulang. Kumpulkan apa yang mau disampaikan warga."
+
+msgid "Talk to Juno at the ferry landing"
+msgstr "Bicara dengan Juno di dermaga feri"
+
+msgid "The Passenger List"
+msgstr "Daftar Penumpang"
+
+msgid "The ferry landing was rebuilt."
+msgstr "Dermaga feri selesai diperbaiki."
+
+msgid "The first ferry with old names on the list is on its way. Pella wants every pot on the stove."
+msgstr "Feri pertama dengan nama-nama lama di daftarnya sedang menuju ke sini. Pella mau semua panci naik ke tungku."
+
+msgid "You collected the lines for the letter Solveig never got to write. Eleven envelopes went over with the ferry."
+msgstr "Kamu mengumpulkan kalimat untuk surat yang tidak sempat Solveig tulis. Sebelas amplop berangkat bersama feri."
+
+msgid "You filled an order for the mainland, every fish of it counted and paid."
+msgstr "Kamu memenuhi pesanan dari daratan, setiap ikannya dihitung dan dibayar."
+
+msgid "Ask Calder Voss what comes after"
+msgstr "Tanya Calder Voss apa yang terjadi sesudahnya"
+
+msgid "Calder Voss always answers a straight question. Ask him what happens to a harbor once Northgate owns it."
+msgstr "Calder Voss selalu menjawab pertanyaan yang lugas. Tanyakan apa yang terjadi pada pelabuhan setelah jadi milik Northgate."
+
+msgid "Calder Voss told you what happens after the signature: first the boats stop, then the shop, then the school."
+msgstr "Calder Voss memberitahumu apa yang terjadi setelah tanda tangan: mula-mula kapalnya berhenti, lalu tokonya, lalu sekolahnya."
+
+msgid "Ebbe, Noor and Gunnar told you what they would say to the council."
+msgstr "Ebbe, Noor, dan Gunnar memberitahumu apa yang akan mereka katakan ke dewan."
+
+msgid "Find the last page on the pier"
+msgstr "Temukan halaman terakhir di dermaga"
+
+msgid "Four Days"
+msgstr "Empat Hari"
+
+msgid "Listen to Dr. Haddad"
+msgstr "Dengarkan Dr. Haddad"
+
+msgid "Listen to Gunnar"
+msgstr "Dengarkan Gunnar"
+
+msgid "Listen to Old Ebbe"
+msgstr "Dengarkan Ebbe Tua"
+
+msgid "Look around the pier on foot. The page has a bright ring around it."
+msgstr "Cari di sekitar dermaga sambil berjalan kaki. Halamannya dikelilingi lingkaran terang."
+
+msgid "Northgate asked the council for the bay. This time the council will answer."
+msgstr "Northgate meminta teluk ini ke dewan. Kali ini dewan akan menjawab."
+
+msgid "Northgate has asked the council for the bay, and this time the council has to answer. Mayor Moen wants to see you first."
+msgstr "Northgate meminta teluk ini ke dewan, dan kali ini dewan harus menjawab. Wali Kota Moen mau bertemu denganmu dulu."
+
+msgid "People Who Can Read Wood"
+msgstr "Orang yang Bisa Membaca Kayu"
+
+msgid "Tell Mayor Moen when you are ready"
+msgstr "Bilang ke Wali Kota Moen kalau kamu siap"
+
+msgid "The fifth page"
+msgstr "Halaman kelima"
+
+msgid "The fifth page is \"under the feet of whoever looks for it\". Solveig spent her whole life on one pier."
+msgstr "Halaman kelima ada \"di bawah kaki orang yang mencarinya\". Solveig menghabiskan seumur hidupnya di satu dermaga."
+
+msgid "There is no hurry. Finish what you want to finish first."
+msgstr "Tidak perlu buru-buru. Selesaikan dulu apa yang mau kamu selesaikan."
+
+msgid "Three people have been asked to speak at the council. Hear what they are going to say."
+msgstr "Tiga orang diminta bicara di depan dewan. Dengarkan apa yang akan mereka katakan."
+
+msgid "Under Your Feet"
+msgstr "Di Bawah Kakimu"
+
+msgid "When you are ready, tell Mayor Moen to call the council. The vote is four days later. Until you say so, nothing happens."
+msgstr "Kalau sudah siap, minta Wali Kota Moen memanggil dewan. Pemungutan suaranya empat hari kemudian. Selama kamu belum bilang, tidak terjadi apa-apa."
+
+msgid "You asked Mayor Moen to call the council."
+msgstr "Kamu meminta Wali Kota Moen memanggil dewan."
+
+msgid "You found the last page under the pier. The Harbor King came back this spring, and Solveig saw him."
+msgstr "Kamu menemukan halaman terakhir di bawah dermaga. Raja Pelabuhan kembali musim semi ini, dan Solveig melihatnya."
+
+msgid "You met the Harbor King."
+msgstr "Kamu bertemu Raja Pelabuhan."
+
+msgid "Gunnar pulled the tarp off Solveig's boat. He had kept her dry for ten winters without knowing what for."
+msgstr "Gunnar membuka terpal kapal Solveig. Sepuluh musim dingin dia menjaganya tetap kering tanpa tahu untuk apa."
+
+msgid "The boat went out past the buoys and came home again."
+msgstr "Kapal itu melaut melewati pelampung dan pulang lagi."
+
+msgid "You came back to Lyngvik on the weekly ferry. Aunt Solveig, harbor-master for forty years, left you her pier, her shack and a logbook with five pages cut out."
+msgstr "Kamu kembali ke Lyngvik naik feri mingguan. Bibi Solveig, empat puluh tahun jadi kepala pelabuhan, mewariskan dermaganya, gubuknya, dan logbook yang lima halamannya dipotong."
+
+msgid "You hired the first crew Lyngvik has seen since the fleet left."
+msgstr "Kamu merekrut kru pertama di Lyngvik sejak armadanya pergi."
+
+msgid "You sold your first catch. It was the first fish from this pier in a long time."
+msgstr "Kamu menjual tangkapan pertamamu. Sudah lama tidak ada ikan yang dijual dari dermaga ini."
+
+msgid "A boat needs a skipper. Mira Solis is the first to ask for work here in years. Hire her."
+msgstr "Kapal butuh nakhoda. Mira Solis orang pertama yang melamar kerja di sini setelah bertahun-tahun. Rekrut dia."
+
+msgid "Fish lose value every few days. That cost the old fleet dearly, so sell yours fresh."
+msgstr "Harga ikan turun setiap beberapa hari. Armada lama rugi besar karena itu, jadi jual selagi segar."
+
+msgid "Forty boats used to feed this town. Today it's only you, so you catch the first three yourself."
+msgstr "Dulu empat puluh kapal menghidupi kota ini. Hari ini cuma kamu, jadi tiga ikan pertama kamu pancing sendiri."
+
+msgid "Morning, {name}. I'm Gunnar, I kept your aunt's boat dry. Her job: catch fish, sell them, send out a boat."
+msgstr "Pagi, {name}. Aku Gunnar, yang merawat kapal bibimu. Tugasnya: pancing ikan, jual, kirim kapal."
+
+msgid "No boat has left this pier in ten years. Send Mira out to Harbor Shallows."
+msgstr "Sepuluh tahun tidak ada kapal yang berangkat dari dermaga ini. Kirim Mira ke Harbor Shallows."
+
+msgid "Northgate wants it too, but that's for another day. Your Quest card shows what's next."
+msgstr "Northgate juga menginginkannya, tapi itu urusan nanti. Langkah berikutnya ada di kartu Misi."
+
+msgid "Harbor Evening"
+msgstr "Malam Pelabuhan"
+
+msgid "The mayor calls the harbor together: land the heaviest catch."
+msgstr "Wali kota mengumpulkan seisi pelabuhan: bawa tangkapan yang paling berat."
+
+msgid "%s in %d days."
+msgstr "%s %d hari lagi."
+
+msgid "%s is tomorrow."
+msgstr "%s besok."
+
+msgid "Meanwhile: %s has something to ask you."
+msgstr "Sementara itu: %s mau bertanya sesuatu."
+
+msgid "Meanwhile: look at the Notice Board in Town."
+msgstr "Sementara itu: lihat Papan Pengumuman di Kota."
+
+msgid "Meanwhile: work on your season goal."
+msgstr "Sementara itu: kejar target musimmu."
+
+msgid "Fishing contest"
+msgstr "Lomba memancing"
+
+msgid "Skip this one"
+msgstr "Lewati yang ini"
+
+msgid "Back to the quest"
+msgstr "Kembali ke misi"
+
+msgid "Bottle"
+msgstr "Botol"
+
+msgid "Letters in bottles"
+msgstr "Surat dalam botol"
+
+msgid "Solveig's torn pages"
+msgstr "Halaman robek Solveig"
+
+msgid "Story so far"
+msgstr "Cerita sejauh ini"
+
+msgid "Fish to get ready for the contest."
+msgstr "Pancing ikan untuk persiapan lomba."

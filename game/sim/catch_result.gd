@@ -175,6 +175,8 @@ func add_hand_catch(species: Dictionary, info: Dictionary) -> Dictionary:
 	if bool(entry["is_legendary"]):
 		entry["rarity"] = "legendary"
 	entry["alive"] = bool(info.get("alive", false))
+	if bool(info.get("night", false)):
+		entry["night"] = true
 	entry["xp"] = xp_for(entry)
 	catches.append(entry)
 	return entry

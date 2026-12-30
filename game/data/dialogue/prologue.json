@@ -9,25 +9,32 @@
           "speaker": "Juno Park",
           "npc_id": "juno_park",
           "portrait": "res://assets/crew/juno_park.png",
-          "text": "Mind the rope, heir. Skarra Isle does not look much like the postcards after ten quiet years."
+          "text": "Mind the rope. You're Solveig's family, aren't you? You stand like her. As if the quay owed you money."
         },
         {
           "speaker": "Juno Park",
           "npc_id": "juno_park",
           "portrait": "res://assets/crew/juno_park.png",
-          "text": "The headland lighthouse is dark, half of Lyngvik is shuttered, and the ferry only stops once a week now."
+          "text": "Ten years ago forty boats tied up here. Go on, count them now."
+        },
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "One. And it's under a tarp. The lighthouse is dark, half the shops are shut, and I only stop here once a week."
         },
         {
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
-          "kind": "letter", "source": "The letter in your pocket",
-          "text": "If you are reading this on the quay, the salt got into your boots too. The pier shack is yours."
+          "text": "If you're reading this on the quay, the salt got into your boots too. I was harbor-master here for forty years. Now somebody else has to be. The pier and the shack are yours.",
+          "kind": "letter",
+          "source": "The letter in your pocket"
         },
         {
           "speaker": "You",
           "kind": "thought",
-          "text": "Ten years, and it still smells of tar and salt. All right, Aunt. Let's see what you left me."
+          "text": "The summer I stayed with her I fell in twice. She laughed both times. All right, Aunt. Let's see what you left me."
         }
       ]
     },
@@ -39,38 +46,58 @@
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
-          "kind": "logbook",
-          "text": "The sea still gives, if you listen. Start at the edge of the pier with a light spoon and steady hands."
+          "text": "Whoever runs this pier has a say in what happens to the whole bay. That's why a company called Northgate wants it. They have bought five harbors on this coast. Nobody fishes there now but them.",
+          "kind": "logbook"
         },
         {
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
-          "kind": "logbook",
-          "text": "Never hoard fish on the quay. They lose a grade every few days, even in the cold store. Sell them, or build a smoker."
+          "text": "I said no to them for as long as I lived. Now you'll have to answer them. Not today. Today you only have to eat.",
+          "kind": "logbook"
         },
         {
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
+          "text": "So here is the first promise of every harbor-master: land three fish by hand before you worry about anything else.",
           "kind": "logbook",
-          "text": "First promise to an old harbor-master: land three fish by hand today.",
           "choices": [
             {
               "label": "Promise to keep the pier alive",
               "effects": [
-                { "type": "set_flag", "flag": "prologue_promise", "value": "warm" },
-                { "type": "give_quest", "quest_id": "pro_01_catch_three" },
-                { "type": "know_how", "amount": 2 }
+                {
+                  "type": "set_flag",
+                  "flag": "prologue_promise",
+                  "value": "warm"
+                },
+                {
+                  "type": "give_quest",
+                  "quest_id": "pro_01_catch_three"
+                },
+                {
+                  "type": "know_how",
+                  "amount": 2
+                }
               ],
               "next_line": 3
             },
             {
               "label": "Let the catch speak for itself",
               "effects": [
-                { "type": "set_flag", "flag": "prologue_promise", "value": "quiet" },
-                { "type": "give_quest", "quest_id": "pro_01_catch_three" },
-                { "type": "money", "amount": 15 }
+                {
+                  "type": "set_flag",
+                  "flag": "prologue_promise",
+                  "value": "quiet"
+                },
+                {
+                  "type": "give_quest",
+                  "quest_id": "pro_01_catch_three"
+                },
+                {
+                  "type": "money",
+                  "amount": 15
+                }
               ],
               "next_line": 3
             }
@@ -80,8 +107,13 @@
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
-          "kind": "logbook",
-          "text": "Good. Press F whenever you are ready to step onto the pier planks."
+          "text": "Good. Sell them while they're fresh. The sea still gives, if you listen.",
+          "kind": "logbook"
+        },
+        {
+          "speaker": "You",
+          "kind": "thought",
+          "text": "The last pages are gone. Five of them, cut out with a knife, very neatly. Why would she do that?"
         }
       ]
     },
@@ -93,17 +125,21 @@
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
-          "kind": "logbook",
-          "text": "Three silver fish in the net, and the cove remembers how a splash sounds. I left space in the journal for every fin in these waters."
+          "text": "Three fish. The first year I was harbor-master, this pier landed three tons before breakfast. Yours are better. You caught them yourself.",
+          "kind": "logbook"
         },
         {
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
+          "text": "Now sell them before they lose their grade. Fish doesn't wait for anybody.",
           "kind": "logbook",
-          "text": "Now move them before the spoil clock bites. Open Market and sell your catch while the grade is still high.",
           "effects": [
-            { "type": "set_flag", "flag": "seen_s3", "value": true }
+            {
+              "type": "set_flag",
+              "flag": "seen_s3",
+              "value": true
+            }
           ]
         }
       ]
@@ -116,28 +152,47 @@
           "speaker": "Gunnar",
           "npc_id": "gunnar",
           "portrait": "res://assets/crew/gunnar.png",
-          "text": "Dust, gull feathers, and ten winters of stubborn spruce. She will float. Probably."
+          "text": "Dust, gull feathers and ten winters of stubborn spruce. The last boat of the old fleet, and nobody bought her because nobody asked your aunt twice."
         },
         {
           "speaker": "Gunnar",
           "npc_id": "gunnar",
           "portrait": "res://assets/crew/gunnar.png",
-          "text": "I tightened the planks while you were counting coins. Stop by my card in Town before you take her past the buoys.",
+          "text": "She'll float. Probably. Come and see me on the quay before you take her past the buoys.",
           "choices": [
             {
               "label": "Thank Gunnar warmly",
               "effects": [
-                { "type": "change_hearts", "npc_id": "gunnar", "delta": 0.5 },
-                { "type": "set_flag", "flag": "gunnar_greeted", "value": true }
+                {
+                  "type": "change_hearts",
+                  "npc_id": "gunnar",
+                  "delta": 0.5
+                },
+                {
+                  "type": "set_flag",
+                  "flag": "gunnar_greeted",
+                  "value": true
+                }
               ],
               "next_line": 2
             },
             {
               "label": "Joke about the probably part",
               "effects": [
-                { "type": "change_hearts", "npc_id": "gunnar", "delta": 0.5 },
-                { "type": "know_how", "amount": 1 },
-                { "type": "set_flag", "flag": "gunnar_greeted", "value": true }
+                {
+                  "type": "change_hearts",
+                  "npc_id": "gunnar",
+                  "delta": 0.5
+                },
+                {
+                  "type": "know_how",
+                  "amount": 1
+                },
+                {
+                  "type": "set_flag",
+                  "flag": "gunnar_greeted",
+                  "value": true
+                }
               ],
               "next_line": 3
             }
@@ -147,14 +202,14 @@
           "speaker": "Gunnar",
           "npc_id": "gunnar",
           "portrait": "res://assets/crew/gunnar.png",
-          "text": "Careful with that talk or I will charge you less for brass bolts. Bring your crew when you are ready.",
+          "text": "Careful with that talk, or I'll charge you less for the bolts.",
           "end": true
         },
         {
           "speaker": "Gunnar",
           "npc_id": "gunnar",
           "portrait": "res://assets/crew/gunnar.png",
-          "text": "Ha! Solveig's blood, all right. A shipwright never swears on a seam before it tastes sea.",
+          "text": "Ha! Solveig's blood, all right. Never swear on a seam before it has tasted the sea.",
           "end": true
         }
       ]
@@ -176,6 +231,36 @@
           "portrait": "res://assets/crew/solveig.png",
           "kind": "logbook",
           "text": "If the line sings bright red, ease off reeling until the rod bows back into the safe band."
+        }
+      ]
+    },
+    "p_gunnar_boat": {
+      "id": "p_gunnar_boat",
+      "title": "Pull the Tarp Off",
+      "lines": [
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "There you are. Give me your hand. No, the other one, this one's all tar."
+        },
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "Ten winters I kept her dry. Your aunt paid me every spring and never said what for. I think she was waiting for you."
+        },
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "The hull is sound now. She needs somebody to sail her. I can't do that part."
+        },
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "You found the cut pages, I see it in your face. Don't ask me yet. Get the lights on in the café first. Then come and ask."
         }
       ]
     }

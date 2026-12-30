@@ -160,7 +160,7 @@ captain with crew, casual) play the whole story by the real rules.
 | Reputation | Fills over the story, not in two weeks. A grade B crate gives 0.0015 (grade A and smoked twice that, grade D takes twice that away), a dish 0.01 to 0.02. Sales, dishes and aquarium visitors count less the closer the harbor is to five stars (`SimCompany.reputation_room()`). Quest rewards are about a third of what they were. |
 | Festival rivals | 4.6, 3.0 and 1.2 kg in the first contest. They get 0.6 kg heavier for each time you placed and 0.6 kg lighter for each miss since then, so Chapter 1 can always be finished. |
 | Measured pace | At 1× the Finale opens after about 10 hours for a daily hand fisher and 20 to 22 hours for the other two. |
-| Council vote | On the **first Autumn 15 after the Finale opens**, whatever the year (user, 2026-12-24). It used to be fixed at Year 5, 46 hours in at 1×. The Harbor King also waits for the Finale, not for Year 5. Older texts here that say "Y5" mean this. |
+| Council vote | (Changed in §0j: four days after the player asks for it.) On the **first Autumn 15 after the Finale opens**, whatever the year (user, 2026-12-24). It used to be fixed at Year 5, 46 hours in at 1×. The Harbor King also waits for the Finale, not for Year 5. Older texts here that say "Y5" mean this. |
 
 ### 0i. Clearer for players (playtest, 2026-12-25)
 
@@ -198,6 +198,9 @@ sections, this one counts.
 | Side quests | People ask in person: "!" over somebody with a question, "?" over somebody who waits for what you have, in the harbor and in the Town panel. "Not now" is fine, they ask again another day. Once a day somebody may walk up to you. Fish a person asked for can be handed over in the talk. The Notice Board holds two requests (it was three) and at most one made-up errand (#305). |
 | Personal stories | Each of the nine named people has a story at 3 hearts and one at 4 (`data/quests/hearts.json`, `data/dialogue/hearts.json`), with scenes of their own and things to find on foot (`WalkFinds`). They are offered in person only and never touch the endings (#306). |
 | Every day | Each morning brings one happening (`SimToday`, `data/happenings.json`): a shoal or a quiet sea, a market mood, a visitor to talk to, something lost to bring back or a small hunt, plus small finds on the ground. The quest card names it in one "Today" line. Solveig's ten bottle letters turn up this way. Nothing here is required or touches the endings, and it stays quiet during the tutorial (#300). |
+| Story steps | Six to ten steps a chapter, most of them talks, dishes, finds and practice on foot. Every step has a `recap` the journal tells again under "Story so far". Side steps marked `parallel` run beside the main one and the chapter closes when all are done (#294, #298). |
+| Torn pages | Solveig cut five pages out of the logbook and gave them to Gunnar, Ebbe, Noor and Juno; the last is under the pier. Together they tell why the boats left: the fleet emptied the Shelf itself, Northgate bought the empty boats and the harbor's debt, and Solveig paid it back alone. Each chapter opens one (#294). |
+| No empty waits | When a story step needs a contest, the mayor calls one four days later (a "Harbor Evening", at most seven days away). The council meets four days after the player asks for it, not on Autumn 15. While a step waits, the quest card counts the days and names something to do meanwhile (#298). |
 
 ---
 
@@ -285,7 +288,7 @@ system. Optional townsfolk requests run alongside.
 | **Ch2 — "The Dark Headland"** | Y2 | Light the lighthouse | Fund the lighthouse repair, catch a night species, survive the first storm season. Calder Voss makes the **first buyout offer** (choice). | Night fishing, weather forecast, Outer Shelf, Tier 3 **Harbor** plans |
 | **Ch3 — "The Empty Shelf"** | Y3 | Ecology | Outer Shelf yields crash (Northgate trawlers). Help Dr. Haddad survey 3 grounds; choose to rest a ground or keep fishing it; build the aquarium | Fish stock overlay, aquarium, Tier 3 **Harbor** |
 | **Ch4 — "The Ferry Home"** | Y4 | Reach out | Restore the ferry with Juno, open the first **branch harbor**, deliver to a mainland contract, keep the town projects going | Branch harbors, fleet of 3+, Tier 4 **Port** |
-| **Finale — "The Council Vote"** | Y5 | Decide the bay | Reputation, town restoration and ground health are tallied. The council votes at the first festival after the Finale opens. A last **legendary catch** can swing an undecided vote. | Ending + endless mode |
+| **Finale — "The Council Vote"** | Y5 | Decide the bay | Reputation, town restoration and ground health are tallied. The player calls the council, which votes four days later (§0j). A last **legendary catch** can swing an undecided vote. | Ending + endless mode |
 
 ### 4.4 Endings
 

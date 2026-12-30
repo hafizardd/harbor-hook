@@ -75,7 +75,7 @@ func _play(style: String, seed_val: int, days: int, out: String) -> void:
 			var id := str(q["id"])
 			if not done.has(id):
 				done[id] = true
-				if id in ["ch1_02_build_cold_smoker", "ch1_03_festival_place", "ch2_04_the_offer"]:
+				if id in ["ch1_03_festival_place", "ch2_04_the_offer"]:
 					print("  reputation by quest kind so far: %s" % [_rep])
 				print("  day %3d (%4.1f h) %-26s money $%-7.0f rep %.2f  tier %d  level %d  boats %d" % [
 					_sim.calendar.total_days, _hours(), id, _sim.money, _sim.company.reputation, _sim.get_harbor_tier(), _sim.angler.level(), _sim.home.fleet.boats.size()])
@@ -161,8 +161,12 @@ func _wants(what: String) -> bool:
 
 func _talk() -> void:
 	for obj in _story_objectives():
-		if str(obj.get("kind", "")) == "talk":
-			_sim.story.record_talk(str(obj["npc_id"]))
+		match str(obj.get("kind", "")):
+			"talk", "answer":
+				_sim.talk.talk_to(str(obj["npc_id"]))
+				_read_dialogues()
+			"find":
+				_sim.quests.on_find(SimQuests.find_id(str(obj["quest_id"]), str(obj["id"])))
 
 
 func _take_side_quests() -> void:

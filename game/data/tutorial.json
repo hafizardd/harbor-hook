@@ -6,7 +6,7 @@
     {
       "id": "welcome",
       "title": "Your first day",
-      "text": "Morning, {name}. I'm Gunnar. Let me show you the job once: catch fish, sell them, send out a boat.",
+      "text": "Morning, {name}. I'm Gunnar, I kept your aunt's boat dry. Her job: catch fish, sell them, send out a boat.",
       "do": [
         {"text": "Turn the view", "keys": ["Q", "E"], "until": "turned"},
         {"text": "Zoom in or out", "keys": ["wheel"], "until": "zoomed"}
@@ -21,7 +21,7 @@
       "id": "catch",
       "title": "Catch three fish",
       "quest": "pro_01_catch_three",
-      "text": "Fish pay for everything here, and you catch the first three yourself.",
+      "text": "Forty boats used to feed this town. Today it's only you, so you catch the first three yourself.",
       "do": [
         {"text": "Go fishing", "keys": ["F"], "until": "modal"},
         {"text": "Choose the pier", "keys": ["mouse"]}
@@ -44,7 +44,7 @@
       "id": "sell",
       "title": "Sell the catch",
       "quest": "pro_02_first_sale",
-      "text": "Fish lose value every few days, so sell them fresh.",
+      "text": "Fish lose value every few days. That cost the old fleet dearly, so sell yours fresh.",
       "do": [
         {"text": "Open Market", "keys": ["X"], "until": "panel:market"},
         {"text": "Press Sell on a crate", "keys": ["mouse"]}
@@ -75,7 +75,7 @@
       "id": "hire",
       "title": "Hire Mira Solis",
       "quest": "pro_04_hire_deckhand",
-      "text": "A boat needs a skipper. Hire Mira Solis so she can take the boat out.",
+      "text": "A boat needs a skipper. Mira Solis is the first to ask for work here in years. Hire her.",
       "do": [
         {"text": "Open Crew", "keys": ["C"], "until": "panel:staff"},
         {"text": "Hire Mira Solis", "keys": ["mouse"]}
@@ -91,7 +91,7 @@
       "id": "sail",
       "title": "Send the boat out",
       "quest": "pro_05_first_trip",
-      "text": "Send Mira out to Harbor Shallows. Check grounds anytime on the Map (M).",
+      "text": "No boat has left this pier in ten years. Send Mira out to Harbor Shallows.",
       "do": [
         {"text": "Open Fleet", "keys": ["Z"], "until": "panel:trip"},
         {"text": "Choose Harbor Shallows and press Set Sail", "keys": ["mouse"]}
@@ -117,7 +117,7 @@
     {
       "id": "done",
       "title": "The harbor is yours",
-      "text": "Everything is open now. Use Map (M) or your Quest card anytime for what's next.",
+      "text": "Northgate wants it too, but that's for another day. Your Quest card shows what's next.",
       "targets": ["TrackerCard"],
       "next": "Thanks, Gunnar"
     }
