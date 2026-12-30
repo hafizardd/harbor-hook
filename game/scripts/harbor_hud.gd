@@ -121,8 +121,7 @@ var _market_box: VBoxContainer
 var _angler_box: VBoxContainer
 var _goals_lbl: Label
 var _goals_box: VBoxContainer
-var _tracker_card_lbl: Label
-var _tracker_box: VBoxContainer
+var _tracker: QuestTracker
 var _dialogue_box: DialogueBox
 var _cutscene_player: CutscenePlayer
 var talk_stager: Callable = Callable() # dialogue id -> {cast, view} to show, set by HarborWalk
@@ -164,6 +163,8 @@ var _drawer_tween: Tween
 var _drawer_open: bool = false
 var _motion: HudMotion
 ## Set by HarborGuide itself; null in scenes without one.
+var map_guide: MapGuide
+var _mini_map: MiniMap
 var guide: HarborGuide
 var _last_angler_level: int = 1
 var _recent_crew_level_ups: Dictionary = {} # staff_id -> level
@@ -1248,23 +1249,11 @@ func refresh() -> void:
 			if harbor_card != null:
 				harbor_card.visible = h_cons or can_up
 
-	if _tracker_card_lbl != null:
-		var focused := sim.quests.get_focused_quest()
-		var tracker_sig := ""
-		if not focused.is_empty():
-			var open_obj := QuestJump.first_open_objective(focused)
-			var jinfo := QuestJump.resolve(sim, open_obj) if not open_obj.is_empty() else {}
-			var jlbl := str(jinfo.get("label", ""))
-			tracker_sig = "%s|%s|%s|%d|%s|%.2f|%.2f|%s|%s|%s" % [
-				str(focused.get("id", "")), str(focused.get("type", "")), str(focused.get("title", "")),
-				int(focused.get("days_left", -1)), str(open_obj.get("label", "")),
-				float(open_obj.get("current", 0.0)), float(open_obj.get("target", 1.0)),
-				str(bool(open_obj.get("done", false))), jlbl, str(jinfo.get("tooltip", "")),
-			]
-		tracker_sig += str(sim.story.is_over()) + str(sim.ambitions.get_current()) + sim.today.line() + str(sim.quests.waiting_lines())
+	if _tracker != null:
+		var tracker_sig := _tracker.signature()
 		if _hud_cache.get("tracker", "__init__") != tracker_sig:
 			_hud_cache["tracker"] = tracker_sig
-			_rebuild_tracker_card(focused)
+			_tracker.rebuild()
 
 	if _active_panel != "" and _panels.has(_active_panel):
 		(_panels[_active_panel] as HudPanel).refresh_if_dirty()
@@ -1461,17 +1450,22 @@ func _build_layout() -> void:
 
 	var left_col := VBoxContainer.new()
 	left_col.name = "LeftCol"
-	left_col.custom_minimum_size = Vector2(180, 0)
+	left_col.custom_minimum_size = Vector2(QuestTracker.WIDTH, 0)
 	left_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left_col.add_theme_constant_override("separation", 6)
 	mid_row.add_child(left_col)
 
-	_tracker_card_lbl = _add_titled_card(left_col, "TrackerCard", "Quest", false)
-	_tracker_card_lbl.visible = false
-	_tracker_box = VBoxContainer.new()
-	_tracker_box.visible = true
-	_tracker_box.add_theme_constant_override("separation", 4)
-	_tracker_card_lbl.get_parent().add_child(_tracker_box)
+	_tracker = QuestTracker.new()
+	left_col.add_child(_tracker)
+	_tracker.setup(self, sim)
+
+	var left_spacer := Control.new()
+	left_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left_col.add_child(left_spacer)
+	_mini_map = MiniMap.new()
+	left_col.add_child(_mini_map)
+	_mini_map.setup(self)
 
 	var mid_spacer := Control.new()
 	mid_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1611,7 +1605,7 @@ func _build_layout() -> void:
 	_drawer_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_drawer_layer.add_child(_drawer_box)
 
-	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), FishJournalPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new(), NetLoftPanel.new(), BoatShedPanel.new(), QuestPanel.new(), TownPanel.new(), AquariumPanel.new(), BranchPanel.new(), CalendarPanel.new()]:
+	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), FishJournalPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new(), NetLoftPanel.new(), BoatShedPanel.new(), QuestPanel.new(), TownPanel.new(), AquariumPanel.new(), BranchPanel.new(), CalendarPanel.new(), MapPanel.new()]:
 		_drawer_box.add_child(panel)
 		panel.setup(self, sim)
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1781,6 +1775,17 @@ func _build_layout() -> void:
 	add_child(_motion)
 
 
+## The harbor built the world: the maps can read it now.
+func set_map_guide(p_guide: MapGuide) -> void:
+	map_guide = p_guide
+	_mini_map.map.guide = p_guide
+	refresh()
+
+
+func get_mini_map() -> MiniMap:
+	return _mini_map
+
+
 func get_motion() -> HudMotion:
 	return _motion
 
@@ -1907,185 +1912,6 @@ func _announce_dates() -> void:
 			and int(sim.story.get_flag(SimStory.TUTORIAL_FLAG, HarborGuide.FINISHED)) == HarborGuide.FINISHED:
 		_goals_shown_for = season
 		queue_modal(_modal.show_season_goals)
-
-
-func _rebuild_tracker_card(focused: Dictionary) -> void:
-	_build_quest_rows(focused)
-	if _tracker_box != null and sim != null:
-		for text in sim.quests.waiting_lines():
-			var wait := Label.new()
-			wait.name = "TrackerWait"
-			wait.text = text
-			wait.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			wait.add_theme_font_size_override("font_size", 12)
-			_tracker_box.add_child(wait)
-	if _tracker_box != null and sim != null and sim.today.line() != "":
-		var day := Label.new()
-		day.name = "TrackerToday"
-		day.text = Loc.f("Today: %s", sim.today.line())
-		day.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		day.add_theme_font_size_override("font_size", 12)
-		day.add_theme_color_override("font_color", INK_MUTED)
-		_tracker_box.add_child(day)
-	var goal := sim.ambitions.get_current() if sim != null else {}
-	if _tracker_box == null or goal.is_empty():
-		return
-	var line := HBoxContainer.new()
-	line.name = "TrackerGoal"
-	line.add_theme_constant_override("separation", 4)
-	line.tooltip_text = Loc.f("Season goal: %s. Open the calendar with Y.", str(goal["name"]))
-	line.mouse_filter = Control.MOUSE_FILTER_PASS
-	_tracker_box.add_child(line)
-	line.add_child(ChoiceCard.icon_rect(str(goal["icon"]), 14.0))
-	var what := Label.new()
-	what.text = str(goal["label"])
-	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	what.add_theme_font_size_override("font_size", 12)
-	line.add_child(what)
-	var count := Label.new()
-	count.text = "%s/%s" % [Money.digits(floorf(float(goal["current"]))), Money.digits(float(goal["target"]))]
-	count.add_theme_font_override("font", HEADING_FONT)
-	count.add_theme_font_size_override("font_size", 12)
-	count.add_theme_color_override("font_color", HudIcons.TEAL)
-	line.add_child(count)
-	_tracker_box.add_child(QuestPanel.make_progress_bar(float(goal["current"]), float(goal["target"]), HudIcons.TEAL, int(goal["reached"]) >= 3, 5.0, 2))
-
-
-func _build_quest_rows(focused: Dictionary) -> void:
-	if _tracker_box == null:
-		return
-	_clear_box(_tracker_box)
-	var summary := "None"
-	var chapter := sim.quests.chapter_info() if sim != null else {}
-	if not focused.is_empty():
-		match str(focused.get("type", "")):
-			"story": summary = str(chapter.get("label", "Story"))
-			"contract": summary = "Contract"
-			"collection": summary = "Atlas"
-			_: summary = "Side"
-	_set_card_summary("TrackerCard", summary)
-	if focused.is_empty():
-		var empty := Label.new()
-		empty.text = "The story is told. The harbor is yours." if sim != null and sim.story.is_over() else "No focused quest."
-		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty.add_theme_font_size_override("font_size", 12)
-		empty.add_theme_color_override("font_color", INK_MUTED)
-		_tracker_box.add_child(empty)
-	else:
-		var qtype := str(focused.get("type", ""))
-		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 4)
-		_tracker_box.add_child(vb)
-		if qtype == "story" and not chapter.is_empty():
-			var where := Label.new()
-			where.name = "TrackerChapter"
-			where.text = Loc.f("%s: %s", [str(chapter["label"]), str(chapter["name"])])
-			where.tooltip_text = Loc.f("Step %d of %d", [int(chapter["step"]), int(chapter["total"])])
-			where.mouse_filter = Control.MOUSE_FILTER_PASS
-			where.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			where.add_theme_font_size_override("font_size", 12)
-			where.add_theme_color_override("font_color", INK_MUTED)
-			var step := Label.new()
-			step.text = "%d/%d" % [int(chapter["step"]), int(chapter["total"])]
-			step.add_theme_font_override("font", HEADING_FONT)
-			step.add_theme_font_size_override("font_size", 12)
-			step.add_theme_color_override("font_color", INK_MUTED)
-			var chap_row := HBoxContainer.new()
-			chap_row.add_child(where)
-			where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			chap_row.add_child(step)
-			vb.add_child(chap_row)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 4)
-		vb.add_child(row)
-		var ic := TextureRect.new()
-		ic.texture = HudIcons.get_icon("quest" if qtype == "story" else ("contract" if qtype == "contract" else "board"), ACCENT_ORANGE if qtype == "story" else HudIcons.TEAL)
-		ic.custom_minimum_size = Vector2(14, 14)
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(ic)
-		var title := Label.new()
-		title.text = str(focused.get("title", "Quest"))
-		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART # long titles take a second line
-		title.add_theme_font_override("font", HEADING_FONT)
-		title.add_theme_font_size_override("font_size", 12)
-		row.add_child(title)
-		var dleft := int(focused.get("days_left", -1))
-		if dleft >= 0:
-			var dl := Label.new()
-			dl.text = Loc.f("%dd", dleft)
-			dl.add_theme_font_override("font", HEADING_FONT)
-			dl.add_theme_font_size_override("font_size", 12)
-			dl.add_theme_color_override("font_color", ACCENT_ORANGE if dleft <= 2 else INK_MUTED)
-			row.add_child(dl)
-
-		var open_obj := QuestJump.first_open_objective(focused)
-		if not open_obj.is_empty():
-			var cur := float(open_obj.get("current", 0.0))
-			var tgt := maxf(1.0, float(open_obj.get("target", 1.0)))
-			var obj_done := bool(open_obj.get("done", false))
-			var orow := HBoxContainer.new()
-			orow.add_theme_constant_override("separation", 6)
-			vb.add_child(orow)
-			var ol := Label.new()
-			ol.text = str(open_obj.get("label", ""))
-			ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			ol.add_theme_font_size_override("font_size", 12)
-			ol.add_theme_color_override("font_color", Color(0.18, 0.24, 0.26))
-			orow.add_child(ol)
-			var ov := Label.new()
-			ov.text = "%d/%d" % [int(floor(cur)), int(round(tgt))]
-			ov.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			ov.add_theme_font_override("font", HEADING_FONT)
-			ov.add_theme_font_size_override("font_size", 12)
-			ov.add_theme_color_override("font_color", GOOD_GREEN if obj_done else HudIcons.TEAL)
-			orow.add_child(ov)
-			vb.add_child(QuestPanel.make_progress_bar(cur, tgt, ACCENT_ORANGE if qtype == "story" else HudIcons.TEAL, obj_done, 7.0, 3))
-
-			var acts := HBoxContainer.new()
-			acts.add_theme_constant_override("separation", 4)
-			vb.add_child(acts)
-			var jinfo := QuestJump.resolve(sim, open_obj)
-			var go_btn := Button.new()
-			go_btn.name = "TrackerGoButton"
-			go_btn.text = str(jinfo.get("label", "Go"))
-			go_btn.tooltip_text = str(jinfo.get("tooltip", "Jump to this objective"))
-			go_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			go_btn.custom_minimum_size = Vector2(0, 24)
-			go_btn.add_theme_font_size_override("font_size", 12)
-			style_primary(go_btn)
-			for state_name: String in ["normal", "hover", "pressed", "hover_pressed"]:
-				var gsb := go_btn.get_theme_stylebox(state_name) as StyleBoxFlat
-				if gsb != null:
-					gsb.content_margin_left = 8.0
-					gsb.content_margin_right = 8.0
-					gsb.content_margin_top = 4.0
-					gsb.content_margin_bottom = 4.0
-					gsb.border_width_bottom = 1 if state_name in ["pressed", "hover_pressed"] else 2
-			go_btn.pressed.connect(func() -> void: QuestJump.perform(self, open_obj))
-			acts.add_child(go_btn)
-
-			var open_btn := Button.new()
-			open_btn.name = "OpenQuestJournalButton"
-			open_btn.text = "Journal"
-			open_btn.tooltip_text = "Open Quest Journal (G)"
-			open_btn.custom_minimum_size = Vector2(0, 24)
-			open_btn.add_theme_font_size_override("font_size", 12)
-			open_btn.pressed.connect(func() -> void: open_panel("quests"))
-			acts.add_child(open_btn)
-			return
-
-	var open_btn := Button.new()
-	open_btn.name = "OpenQuestJournalButton"
-	open_btn.text = "Quest Journal (G)"
-	open_btn.custom_minimum_size = Vector2(0, 24)
-	open_btn.add_theme_font_size_override("font_size", 12)
-	open_btn.pressed.connect(func() -> void: open_panel("quests"))
-	_tracker_box.add_child(open_btn)
 
 
 func show_completion_banner(title_txt: String, body_txt: String, icon_name: String = "", icon_tint: Color = Color(0, 0, 0, 0)) -> void:
@@ -2274,7 +2100,7 @@ func _add_titled_card(parent: VBoxContainer, card_name: String, title: String, s
 		state["collapsed"] = not bool(state["collapsed"])
 		for i in range(1, vb.get_child_count()):
 			var ch := vb.get_child(i) as Control
-			if ch == body and card_name in ["GoalsCard", "TrackerCard", "TripCard", "HarborCard", "StockCard", "MarketCard", "AnglerCard"]:
+			if ch == body and card_name in ["GoalsCard", "TripCard", "HarborCard", "StockCard", "MarketCard", "AnglerCard"]:
 				continue # these cards use structured rows instead of the plain label
 			ch.visible = not bool(state["collapsed"])
 		chev.texture = HudIcons.get_icon("chevron_down" if bool(state["collapsed"]) else "chevron_up", ACCENT_ORANGE)

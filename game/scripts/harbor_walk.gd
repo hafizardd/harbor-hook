@@ -9,6 +9,7 @@ signal mode_changed(on_foot: bool)
 
 const Ground := preload("res://scripts/skarra_ground.gd")
 const START := Vector2(0.6, 3.1)
+const TOWN_EDGE := -9.6 # up the stairs from the quay: this is Lyngvik
 ## Where a scene shows somebody ("" = everybody else): open ground the camera sees well.
 const MEETINGS := {
 	"": {"owner": [1.5, -8.5], "spots": [[0.4, -8.0], [-0.6, -7.2], [0.0, -9.2]], "view": {"yaw": 45.0, "pitch": 20.0, "dist": 3.7}},
@@ -241,6 +242,8 @@ func _process(delta: float) -> void:
 	_look_t -= delta
 	if _look_t <= 0.0:
 		_look_t = LOOK_EVERY
+		if free and walker.spot().y < TOWN_EDGE:
+			_visit(SimPlaces.TOWN)
 		_near = _find_near() if free and not festival.is_dancing() else {}
 	_step_visits(step if free else 0.0)
 	_place_tag()
@@ -365,12 +368,19 @@ func _places() -> Array[Dictionary]:
 ## The player got to a place: its buttons and keys work from now on.
 func _visit(id: String) -> void:
 	var opened := sim.places.visit(id)
+	if hud.map_guide != null:
+		hud.map_guide.forget()
 	if opened.is_empty():
 		return
 	_stale = true
 	if hud.guide != null and hud.guide.is_running():
 		return # Gunnar says what is next
 	hud.show_toast(Loc.f("You know the way now. Open on the bar below: %s", Loc.join(", ", hud.dock_names(opened))))
+
+
+## Every place one can walk to and use, for the maps.
+func list_places() -> Array[Dictionary]:
+	return _places()
 
 
 ## During the first day only the person or place of the step answers.

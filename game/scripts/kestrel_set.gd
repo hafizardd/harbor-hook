@@ -182,6 +182,7 @@ func _init() -> void:
 	shore_mask_path = MASK_PATH
 	pan_bounds = Rect2(-12.0, -14.0, 24.0, 20.0)
 	landmark = Vector2(-3.0, -8.0)
+	landmark_on_map = Vector2(3.9, -12.4)
 	landmark_zoom = 2
 	landmark_name = "Lighthouse"
 	landmark_icon = "lighthouse"

@@ -38,6 +38,8 @@ var shore_bounds := Vector4(-48.0, -48.0, 96.0, 96.0)
 var pan_bounds := Rect2(-10.0, -11.0, 22.0, 17.0)
 ## Second camera bookmark (key 2): the town or the lighthouse.
 var landmark := Vector2(0.0, -9.0)
+## Where it really stands, when the camera looks at another spot to show it.
+var landmark_on_map := Vector2.INF
 var landmark_zoom: int = 1
 var landmark_name: String = "Town"
 var landmark_icon: String = "town"

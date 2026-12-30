@@ -598,6 +598,11 @@ func get_pitch() -> float:
 	return _current_pitch_deg
 
 
+## Glides the view from above over to a spot.
+func look_at_spot(at: Vector2) -> void:
+	_target_pan = clamp_pan(Vector3(at.x, _target_pan.y, at.y))
+
+
 func get_view_height() -> float:
 	return _current_view_height
 

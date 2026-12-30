@@ -177,6 +177,23 @@ func update_cutaways(camera: Camera3D, force_show_all: bool) -> void:
 		room.update_for_camera(camera, force_show_all)
 
 
+## What the maps show here: {id, name, detail, at, action}.
+func map_places() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id: String in _hitboxes:
+		if not id in ["OfficeHitbox", "ColdStoreHitbox", "OwnerHitbox", "PlotHitbox"]:
+			continue
+		var sb := _hitboxes[id] as StaticBody3D
+		var text := Loc.t(str(sb.get_meta("hover_text")))
+		if id == "OwnerHitbox":
+			text = Loc.t("End of the pier\nGo fishing")
+		out.append({"id": id, "name": text.get_slice("\n", 0), "detail": text.get_slice("\n", 1) if text.contains("\n") else "",
+			"at": Vector2(sb.position.x, sb.position.z), "action": str(sb.get_meta("diorama_action"))})
+	out.append({"id": "Ferry", "name": "Ferry stage", "detail": "Freight and crew", "at": Vector2(BranchSet.FERRY_DOCK.x, BranchSet.FERRY_DOCK.z), "icon": "boat", "action": ""})
+	out.append({"id": "Landmark", "name": scenery.landmark_name, "detail": "", "at": scenery.landmark if scenery.landmark_on_map == Vector2.INF else scenery.landmark_on_map, "icon": scenery.landmark_icon, "action": ""})
+	return out
+
+
 func get_crate_count() -> int:
 	return _crate_count
 

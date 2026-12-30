@@ -976,7 +976,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_skip_day_night()
 	elif event is InputEventKey:
-		# K / Z / X / C / J / P / H / M / G / T / B / V / Y: harbor shortcuts, only while not in a cutscene or dialogue.
+		# K / Z / X / C / J / P / H / M / G / T / B / V / Y / O: harbor shortcuts, only while not in a cutscene or dialogue.
 		var key := event as InputEventKey
 		var story_busy := _harbor_hud != null and _harbor_hud.is_story_playing()
 		if key.pressed and not key.echo and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null and not story_busy:
@@ -1014,6 +1014,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_T:
 				_harbor_hud.use_shortcut("town")
+				get_viewport().set_input_as_handled()
+			elif key.physical_keycode == KEY_O:
+				_harbor_hud.open_panel("map")
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_Y:
 				_harbor_hud.open_panel("calendar")
@@ -1320,6 +1323,7 @@ func _build_walk() -> void:
 	add_child(_walk)
 	_walk.setup(sim, _harbor_hud, camera_rig, _diorama, _time_of_day, harbor_world, _set.get_town_set())
 	_walk.festival.track_changed.connect(_sync_music_state)
+	_harbor_hud.set_map_guide(MapGuide.new(_walk, get_branch_diorama))
 
 
 func get_walk() -> HarborWalk:

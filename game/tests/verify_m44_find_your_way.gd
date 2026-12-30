@@ -83,6 +83,8 @@ func _run() -> void:
 	await _test_links()
 	await _test_from_above()
 	await _test_tutorial()
+	await _test_card()
+	await _test_maps()
 	scene.queue_free()
 	await _frames(2)
 	print("M44_FIND_YOUR_WAY_OK" if _failures == 0 else "M44_FIND_YOUR_WAY_FAILED (%d)" % _failures)
@@ -177,3 +179,71 @@ func _test_tutorial() -> void:
 	hud.guide.skip()
 	await _frames(2)
 	_assert(not _dock("fish").disabled and _dock("market").disabled, "skipping the tour keeps the places to find")
+
+
+## The quest card says who, what, how far and where.
+func _test_card() -> void:
+	sim.story.begin_new_game(false)
+	sim.story.set_flag(SimStory.TUTORIAL_FLAG, HarborGuide.FINISHED)
+	var until := Time.get_ticks_msec() + 5000
+	await _frames(3)
+	while (hud.is_story_playing() or hud.is_modal_open()) and Time.get_ticks_msec() < until:
+		hud.get_cutscene_player().skip()
+		hud.get_dialogue_box().finish()
+		await _frames(2)
+	hud.close_panel()
+	await create_timer(0.3).timeout # the drawer slides out
+	hud.refresh()
+	await _frames(3)
+	var quest := sim.quests.get_focused_quest()
+	var title := hud.find_child("TrackerTitle", true, false) as Label
+	var go := hud.find_child("TrackerGoButton", true, false) as Button
+	_assert(not quest.is_empty() and title != null and title.text == str(quest["title"]), "the card names the quest")
+	_assert(hud.find_child("TrackerFace", true, false) != null and hud.find_child("TrackerWhere", true, false) != null, "it shows who asked and where to go")
+	_assert(go != null and go.is_visible_in_tree() and go.size.y >= 30.0, "its button is big enough to hit")
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		root.size = size
+		await _frames(4)
+		var card := (hud.find_child("QuestTracker", true, false) as Control).get_global_rect()
+		var mini := hud.get_mini_map().get_global_rect()
+		var dock := (hud.find_child("BottomDock", true, false) as Control).get_global_rect()
+		_assert(card.end.y <= mini.position.y and mini.end.y <= dock.position.y + 1.0 and mini.size.x > 150.0, "card, minimap and dock stand apart at %s" % size)
+
+
+func _test_maps() -> void:
+	walk.set_on_foot(true, true)
+	walk.walker.place(Vector2(-0.7, -11.5))
+	await _frames(20)
+	var guide := hud.map_guide
+	var mini := hud.get_mini_map().map
+	mini._aim_at(mini.size)
+	_assert(mini.to_map(walk.walker.spot()).distance_to(mini.size * 0.5) < 1.0, "the minimap follows the player")
+	var yaw := deg_to_rad(scene.camera_rig.get_yaw())
+	var ahead := walk.walker.spot() - Vector2(sin(yaw), cos(yaw)) * 3.0
+	var up := mini.to_map(ahead) - mini.size * 0.5
+	_assert(up.y < -5.0 and absf(up.x) < 0.5, "up on the minimap is up on the screen: %s" % up)
+	_assert(guide.area_name(guide.focus()) == "Lyngvik Town", "it names the town")
+	var ids := guide.places().map(func(p: Dictionary) -> String: return str(p["id"]))
+	for id: String in ["OfficeHitbox", "ColdStoreHitbox", "NetLoftHitbox", "OwnerHitbox", "BoatHitbox", "NoticeBoard"] + HarborWalk.BUILDING_FRONTS.keys().map(func(p: String) -> String: return "Project_" + p):
+		_assert(ids.has(id), "%s is on the map" % id)
+	_assert(guide.people().size() >= 5, "so are the people")
+	await _press(KEY_O)
+	var panel := hud.get_panel("map") as MapPanel
+	_assert(hud.get_active_panel() == "map" and panel.get_title().contains("Skarra"), "O opens the big map")
+	panel.pick("ColdStoreHitbox")
+	await _frames(2)
+	(panel.find_child("MapGoButton", true, false) as Button).pressed.emit()
+	await _frames(2)
+	_assert(hud.get_active_panel() == "" and walk.walker.is_on_route(), "Walk there closes the map and goes")
+	walk.walker.stop()
+	for id: String in ["saltbridge", "kestrel_rock"]:
+		sim.branches.unlock_branch(id)
+		sim.set_view_harbor(id)
+		await _frames(4)
+		hud.get_dialogue_box().finish()
+		_assert(guide.places().size() >= 5 and guide.area_name(guide.focus()) != "", "%s has a map" % id)
+		_assert(ResourceLoader.exists(HarborMap.PICTURE % id) and not _dock("market").disabled, "with a picture, and its panels are open")
+		hud.open_panel("map")
+		await _frames(2)
+		_assert(panel.get_title().contains(sim.get_harbor(id).name), "the big map shows %s" % id)
+		hud.close_panel()

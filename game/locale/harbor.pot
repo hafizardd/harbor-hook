@@ -4062,7 +4062,7 @@ msgstr ""
 msgid "Mustache"
 msgstr ""
 
-#: data/looks.json scripts/harbor_hud.gd scripts/harbor_spike.gd
+#: data/looks.json scripts/harbor_spike.gd scripts/photo_mode.gd
 msgid "None"
 msgstr ""
 
@@ -10142,8 +10142,20 @@ msgstr ""
 msgid "Cold Store\nCrates & stock"
 msgstr ""
 
+#: scripts/branch_diorama.gd scripts/harbor_walk.gd
+msgid "End of the pier\nGo fishing"
+msgstr ""
+
+#: scripts/branch_diorama.gd scripts/harbor_spike.gd
+msgid "Ferry stage"
+msgstr ""
+
 #: scripts/branch_diorama.gd
 msgid "Free plot\nBuild here"
+msgstr ""
+
+#: scripts/branch_diorama.gd
+msgid "Freight and crew"
 msgstr ""
 
 #: scripts/branch_diorama.gd
@@ -11063,10 +11075,6 @@ msgid "Angler level 1. Logbook (J)."
 msgstr ""
 
 #: scripts/harbor_hud.gd
-msgid "Atlas"
-msgstr ""
-
-#: scripts/harbor_hud.gd
 msgid "Auction Bell"
 msgstr ""
 
@@ -11130,10 +11138,6 @@ msgstr ""
 msgid "Complete: %s"
 msgstr ""
 
-#: scripts/harbor_hud.gd sim/modules/quests.gd ui/quest_complete_card.gd
-msgid "Contract"
-msgstr ""
-
 #: scripts/harbor_hud.gd
 msgid "Could not load %s."
 msgstr ""
@@ -11190,10 +11194,6 @@ msgstr ""
 msgid "Gear"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/quest_jump.gd
-msgid "Go"
-msgstr ""
-
 #: scripts/harbor_hud.gd
 msgid "Gunnar's master rod is ready to claim in the Net Loft (L)."
 msgstr ""
@@ -11224,14 +11224,6 @@ msgstr ""
 
 #: scripts/harbor_hud.gd
 msgid "It is %s's birthday today."
-msgstr ""
-
-#: scripts/harbor_hud.gd ui/quest_jump.gd
-msgid "Journal"
-msgstr ""
-
-#: scripts/harbor_hud.gd
-msgid "Jump to this objective"
 msgstr ""
 
 #: scripts/harbor_hud.gd ui/hud_modal.gd ui/panels/fish_journal_panel.gd
@@ -11282,7 +11274,7 @@ msgstr ""
 msgid "MAX"
 msgstr ""
 
-#: scripts/harbor_hud.gd
+#: scripts/harbor_hud.gd ui/panels/map_panel.gd
 msgid "Map"
 msgstr ""
 
@@ -11323,14 +11315,6 @@ msgid "Next: %s (%s)"
 msgstr ""
 
 #: scripts/harbor_hud.gd
-msgid "No focused quest."
-msgstr ""
-
-#: scripts/harbor_hud.gd
-msgid "Open Quest Journal (G)"
-msgstr ""
-
-#: scripts/harbor_hud.gd
 msgid "Open the calendar (Y)"
 msgstr ""
 
@@ -11360,10 +11344,6 @@ msgstr ""
 
 #: scripts/harbor_hud.gd sim/modules/market.gd ui/panels/town_panel.gd
 msgid "Quest"
-msgstr ""
-
-#: scripts/harbor_hud.gd
-msgid "Quest Journal (G)"
 msgstr ""
 
 #: scripts/harbor_hud.gd
@@ -11403,15 +11383,7 @@ msgid "Sea Chart (M): fishing grounds, weather and routes"
 msgstr ""
 
 #: scripts/harbor_hud.gd
-msgid "Season goal: %s. Open the calendar with Y."
-msgstr ""
-
-#: scripts/harbor_hud.gd
 msgid "See the harbor from above (R)"
-msgstr ""
-
-#: scripts/harbor_hud.gd
-msgid "Side"
 msgstr ""
 
 #: scripts/harbor_hud.gd scripts/photo_mode.gd
@@ -11458,24 +11430,12 @@ msgstr ""
 msgid "Spoil clock: %s dropped to %s"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/harbor_guide.gd ui/panels/quest_panel.gd
-msgid "Step %d of %d"
-msgstr ""
-
-#: scripts/harbor_hud.gd ui/panels/quest_panel.gd ui/quest_complete_card.gd
-msgid "Story"
-msgstr ""
-
 #: scripts/harbor_hud.gd
 msgid "The harbor is paused. Resume at %d× (Space)"
 msgstr ""
 
 #: scripts/harbor_hud.gd
 msgid "The storm wrecked %d pot%s at %s."
-msgstr ""
-
-#: scripts/harbor_hud.gd
-msgid "The story is told. The harbor is yours."
 msgstr ""
 
 #: scripts/harbor_hud.gd sim/modules/harbor_layout.gd ui/panels/boat_shed_panel.gd
@@ -11498,7 +11458,7 @@ msgstr ""
 msgid "Top tier: %s"
 msgstr ""
 
-#: scripts/harbor_hud.gd scripts/harbor_spike.gd ui/panels/town_panel.gd
+#: scripts/harbor_hud.gd scripts/harbor_spike.gd sim/modules/places.gd
 msgid "Town"
 msgstr ""
 
@@ -11516,6 +11476,10 @@ msgstr ""
 
 #: scripts/harbor_hud.gd
 msgid "Walk around the harbor (R)"
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "Walk to %s first. After that this opens from anywhere."
 msgstr ""
 
 #: scripts/harbor_hud.gd
@@ -11580,10 +11544,6 @@ msgstr ""
 
 #: scripts/harbor_spike.gd
 msgid "Day Mode (N)"
-msgstr ""
-
-#: scripts/harbor_spike.gd
-msgid "Ferry stage"
 msgstr ""
 
 #: scripts/harbor_spike.gd ui/panels/fish_journal_panel.gd
@@ -11667,10 +11627,6 @@ msgid "Driftwood for the fire: %s"
 msgstr ""
 
 #: scripts/harbor_walk.gd
-msgid "End of the pier\nGo fishing"
-msgstr ""
-
-#: scripts/harbor_walk.gd
 msgid "Found: %s"
 msgstr ""
 
@@ -11708,6 +11664,10 @@ msgstr ""
 
 #: scripts/harbor_walk.gd
 msgid "You can walk around at home, on Skarra Isle."
+msgstr ""
+
+#: scripts/harbor_walk.gd
+msgid "You know the way now. Open on the bar below: %s"
 msgstr ""
 
 #: scripts/main_menu.gd ui/harbor_menu.gd ui/help_page.gd
@@ -11804,6 +11764,34 @@ msgstr ""
 
 #: scripts/main_menu.gd
 msgid "Your character"
+msgstr ""
+
+#: scripts/map_guide.gd ui/panels/town_panel.gd
+msgid "Lyngvik Town"
+msgstr ""
+
+#: scripts/map_guide.gd
+msgid "Map of %s"
+msgstr ""
+
+#: scripts/map_guide.gd
+msgid "Skarra Harbor"
+msgstr ""
+
+#: scripts/map_guide.gd sim/sim_harbor.gd
+msgid "Skarra Isle"
+msgstr ""
+
+#: scripts/map_guide.gd
+msgid "The Beach"
+msgstr ""
+
+#: scripts/map_guide.gd
+msgid "The Headland"
+msgstr ""
+
+#: scripts/map_guide.gd
+msgid "The Pier"
 msgstr ""
 
 #: scripts/money.gd
@@ -12990,6 +12978,30 @@ msgstr ""
 msgid "Walk-ins bought %d fish for %s"
 msgstr ""
 
+#: sim/modules/places.gd
+msgid "the Cold Store"
+msgstr ""
+
+#: sim/modules/places.gd
+msgid "the Harbor Office"
+msgstr ""
+
+#: sim/modules/places.gd
+msgid "the Net Loft"
+msgstr ""
+
+#: sim/modules/places.gd
+msgid "the Notice Board in Lyngvik"
+msgstr ""
+
+#: sim/modules/places.gd
+msgid "the end of the pier"
+msgstr ""
+
+#: sim/modules/places.gd
+msgid "your boat"
+msgstr ""
+
 #: sim/modules/pots.gd ui/panels/stock_panel.gd
 msgid "%dx %s"
 msgstr ""
@@ -13080,6 +13092,10 @@ msgstr ""
 
 #: sim/modules/quests.gd
 msgid "Catch your first fish (F)"
+msgstr ""
+
+#: sim/modules/quests.gd ui/quest_complete_card.gd ui/quest_tracker.gd
+msgid "Contract"
 msgstr ""
 
 #: sim/modules/quests.gd
@@ -13534,10 +13550,6 @@ msgstr ""
 msgid "Slot %s"
 msgstr ""
 
-#: sim/sim_harbor.gd
-msgid "Skarra Isle"
-msgstr ""
-
 #: sim/species_db.gd
 msgid "Albino %s"
 msgstr ""
@@ -13680,6 +13692,10 @@ msgstr ""
 
 #: ui/harbor_guide.gd
 msgid "Skip the tour"
+msgstr ""
+
+#: ui/harbor_guide.gd ui/panels/quest_panel.gd ui/quest_tracker.gd
+msgid "Step %d of %d"
 msgstr ""
 
 #: ui/harbor_guide.gd
@@ -14392,6 +14408,10 @@ msgstr ""
 
 #: ui/look_creator.gd
 msgid "Skin"
+msgstr ""
+
+#: ui/mini_map.gd
+msgid "Open the map (O)"
 msgstr ""
 
 #: ui/panels/aquarium_panel.gd
@@ -15566,7 +15586,7 @@ msgstr ""
 msgid "%s Day %d"
 msgstr ""
 
-#: ui/panels/calendar_panel.gd ui/panels/quest_panel.gd
+#: ui/panels/calendar_panel.gd ui/panels/quest_panel.gd ui/quest_tracker.gd
 msgid "%s of %s"
 msgstr ""
 
@@ -16346,6 +16366,38 @@ msgstr ""
 msgid "Your fish is under Grade %s. Catch a fresher one."
 msgstr ""
 
+#: ui/panels/map_panel.gd
+msgid "Choose a place on the map."
+msgstr ""
+
+#: ui/panels/map_panel.gd
+msgid "Not visited yet"
+msgstr ""
+
+#: ui/panels/map_panel.gd
+msgid "Show me"
+msgstr ""
+
+#: ui/panels/map_panel.gd ui/panels/town_panel.gd
+msgid "Talk"
+msgstr ""
+
+#: ui/panels/map_panel.gd ui/quest_tracker.gd
+msgid "Walk there"
+msgstr ""
+
+#: ui/panels/map_panel.gd
+msgid "Wants to talk"
+msgstr ""
+
+#: ui/panels/map_panel.gd
+msgid "You have not been here yet."
+msgstr ""
+
+#: ui/panels/map_panel.gd
+msgid "Your quest"
+msgstr ""
+
 #: ui/panels/market_panel.gd ui/panels/stock_panel.gd
 msgid "%d to %d of %d crates"
 msgstr ""
@@ -17030,7 +17082,7 @@ msgstr ""
 msgid "You skipper and fish each sea day by hand."
 msgstr ""
 
-#: ui/panels/quest_panel.gd ui/panels/sea_chart_panel.gd
+#: ui/panels/quest_panel.gd ui/panels/sea_chart_panel.gd ui/quest_tracker.gd
 msgid "%d days left"
 msgstr ""
 
@@ -17066,7 +17118,7 @@ msgstr ""
 msgid "%s, Year %d: %s"
 msgstr ""
 
-#: ui/panels/quest_panel.gd ui/panels/sea_chart_panel.gd
+#: ui/panels/quest_panel.gd ui/panels/sea_chart_panel.gd ui/quest_tracker.gd
 msgid "1 day left"
 msgstr ""
 
@@ -17216,6 +17268,10 @@ msgstr ""
 
 #: ui/panels/quest_panel.gd
 msgid "Stamps"
+msgstr ""
+
+#: ui/panels/quest_panel.gd ui/quest_complete_card.gd ui/quest_tracker.gd
+msgid "Story"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
@@ -17843,10 +17899,6 @@ msgid "Loves"
 msgstr ""
 
 #: ui/panels/town_panel.gd
-msgid "Lyngvik Town"
-msgstr ""
-
-#: ui/panels/town_panel.gd
 msgid "Need %s more"
 msgstr ""
 
@@ -17884,10 +17936,6 @@ msgstr ""
 
 #: ui/panels/town_panel.gd
 msgid "Restored %s!"
-msgstr ""
-
-#: ui/panels/town_panel.gd
-msgid "Talk"
 msgstr ""
 
 #: ui/panels/town_panel.gd
@@ -17959,6 +18007,10 @@ msgid "Fish to get ready for the contest."
 msgstr ""
 
 #: ui/quest_jump.gd
+msgid "Go"
+msgstr ""
+
+#: ui/quest_jump.gd
 msgid "Go Fish"
 msgstr ""
 
@@ -17968,6 +18020,10 @@ msgstr ""
 
 #: ui/quest_jump.gd
 msgid "Hire Crew"
+msgstr ""
+
+#: ui/quest_jump.gd ui/quest_tracker.gd
+msgid "Journal"
 msgstr ""
 
 #: ui/quest_jump.gd
@@ -18072,6 +18128,34 @@ msgstr ""
 
 #: ui/quest_jump.gd
 msgid "this project"
+msgstr ""
+
+#: ui/quest_tracker.gd
+msgid "Atlas"
+msgstr ""
+
+#: ui/quest_tracker.gd
+msgid "No quest picked. The Quest Journal has some."
+msgstr ""
+
+#: ui/quest_tracker.gd
+msgid "Open Quest Journal (G)"
+msgstr ""
+
+#: ui/quest_tracker.gd
+msgid "Quest Journal (G)"
+msgstr ""
+
+#: ui/quest_tracker.gd
+msgid "Season goal: %s. Open the calendar with Y."
+msgstr ""
+
+#: ui/quest_tracker.gd
+msgid "Side quest"
+msgstr ""
+
+#: ui/quest_tracker.gd
+msgid "The story is told. The harbor is yours."
 msgstr ""
 
 #: ui/row_game.gd
