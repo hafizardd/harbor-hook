@@ -175,9 +175,7 @@ captain with crew, casual) play the whole story by the real rules.
 - Gunnar's tour shows instead of telling: one line why, then actions with their keys
   that tick off, and a moving picture for each fishing moment.
 
----
-
-### §0i. A harbor you live in (M21, #311)
+### 0j. A harbor you live in (M21, #311)
 
 Decided from the owner's playtest list of 2026-12-30. Where this differs from older
 sections, this one counts.
@@ -190,6 +188,8 @@ sections, this one counts.
 | Unlocks | Every row says what the thing does before it says what it needs (`gives` in `unlocks.json`, #297). |
 | Kitchen | Dishes sit under "Ready to cook", "Fish still missing" and "Pella teaches these later". A dish without fish has one button that leads to it (#299). |
 | Pause | Everything in the world stands still, the sea and the weather too (`WorldTime`, #309). |
+
+---
 
 ## 1. Goal
 
@@ -1438,7 +1438,7 @@ M19 is the last milestone before release: new bugs and improvement ideas go
 there, and the release tasks in M18 wait for it. The first seven
 (#133–#136, #150–#152) were fixed on 2026-12-22 on branch
 `fix/m19-prerelease-polish`. Pause freezes the company (clock, daylight, crew,
-boats, villagers) and (until §0i) left the sea, flags, gulls and weather moving, so a paused
+boats, villagers) and (until §0j) left the sea, flags, gulls and weather moving, so a paused
 harbor still looks alive. Checked by `verify_m19_sim`, `verify_m19_ui` and
 `capture_m19.gd`.
 
