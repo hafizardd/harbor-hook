@@ -453,7 +453,7 @@ class BoatMark extends Control:
 		title = Loc.t(title_)
 		chosen = chosen_
 		size = Vector2(maxf(66.0, ceilf(SeaChartArt.text_width(HarborKit.font_heading(), title, PX)) + 16.0), 74.0)
-		hit = HarborKit.make_hit_button(5)
+		hit = HarborKit.make_hit_button(6)
 		hit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(hit)
 

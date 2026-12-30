@@ -82,7 +82,7 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 
 	_content = VBoxContainer.new()
 	_content.name = "ModalContent"
-	_content.add_theme_constant_override("separation", 10)
+	_content.add_theme_constant_override("separation", 12)
 	col.add_child(_content)
 
 	_buttons = BoxContainer.new()
@@ -605,7 +605,7 @@ func show_cooking(dish: Dictionary, species: Array[Dictionary] = []) -> void:
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("margin_right", 12)
-	right.add_theme_constant_override("margin_top", 10)
+	right.add_theme_constant_override("margin_top", 12)
 	top.add_child(right)
 	var leave := Button.new()
 	leave.name = "LeaveStoveBtn"
@@ -901,7 +901,7 @@ func _hero_disc(inner: Control) -> PanelContainer:
 	disc.custom_minimum_size = Vector2(60, 60)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(HudIcons.TEAL, 0.16)
-	sb.set_corner_radius_all(30)
+	sb.set_corner_radius_all(99)
 	disc.add_theme_stylebox_override("panel", sb)
 	disc.add_child(inner)
 	return disc

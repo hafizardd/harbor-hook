@@ -67,7 +67,7 @@ func setup(p_hud: HarborHUD) -> void:
 	hud = p_hud
 	name = "QuestCompleteCard"
 	visible = false
-	add_theme_constant_override("separation", 10)
+	add_theme_constant_override("separation", 12)
 
 
 func close() -> void:
@@ -186,7 +186,7 @@ func _add_summary(quest: Dictionary) -> void:
 	var list := VBoxContainer.new()
 	list.name = "QuestSteps"
 	list.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	list.add_theme_constant_override("separation", 3)
+	list.add_theme_constant_override("separation", 4)
 	add_child(list)
 	for step: String in steps.slice(0, MAX_STEPS):
 		_icon_line(list, "check", step, 13, HarborHUD.INK_MUTED)
@@ -245,7 +245,7 @@ func _add_next(rewards: Dictionary) -> void:
 	sb.set_corner_radius_all(8)
 	sb.content_margin_left = 12.0
 	sb.content_margin_right = 12.0
-	sb.content_margin_top = 7.0
+	sb.content_margin_top = 8.0
 	sb.content_margin_bottom = 8.0
 	strip.add_theme_stylebox_override("panel", sb)
 	add_child(strip)
@@ -260,7 +260,7 @@ func _add_next(rewards: Dictionary) -> void:
 
 func _icon_line(parent: Control, icon: String, text: String, font_size: int, color: Color, heavy: bool = false) -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 7)
+	row.add_theme_constant_override("separation", 8)
 	parent.add_child(row)
 	var ic := TextureRect.new()
 	ic.texture = HudIcons.get_icon(icon)

@@ -172,7 +172,7 @@ func _ready() -> void:
 	top.add_child(tv)
 
 	var th := HBoxContainer.new()
-	th.add_theme_constant_override("separation", 10)
+	th.add_theme_constant_override("separation", 12)
 	th.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tv.add_child(th)
 	_title = _label(th, 18, true)
@@ -194,7 +194,7 @@ func _ready() -> void:
 	tv.add_child(stats)
 
 	var time_col := VBoxContainer.new()
-	time_col.add_theme_constant_override("separation", 1)
+	time_col.add_theme_constant_override("separation", 0)
 	time_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	time_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stats.add_child(time_col)
@@ -202,7 +202,7 @@ func _ready() -> void:
 	time_cap.text = "Time left"
 	time_cap.add_theme_color_override("font_color", INK_MUTED)
 	var time_row := HBoxContainer.new()
-	time_row.add_theme_constant_override("separation", 5)
+	time_row.add_theme_constant_override("separation", 4)
 	time_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	time_col.add_child(time_row)
 	var clock_ic := TextureRect.new()
@@ -219,7 +219,7 @@ func _ready() -> void:
 	stats.add_child(vsep)
 
 	var haul_col := VBoxContainer.new()
-	haul_col.add_theme_constant_override("separation", 1)
+	haul_col.add_theme_constant_override("separation", 0)
 	haul_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	haul_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stats.add_child(haul_col)
@@ -227,7 +227,7 @@ func _ready() -> void:
 	haul_cap.text = "Haul"
 	haul_cap.add_theme_color_override("font_color", INK_MUTED)
 	var haul_row := HBoxContainer.new()
-	haul_row.add_theme_constant_override("separation", 5)
+	haul_row.add_theme_constant_override("separation", 4)
 	haul_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	haul_col.add_child(haul_row)
 	var fish_ic := TextureRect.new()
@@ -275,8 +275,8 @@ func _ready() -> void:
 	_recall_btn.pressed.connect(func() -> void: recall_pressed.emit())
 	add_child(_recall_btn)
 
-	_chip_box = _make_box(INK, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.45), 10, 9, 5, 1, 2)
-	_chip_accent_box = _make_box(INK, Color(1.0, 0.82, 0.35, 0.9), 10, 9, 5, 1, 2)
+	_chip_box = _make_box(INK, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.45), 8, 8, 4, 1, 2)
+	_chip_accent_box = _make_box(INK, Color(1.0, 0.82, 0.35, 0.9), 8, 8, 4, 1, 2)
 	_controls_bar = HBoxContainer.new()
 	_controls_bar.name = "ControlsBar"
 	_controls_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -287,7 +287,7 @@ func _ready() -> void:
 	_controls_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_controls_bar.offset_bottom = -14
 	_controls_bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	_controls_bar.add_theme_constant_override("separation", 10)
+	_controls_bar.add_theme_constant_override("separation", 12)
 	_controls_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_controls_bar)
 	_ctrl_chips.clear()
@@ -298,10 +298,10 @@ func _ready() -> void:
 		chip.visible = false
 		_controls_bar.add_child(chip)
 		var ch := HBoxContainer.new()
-		ch.add_theme_constant_override("separation", 7)
+		ch.add_theme_constant_override("separation", 8)
 		ch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chip.add_child(ch)
-		var key_pill := _make_pill(Color(0.965, 0.925, 0.845, 0.96), Color(0.75, 0.65, 0.49), 6, 7, 2, 1, 2)
+		var key_pill := _make_pill(Color(0.965, 0.925, 0.845, 0.96), Color(0.75, 0.65, 0.49), 6, 8, 2, 1, 2)
 		ch.add_child(key_pill)
 		var key_lbl := _label(key_pill, 12, true)
 		key_lbl.add_theme_color_override("font_color", Color(0.11, 0.17, 0.19))
@@ -721,9 +721,9 @@ func _update_contextual_tip(delta: float) -> void:
 # --- Lure selector strip ----------------------------------------------------
 
 func _build_lure_button() -> void:
-	_lure_box_normal = _make_box(Color(0.97, 0.95, 0.91, 1.0), Color(0.80, 0.70, 0.55, 0.6), 8, 6, 3, 1, 2)
-	_lure_box_selected = _make_box(Color(1.0, 0.96, 0.88, 1.0), ACCENT_ORANGE, 8, 6, 3, 2, 2)
-	_lure_box_off = _make_box(Color(0.92, 0.90, 0.85, 0.9), Color(0.75, 0.72, 0.66, 0.5), 8, 6, 3, 1, 1)
+	_lure_box_normal = _make_box(Color(0.97, 0.95, 0.91, 1.0), Color(0.80, 0.70, 0.55, 0.6), 8, 6, 4, 1, 2)
+	_lure_box_selected = _make_box(Color(1.0, 0.96, 0.88, 1.0), ACCENT_ORANGE, 8, 6, 4, 2, 2)
+	_lure_box_off = _make_box(Color(0.92, 0.90, 0.85, 0.9), Color(0.75, 0.72, 0.66, 0.5), 8, 6, 4, 1, 1)
 	_pip_on = StyleBoxFlat.new()
 	_pip_on.bg_color = Color(1.0, 0.80, 0.30)
 	_pip_on.set_corner_radius_all(2)
@@ -740,16 +740,16 @@ func _build_lure_button() -> void:
 	_lure_button_card.offset_top = -66
 	_lure_button_card.offset_bottom = -14
 	_lure_button_card.mouse_filter = Control.MOUSE_FILTER_STOP
-	_lure_button_card.add_theme_stylebox_override("panel", _make_box(INK, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.45), 8, 8, 5, 1, 2))
+	_lure_button_card.add_theme_stylebox_override("panel", _make_box(INK, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.45), 8, 8, 4, 1, 2))
 	_lure_button_card.visible = false
 	add_child(_lure_button_card)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 1)
+	col.add_theme_constant_override("separation", 0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lure_button_card.add_child(col)
 
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 5)
+	top.add_theme_constant_override("separation", 4)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(top)
 	_lure_swatch = PanelContainer.new()
@@ -798,7 +798,7 @@ func _build_lure_button() -> void:
 		pip.add_theme_stylebox_override("panel", _pip_off)
 		bottom.add_child(pip)
 		_lure_pips.append(pip)
-	var tab_pill := _make_pill(Color(0.965, 0.925, 0.845, 0.96), Color(0.75, 0.65, 0.49), 5, 5, 1, 1, 1)
+	var tab_pill := _make_pill(Color(0.965, 0.925, 0.845, 0.96), Color(0.75, 0.65, 0.49), 6, 4, 0, 1, 1)
 	bottom.add_child(tab_pill)
 	var tab_lbl := _label(tab_pill, 9, true)
 	tab_lbl.text = "Tab"
@@ -828,7 +828,7 @@ func _build_lure_bag() -> void:
 	_lure_bag.visible = false
 	add_child(_lure_bag)
 	_lure_bag_box = VBoxContainer.new()
-	_lure_bag_box.add_theme_constant_override("separation", 5)
+	_lure_bag_box.add_theme_constant_override("separation", 4)
 	_lure_bag_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lure_bag.add_child(_lure_bag_box)
 
@@ -873,7 +873,7 @@ func _build_clue_panel() -> void:
 	_clue_panel.name = "CluePanel"
 	_clue_panel.custom_minimum_size = Vector2(236, 0)
 	_clue_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_clue_panel.add_theme_stylebox_override("panel", _make_box(INK, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.45), 12, 10, 10, 1, 3))
+	_clue_panel.add_theme_stylebox_override("panel", _make_box(INK, Color(DRIFTWOOD.r, DRIFTWOOD.g, DRIFTWOOD.b, 0.45), 12, 12, 12, 1, 3))
 	_clue_panel.visible = false
 	add_child(_clue_panel)
 	var col := VBoxContainer.new()
@@ -882,27 +882,27 @@ func _build_clue_panel() -> void:
 	_clue_panel.add_child(col)
 
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 10)
+	head.add_theme_constant_override("separation", 12)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(head)
-	_clue_plate = _make_pill(INSET_BG, INSET_BORDER, 8, 3, 3, 1, 2)
+	_clue_plate = _make_pill(INSET_BG, INSET_BORDER, 8, 4, 4, 1, 2)
 	_clue_plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(_clue_plate)
 	_clue_picture = _clue_icon(_clue_plate, 46.0)
 	var words := VBoxContainer.new()
-	words.add_theme_constant_override("separation", 3)
+	words.add_theme_constant_override("separation", 4)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.add_child(words)
 	_clue_name = _label(words, 16, true)
 	_clue_name.add_theme_color_override("font_color", PAPER)
-	_clue_verdict_pill = _make_pill(TRACK, DRIFTWOOD, 7, 7, 2, 1, 1)
+	_clue_verdict_pill = _make_pill(TRACK, DRIFTWOOD, 8, 8, 2, 1, 1)
 	_clue_verdict_pill.name = "ClueVerdict"
 	_clue_verdict_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	words.add_child(_clue_verdict_pill)
 	var vh := HBoxContainer.new()
-	vh.add_theme_constant_override("separation", 5)
+	vh.add_theme_constant_override("separation", 4)
 	vh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clue_verdict_pill.add_child(vh)
 	_clue_verdict_icon = _clue_icon(vh, 12.0)
@@ -1005,7 +1005,7 @@ func _refresh_clue_panel() -> void:
 		var edge := Color(tint.r, tint.g, tint.b, 0.35 if ok or open else 0.8)
 		var ck := "clue_tile|%s|%s" % [bg.to_html(true), edge.to_html(true)]
 		if not _clue_box_cache.has(ck):
-			_clue_box_cache[ck] = _make_box(bg, edge, 8, 8, 5, 1, 1)
+			_clue_box_cache[ck] = _make_box(bg, edge, 8, 8, 4, 1, 1)
 		tile.add_theme_stylebox_override("panel", _clue_box_cache[ck] as StyleBox)
 		(parts["kind"] as TextureRect).texture = HudIcons.get_icon({"lure": "bait", "depth": "wave", "weather": "weather_cloudy"}.get(id, "clock"), PAPER)
 		(parts["text"] as Label).text = Loc.join("\n", clue.get("names", [clue["text"]]) as Array)
@@ -1021,7 +1021,7 @@ func _set_clue_verdict(text: String, icon: String, color: Color) -> void:
 	_clue_verdict_icon.texture = HudIcons.get_icon(icon, color)
 	var vk := "verdict|" + color.to_html(true)
 	if not _clue_box_cache.has(vk):
-		_clue_box_cache[vk] = _make_box(color.darkened(0.68), color, 7, 7, 2, 1, 1)
+		_clue_box_cache[vk] = _make_box(color.darkened(0.68), color, 8, 8, 2, 1, 1)
 	_clue_verdict_pill.add_theme_stylebox_override("panel", _clue_box_cache[vk] as StyleBox)
 
 
@@ -1063,10 +1063,10 @@ func _rebuild_lure_bag() -> void:
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(col)
 		var top := HBoxContainer.new()
-		top.add_theme_constant_override("separation", 5)
+		top.add_theme_constant_override("separation", 4)
 		top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(top)
-		var key_pill := _make_pill(Color(0.965, 0.925, 0.845, 0.96), Color(0.75, 0.65, 0.49), 5, 4, 1, 1, 1)
+		var key_pill := _make_pill(Color(0.965, 0.925, 0.845, 0.96), Color(0.75, 0.65, 0.49), 6, 4, 0, 1, 1)
 		top.add_child(key_pill)
 		var key_lbl := _label(key_pill, 10, true)
 		key_lbl.add_theme_color_override("font_color", Color(0.11, 0.17, 0.19))
@@ -1800,17 +1800,17 @@ func _build_card() -> void:
 	_card_badges_row.add_theme_constant_override("separation", 6)
 	_card_badges_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(_card_badges_row)
-	_badge_first = _make_pill(ACCENT_ORANGE, ACCENT_ORANGE.darkened(0.25), 8, 9, 2, 1, 2)
+	_badge_first = _make_pill(ACCENT_ORANGE, ACCENT_ORANGE.darkened(0.25), 8, 8, 2, 1, 2)
 	var bf_lbl := _label(_badge_first, 11, true)
 	bf_lbl.text = "FIRST CATCH"
 	bf_lbl.add_theme_color_override("font_color", Color.WHITE)
 	_card_badges_row.add_child(_badge_first)
-	_badge_record = _make_pill(Color(0.84, 0.58, 0.12), Color(0.64, 0.42, 0.08), 8, 9, 2, 1, 2)
+	_badge_record = _make_pill(Color(0.84, 0.58, 0.12), Color(0.64, 0.42, 0.08), 8, 8, 2, 1, 2)
 	var br_lbl := _label(_badge_record, 11, true)
 	br_lbl.text = "NEW RECORD"
 	br_lbl.add_theme_color_override("font_color", Color.WHITE)
 	_card_badges_row.add_child(_badge_record)
-	_badge_clean = _make_pill(GRADE_COLORS["A"], GRADE_COLORS["A"].darkened(0.25), 8, 9, 2, 1, 2)
+	_badge_clean = _make_pill(GRADE_COLORS["A"], GRADE_COLORS["A"].darkened(0.25), 8, 8, 2, 1, 2)
 	_badge_clean.name = "CleanBadge"
 	_badge_clean_lbl = _label(_badge_clean, 11, true)
 	_badge_clean_lbl.add_theme_color_override("font_color", Color.WHITE)
@@ -1837,7 +1837,7 @@ func _build_card() -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card_rarity_row.add_child(spacer)
 	_card_rarity_lbl = _label(_card_rarity_row, 15, true)
-	_card_morph_pill = _make_pill(Color(0.92, 0.87, 0.77), DRIFTWOOD, 7, 8, 2)
+	_card_morph_pill = _make_pill(Color(0.92, 0.87, 0.77), DRIFTWOOD, 8, 8, 2)
 	_card_morph_lbl = _label(_card_morph_pill, 12, true)
 	_card_morph_lbl.add_theme_color_override("font_color", Color(0.28, 0.36, 0.39))
 	_card_rarity_row.add_child(_card_morph_pill)
@@ -1892,10 +1892,10 @@ func _build_card() -> void:
 	_turntable_mesh.name = "TurntableFish"
 	_turntable.add_child(_turntable_mesh)
 
-	var inset := _make_pill(INSET_BG, INSET_BORDER, 10, 12, 8, 1, 2)
+	var inset := _make_pill(INSET_BG, INSET_BORDER, 8, 12, 8, 1, 2)
 	v.add_child(inset)
 	var mh := HBoxContainer.new()
-	mh.add_theme_constant_override("separation", 10)
+	mh.add_theme_constant_override("separation", 12)
 	mh.alignment = BoxContainer.ALIGNMENT_CENTER
 	mh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inset.add_child(mh)
@@ -2043,7 +2043,7 @@ func _build_summary() -> void:
 	_summary.visible = false
 	add_child(_summary)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 12)
 	_summary.add_child(v)
 	var t := _label(v, 22, true)
 	t.text = "Fishing day over"
@@ -2058,16 +2058,16 @@ func _build_summary() -> void:
 	_summary_grade_pills.clear()
 	for g: String in CatchResult.GRADE_ORDER:
 		var g_col: Color = GRADE_COLORS.get(g, GRADE_COLORS["C"])
-		var pill := _make_pill(g_col, g_col.darkened(0.25), 8, 10, 3, 1, 2)
+		var pill := _make_pill(g_col, g_col.darkened(0.25), 8, 12, 4, 1, 2)
 		var lbl := _label(pill, 12, true)
 		lbl.add_theme_color_override("font_color", Color.WHITE)
 		_summary_grades_row.add_child(pill)
 		_summary_grade_pills.append({"grade": g, "pill": pill, "label": lbl})
 
-	var stat_box := _make_pill(INSET_BG, INSET_BORDER, 10, 12, 8, 1, 2)
+	var stat_box := _make_pill(INSET_BG, INSET_BORDER, 8, 12, 8, 1, 2)
 	v.add_child(stat_box)
 	var sh := HBoxContainer.new()
-	sh.add_theme_constant_override("separation", 10)
+	sh.add_theme_constant_override("separation", 12)
 	sh.alignment = BoxContainer.ALIGNMENT_CENTER
 	sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stat_box.add_child(sh)
@@ -2094,7 +2094,7 @@ func _build_summary() -> void:
 
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_theme_constant_override("separation", 10)
+	hb.add_theme_constant_override("separation", 12)
 	v.add_child(hb)
 	var again := Button.new()
 	again.name = "AgainBtn"
@@ -2191,7 +2191,7 @@ func _make_pill(bg: Color, border_col: Color, radius: int, pad_h: float, pad_v: 
 func _make_stat_col(parent: Node, caption: String, val_size: int, centered: bool = true) -> Label:
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 1)
+	col.add_theme_constant_override("separation", 0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(col)
 	var cap := _label(col, 11, false)

@@ -17,7 +17,7 @@ func _init() -> void:
 
 func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	super.setup(p_hud, p_sim)
-	use_object_shell("chalkboard", "chalkboard", {"frame_pad": 10.0, "body_pad_x": 12.0, "body_pad_y": 8.0})
+	use_object_shell("chalkboard", "chalkboard", {"frame_pad": 12.0, "body_pad_x": 12.0, "body_pad_y": 8.0})
 
 
 func get_title() -> String:
@@ -90,7 +90,7 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 			var pager := HBoxContainer.new()
 			pager.name = "StockCratePager"
 			pager.alignment = BoxContainer.ALIGNMENT_CENTER
-			pager.add_theme_constant_override("separation", 10)
+			pager.add_theme_constant_override("separation", 12)
 			pager.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			target.add_child(pager)
 
@@ -101,7 +101,7 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 			prev_btn.custom_minimum_size = Vector2(30, 24)
 			prev_btn.disabled = cur_page <= 0
 			prev_btn.tooltip_text = "Previous crates"
-			_compact_button(prev_btn, 8.0, 2.0, 3.0)
+			HarborKit.compact_button(prev_btn, 8.0, 2.0, 4.0)
 			prev_btn.pressed.connect(func() -> void: on_page_change.call(cur_page - 1))
 			pager.add_child(prev_btn)
 
@@ -115,7 +115,7 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 			next_btn.custom_minimum_size = Vector2(30, 24)
 			next_btn.disabled = cur_page >= page_count - 1
 			next_btn.tooltip_text = "Next crates"
-			_compact_button(next_btn, 8.0, 2.0, 3.0)
+			HarborKit.compact_button(next_btn, 8.0, 2.0, 4.0)
 			next_btn.pressed.connect(func() -> void: on_page_change.call(cur_page + 1))
 			pager.add_child(next_btn)
 
@@ -124,7 +124,7 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 	if warn_text != "":
 		var warn_col := CHALK_WARN_CB if cb else CHALK_WARN
 		var wrow := HBoxContainer.new()
-		wrow.add_theme_constant_override("separation", 5)
+		wrow.add_theme_constant_override("separation", 4)
 		wrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		target.add_child(wrow)
 		var wic := TextureRect.new()
@@ -260,7 +260,7 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 			can_all.add_theme_constant_override("icon_max_width", 14)
 			can_all.disabled = p_sim.money < SimInventory.CANNING_FEE
 			can_all.tooltip_text = Loc.f("Need %s.", Money.text(SimInventory.CANNING_FEE)) if can_all.disabled else "Can up to 4 crates into shelf-stable tins (1.5x value, low price pressure)."
-			_compact_button(can_all, 10.0, 4.0, 5.0)
+			HarborKit.compact_button(can_all, 12.0, 4.0, 6.0)
 			can_all.pressed.connect(func() -> void:
 				var ids: Array[int] = []
 				for idx in range(mini(p_sim.cold_store.size(), SimInventory.CANNING_MAX_CRATES)):
@@ -336,7 +336,7 @@ static func _add_crate_actions(col: VBoxContainer, crate: Dictionary, p_sim: Har
 		smoke.add_theme_font_size_override("font_size", 11)
 		smoke.disabled = p_sim.money < SimInventory.SMOKING_FEE
 		smoke.tooltip_text = Loc.f("Need $%d.", int(SimInventory.SMOKING_FEE)) if smoke.disabled else "Smoke this crate so it never spoils."
-		_compact_button(smoke, 6.0, 2.0, 3.0)
+		HarborKit.compact_button(smoke, 6.0, 2.0, 4.0)
 		smoke.pressed.connect(func() -> void:
 			var r := p_sim.start_smoking(cid)
 			if not bool(r.get("ok", false)):
@@ -353,7 +353,7 @@ static func _add_crate_actions(col: VBoxContainer, crate: Dictionary, p_sim: Har
 		can_btn.add_theme_font_size_override("font_size", 11)
 		can_btn.disabled = p_sim.money < SimInventory.CANNING_FEE
 		can_btn.tooltip_text = Loc.f("Need $%d.", int(SimInventory.CANNING_FEE)) if can_btn.disabled else "Can this crate into tins (1.5x value, low price pressure)."
-		_compact_button(can_btn, 6.0, 2.0, 3.0)
+		HarborKit.compact_button(can_btn, 6.0, 2.0, 4.0)
 		can_btn.pressed.connect(func() -> void:
 			var r := p_sim.start_canning([cid])
 			if not bool(r.get("ok", false)):
@@ -372,7 +372,7 @@ static func _add_crate_actions(col: VBoxContainer, crate: Dictionary, p_sim: Har
 			cut.add_theme_font_size_override("font_size", 11)
 			cut.add_theme_constant_override("icon_max_width", 12)
 			cut.tooltip_text = Loc.f("Cut this grade-D or bycatch crate into %d bait.", int(crate["qty"]))
-			_compact_button(cut, 6.0, 2.0, 3.0)
+			HarborKit.compact_button(cut, 6.0, 2.0, 4.0)
 			cut.pressed.connect(func() -> void:
 				var res := p_sim.tackle.craft_cut_bait(cid)
 				p_hud.show_toast((Loc.f("Cut %d bait.", int(res.get("count", 0)))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot craft bait")))
@@ -388,7 +388,7 @@ static func _add_crate_actions(col: VBoxContainer, crate: Dictionary, p_sim: Har
 			live.add_theme_font_size_override("font_size", 11)
 			live.add_theme_constant_override("icon_max_width", 12)
 			live.tooltip_text = Loc.f("Turn this small hand-caught fish into %d live bait.", int(crate["qty"]))
-			_compact_button(live, 6.0, 2.0, 3.0)
+			HarborKit.compact_button(live, 6.0, 2.0, 4.0)
 			live.pressed.connect(func() -> void:
 				var res := p_sim.tackle.craft_live_bait(cid)
 				p_hud.show_toast((Loc.f("Live bait: +%d.", int(res.get("count", 0)))) if bool(res.get("ok", false)) else str(res.get("reason", "Cannot craft bait")))
@@ -554,23 +554,6 @@ static func _chalk_muted(parent: Node, text: String) -> Label:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
 	return l
-
-
-static func _compact_button(btn: Button, pad_x: float, pad_top: float, pad_bottom: float) -> void:
-	var project_theme := ThemeDB.get_project_theme()
-	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		var base: StyleBox = null
-		if project_theme != null and project_theme.has_stylebox(st, btn.theme_type_variation):
-			base = project_theme.get_stylebox(st, btn.theme_type_variation)
-		else:
-			base = btn.get_theme_stylebox(st, btn.theme_type_variation)
-		if base is StyleBoxFlat:
-			var dup := (base as StyleBoxFlat).duplicate() as StyleBoxFlat
-			dup.content_margin_left = pad_x
-			dup.content_margin_right = pad_x
-			dup.content_margin_top = pad_top
-			dup.content_margin_bottom = pad_bottom
-			btn.add_theme_stylebox_override(st, dup)
 
 
 static func _is_colorblind(node: Node) -> bool:

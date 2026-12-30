@@ -114,7 +114,7 @@ static func surface_margin(kind: String) -> float:
 	return 12.0 if SLIM_SURFACES.has(kind) else 16.0
 
 
-static func surface_style(kind: String, pad_x: float = 14.0, pad_y: float = 12.0) -> StyleBoxTexture:
+static func surface_style(kind: String, pad_x: float = 16.0, pad_y: float = 12.0) -> StyleBoxTexture:
 	var key := "surf|%s|%.1f|%.1f" % [kind, pad_x, pad_y]
 	if _style_cache.has(key):
 		return _style_cache[key] as StyleBoxTexture
@@ -180,12 +180,12 @@ static func make_selection_wrapper(inner: Control, selected: bool, bg: Color = C
 	outer.mouse_filter = Control.MOUSE_FILTER_PASS
 	outer.set_meta("selected", selected)
 	var outer_sb := StyleBoxFlat.new()
-	outer_sb.set_corner_radius_all(7)
+	outer_sb.set_corner_radius_all(8)
 	outer_sb.set_border_width_all(2)
-	outer_sb.content_margin_left = 3.0
-	outer_sb.content_margin_top = 3.0
-	outer_sb.content_margin_right = 3.0
-	outer_sb.content_margin_bottom = 3.0
+	outer_sb.content_margin_left = 4.0
+	outer_sb.content_margin_top = 4.0
+	outer_sb.content_margin_right = 4.0
+	outer_sb.content_margin_bottom = 4.0
 	outer_sb.anti_aliasing_size = 1.0
 	if selected:
 		outer_sb.bg_color = SELECT_YELLOW
@@ -323,6 +323,30 @@ static func make_hit_button(radius: int = 4) -> Button:
 	return hit
 
 
+## A small button inside a card. The words sit in the middle of the face, above
+## the bottom edge, and sink with it when the button goes down.
+static func compact_button(btn: Button, pad_x: float, pad_top: float, pad_bottom: float) -> void:
+	var project_theme := ThemeDB.get_project_theme()
+	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var key := "btnpad|%s|%s|%.0f|%.0f|%.0f" % [btn.theme_type_variation, st, pad_x, pad_top, pad_bottom]
+		if not _style_cache.has(key):
+			var base: StyleBox = null
+			if project_theme != null and project_theme.has_stylebox(st, btn.theme_type_variation):
+				base = project_theme.get_stylebox(st, btn.theme_type_variation)
+			else:
+				base = btn.get_theme_stylebox(st, btn.theme_type_variation)
+			if not base is StyleBoxFlat:
+				continue
+			var down := st.ends_with("pressed")
+			var dup := (base as StyleBoxFlat).duplicate() as StyleBoxFlat
+			dup.content_margin_left = pad_x
+			dup.content_margin_right = pad_x
+			dup.content_margin_top = pad_bottom if down else pad_top
+			dup.content_margin_bottom = pad_top if down else pad_bottom
+			_style_cache[key] = dup
+		btn.add_theme_stylebox_override(st, _style_cache[key] as StyleBox)
+
+
 ## Dark timber tab strip shared by every multi-tab harbor-object panel.
 ## Each entry in `tabs` is either `[id, label]` or `{"id": ..., "label": ...}`.
 static func make_tab_strip(tabs: Array, active_id: String, on_select: Callable, name_prefix: String = "Tab") -> PanelContainer:
@@ -333,8 +357,8 @@ static func make_tab_strip(tabs: Array, active_id: String, on_select: Callable, 
 	sb.border_width_top = 1
 	sb.border_width_bottom = 2
 	sb.border_color = Color("#2C190C")
-	sb.content_margin_left = 10.0
-	sb.content_margin_right = 10.0
+	sb.content_margin_left = 12.0
+	sb.content_margin_right = 12.0
 	sb.content_margin_top = 6.0
 	sb.content_margin_bottom = 0.0
 	bar.add_theme_stylebox_override("panel", sb)
@@ -393,7 +417,7 @@ static func make_fish_crate(item: Dictionary, selected: bool, on_select: Callabl
 	crate.custom_minimum_size = Vector2(crate_w, 0)
 	crate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	crate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	crate.add_theme_stylebox_override("panel", surface_style("wood_crate", 7.0, 7.0))
+	crate.add_theme_stylebox_override("panel", surface_style("wood_crate", 8.0, 8.0))
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 4)
@@ -402,19 +426,19 @@ static func make_fish_crate(item: Dictionary, selected: bool, on_select: Callabl
 
 	# Top-left freshness pill (+ optional compact Alive pill on right)
 	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 3)
+	top_row.add_theme_constant_override("separation", 4)
 	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(top_row)
 	var pill := PanelContainer.new()
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pill_sb := StyleBoxFlat.new()
 	pill_sb.set_corner_radius_all(4)
-	pill_sb.content_margin_left = 5.0
-	pill_sb.content_margin_right = 5.0
-	pill_sb.content_margin_top = 1.0
+	pill_sb.content_margin_left = 4.0
+	pill_sb.content_margin_right = 4.0
+	pill_sb.content_margin_top = 0.0
 	pill_sb.content_margin_bottom = 2.0
 	var pill_hb := HBoxContainer.new()
-	pill_hb.add_theme_constant_override("separation", 3)
+	pill_hb.add_theme_constant_override("separation", 4)
 	pill_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.add_child(pill_hb)
 	var pill_lbl := Label.new()
@@ -451,7 +475,7 @@ static func make_fish_crate(item: Dictionary, selected: bool, on_select: Callabl
 		ap_sb.set_corner_radius_all(4)
 		ap_sb.content_margin_left = 4.0
 		ap_sb.content_margin_right = 4.0
-		ap_sb.content_margin_top = 1.0
+		ap_sb.content_margin_top = 0.0
 		ap_sb.content_margin_bottom = 2.0
 		apill.add_theme_stylebox_override("panel", ap_sb)
 		var albl := Label.new()
@@ -495,11 +519,11 @@ static func make_fish_crate(item: Dictionary, selected: bool, on_select: Callabl
 	tag_sb.bg_color = PAPER_BG
 	tag_sb.border_color = Color("#C4B190")
 	tag_sb.set_border_width_all(1)
-	tag_sb.set_corner_radius_all(3)
+	tag_sb.set_corner_radius_all(4)
 	tag_sb.content_margin_left = 4.0
 	tag_sb.content_margin_right = 4.0
-	tag_sb.content_margin_top = 3.0
-	tag_sb.content_margin_bottom = 3.0
+	tag_sb.content_margin_top = 4.0
+	tag_sb.content_margin_bottom = 4.0
 	tag.add_theme_stylebox_override("panel", tag_sb)
 	vbox.add_child(tag)
 
@@ -622,7 +646,7 @@ static func make_pin(color: Color = Color(0.95, 0.92, 0.85), px: float = 14.0) -
 
 ## Cream paper sheet with soft shadow and a centered 3D pushpin at the top edge.
 ## Returns {"root": Control, "card": PanelContainer, "body": VBoxContainer, "pin": TextureRect}.
-static func make_pinned_paper(pin_color: Color = Color(0.95, 0.92, 0.85), pad_x: float = 12.0, pad_y: float = 10.0) -> Dictionary:
+static func make_pinned_paper(pin_color: Color = Color(0.95, 0.92, 0.85), pad_x: float = 12.0, pad_y: float = 12.0) -> Dictionary:
 	var root := MarginContainer.new()
 	root.add_theme_constant_override("margin_top", 6)
 	root.add_theme_constant_override("margin_bottom", 4)
@@ -707,10 +731,10 @@ static func make_tick_badge(px: float = 20.0) -> PanelContainer:
 	sb.set_border_width_all(2)
 	var rad := int(ceil(px * 0.5))
 	sb.set_corner_radius_all(rad)
-	sb.content_margin_left = 3.0
-	sb.content_margin_top = 3.0
-	sb.content_margin_right = 3.0
-	sb.content_margin_bottom = 3.0
+	sb.content_margin_left = 4.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_right = 4.0
+	sb.content_margin_bottom = 4.0
 	sb.anti_aliasing_size = 1.0
 	badge.add_theme_stylebox_override("panel", sb)
 
@@ -734,7 +758,7 @@ static func make_best_badge(text: String = "Best") -> PanelContainer:
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(4)
 	sb.content_margin_left = 6.0
-	sb.content_margin_right = 7.0
+	sb.content_margin_right = 8.0
 	sb.content_margin_top = 2.0
 	sb.content_margin_bottom = 2.0
 	badge.add_theme_stylebox_override("panel", sb)
@@ -766,7 +790,7 @@ static func make_best_badge(text: String = "Best") -> PanelContainer:
 ## Row of filled red hearts and outline empty hearts using HudIcons.
 static func make_hearts_row(hearts: float, max_hearts: int = 5, icon_px: float = 14.0) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 3)
+	row.add_theme_constant_override("separation", 4)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var filled := clampi(int(floor(hearts + 0.001)), 0, max_hearts)
 	var empty_tint := Color("#73665A")
@@ -794,11 +818,11 @@ static func make_checkbox(text: String, checked: bool, dark_bg: bool = true) -> 
 
 	var clear := StyleBoxFlat.new()
 	clear.bg_color = Color(0, 0, 0, 0)
-	clear.set_corner_radius_all(5)
+	clear.set_corner_radius_all(6)
 	clear.content_margin_left = 4.0
 	clear.content_margin_right = 6.0
-	clear.content_margin_top = 3.0
-	clear.content_margin_bottom = 3.0
+	clear.content_margin_top = 4.0
+	clear.content_margin_bottom = 4.0
 	var hover := clear.duplicate() as StyleBoxFlat
 	hover.bg_color = Color(1.0, 0.98, 0.92, 0.12) if dark_bg else Color(0.11, 0.17, 0.19, 0.08)
 
@@ -881,9 +905,9 @@ static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
 ## Returns {"header": PanelContainer, "top_slot": VBoxContainer, "body": PanelContainer, "bottom_slot": VBoxContainer}.
 static func apply_object_shell(panel: HudPanel, surface_kind: String, header_kind: String = "", opts: Dictionary = {}) -> Dictionary:
 	var hdr_surface := header_kind if header_kind != "" else surface_kind
-	var frame_pad := float(opts.get("frame_pad", 10.0))
-	var body_pad_x := float(opts.get("body_pad_x", 14.0))
-	var body_pad_y := float(opts.get("body_pad_y", 10.0))
+	var frame_pad := float(opts.get("frame_pad", 12.0))
+	var body_pad_x := float(opts.get("body_pad_x", 16.0))
+	var body_pad_y := float(opts.get("body_pad_y", 12.0))
 
 	# Outer wood_frame 9-slice
 	panel.add_theme_stylebox_override("panel", surface_style("wood_frame", frame_pad, frame_pad))
@@ -913,7 +937,7 @@ static func apply_object_shell(panel: HudPanel, surface_kind: String, header_kin
 	# Header strip
 	var header := PanelContainer.new()
 	header.name = "ObjectHeader"
-	header.add_theme_stylebox_override("panel", surface_style(hdr_surface, 14.0, 10.0))
+	header.add_theme_stylebox_override("panel", surface_style(hdr_surface, 16.0, 12.0))
 	shell.add_child(header)
 
 	var hdr_row := HBoxContainer.new()

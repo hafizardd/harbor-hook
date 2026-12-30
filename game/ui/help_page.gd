@@ -25,7 +25,7 @@ var _again_btn: Button
 func _ready() -> void:
 	name = "HelpPage"
 	visible = false
-	add_theme_constant_override("separation", 10)
+	add_theme_constant_override("separation", 12)
 
 	var header := HBoxContainer.new()
 	add_child(header)
@@ -45,7 +45,7 @@ func _ready() -> void:
 	var pad := MarginContainer.new() # keeps the rows clear of the scrollbar
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad.add_theme_constant_override("margin_left", 4)
-	pad.add_theme_constant_override("margin_right", 14)
+	pad.add_theme_constant_override("margin_right", 16)
 	_scroll.add_child(pad)
 	_box = VBoxContainer.new()
 	_box.name = "HelpBox"
@@ -164,9 +164,9 @@ func _row_style(lit: bool) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(1, 0.975, 0.92) if lit else Color(0.965, 0.925, 0.845)
 	sb.set_corner_radius_all(8)
-	sb.content_margin_left = 10.0
-	sb.content_margin_right = 10.0
-	sb.content_margin_top = 5.0
+	sb.content_margin_left = 12.0
+	sb.content_margin_right = 12.0
+	sb.content_margin_top = 4.0
 	sb.content_margin_bottom = 6.0
 	return sb
 

@@ -54,7 +54,7 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	resized.connect(func() -> void: pivot_offset = size * 0.5)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 10)
+	vbox.add_theme_constant_override("separation", 12)
 	add_child(vbox)
 
 	var hdr := HBoxContainer.new()
@@ -242,33 +242,6 @@ func get_cached_style(key: String, builder: Callable) -> StyleBox:
 	return sb
 
 
-## Applies compact padding to a Button's theme_type_variation states using
-## cached StyleBoxFlat duplicates instead of duplicating 5 StyleBoxes per button.
-func apply_compact_button_padding(btn: Button, pad_x: float, pad_top: float, pad_bottom: float) -> void:
-	var project_theme := ThemeDB.get_project_theme()
-	var var_name := str(btn.theme_type_variation)
-	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		var key := "btnpad|%s|%s|%.1f|%.1f|%.1f" % [var_name, st, pad_x, pad_top, pad_bottom]
-		if _style_cache.has(key):
-			var cached := _style_cache[key] as StyleBox
-			if cached != null:
-				btn.add_theme_stylebox_override(st, cached)
-			continue
-		var base: StyleBox = null
-		if project_theme != null and project_theme.has_stylebox(st, btn.theme_type_variation):
-			base = project_theme.get_stylebox(st, btn.theme_type_variation)
-		else:
-			base = btn.get_theme_stylebox(st, btn.theme_type_variation)
-		if base is StyleBoxFlat:
-			var dup := (base as StyleBoxFlat).duplicate() as StyleBoxFlat
-			dup.content_margin_left = pad_x
-			dup.content_margin_right = pad_x
-			dup.content_margin_top = pad_top
-			dup.content_margin_bottom = pad_bottom
-			_style_cache[key] = dup
-			btn.add_theme_stylebox_override(st, dup)
-
-
 func panel_colorblind() -> bool:
 	var tree := get_tree()
 	if tree == null or tree.root == null:
@@ -397,7 +370,7 @@ static func add_task_rows(parent: Node, p_sim: HarborSim, key: String) -> bool:
 		var tint := HarborHUD.GOOD_GREEN if done else HarborHUD.INK_MUTED
 		var row := HBoxContainer.new()
 		row.name = "TaskRow"
-		row.add_theme_constant_override("separation", 5)
+		row.add_theme_constant_override("separation", 4)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		parent.add_child(row, true)
 		var icon := TextureRect.new()

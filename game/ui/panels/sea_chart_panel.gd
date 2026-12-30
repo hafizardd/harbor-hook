@@ -232,7 +232,7 @@ func _build_table() -> void:
 	_tray.name = "ChartFleetRibbon"
 	_tray.position = SeaChartArt.TRAY.position
 	_tray.size = SeaChartArt.TRAY.size
-	_tray.add_theme_constant_override("separation", 9)
+	_tray.add_theme_constant_override("separation", 8)
 	add_child(_tray)
 	_build_slip()
 
@@ -258,19 +258,19 @@ func _build_title_box() -> void:
 	_canvas.add_child(_title_box)
 	var frame := PanelContainer.new()
 	var inner := SeaChartArt.box_style(Color("#F7EBCB"), Color("#6A7372"), 1, 0)
-	inner.content_margin_left = 9.0
-	inner.content_margin_right = 9.0
+	inner.content_margin_left = 8.0
+	inner.content_margin_right = 8.0
 	inner.content_margin_top = 0.0
 	inner.content_margin_bottom = 6.0
 	frame.add_theme_stylebox_override("panel", inner)
 	_title_box.add_child(frame)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 3)
+	col.add_theme_constant_override("separation", 4)
 	frame.add_child(col)
 	col.add_child(PaperKit.title("Sea Chart", 28))
 	col.add_child(PaperKit.rule(Color("#6A7372"), 1.5))
 	_forecast_row = HBoxContainer.new()
-	_forecast_row.add_theme_constant_override("separation", 11)
+	_forecast_row.add_theme_constant_override("separation", 12)
 	col.add_child(_forecast_row)
 
 
@@ -302,8 +302,8 @@ func _switch_button(node_name: String, text: String, left: bool) -> Button:
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var on := state.contains("pressed")
 		var sb := SeaChartArt.box_style(HarborKit.SELECT_YELLOW if on else (Color("#FFFFFF") if state == "hover" else Color("#FBF3E0")), HarborKit.INK_DARK, 2, 0)
-		sb.content_margin_left = 13.0
-		sb.content_margin_right = 13.0
+		sb.content_margin_left = 12.0
+		sb.content_margin_right = 12.0
 		for corner: String in (["top_left", "bottom_left"] if left else ["top_right", "bottom_right"]):
 			sb.set("corner_radius_" + corner, 5)
 		btn.add_theme_stylebox_override(state, sb)
@@ -320,9 +320,9 @@ func _build_slip() -> void:
 	slip.position = SeaChartArt.SLIP.position
 	slip.size = SeaChartArt.SLIP.size
 	slip.add_theme_constant_override("margin_left", 16)
-	slip.add_theme_constant_override("margin_right", 10)
-	slip.add_theme_constant_override("margin_top", 20)
-	slip.add_theme_constant_override("margin_bottom", 20)
+	slip.add_theme_constant_override("margin_right", 12)
+	slip.add_theme_constant_override("margin_top", 24)
+	slip.add_theme_constant_override("margin_bottom", 24)
 	add_child(slip)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
@@ -343,7 +343,7 @@ func _build_slip() -> void:
 	col.add_child(foot_pad)
 	_slip_foot = VBoxContainer.new()
 	_slip_foot.name = "ChartInspectorFoot"
-	_slip_foot.add_theme_constant_override("separation", 9)
+	_slip_foot.add_theme_constant_override("separation", 8)
 	foot_pad.add_child(_slip_foot)
 
 
@@ -393,7 +393,7 @@ func _weather_day(node_name: String, when: String, state: Dictionary, tip: Strin
 	var row := HBoxContainer.new()
 	row.name = node_name
 	row.tooltip_text = tip
-	row.add_theme_constant_override("separation", 5)
+	row.add_theme_constant_override("separation", 4)
 	row.add_child(HarborKit.make_picture(HudIcons.get_icon(str(state.get("icon", "weather_clear"))), Vector2(25, 25)))
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -650,7 +650,7 @@ func _pots(gid: String) -> void:
 	_gap(8)
 	var section := VBoxContainer.new()
 	section.name = "PotsSection"
-	section.add_theme_constant_override("separation", 5)
+	section.add_theme_constant_override("separation", 4)
 	_slip.add_child(section)
 	section.add_child(_line(Loc.f("%s pots", str(species[0]["name"])), Loc.f("%d of %d free", [pots.pots_free(), pots.owned]), true))
 	if not sim.unlocks.is_open(SimPots.UNLOCK):
@@ -881,7 +881,7 @@ func _harbor_slip(harbor_id: String) -> void:
 		for sh: Dictionary in loads:
 			_gap(4)
 			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 9)
+			row.add_theme_constant_override("separation", 8)
 			_slip.add_child(row)
 			var mark := SeaChartArt.Floating.new(SeaChartArt.Floating.Kind.FERRY)
 			mark.custom_minimum_size = mark.size
@@ -963,12 +963,12 @@ func _fact(key: String, value: String, icon: String = "", color: Color = HarborK
 func _box(title: String, icon: String = "", right: String = "") -> VBoxContainer:
 	var frame := PanelContainer.new()
 	var sb := SeaChartArt.box_style(Color("#FFFDF4"), HarborKit.INK_DARK, 2, 0)
-	sb.set_content_margin_all(10.0)
+	sb.set_content_margin_all(12.0)
 	sb.content_margin_top = 6.0
 	frame.add_theme_stylebox_override("panel", sb)
 	_slip.add_child(frame)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 5)
+	col.add_theme_constant_override("separation", 4)
 	frame.add_child(col)
 	var row := _line(title, right, true)
 	if icon != "":
@@ -1024,10 +1024,10 @@ func _small_button(node_name: String, text: String) -> Button:
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var key := &"HarborButton"
 		var sb := hud.get_theme_stylebox(state, key).duplicate() as StyleBoxFlat
-		sb.content_margin_left = 10.0
-		sb.content_margin_right = 10.0
-		sb.content_margin_top = 3.0
-		sb.content_margin_bottom = 5.0
+		sb.content_margin_left = 12.0
+		sb.content_margin_right = 12.0
+		sb.content_margin_top = 4.0
+		sb.content_margin_bottom = 4.0
 		btn.add_theme_stylebox_override(state, sb)
 	return btn
 
@@ -1065,12 +1065,12 @@ func _boat_slot(boat: Dictionary, places: int) -> MarginContainer:
 	slot.add_child(dark)
 	var pad := MarginContainer.new()
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pad.add_theme_constant_override("margin_left", 7)
+	pad.add_theme_constant_override("margin_left", 8)
 	pad.add_theme_constant_override("margin_right", 6)
 	slot.add_child(pad)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 9)
+	row.add_theme_constant_override("separation", 8)
 	pad.add_child(row)
 	row.add_child(HarborKit.make_picture(_hull_picture(boat), Vector2(74, 53)))
 	var col := VBoxContainer.new()

@@ -60,8 +60,8 @@ func _build(_box: VBoxContainer) -> void:
 	var head := StyleBoxFlat.new()
 	head.bg_color = SEASON_COLORS[season]
 	head.set_corner_radius_all(4)
-	head.content_margin_left = 14.0
-	head.content_margin_right = 10.0
+	head.content_margin_left = 16.0
+	head.content_margin_right = 12.0
 	head.content_margin_top = 8.0
 	head.content_margin_bottom = 8.0
 	_header.add_theme_stylebox_override("panel", head)
@@ -140,7 +140,7 @@ func _slip() -> Control:
 	var slip := PaperKit.note(PaperKit.NOTE_BLUE, 1, Vector2(13, 9), 0.0)
 	slip.name = "CalendarSlip"
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 3)
+	col.add_theme_constant_override("separation", 4)
 	slip.add_child(col)
 	var day := _picked_day()
 	var now := SimAgenda.today(sim)
@@ -206,11 +206,11 @@ func _goal() -> Control:
 ## "Land 24 fish by hand", its bar and the three medals.
 static func goal_row(goal: Dictionary) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	words.add_theme_constant_override("separation", 3)
+	words.add_theme_constant_override("separation", 4)
 	row.add_child(words)
 	var line := HBoxContainer.new()
 	words.add_child(line)

@@ -114,7 +114,7 @@ has a token.
 | Token | Value | Use |
 | --- | --- | --- |
 | Panel bg (parchment chrome) | `Color(0.988, 0.969, 0.925, 0.96)` | Idle HUD `PanelContainer`s and modals (from the theme) |
-| Panel border (parchment) | `Color(0.80, 0.70, 0.55)`: 1 px sides, **4 px bottom** | Paper-card edge |
+| Panel border (parchment) | `Color(0.80, 0.70, 0.55)`: 1 px sides, **3 px bottom** | Paper-card edge |
 | Panel shadow | `Color(0.04, 0.10, 0.14, 0.22)`, size 10, offset (0, 4) | |
 | 9-slice panel textures | `game/assets/textures/ui/` (drawn at 2× for 1440p) | Wood frame, chalkboard, paper, cork, painted boards, blueprint, red roof, wood crate, pegboard, tackle box, focus ring. Corners stay fixed; the middle repeats and never stretches |
 | Button bg / hover | `Color(0.965, 0.925, 0.845)` / `Color(1, 0.975, 0.92)` with a clear hover state | Quiet paper buttons; hover must look visually distinct from selected |
@@ -171,11 +171,21 @@ Color & contrast rules:
 
 ### Shape and spacing
 
-- Corner radius: panels 14, slim chrome pills/buttons 10, compact stat tiles 8,
-  gauge backings 8, toast 20 (pill), scrollbars 4.
-- Panel content margin 14/10/14/12. Slim chrome uses `_slim_chrome_style()`.
-- Spacing: 3–4 inside cards and dock, 6 in panels and top-right bar, 8–10
-  between major HUD rows, 12 in stat row and middle row.
+One scale (#310). `node tools/check-ui-scale.mjs` fails on any other number and
+CI runs it; `--fix` moves a number to the nearest step.
+
+| What | Steps | Use |
+| --- | --- | --- |
+| Space (gaps, padding, margins) | 0, 2, 4, 6, 8, 12, 16, 24 | 4 between an icon and its word, 8 between things in a card, 12 padding of a card and between cards, 16 panel edge, 24 page edge |
+| Border | 0, 1, 2, 3 | 1 a line, 2 a strong line, 3 the lower edge of a button or panel |
+| Corner | 0, 2, 4, 6, 8, 12, 99 | 4 paper and tags, 6 buttons on a harbor object, 8 buttons and tiles, 12 panels and popups, 99 pills and circles |
+
+- A negative gap (to -8) may overlap on purpose. A number that follows a picture
+  carries `# off-scale: <reason>` on its line, such as the red margin line of the
+  Quest Journal.
+- A button's words sit 2 px above the middle, on the face over the thick lower
+  edge (6 on top, 8 below), and swap when pressed so they sink with it. Small
+  buttons use `HarborKit.compact_button(btn, x, top, bottom)`.
 - Hit targets: dock buttons are 32 px tall, top-right controls 26 px, camera
   pill buttons 26×28.
 - Icons: 15 px in top-left stat pills, 14 px clock and dock buttons, 12–13 px
@@ -235,8 +245,8 @@ Panel content (PLAN §0e & harbor-object standard):
   edge (`#1C2B30`), and circular tick badge; hover must look clearly different
   from selected.
 - **Never show the requirements for the best ending.** Players discover it.
-- Text is 12 px or larger (11 px only in small tags), cards have about 14 px of
-  padding and sit 10-12 px apart. Say each fact once: a blocker that stops every
+- Text is 12 px or larger (11 px only in small tags), cards have 12 px of
+  padding and sit 8-12 px apart. Say each fact once: a blocker that stops every
   trip belongs to the Crew step, and a ground card adds only its own reason.
   Descriptions go in tooltips; cards show icons, numbers and bars.
   A stat the next level leaves alone shows once, without an arrow. Look at every panel with `game/tools/capture_panels.gd` (run it hidden).
@@ -398,6 +408,7 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 - [ ] Compare first: prices, effects, and risks of all choices show without a click; selecting an item only changes the detail area. Best-ending requirements are never shown.
 - [ ] Selected state uses yellow frame (`#F0C44C`), dark edge (`#1C2B30`), and circular tick badge, and looks distinct from hover. Dark-light-dark triple-layer focus ring visible on every surface. Contrast ≥ 4.5:1 normal text, ≥ 3:1 large text / selection / focus.
 - [ ] Screenshot taken (see the dev skill §5) and looked at. It matches the surrounding UI and `docs/mockups/ui-redesign/`.
+- [ ] `node tools/check-ui-scale.mjs` passes.
 - [ ] Checked at 1280×720 and 2560×1440: no overlap or clipping, and panels fit.
 - [ ] Mouse and keyboard both work. Shortcut shown in labels and tooltips.
 - [ ] Good/bad states readable with colorblind mode on.

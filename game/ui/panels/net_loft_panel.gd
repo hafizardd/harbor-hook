@@ -43,14 +43,14 @@ func _init() -> void:
 
 func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	super.setup(p_hud, p_sim)
-	var parts := use_object_shell("pegboard", "pegboard", {"frame_pad": 10.0, "body_pad_x": 12.0, "body_pad_y": 7.0})
+	var parts := use_object_shell("pegboard", "pegboard", {"frame_pad": 12.0, "body_pad_x": 12.0, "body_pad_y": 6.0})
 	# No peg holes behind the title.
-	var plain := _flat(HEADER_GREEN, 0, 14.0, 10.0)
+	var plain := _flat(HEADER_GREEN, 0, 16.0, 12.0)
 	plain.border_color = HEADER_EDGE
 	plain.set_border_width_all(1)
 	(parts["header"] as PanelContainer).add_theme_stylebox_override("panel", plain)
 	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 5)
+	content.add_theme_constant_override("separation", 4)
 
 
 func get_title() -> String:
@@ -125,7 +125,7 @@ func _build_gear(box: VBoxContainer) -> void:
 	for slot in SimGear.SLOTS:
 		var row := HBoxContainer.new()
 		row.name = "GearCard_%s" % slot
-		row.add_theme_constant_override("separation", 9)
+		row.add_theme_constant_override("separation", 8)
 		box.add_child(row)
 		for tier in range(1, sim.gear.max_tier(slot) + 1):
 			row.add_child(_gear_item(slot, tier))
@@ -163,7 +163,7 @@ func _gear_item(slot: String, tier: int) -> Control:
 	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 1)
+	col.add_theme_constant_override("separation", 0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.add_child(col)
 	col.add_child(HarborKit.make_picture(HarborKit.picture("res://assets/gear/%s_%d.png" % [slot, tier], locked), Vector2(0, 45)))
@@ -239,7 +239,7 @@ func _gear_strip() -> PanelContainer:
 	col.add_child(bottom)
 	var stats := HBoxContainer.new()
 	stats.name = "GearStats"
-	stats.add_theme_constant_override("separation", 13)
+	stats.add_theme_constant_override("separation", 12)
 	stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom.add_child(stats)
 	var cur := sim.gear.tier_entry(_slot)
@@ -418,7 +418,7 @@ func _number(value: float) -> String:
 func _build_lures(box: VBoxContainer) -> void:
 	var tackle := PanelContainer.new()
 	tackle.name = "TackleBox"
-	tackle.add_theme_stylebox_override("panel", HarborKit.surface_style("tackle_box", 12.0, 7.0))
+	tackle.add_theme_stylebox_override("panel", HarborKit.surface_style("tackle_box", 12.0, 6.0))
 	box.add_child(tackle)
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 6)
@@ -435,7 +435,7 @@ func _build_lures(box: VBoxContainer) -> void:
 		var heads := HBoxContainer.new()
 		var row := HBoxContainer.new()
 		for line: HBoxContainer in [heads, row]:
-			line.add_theme_constant_override("separation", 7)
+			line.add_theme_constant_override("separation", 8)
 			rows.add_child(line)
 		for i in range(from, mini(from + LURES_PER_ROW, cells.size())):
 			var head := HarborKit.make_label(str(cells[i][1]), HarborKit.font_heading(), 13, HarborKit.CHALK_CREAM)
@@ -457,7 +457,7 @@ func _lure_card(lure: Dictionary) -> PanelContainer:
 	card.custom_minimum_size.y = 142.0
 	card.tooltip_text = str(lure.get("description", ""))
 	card.add_theme_stylebox_override("panel", get_cached_style("compartment", func() -> StyleBox:
-		var sb := _flat(COMPARTMENT_BG, 5, 8.0, 6.0)
+		var sb := _flat(COMPARTMENT_BG, 6, 8.0, 6.0)
 		sb.border_color = TACKLE_EDGE
 		sb.set_border_width_all(2)
 		sb.border_width_top = 3
@@ -514,7 +514,7 @@ func _lure_card(lure: Dictionary) -> PanelContainer:
 
 
 func _bait_strip() -> PanelContainer:
-	var strip := _paper(12.0, 7.0)
+	var strip := _paper(12.0, 6.0)
 	strip.name = "BaitStrip"
 	var row := HBoxContainer.new()
 	strip.add_child(row)
@@ -542,7 +542,7 @@ func _build_pots(box: VBoxContainer) -> void:
 	var out := sim.pots.pots_out()
 	var task := _first_task(SimPots.UNLOCK)
 	var why := sim.pots.buy_reason()
-	var card := _paper(14.0, 10.0)
+	var card := _paper(16.0, 12.0)
 	card.name = "PotCard"
 	box.add_child(card)
 	var row := HBoxContainer.new()
@@ -552,7 +552,7 @@ func _build_pots(box: VBoxContainer) -> void:
 
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 5)
+	col.add_theme_constant_override("separation", 4)
 	row.add_child(col)
 	col.add_child(HarborKit.make_fitted_label("Crab and lobster pots", HarborKit.font_alfa(), 18, HarborKit.INK_DARK, 306.0))
 	# Being short of money shows on the button; the rest needs a sentence.
@@ -561,7 +561,7 @@ func _build_pots(box: VBoxContainer) -> void:
 	if task.is_empty():
 		var pegs := HBoxContainer.new()
 		pegs.name = "PotPlaces"
-		pegs.add_theme_constant_override("separation", 5)
+		pegs.add_theme_constant_override("separation", 4)
 		col.add_child(pegs)
 		for i in top:
 			pegs.add_child(_pot_place(i, out))
@@ -601,7 +601,7 @@ func _pot_place(index: int, out: int) -> Control:
 		place.add_child(HarborKit.DashedBox.new())
 		return place
 	place.add_theme_stylebox_override("panel", get_cached_style("pot|%s" % in_water, func() -> StyleBox:
-		var sb := _flat(WATER_BLUE if in_water else Color.WHITE, 4, 3.0, 2.0)
+		var sb := _flat(WATER_BLUE if in_water else Color.WHITE, 4, 4.0, 2.0)
 		sb.border_color = HarborKit.INK_DARK
 		sb.set_border_width_all(1)
 		return sb))
@@ -624,7 +624,7 @@ func _pot_place(index: int, out: int) -> Control:
 # --- Bait Station ---
 
 func _build_bait_station(box: VBoxContainer) -> void:
-	var card := _paper(14.0, 10.0)
+	var card := _paper(16.0, 12.0)
 	card.name = "BaitStationCard"
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(card)
@@ -632,7 +632,7 @@ func _build_bait_station(box: VBoxContainer) -> void:
 	col.add_theme_constant_override("separation", 6)
 	card.add_child(col)
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
+	head.add_theme_constant_override("separation", 16)
 	col.add_child(head)
 	var title := HarborKit.make_label("Bait Station", HarborKit.font_alfa(), 18, HarborKit.INK_DARK)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -687,7 +687,7 @@ func _bait_row(crate: Dictionary, live: bool) -> HBoxContainer:
 	var cid := int(crate["id"])
 	var qty := maxi(1, int(crate.get("qty", 1)))
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	row.add_child(HarborKit.make_picture(load("res://assets/fish/%s.png" % str(crate.get("species_id", ""))) as Texture2D, Vector2(48, 36)))
 	var names := VBoxContainer.new()
 	names.add_theme_constant_override("separation", -2)
@@ -739,7 +739,7 @@ func _can_live(crate: Dictionary) -> bool:
 func _task_line(task: Dictionary, px: int = 12) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.name = "TaskRow"
-	row.add_theme_constant_override("separation", 5)
+	row.add_theme_constant_override("separation", 4)
 	var lock := make_icon_rect("lock", HarborKit.INK_MUTED_DARK, 12.0)
 	lock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	lock.custom_minimum_size.y = 17.0
@@ -757,7 +757,7 @@ func _quiet_button(node_name: String, text: String) -> Button:
 	btn.text = text
 	btn.theme_type_variation = &"HarborButton"
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	apply_compact_button_padding(btn, 11.0, 4.0, 5.0)
+	HarborKit.compact_button(btn, 12.0, 4.0, 6.0)
 	btn.add_theme_font_size_override("font_size", 13)
 	return btn
 
@@ -770,7 +770,7 @@ func _paper(pad_x: float, pad_y: float) -> PanelContainer:
 
 
 func _tag_style(bg: Color) -> StyleBox:
-	return get_cached_style("tag|" + bg.to_html(), func() -> StyleBox: return _shadowed(_flat(bg, 2, 8.0, 3.0)))
+	return get_cached_style("tag|" + bg.to_html(), func() -> StyleBox: return _shadowed(_flat(bg, 2, 8.0, 4.0)))
 
 
 func _flat(bg: Color, radius: int, pad_x: float, pad_y: float) -> StyleBoxFlat:

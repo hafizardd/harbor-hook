@@ -612,7 +612,7 @@ func _build_card(speaker: String, portrait: String) -> void:
 	_card.visible = false
 	_wrap.add_child(_card)
 	_row = HBoxContainer.new()
-	_row.add_theme_constant_override("separation", 10)
+	_row.add_theme_constant_override("separation", 12)
 	_card.add_child(_row)
 
 	_portrait_frame = PanelContainer.new()
@@ -620,7 +620,7 @@ func _build_card(speaker: String, portrait: String) -> void:
 	_portrait_frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	var ring := StyleBoxFlat.new()
 	ring.bg_color = Color(0.92, 0.87, 0.78)
-	ring.set_corner_radius_all(26)
+	ring.set_corner_radius_all(99)
 	_portrait_frame.add_theme_stylebox_override("panel", ring)
 	_row.add_child(_portrait_frame)
 	var face := TextureRect.new()
@@ -766,7 +766,7 @@ func _fill_card() -> void:
 	# One flat row in the top bar: face, text, button.
 	_head.visible = not wide
 	if wide:
-		_card.add_theme_stylebox_override("panel", hud._slim_chrome_style(10.0, 3.0))
+		_card.add_theme_stylebox_override("panel", hud._slim_chrome_style(12.0, 4.0))
 	else:
 		_card.remove_theme_stylebox_override("panel")
 	_buttons.size_flags_vertical = Control.SIZE_SHRINK_CENTER if wide else Control.SIZE_FILL
@@ -814,7 +814,7 @@ func _action_badge(number: int, done: bool, now: bool) -> Control:
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = HarborHUD.ACCENT_ORANGE if now else Color(0.93, 0.89, 0.81)
-	sb.set_corner_radius_all(11)
+	sb.set_corner_radius_all(12)
 	badge.add_theme_stylebox_override("panel", sb)
 	var lbl := Label.new()
 	lbl.text = str(number)
@@ -837,7 +837,7 @@ func _place_card() -> void:
 	_card.custom_minimum_size.x = gap.y - gap.x if wide else CARD_WIDTH
 	_wrap.add_theme_constant_override("margin_left", int(gap.x) if wide else 0)
 	_wrap.add_theme_constant_override("margin_top", 4 if wide else 126) # fishing: below the event banner
-	_wrap.add_theme_constant_override("margin_bottom", 62)
+	_wrap.add_theme_constant_override("margin_bottom", 62) # off-scale: clear of the dock
 	_wrap.add_theme_constant_override("margin_right", 168 if _in_fishing() else 12) # clear of the wind and depth panels
 
 
@@ -1035,7 +1035,7 @@ func _draw_tag(r: Rect2, beat: float) -> void:
 		_tag_box.border_color = KeyHint.EDGE
 		_tag_box.set_border_width_all(1)
 		_tag_box.border_width_bottom = 3
-		_tag_box.set_corner_radius_all(9)
+		_tag_box.set_corner_radius_all(8)
 		_tag_box.shadow_color = Color(0.04, 0.10, 0.14, 0.30)
 		_tag_box.shadow_size = 5
 		_tag_box.shadow_offset = Vector2(0, 2)

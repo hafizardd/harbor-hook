@@ -55,7 +55,7 @@ func _init() -> void:
 
 func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	super.setup(p_hud, p_sim)
-	var parts := use_object_shell("wood_frame", "wood_frame", {"frame_pad": 9.0, "body_pad_x": 0.0, "body_pad_y": 0.0})
+	var parts := use_object_shell("wood_frame", "wood_frame", {"frame_pad": 8.0, "body_pad_x": 0.0, "body_pad_y": 0.0})
 	_style_timber_well(parts)
 
 
@@ -69,10 +69,10 @@ func _style_timber_well(parts: Dictionary) -> void:
 		hsb.border_width_right = 2
 		hsb.border_width_top = 2
 		hsb.border_width_bottom = 0
-		hsb.content_margin_left = 10.0
-		hsb.content_margin_right = 10.0
-		hsb.content_margin_top = 5.0
-		hsb.content_margin_bottom = 3.0
+		hsb.content_margin_left = 12.0
+		hsb.content_margin_right = 12.0
+		hsb.content_margin_top = 4.0
+		hsb.content_margin_bottom = 4.0
 		header.add_theme_stylebox_override("panel", hsb)
 
 	var title_lbl := get_title_label()
@@ -156,7 +156,7 @@ func _state_signature() -> String:
 
 
 func _build(_box: VBoxContainer) -> void:
-	content.add_theme_constant_override("separation", 5)
+	content.add_theme_constant_override("separation", 4)
 	var crew := sim.crew
 	if sim.fleet.get_boat(_boat_id).is_empty():
 		_boat_id = str(sim.fleet.boats[0]["id"]) if not sim.fleet.boats.is_empty() else SimFleet.DEFAULT_BOAT_ID
@@ -314,7 +314,7 @@ func _build_mini_chart_section(rows: Array[Dictionary]) -> PanelContainer:
 	fsb.bg_color = TIMBER_RIM
 	fsb.border_color = TIMBER_RIM
 	fsb.set_border_width_all(2)
-	fsb.set_corner_radius_all(3)
+	fsb.set_corner_radius_all(4)
 	fsb.content_margin_left = 0.0
 	fsb.content_margin_right = 0.0
 	fsb.content_margin_top = 0.0
@@ -344,7 +344,7 @@ func _build_mini_chart_section(rows: Array[Dictionary]) -> PanelContainer:
 	full_btn.theme_type_variation = &"HarborButton"
 	full_btn.add_theme_font_size_override("font_size", 12)
 	full_btn.tooltip_text = "Open the full Sea Chart (M)"
-	_compact_button_padding(full_btn, 10.0, 3.0, 4.0)
+	HarborKit.compact_button(full_btn, 12.0, 2.0, 4.0)
 	full_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	full_btn.offset_left = 8.0
 	full_btn.offset_bottom = -8.0
@@ -373,8 +373,8 @@ func _build_comparison_table(rows: Array[Dictionary], safest_gid: String, most_f
 	hsb.bg_color = Color(0.95, 0.90, 0.79, 0.45)
 	hsb.border_color = ROW_RULE
 	hsb.border_width_bottom = 1
-	hsb.content_margin_left = 10.0
-	hsb.content_margin_right = 14.0
+	hsb.content_margin_left = 12.0
+	hsb.content_margin_right = 16.0
 	hsb.content_margin_top = 4.0
 	hsb.content_margin_bottom = 4.0
 	hdr_wrap.add_theme_stylebox_override("panel", hsb)
@@ -459,11 +459,11 @@ func _build_ground_row(index_num: int, row_data: Dictionary, selected: bool, bad
 		osb.bg_color = HarborKit.SELECT_YELLOW
 		osb.border_color = HarborKit.INK_DARK
 		osb.set_border_width_all(2)
-		osb.set_corner_radius_all(3)
-		osb.content_margin_left = 3.0
-		osb.content_margin_right = 3.0
-		osb.content_margin_top = 3.0
-		osb.content_margin_bottom = 3.0
+		osb.set_corner_radius_all(4)
+		osb.content_margin_left = 4.0
+		osb.content_margin_right = 4.0
+		osb.content_margin_top = 4.0
+		osb.content_margin_bottom = 4.0
 	else:
 		osb.bg_color = Color(0, 0, 0, 0)
 		osb.draw_center = false
@@ -495,7 +495,7 @@ func _build_ground_row(index_num: int, row_data: Dictionary, selected: bool, bad
 	# Left cell: index + ground name + badge
 	var spot_box := HBoxContainer.new()
 	spot_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spot_box.add_theme_constant_override("separation", 5)
+	spot_box.add_theme_constant_override("separation", 4)
 	spot_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(spot_box)
 
@@ -605,15 +605,15 @@ func _comparison_badge(kind: String) -> PanelContainer:
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 5.0
-	sb.content_margin_right = 5.0
-	sb.content_margin_top = 1.0
-	sb.content_margin_bottom = 1.0
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 4.0
+	sb.content_margin_right = 4.0
+	sb.content_margin_top = 0.0
+	sb.content_margin_bottom = 0.0
 	pill.add_theme_stylebox_override("panel", sb)
 
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 3)
+	hb.add_theme_constant_override("separation", 4)
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.add_child(hb)
 
@@ -643,7 +643,7 @@ func _build_trip_ticket(
 	picked: Array,
 	sel_row: Dictionary
 ) -> PanelContainer:
-	var block := _paper_block(9.0, 7.0)
+	var block := _paper_block(8.0, 8.0)
 	block.name = "TripTicket"
 	var body := block.get_meta("body") as VBoxContainer
 	body.add_theme_constant_override("separation", 0)
@@ -657,7 +657,7 @@ func _build_trip_ticket(
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.size_flags_stretch_ratio = 1.56
-	left.add_theme_constant_override("separation", 5)
+	left.add_theme_constant_override("separation", 6)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	split.add_child(left)
 
@@ -676,7 +676,7 @@ func _build_trip_ticket(
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.size_flags_stretch_ratio = 1.0
-	right.add_theme_constant_override("separation", 3)
+	right.add_theme_constant_override("separation", 4)
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	split.add_child(right)
 
@@ -749,7 +749,7 @@ func _build_boat_strip(parent: VBoxContainer, boat_id: String, boat: Dictionary)
 	shed.theme_type_variation = &"HarborButton"
 	shed.add_theme_font_size_override("font_size", 11)
 	shed.tooltip_text = "Open Boat Shed: fleet, hulls, repair and boat parts"
-	_compact_button_padding(shed, 7.0, 2.0, 3.0)
+	HarborKit.compact_button(shed, 8.0, 2.0, 4.0)
 	shed.pressed.connect(func() -> void: hud.open_panel("boatshed"))
 	row.add_child(shed)
 
@@ -764,7 +764,7 @@ func _build_parts_strip(parent: VBoxContainer) -> void:
 
 	var short_values: Array[String] = [
 		"Same day" if travel <= 0 else Loc.f("%dd travel", travel),
-		Loc.f("-%d%% sway", sway) if sway > 0 else "Std hull",
+		Loc.f("-%d%% sway", sway) if sway > 0 else "Plain hull",
 		Loc.f("Sonar %d", sonar_tier),
 		Loc.f("Ice +%d", ice_tier) if ice_tier > 0 else "No ice",
 		"Deep" if bool(p["winch"]) else "Shallow",
@@ -773,8 +773,8 @@ func _build_parts_strip(parent: VBoxContainer) -> void:
 
 	var strip := HFlowContainer.new()
 	strip.name = "PartsStrip"
-	strip.add_theme_constant_override("h_separation", 3)
-	strip.add_theme_constant_override("v_separation", 3)
+	strip.add_theme_constant_override("h_separation", 4)
+	strip.add_theme_constant_override("v_separation", 4)
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(strip)
 
@@ -789,11 +789,11 @@ func _build_parts_strip(parent: VBoxContainer) -> void:
 		csb.bg_color = CHIP_BG
 		csb.border_color = CHIP_BORDER
 		csb.set_border_width_all(1)
-		csb.set_corner_radius_all(3)
+		csb.set_corner_radius_all(4)
 		csb.content_margin_left = 4.0
 		csb.content_margin_right = 4.0
-		csb.content_margin_top = 1.0
-		csb.content_margin_bottom = 1.0
+		csb.content_margin_top = 0.0
+		csb.content_margin_bottom = 0.0
 		chip.add_theme_stylebox_override("panel", csb)
 		_label(chip, short_values[i], 11, false, HarborKit.INK_DARK)
 		strip.add_child(chip)
@@ -833,7 +833,7 @@ func _build_crew_strip(
 	crew_box.add_child(sk_col)
 
 	var sk_hdr := HBoxContainer.new()
-	sk_hdr.add_theme_constant_override("separation", 5)
+	sk_hdr.add_theme_constant_override("separation", 4)
 	sk_hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sk_col.add_child(sk_hdr)
 
@@ -871,7 +871,7 @@ func _build_crew_strip(
 	var sk_flow := HFlowContainer.new()
 	sk_flow.name = "SkipperTiles"
 	sk_flow.add_theme_constant_override("h_separation", 6)
-	sk_flow.add_theme_constant_override("v_separation", 5)
+	sk_flow.add_theme_constant_override("v_separation", 4)
 	sk_flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sk_col.add_child(sk_flow)
 
@@ -924,7 +924,7 @@ func _build_crew_strip(
 		link_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		link_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		link_btn.tooltip_text = "Hire a skipper in Crew -> Hiring." if skippers.is_empty() else "Free or rest a skipper in Crew."
-		_compact_button_padding(link_btn, 8.0, 3.0, 4.0)
+		HarborKit.compact_button(link_btn, 8.0, 2.0, 4.0)
 		link_btn.pressed.connect(func() -> void:
 			hud.open_panel("staff")
 			var cp := hud.get_panel("staff")
@@ -952,7 +952,7 @@ func _build_crew_strip(
 		var dh_flow := HFlowContainer.new()
 		dh_flow.name = "DeckhandTiles"
 		dh_flow.add_theme_constant_override("h_separation", 6)
-		dh_flow.add_theme_constant_override("v_separation", 5)
+		dh_flow.add_theme_constant_override("v_separation", 4)
 		dh_flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		dh_col.add_child(dh_flow)
 
@@ -1022,11 +1022,11 @@ func _make_crew_tile(
 	var clear := StyleBoxFlat.new()
 	clear.bg_color = Color(0, 0, 0, 0)
 	clear.draw_center = false
-	clear.set_corner_radius_all(5)
+	clear.set_corner_radius_all(6)
 	var hov := StyleBoxFlat.new()
 	hov.bg_color = ROW_HOVER_BG if not selected else Color(0, 0, 0, 0)
 	hov.draw_center = not selected
-	hov.set_corner_radius_all(5)
+	hov.set_corner_radius_all(6)
 	btn.add_theme_stylebox_override("normal", clear)
 	btn.add_theme_stylebox_override("hover", hov)
 	btn.add_theme_stylebox_override("pressed", clear)
@@ -1068,10 +1068,10 @@ func _make_crew_tile(
 	pisb.border_color = HarborKit.INK_DARK if selected else Color(0, 0, 0, 0)
 	pisb.set_border_width_all(1 if selected else 0)
 	pisb.set_corner_radius_all(2)
-	pisb.content_margin_left = 1.0
-	pisb.content_margin_right = 1.0
-	pisb.content_margin_top = 1.0
-	pisb.content_margin_bottom = 1.0
+	pisb.content_margin_left = 0.0
+	pisb.content_margin_right = 0.0
+	pisb.content_margin_top = 0.0
+	pisb.content_margin_bottom = 0.0
 	pinner.add_theme_stylebox_override("panel", pisb)
 	pwrap.add_child(pinner)
 
@@ -1121,7 +1121,7 @@ func _make_add_deckhand_slot(needed: bool) -> Button:
 	clear.draw_center = false
 	var hov := StyleBoxFlat.new()
 	hov.bg_color = ROW_HOVER_BG
-	hov.set_corner_radius_all(5)
+	hov.set_corner_radius_all(6)
 	btn.add_theme_stylebox_override("normal", clear)
 	btn.add_theme_stylebox_override("hover", hov)
 	btn.add_theme_stylebox_override("pressed", hov)
@@ -1283,7 +1283,7 @@ func _build_repeat_section(parent: VBoxContainer, boat_id: String, gid: String) 
 		stop.theme_type_variation = &"HarborButton"
 		stop.add_theme_font_size_override("font_size", 11)
 		stop.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		_compact_button_padding(stop, 8.0, 2.0, 3.0)
+		HarborKit.compact_button(stop, 8.0, 2.0, 4.0)
 		stop.pressed.connect(func() -> void:
 			sim.fleet.clear_standing_order(boat_id)
 			hud.show_toast("Auto-repeat stopped.")
@@ -1313,7 +1313,7 @@ func _build_repeat_section(parent: VBoxContainer, boat_id: String, gid: String) 
 	box.add_child(enable_chk)
 
 	var sell_row := HBoxContainer.new()
-	sell_row.add_theme_constant_override("separation", 5)
+	sell_row.add_theme_constant_override("separation", 4)
 	sell_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(sell_row)
 
@@ -1358,7 +1358,7 @@ func _paper_block(pad_x: float, pad_y: float) -> PanelContainer:
 	fsb.bg_color = TIMBER_RIM
 	fsb.border_color = TIMBER_RIM
 	fsb.set_border_width_all(2)
-	fsb.set_corner_radius_all(3)
+	fsb.set_corner_radius_all(4)
 	fsb.content_margin_left = 0.0
 	fsb.content_margin_right = 0.0
 	fsb.content_margin_top = 0.0
@@ -1389,11 +1389,11 @@ func _inline_banner(bg: Color, fg: Color, icon_name: String, text: String) -> Pa
 	sb.set_corner_radius_all(4)
 	sb.content_margin_left = 6.0
 	sb.content_margin_right = 6.0
-	sb.content_margin_top = 3.0
-	sb.content_margin_bottom = 3.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
 	pc.add_theme_stylebox_override("panel", sb)
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 5)
+	hb.add_theme_constant_override("separation", 4)
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(hb)
 	var ic := TextureRect.new()
@@ -1416,10 +1416,10 @@ func _style_compact_option(opt: OptionButton) -> void:
 	norm.set_border_width_all(1)
 	norm.border_width_bottom = 2
 	norm.set_corner_radius_all(4)
-	norm.content_margin_left = 7.0
+	norm.content_margin_left = 8.0
 	norm.content_margin_right = 6.0
 	norm.content_margin_top = 2.0
-	norm.content_margin_bottom = 3.0
+	norm.content_margin_bottom = 4.0
 	var hov := norm.duplicate() as StyleBoxFlat
 	hov.bg_color = Color.WHITE
 	hov.border_color = HarborKit.INK_DARK
@@ -1438,7 +1438,7 @@ func _style_boat_pill(btn: Button, active: bool) -> void:
 	norm.set_border_width_all(2 if active else 1)
 	norm.set_corner_radius_all(4)
 	norm.content_margin_left = 6.0
-	norm.content_margin_right = 7.0
+	norm.content_margin_right = 8.0
 	norm.content_margin_top = 2.0
 	norm.content_margin_bottom = 2.0
 	var hov := norm.duplicate() as StyleBoxFlat
@@ -1460,10 +1460,10 @@ func _style_tiny_toggle(btn: Button, active: bool, is_disabled: bool) -> void:
 	norm.border_color = HarborKit.INK_DARK if active else CHIP_BORDER
 	norm.set_border_width_all(1)
 	norm.set_corner_radius_all(4)
-	norm.content_margin_left = 5.0
-	norm.content_margin_right = 5.0
-	norm.content_margin_top = 1.0
-	norm.content_margin_bottom = 1.0
+	norm.content_margin_left = 4.0
+	norm.content_margin_right = 4.0
+	norm.content_margin_top = 0.0
+	norm.content_margin_bottom = 0.0
 	var hov := norm.duplicate() as StyleBoxFlat
 	if not active:
 		hov.bg_color = Color.WHITE
@@ -1480,18 +1480,6 @@ func _style_tiny_toggle(btn: Button, active: bool, is_disabled: bool) -> void:
 	for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		btn.add_theme_color_override(st, HarborKit.INK_DARK)
 	btn.add_theme_color_override("font_disabled_color", HarborKit.INK_MUTED_DARK if is_disabled else HarborKit.INK_DARK)
-
-
-func _compact_button_padding(btn: Button, px: float, py_top: float, py_bot: float) -> void:
-	for state: String in ["normal", "hover", "pressed", "disabled"]:
-		var base := btn.get_theme_stylebox(state, "HarborButton")
-		if base is StyleBoxFlat:
-			var dup := (base as StyleBoxFlat).duplicate() as StyleBoxFlat
-			dup.content_margin_left = px
-			dup.content_margin_right = px
-			dup.content_margin_top = py_top
-			dup.content_margin_bottom = py_bot
-			btn.add_theme_stylebox_override(state, dup)
 
 
 func _label(parent: Node, text: String, size: int, heading: bool, color: Color = HarborKit.INK_DARK, wrap: bool = false) -> Label:

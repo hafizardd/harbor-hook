@@ -127,11 +127,11 @@ func play_grade_flip(from_grade: String, to_grade: String, species_name: String,
 	sb.bg_color = Color(0.988, 0.969, 0.925, 0.96)
 	sb.border_color = from_col
 	sb.set_border_width_all(2)
-	sb.border_width_bottom = 4
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 10.0
-	sb.content_margin_right = 10.0
-	sb.content_margin_top = 5.0
+	sb.border_width_bottom = 3
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 12.0
+	sb.content_margin_right = 12.0
+	sb.content_margin_top = 4.0
 	sb.content_margin_bottom = 6.0
 	card.add_theme_stylebox_override("panel", sb)
 
@@ -148,8 +148,8 @@ func play_grade_flip(from_grade: String, to_grade: String, species_name: String,
 	badge_sb.set_border_width_all(1)
 	badge_sb.border_width_bottom = 2
 	badge_sb.set_corner_radius_all(6)
-	badge_sb.content_margin_left = 7.0
-	badge_sb.content_margin_right = 7.0
+	badge_sb.content_margin_left = 8.0
+	badge_sb.content_margin_right = 8.0
 	badge_sb.content_margin_top = 2.0
 	badge_sb.content_margin_bottom = 2.0
 	badge.add_theme_stylebox_override("panel", badge_sb)

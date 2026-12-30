@@ -1,6 +1,7 @@
 extends SceneTree
-## Dev-only: the game in Bahasa Indonesia at 1280x720 (#114).
-## Run hidden: powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m30.gd <out_dir> [panels|world]
+## Dev-only: every panel and the main screens at 1280x720 (#114), in Bahasa Indonesia
+## unless you ask for English. Used to compare before and after a design change.
+## Run hidden: powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m30.gd <out_dir> [panels|world] [id|en]
 
 var _out := "user://m30"
 
@@ -26,7 +27,7 @@ func _run() -> void:
 	root.size = Vector2i(1280, 720)
 	var settings := root.get_node("Settings")
 	settings.set("path", "user://capture_m30.cfg")
-	settings.call("set_value", "ui/language", "id")
+	settings.call("set_value", "ui/language", args[2] if args.size() > 2 else "id")
 	if part == "world":
 		var menu := (load("res://scenes/main_menu.tscn") as PackedScene).instantiate()
 		root.add_child(menu)
@@ -65,7 +66,7 @@ func _run() -> void:
 	hud.get_modal().visible = false
 	if part == "panels":
 		for spec: Array in [["trip"], ["boatshed"], ["market", "market", "stock"], ["staff", "roster", "hire", "train"], ["netloft", "gear", "lures", "pots"], ["build"],
-				["town", "town", "npcs", "board", "kitchen"], ["quests", "story", "unlocks"], ["aquarium", "tanks"], ["branch"], ["journal"]]:
+				["town", "town", "npcs", "board", "kitchen"], ["quests", "story", "unlocks"], ["aquarium", "tanks"], ["branch"], ["journal"], ["calendar"]]:
 			hud.open_panel(str(spec[0]))
 			for tab: String in (spec.slice(1) if spec.size() > 1 else [""]):
 				if tab != "":

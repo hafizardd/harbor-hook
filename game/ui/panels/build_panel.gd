@@ -32,7 +32,7 @@ func _init() -> void:
 
 func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	super.setup(p_hud, p_sim)
-	use_object_shell("painted_boards", "painted_boards", {"frame_pad": 10.0, "body_pad_x": 12.0, "body_pad_y": 8.0})
+	use_object_shell("painted_boards", "painted_boards", {"frame_pad": 12.0, "body_pad_x": 12.0, "body_pad_y": 8.0})
 
 
 func get_title() -> String:
@@ -205,7 +205,7 @@ func _build_map_card(plots: Array[Dictionary]) -> void:
 	content.add_child(card)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 5)
+	col.add_theme_constant_override("separation", 4)
 	card.add_child(col)
 
 	var tier_num := sim.get_harbor_tier()
@@ -257,7 +257,7 @@ func _build_plot_card(plot: Dictionary) -> void:
 
 	var card := PanelContainer.new()
 	card.name = "SelectedPlotCard"
-	card.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 14.0, 12.0))
+	card.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 16.0, 12.0))
 	content.add_child(card)
 
 	var col := VBoxContainer.new()
@@ -324,7 +324,7 @@ func _build_built_plot(col: VBoxContainer, pid: String, label: String, building_
 
 	var detail := VBoxContainer.new()
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail.add_theme_constant_override("separation", 5)
+	detail.add_theme_constant_override("separation", 4)
 	top.add_child(detail)
 
 	var title := _alfa_lbl(detail, bname, 20, HarborKit.INK_DARK)
@@ -366,7 +366,7 @@ func _build_built_plot(col: VBoxContainer, pid: String, label: String, building_
 
 	# Bottom action bar: quiet Open button on left, ONE orange upgrade button on right (if upgradable & Lv.1)
 	var actions := HBoxContainer.new()
-	actions.add_theme_constant_override("separation", 10)
+	actions.add_theme_constant_override("separation", 12)
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(actions)
 
@@ -432,7 +432,7 @@ func _build_smoker_plot(col: VBoxContainer, label: String, plot_name: String) ->
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	col.add_child(row)
 	row.add_child(_building_picture("smoker", "build", Vector2(72, 54)))
 	var info_col := VBoxContainer.new()
@@ -445,7 +445,7 @@ func _build_smoker_plot(col: VBoxContainer, label: String, plot_name: String) ->
 
 	col.add_child(HarborKit.make_dashed_divider(PAPER_DIVIDER, 6.0, 4.0))
 	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 10)
+	foot.add_theme_constant_override("separation", 12)
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(foot)
 
@@ -524,7 +524,7 @@ func _build_free_plot(col: VBoxContainer, pid: String, label: String, plot_name:
 	# Compare-first list: picture, name, effect (or unlock task + progress), price (mockup 09a)
 	var list_box := VBoxContainer.new()
 	list_box.name = "FreePlotOptions"
-	list_box.add_theme_constant_override("separation", 5)
+	list_box.add_theme_constant_override("separation", 4)
 	col.add_child(list_box)
 
 	for ch: Dictionary in choices:
@@ -561,9 +561,9 @@ func _build_free_plot(col: VBoxContainer, pid: String, label: String, plot_name:
 		var pad := MarginContainer.new()
 		pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		pad.add_theme_constant_override("margin_left", 8)
-		pad.add_theme_constant_override("margin_right", 10)
-		pad.add_theme_constant_override("margin_top", 5)
-		pad.add_theme_constant_override("margin_bottom", 5)
+		pad.add_theme_constant_override("margin_right", 12)
+		pad.add_theme_constant_override("margin_top", 4)
+		pad.add_theme_constant_override("margin_bottom", 4)
 		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		opt_btn.add_child(pad)
 		pad.add_child(row)
@@ -575,7 +575,7 @@ func _build_free_plot(col: VBoxContainer, pid: String, label: String, plot_name:
 
 		var text_col := VBoxContainer.new()
 		text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		text_col.add_theme_constant_override("separation", 1)
+		text_col.add_theme_constant_override("separation", 0)
 		text_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(text_col)
 
@@ -597,7 +597,7 @@ func _build_free_plot(col: VBoxContainer, pid: String, label: String, plot_name:
 
 	# Single primary orange action row at the bottom (mockup 09a)
 	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 10)
+	foot.add_theme_constant_override("separation", 12)
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(foot)
 
@@ -644,7 +644,7 @@ func _build_tier_tab() -> void:
 	# 1. Side-by-side tier comparison paper card (mockups 09c & 09d)
 	var comp := PanelContainer.new()
 	comp.name = "TierComparisonCard"
-	comp.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 10.0, 10.0))
+	comp.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 12.0, 12.0))
 	content.add_child(comp)
 
 	var grid := HBoxContainer.new()
@@ -762,7 +762,7 @@ func _build_next_tier_card(next_info: Dictionary) -> void:
 
 	var card := PanelContainer.new()
 	card.name = "NextTierCard"
-	card.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 14.0, 12.0))
+	card.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 16.0, 12.0))
 	content.add_child(card)
 
 	var col := VBoxContainer.new()
@@ -773,7 +773,7 @@ func _build_next_tier_card(next_info: Dictionary) -> void:
 	title.name = "NextTierTitle"
 
 	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 14)
+	cols.add_theme_constant_override("separation", 16)
 	col.add_child(cols)
 
 	# Left column: What you get
@@ -787,7 +787,7 @@ func _build_next_tier_card(next_info: Dictionary) -> void:
 	var need_col := VBoxContainer.new()
 	need_col.name = "TierRequirements"
 	need_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	need_col.add_theme_constant_override("separation", 5)
+	need_col.add_theme_constant_override("separation", 4)
 	cols.add_child(need_col)
 	_paper_lbl(need_col, "What you need", 13, true, HarborKit.INK_DARK)
 	for req: Dictionary in sim.get_tier_requirements():
@@ -799,7 +799,7 @@ func _build_next_tier_card(next_info: Dictionary) -> void:
 	var check := sim.can_upgrade_tier()
 	var can_build := bool(check.get("ok", false))
 	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 10)
+	foot.add_theme_constant_override("separation", 12)
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(foot)
 
@@ -827,7 +827,7 @@ func _build_constructing_card(next_info: Dictionary) -> void:
 
 	var card := PanelContainer.new()
 	card.name = "NextTierCard"
-	card.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 14.0, 12.0))
+	card.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 16.0, 12.0))
 	content.add_child(card)
 
 	var col := VBoxContainer.new()
@@ -838,7 +838,7 @@ func _build_constructing_card(next_info: Dictionary) -> void:
 	title.name = "NextTierTitle"
 
 	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 14)
+	cols.add_theme_constant_override("separation", 16)
 	col.add_child(cols)
 
 	var get_col := VBoxContainer.new()
@@ -914,7 +914,7 @@ func _build_top_tier_card() -> void:
 	var info := sim.get_tier_info()
 	var card := PanelContainer.new()
 	card.name = "TopTierCard"
-	card.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 14.0, 12.0))
+	card.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 16.0, 12.0))
 	content.add_child(card)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
@@ -1109,7 +1109,7 @@ func _flat_row_style(bg: Color, border: Color, bw: int) -> StyleBoxFlat:
 		sb.draw_center = bg.a > 0.0
 		sb.border_color = border
 		sb.set_border_width_all(bw)
-		sb.set_corner_radius_all(5)
+		sb.set_corner_radius_all(6)
 		return sb
 	) as StyleBoxFlat
 
@@ -1319,7 +1319,7 @@ class CoveMap extends Control:
 		sb.bg_color = bg
 		sb.border_color = border
 		sb.set_border_width_all(width)
-		sb.set_corner_radius_all(16)
+		sb.set_corner_radius_all(99)
 		sb.anti_aliasing_size = 1.2
 		_pin_styles[key] = sb
 		return sb

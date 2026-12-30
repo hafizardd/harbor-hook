@@ -27,6 +27,9 @@ jobs:
       - name: Check agent skill mirrors match .agents/skills
         run: node tools/sync-agent-skills.mjs --check
 
+      - name: Check that spacing, borders and corners stay on the scale
+        run: node tools/check-ui-scale.mjs
+
       - name: Check web export budgets statically
         run: node tools/check-web-budget.mjs --static
 

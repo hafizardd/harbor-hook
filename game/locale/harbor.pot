@@ -14467,7 +14467,7 @@ msgid "Fresh display"
 msgstr ""
 
 #: ui/panels/aquarium_panel.gd
-msgid "Income/d"
+msgid "Income a day"
 msgstr ""
 
 #: ui/panels/aquarium_panel.gd
@@ -14571,7 +14571,7 @@ msgid "Trophy Aquarium"
 msgstr ""
 
 #: ui/panels/aquarium_panel.gd
-msgid "Visitors/d"
+msgid "Visitors a day"
 msgstr ""
 
 #: ui/panels/boat_shed_panel.gd
@@ -16351,7 +16351,7 @@ msgid "%d to %d of %d crates"
 msgstr ""
 
 #: ui/panels/market_panel.gd
-msgid "Aquarium income: +$%.0f/d ($%.0f total)"
+msgid "Aquarium income: +$%.0f a day ($%.0f total)"
 msgstr ""
 
 #: ui/panels/market_panel.gd
@@ -16459,7 +16459,7 @@ msgid "Routes each crate to the buyer paying the most right now, accounting for 
 msgstr ""
 
 #: ui/panels/market_panel.gd
-msgid "Sales Counter: %d fresh fish/d at +30%%"
+msgid "Sales Counter: %d fresh fish a day at +30%%"
 msgstr ""
 
 #: ui/panels/market_panel.gd
@@ -16946,6 +16946,10 @@ msgstr ""
 msgid "Pick the best available hired skipper."
 msgstr ""
 
+#: ui/panels/plan_trip_panel.gd
+msgid "Plain hull"
+msgstr ""
+
 #: ui/panels/plan_trip_panel.gd ui/quest_jump.gd
 msgid "Plan Trip"
 msgstr ""
@@ -17000,10 +17004,6 @@ msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
 msgid "Sonar %d"
-msgstr ""
-
-#: ui/panels/plan_trip_panel.gd
-msgid "Std hull"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd

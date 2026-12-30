@@ -19,7 +19,7 @@ func setup(p_modal: HudModal, p_hud: HarborHUD) -> void:
 	hud = p_hud
 	name = "HarborMenu"
 	visible = false
-	add_theme_constant_override("separation", 10)
+	add_theme_constant_override("separation", 12)
 
 
 func open() -> void:
@@ -249,12 +249,12 @@ static func fact_tile(icon: String, value: String, caption: String, caption_colo
 	sb.set_corner_radius_all(8)
 	sb.content_margin_left = 6.0
 	sb.content_margin_right = 6.0
-	sb.content_margin_top = 7.0
+	sb.content_margin_top = 8.0
 	sb.content_margin_bottom = 6.0
 	tile.add_theme_stylebox_override("panel", sb)
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 1)
+	col.add_theme_constant_override("separation", 0)
 	tile.add_child(col)
 	var ic := TextureRect.new()
 	ic.texture = HudIcons.get_icon(icon)

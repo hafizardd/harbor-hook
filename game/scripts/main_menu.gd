@@ -429,9 +429,9 @@ func _style_chrome() -> void:
 	var sub_sb := get_theme_stylebox("panel", "PanelContainer") as StyleBoxFlat
 	if sub_sb != null:
 		var dup := sub_sb.duplicate() as StyleBoxFlat
-		dup.content_margin_left = 18.0
-		dup.content_margin_right = 18.0
-		dup.content_margin_top = 14.0
+		dup.content_margin_left = 16.0
+		dup.content_margin_right = 16.0
+		dup.content_margin_top = 16.0
 		dup.content_margin_bottom = 16.0
 		_sub_card.add_theme_stylebox_override("panel", dup)
 
@@ -440,7 +440,7 @@ func _style_nav_button(btn: Button, icon_name: String, primary: bool) -> void:
 	btn.add_theme_font_override("font", HEADING_FONT)
 	btn.add_theme_font_size_override("font_size", 16)
 	btn.add_theme_constant_override("icon_max_width", 18)
-	btn.add_theme_constant_override("h_separation", 10)
+	btn.add_theme_constant_override("h_separation", 12)
 	if icon_name != "":
 		btn.icon = HudIcons.get_icon(icon_name, Color.WHITE if primary else Color(0, 0, 0, 0))
 	if primary:
@@ -452,10 +452,10 @@ func _style_quiet_button(btn: Button, icon_name: String) -> void:
 	normal.bg_color = Color(0.05, 0.12, 0.16, 0.42)
 	normal.border_color = Color(0.98, 0.94, 0.86, 0.24)
 	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(10)
-	normal.content_margin_left = 14.0
-	normal.content_margin_right = 14.0
-	normal.content_margin_top = 7.0
+	normal.set_corner_radius_all(8)
+	normal.content_margin_left = 16.0
+	normal.content_margin_right = 16.0
+	normal.content_margin_top = 8.0
 	normal.content_margin_bottom = 8.0
 	var hover := normal.duplicate() as StyleBoxFlat
 	hover.bg_color = Color(0.08, 0.18, 0.24, 0.68)

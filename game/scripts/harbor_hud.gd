@@ -1233,9 +1233,9 @@ func _build_layout() -> void:
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 12)
-	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_top", 12)
 	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_bottom", 10)
+	margin.add_theme_constant_override("margin_bottom", 12)
 	add_child(margin)
 
 	var root_vbox := VBoxContainer.new()
@@ -1248,13 +1248,13 @@ func _build_layout() -> void:
 	var top_row := HBoxContainer.new()
 	top_row.name = "TopRow"
 	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_row.add_theme_constant_override("separation", 10)
+	top_row.add_theme_constant_override("separation", 12)
 	root_vbox.add_child(top_row)
 
 	var stats_panel := PanelContainer.new()
 	stats_panel.name = "TopLeftStats"
 	_stats_panel = stats_panel
-	stats_panel.add_theme_stylebox_override("panel", _slim_chrome_style(12.0, 5.0))
+	stats_panel.add_theme_stylebox_override("panel", _slim_chrome_style(12.0, 4.0))
 	top_row.add_child(stats_panel)
 	var stats_hbox := HBoxContainer.new()
 	stats_hbox.add_theme_constant_override("separation", 12)
@@ -1275,7 +1275,7 @@ func _build_layout() -> void:
 	_harbor_chip.add_theme_font_size_override("font_size", 12)
 	_harbor_chip.add_theme_constant_override("icon_max_width", 13)
 	_harbor_chip.visible = false
-	_tighten_button_style(_harbor_chip, false, 8.0, 1.0)
+	_tighten_button_style(_harbor_chip, false, 8.0, 0.0)
 	_harbor_chip.pressed.connect(func() -> void: open_panel("branch"))
 	stats_hbox.add_child(_harbor_chip)
 
@@ -1287,10 +1287,10 @@ func _build_layout() -> void:
 	var time_panel := PanelContainer.new()
 	time_panel.name = "TopRightTimeBar"
 	_time_panel = time_panel
-	time_panel.add_theme_stylebox_override("panel", _slim_chrome_style(10.0, 4.0))
+	time_panel.add_theme_stylebox_override("panel", _slim_chrome_style(12.0, 4.0))
 	top_row.add_child(time_panel)
 	var tr_box := HBoxContainer.new()
-	tr_box.add_theme_constant_override("separation", 5)
+	tr_box.add_theme_constant_override("separation", 4)
 	time_panel.add_child(tr_box)
 
 	_date_lbl = Label.new()
@@ -1338,7 +1338,7 @@ func _build_layout() -> void:
 	_pause_btn.toggle_mode = true
 	_pause_btn.custom_minimum_size = Vector2(26, 26)
 	_pause_btn.add_theme_constant_override("icon_max_width", 12)
-	_tighten_button_style(_pause_btn, false, 5.0, 2.0)
+	_tighten_button_style(_pause_btn, false, 4.0, 2.0)
 	_pause_btn.pressed.connect(toggle_pause)
 	tr_box.add_child(_pause_btn)
 
@@ -1350,7 +1350,7 @@ func _build_layout() -> void:
 	_speed_cycle_btn.tooltip_text = "Speed: 1× (click to cycle 1×, 2×, 3×)"
 	_speed_cycle_btn.custom_minimum_size = Vector2(30, 26)
 	_speed_cycle_btn.add_theme_font_size_override("font_size", 11)
-	_tighten_button_style(_speed_cycle_btn, false, 5.0, 2.0)
+	_tighten_button_style(_speed_cycle_btn, false, 4.0, 2.0)
 	_speed_cycle_btn.pressed.connect(func() -> void:
 		if _speed_level == 0:
 			set_speed(_last_play_speed)
@@ -1376,7 +1376,7 @@ func _build_layout() -> void:
 	save_btn.icon = HudIcons.get_icon("save")
 	save_btn.custom_minimum_size = Vector2(26, 26)
 	save_btn.add_theme_constant_override("icon_max_width", 13)
-	_tighten_button_style(save_btn, false, 5.0, 2.0)
+	_tighten_button_style(save_btn, false, 4.0, 2.0)
 	save_btn.tooltip_text = "Save / load (3 slots + autosave)"
 	save_btn.pressed.connect(func() -> void: open_panel("saves"))
 	tr_box.add_child(save_btn)
@@ -1388,7 +1388,7 @@ func _build_layout() -> void:
 	_day_night_btn.custom_minimum_size = Vector2(26, 26)
 	_day_night_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_day_night_btn.add_theme_constant_override("icon_max_width", 13)
-	_tighten_button_style(_day_night_btn, false, 5.0, 2.0)
+	_tighten_button_style(_day_night_btn, false, 4.0, 2.0)
 	_day_night_btn.tooltip_text = "Skip ahead to night (N)"
 	_day_night_btn.pressed.connect(func() -> void: day_night_toggled.emit())
 	tr_box.add_child(_day_night_btn)
@@ -1399,7 +1399,7 @@ func _build_layout() -> void:
 	menu_btn.custom_minimum_size = Vector2(26, 26)
 	menu_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_btn.add_theme_constant_override("icon_max_width", 13)
-	_tighten_button_style(menu_btn, false, 5.0, 2.0)
+	_tighten_button_style(menu_btn, false, 4.0, 2.0)
 	menu_btn.tooltip_text = "Harbor menu (Esc): save, settings, help and the title screen"
 	menu_btn.pressed.connect(open_harbor_menu)
 	tr_box.add_child(menu_btn)
@@ -1424,7 +1424,7 @@ func _build_layout() -> void:
 	_tracker_card_lbl.visible = false
 	_tracker_box = VBoxContainer.new()
 	_tracker_box.visible = true
-	_tracker_box.add_theme_constant_override("separation", 5)
+	_tracker_box.add_theme_constant_override("separation", 4)
 	_tracker_card_lbl.get_parent().add_child(_tracker_box)
 
 	var mid_spacer := Control.new()
@@ -1436,7 +1436,7 @@ func _build_layout() -> void:
 	right_col.name = "RightCol"
 	right_col.custom_minimum_size = Vector2(186, 0)
 	right_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right_col.add_theme_constant_override("separation", 5)
+	right_col.add_theme_constant_override("separation", 4)
 	mid_row.add_child(right_col)
 
 	_trip_card_lbl = _add_titled_card(right_col, "TripCard", "Fleet", false)
@@ -1493,7 +1493,7 @@ func _build_layout() -> void:
 		btn.custom_minimum_size = Vector2(0, 32)
 		btn.add_theme_font_size_override("font_size", 11)
 		btn.add_theme_constant_override("icon_max_width", 14)
-		_tighten_button_style(btn, bool(spec[2]), 10.0, 3.0)
+		_tighten_button_style(btn, bool(spec[2]), 12.0, 4.0)
 		_style_locked_dock_button(btn)
 		var pid: String = str(spec[1])
 		if pid == "chart":
@@ -1513,7 +1513,7 @@ func _build_layout() -> void:
 			badge_style.set_corner_radius_all(8)
 			badge_style.content_margin_left = 6.0
 			badge_style.content_margin_right = 6.0
-			badge_style.content_margin_top = 1.0
+			badge_style.content_margin_top = 0.0
 			badge_style.content_margin_bottom = 2.0
 			_perk_badge.add_theme_stylebox_override("panel", badge_style)
 			_perk_badge_lbl = Label.new()
@@ -1641,11 +1641,11 @@ func _build_layout() -> void:
 	toast_style.border_width_top = 1
 	toast_style.border_width_right = 1
 	toast_style.border_width_bottom = 3
-	toast_style.set_corner_radius_all(10)
+	toast_style.set_corner_radius_all(8)
 	toast_style.content_margin_left = 12.0
-	toast_style.content_margin_right = 14.0
+	toast_style.content_margin_right = 16.0
 	toast_style.content_margin_top = 6.0
-	toast_style.content_margin_bottom = 7.0
+	toast_style.content_margin_bottom = 8.0
 	toast_style.shadow_color = Color(0.04, 0.10, 0.14, 0.24)
 	toast_style.shadow_size = 8
 	toast_style.shadow_offset = Vector2(0, 3)
@@ -1655,7 +1655,7 @@ func _build_layout() -> void:
 	var toast_row := HBoxContainer.new()
 	toast_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	toast_row.add_theme_constant_override("separation", 7)
+	toast_row.add_theme_constant_override("separation", 8)
 	_toast_panel.add_child(toast_row)
 	var toast_dot := Panel.new()
 	toast_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1746,7 +1746,7 @@ func consume_recent_crew_level_up(staff_id: String) -> int:
 func _build_views_card(parent: HBoxContainer) -> void:
 	var pc := PanelContainer.new()
 	pc.name = "ViewsCard"
-	pc.add_theme_stylebox_override("panel", _slim_chrome_style(5.0, 4.0))
+	pc.add_theme_stylebox_override("panel", _slim_chrome_style(4.0, 4.0))
 	pc.modulate.a = 0.72
 	pc.mouse_entered.connect(func() -> void: pc.modulate.a = 1.0)
 	pc.mouse_exited.connect(func() -> void: pc.modulate.a = 0.72)
@@ -1881,7 +1881,7 @@ func _rebuild_tracker_card(focused: Dictionary) -> void:
 		return
 	var line := HBoxContainer.new()
 	line.name = "TrackerGoal"
-	line.add_theme_constant_override("separation", 5)
+	line.add_theme_constant_override("separation", 4)
 	line.tooltip_text = Loc.f("Season goal: %s. Open the calendar with Y.", str(goal["name"]))
 	line.mouse_filter = Control.MOUSE_FILTER_PASS
 	_tracker_box.add_child(line)
@@ -1924,7 +1924,7 @@ func _build_quest_rows(focused: Dictionary) -> void:
 	else:
 		var qtype := str(focused.get("type", ""))
 		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 3)
+		vb.add_theme_constant_override("separation", 4)
 		_tracker_box.add_child(vb)
 		if qtype == "story" and not chapter.is_empty():
 			var where := Label.new()
@@ -1946,7 +1946,7 @@ func _build_quest_rows(focused: Dictionary) -> void:
 			chap_row.add_child(step)
 			vb.add_child(chap_row)
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 5)
+		row.add_theme_constant_override("separation", 4)
 		vb.add_child(row)
 		var ic := TextureRect.new()
 		ic.texture = HudIcons.get_icon("quest" if qtype == "story" else ("contract" if qtype == "contract" else "board"), ACCENT_ORANGE if qtype == "story" else HudIcons.TEAL)
@@ -2012,7 +2012,7 @@ func _build_quest_rows(focused: Dictionary) -> void:
 				if gsb != null:
 					gsb.content_margin_left = 8.0
 					gsb.content_margin_right = 8.0
-					gsb.content_margin_top = 3.0
+					gsb.content_margin_top = 4.0
 					gsb.content_margin_bottom = 4.0
 					gsb.border_width_bottom = 1 if state_name in ["pressed", "hover_pressed"] else 2
 			go_btn.pressed.connect(func() -> void: QuestJump.perform(self, open_obj))
@@ -2167,10 +2167,10 @@ func _rebuild_goal_rows() -> void:
 func _add_titled_card(parent: VBoxContainer, card_name: String, title: String, start_collapsed: bool = false) -> Label:
 	var pc := PanelContainer.new()
 	pc.name = card_name
-	pc.add_theme_stylebox_override("panel", _slim_chrome_style(8.0, 5.0))
+	pc.add_theme_stylebox_override("panel", _slim_chrome_style(8.0, 4.0))
 	parent.add_child(pc)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 3)
+	vb.add_theme_constant_override("separation", 4)
 	pc.add_child(vb)
 
 	# Justify-between header button: title left, live summary pill + chevron right.
@@ -2185,7 +2185,7 @@ func _add_titled_card(parent: VBoxContainer, card_name: String, title: String, s
 	var hrow := HBoxContainer.new()
 	hrow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hrow.add_theme_constant_override("separation", 5)
+	hrow.add_theme_constant_override("separation", 4)
 	hdr_btn.add_child(hrow)
 
 	var tl := Label.new()
@@ -2238,17 +2238,17 @@ func _set_card_summary(card_name: String, text: String) -> void:
 		lbl.text = text
 
 
-func _slim_chrome_style(pad_x: float = 9.0, pad_y: float = 5.0) -> StyleBoxFlat:
+func _slim_chrome_style(pad_x: float = 8.0, pad_y: float = 4.0) -> StyleBoxFlat:
 	var csb := StyleBoxFlat.new()
 	csb.bg_color = Color(0.988, 0.969, 0.925, 0.94)
 	csb.border_color = Color(0.80, 0.70, 0.55)
 	csb.set_border_width_all(1)
 	csb.border_width_bottom = 2
-	csb.set_corner_radius_all(10)
+	csb.set_corner_radius_all(8)
 	csb.content_margin_left = pad_x
 	csb.content_margin_right = pad_x
 	csb.content_margin_top = pad_y
-	csb.content_margin_bottom = pad_y + 1.0
+	csb.content_margin_bottom = pad_y
 	csb.shadow_color = Color(0.04, 0.10, 0.14, 0.14)
 	csb.shadow_size = 6
 	csb.shadow_offset = Vector2(0, 2)
@@ -2295,10 +2295,10 @@ func _tighten_button_style(btn: Button, primary: bool, pad_x: float = 8.0, pad_y
 		for st in BUTTON_STATES:
 			var psb := btn.get_theme_stylebox(st) as StyleBoxFlat
 			if psb != null:
-				psb.content_margin_left = pad_x + 2.0
-				psb.content_margin_right = pad_x + 2.0
+				psb.content_margin_left = pad_x
+				psb.content_margin_right = pad_x
 				if pad_y >= 0.0:
-					psb.content_margin_top = pad_y + 1.0
+					psb.content_margin_top = pad_y
 					psb.content_margin_bottom = pad_y + 2.0
 					psb.border_width_bottom = 1 if st.ends_with("pressed") else 2
 		return
@@ -2328,12 +2328,12 @@ func _style_primary_button(btn: Button) -> void:
 static func style_primary(btn: Button) -> void:
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = ACCENT_ORANGE
-	normal.set_corner_radius_all(10)
-	normal.border_width_bottom = 4
+	normal.set_corner_radius_all(8)
+	normal.border_width_bottom = 3
 	normal.border_color = Color(0.70, 0.27, 0.09)
 	normal.content_margin_left = 16.0
 	normal.content_margin_right = 16.0
-	normal.content_margin_top = 7.0
+	normal.content_margin_top = 8.0
 	normal.content_margin_bottom = 8.0
 	normal.anti_aliasing_size = 1.2
 	var hover := normal.duplicate() as StyleBoxFlat
@@ -2455,7 +2455,7 @@ func _on_harbor_tier_completed(tier_info: Dictionary) -> void:
 func _attach_card_box(hidden_lbl: Label, start_collapsed: bool = false) -> VBoxContainer:
 	var vb := VBoxContainer.new()
 	vb.visible = not start_collapsed
-	vb.add_theme_constant_override("separation", 3)
+	vb.add_theme_constant_override("separation", 4)
 	hidden_lbl.get_parent().add_child(vb)
 	return vb
 
@@ -2510,8 +2510,8 @@ func _card_bar(parent: Node, val: float, max_val: float, fill_col: Color) -> voi
 	bar.value = clampf(val, 0.0, bar.max_value)
 	bar.show_percentage = false
 	bar.custom_minimum_size = Vector2(0, 4)
-	var bg := _cached_flat_style("bar_bg", Color(0.88, 0.84, 0.76), 3)
-	var fg := _cached_flat_style("bar_fg|" + fill_col.to_html(true), fill_col, 3)
+	var bg := _cached_flat_style("bar_bg", Color(0.88, 0.84, 0.76), 4)
+	var fg := _cached_flat_style("bar_fg|" + fill_col.to_html(true), fill_col, 4)
 	bar.add_theme_stylebox_override("background", bg)
 	bar.add_theme_stylebox_override("fill", fg)
 	parent.add_child(bar)
@@ -2582,7 +2582,7 @@ func _rebuild_stock_card(gc: Dictionary) -> void:
 		var pc := PanelContainer.new()
 		pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var c: Color = gcols[g]
-		var sb := _cached_flat_style("grade_pip|" + g, Color(c.r, c.g, c.b, 0.12), 5, 4.0, 1.0, 2.0)
+		var sb := _cached_flat_style("grade_pip|" + g, Color(c.r, c.g, c.b, 0.12), 6, 4.0, 0.0, 2.0)
 		pc.add_theme_stylebox_override("panel", sb)
 		var l := Label.new()
 		l.text = Loc.f("%s %d", [g, int(gc.get(g, 0))])
