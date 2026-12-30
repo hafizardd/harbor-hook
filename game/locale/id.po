@@ -12574,3 +12574,405 @@ msgstr "Jalan ke Sana"
 
 msgid "Walk there and pick it up."
 msgstr "Jalan ke sana dan ambil."
+
+msgid "A shoal of sardines has come in close to the pier."
+msgstr "Kawanan sarden mendekat ke dermaga."
+
+msgid "Herring are jumping off the end of the pier."
+msgstr "Haring berlompatan di ujung dermaga."
+
+msgid "Mackerel are chasing small fry through the cove."
+msgstr "Makarel sedang mengejar ikan kecil di teluk."
+
+msgid "Fog on the water. On mornings like this the shy fish come close."
+msgstr "Kabut di laut. Di pagi seperti ini ikan pemalu berani mendekat."
+
+msgid "The sea is as still as glass today. Good for rare fish."
+msgstr "Laut hari ini setenang kaca. Bagus untuk ikan langka."
+
+msgid "A mainland cook is short of %s. Every buyer pays more for it today."
+msgstr "Seorang koki daratan kekurangan %s. Hari ini semua pembeli membayar lebih."
+
+msgid "A wedding on the slope needs %s. It sells for more today."
+msgstr "Ada pernikahan di lereng yang butuh %s. Hari ini harganya naik."
+
+msgid "A painter has set up her easel in town."
+msgstr "Ada pelukis memasang kanvasnya di kota."
+
+msgid "Painter"
+msgstr "Pelukis"
+
+msgid "I've been trying to paint your harbor since sunrise. It keeps moving. What color would you call that water?"
+msgstr "Dari subuh aku mencoba melukis pelabuhanmu, tapi pemandangannya berubah terus. Menurutmu, air itu warna apa?"
+
+msgid "Green, like old glass"
+msgstr "Hijau, seperti kaca tua"
+
+msgid "Old glass! Yes. I'll hang it in the city with your harbor's name under it."
+msgstr "Kaca tua! Benar. Akan kupajang di kota, dengan nama pelabuhanmu di bawahnya."
+
+msgid "Depends who's looking"
+msgstr "Tergantung siapa yang melihat"
+
+msgid "Hm. That's worth more than a color. Take this, I sold a sketch this morning."
+msgstr "Hm. Itu lebih berharga dari sekadar warna. Ini, tadi pagi sketsaku laku satu."
+
+msgid "A visitor is walking round in circles in town."
+msgstr "Seorang pengunjung berputar-putar di kota."
+
+msgid "Lost visitor"
+msgstr "Pengunjung tersesat"
+
+msgid "Excuse me. The map says there's a hotel here. The map is from before I was born."
+msgstr "Permisi. Kata peta ini ada hotel di sini. Petanya lebih tua dari umurku."
+
+msgid "Send him to Pella"
+msgstr "Arahkan ke Pella"
+
+msgid "Soup and a room upstairs? That beats a hotel. Thank you!"
+msgstr "Ada sup dan kamar di atas? Lebih enak dari hotel. Terima kasih!"
+
+msgid "Draw him a new map"
+msgstr "Gambarkan peta baru"
+
+msgid "You even drew the gull. I'll pay you for this, no, I insist."
+msgstr "Camarnya pun kamu gambar. Ini kubayar. Tidak, jangan menolak."
+
+msgid "A boy sits on the quay with a broken rod."
+msgstr "Seorang anak duduk di dermaga dengan joran patah."
+
+msgid "Boy with a rod"
+msgstr "Anak dengan joran"
+
+msgid "It was Grandpa's. It broke on the very first cast. Do you think he'll notice?"
+msgstr "Ini punya Kakek. Patah di lemparan pertama. Kira-kira Kakek bakal sadar tidak?"
+
+msgid "Mend it together"
+msgstr "Perbaiki bersama"
+
+msgid "You wind the thread the way he does! I'm going to be a fisher too. A better one than you."
+msgstr "Cara kamu melilit benangnya sama seperti Kakek! Nanti aku juga jadi nelayan. Lebih hebat darimu."
+
+msgid "Tell Grandpa the truth"
+msgstr "Jujur saja ke Kakek"
+
+msgid "He laughed! He broke it himself, years ago. He said to give you this."
+msgstr "Kakek malah tertawa! Dulu dia juga pernah mematahkannya. Katanya ini buat kamu."
+
+msgid "Someone from the old fleet has come back for a day."
+msgstr "Seorang awak armada lama pulang untuk sehari."
+
+msgid "Old sailor"
+msgstr "Pelaut tua"
+
+msgid "I only came to see if it was still here. I left on the Grete. Twelve of us stood at the rail and nobody waved."
+msgstr "Aku cuma mau memastikan tempat ini masih ada. Dulu aku pergi naik kapal Grete. Kami dua belas orang berdiri di pagar kapal, dan tidak ada yang melambai."
+
+msgid "The harbor is waking up again"
+msgstr "Pelabuhannya mulai hidup lagi"
+
+msgid "I saw the boats. I'll tell the others. Some of them still have the keys to their houses."
+msgstr "Aku lihat kapal-kapalnya. Akan kuceritakan ke yang lain. Beberapa masih menyimpan kunci rumahnya."
+
+msgid "Did you know my aunt?"
+msgstr "Kenal bibiku?"
+
+msgid "Solveig? She paid my ticket. She paid for half of us. She never told you? Then I shouldn't have either."
+msgstr "Solveig? Dia yang membayar tiketku. Separuh dari kami dibayari dia. Dia tidak cerita? Wah, seharusnya aku juga diam."
+
+msgid "A reporter from the mainland is asking questions."
+msgstr "Seorang wartawan dari daratan sedang bertanya-tanya."
+
+msgid "Reporter"
+msgstr "Wartawan"
+
+msgid "My editor wants a sad story about a dying island. Is this one dying?"
+msgstr "Redakturku minta cerita sedih soal pulau yang sekarat. Pulau ini sekarat tidak?"
+
+msgid "Come and see the fish"
+msgstr "Mari lihat ikannya"
+
+msgid "Oh, he'll hate this. It isn't sad at all. Page three, with a photograph!"
+msgstr "Wah, dia pasti kesal. Ini sama sekali tidak sedih. Halaman tiga, lengkap dengan foto!"
+
+msgid "Ask the mayor"
+msgstr "Tanya wali kota"
+
+msgid "She talked for two hours and gave me a list of windows. I think I'm moving here."
+msgstr "Dia bicara dua jam dan memberiku daftar jendela. Sepertinya aku mau pindah ke sini."
+
+msgid "A bird-watcher is lying in the grass, very still."
+msgstr "Seorang pengamat burung tiduran di rumput, diam sekali."
+
+msgid "Bird-watcher"
+msgstr "Pengamat burung"
+
+msgid "Shh. Behind you. No, don't turn round. It has a fish in its beak and I think it's one of yours."
+msgstr "Sst. Di belakangmu. Jangan menoleh. Dia membawa ikan di paruhnya, dan sepertinya itu ikanmu."
+
+msgid "Stand very still"
+msgstr "Diam tidak bergerak"
+
+msgid "It's gone. Four minutes! You're the first person who stayed quiet. They fish where the fry are, you know. Look there."
+msgstr "Sudah terbang. Empat menit! Baru kamu yang bisa diam. Burung itu mencari ikan di tempat anak ikan berkumpul. Lihat ke sana."
+
+msgid "Shout \"Thief!\""
+msgstr "Teriak \"Maling!\""
+
+msgid "Well, it dropped the fish. And this shiny thing from its nest. You'd better have it."
+msgstr "Ya sudah, ikannya dijatuhkan. Ada juga benda mengilap dari sarangnya. Buat kamu saja."
+
+msgid "Somebody is playing the fiddle in town."
+msgstr "Ada yang memainkan biola di kota."
+
+msgid "Fiddler"
+msgstr "Pemain biola"
+
+msgid "I play one tune on every island. People here used to know a song about a red lantern. Can you hum it?"
+msgstr "Di tiap pulau aku memainkan satu lagu. Dulu orang sini punya lagu tentang lentera merah. Kamu bisa menyenandungkannya?"
+
+msgid "Hum what you remember"
+msgstr "Senandungkan seingatmu"
+
+msgid "That's not it at all. It's better! I'll call it after your pier."
+msgstr "Bukan itu lagunya. Tapi ini lebih bagus! Akan kunamai seperti dermagamu."
+
+msgid "Ebbe will know it"
+msgstr "Ebbe pasti tahu"
+
+msgid "He sang all nine verses. Two of them aren't fit for children. Here, my share of the hat."
+msgstr "Dia hafal sembilan baitnya. Dua di antaranya tidak pantas didengar anak-anak. Ini, bagian dari hasil ngamenku."
+
+msgid "A scales inspector is checking the harbor today."
+msgstr "Petugas timbangan memeriksa pelabuhan hari ini."
+
+msgid "Inspector"
+msgstr "Petugas"
+
+msgid "Your scales are four grams off. In the customer's favor. In nineteen years I have never seen that."
+msgstr "Timbanganmu meleset empat gram. Dan yang untung pembeli. Sembilan belas tahun bekerja, baru kali ini kulihat."
+
+msgid "Leave it like that"
+msgstr "Biarkan begitu"
+
+msgid "I'll write \"accurate\". And I'll tell people where to buy their fish."
+msgstr "Kutulis \"akurat\". Dan akan kuberi tahu orang-orang harus beli ikan di mana."
+
+msgid "Set it right, please"
+msgstr "Tolong dibetulkan"
+
+msgid "Done. And I'll show you how to read the small weights, it saves you money."
+msgstr "Beres. Sekalian kuajari membaca anak timbangan yang kecil, supaya kamu lebih hemat."
+
+msgid "The wind took somebody's hat last night."
+msgstr "Semalam angin menerbangkan topi seseorang."
+
+msgid "A captain's hat"
+msgstr "Topi kapten"
+
+msgid "It's Hal's. He pretends he hadn't noticed it was gone."
+msgstr "Punya Hal. Dia pura-pura baru sadar topinya hilang."
+
+msgid "Somebody in town can't see a thing today."
+msgstr "Ada orang di kota yang hari ini tidak bisa melihat jelas."
+
+msgid "A pair of glasses"
+msgstr "Kacamata"
+
+msgid "Noor's reading glasses. She had been writing with her nose on the page."
+msgstr "Kacamata baca Noor. Dari tadi dia menulis dengan hidung menempel di kertas."
+
+msgid "Pella has turned the whole café upside down."
+msgstr "Pella membongkar seisi kafe."
+
+msgid "A red scarf"
+msgstr "Syal merah"
+
+msgid "Pella's scarf. She ties it on and the shutters go up again."
+msgstr "Syal Pella. Begitu dipakai, dia langsung membuka kafenya lagi."
+
+msgid "There is no hammering from the slipway today. Odd."
+msgstr "Hari ini tidak ada bunyi palu dari slipway. Aneh."
+
+msgid "A worn hammer"
+msgstr "Palu usang"
+
+msgid "Gunnar's hammer. \"I put it exactly there,\" he says. He did not."
+msgstr "Palu Gunnar. \"Memang kutaruh di situ,\" katanya. Padahal tidak."
+
+msgid "The ferry captain is in a bad mood this morning."
+msgstr "Kapten feri sedang tidak enak hati pagi ini."
+
+msgid "A thermos"
+msgstr "Termos"
+
+msgid "Juno's thermos, and the tea is still warm. She pours you the first cup."
+msgstr "Termos Juno, dan tehnya masih hangat. Dia menuangkan cangkir pertama untukmu."
+
+msgid "Mara is looking under every bench on the quay."
+msgstr "Mara mencari sampai ke kolong bangku di dermaga."
+
+msgid "A folding knife"
+msgstr "Pisau lipat"
+
+msgid "Mara's knife. She says you owe her nothing for finding it, which is how she says thank you."
+msgstr "Pisau Mara. Katanya kamu tidak berutang apa-apa. Itu caranya berterima kasih."
+
+msgid "Crates have washed ashore after the wind."
+msgstr "Ada peti hanyut ke darat setelah angin kencang."
+
+msgid "A crate of rope"
+msgstr "Peti berisi tali"
+
+msgid "Good rope, hardly wet."
+msgstr "Talinya bagus, hampir tidak basah."
+
+msgid "A crate of oranges"
+msgstr "Peti berisi jeruk"
+
+msgid "Oranges! The children on the slope are quicker than you."
+msgstr "Jeruk! Anak-anak lereng lebih cepat darimu."
+
+msgid "An empty crate"
+msgstr "Peti kosong"
+
+msgid "Empty. Gunnar still pays for the boards."
+msgstr "Kosong. Tapi papannya tetap dibeli Gunnar."
+
+msgid "The children have hidden a treasure and left clues."
+msgstr "Anak-anak menyembunyikan harta dan meninggalkan petunjuk."
+
+msgid "A clue in crayon"
+msgstr "Petunjuk dari krayon"
+
+msgid "\"The tresure is NOT here.\" Good to know."
+msgstr "\"Hartanya BUKAN di sini.\" Baiklah."
+
+msgid "Another clue"
+msgstr "Petunjuk lain"
+
+msgid "A drawing of a cat, or possibly of Gunnar."
+msgstr "Gambar kucing, atau mungkin Gunnar."
+
+msgid "The treasure"
+msgstr "Harta karun"
+
+msgid "Two shells, a button and a coin. You leave a new shell in the box."
+msgstr "Dua kerang, satu kancing, dan satu koin. Kamu menaruh kerang baru di dalamnya."
+
+msgid "The storm ropes came loose and floats lie everywhere."
+msgstr "Tali pengikat lepas dan pelampung berserakan."
+
+msgid "A glass float"
+msgstr "Pelampung kaca"
+
+msgid "Hand-blown, from before the war. The shop gives you a fair price."
+msgstr "Buatan tangan, dari zaman sebelum perang. Toko membelinya dengan harga pantas."
+
+msgid "A cork float"
+msgstr "Pelampung gabus"
+
+msgid "Back on the net it goes."
+msgstr "Kembali ke jaringnya."
+
+msgid "A painted float"
+msgstr "Pelampung bercat"
+
+msgid "Red and white, your aunt's colors. You keep this one."
+msgstr "Merah putih, warna Bibi. Yang ini kamu simpan."
+
+msgid "A spiral shell"
+msgstr "Kerang spiral"
+
+msgid "Juno buys them for the ferry window."
+msgstr "Juno membelinya untuk hiasan jendela feri."
+
+msgid "A fan shell"
+msgstr "Kerang kipas"
+
+msgid "Whole, not one chip. A visitor would pay for that."
+msgstr "Utuh, tanpa cacat. Pengunjung pasti mau beli."
+
+msgid "A piece of driftwood"
+msgstr "Kayu apung"
+
+msgid "Dry and light. Gunnar takes it for kindling."
+msgstr "Kering dan ringan. Gunnar mau untuk kayu bakar."
+
+msgid "A twisted branch"
+msgstr "Dahan meliuk"
+
+msgid "It looks like an eel. You learn something about eels."
+msgstr "Mirip belut. Lumayan, jadi tahu sedikit soal belut."
+
+msgid "Wild thyme"
+msgstr "Timi liar"
+
+msgid "Pella will put it in the soup."
+msgstr "Pella akan memasukkannya ke sup."
+
+msgid "Sea fennel"
+msgstr "Adas laut"
+
+msgid "It smells of salt and lemon. Pella is delighted."
+msgstr "Wanginya seperti garam dan lemon. Pella senang sekali."
+
+msgid "An old coin"
+msgstr "Koin lama"
+
+msgid "Worn smooth. It still buys a coffee."
+msgstr "Sudah halus, tapi masih laku untuk secangkir kopi."
+
+msgid "A gull's feather"
+msgstr "Bulu camar"
+
+msgid "Noor writes down the date and thanks you twice."
+msgstr "Noor mencatat tanggalnya dan berterima kasih dua kali."
+
+msgid "A brass hook"
+msgstr "Kait kuningan"
+
+msgid "Bent, but good brass."
+msgstr "Bengkok, tapi kuningannya bagus."
+
+msgid "A page of knots"
+msgstr "Selembar gambar simpul"
+
+msgid "Seven knots, neatly drawn. You try them all."
+msgstr "Tujuh simpul, digambar rapi. Kamu mencoba semuanya."
+
+msgid "Whoever finds this: I'm testing whether a bottle thrown from the pier comes back to the pier. If you are me, put the kettle on. S."
+msgstr "Untuk siapa pun yang menemukan ini: aku sedang menguji apakah botol yang dilempar dari dermaga akan kembali ke dermaga. Kalau kamu ternyata aku, jerang airnya. S."
+
+msgid "It came back! Three weeks. So this bay keeps what you give it. I'll go on writing, then. It's cheaper than a diary and the sea doesn't interrupt."
+msgstr "Ternyata kembali! Tiga minggu. Berarti teluk ini menyimpan apa yang kita beri. Kalau begitu aku terus menulis. Lebih murah dari buku harian, dan laut tidak suka memotong pembicaraan."
+
+msgid "The last boats left today. Everybody was very polite. I gave out sandwiches as if it were a picnic. Afterward I sat in the shack and couldn't find one thing to be angry at."
+msgstr "Hari ini kapal-kapal terakhir pergi. Semua orang sopan sekali. Aku membagikan roti lapis seolah sedang piknik. Setelah itu aku duduk di pondok dan tidak menemukan satu pun yang bisa kumarahi."
+
+msgid "I paid some of the tickets. Don't tell Ingrid, she'd put it in a ledger. If people have to go, they should at least go with something in their pocket."
+msgstr "Beberapa tiket aku yang bayar. Jangan bilang Ingrid, nanti dia catat di buku. Kalau orang memang harus pergi, setidaknya jangan dengan saku kosong."
+
+msgid "My sister's child stayed with me this summer. Fell in twice, laughed both times, asked what every single fish was called. I made up four of the names. I hope they never check."
+msgstr "Musim panas ini anak saudaraku menginap. Dua kali tercebur, dua kali tertawa, dan menanyakan nama setiap ikan. Empat nama kukarang sendiri. Semoga tidak pernah diperiksa."
+
+msgid "A man in clean boots came with a pen. I gave him coffee. He looked at the water for a long time and I thought: you've lost one of these already, haven't you?"
+msgstr "Seorang pria bersepatu bersih datang membawa pena. Kusuguhi kopi. Lama sekali dia memandangi laut, dan aku berpikir: kamu pernah kehilangan yang seperti ini, ya?"
+
+msgid "The lamp is out and Ebbe won't talk about it. I steered home by the church bell. I've never told him I could hear he was crying. I brought him coffee."
+msgstr "Lampu mercusuar padam dan Ebbe tidak mau membahasnya. Aku pulang dipandu lonceng gereja. Tidak pernah kubilang padanya bahwa aku mendengar dia menangis. Kubawakan kopi."
+
+msgid "The doctor on the mainland is very young and very kind and used the word \"seasons\". I told him we have four of them here. He didn't laugh. So it's like that."
+msgstr "Dokter di daratan masih muda dan baik sekali. Dia bilang sisa waktuku tinggal beberapa musim. Kubilang, di sini musimnya ada empat. Dia tidak tertawa. Jadi begitulah."
+
+msgid "I've been thinking about who gets the pier. It should be somebody who falls in and laughs. I've started the letter four times. How do you ask a person to come to a place where everybody left?"
+msgstr "Aku memikirkan siapa yang akan menerima dermaga ini. Harus orang yang tercebur lalu tertawa. Suratnya sudah empat kali kumulai. Bagaimana caranya meminta orang datang ke tempat yang ditinggalkan semua orang?"
+
+msgid "Last bottle. If you're the one who fell in twice: the four names were blue gurgler, Tuesday fish, old Henrik and the shy one. I saw the shy one again this morning. It's still here. So am I, a bit. S."
+msgstr "Botol terakhir. Kalau kamu yang dulu dua kali tercebur: empat nama karangan itu si kumur biru, ikan Selasa, Henrik tua, dan si pemalu. Tadi pagi kulihat si pemalu lagi. Dia masih di sini. Aku juga, sedikit. S."
+
+msgid "A bottle with a letter"
+msgstr "Botol berisi surat"
+
+msgid "Letter in a bottle, %d of %d"
+msgstr "Surat dalam botol, %d dari %d"

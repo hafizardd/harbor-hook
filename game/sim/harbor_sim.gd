@@ -114,6 +114,7 @@ var freight: SimFreight
 var unlocks: SimUnlocks
 var kitchen: SimKitchen
 var ambitions: SimAmbitions
+var today: SimToday
 var talk: SimTalk
 
 # --- Harbors (M16 #91) ---
@@ -161,6 +162,7 @@ func _init(seed_val: int = 2026) -> void:
 	kitchen = SimKitchen.new(self)
 	ambitions = SimAmbitions.new(self)
 	talk = SimTalk.new(self)
+	today = SimToday.new(self)
 
 	layout.load_data()
 	town.load_data()
@@ -179,14 +181,16 @@ func _init(seed_val: int = 2026) -> void:
 	unlocks.load_data()
 	ambitions.load_data()
 	talk.load_data()
+	today.load_data()
 	ecology.ensure_initialized()
 	market.init_market()
 	quests.refresh_board(true) # needs every module: grounds, buyers, season
+	today.make_up_day()
 
 
 ## Every module in save / tick order.
 func get_modules() -> Array[SimModule]:
-	return [calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, home.pots, events, quests, story, town, ecology, weather, aquarium, branches, freight, kitchen, unlocks, ambitions, talk]
+	return [calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, home.pots, events, quests, story, town, ecology, weather, aquarium, branches, freight, kitchen, unlocks, ambitions, talk, today]
 
 
 # --- Harbors: context and view (M16 #91) ---
@@ -703,6 +707,7 @@ func tick_day() -> Dictionary:
 	quests.tick_day()
 	unlocks.check()
 	ambitions.tick_day()
+	today.tick_day()
 
 	# Year-end review on rollover
 	if rolled_year:
@@ -812,6 +817,7 @@ func from_dict(data: Dictionary) -> bool:
 		var md: Variant = modules.get(m.module_id(), {})
 		m.from_dict(md if typeof(md) == TYPE_DICTIONARY else {})
 	quests.after_load()
+	today.make_up_day() # saves from before #300 have none
 	_emit_all_changed()
 	return true
 

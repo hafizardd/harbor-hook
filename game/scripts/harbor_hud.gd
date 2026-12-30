@@ -940,7 +940,7 @@ func show_toast(msg: String) -> void:
 		return
 	_toast_label.text = msg
 	_toast_panel.visible = true
-	_toast_timer = 3.2
+	_toast_timer = maxf(3.2, float(msg.length()) * 0.055) # long enough to read
 	if _toast_tween != null and _toast_tween.is_valid():
 		_toast_tween.kill()
 	if HudMotion.is_reduced(self):
@@ -949,6 +949,13 @@ func show_toast(msg: String) -> void:
 		_toast_panel.modulate.a = 0.0
 		_toast_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_toast_tween.tween_property(_toast_panel, "modulate:a", 1.0, 0.16)
+
+
+## Something picked up on a walk: what it is and what it was good for.
+func show_find(got: Dictionary) -> void:
+	var words := Loc.t(str(got["text"]))
+	var notes := Loc.join(", ", got["notes"] as Array)
+	show_toast(words + (" (%s)" % notes if notes != "" else ""))
 
 
 ## Popups never cover a panel's buttons: the toast always sits in the top bar's
@@ -1194,7 +1201,7 @@ func refresh() -> void:
 				float(open_obj.get("current", 0.0)), float(open_obj.get("target", 1.0)),
 				str(bool(open_obj.get("done", false))), jlbl, str(jinfo.get("tooltip", "")),
 			]
-		tracker_sig += str(sim.story.is_over()) + str(sim.ambitions.get_current())
+		tracker_sig += str(sim.story.is_over()) + str(sim.ambitions.get_current()) + sim.today.line()
 		if _hud_cache.get("tracker", "__init__") != tracker_sig:
 			_hud_cache["tracker"] = tracker_sig
 			_rebuild_tracker_card(focused)
@@ -1822,6 +1829,8 @@ func set_clock(text: String, is_night: bool) -> void:
 ## Reminders for festivals, three days ahead and on the morning itself, and the
 ## season goal when none is chosen yet.
 func _announce_dates() -> void:
+	if sim.today.line() != "" and not _toast_panel.visible: # bigger news stays up; the quest card has this line too
+		show_toast(sim.today.line())
 	var next := SimAgenda.next_festival(sim)
 	if not next.is_empty() and int(next["in_days"]) in [0, 3]:
 		show_toast(Loc.f("%s is today!", str(next["title"])) if int(next["in_days"]) == 0 else Loc.f("%s in 3 days.", str(next["title"])))
@@ -1837,6 +1846,14 @@ func _announce_dates() -> void:
 
 func _rebuild_tracker_card(focused: Dictionary) -> void:
 	_build_quest_rows(focused)
+	if _tracker_box != null and sim != null and sim.today.line() != "":
+		var day := Label.new()
+		day.name = "TrackerToday"
+		day.text = Loc.f("Today: %s", sim.today.line())
+		day.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		day.add_theme_font_size_override("font_size", 11)
+		day.add_theme_color_override("font_color", INK_MUTED)
+		_tracker_box.add_child(day)
 	var goal := sim.ambitions.get_current() if sim != null else {}
 	if _tracker_box == null or goal.is_empty():
 		return

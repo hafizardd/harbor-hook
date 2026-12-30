@@ -37,13 +37,15 @@ func list() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for id: String in _things:
 		var t: Dictionary = _things[id]
-		out.append({"id": id, "at": t["at"], "node": t["node"], "height": 0.55, "reach": 1.25, "name": t["name"], "detail": t["verb"]})
+		out.append({"id": id, "at": t["at"], "node": t["node"], "height": float(t.get("height", 0.55)), "reach": 1.6 if t.has("anim") else 1.25, "name": t["name"], "detail": t["verb"]})
 	return out
 
 
 func step(delta: float) -> void:
 	_t += delta
 	for id: String in _things:
+		if _things[id].has("anim"):
+			continue
 		var item := (_things[id]["node"] as Node3D).get_child(0) as Node3D
 		item.position.y = 0.2 + 0.05 * sin(_t * 2.2)
 		item.rotation.y = _t * 0.9
@@ -57,6 +59,9 @@ func _add(f: Dictionary) -> void:
 		return
 	var root := Node3D.new()
 	root.position = Vector3(at.x, map.floor_at(at.x, at.y), at.y)
+	if str(f["prop"]).begins_with("person:"):
+		_add_person(f, root, at)
+		return
 	var item := Node3D.new()
 	_build(item, str(f["prop"]))
 	HarborArt.merge_static(item, "Item", false)
@@ -64,6 +69,27 @@ func _add(f: Dictionary) -> void:
 	root.add_child(_ring())
 	add_child(root)
 	_things[f["id"]] = {"node": root, "at": at, "name": str(f["thing"]), "verb": "Look" if str(f["prop"]) == "look" else "Pick up"}
+
+
+## A visitor for the day: stands there and can be talked to.
+func _add_person(f: Dictionary, root: Node3D, at: Vector2) -> void:
+	var model_id := str(f["prop"]).trim_prefix("person:")
+	var body := Walker.body_scale(at.x, at.y) * (0.78 if model_id == "visitor_broken_rod" else 1.0)
+	var model := HarborArt.model("mini-characters", model_id, body)
+	HarborArt.set_cast_shadow(model, false)
+	root.rotation.y = 0.8
+	root.add_child(model)
+	root.add_child(HarborArt.blob_shadow(0.3 * body, 0.45))
+	add_child(root)
+	var anim := CharacterAnimator.attach(model, 412)
+	anim.set_state("Idle")
+	_things[f["id"]] = {"node": root, "at": at, "name": str(f["thing"]), "verb": "Talk", "height": 1.1 * body, "anim": anim}
+
+
+func set_paused(on: bool) -> void:
+	for id: String in _things:
+		if _things[id].has("anim"):
+			(_things[id]["anim"] as CharacterAnimator).set_frozen(on)
 
 
 static func _ring() -> MeshInstance3D:
@@ -118,6 +144,41 @@ static func _build(root: Node3D, prop: String) -> void:
 			box.call(Vector3(0.24, 0.08, 0.24), Vector3(0.0, 0.05, 0.0), Color(0.36, 0.25, 0.18))
 			rod.call(0.05, 0.14, Vector3(0.0, 0.15, 0.0), BRASS)
 			rod.call(0.12, 0.05, Vector3(0.0, 0.24, 0.0), BRASS)
+		"shell":
+			for i in 5:
+				var a := (float(i) - 2.0) * 0.32
+				box.call(Vector3(0.07, 0.24, 0.05), Vector3(sin(a) * 0.14, 0.05 + cos(a) * 0.12, 0.0), Color(0.95, 0.76, 0.66) if i % 2 == 0 else Color(0.98, 0.90, 0.82))
+			box.call(Vector3(0.13, 0.06, 0.07), Vector3(0.0, 0.04, 0.0), Color(0.88, 0.62, 0.52))
+		"herbs":
+			for i in 5:
+				var a := (float(i) - 2.0) * 0.35
+				rod.call(0.018, 0.26, Vector3(sin(a) * 0.1, 0.15, 0.03 * float(i % 2)), Color(0.36, 0.52, 0.30))
+				box.call(Vector3(0.08, 0.08, 0.06), Vector3(sin(a) * 0.17, 0.27 + 0.03 * float(i % 2), 0.0), Color(0.48, 0.65, 0.36))
+			rod.call(0.05, 0.05, Vector3(0.0, 0.10, 0.0), Color(0.76, 0.60, 0.42))
+		"coin":
+			rod.call(0.12, 0.035, Vector3(0.0, 0.16, 0.0), BRASS)
+			rod.call(0.08, 0.045, Vector3(0.0, 0.16, 0.0), Color(0.93, 0.78, 0.42))
+		"feather":
+			box.call(Vector3(0.02, 0.36, 0.02), Vector3(0.0, 0.18, 0.0), PAPER)
+			box.call(Vector3(0.10, 0.22, 0.015), Vector3(0.0, 0.23, 0.0), Color(0.90, 0.92, 0.93))
+			box.call(Vector3(0.07, 0.06, 0.018), Vector3(0.0, 0.35, 0.0), Color(0.35, 0.39, 0.44))
+		"float":
+			rod.call(0.13, 0.12, Vector3(0.0, 0.14, 0.0), Color(0.80, 0.26, 0.18))
+			rod.call(0.09, 0.20, Vector3(0.0, 0.14, 0.0), PAPER)
+			rod.call(0.03, 0.30, Vector3(0.0, 0.15, 0.0), Color(0.36, 0.25, 0.18))
+		"hat":
+			rod.call(0.17, 0.10, Vector3(0.0, 0.14, 0.0), PAPER)
+			rod.call(0.14, 0.05, Vector3(0.0, 0.08, 0.0), Color(0.16, 0.22, 0.32))
+			box.call(Vector3(0.20, 0.03, 0.12), Vector3(0.0, 0.06, 0.12), Color(0.12, 0.15, 0.20))
+		"glasses":
+			for x: float in [-0.09, 0.09]:
+				box.call(Vector3(0.14, 0.12, 0.02), Vector3(x, 0.14, 0.0), Color(0.64, 0.23, 0.20))
+				box.call(Vector3(0.10, 0.08, 0.03), Vector3(x, 0.14, 0.0), Color(0.80, 0.90, 0.93))
+			box.call(Vector3(0.06, 0.02, 0.02), Vector3(0.0, 0.15, 0.0), Color(0.64, 0.23, 0.20))
+		"scarf":
+			box.call(Vector3(0.36, 0.08, 0.16), Vector3(0.0, 0.05, 0.0), Color(0.78, 0.24, 0.19))
+			box.call(Vector3(0.10, 0.22, 0.05), Vector3(0.12, 0.14, 0.05), Color(0.86, 0.33, 0.25))
+			box.call(Vector3(0.10, 0.03, 0.055), Vector3(0.12, 0.20, 0.05), PAPER)
 		"look":
 			box.call(Vector3(0.30, 0.34, 0.04), Vector3(0.0, 0.18, 0.0), Color(0.93, 0.90, 0.83))
 			box.call(Vector3(0.24, 0.28, 0.05), Vector3(0.0, 0.18, 0.0), Color(0.16, 0.21, 0.27))

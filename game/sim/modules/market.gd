@@ -178,7 +178,7 @@ func _quote_item(item: Dictionary, buyer_id: String, is_smoked: bool, pressure_m
 
 	var sp_id := str(item["species_id"])
 	var base_p := float(item["base_price"])
-	var d_mult := float(demand.get(sp_id, 1.0))
+	var d_mult := float(demand.get(sp_id, 1.0)) * s.today.demand_mult(sp_id)
 	var k := float(buyer.get("saturation_k", 0.25))
 	var p := float(pressure_map.get(buyer_id, 0.0))
 	var s_mult := 1.0 / (1.0 + k * p)

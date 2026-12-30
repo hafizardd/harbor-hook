@@ -2218,6 +2218,534 @@ msgstr ""
 msgid "Widow's Drop"
 msgstr ""
 
+#: data/happenings.json
+msgid "\"The tresure is NOT here.\" Good to know."
+msgstr ""
+
+#: data/happenings.json
+msgid "A bird-watcher is lying in the grass, very still."
+msgstr ""
+
+#: data/happenings.json
+msgid "A boy sits on the quay with a broken rod."
+msgstr ""
+
+#: data/happenings.json
+msgid "A brass hook"
+msgstr ""
+
+#: data/happenings.json
+msgid "A captain's hat"
+msgstr ""
+
+#: data/happenings.json
+msgid "A clue in crayon"
+msgstr ""
+
+#: data/happenings.json
+msgid "A cork float"
+msgstr ""
+
+#: data/happenings.json
+msgid "A crate of oranges"
+msgstr ""
+
+#: data/happenings.json
+msgid "A crate of rope"
+msgstr ""
+
+#: data/happenings.json
+msgid "A drawing of a cat, or possibly of Gunnar."
+msgstr ""
+
+#: data/happenings.json
+msgid "A fan shell"
+msgstr ""
+
+#: data/happenings.json
+msgid "A folding knife"
+msgstr ""
+
+#: data/happenings.json
+msgid "A glass float"
+msgstr ""
+
+#: data/happenings.json
+msgid "A gull's feather"
+msgstr ""
+
+#: data/happenings.json
+msgid "A mainland cook is short of %s. Every buyer pays more for it today."
+msgstr ""
+
+#: data/happenings.json
+msgid "A man in clean boots came with a pen. I gave him coffee. He looked at the water for a long time and I thought: you've lost one of these already, haven't you?"
+msgstr ""
+
+#: data/happenings.json
+msgid "A page of knots"
+msgstr ""
+
+#: data/happenings.json
+msgid "A painted float"
+msgstr ""
+
+#: data/happenings.json
+msgid "A painter has set up her easel in town."
+msgstr ""
+
+#: data/happenings.json
+msgid "A pair of glasses"
+msgstr ""
+
+#: data/happenings.json
+msgid "A piece of driftwood"
+msgstr ""
+
+#: data/happenings.json
+msgid "A red scarf"
+msgstr ""
+
+#: data/happenings.json
+msgid "A reporter from the mainland is asking questions."
+msgstr ""
+
+#: data/happenings.json
+msgid "A scales inspector is checking the harbor today."
+msgstr ""
+
+#: data/happenings.json
+msgid "A shoal of sardines has come in close to the pier."
+msgstr ""
+
+#: data/happenings.json
+msgid "A spiral shell"
+msgstr ""
+
+#: data/happenings.json
+msgid "A thermos"
+msgstr ""
+
+#: data/happenings.json
+msgid "A twisted branch"
+msgstr ""
+
+#: data/happenings.json
+msgid "A visitor is walking round in circles in town."
+msgstr ""
+
+#: data/happenings.json
+msgid "A wedding on the slope needs %s. It sells for more today."
+msgstr ""
+
+#: data/happenings.json
+msgid "A worn hammer"
+msgstr ""
+
+#: data/happenings.json
+msgid "An empty crate"
+msgstr ""
+
+#: data/happenings.json
+msgid "An old coin"
+msgstr ""
+
+#: data/happenings.json
+msgid "Another clue"
+msgstr ""
+
+#: data/happenings.json
+msgid "Ask the mayor"
+msgstr ""
+
+#: data/happenings.json
+msgid "Back on the net it goes."
+msgstr ""
+
+#: data/happenings.json
+msgid "Bent, but good brass."
+msgstr ""
+
+#: data/happenings.json
+msgid "Bird-watcher"
+msgstr ""
+
+#: data/happenings.json
+msgid "Boy with a rod"
+msgstr ""
+
+#: data/happenings.json
+msgid "Come and see the fish"
+msgstr ""
+
+#: data/happenings.json
+msgid "Crates have washed ashore after the wind."
+msgstr ""
+
+#: data/happenings.json
+msgid "Depends who's looking"
+msgstr ""
+
+#: data/happenings.json
+msgid "Did you know my aunt?"
+msgstr ""
+
+#: data/happenings.json
+msgid "Done. And I'll show you how to read the small weights, it saves you money."
+msgstr ""
+
+#: data/happenings.json
+msgid "Draw him a new map"
+msgstr ""
+
+#: data/happenings.json
+msgid "Dry and light. Gunnar takes it for kindling."
+msgstr ""
+
+#: data/happenings.json
+msgid "Ebbe will know it"
+msgstr ""
+
+#: data/happenings.json
+msgid "Empty. Gunnar still pays for the boards."
+msgstr ""
+
+#: data/happenings.json
+msgid "Excuse me. The map says there's a hotel here. The map is from before I was born."
+msgstr ""
+
+#: data/happenings.json
+msgid "Fiddler"
+msgstr ""
+
+#: data/happenings.json
+msgid "Fog on the water. On mornings like this the shy fish come close."
+msgstr ""
+
+#: data/happenings.json
+msgid "Good rope, hardly wet."
+msgstr ""
+
+#: data/happenings.json
+msgid "Green, like old glass"
+msgstr ""
+
+#: data/happenings.json
+msgid "Gunnar's hammer. \"I put it exactly there,\" he says. He did not."
+msgstr ""
+
+#: data/happenings.json
+msgid "Hand-blown, from before the war. The shop gives you a fair price."
+msgstr ""
+
+#: data/happenings.json
+msgid "He laughed! He broke it himself, years ago. He said to give you this."
+msgstr ""
+
+#: data/happenings.json
+msgid "He sang all nine verses. Two of them aren't fit for children. Here, my share of the hat."
+msgstr ""
+
+#: data/happenings.json
+msgid "Herring are jumping off the end of the pier."
+msgstr ""
+
+#: data/happenings.json
+msgid "Hm. That's worth more than a color. Take this, I sold a sketch this morning."
+msgstr ""
+
+#: data/happenings.json
+msgid "Hum what you remember"
+msgstr ""
+
+#: data/happenings.json
+msgid "I only came to see if it was still here. I left on the Grete. Twelve of us stood at the rail and nobody waved."
+msgstr ""
+
+#: data/happenings.json
+msgid "I paid some of the tickets. Don't tell Ingrid, she'd put it in a ledger. If people have to go, they should at least go with something in their pocket."
+msgstr ""
+
+#: data/happenings.json
+msgid "I play one tune on every island. People here used to know a song about a red lantern. Can you hum it?"
+msgstr ""
+
+#: data/happenings.json
+msgid "I saw the boats. I'll tell the others. Some of them still have the keys to their houses."
+msgstr ""
+
+#: data/happenings.json
+msgid "I'll write \"accurate\". And I'll tell people where to buy their fish."
+msgstr ""
+
+#: data/happenings.json
+msgid "I've been thinking about who gets the pier. It should be somebody who falls in and laughs. I've started the letter four times. How do you ask a person to come to a place where everybody left?"
+msgstr ""
+
+#: data/happenings.json
+msgid "I've been trying to paint your harbor since sunrise. It keeps moving. What color would you call that water?"
+msgstr ""
+
+#: data/happenings.json
+msgid "Inspector"
+msgstr ""
+
+#: data/happenings.json
+msgid "It came back! Three weeks. So this bay keeps what you give it. I'll go on writing, then. It's cheaper than a diary and the sea doesn't interrupt."
+msgstr ""
+
+#: data/happenings.json
+msgid "It looks like an eel. You learn something about eels."
+msgstr ""
+
+#: data/happenings.json
+msgid "It smells of salt and lemon. Pella is delighted."
+msgstr ""
+
+#: data/happenings.json
+msgid "It was Grandpa's. It broke on the very first cast. Do you think he'll notice?"
+msgstr ""
+
+#: data/happenings.json
+msgid "It's Hal's. He pretends he hadn't noticed it was gone."
+msgstr ""
+
+#: data/happenings.json
+msgid "It's gone. Four minutes! You're the first person who stayed quiet. They fish where the fry are, you know. Look there."
+msgstr ""
+
+#: data/happenings.json
+msgid "Juno buys them for the ferry window."
+msgstr ""
+
+#: data/happenings.json
+msgid "Juno's thermos, and the tea is still warm. She pours you the first cup."
+msgstr ""
+
+#: data/happenings.json
+msgid "Last bottle. If you're the one who fell in twice: the four names were blue gurgler, Tuesday fish, old Henrik and the shy one. I saw the shy one again this morning. It's still here. So am I, a bit. S."
+msgstr ""
+
+#: data/happenings.json
+msgid "Leave it like that"
+msgstr ""
+
+#: data/happenings.json
+msgid "Lost visitor"
+msgstr ""
+
+#: data/happenings.json
+msgid "Mackerel are chasing small fry through the cove."
+msgstr ""
+
+#: data/happenings.json
+msgid "Mara is looking under every bench on the quay."
+msgstr ""
+
+#: data/happenings.json
+msgid "Mara's knife. She says you owe her nothing for finding it, which is how she says thank you."
+msgstr ""
+
+#: data/happenings.json
+msgid "Mend it together"
+msgstr ""
+
+#: data/happenings.json
+msgid "My editor wants a sad story about a dying island. Is this one dying?"
+msgstr ""
+
+#: data/happenings.json
+msgid "My sister's child stayed with me this summer. Fell in twice, laughed both times, asked what every single fish was called. I made up four of the names. I hope they never check."
+msgstr ""
+
+#: data/happenings.json
+msgid "Noor writes down the date and thanks you twice."
+msgstr ""
+
+#: data/happenings.json
+msgid "Noor's reading glasses. She had been writing with her nose on the page."
+msgstr ""
+
+#: data/happenings.json
+msgid "Oh, he'll hate this. It isn't sad at all. Page three, with a photograph!"
+msgstr ""
+
+#: data/happenings.json
+msgid "Old glass! Yes. I'll hang it in the city with your harbor's name under it."
+msgstr ""
+
+#: data/happenings.json
+msgid "Old sailor"
+msgstr ""
+
+#: data/happenings.json
+msgid "Oranges! The children on the slope are quicker than you."
+msgstr ""
+
+#: data/happenings.json
+msgid "Painter"
+msgstr ""
+
+#: data/happenings.json
+msgid "Pella has turned the whole café upside down."
+msgstr ""
+
+#: data/happenings.json
+msgid "Pella will put it in the soup."
+msgstr ""
+
+#: data/happenings.json
+msgid "Pella's scarf. She ties it on and the shutters go up again."
+msgstr ""
+
+#: data/happenings.json
+msgid "Red and white, your aunt's colors. You keep this one."
+msgstr ""
+
+#: data/happenings.json
+msgid "Reporter"
+msgstr ""
+
+#: data/happenings.json
+msgid "Sea fennel"
+msgstr ""
+
+#: data/happenings.json
+msgid "Send him to Pella"
+msgstr ""
+
+#: data/happenings.json
+msgid "Set it right, please"
+msgstr ""
+
+#: data/happenings.json
+msgid "Seven knots, neatly drawn. You try them all."
+msgstr ""
+
+#: data/happenings.json
+msgid "She talked for two hours and gave me a list of windows. I think I'm moving here."
+msgstr ""
+
+#: data/happenings.json
+msgid "Shh. Behind you. No, don't turn round. It has a fish in its beak and I think it's one of yours."
+msgstr ""
+
+#: data/happenings.json
+msgid "Shout \"Thief!\""
+msgstr ""
+
+#: data/happenings.json
+msgid "Solveig? She paid my ticket. She paid for half of us. She never told you? Then I shouldn't have either."
+msgstr ""
+
+#: data/happenings.json
+msgid "Somebody in town can't see a thing today."
+msgstr ""
+
+#: data/happenings.json
+msgid "Somebody is playing the fiddle in town."
+msgstr ""
+
+#: data/happenings.json
+msgid "Someone from the old fleet has come back for a day."
+msgstr ""
+
+#: data/happenings.json
+msgid "Soup and a room upstairs? That beats a hotel. Thank you!"
+msgstr ""
+
+#: data/happenings.json
+msgid "Stand very still"
+msgstr ""
+
+#: data/happenings.json
+msgid "Tell Grandpa the truth"
+msgstr ""
+
+#: data/happenings.json
+msgid "That's not it at all. It's better! I'll call it after your pier."
+msgstr ""
+
+#: data/happenings.json
+msgid "The children have hidden a treasure and left clues."
+msgstr ""
+
+#: data/happenings.json
+msgid "The doctor on the mainland is very young and very kind and used the word \"seasons\". I told him we have four of them here. He didn't laugh. So it's like that."
+msgstr ""
+
+#: data/happenings.json
+msgid "The ferry captain is in a bad mood this morning."
+msgstr ""
+
+#: data/happenings.json
+msgid "The harbor is waking up again"
+msgstr ""
+
+#: data/happenings.json
+msgid "The lamp is out and Ebbe won't talk about it. I steered home by the church bell. I've never told him I could hear he was crying. I brought him coffee."
+msgstr ""
+
+#: data/happenings.json
+msgid "The last boats left today. Everybody was very polite. I gave out sandwiches as if it were a picnic. Afterward I sat in the shack and couldn't find one thing to be angry at."
+msgstr ""
+
+#: data/happenings.json
+msgid "The sea is as still as glass today. Good for rare fish."
+msgstr ""
+
+#: data/happenings.json
+msgid "The storm ropes came loose and floats lie everywhere."
+msgstr ""
+
+#: data/happenings.json
+msgid "The treasure"
+msgstr ""
+
+#: data/happenings.json
+msgid "The wind took somebody's hat last night."
+msgstr ""
+
+#: data/happenings.json
+msgid "There is no hammering from the slipway today. Odd."
+msgstr ""
+
+#: data/happenings.json
+msgid "Two shells, a button and a coin. You leave a new shell in the box."
+msgstr ""
+
+#: data/happenings.json
+msgid "Well, it dropped the fish. And this shiny thing from its nest. You'd better have it."
+msgstr ""
+
+#: data/happenings.json
+msgid "Whoever finds this: I'm testing whether a bottle thrown from the pier comes back to the pier. If you are me, put the kettle on. S."
+msgstr ""
+
+#: data/happenings.json
+msgid "Whole, not one chip. A visitor would pay for that."
+msgstr ""
+
+#: data/happenings.json
+msgid "Wild thyme"
+msgstr ""
+
+#: data/happenings.json
+msgid "Worn smooth. It still buys a coffee."
+msgstr ""
+
+#: data/happenings.json
+msgid "You even drew the gull. I'll pay you for this, no, I insist."
+msgstr ""
+
+#: data/happenings.json
+msgid "You wind the thread the way he does! I'm going to be a fisher too. A better one than you."
+msgstr ""
+
+#: data/happenings.json
+msgid "Your scales are four grams off. In the customer's favor. In nineteen years I have never seen that."
+msgstr ""
+
 #: data/legends.json
 msgid "A strange lure glides through the dark!"
 msgstr ""
@@ -11212,6 +11740,14 @@ msgstr ""
 
 #: sim/modules/talk.gd
 msgid "You remembered! Here, this is what the best buyer would have paid."
+msgstr ""
+
+#: sim/modules/today.gd
+msgid "A bottle with a letter"
+msgstr ""
+
+#: sim/modules/today.gd
+msgid "Letter in a bottle, %d of %d"
 msgstr ""
 
 #: sim/modules/town.gd
