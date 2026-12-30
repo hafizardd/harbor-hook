@@ -12,6 +12,7 @@ const DIALOGUE_FILES: Array[String] = [
 	"res://data/dialogue/chapter_4.json",
 	"res://data/dialogue/finale.json",
 	"res://data/dialogue/branches.json",
+	"res://data/dialogue/hearts.json",
 ]
 const CUTSCENES_PATH := "res://data/cutscenes.json"
 const LEGENDS_PATH := "res://data/legends.json"
@@ -350,6 +351,13 @@ func apply_effects(effects: Array) -> Array[String]:
 					var given := s.town.gift_fish(str(eff.get("npc_id", "")), int(eff.get("crate_id", -1)))
 					if bool(given["ok"]):
 						notes.append(Loc.f("+%.2f hearts", float(given["delta"])))
+			"accept_quest":
+				if bool(s.quests.accept_side_quest(str(eff.get("quest_id", ""))).get("ok", false)):
+					notes.append("New quest")
+			"ask_later":
+				s.talk.ask_later(str(eff.get("npc_id", "")))
+			"hand_over":
+				s.quests.hand_over(str(eff.get("npc_id", "")))
 			"crew_talk":
 				var note := s.talk.do_with_crew(str(eff.get("staff_id", "")), str(eff.get("action", "")))
 				if note != "":

@@ -28,7 +28,7 @@ static func button_label(sim: HarborSim, obj: Dictionary) -> String:
 ## The words for one big button: "Plan Trip" as it is, a place as "Go to Market".
 static func action_text(sim: HarborSim, obj: Dictionary) -> String:
 	var label := button_label(sim, obj)
-	if label in ["Go Fish", "Build Smokehouse", "Hire Crew", "Plan Trip"] or str(obj.get("kind", "")) in ["talk", "restore_project"]:
+	if label in ["Go Fish", "Build Smokehouse", "Hire Crew", "Plan Trip"] or str(obj.get("kind", "")) in ["talk", "restore_project", "find"]:
 		return label
 	return Loc.f("Go to %s", label)
 
@@ -232,6 +232,17 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 				"bookmark": "",
 				"tooltip": Loc.f("Open the Logbook%s.", (Loc.f(" to track %s species", jgname) if jgname != "" else "")),
 			}
+		"find":
+			return {
+				"ok": true,
+				"label": "Walk There",
+				"panel": "walk",
+				"tab": "",
+				"target_id": SimQuests.find_id(str(obj.get("quest_id", "")), str(obj.get("id", ""))),
+				"target_node_name": "",
+				"bookmark": "",
+				"tooltip": "Walk there and pick it up.",
+			}
 		"talk":
 			var npc_id := str(obj.get("npc_id", ""))
 			var npc_name := _npc_first_name(sim, npc_id)
@@ -282,15 +293,17 @@ static func perform(hud: HarborHUD, obj: Dictionary) -> Dictionary:
 		hud.open_panel("quests")
 		return target
 
-	var bm := str(target.get("bookmark", ""))
-	if bm != "":
-		hud.bookmark_requested.emit(bm)
-
 	var panel_id := str(target.get("panel", ""))
 	var tab := str(target.get("tab", ""))
 	var tid := str(target.get("target_id", ""))
 	var node_name := str(target.get("target_node_name", ""))
 
+	if panel_id == "walk":
+		hud.walk_requested.emit(tid)
+		return target
+	if str(obj.get("kind", "")) == "talk" and sim.talk.on_foot and tid != "" and sim.is_home_view():
+		hud.walk_requested.emit("npc:" + tid) # you are out there already
+		return target
 	if panel_id == "fish":
 		hud.open_panel("fish")
 		return target
@@ -300,6 +313,10 @@ static func perform(hud: HarborHUD, obj: Dictionary) -> Dictionary:
 		if chart != null and chart.has_method("set_stock_overlay"):
 			chart.call("set_stock_overlay", true)
 		return target
+
+	var bm := str(target.get("bookmark", ""))
+	if bm != "":
+		hud.bookmark_requested.emit(bm)
 
 	# Make sure the target panel opens cleanly instead of toggling closed.
 	if hud.get_active_panel() != panel_id:

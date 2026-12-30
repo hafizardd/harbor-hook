@@ -150,6 +150,8 @@ func _state_signature() -> String:
 		"npcs":
 			parts.append("n:%s" % str(sim.town.get_npcs(false)))
 			parts.append("t:%s" % str(sim.town.to_dict()))
+			for n in sim.town.get_npcs(false):
+				parts.append("m:" + sim.talk.mark_of(str(n["id"])))
 			for cr: Dictionary in sim.cold_store:
 				parts.append("cs:%d:%s:%s" % [int(cr.get("id", 0)), str(cr.get("species_id", "")), str(cr.get("grade", ""))])
 		"kitchen":
@@ -322,6 +324,19 @@ func _build_npc_polaroid(npc: Dictionary, selected: bool) -> Control:
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	photo.add_child(pic)
 
+	var mark := str(Townsfolk.MARKS.get(sim.talk.mark_of(nid), ""))
+	if mark != "":
+		var ml := Label.new()
+		ml.name = "Mark"
+		ml.text = mark
+		ml.size_flags_horizontal = Control.SIZE_SHRINK_END
+		ml.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		ml.add_theme_font_override("font", HarborKit.font_heading())
+		ml.add_theme_font_size_override("font_size", 24)
+		ml.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
+		ml.add_theme_color_override("font_outline_color", HarborKit.PAPER_BG)
+		ml.add_theme_constant_override("outline_size", 8)
+		photo.add_child(ml)
 	if not talked_today or has_fav:
 		var overlay := Control.new()
 		overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

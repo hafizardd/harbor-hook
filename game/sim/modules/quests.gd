@@ -24,11 +24,12 @@ const CHAPTER_NAMES := {
 }
 ## Objectives about what the harbor already is or has: earlier work counts on accept.
 const RECORDED_KINDS: Array[String] = ["build", "upgrade", "reach_tier", "keep_stock", "journal", "restore_project"]
-const BOARD_MIN_OFFERS: int = 2
-const BOARD_TARGET_OFFERS: int = 3
+const BOARD_MIN_OFFERS: int = 1
+const BOARD_TARGET_OFFERS: int = 2
 ## A new chapter adds this many requests to what is on the board already.
-const CHAPTER_WAVE_OFFERS: int = 3
+const CHAPTER_WAVE_OFFERS: int = 2
 const BOARD_REFRESH_DAYS: int = 7
+const HEART_STEPS: Array[int] = [3, 4] # hearts at which somebody shares a story of their own
 const QUEST_FILES: Array[String] = [
 	"res://data/quests/prologue.json",
 	"res://data/quests/chapter_1.json",
@@ -38,6 +39,7 @@ const QUEST_FILES: Array[String] = [
 	"res://data/quests/finale.json",
 	"res://data/quests/requests.json",
 	"res://data/quests/collections.json",
+	"res://data/quests/hearts.json",
 ]
 const REQUESTS_PATH := "res://data/quests/requests.json"
 const CONTRACTS_PATH := "res://data/quests/contracts.json"
@@ -454,7 +456,7 @@ func accept_side_quest(quest_id: String) -> Dictionary:
 		if str(offer.get("id", "")) == quest_id:
 			return accept_board_offer(quest_id)
 	var def := get_quest_def(quest_id)
-	if str(def.get("type", "")) != "collection":
+	if not str(def.get("type", "")) in ["collection", "heart"]:
 		return {"ok": false, "reason": "This quest is no longer on offer."}
 	if not is_chapter_open(def):
 		return {"ok": false, "reason": "Opens later in the story."}
@@ -563,6 +565,7 @@ func _view_from(quest_id: String, def: Dictionary, st: Dictionary) -> Dictionary
 		obj["current"] = minf(cur, target)
 		obj["target"] = target
 		obj["done"] = cur >= target
+		obj["quest_id"] = quest_id
 		objs_out.append(obj)
 	var s := sim()
 	var today := s.calendar.total_days if s != null else 0
@@ -874,6 +877,8 @@ func on_talk(npc_id: String, dialogue_id: String = "") -> void:
 			if str(obj.get("npc_id", "")) != "" and str(obj.get("npc_id", "")) != npc_id:
 				continue
 			if str(obj.get("dialogue_id", "")) != "" and str(obj.get("dialogue_id", "")) != dialogue_id:
+				continue
+			if bool(obj.get("last", false)) and not _is_ready_for_last(qid):
 				continue
 			changed = _add_progress(qid, str(obj.get("id", "obj")), 1.0) or changed
 		if changed:
@@ -1203,7 +1208,8 @@ func _fill_board(count: int, first_chapter: String = "") -> void:
 		var def := _template_def(tpl)
 		if _can_offer(def) and not board_offers.any(func(o: Dictionary) -> bool: return str(o.get("title", "")) == str(def["title"])):
 			templates.append(def)
-	while board_offers.size() < count and not templates.is_empty():
+	# One at a time, so the board is never a list of errands (#306).
+	while board_offers.size() < count and not templates.is_empty() and not board_offers.any(func(o: Dictionary) -> bool: return str(o["id"]).begins_with("req_dyn_")):
 		var idx := rng.randi() % templates.size()
 		var def: Dictionary = templates[idx]
 		templates.remove_at(idx)
@@ -1351,6 +1357,148 @@ func accept_board_offer(offer_id: String) -> Dictionary:
 			s.board_changed.emit()
 		return {"ok": true, "quest_id": offer_id}
 	return {"ok": false, "reason": "Request is no longer on the board."}
+
+
+# --- Asked in person (#305, #306) ---
+
+## The next personal story somebody has for you: hearts high enough, the one
+## before it finished on another day, and nothing in it out of reach.
+func next_heart_quest(npc_id: String) -> String:
+	if _story_over():
+		return ""
+	var s := sim()
+	for need: int in HEART_STEPS:
+		var qid := "heart_%s_%d" % [npc_id, need]
+		var def := _quest_def_ref(qid)
+		if def.is_empty() or s.town.get_hearts_int(npc_id) < need or not is_chapter_open(def):
+			return ""
+		match get_quest_state(qid):
+			"locked":
+				var reachable := (def["objectives"] as Array).all(func(o: Dictionary) -> bool: return is_objective_reachable(o))
+				return qid if reachable else ""
+			"completed":
+				if int((quest_states[qid] as Dictionary).get("completed_day", 0)) >= s.calendar.total_days:
+					return ""
+			_:
+				return ""
+	return ""
+
+
+## The offer on the Notice Board that comes from this person, or {}.
+func board_offer_of(npc_id: String) -> Dictionary:
+	for offer in board_offers:
+		if str(offer.get("giver", "")) == npc_id:
+			return offer
+	return {}
+
+
+## The scene somebody is waiting to play with you, "" when there is none.
+func awaited_scene(npc_id: String) -> String:
+	for qid in _active_ids():
+		var def := _quest_def_ref(qid)
+		if str(def.get("type", "")) != "heart":
+			continue
+		var progress: Dictionary = (quest_states[qid] as Dictionary)["progress"]
+		for obj: Dictionary in def["objectives"] as Array:
+			if str(obj["kind"]) == "talk" and str(obj["npc_id"]) == npc_id and float(progress.get(obj["id"], 0.0)) < 1.0 \
+					and (not bool(obj.get("last", false)) or _is_ready_for_last(qid)):
+				return str(obj["dialogue_id"])
+	return ""
+
+
+## Everything but the closing talk is done.
+func _is_ready_for_last(quest_id: String) -> bool:
+	for obj: Dictionary in get_quest_view(quest_id)["objectives"] as Array:
+		if not bool(obj.get("last", false)) and not bool(obj["done"]):
+			return false
+	return true
+
+
+## Things that lie in the world for a quest: {id, at, prop, thing}.
+func open_finds() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for qid in _active_ids():
+		var progress: Dictionary = (quest_states[qid] as Dictionary)["progress"]
+		for obj: Dictionary in _quest_def_ref(qid).get("objectives", []) as Array:
+			if str(obj.get("kind", "")) == "find" and float(progress.get(obj["id"], 0.0)) < 1.0:
+				out.append({"id": find_id(qid, str(obj["id"])), "at": obj["at"], "prop": str(obj["prop"]), "thing": str(obj["thing"])})
+	return out
+
+
+static func find_id(quest_id: String, obj_id: String) -> String:
+	return "find:%s:%s" % [quest_id, obj_id]
+
+
+## The player picked something up. False when nobody was looking for it.
+func on_find(id: String) -> bool:
+	var qid := id.get_slice(":", 1)
+	if not is_quest_active(qid) or not open_finds().any(func(f: Dictionary) -> bool: return f["id"] == id):
+		return false
+	_add_progress(qid, id.get_slice(":", 2), 1.0)
+	_emit_and_check(qid)
+	return true
+
+
+## A request from this person that what lies in the Cold Store would finish:
+## {quest_id, label, species_id, qty}, or {}.
+func hand_over_for(npc_id: String) -> Dictionary:
+	var s := sim()
+	for qid in _active_ids():
+		var def := _quest_def_ref(qid)
+		if str(def.get("type", "")) != "request" or str(def.get("giver", "")) != npc_id:
+			continue
+		for obj: Dictionary in get_quest_view(qid)["objectives"] as Array:
+			var species := str(obj.get("species_id", ""))
+			if str(obj["kind"]) != "deliver" or bool(obj["done"]) or species == "" or str(obj.get("buyer_id", "")) != "" \
+					or bool(obj.get("is_smoked", false)) or str(obj.get("metric", "count")) != "count":
+				continue
+			var need := ceili(float(obj["target"]) - float(obj["current"]))
+			var have := 0
+			for crate in _crates_for(obj):
+				have += int(crate["qty"])
+			if have >= need:
+				return {"quest_id": qid, "species_id": species, "qty": need, "species_name": str(s.species_db.get_by_id(species).get("name", species))}
+	return {}
+
+
+## Fresh crates that count for a delivery, the oldest and plainest first.
+func _crates_for(obj: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for crate in sim().home.inventory.cold_store:
+		if str(crate.get("species_id", "")) == str(obj["species_id"]) \
+				and int(GRADE_RANK.get(str(crate.get("grade", "D")), 0)) >= int(GRADE_RANK.get(str(obj.get("min_grade", "D")), 1)):
+			out.append(crate)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(GRADE_RANK.get(str(a["grade"]), 0)) < int(GRADE_RANK.get(str(b["grade"]), 0)))
+	return out
+
+
+## Gives a person the fish they asked for. They pay what the best buyer would.
+func hand_over(npc_id: String) -> bool:
+	var s := sim()
+	var deal := hand_over_for(npc_id)
+	if deal.is_empty():
+		return false
+	var left := int(deal["qty"])
+	var qid := str(deal["quest_id"])
+	for obj: Dictionary in _quest_def_ref(qid)["objectives"] as Array:
+		if str(obj.get("species_id", "")) != str(deal["species_id"]):
+			continue
+		for crate in _crates_for(obj):
+			if left <= 0:
+				break
+			var qty := mini(left, int(crate["qty"]))
+			left -= qty
+			var weight := float(crate.get("weight_kg", 0.0)) * float(qty) / float(crate["qty"])
+			var best := s.market.best_buyer(int(crate["id"]))
+			var net := float(s.market.quote_part(crate, str(best["buyer_id"]), qty).get("net", 0.0)) if best.has("buyer_id") else 0.0
+			s.home.inventory.take_fish(int(crate["id"]), qty)
+			s.company.add_money(net)
+			s.book("sales", net)
+			s.book("sold", float(qty))
+			on_sale({"buyer_id": "", "species_id": deal["species_id"], "qty": qty, "grade": str(crate["grade"]), "is_smoked": false, "net": net, "weight_kg": weight})
+		break
+	s.upgrades_changed.emit()
+	return true
 
 
 # --- Buyer Contracts (M13 #71) ---

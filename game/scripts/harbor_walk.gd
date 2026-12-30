@@ -14,6 +14,8 @@ const PLACE_REACH := 0.95
 const CLICK_PX := 34.0 # at 720p, from the pointer to a person
 const SAME_LEVEL := 0.55
 const LOOK_EVERY := 0.12
+const VISIT_RANGE := Vector2(3.0, 15.0) # from how far somebody comes over by themselves
+const VISIT_AFTER := 14.0 # seconds of walking about before anyone does
 const MIRROR := Vector2(-2.35, 1.78)
 ## What a restored town building opens, once it stands.
 const OPEN_BUILDINGS := {
@@ -40,6 +42,7 @@ var town: Node3D
 var map: WalkMap
 var walker: Walker
 var folk: Townsfolk
+var finds: WalkFinds
 
 var _on: bool = false
 var _spots: Array[Dictionary] = [] # places that never move: {id, at, name, detail, action}
@@ -52,6 +55,8 @@ var _talking: String = "" # "npc:<id>" or "crew:<id>"
 var _paused: bool = false
 var _hinted_pause: bool = false
 var _told_keys: bool = false
+var _stale: bool = true # marks and things to find need another look
+var _roam_t: float = 0.0
 
 
 func setup(p_sim: HarborSim, p_hud: HarborHUD, p_rig: DioramaCamera, p_diorama: HarborDiorama, p_tod: TimeOfDay, world: Node3D, p_town: Node3D) -> void:
@@ -72,6 +77,14 @@ func setup(p_sim: HarborSim, p_hud: HarborHUD, p_rig: DioramaCamera, p_diorama: 
 	folk = Townsfolk.new()
 	town.add_child(folk)
 	folk.setup(sim, map, diorama.get_world_labels())
+	finds = WalkFinds.new()
+	finds.setup(map)
+	world.add_child(finds)
+	for sig: Signal in [sim.quest_accepted, sim.quest_updated, sim.quest_completed, sim.quest_failed, sim.board_changed, sim.catch_landed, sim.sale_completed,
+			sim.npc_hearts_changed, sim.day_advanced, sim.upgrades_changed, sim.story_flag_set, sim.ending_triggered]:
+		var args := _signal_args(sig)
+		sig.connect(_mark_stale.unbind(args) if args > 0 else _mark_stale)
+	hud.walk_requested.connect(go_and_use)
 	_build_mirror(world)
 	_build_tag()
 	rig.follow_dropped.connect(func() -> void: set_on_foot(false))
@@ -81,6 +94,25 @@ func setup(p_sim: HarborSim, p_hud: HarborHUD, p_rig: DioramaCamera, p_diorama: 
 	if hud.guide != null:
 		hud.guide.place_finder = _place_top
 	set_on_foot(sim.talk.on_foot)
+
+
+static func _signal_args(sig: Signal) -> int:
+	for info: Dictionary in sig.get_object().get_signal_list():
+		if str(info["name"]) == str(sig.get_name()):
+			return (info["args"] as Array).size()
+	return 0
+
+
+func _mark_stale() -> void:
+	_stale = true
+
+
+## The "!" and "?" over people's heads, and what lies about.
+func _refresh_marks() -> void:
+	_stale = false
+	for id in folk.ids():
+		folk.set_mark(id, sim.talk.mark_of(id))
+	finds.show_things(sim.quests.open_finds())
 
 
 func is_on_foot() -> bool:
@@ -134,6 +166,7 @@ func sync() -> void:
 func on_loaded() -> void:
 	walker.set_look(sim.company.owner_model())
 	walker.place(START)
+	_stale = true
 	set_on_foot(sim.talk.on_foot)
 
 
@@ -152,6 +185,11 @@ func _process(delta: float) -> void:
 			_tag.visible = false
 		return # nobody sees the town from the water
 	sync()
+	if _stale:
+		_refresh_marks()
+	finds.visible = sim.is_home_view()
+	folk.show_marks(not hud.is_story_playing())
+	finds.step(WorldTime.scaled(delta))
 	folk.pin({"gunnar": [-0.1, -6.3]} if hud.guide != null and hud.guide.is_locked() else {})
 	var step := WorldTime.scaled(delta)
 	folk.step(step, TimeOfDay.hour_at(time_of_day.time), walker.spot() if is_walking() else Vector2.INF)
@@ -174,7 +212,28 @@ func _process(delta: float) -> void:
 	if _look_t <= 0.0:
 		_look_t = LOOK_EVERY
 		_near = _find_near() if free else {}
+	_step_visits(step if free else 0.0)
 	_place_tag()
+
+
+## Now and then somebody with a question comes over by themselves (#305).
+func _step_visits(delta: float) -> void:
+	var guest := folk.visitor_id()
+	if guest != "":
+		if delta > 0.0 and folk.spot_of(guest).distance_to(walker.spot()) < 1.2:
+			folk.end_visit()
+			walker.stop()
+			_talk("npc:" + guest)
+		return
+	_roam_t += delta
+	if _roam_t < VISIT_AFTER or sim.talk.visit_day == sim.calendar.total_days or walker.is_on_route():
+		return
+	_roam_t = 0.0
+	for id in folk.ids():
+		var d := folk.spot_of(id).distance_to(walker.spot())
+		if folk.is_about(id) and d > VISIT_RANGE.x and d < VISIT_RANGE.y and sim.talk.mark_of(id) == "ask" and folk.visit(id, walker.spot()):
+			sim.talk.visit_day = sim.calendar.total_days
+			return
 
 
 func _may_move() -> bool:
@@ -222,6 +281,7 @@ func _people() -> Array[Dictionary]:
 		if folk.is_about(id):
 			out.append({"id": "npc:" + id, "at": folk.spot_of(id), "node": folk.node_of(id), "height": 1.25, "reach": PERSON_REACH,
 				"name": sim.town.short_name(id), "detail": "Talk"})
+	out.append_array(finds.list())
 	for c in diorama.get_staff_about():
 		var node := c["node"] as Node3D
 		var member := sim.home.crew.get_member(str(c["id"]))
@@ -279,6 +339,9 @@ func use(thing: Dictionary) -> void:
 	if id.begins_with("npc:") or id.begins_with("crew:"):
 		_talk(id)
 		return
+	if id.begins_with("find:"):
+		_pick_up(thing)
+		return
 	var action := str(thing["action"])
 	if hud.guide != null and hud.guide.is_locked():
 		action = hud.guide.place_action(action)
@@ -294,10 +357,37 @@ func use(thing: Dictionary) -> void:
 		hud.open_panel(action)
 
 
+func _pick_up(thing: Dictionary) -> void:
+	if walker.visible:
+		walker.face(thing["at"])
+		walker.pick_up()
+	if sim.quests.on_find(str(thing["id"])):
+		hud.show_toast(Loc.f("Found: %s", str(thing["name"])))
+	_near = {}
+	_stale = true
+
+
+## Walks to a person or a thing by name and uses it: the quest card's button.
+func go_and_use(id: String) -> void:
+	if not sim.is_home_view():
+		hud.show_toast("You can walk around at home, on Skarra Isle.")
+		return
+	hud.close_panel()
+	set_on_foot(true, true)
+	_refresh_marks()
+	for thing in _people() + _places():
+		if str(thing["id"]) == id:
+			_approach(thing, true)
+			return
+	if id.begins_with("npc:"):
+		hud.show_toast(Loc.f("%s is at home now. Try again by day.", sim.town.short_name(id.get_slice(":", 1))))
+
+
 func _talk(id: String) -> void:
 	var who := id.get_slice(":", 1)
 	_talking = id
 	var from := walker.position
+	folk.end_visit()
 	if id.begins_with("npc:"):
 		if walker.visible:
 			walker.face(folk.spot_of(who))
@@ -416,6 +506,10 @@ func _click(at: Vector2, person: Dictionary, run: bool) -> void:
 	if not _allowed(str(thing["id"])):
 		hud.guide.nudge()
 		return
+	_approach(thing, run)
+
+
+func _approach(thing: Dictionary, run: bool) -> void:
 	var target: Vector2
 	if thing.has("rect"):
 		var r: Rect2 = (thing["rect"] as Rect2).grow(0.35)

@@ -610,7 +610,7 @@ msgstr ""
 msgid "Steady Engine"
 msgstr ""
 
-#: data/crew_perks.json
+#: data/crew_perks.json data/dialogue/hearts.json data/quests/hearts.json
 msgid "Steady Hands"
 msgstr ""
 
@@ -786,7 +786,7 @@ msgstr ""
 msgid "Calder Voss"
 msgstr ""
 
-#: data/dialogue/chapter_1.json data/dialogue/chapter_3.json data/events.json
+#: data/dialogue/chapter_1.json data/dialogue/chapter_3.json data/dialogue/hearts.json
 msgid "Captain Hal"
 msgstr ""
 
@@ -834,7 +834,7 @@ msgstr ""
 msgid "First Plate"
 msgstr ""
 
-#: data/dialogue/chapter_1.json data/dialogue/prologue.json data/npcs.json
+#: data/dialogue/chapter_1.json data/dialogue/hearts.json data/dialogue/prologue.json
 msgid "Gunnar"
 msgstr ""
 
@@ -894,7 +894,7 @@ msgstr ""
 msgid "Mainland docks pay well when the crates arrive cold. Give me steady trade and I will cut your ferry freight rates every step of the way."
 msgstr ""
 
-#: data/dialogue/chapter_1.json data/events.json data/npcs.json
+#: data/dialogue/chapter_1.json data/dialogue/hearts.json data/events.json
 msgid "Mara Quinn"
 msgstr ""
 
@@ -1030,7 +1030,7 @@ msgstr ""
 msgid "Windows up on the slope are lighting one by one. Night fishing is safe again, and my glass gives you two full days of storm warning."
 msgstr ""
 
-#: data/dialogue/chapter_2.json data/dialogue/chapter_3.json data/dialogue/prologue.json
+#: data/dialogue/chapter_2.json data/dialogue/chapter_3.json data/dialogue/hearts.json
 msgid "You"
 msgstr ""
 
@@ -1176,6 +1176,614 @@ msgstr ""
 
 #: data/dialogue/finale.json
 msgid "You kept Aunt Solveig's shack and a spot at the end of the pier. There is always another tide if you choose to try again."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "\"In good condition\"? That's all? He wasn't angry?"
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "\"Twenty to five. An engine.\" It was your aunt. She steered three hours by a church bell and a stubborn old man."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "...and Hal. The old fool forgot to count himself."
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "A Keeper After Me"
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "A child's boots, in the last one? By the door, still? Yes. Size twenty-nine."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "A friend of yours. With shaking hands. Who smells of tar, I suppose."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "A name board. My best carving. It cracked the winter Solveig died, and I threw both halves as far as my arm would let me."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "A photograph. Small, brown edges. It is of no commercial value. I would nevertheless prefer to have it back."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "A pupil. He said that? Hm. He knew it was me."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "A reflection. He's carried my lamp on his back for thirty-five years. Go and tell him to put it down."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "All my life she told me Solveig took that cup from us. We couldn't lose, so somebody must have cheated."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "All three! And you read it. It's all right. You have a very honest face."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "And tell her there's a chair here either way. I have plenty of chairs."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Ask Juno. She looks for my light every time she crosses. And find my second key, I dropped it on the headland path the day my eyes got lazy."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Ask them for me. Pella, Hal and Ebbe. One sentence each: why did you stay? They won't be honest with a mayor."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Bring it down, and ask Ebbe if he still remembers the last name. I've got six. I lie awake over the seventh."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "But I count, did you know? From the buoy to his light. If it's a second late I worry all the way home. So... yes. The nights I'm not sailing. Tell him yes."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "But if you should say no to me again... say it loudly. I should like to hear how it sounds."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "But she's asking about the harbor in her letters now. Your harbor. I crossed out two windows this month. I used a pen."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Can I tell you something that must not be in the notebook?"
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "Clean Boots"
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Cook with me? Two good dishes, and his old bowl. The blue one. I threw it at him on the quay and I never found all of it."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Do you know what I wrote? \"The soup is on.\" That's all. I tried for a whole page and that was the only true line."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Ebbe logged every light that night. I never dared to ask. The old log lies at the foot of the lighthouse."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Every single crossing I look for that lighthouse and I thought: that's my fault. Ten years."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Fetch it, if your legs are good. And fish a night, so you know how dark dark is."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Five harbors. Fish, houses, schools, year by year. This is careful work. This is... he counted the children."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Four screw holes on her stern. You never asked what was screwed on there."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Four winters I've been looking for that man."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "From the glass works. Ha! The spare lens ring. I waited for this the whole winter the lamp went out."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Give it here. This one doesn't go in the mail bag. I'll put it in his hand."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Go on. Which one did you like? Not the best one. The one you liked."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Hal had the same with his knee. Hid it for two years. Ask him what I should do, but don't say it's about me. And bring me that chisel, it went under the bench on the quay."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Hang it by my bench on the quay. Low, so I can reach. And you can use one of the hooks. Little Nils wouldn't mind."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Have you ever looked at the bottom of the Harbor Cup? Course not. You were busy trying to win it."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "He answered. Look, one line, he's as bad as I am. \"Is there bread too?\""
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "He comes on the next ferry and my hands won't stop shaking. I've burned two pans since breakfast."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "He has his engines over there. He won't move back. But every second Friday, he says. That's more than I had."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "He sat down in the chair as if he had only been out to look at the weather."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "His boots are dirty. I don't think he has noticed."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Hold them together. There. \"Say Yes\". That's her name."
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "How the Storm Ends"
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I always thought she was alone out here."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I blew it at the end of the pier. You know what came back? Ebbe, shouting that some people are asleep."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I built that boat to ask your aunt a question. She read the stern, laughed until she had to sit down, and said no."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I came for six weeks. Four years ago. The survey was finished in the first summer. I just keep finding one more fish to count."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I carry two folders. The first one you know. The second I show to nobody."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I counted the steps this morning. A hundred and four. Yesterday there were fewer, I'm sure of it."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I did ask what a bow thruster costs, though. Don't look at me like that."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I didn't change a word. I stood up, I read three sentences, I sat down again. It was very quiet."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I didn't write a letter to the institute this spring. I noticed that yesterday."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I gave her the chisel this morning. My hands shook. Hers didn't. The cut was straight, and I made it. Do you see? I still made it."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I have lost it at the end of the ferry quay. One would have to be quite careless to find it there. The doctor with the notebook would know how to read it."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I have to answer this week. When my mother couldn't decide, she blew her whistle on the pier and listened to what came back."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I have to tell the mainland why anybody should live here. I've started it eleven times. It always sounds like a brochure."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I hid that whistle on the festival green when I was nine, behind the stage. And ask Pella what she'd do. She knows about people who leave."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I last had it near the slipway. Please don't look at me as if I had a heart. Just look for it."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I never tell the end. I turned back. There was a light behind us, another boat, and I turned back with my own six and left it."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I never told them why I stayed. You didn't ask, that was kind. I was too stubborn to pack."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I only want to know that when I'm sitting down there in the dark one day, there are two people who could go up."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I read it aloud to the council. My voice did a terrible thing in the middle, but I read it."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I said I'd take that one to the grave. Well, the grave can wait. They tied. To the gram."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I said no to the three decks. Not because of the island. Because on the big one, somebody else does the ropes."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I tell her about the second one, and how it turned toward the light before it came up."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I think it's my mother's. The old foot of the cup is still by the stage. Bring it, and ask Hal. He held the scales that year."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I walk home the long way, did you ever notice? I count the windows with no light. I have them on a list."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I want to count once more, so I can't say later that I wasn't sure. I hung sample bottles at the ferry pier and off the end of your pier. Then I have to speak to Ingrid, and I'd like you to go first."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I wrote to him, you know. I hid the letter by the old boat club so I couldn't change my mind and couldn't send it either. Would you fetch it?"
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I'll have it engraved again. Both names, same size. And then I'm still going to beat you."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I'll keep it safe. And I'll say I found it in the rain."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I'm going to go up there and have tea with him. A whole cup. Sitting down."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I've never once fished without counting. I want to know if I even like it."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "I've seen forty harbors. This is the only one where they knew it was me by the way I tie a rope. Write that down."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "It is what became of the last five harbors we bought. I wrote it myself. Head office thanked me and asked me to lose it."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "It slid behind the crates on my very first crossing. I found it a month later and I was too ashamed to say so. Then it was a year. Then it was ten."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "It started last autumn. Mornings are fine. By noon I can't hold a line. A shipwright who can't cut straight is a man who owns a lot of wood."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "It's a letter to my institute. It says the survey is finished and I'm coming home. I write one every spring."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "It's my brother's. Tor left with the last boats of the fleet, ten years ago. We had a fight on the quay about who would stay."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "It's still at the ferry pier. It's for Ebbe. Please, I'd sail through a storm before I did this myself."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Juno. Hm! She counts? She never told me she counts."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Mara's mother said a tie is a loss with manners, and scratched her own name out. Solveig cried. I never saw that before or since."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Me, a keeper? I can't sit still long enough to drink tea."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Me? No, I had the... I had the seventh hook. By the door. So I'd be the last one out."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Mine got away. I laughed. Out loud, alone, like a madwoman. I haven't done that since I was six."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "My arm isn't what it was. They can't have gone far. One went toward the slipway, the other toward the headland."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "My notebook is waterproof. It is not windproof. I have learned this today."
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "No Audience"
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "No laboratory. The same bucket, the same boots. Ingrid said I can use the room under the leak."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "No, it wouldn't have saved her. The lamp was dead for other reasons. But tell the girl it arrived in good condition."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Nobody came to Vestvik with a pen and an offer. People simply left, one after another, with nothing. So I became the man with the offer. Good day."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Northgate will pay for my laboratory. Five years, new instruments, everything. They ask for one thing: that my number for the Outer Shelf is a little bigger."
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "Not My Speech"
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "One contest. No scales, no crowd, no cup. You fish your end of the bay, I fish mine."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "One key for her, then. And this one is yours. No, keep it. You don't have to do anything with it."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Read it. No? Then I will. \"Ten past two. No lamp. I ring the bell. I ring until my hands open.\""
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Right. So. Thirty foot waves, and at the end of the story everybody comes home. I'll have to learn it all over again."
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "Seven Hooks"
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "She brought me coffee and never said a word about it. So neither did I. Now you know, and that's enough people."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "She didn't put the chair back in its corner. She pulled up a second one."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "She put it in his hand? Then it's done. Ten years, and it only took an afternoon."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "She scratched it out herself. Of course she did. I'd have used a bigger nail."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Stayed? I never thought about leaving. Does a rock stay? Ask her a better question."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Tell Noor the door is open, and to bring the real number. I'll put a bucket under the leak."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Tell anybody and I'll deny it. Same time next month?"
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Tell her to take it if she wants it. I made that mistake once. I told somebody what he should want."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Tell your friend I lost two years pretending. Nobody needed my knee. They needed what I knew. Tell him to get a pupil and a comfortable chair."
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "Ten Years Late"
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "That night? Here. \"One boat home, seven aboard. Behind her, my own lamp in the water.\""
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "That's my son's house. Was. His girl was four when the school closed. You can't ask people to stay for a list."
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "The Bigger Ferry"
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "The Dark Windows"
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "The Friday Chair"
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "The Name on the Stern"
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "The Night of the Bell"
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "The Number They Wanted"
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "The Scratched Name"
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "The Second Folder"
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "The Soup Is On"
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "The boy without shoes is me. The harbor behind him is Vestvik. You won't find it on a chart. It had eleven houses, and then it had none."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "The chair stays where it is. But I'll sleep better on Fridays now."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "The ferry has never lost a parcel. That's what we say. It's not true. There's one."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "The first dark night, there was fog, and one boat was still out. I wrote down every minute of it. Then I took the page to the church, because I couldn't have it in the house."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "The lamp, in the water. Give me a moment, will you? It's the wind."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "The lamp."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "The net-maker's cottage, the house by the west stairs, and the last one before the church."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "The seventh on the Aurora? He asks me that? Per, Lars, Little Nils, Odd, Anton, Big Nils..."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "The wind came from the ferry pier. I'd look by the square, below the café, and on the festival green."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Then a man at the back asked if the school had a teacher. I said not yet. He said he was one."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Then she said: but I'll take the boat. Thirty years she sailed it. I tightened every plank, every spring. It was a good answer, in the end."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "There has to be a keeper after me. Not a machine. Somebody who worries. Who on this island worries properly?"
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "There were seven of us on the Aurora. Seven coats, seven hooks in the boat club. I made the board myself."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "There's a chip in the bowl. He turned it to the front so I would see it, and then he asked for more."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "There's a girl from the slope who sits on my fence every afternoon and tells me I'm doing it wrong. She's right about half the time."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "They offered her that much? They offered me a new roof for the town hall. I've been looking up at the leak all week."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "They offered me the big ferry on the mainland route. Three decks. A bow thruster! I've dreamed of a bow thruster."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Thirty-one, the year I became mayor. I promised there'd be fewer. I'd like somebody else to look at three of them and tell me I'm not imagining the dust."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "This changes nothing. My offer stands, and I will make it with a straight face. That is what I am paid for."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "This is awkward. I have lost something, and you know where things wash up here."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "This page can go back to the wind, I think."
+msgstr ""
+
+#: data/dialogue/hearts.json data/quests/hearts.json
+msgid "Three Wet Pages"
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Three good ones by hand. Then come and tell me about them. Not the weight. If you tell me the weight I'll know mine."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Three pages are gone. Two are only numbers. The third is... personal. If you find it, please don't read it."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Tor from the Grete? He mends engines two streets from my dock. Buys one coffee a day and drinks it looking at the water."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Twenty years back there are two names for one year. One is your aunt's. The other has been scratched out with a nail."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "When they shut the club they threw it out behind the house. I can't walk that slope any more. The knee, you know."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Why I stayed? Somebody has to be here when they come back. You can't come back to a place with nobody in it."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "Yes. Thank you. You looked at it, naturally."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "You are careless, then. I am glad to hear it."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "You noticed the chair by the window. Everybody does, and nobody asks."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "You saw that. Don't say you didn't. I dropped the chisel."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "You want to know why the lamp went dark. They say the money ran out. That's true. It isn't the story."
+msgstr ""
+
+#: data/dialogue/hearts.json
+msgid "You've heard my storm at Seal Rocks. Thirty foot waves. Forty, on Saturdays."
 msgstr ""
 
 #: data/dialogue/prologue.json
@@ -3278,6 +3886,330 @@ msgstr ""
 msgid "You find the mayor in Town (T), under Townsfolk."
 msgstr ""
 
+#: data/quests/hearts.json
+msgid "A dark window"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "A dusty parcel"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "A grey folder"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "A page from the lamp log"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "A parcel has been lying at the ferry pier for ten years."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "A sample bottle"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "A small photograph"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "A tin whistle"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "A wet page"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Ask Captain Hal about that festival"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Ask Captain Hal why he stayed"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Ask Captain Hal, without saying a name"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Ask Ebbe what light it was"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Ask Juno about the light"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Ask Juno to take it to the mainland"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Ask Old Ebbe for the seventh name"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Ask Old Ebbe why he stayed"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Ask Pella about people who leave"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Ask Pella why she stayed"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Bring the parcel to Old Ebbe"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Calder Voss has lost something, and he asks you, of all people."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Calder has two folders. He would like you to have the other one."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Catch 2 fish at night"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Catch 3 fish of Grade B or better by hand"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Cook 2 dishes in Pella's kitchen"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Ebbe is looking for somebody to look after the light when he can't."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Fetch the sample bottle at the ferry pier"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Fetch the sample bottle on your pier"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find Ebbe's page by the church"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find Pella's letter by the boat club"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find a page below the café"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find a page on the festival green"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find a page on the square"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find the blue bowl on the beach by the ferry"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find the chisel on the quay"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find the coat board behind the boat club"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find the first half by the slipway"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find the folder on the ferry quay"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find the old foot of the cup by the stage"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find the old lamp log by the lighthouse"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find the other half on the headland"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find the parcel at the ferry pier"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find the photograph by the slipway"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find the second key on the headland"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Find the whistle by the festival stage"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Go back to Calder"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Go back to Ebbe"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Go back to Gunnar"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Go back to Hal"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Go back to Ingrid"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Go back to Juno"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Go back to Mara"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Go back to Noor"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Go back to Pella"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Gunnar's chisel"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Gunnar's hands have started to shake. He would rather nobody knew."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Hal tells the storm story a new way every time. Ebbe wrote down the real one."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Half a name board"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Ingrid keeps a list of every dark window in town."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Ingrid must speak for the island and has lost the words."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Juno has been offered a bigger ship, far from here."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Look at the house by the west stairs"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Look at the last house before the church"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Look at the net-maker's cottage"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Mara wants one contest without scales, cup or crowd."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Northgate offered Noor money for a kinder number."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "One name on the Harbor Cup has been scratched out."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Pella keeps a chair free every Friday. It belongs to her brother Tor, who left with the fleet."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Pella's letter"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Seven hooks hang in the old boat club, one for each of Hal's crew."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Show the folder to Noor"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Something happened the night the lamp went out. Ebbe has never told it."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Tell Ingrid that Noor is coming"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "The blue bowl"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "The coat board"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "The lighthouse key"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "The old foot of the cup"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "The old lamp log"
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "The wind took three pages from Noor's notebook."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Tor wrote back. Pella wants a real supper on the stove when his ferry comes in."
+msgstr ""
+
+#: data/quests/hearts.json
+msgid "Your boat once had a name. Gunnar carved it, and the board broke in two."
+msgstr ""
+
 #: data/quests/milestones.json
 msgid "10 trips, nothing spoiled"
 msgstr ""
@@ -3535,6 +4467,10 @@ msgid "A cold wind is on the way and Pella's big pot is empty. She would like yo
 msgstr ""
 
 #: data/quests/requests.json
+msgid "A conger once pulled the oil can out of my hands. I'd like to see one lose for a change."
+msgstr ""
+
+#: data/quests/requests.json
 msgid "A family dinner booking asks for one bright coastal sea trout. They are shy, so Pella gave you time."
 msgstr ""
 
@@ -3572,6 +4508,10 @@ msgstr ""
 
 #: data/quests/requests.json
 msgid "Busy Quay Ledger"
+msgstr ""
+
+#: data/quests/requests.json
+msgid "Call it a test. Can a small pier deliver to the wholesaler on time? Twice would convince me."
 msgstr ""
 
 #: data/quests/requests.json
@@ -3723,6 +4663,10 @@ msgid "Earn $600 from fish sales"
 msgstr ""
 
 #: data/quests/requests.json
+msgid "Everybody in my trade has fallen on that slipway. I did it twice last week. Help me clear it?"
+msgstr ""
+
+#: data/quests/requests.json
 msgid "Ferry Galley Order"
 msgstr ""
 
@@ -3803,6 +4747,66 @@ msgid "Hire a deckhand or skipper so the island youth see a future on the quay."
 msgstr ""
 
 #: data/quests/requests.json
+msgid "Hit my thumb again. Fried haddock is the only cure. Two of them."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "I bet my pipe there are still lumpfish at Seal Rocks. Help an old man keep his pipe?"
+msgstr ""
+
+#: data/quests/requests.json
+msgid "I can hear your reel from my bed. Buy a better one. Please."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "I lost a good pipe off Seal Rocks once. If you send a boat that way, have them look down."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "I made a bet that we can sell $600 of fish in two weeks. Don't let me lose to that auctioneer."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "I need to look at one squid from the Kelp Trench. One. I'll be very quick."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "I promised my mates cod chowder if they finish the caulking today. I haven't got any cod."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "I want mackerel on the board for opening day. Three would do it. Can you help?"
+msgstr ""
+
+#: data/quests/requests.json
+msgid "I'd like to know how the swell runs out on the Outer Shelf. Send a boat and tell me?"
+msgstr ""
+
+#: data/quests/requests.json
+msgid "I'll keep the lamp, you keep the rod. Three fish from the dark water?"
+msgstr ""
+
+#: data/quests/requests.json
+msgid "I'm having the council for supper. To supper, I mean. I could use two flounder."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "I'm trying out a smoked starter for the ferry guests. Could you sell me on two smoked fish?"
+msgstr ""
+
+#: data/quests/requests.json
+msgid "I've got a family booking, and they asked for sea trout. Just one good one. Are you up for it?"
+msgstr ""
+
+#: data/quests/requests.json
+msgid "If you write down five kinds of fish, I can finally start a proper chart. Would you?"
+msgstr ""
+
+#: data/quests/requests.json
+msgid "It drizzles the whole way over. Two whiting would really cheer up the wheelhouse."
+msgstr ""
+
+#: data/quests/requests.json
 msgid "Juno wants a fresh weather report from any crew run past the cove."
 msgstr ""
 
@@ -3863,6 +4867,10 @@ msgid "Log five distinct species in Aunt Solveig's journal to start a baseline c
 msgstr ""
 
 #: data/quests/requests.json
+msgid "Long crossing ahead. It needs a thick stew, and a thick stew needs ling. Two?"
+msgstr ""
+
+#: data/quests/requests.json
 msgid "Make 1 Harbor Fish Soup"
 msgstr ""
 
@@ -3892,6 +4900,22 @@ msgstr ""
 
 #: data/quests/requests.json
 msgid "Mustard Herring Jar"
+msgstr ""
+
+#: data/quests/requests.json
+msgid "My Sunday regulars want to see one perfect fish. Grade A, caught by hand. Do you have it in you?"
+msgstr ""
+
+#: data/quests/requests.json
+msgid "My crew is tired of crackers. Two pollock before the Friday crossing?"
+msgstr ""
+
+#: data/quests/requests.json
+msgid "My jar of sardines is empty, and there's weather coming. Four fresh ones?"
+msgstr ""
+
+#: data/quests/requests.json
+msgid "Next time you send a boat out past the cove, tell me what the weather does there?"
 msgstr ""
 
 #: data/quests/requests.json
@@ -3936,6 +4960,10 @@ msgstr ""
 
 #: data/quests/requests.json
 msgid "One page is left in the waterproof notebook. Dr. Haddad has been saving it for tusk."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "One sea bass, Grade B or better. If you can't, just say so. I'll be nice about it. For a day."
 msgstr ""
 
 #: data/quests/requests.json
@@ -4023,6 +5051,10 @@ msgid "Rods are sold at the Net Loft (Gear, L). One you already own counts."
 msgstr ""
 
 #: data/quests/requests.json
+msgid "See this photo? That tuna is longer than the boat. Catch me one like it and I'll shut up for a week."
+msgstr ""
+
+#: data/quests/requests.json
 msgid "Sell 2 flounder"
 msgstr ""
 
@@ -4079,6 +5111,10 @@ msgid "Smoked fish crosses the strait without complaint. Juno will clear a shelf
 msgstr ""
 
 #: data/quests/requests.json
+msgid "Smoked fish never complains about the waves. Get six moving and I'll clear a shelf for you."
+msgstr ""
+
+#: data/quests/requests.json
 msgid "Smoker Tasting Plate"
 msgstr ""
 
@@ -4095,6 +5131,10 @@ msgid "Supper by Lamplight"
 msgstr ""
 
 #: data/quests/requests.json
+msgid "That rod of yours makes me sad. Get a better one and let me look it over."
+msgstr ""
+
+#: data/quests/requests.json
 msgid "The Long Table"
 msgstr ""
 
@@ -4103,7 +5143,15 @@ msgid "The boat club voted Captain Hal the ugliest thing on the quay. He knows a
 msgstr ""
 
 #: data/quests/requests.json
+msgid "The boat club voted me the ugliest thing on this quay. Find me a monkfish. I want a second vote."
+msgstr ""
+
+#: data/quests/requests.json
 msgid "The café is full on Fridays again. Pella needs three haddock before the queue reaches the fountain."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "The council counts coins before it counts hands. Can you show them $1,500 of honest fish?"
 msgstr ""
 
 #: data/quests/requests.json
@@ -4111,7 +5159,31 @@ msgid "The council counts coins before it counts hands. Show them $1,500 of hone
 msgstr ""
 
 #: data/quests/requests.json
+msgid "The council likes round numbers. Twelve kinds of fish would look wonderful on a chart."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "The council thinks this quay is asleep. Sell $150 of fish and let me show them the ledger."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "The glue pot fell in my supper. Twice. Two bream and we never speak of it."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "The ice house has had no roof since the ferry strike. I'd so like to see it working again."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "The night before the vote we all eat at one table. I need four smoked fish for it."
+msgstr ""
+
+#: data/quests/requests.json
 msgid "The old reel shrieks loud enough to wake the gulls. Fit a better one and let Gunnar hear the silence."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "The queue goes out of the door on Fridays. Three haddock, quick, before they start eating the menus."
 msgstr ""
 
 #: data/quests/requests.json
@@ -4119,11 +5191,39 @@ msgid "The regatta committee insists on redfish. Nobody remembers why, but the m
 msgstr ""
 
 #: data/quests/requests.json
+msgid "The regatta must have redfish. Nobody knows why. I've stopped asking. Three, please."
+msgstr ""
+
+#: data/quests/requests.json
 msgid "The stone ice house has stood roofless since the ferry strike. Mayor Moen would like it cold again before summer."
 msgstr ""
 
 #: data/quests/requests.json
+msgid "The wind turns east soon. Get me three herring before it does, will you?"
+msgstr ""
+
+#: data/quests/requests.json
+msgid "There are no garfish left in this cove. I looked. Go on, prove me wrong."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "There are young people here with nothing to do. Hire one, and I'll sleep better."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "There's a cold wind coming and my big pot is empty. Come and cook with me?"
+msgstr ""
+
+#: data/quests/requests.json
+msgid "There's one page left in my notebook. I've been saving it for tusk. Two of them?"
+msgstr ""
+
+#: data/quests/requests.json
 msgid "Thirty years of weed on the slipway, and every carpenter in Lyngvik has slipped on it once. Gunnar has slipped twice."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "Three council members are coming to look at the harbor. Hungry people vote badly. Will you cook?"
 msgstr ""
 
 #: data/quests/requests.json
@@ -4164,6 +5264,18 @@ msgstr ""
 
 #: data/quests/requests.json
 msgid "Volume Test"
+msgstr ""
+
+#: data/quests/requests.json
+msgid "Where there's wrasse, the kelp is healthy. Could you check for me? Two are enough."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "You can't read a barometer, can you? Stay a moment and I'll show you."
+msgstr ""
+
+#: data/quests/requests.json
+msgid "Your deckhands are getting soft. Send them out to the Shallows before they forget the knots."
 msgstr ""
 
 #: data/recipes.json
@@ -8447,6 +9559,10 @@ msgid "title \"%s\""
 msgstr ""
 
 #: scripts/harbor_walk.gd
+msgid "%s is at home now. Try again by day."
+msgstr ""
+
+#: scripts/harbor_walk.gd
 msgid "Boats and parts"
 msgstr ""
 
@@ -8468,6 +9584,10 @@ msgstr ""
 
 #: scripts/harbor_walk.gd
 msgid "End of the pier\nGo fishing"
+msgstr ""
+
+#: scripts/harbor_walk.gd
+msgid "Found: %s"
 msgstr ""
 
 #: scripts/harbor_walk.gd ui/panels/town_panel.gd
@@ -8796,6 +9916,10 @@ msgstr ""
 
 #: scripts/saltbridge_set.gd
 msgid "SALTBRIDGE CANNERY"
+msgstr ""
+
+#: scripts/walk_finds.gd
+msgid "Pick up"
 msgstr ""
 
 #: sim/agenda.gd
@@ -10055,7 +11179,19 @@ msgid "Good work this week"
 msgstr ""
 
 #: sim/modules/talk.gd
+msgid "Hand over %d %s"
+msgstr ""
+
+#: sim/modules/talk.gd
+msgid "I could use %d %s, Grade %s or better. Would you have a look?"
+msgstr ""
+
+#: sim/modules/talk.gd
 msgid "Is that stew? Right. Nobody talk to me for ten minutes."
+msgstr ""
+
+#: sim/modules/talk.gd ui/hud_modal.gd
+msgid "Not now"
 msgstr ""
 
 #: sim/modules/talk.gd
@@ -10068,6 +11204,14 @@ msgstr ""
 
 #: sim/modules/talk.gd
 msgid "Thanks. That goes a long way, coming from you."
+msgstr ""
+
+#: sim/modules/talk.gd
+msgid "Yes, leave it to me"
+msgstr ""
+
+#: sim/modules/talk.gd
+msgid "You remembered! Here, this is what the best buyer would have paid."
 msgstr ""
 
 #: sim/modules/town.gd
@@ -10792,10 +11936,6 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "Northgate buyout offer"
-msgstr ""
-
-#: ui/hud_modal.gd
-msgid "Not now"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -14720,6 +15860,14 @@ msgstr ""
 
 #: ui/quest_jump.gd
 msgid "Talk: %s"
+msgstr ""
+
+#: ui/quest_jump.gd
+msgid "Walk There"
+msgstr ""
+
+#: ui/quest_jump.gd
+msgid "Walk there and pick it up."
 msgstr ""
 
 #: ui/quest_jump.gd

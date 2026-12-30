@@ -6,6 +6,9 @@ extends Node3D
 const DATA_PATH := "res://data/townsfolk.json"
 const SPEED := 1.25
 const JUMP_HOURS := 0.6 # the clock moved this far in one frame: nobody walks that, they are just there
+const VISIT_SPEED := 1.9 # times SPEED, for someone coming over to you
+const VISIT_SECONDS := 16.0
+const MARKS := {"ask": "!", "ready": "?"}
 const WAIT_NEAR := 1.9 # metres; someone you stand beside waits a moment before leaving
 
 var sim: HarborSim
@@ -16,6 +19,11 @@ var pinned: Dictionary = {}
 var _people: Dictionary = {} # id -> {node, anim, days, home, until, stop, route, state, away}
 var _hour: float = -10.0
 var _held: String = ""
+var _visiting: String = "" # who is on the way to the player
+var _visit_t: float = 0.0
+var _reroute_t: float = 0.0
+var _bob: float = 0.0
+var _show_marks: bool = true
 var _paused: bool = false
 
 
@@ -44,7 +52,18 @@ func setup(p_sim: HarborSim, p_map: WalkMap, labels: WorldLabels = null) -> void
 		if labels != null:
 			var tag := labels.add("Nameplate", WorldLabels.Kind.NAME, "Npc_" + id, node, node, 1.02)
 			tag.text = sim.town.short_name(id)
+		var mark := HarborArt.world_label("", 96, HarborHUD.ACCENT_ORANGE, Color(0.99, 0.96, 0.90))
+		mark.font = load("res://ui/fonts/AlfaSlabOne-Regular.ttf") as Font
+		mark.outline_size = 34
+		mark.fixed_size = true
+		mark.pixel_size = 0.00034
+		mark.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		mark.offset = Vector2(0.0, 62.0) # clear of the name below it
+		mark.name = "Mark"
+		mark.visible = false
+		node.add_child(mark)
 		_people[id] = {
+			"mark": mark,
 			"node": node, "anim": CharacterAnimator.attach(model, seed_id), "stops": info["stops"],
 			"home": _vec(info["home"]), "until": float(info["until"]), "stop": -9,
 			"route": PackedVector2Array(), "state": "Idle",
@@ -101,6 +120,62 @@ func hold(id: String, toward: Vector2 = Vector2.INF) -> void:
 		(p["node"] as Node3D).rotation.y = atan2(d.x, d.y)
 
 
+## "!" for a question, "?" for something they wait for, "" for nothing (#305).
+func set_mark(id: String, kind: String) -> void:
+	var mark := (_people[id] as Dictionary)["mark"] as Label3D
+	mark.text = str(MARKS.get(kind, ""))
+	mark.visible = mark.text != "" and _show_marks
+
+
+## Away while people talk, so nothing hangs over the scene.
+func show_marks(on: bool) -> void:
+	if on == _show_marks:
+		return
+	_show_marks = on
+	for id: String in _people:
+		var mark := (_people[id] as Dictionary)["mark"] as Label3D
+		mark.visible = on and mark.text != ""
+
+
+## Somebody walks up to the player. False when there is no way there.
+func visit(id: String, at: Vector2) -> bool:
+	if not is_about(id) or _visiting != "" or map.route(spot_of(id), at).is_empty():
+		return false
+	_visiting = id
+	_visit_t = 0.0
+	_reroute_t = 0.0
+	return true
+
+
+func visitor_id() -> String:
+	return _visiting
+
+
+## Back to what they were doing.
+func end_visit() -> void:
+	if _visiting != "":
+		(_people[_visiting] as Dictionary)["stop"] = -2 # finds the way back by itself
+	_visiting = ""
+
+
+func _step_visit(delta: float, player: Vector2) -> void:
+	var p: Dictionary = _people[_visiting]
+	_visit_t += delta
+	_reroute_t -= delta
+	if player == Vector2.INF or _visit_t > VISIT_SECONDS:
+		end_visit()
+		return
+	if spot_of(_visiting).distance_to(player) < 1.15:
+		p["route"] = PackedVector2Array()
+		_set_state(p, "Idle")
+		return
+	if _reroute_t <= 0.0:
+		_reroute_t = 0.5
+		p["route"] = map.route(spot_of(_visiting), player)
+	if not (p["route"] as PackedVector2Array).is_empty():
+		_walk(p, delta * VISIT_SPEED)
+
+
 func emote(id: String, state: String) -> void:
 	if _people.has(id):
 		(_people[id]["anim"] as CharacterAnimator).trigger_oneshot(state)
@@ -125,8 +200,15 @@ func set_paused(on: bool) -> void:
 func step(delta: float, hour: float, visitor: Vector2 = Vector2.INF) -> void:
 	var jumped := absf(hour - _hour) > JUMP_HOURS
 	_hour = hour
+	_bob += delta
+	for id: String in _people:
+		var mark := (_people[id] as Dictionary)["mark"] as Label3D
+		if mark.visible:
+			mark.position.y = 1.44 + 0.05 * absf(sin(_bob * 2.6))
 	if _paused and not jumped:
 		return
+	if jumped:
+		end_visit()
 	for id: String in _people:
 		var p: Dictionary = _people[id]
 		var node := p["node"] as Node3D
@@ -146,6 +228,9 @@ func step(delta: float, hour: float, visitor: Vector2 = Vector2.INF) -> void:
 			_settle(p, stop)
 			continue
 		if id == _held:
+			continue
+		if id == _visiting:
+			_step_visit(delta, visitor)
 			continue
 		if stop != int(p["stop"]):
 			if visitor != Vector2.INF and node.visible and spot_of(id).distance_to(visitor) < WAIT_NEAR:

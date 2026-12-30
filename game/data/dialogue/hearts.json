@@ -1,0 +1,1154 @@
+{
+  "version": 1,
+  "dialogues": {
+    "heart_pella_3_ask": {
+      "id": "heart_pella_3_ask",
+      "title": "The Friday Chair",
+      "lines": [
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "You noticed the chair by the window. Everybody does, and nobody asks."
+        },
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "It's my brother's. Tor left with the last boats of the fleet, ten years ago. We had a fight on the quay about who would stay."
+        },
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "I wrote to him, you know. I hid the letter by the old boat club so I couldn't change my mind and couldn't send it either. Would you fetch it?",
+          "end": true
+        }
+      ]
+    },
+    "heart_pella_3_end": {
+      "id": "heart_pella_3_end",
+      "title": "The Friday Chair",
+      "lines": [
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "She put it in his hand? Then it's done. Ten years, and it only took an afternoon."
+        },
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "Do you know what I wrote? \"The soup is on.\" That's all. I tried for a whole page and that was the only true line."
+        },
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "The chair stays where it is. But I'll sleep better on Fridays now.",
+          "end": true
+        }
+      ]
+    },
+    "heart_pella_3_juno_park": {
+      "id": "heart_pella_3_juno_park",
+      "title": "The Friday Chair",
+      "lines": [
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "Tor from the Grete? He mends engines two streets from my dock. Buys one coffee a day and drinks it looking at the water."
+        },
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "Give it here. This one doesn't go in the mail bag. I'll put it in his hand.",
+          "end": true
+        }
+      ]
+    },
+    "heart_pella_4_ask": {
+      "id": "heart_pella_4_ask",
+      "title": "The Soup Is On",
+      "lines": [
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "He answered. Look, one line, he's as bad as I am. \"Is there bread too?\""
+        },
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "He comes on the next ferry and my hands won't stop shaking. I've burned two pans since breakfast."
+        },
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "Cook with me? Two good dishes, and his old bowl. The blue one. I threw it at him on the quay and I never found all of it.",
+          "end": true
+        }
+      ]
+    },
+    "heart_pella_4_end": {
+      "id": "heart_pella_4_end",
+      "title": "The Soup Is On",
+      "lines": [
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "He sat down in the chair as if he had only been out to look at the weather."
+        },
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "There's a chip in the bowl. He turned it to the front so I would see it, and then he asked for more."
+        },
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "He has his engines over there. He won't move back. But every second Friday, he says. That's more than I had."
+        },
+        {
+          "speaker": "You",
+          "kind": "thought",
+          "text": "She didn't put the chair back in its corner. She pulled up a second one.",
+          "end": true
+        }
+      ]
+    },
+    "heart_gunnar_3_ask": {
+      "id": "heart_gunnar_3_ask",
+      "title": "The Name on the Stern",
+      "lines": [
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "Four screw holes on her stern. You never asked what was screwed on there."
+        },
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "A name board. My best carving. It cracked the winter Solveig died, and I threw both halves as far as my arm would let me."
+        },
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "My arm isn't what it was. They can't have gone far. One went toward the slipway, the other toward the headland.",
+          "end": true
+        }
+      ]
+    },
+    "heart_gunnar_3_end": {
+      "id": "heart_gunnar_3_end",
+      "title": "The Name on the Stern",
+      "lines": [
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "Hold them together. There. \"Say Yes\". That's her name."
+        },
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "I built that boat to ask your aunt a question. She read the stern, laughed until she had to sit down, and said no."
+        },
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "Then she said: but I'll take the boat. Thirty years she sailed it. I tightened every plank, every spring. It was a good answer, in the end."
+        },
+        {
+          "speaker": "You",
+          "kind": "thought",
+          "text": "I always thought she was alone out here.",
+          "end": true
+        }
+      ]
+    },
+    "heart_gunnar_4_ask": {
+      "id": "heart_gunnar_4_ask",
+      "title": "Steady Hands",
+      "lines": [
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "You saw that. Don't say you didn't. I dropped the chisel."
+        },
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "It started last autumn. Mornings are fine. By noon I can't hold a line. A shipwright who can't cut straight is a man who owns a lot of wood."
+        },
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "Hal had the same with his knee. Hid it for two years. Ask him what I should do, but don't say it's about me. And bring me that chisel, it went under the bench on the quay.",
+          "end": true
+        }
+      ]
+    },
+    "heart_gunnar_4_end": {
+      "id": "heart_gunnar_4_end",
+      "title": "Steady Hands",
+      "lines": [
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "A pupil. He said that? Hm. He knew it was me."
+        },
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "There's a girl from the slope who sits on my fence every afternoon and tells me I'm doing it wrong. She's right about half the time."
+        },
+        {
+          "speaker": "Gunnar",
+          "npc_id": "gunnar",
+          "portrait": "res://assets/crew/gunnar.png",
+          "text": "I gave her the chisel this morning. My hands shook. Hers didn't. The cut was straight, and I made it. Do you see? I still made it.",
+          "end": true
+        }
+      ]
+    },
+    "heart_gunnar_4_captain_hal": {
+      "id": "heart_gunnar_4_captain_hal",
+      "title": "Steady Hands",
+      "lines": [
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "A friend of yours. With shaking hands. Who smells of tar, I suppose."
+        },
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "Tell your friend I lost two years pretending. Nobody needed my knee. They needed what I knew. Tell him to get a pupil and a comfortable chair.",
+          "end": true
+        }
+      ]
+    },
+    "heart_old_ebbe_3_ask": {
+      "id": "heart_old_ebbe_3_ask",
+      "title": "The Night of the Bell",
+      "lines": [
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "You want to know why the lamp went dark. They say the money ran out. That's true. It isn't the story."
+        },
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "The first dark night, there was fog, and one boat was still out. I wrote down every minute of it. Then I took the page to the church, because I couldn't have it in the house."
+        },
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "Fetch it, if your legs are good. And fish a night, so you know how dark dark is.",
+          "end": true
+        }
+      ]
+    },
+    "heart_old_ebbe_3_end": {
+      "id": "heart_old_ebbe_3_end",
+      "title": "The Night of the Bell",
+      "lines": [
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "Read it. No? Then I will. \"Ten past two. No lamp. I ring the bell. I ring until my hands open.\""
+        },
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "\"Twenty to five. An engine.\" It was your aunt. She steered three hours by a church bell and a stubborn old man."
+        },
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "She brought me coffee and never said a word about it. So neither did I. Now you know, and that's enough people.",
+          "end": true
+        }
+      ]
+    },
+    "heart_old_ebbe_4_ask": {
+      "id": "heart_old_ebbe_4_ask",
+      "title": "A Keeper After Me",
+      "lines": [
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "I counted the steps this morning. A hundred and four. Yesterday there were fewer, I'm sure of it."
+        },
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "There has to be a keeper after me. Not a machine. Somebody who worries. Who on this island worries properly?"
+        },
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "Ask Juno. She looks for my light every time she crosses. And find my second key, I dropped it on the headland path the day my eyes got lazy.",
+          "end": true
+        }
+      ]
+    },
+    "heart_old_ebbe_4_end": {
+      "id": "heart_old_ebbe_4_end",
+      "title": "A Keeper After Me",
+      "lines": [
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "Juno. Hm! She counts? She never told me she counts."
+        },
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "One key for her, then. And this one is yours. No, keep it. You don't have to do anything with it."
+        },
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "I only want to know that when I'm sitting down there in the dark one day, there are two people who could go up.",
+          "end": true
+        }
+      ]
+    },
+    "heart_old_ebbe_4_juno_park": {
+      "id": "heart_old_ebbe_4_juno_park",
+      "title": "A Keeper After Me",
+      "lines": [
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "Me, a keeper? I can't sit still long enough to drink tea."
+        },
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "But I count, did you know? From the buoy to his light. If it's a second late I worry all the way home. So... yes. The nights I'm not sailing. Tell him yes.",
+          "end": true
+        }
+      ]
+    },
+    "heart_noor_haddad_3_ask": {
+      "id": "heart_noor_haddad_3_ask",
+      "title": "Three Wet Pages",
+      "lines": [
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "My notebook is waterproof. It is not windproof. I have learned this today."
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "Three pages are gone. Two are only numbers. The third is... personal. If you find it, please don't read it."
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "The wind came from the ferry pier. I'd look by the square, below the café, and on the festival green.",
+          "end": true
+        }
+      ]
+    },
+    "heart_noor_haddad_3_end": {
+      "id": "heart_noor_haddad_3_end",
+      "title": "Three Wet Pages",
+      "lines": [
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "All three! And you read it. It's all right. You have a very honest face."
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "It's a letter to my institute. It says the survey is finished and I'm coming home. I write one every spring."
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "I came for six weeks. Four years ago. The survey was finished in the first summer. I just keep finding one more fish to count."
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "This page can go back to the wind, I think.",
+          "end": true
+        }
+      ]
+    },
+    "heart_noor_haddad_4_ask": {
+      "id": "heart_noor_haddad_4_ask",
+      "title": "The Number They Wanted",
+      "lines": [
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "Can I tell you something that must not be in the notebook?"
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "Northgate will pay for my laboratory. Five years, new instruments, everything. They ask for one thing: that my number for the Outer Shelf is a little bigger."
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "I want to count once more, so I can't say later that I wasn't sure. I hung sample bottles at the ferry pier and off the end of your pier. Then I have to speak to Ingrid, and I'd like you to go first.",
+          "end": true
+        }
+      ]
+    },
+    "heart_noor_haddad_4_end": {
+      "id": "heart_noor_haddad_4_end",
+      "title": "The Number They Wanted",
+      "lines": [
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "I read it aloud to the council. My voice did a terrible thing in the middle, but I read it."
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "No laboratory. The same bucket, the same boots. Ingrid said I can use the room under the leak."
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "I didn't write a letter to the institute this spring. I noticed that yesterday.",
+          "end": true
+        }
+      ]
+    },
+    "heart_noor_haddad_4_mayor_moen": {
+      "id": "heart_noor_haddad_4_mayor_moen",
+      "title": "The Number They Wanted",
+      "lines": [
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "They offered her that much? They offered me a new roof for the town hall. I've been looking up at the leak all week."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "Tell Noor the door is open, and to bring the real number. I'll put a bucket under the leak.",
+          "end": true
+        }
+      ]
+    },
+    "heart_mayor_moen_3_ask": {
+      "id": "heart_mayor_moen_3_ask",
+      "title": "The Dark Windows",
+      "lines": [
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "I walk home the long way, did you ever notice? I count the windows with no light. I have them on a list."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "Thirty-one, the year I became mayor. I promised there'd be fewer. I'd like somebody else to look at three of them and tell me I'm not imagining the dust."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "The net-maker's cottage, the house by the west stairs, and the last one before the church.",
+          "end": true
+        }
+      ]
+    },
+    "heart_mayor_moen_3_end": {
+      "id": "heart_mayor_moen_3_end",
+      "title": "The Dark Windows",
+      "lines": [
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "A child's boots, in the last one? By the door, still? Yes. Size twenty-nine."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "That's my son's house. Was. His girl was four when the school closed. You can't ask people to stay for a list."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "But she's asking about the harbor in her letters now. Your harbor. I crossed out two windows this month. I used a pen.",
+          "end": true
+        }
+      ]
+    },
+    "heart_mayor_moen_4_ask": {
+      "id": "heart_mayor_moen_4_ask",
+      "title": "Not My Speech",
+      "lines": [
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "I have to tell the mainland why anybody should live here. I've started it eleven times. It always sounds like a brochure."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "Ask them for me. Pella, Hal and Ebbe. One sentence each: why did you stay? They won't be honest with a mayor.",
+          "end": true
+        }
+      ]
+    },
+    "heart_mayor_moen_4_end": {
+      "id": "heart_mayor_moen_4_end",
+      "title": "Not My Speech",
+      "lines": [
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "I didn't change a word. I stood up, I read three sentences, I sat down again. It was very quiet."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "Then a man at the back asked if the school had a teacher. I said not yet. He said he was one."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "I never told them why I stayed. You didn't ask, that was kind. I was too stubborn to pack.",
+          "end": true
+        }
+      ]
+    },
+    "heart_mayor_moen_4_pella": {
+      "id": "heart_mayor_moen_4_pella",
+      "title": "Not My Speech",
+      "lines": [
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "Why I stayed? Somebody has to be here when they come back. You can't come back to a place with nobody in it.",
+          "end": true
+        }
+      ]
+    },
+    "heart_mayor_moen_4_captain_hal": {
+      "id": "heart_mayor_moen_4_captain_hal",
+      "title": "Not My Speech",
+      "lines": [
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "I've seen forty harbors. This is the only one where they knew it was me by the way I tie a rope. Write that down.",
+          "end": true
+        }
+      ]
+    },
+    "heart_mayor_moen_4_old_ebbe": {
+      "id": "heart_mayor_moen_4_old_ebbe",
+      "title": "Not My Speech",
+      "lines": [
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "Stayed? I never thought about leaving. Does a rock stay? Ask her a better question.",
+          "end": true
+        }
+      ]
+    },
+    "heart_juno_park_3_ask": {
+      "id": "heart_juno_park_3_ask",
+      "title": "Ten Years Late",
+      "lines": [
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "The ferry has never lost a parcel. That's what we say. It's not true. There's one."
+        },
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "It slid behind the crates on my very first crossing. I found it a month later and I was too ashamed to say so. Then it was a year. Then it was ten."
+        },
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "It's still at the ferry pier. It's for Ebbe. Please, I'd sail through a storm before I did this myself.",
+          "end": true
+        }
+      ]
+    },
+    "heart_juno_park_3_end": {
+      "id": "heart_juno_park_3_end",
+      "title": "Ten Years Late",
+      "lines": [
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "\"In good condition\"? That's all? He wasn't angry?"
+        },
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "Every single crossing I look for that lighthouse and I thought: that's my fault. Ten years."
+        },
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "I'm going to go up there and have tea with him. A whole cup. Sitting down.",
+          "end": true
+        }
+      ]
+    },
+    "heart_juno_park_3_old_ebbe": {
+      "id": "heart_juno_park_3_old_ebbe",
+      "title": "Ten Years Late",
+      "lines": [
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "From the glass works. Ha! The spare lens ring. I waited for this the whole winter the lamp went out."
+        },
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "No, it wouldn't have saved her. The lamp was dead for other reasons. But tell the girl it arrived in good condition.",
+          "end": true
+        }
+      ]
+    },
+    "heart_juno_park_4_ask": {
+      "id": "heart_juno_park_4_ask",
+      "title": "The Bigger Ferry",
+      "lines": [
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "They offered me the big ferry on the mainland route. Three decks. A bow thruster! I've dreamed of a bow thruster."
+        },
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "I have to answer this week. When my mother couldn't decide, she blew her whistle on the pier and listened to what came back."
+        },
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "I hid that whistle on the festival green when I was nine, behind the stage. And ask Pella what she'd do. She knows about people who leave.",
+          "end": true
+        }
+      ]
+    },
+    "heart_juno_park_4_end": {
+      "id": "heart_juno_park_4_end",
+      "title": "The Bigger Ferry",
+      "lines": [
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "I blew it at the end of the pier. You know what came back? Ebbe, shouting that some people are asleep."
+        },
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "I said no to the three decks. Not because of the island. Because on the big one, somebody else does the ropes."
+        },
+        {
+          "speaker": "Juno Park",
+          "npc_id": "juno_park",
+          "portrait": "res://assets/crew/juno_park.png",
+          "text": "I did ask what a bow thruster costs, though. Don't look at me like that.",
+          "end": true
+        }
+      ]
+    },
+    "heart_juno_park_4_pella": {
+      "id": "heart_juno_park_4_pella",
+      "title": "The Bigger Ferry",
+      "lines": [
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "Tell her to take it if she wants it. I made that mistake once. I told somebody what he should want."
+        },
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "And tell her there's a chair here either way. I have plenty of chairs.",
+          "end": true
+        }
+      ]
+    },
+    "heart_mara_quinn_3_ask": {
+      "id": "heart_mara_quinn_3_ask",
+      "title": "The Scratched Name",
+      "lines": [
+        {
+          "speaker": "Mara Quinn",
+          "npc_id": "mara_quinn",
+          "portrait": "res://assets/crew/mara_quinn.png",
+          "text": "Have you ever looked at the bottom of the Harbor Cup? Course not. You were busy trying to win it."
+        },
+        {
+          "speaker": "Mara Quinn",
+          "npc_id": "mara_quinn",
+          "portrait": "res://assets/crew/mara_quinn.png",
+          "text": "Twenty years back there are two names for one year. One is your aunt's. The other has been scratched out with a nail."
+        },
+        {
+          "speaker": "Mara Quinn",
+          "npc_id": "mara_quinn",
+          "portrait": "res://assets/crew/mara_quinn.png",
+          "text": "I think it's my mother's. The old foot of the cup is still by the stage. Bring it, and ask Hal. He held the scales that year.",
+          "end": true
+        }
+      ]
+    },
+    "heart_mara_quinn_3_end": {
+      "id": "heart_mara_quinn_3_end",
+      "title": "The Scratched Name",
+      "lines": [
+        {
+          "speaker": "Mara Quinn",
+          "npc_id": "mara_quinn",
+          "portrait": "res://assets/crew/mara_quinn.png",
+          "text": "She scratched it out herself. Of course she did. I'd have used a bigger nail."
+        },
+        {
+          "speaker": "Mara Quinn",
+          "npc_id": "mara_quinn",
+          "portrait": "res://assets/crew/mara_quinn.png",
+          "text": "All my life she told me Solveig took that cup from us. We couldn't lose, so somebody must have cheated."
+        },
+        {
+          "speaker": "Mara Quinn",
+          "npc_id": "mara_quinn",
+          "portrait": "res://assets/crew/mara_quinn.png",
+          "text": "I'll have it engraved again. Both names, same size. And then I'm still going to beat you.",
+          "end": true
+        }
+      ]
+    },
+    "heart_mara_quinn_3_captain_hal": {
+      "id": "heart_mara_quinn_3_captain_hal",
+      "title": "The Scratched Name",
+      "lines": [
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "I said I'd take that one to the grave. Well, the grave can wait. They tied. To the gram."
+        },
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "Mara's mother said a tie is a loss with manners, and scratched her own name out. Solveig cried. I never saw that before or since.",
+          "end": true
+        }
+      ]
+    },
+    "heart_mara_quinn_4_ask": {
+      "id": "heart_mara_quinn_4_ask",
+      "title": "No Audience",
+      "lines": [
+        {
+          "speaker": "Mara Quinn",
+          "npc_id": "mara_quinn",
+          "portrait": "res://assets/crew/mara_quinn.png",
+          "text": "One contest. No scales, no crowd, no cup. You fish your end of the bay, I fish mine."
+        },
+        {
+          "speaker": "Mara Quinn",
+          "npc_id": "mara_quinn",
+          "portrait": "res://assets/crew/mara_quinn.png",
+          "text": "I've never once fished without counting. I want to know if I even like it."
+        },
+        {
+          "speaker": "Mara Quinn",
+          "npc_id": "mara_quinn",
+          "portrait": "res://assets/crew/mara_quinn.png",
+          "text": "Three good ones by hand. Then come and tell me about them. Not the weight. If you tell me the weight I'll know mine.",
+          "end": true
+        }
+      ]
+    },
+    "heart_mara_quinn_4_end": {
+      "id": "heart_mara_quinn_4_end",
+      "title": "No Audience",
+      "lines": [
+        {
+          "speaker": "Mara Quinn",
+          "npc_id": "mara_quinn",
+          "portrait": "res://assets/crew/mara_quinn.png",
+          "text": "Go on. Which one did you like? Not the best one. The one you liked."
+        },
+        {
+          "speaker": "You",
+          "kind": "thought",
+          "text": "I tell her about the second one, and how it turned toward the light before it came up."
+        },
+        {
+          "speaker": "Mara Quinn",
+          "npc_id": "mara_quinn",
+          "portrait": "res://assets/crew/mara_quinn.png",
+          "text": "Mine got away. I laughed. Out loud, alone, like a madwoman. I haven't done that since I was six."
+        },
+        {
+          "speaker": "Mara Quinn",
+          "npc_id": "mara_quinn",
+          "portrait": "res://assets/crew/mara_quinn.png",
+          "text": "Tell anybody and I'll deny it. Same time next month?",
+          "end": true
+        }
+      ]
+    },
+    "heart_captain_hal_3_ask": {
+      "id": "heart_captain_hal_3_ask",
+      "title": "Seven Hooks",
+      "lines": [
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "There were seven of us on the Aurora. Seven coats, seven hooks in the boat club. I made the board myself."
+        },
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "When they shut the club they threw it out behind the house. I can't walk that slope any more. The knee, you know."
+        },
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "Bring it down, and ask Ebbe if he still remembers the last name. I've got six. I lie awake over the seventh.",
+          "end": true
+        }
+      ]
+    },
+    "heart_captain_hal_3_end": {
+      "id": "heart_captain_hal_3_end",
+      "title": "Seven Hooks",
+      "lines": [
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "Me? No, I had the... I had the seventh hook. By the door. So I'd be the last one out."
+        },
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "Four winters I've been looking for that man."
+        },
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "Hang it by my bench on the quay. Low, so I can reach. And you can use one of the hooks. Little Nils wouldn't mind.",
+          "end": true
+        }
+      ]
+    },
+    "heart_captain_hal_3_old_ebbe": {
+      "id": "heart_captain_hal_3_old_ebbe",
+      "title": "Seven Hooks",
+      "lines": [
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "The seventh on the Aurora? He asks me that? Per, Lars, Little Nils, Odd, Anton, Big Nils..."
+        },
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "...and Hal. The old fool forgot to count himself.",
+          "end": true
+        }
+      ]
+    },
+    "heart_captain_hal_4_ask": {
+      "id": "heart_captain_hal_4_ask",
+      "title": "How the Storm Ends",
+      "lines": [
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "You've heard my storm at Seal Rocks. Thirty foot waves. Forty, on Saturdays."
+        },
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "I never tell the end. I turned back. There was a light behind us, another boat, and I turned back with my own six and left it."
+        },
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "Ebbe logged every light that night. I never dared to ask. The old log lies at the foot of the lighthouse.",
+          "end": true
+        }
+      ]
+    },
+    "heart_captain_hal_4_end": {
+      "id": "heart_captain_hal_4_end",
+      "title": "How the Storm Ends",
+      "lines": [
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "The lamp."
+        },
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "The lamp, in the water. Give me a moment, will you? It's the wind."
+        },
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "Right. So. Thirty foot waves, and at the end of the story everybody comes home. I'll have to learn it all over again.",
+          "end": true
+        }
+      ]
+    },
+    "heart_captain_hal_4_old_ebbe": {
+      "id": "heart_captain_hal_4_old_ebbe",
+      "title": "How the Storm Ends",
+      "lines": [
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "That night? Here. \"One boat home, seven aboard. Behind her, my own lamp in the water.\""
+        },
+        {
+          "speaker": "Old Ebbe",
+          "npc_id": "old_ebbe",
+          "portrait": "res://assets/crew/old_ebbe.png",
+          "text": "A reflection. He's carried my lamp on his back for thirty-five years. Go and tell him to put it down.",
+          "end": true
+        }
+      ]
+    },
+    "heart_calder_voss_3_ask": {
+      "id": "heart_calder_voss_3_ask",
+      "title": "Clean Boots",
+      "lines": [
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/calder_voss.png",
+          "text": "This is awkward. I have lost something, and you know where things wash up here."
+        },
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/calder_voss.png",
+          "text": "A photograph. Small, brown edges. It is of no commercial value. I would nevertheless prefer to have it back."
+        },
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/calder_voss.png",
+          "text": "I last had it near the slipway. Please don't look at me as if I had a heart. Just look for it.",
+          "end": true
+        }
+      ]
+    },
+    "heart_calder_voss_3_end": {
+      "id": "heart_calder_voss_3_end",
+      "title": "Clean Boots",
+      "lines": [
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/calder_voss.png",
+          "text": "Yes. Thank you. You looked at it, naturally."
+        },
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/calder_voss.png",
+          "text": "The boy without shoes is me. The harbor behind him is Vestvik. You won't find it on a chart. It had eleven houses, and then it had none."
+        },
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/calder_voss.png",
+          "text": "Nobody came to Vestvik with a pen and an offer. People simply left, one after another, with nothing. So I became the man with the offer. Good day.",
+          "end": true
+        }
+      ]
+    },
+    "heart_calder_voss_4_ask": {
+      "id": "heart_calder_voss_4_ask",
+      "title": "The Second Folder",
+      "lines": [
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/calder_voss.png",
+          "text": "I carry two folders. The first one you know. The second I show to nobody."
+        },
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/calder_voss.png",
+          "text": "It is what became of the last five harbors we bought. I wrote it myself. Head office thanked me and asked me to lose it."
+        },
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/calder_voss.png",
+          "text": "I have lost it at the end of the ferry quay. One would have to be quite careless to find it there. The doctor with the notebook would know how to read it.",
+          "end": true
+        }
+      ]
+    },
+    "heart_calder_voss_4_end": {
+      "id": "heart_calder_voss_4_end",
+      "title": "The Second Folder",
+      "lines": [
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/calder_voss.png",
+          "text": "You are careless, then. I am glad to hear it."
+        },
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/calder_voss.png",
+          "text": "This changes nothing. My offer stands, and I will make it with a straight face. That is what I am paid for."
+        },
+        {
+          "speaker": "Calder Voss",
+          "npc_id": "calder_voss",
+          "portrait": "res://assets/crew/calder_voss.png",
+          "text": "But if you should say no to me again... say it loudly. I should like to hear how it sounds."
+        },
+        {
+          "speaker": "You",
+          "kind": "thought",
+          "text": "His boots are dirty. I don't think he has noticed.",
+          "end": true
+        }
+      ]
+    },
+    "heart_calder_voss_4_noor_haddad": {
+      "id": "heart_calder_voss_4_noor_haddad",
+      "title": "The Second Folder",
+      "lines": [
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "Five harbors. Fish, houses, schools, year by year. This is careful work. This is... he counted the children."
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "I'll keep it safe. And I'll say I found it in the rain.",
+          "end": true
+        }
+      ]
+    }
+  }
+}

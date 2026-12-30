@@ -41,6 +41,8 @@ signal harbor_loaded
 signal owner_look_changed
 ## Walk the harbor, or go back to the view from above (#306).
 signal walk_toggled
+## Walk to a person ("npc:<id>") or a thing ("find:<quest>:<objective>") and use it.
+signal walk_requested(id: String)
 
 const ACCENT_ORANGE := Color(0.949, 0.400, 0.169, 1.0)
 const ACCENT_ORANGE_HOVER := Color(0.847, 0.322, 0.114, 1.0)
