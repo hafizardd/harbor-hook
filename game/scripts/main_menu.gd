@@ -11,30 +11,6 @@ const CREAM := Color(0.992, 0.969, 0.922)
 const CREAM_SOFT := Color(0.955, 0.925, 0.865, 0.90)
 const TEXT_SHADOW := Color(0.03, 0.08, 0.12, 0.68)
 
-const LOOKS: Array[Dictionary] = [
-	{
-		"id": "oilskin",
-		"label": "Rain Jacket",
-		"short": "Rain Jacket",
-		"model": "character-worker",
-		"portrait": "res://assets/crew/character-worker.png",
-	},
-	{
-		"id": "knit",
-		"label": "Harbor Knit",
-		"short": "Harbor Knit",
-		"model": "character-female-c",
-		"portrait": "res://assets/crew/character-female-c.png",
-	},
-	{
-		"id": "captain",
-		"label": "Captain Coat",
-		"short": "Captain Coat",
-		"model": "character-male-c",
-		"portrait": "res://assets/crew/character-male-c.png",
-	},
-]
-
 const SKIPPER_PREVIEW_POS := Vector3(4.2, HarborSet.FINGER_Y, 6.6)
 const HOME_PIVOT_POS := Vector3(-1.4, 0.9, 0.4)
 const SETUP_PIVOT_POS := Vector3(4.2, HarborSet.FINGER_Y + 0.72, 6.6)
@@ -43,7 +19,7 @@ const HOME_LOOK_LOCAL := Vector3(-1.4, 0.4, 0.0)
 const SETUP_CAM_POS := Vector3(-1.10, 0.72, 5.6)
 const SETUP_LOOK_LOCAL := Vector3(-1.10, -0.05, 0.0)
 
-var selected_look: String = "oilskin"
+var selected_look: String = LookCreator.STARTER
 var current_view: String = "home" # "home", "new", "load", "settings", "help"
 
 var _audio: HarborAudio
@@ -100,9 +76,8 @@ var _help_page: HelpPage
 @onready var mute_btn: Button = $SafeMargin/MenuLayout/LeftColumn/FooterRow/MuteBtn
 
 var name_input: LineEdit
-var oilskin_btn: Button
-var knit_btn: Button
-var captain_btn: Button
+var look_creator: LookCreator
+var surprise_btn: Button
 var start_btn: Button
 
 
@@ -132,7 +107,7 @@ func _ready() -> void:
 
 	_refresh_continue_state()
 	_refresh_mute_label()
-	select_look("oilskin")
+	_refresh_preview()
 	show_view("home", false)
 	_connect_video_settings()
 
@@ -185,7 +160,9 @@ func _process(delta: float) -> void:
 		var local_look := HOME_LOOK_LOCAL.lerp(SETUP_LOOK_LOCAL, _cam_blend)
 		_backdrop_cam.transform = Transform3D(Basis.IDENTITY, pos).looking_at(local_look, Vector3.UP)
 	if _preview_root != null:
-		var target_rot := lerpf(0.55, 0.18, _cam_blend)
+		# While the player dresses the skipper, the figure turns to show both sides.
+		var turn := 0.0 if HudMotion.is_reduced(self) else sin(_backdrop_t * 0.55) * 0.75
+		var target_rot := lerpf(0.55, 0.18 + turn, _cam_blend)
 		_preview_root.rotation.y = lerpf(_preview_root.rotation.y, target_rot, clampf(delta * 4.5, 0.0, 1.0))
 
 
@@ -278,21 +255,8 @@ func show_view(view_name: String, play_sfx: bool = true) -> void:
 
 
 func select_look(look_id: String) -> void:
-	var found := false
-	for spec in LOOKS:
-		if str(spec["id"]) == look_id:
-			found = true
-			break
-	if not found:
-		return
 	selected_look = look_id
 	_refresh_preview()
-	if oilskin_btn != null:
-		oilskin_btn.button_pressed = (look_id == "oilskin")
-	if knit_btn != null:
-		knit_btn.button_pressed = (look_id == "knit")
-	if captain_btn != null:
-		captain_btn.button_pressed = (look_id == "captain")
 	if _audio != null and is_inside_tree() and current_view == "new":
 		_audio.play_sfx("click")
 
@@ -543,21 +507,20 @@ func _build_new_harbor_view() -> void:
 	)
 	_new_view.add_child(name_input)
 
-	_section_label(_new_view, "Choose Your Look")
-	var looks_row := HBoxContainer.new()
-	looks_row.name = "LooksRow"
-	looks_row.add_theme_constant_override("separation", 8)
-	_new_view.add_child(looks_row)
-	var look_btns: Dictionary = {}
-	for spec in LOOKS:
-		var look_id := str(spec["id"])
-		var btn := _make_look_button(look_id, str(spec["short"]), str(spec["portrait"]))
-		btn.pressed.connect(func() -> void: select_look(look_id))
-		looks_row.add_child(btn)
-		look_btns[look_id] = btn
-	oilskin_btn = look_btns["oilskin"] as Button
-	knit_btn = look_btns["knit"] as Button
-	captain_btn = look_btns["captain"] as Button
+	var look_head := HBoxContainer.new()
+	_new_view.add_child(look_head)
+	_section_label(look_head, "Your character").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	surprise_btn = Button.new()
+	surprise_btn.name = "SurpriseBtn"
+	surprise_btn.text = "Surprise me"
+	surprise_btn.add_theme_font_size_override("font_size", 12)
+	look_head.add_child(surprise_btn)
+	look_creator = LookCreator.new()
+	look_creator.name = "LookCreator"
+	look_creator.setup(selected_look)
+	look_creator.changed.connect(select_look)
+	surprise_btn.pressed.connect(look_creator.surprise)
+	_new_view.add_child(look_creator)
 
 	_section_label(_new_view, "Save Slot")
 	_new_picker = SaveSlotPicker.new(SaveSlotPicker.Mode.CHOOSE)
@@ -583,54 +546,6 @@ func _build_new_harbor_view() -> void:
 	HarborHUD.style_primary(start_btn)
 	start_btn.pressed.connect(_on_start_harbor_pressed)
 	_new_view.add_child(start_btn)
-
-
-func _make_look_button(look_id: String, short_name: String, portrait_path: String) -> Button:
-	var btn := Button.new()
-	match look_id:
-		"oilskin":
-			btn.name = "OilskinBtn"
-		"knit":
-			btn.name = "KnitBtn"
-		"captain":
-			btn.name = "CaptainBtn"
-	btn.toggle_mode = true
-	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.custom_minimum_size = Vector2(0, 82)
-	btn.tooltip_text = short_name
-
-	var pad := MarginContainer.new()
-	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side: Array in [["margin_left", 6], ["margin_right", 6], ["margin_top", 6], ["margin_bottom", 6]]:
-		pad.add_theme_constant_override(str(side[0]), int(side[1]))
-	btn.add_child(pad)
-
-	var col := VBoxContainer.new()
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 3)
-	pad.add_child(col)
-
-	var tex := load(portrait_path) as Texture2D
-	var pic := HarborMenu.portrait(tex, 44.0)
-	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(pic)
-
-	var lbl := Label.new()
-	lbl.text = short_name
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_override("font", HEADING_FONT)
-	lbl.add_theme_font_size_override("font_size", 11)
-	lbl.add_theme_color_override("font_color", HudIcons.INK)
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(lbl)
-
-	# Keep the look label legible on both warm cream (normal) and orange (selected).
-	btn.toggled.connect(func(on: bool) -> void:
-		lbl.add_theme_color_override("font_color", Color.WHITE if on else HudIcons.INK)
-	)
-	return btn
 
 
 func _build_load_view() -> void:
@@ -987,12 +902,7 @@ func _refresh_preview() -> void:
 		return
 	if _preview_model != null:
 		_preview_model.queue_free()
-	var model_name := "character-worker"
-	for spec in LOOKS:
-		if str(spec["id"]) == selected_look:
-			model_name = str(spec["model"])
-			break
-	_preview_model = HarborArt.model("mini-characters", model_name, 1.75)
+	_preview_model = HarborArt.model("mini-characters", selected_look, 1.75)
 	_preview_root.add_child(_preview_model)
 	var anim := CharacterAnimator.attach(_preview_model, 7)
 	if anim != null:

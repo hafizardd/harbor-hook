@@ -77,10 +77,10 @@ func _run() -> void:
 			if sim.fleet.boats.size() < 4:
 				sim.fleet.buy_boat(hull_id)
 		var extra_hands := [
-			["dh_l1", "Astrid Holm", "character-female-a"],
-			["dh_l2", "Bjorn Eide", "character-male-b"],
-			["dh_l3", "Kari Lund", "character-female-d"],
-			["dh_l4", "Soren Vik", "character-male-d"],
+			["dh_l1", "Astrid Holm", "crew_f1"],
+			["dh_l2", "Bjorn Eide", "crew_m1"],
+			["dh_l3", "Kari Lund", "crew_f2"],
+			["dh_l4", "Soren Vik", "crew_m2"],
 		]
 		for spec: Array in extra_hands:
 			sim.crew.hired_staff.append({

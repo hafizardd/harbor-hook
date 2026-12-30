@@ -8,19 +8,19 @@
         {
           "speaker": "Captain Hal",
           "npc_id": "captain_hal",
-          "portrait": "res://assets/crew/character-male-b.png",
+          "portrait": "res://assets/crew/captain_hal.png",
           "text": "Six hours hauling on the Outer Shelf and barely a crate of undersized cod. Northgate's lights sat out there all night."
         },
         {
           "speaker": "Dr. Noor Haddad",
           "npc_id": "noor_haddad",
-          "portrait": "res://assets/crew/character-female-a.png",
+          "portrait": "res://assets/crew/noor_haddad.png",
           "text": "I stepped off the ferry with a box of waterproof notebooks and bad news. The Outer Shelf biomass dropped nearly in half."
         },
         {
           "speaker": "Dr. Noor Haddad",
           "npc_id": "noor_haddad",
-          "portrait": "res://assets/crew/character-female-a.png",
+          "portrait": "res://assets/crew/noor_haddad.png",
           "text": "Sail to three grounds so I can confirm the baseline. I will share my stock overlay on your Sea Chart right away."
         },
         {
@@ -37,7 +37,7 @@
         {
           "speaker": "Dr. Noor Haddad",
           "npc_id": "noor_haddad",
-          "portrait": "res://assets/crew/character-female-a.png",
+          "portrait": "res://assets/crew/noor_haddad.png",
           "decide": true,
           "text": "The numbers are clear. Slow fish like cod and ling need quiet water to rebuild. Will you publicly rest the Outer Shelf, or keep fishing it through the rush?",
           "choices": [
@@ -66,14 +66,14 @@
         {
           "speaker": "Dr. Noor Haddad",
           "npc_id": "noor_haddad",
-          "portrait": "res://assets/crew/character-female-a.png",
+          "portrait": "res://assets/crew/noor_haddad.png",
           "text": "Thank you. Resting a ground for thirty days doubles its regrowth rate. Now let us open the Aquarium so the whole island sees what is worth saving.",
           "end": true
         },
         {
           "speaker": "Dr. Noor Haddad",
           "npc_id": "noor_haddad",
-          "portrait": "res://assets/crew/character-female-a.png",
+          "portrait": "res://assets/crew/noor_haddad.png",
           "text": "I understand payroll weighs heavy, Captain. Still, the Outer Shelf cannot absorb another winter like that.",
           "end": true
         }
@@ -86,13 +86,13 @@
         {
           "speaker": "Dr. Noor Haddad",
           "npc_id": "noor_haddad",
-          "portrait": "res://assets/crew/character-female-a.png",
+          "portrait": "res://assets/crew/noor_haddad.png",
           "text": "Juvenile cod are back over the gravel ledge, and the Northern Banks charts are open. Even Mayor Moen smiled when she saw the graph."
         },
         {
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
-          "portrait": "res://assets/crew/character-female-d.png",
+          "portrait": "res://assets/crew/mayor_moen.png",
           "text": "Next season we bring the mainland ferry home. Juno Park is already waiting by the old landing."
         }
       ]

@@ -42,11 +42,8 @@ const COAT_PALETTE: Array[String] = [
 const HAT_PALETTE: Array[String] = [
 	"#d97b29", "#f2c14e", "#e8dcc8", "#c94c4c", "#f2662b", "#e0a938", "#f5ecd8", "#3d6b82",
 ]
-const PORTRAIT_MODELS: Array[String] = [
-	"character-female-a", "character-female-b", "character-female-c", "character-female-d",
-	"character-male-a", "character-male-b", "character-male-c", "character-male-d",
-	"character-male-e", "character-worker",
-]
+## First names that get a look from the "f" pool of looks.json, the rest from "m".
+const WOMEN: Array[String] = ["Astrid", "Cora", "Frey", "Greta", "Inga", "Kari", "Maren", "Oda", "Runa", "Tove", "Ylva", "Sanna"]
 
 var staff_pool: Array[Dictionary] = []
 var staff_by_id: Dictionary = {}
@@ -225,7 +222,7 @@ func _generate_candidate(rng: RandomNumberGenerator, week_index: int, idx: int, 
 		"daily_wage": daily_wage,
 		"is_trainee": is_trainee,
 		"from_board": true,
-		"model": "character-worker" if role == "mechanic" else PORTRAIT_MODELS[rng.randi() % PORTRAIT_MODELS.size()],
+		"model": _free_look(full_name, role, idx if role == "mechanic" else rng.randi()),
 		"coat_color": COAT_PALETTE[rng.randi() % COAT_PALETTE.size()],
 		"hat_color": HAT_PALETTE[rng.randi() % HAT_PALETTE.size()],
 	}
@@ -306,8 +303,7 @@ func _normalize_member(m: Dictionary) -> Dictionary:
 	for k in ["name", "role", "skill", "trait", "daily_wage", "model", "coat_color", "hat_color"]:
 		if not m.has(k) and cand.has(k):
 			m[k] = cand[k]
-	if str(m.get("model", "")) == "":
-		m["model"] = PORTRAIT_MODELS[absi(mid.hash()) % PORTRAIT_MODELS.size()]
+	_give_look(m)
 	if not m.has("base_skill"):
 		m["base_skill"] = float(m.get("skill", 0.72))
 	if not m.has("base_wage"):
@@ -755,14 +751,31 @@ func get_assignment(staff_id: String) -> String:
 
 
 func portrait_texture(m: Dictionary) -> Texture2D:
-	var model_id := str(m.get("model", ""))
-	if model_id == "":
-		var mid := str(m.get("id", ""))
-		model_id = PORTRAIT_MODELS[absi(mid.hash()) % PORTRAIT_MODELS.size()]
-	var path := "res://assets/crew/%s.png" % model_id
-	if ResourceLoader.exists(path):
-		return load(path) as Texture2D
-	return null
+	return CharacterLook.portrait(str(m.get("model", "")))
+
+
+## A look that suits the name and that nobody on the crew or the board has yet.
+func _free_look(full_name: String, role: String, roll: int) -> String:
+	var kind := "mechanic" if role == "mechanic" else ("f" if full_name.get_slice(" ", 0) in WOMEN else "m")
+	var pool := CharacterLook.crew_pool(kind)
+	if pool.is_empty():
+		return CharacterLook.FALLBACK
+	var taken: Dictionary = {}
+	for other: Dictionary in hired_staff + hiring_pool:
+		taken[str(other.get("model", ""))] = true
+	for step in pool.size():
+		var look := str(pool[(absi(roll) + step) % pool.size()])
+		if not taken.has(look):
+			return look
+	return str(pool[absi(roll) % pool.size()])
+
+
+## Saves from before #302 hold plain kit models that several people shared.
+func _give_look(m: Dictionary) -> void:
+	if CharacterLook.has_look(str(m.get("model", ""))):
+		return
+	var known: Dictionary = staff_by_id.get(str(m.get("id", "")), {})
+	m["model"] = str(known.get("model", "")) if not known.is_empty() else _free_look(str(m.get("name", "")), str(m.get("role", "")), str(m.get("id", "")).hash())
 
 
 func assignment_label(assignment: String) -> String:
@@ -1100,6 +1113,8 @@ func from_dict(data: Dictionary) -> void:
 	var saved_pool := SimModule.copy_dict_array(data.get("hiring_pool", []))
 	if not saved_pool.is_empty():
 		hiring_pool = saved_pool
+		for cand in hiring_pool:
+			_give_look(cand)
 	hiring_week = int(data.get("hiring_week", 0))
 	hiring_pool_count = int(data.get("hiring_pool_count", 1))
 	days_until_refresh = int(data.get("days_until_refresh", HIRING_REFRESH_DAYS))

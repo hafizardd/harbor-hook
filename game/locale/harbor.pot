@@ -1806,6 +1806,122 @@ msgstr ""
 msgid "When the wind turns strong, the sea sends its fastest."
 msgstr ""
 
+#: data/looks.json
+msgid "Bald"
+msgstr ""
+
+#: data/looks.json
+msgid "Beard"
+msgstr ""
+
+#: data/looks.json
+msgid "Bobble hat"
+msgstr ""
+
+#: data/looks.json
+msgid "Captain's cap"
+msgstr ""
+
+#: data/looks.json
+msgid "Captain's jacket"
+msgstr ""
+
+#: data/looks.json
+msgid "Flat cap"
+msgstr ""
+
+#: data/looks.json
+msgid "Freckles"
+msgstr ""
+
+#: data/looks.json
+msgid "Glasses"
+msgstr ""
+
+#: data/looks.json
+msgid "Hair band"
+msgstr ""
+
+#: data/looks.json
+msgid "Head scarf"
+msgstr ""
+
+#: data/looks.json
+msgid "High bun"
+msgstr ""
+
+#: data/looks.json
+msgid "Knit cap"
+msgstr ""
+
+#: data/looks.json
+msgid "Life vest"
+msgstr ""
+
+#: data/looks.json
+msgid "Long beard"
+msgstr ""
+
+#: data/looks.json
+msgid "Mustache"
+msgstr ""
+
+#: data/looks.json scripts/harbor_hud.gd scripts/harbor_spike.gd
+msgid "None"
+msgstr ""
+
+#: data/looks.json
+msgid "Overalls"
+msgstr ""
+
+#: data/looks.json
+msgid "Plain"
+msgstr ""
+
+#: data/looks.json
+msgid "Ponytail"
+msgstr ""
+
+#: data/looks.json
+msgid "Rain coat"
+msgstr ""
+
+#: data/looks.json
+msgid "Rain hat"
+msgstr ""
+
+#: data/looks.json
+msgid "Short"
+msgstr ""
+
+#: data/looks.json
+msgid "Side buns"
+msgstr ""
+
+#: data/looks.json
+msgid "Skirt and blouse"
+msgstr ""
+
+#: data/looks.json
+msgid "Straw hat"
+msgstr ""
+
+#: data/looks.json
+msgid "Striped sweater"
+msgstr ""
+
+#: data/looks.json
+msgid "Sweater and scarf"
+msgstr ""
+
+#: data/looks.json
+msgid "Swept back"
+msgstr ""
+
+#: data/looks.json
+msgid "Tousled"
+msgstr ""
+
 #: data/lures.json
 msgid "A heavy copper rig for the deep. Let it sink to the bottom."
 msgstr ""
@@ -7206,10 +7322,6 @@ msgstr ""
 msgid "No focused quest."
 msgstr ""
 
-#: scripts/harbor_hud.gd scripts/harbor_spike.gd scripts/photo_mode.gd
-msgid "None"
-msgstr ""
-
 #: scripts/harbor_hud.gd
 msgid "Open Quest Journal (G)"
 msgstr ""
@@ -7519,15 +7631,7 @@ msgid "Back (Esc)"
 msgstr ""
 
 #: scripts/main_menu.gd
-msgid "Captain Coat"
-msgstr ""
-
-#: scripts/main_menu.gd
 msgid "Celebrate"
-msgstr ""
-
-#: scripts/main_menu.gd
-msgid "Choose Your Look"
 msgstr ""
 
 #: scripts/main_menu.gd
@@ -7540,10 +7644,6 @@ msgstr ""
 
 #: scripts/main_menu.gd
 msgid "Free demo: play the Prologue and Chapter 1."
-msgstr ""
-
-#: scripts/main_menu.gd
-msgid "Harbor Knit"
 msgstr ""
 
 #: scripts/main_menu.gd
@@ -7568,10 +7668,6 @@ msgstr ""
 
 #: scripts/main_menu.gd
 msgid "Pick a saved harbor to continue right where you left off."
-msgstr ""
-
-#: scripts/main_menu.gd
-msgid "Rain Jacket"
 msgstr ""
 
 #: scripts/main_menu.gd
@@ -7610,8 +7706,16 @@ msgstr ""
 msgid "Starting here replaces that harbor."
 msgstr ""
 
+#: scripts/main_menu.gd ui/harbor_menu.gd
+msgid "Surprise me"
+msgstr ""
+
 #: scripts/main_menu.gd
 msgid "Switch language"
+msgstr ""
+
+#: scripts/main_menu.gd
+msgid "Your character"
 msgstr ""
 
 #: scripts/money.gd
@@ -9415,6 +9519,10 @@ msgid "Autosave is off (change it in Settings)."
 msgstr ""
 
 #: ui/harbor_menu.gd
+msgid "Change look"
+msgstr ""
+
+#: ui/harbor_menu.gd
 msgid "Everything in the harbor will open at once. You can replay the tour anytime from Help."
 msgstr ""
 
@@ -9464,6 +9572,10 @@ msgstr ""
 
 #: ui/harbor_menu.gd
 msgid "The autosave writes itself every %d min and when a chapter starts."
+msgstr ""
+
+#: ui/harbor_menu.gd
+msgid "Wear this"
 msgstr ""
 
 #: ui/harbor_menu.gd
@@ -10008,6 +10120,42 @@ msgstr ""
 
 #: ui/loading_screen.gd
 msgid "Sell fresh crates early or smoke them before the ice runs thin."
+msgstr ""
+
+#: ui/look_creator.gd
+msgid "%s %d of %d"
+msgstr ""
+
+#: ui/look_creator.gd
+msgid "Face"
+msgstr ""
+
+#: ui/look_creator.gd
+msgid "Hair"
+msgstr ""
+
+#: ui/look_creator.gd
+msgid "Hair color"
+msgstr ""
+
+#: ui/look_creator.gd
+msgid "Hat"
+msgstr ""
+
+#: ui/look_creator.gd
+msgid "Outfit"
+msgstr ""
+
+#: ui/look_creator.gd
+msgid "Outfit color"
+msgstr ""
+
+#: ui/look_creator.gd
+msgid "Previous"
+msgstr ""
+
+#: ui/look_creator.gd
+msgid "Skin"
 msgstr ""
 
 #: ui/panels/aquarium_panel.gd

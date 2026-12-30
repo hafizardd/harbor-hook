@@ -17,8 +17,6 @@ const GRADE_COLORS := {
 	"C": Color(0.90, 0.46, 0.20),
 	"D": Color(0.80, 0.26, 0.24),
 }
-const STAFF_MODELS := ["character-male-a", "character-female-a", "character-male-b", "character-female-b",
-	"character-male-d", "character-female-d", "character-male-e"]
 const STAFF_SCALE := 1.6
 const HOVER_TEXT := {
 	"OfficeHitbox": "Harbor Office\nPlan a trip",
@@ -1687,9 +1685,9 @@ func _build_construction_site() -> void:
 	_construction_site.add_child(barrel)
 	# Builders hammering the scaffold (CharacterAnimator Work/PickUp + bone-attached hammer props)
 	var worker_specs := [
-		["character-worker", Vector3(-0.52, 0.0, 0.68), 0.0, "Work"],
-		["character-male-b", Vector3(0.56, 0.0, 0.68), 1.1, "PickUp"],
-		["character-female-c", Vector3(0.0, 0.0, -0.68), 2.3, "Work"],
+		["mech_m", Vector3(-0.52, 0.0, 0.68), 0.0, "Work"],
+		["villager_9", Vector3(0.56, 0.0, 0.68), 1.1, "PickUp"],
+		["mech_f", Vector3(0.0, 0.0, -0.68), 2.3, "Work"],
 	]
 	for i in range(worker_specs.size()):
 		var spec: Array = worker_specs[i]
@@ -2356,7 +2354,7 @@ func _make_hammer_prop() -> Node3D:
 func _build_staff_figure(member: Dictionary, index: int) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "Staff_" + str(member["id"])
-	var model_name: String = str(member.get("model", STAFF_MODELS[absi(hash(str(member["id"]))) % STAFF_MODELS.size()]))
+	var model_name: String = str(member.get("model", CharacterLook.FALLBACK))
 	var model := HarborArt.model("mini-characters", model_name, STAFF_SCALE)
 	root.add_child(model)
 	root.add_child(HarborArt.blob_shadow(0.4, 0.4))

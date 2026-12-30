@@ -826,7 +826,7 @@ func _crew_aboard(trip: Dictionary) -> void:
 	grid.add_theme_constant_override("v_separation", 6)
 	_slip.add_child(grid)
 	if str(trip.get("skipper", "")) == SimFleet.OWNER:
-		grid.add_child(_crew_tile(sim.crew.portrait_texture({"model": sim.company.owner_model()}), "You", "Skipper", ""))
+		grid.add_child(_crew_tile(sim.company.owner_portrait(), "You", "Skipper", ""))
 	for cid: Variant in trip.get("crew_ids", []):
 		var m := sim.crew.get_member(str(cid))
 		if not m.is_empty():

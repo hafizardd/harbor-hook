@@ -324,7 +324,7 @@ func record_talk(npc_id: String) -> void:
 func npc_portrait_texture(npc: Dictionary) -> Texture2D:
 	var path := str(npc.get("portrait", ""))
 	if path == "" and npc.has("model"):
-		path = "res://assets/crew/%s.png" % str(npc.get("model", ""))
+		return CharacterLook.portrait(str(npc["model"]))
 	if path != "" and ResourceLoader.exists(path):
 		return load(path) as Texture2D
 	return null

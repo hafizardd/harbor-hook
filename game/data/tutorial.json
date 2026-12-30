@@ -1,7 +1,7 @@
 {
   "version": 2,
   "speaker": "Gunnar",
-  "portrait": "res://assets/crew/character-worker.png",
+  "portrait": "res://assets/crew/gunnar.png",
   "steps": [
     {
       "id": "welcome",

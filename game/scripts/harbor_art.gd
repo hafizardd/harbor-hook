@@ -283,6 +283,11 @@ static func gable_roof(node_name: String, width: float, depth: float, rise: floa
 
 ## Instantiate a CC0 Kenney model (kit/name without extension), scaled uniformly.
 static func model(kit: String, model_name: String, scale: float = 1.0) -> Node3D:
+	if kit == "mini-characters" and not model_name.begins_with("character-"):
+		var person := CharacterLook.build(model_name)
+		person.scale = Vector3.ONE * scale
+		person.set_meta("no_batch", true)
+		return person
 	var path := "%s%s/%s.glb" % [MODEL_DIR, kit, model_name]
 	if _failed_models.has(path):
 		return Node3D.new()

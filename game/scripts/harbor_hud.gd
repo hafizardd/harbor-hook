@@ -37,6 +37,8 @@ signal modal_open_changed(open: bool)
 signal quest_celebrated(quest: Dictionary)
 ## A save was loaded from inside the harbor.
 signal harbor_loaded
+## The player put on another look in the pause menu (#303).
+signal owner_look_changed
 
 const ACCENT_ORANGE := Color(0.949, 0.400, 0.169, 1.0)
 const ACCENT_ORANGE_HOVER := Color(0.847, 0.322, 0.114, 1.0)
