@@ -52,6 +52,7 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Net Loft: gear, lures, pots, bait | Dock's Net Loft button | `L` |
   | Boat Shed: boat parts, fleet, buy & repair | Plan Trip → Open Boat Shed | — |
   | Sea Chart: grounds, routes, live fleet, set and haul pots | Dock's Chart button | `M` |
+  | Map of the harbor on screen: places, people, the quest's goal, and a way to walk there | Minimap, bottom left | `O` |
   | Harbor Board: tiers, plots, buildings | Dock's Harbor button | `H` |
   | Lyngvik Town: townsfolk, Pella's kitchen, notice board, restoration | Dock's Town button | `T` |
   | Quest Journal: story, requests, contracts, awards | Tracker card button | `G` |
@@ -64,6 +65,8 @@ See [PLAN.md](PLAN.md) for the full design document, milestone roadmap, and Godo
   | Harbor menu: resume, save or load a slot, photo mode, settings, help, return to title | Top bar's menu button | `Esc` with nothing open |
   | Save or load: pick slot 1–3 (Autosave can be loaded) | Top bar's Save button | `Esc` → Save / Load |
   | Summary | Buttons | `Space` fish again or next sea day, `Esc` back to the harbor |
+
+  In a new game a dock button and its key open once you walked up to the place: the end of the pier for fishing, the Cold Store for Market, the Harbor Office for Fleet, the Sea Chart, Crew and Harbor, the Net Loft for Gear, and Lyngvik for Town. Saves from before this rule have everything open.
 
   In the harbor, `Tab` moves a focus ring over the dock, the top bar and the open panel, and `Enter` presses. Menus and harbor prompts take arrows + `Enter`/`Space`. Assists (auto-strike, wider band, no snap, slower fish, toggle reel, colorblind-safe cues), 5 audio bus volumes (`Master`/`Music`/`Ambience`/`SFX`/`UI`), and **Reduce UI motion** are under Settings and apply live.
 - **Run all headless tests (M0–M26 + exit-leak check):**

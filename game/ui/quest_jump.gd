@@ -304,6 +304,9 @@ static func perform(hud: HarborHUD, obj: Dictionary) -> Dictionary:
 	if str(obj.get("kind", "")) in ["talk", "answer"] and sim.talk.on_foot and tid != "" and sim.is_home_view():
 		hud.walk_requested.emit("npc:" + tid) # you are out there already
 		return target
+	if not hud.is_panel_known(panel_id):
+		hud.visit_panel(panel_id) # the first time, on foot
+		return target
 	if panel_id == "fish":
 		hud.open_panel("fish")
 		return target

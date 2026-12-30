@@ -251,8 +251,10 @@ func _on_line_shown(index: int, line: Dictionary) -> void:
 func _cut(index: int) -> void:
 	var shots: Dictionary = _current_data.get("shots", {}) as Dictionary
 	var next: Dictionary = shots.get(str(index), {}) as Dictionary
+	var who := str(next.get("who", _speaker))
+	if next.has("pos") and stage.has_actor(who) and not stage.can_see(who, _arr_to_vec3(next["pos"])):
+		next = {} # a house went up in front of the shot
 	if not next.has("pos"): # a shot may name somebody else to look at
-		var who := str(next.get("who", _speaker))
 		if not stage.has_actor(who):
 			return
 		stage.arrive(who)

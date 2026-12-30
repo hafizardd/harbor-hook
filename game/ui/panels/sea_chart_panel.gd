@@ -637,7 +637,7 @@ func _ground_foot(g: Dictionary) -> void:
 
 func _plan_trip(gid: String) -> void:
 	close()
-	hud.open_panel("trip")
+	hud.visit_panel("trip")
 	(hud.get_panel("trip") as PlanTripPanel).select_ground(gid)
 
 

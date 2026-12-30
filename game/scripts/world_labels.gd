@@ -26,6 +26,8 @@ const DETAIL_GOLD := Color(1.0, 0.86, 0.56)
 const INK := Color(0.09, 0.12, 0.15)
 
 var hovered: String = ""
+## A scene or a talk has the picture to itself: no label shows.
+var muted: bool = false
 var pointer := Vector2(-1.0, -1.0)
 
 var _entries: Array[Dictionary] = [] # {label, kind, key, wanted, node, height, alpha}
@@ -101,6 +103,19 @@ func forget(label: Label3D) -> void:
 		if _entries[i]["label"] == label:
 			_entries.remove_at(i)
 	_arrange_dirty = true
+
+
+func set_muted(on: bool) -> void:
+	if muted == on:
+		return
+	muted = on
+	_arrange_dirty = true
+	if on:
+		_title.visible = false
+		_detail.visible = false
+		for e in _entries:
+			if is_instance_valid(e["label"]):
+				(e["label"] as Label3D).visible = false
 
 
 ## Removes all labels of a given kind whose key starts with `prefix` (for example before rebuilding staff).
@@ -205,7 +220,7 @@ func _process(delta: float) -> void:
 
 ## Sizes, places and shows the labels for the current camera.
 func arrange() -> void:
-	if not is_inside_tree() or not is_visible_in_tree():
+	if muted or not is_inside_tree() or not is_visible_in_tree():
 		return
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or _title == null:

@@ -376,7 +376,7 @@ func _build_built_plot(col: VBoxContainer, pid: String, label: String, building_
 		open_btn.name = "OpenBuildingShortcut"
 		open_btn.text = str(shortcut["text"])
 		open_btn.theme_type_variation = &"HarborButton"
-		open_btn.pressed.connect(func() -> void: hud.open_panel(str(shortcut["panel"])))
+		open_btn.pressed.connect(func() -> void: hud.visit_panel(str(shortcut["panel"])))
 		actions.add_child(open_btn)
 
 	var sp := Control.new()

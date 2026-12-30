@@ -22,6 +22,7 @@ var _hidden: Array[Node3D] = []
 var _t: float = 0.0
 var _speaking: String = ""
 var _eye: Vector2 = Vector2.INF # where the camera stands
+var _sight: SightLine # what stands around the cast
 
 
 func setup(p_sim: HarborSim, p_map: WalkMap, p_folk: Townsfolk, p_town: Node3D) -> void:
@@ -65,6 +66,7 @@ func open(data: Dictionary, still: bool = false) -> void:
 		node.visible = false
 	for who: String in _cast:
 		_aim(_cast[who])
+	_look_around()
 
 
 func clear() -> void:
@@ -74,6 +76,7 @@ func clear() -> void:
 	_hidden.clear()
 	_cast.clear()
 	_props.clear()
+	_sight = null
 	_speaking = ""
 	_eye = Vector2.INF
 	for c in get_children():
@@ -223,6 +226,39 @@ func arrive(who: String) -> void:
 
 # --- Camera ---
 
+## Reads what stands around the places the cast ends up.
+func _look_around() -> void:
+	var around := AABB()
+	for who: String in _cast:
+		var goal: Vector2 = _cast[who]["goal"]
+		var at := Vector3(goal.x, map.floor_at(goal.x, goal.y), goal.y)
+		around = AABB(at, Vector3.ZERO) if around.size == Vector3.ZERO and around.position == Vector3.ZERO else around.expand(at)
+	var extras: Array[Node] = [self, folk]
+	if town != null and town.has_method("villagers_near"):
+		for node: Node in town.call("villagers_near", Vector2.ZERO, 99.0) as Array[Node3D]:
+			extras.append(node)
+	_sight = SightLine.new()
+	_sight.gather(get_parent() as Node3D, around.grow(9.0), extras)
+
+
+## Nothing built hides somebody's face from there. A thin post beside it may.
+func can_see(who: String, eye: Vector3) -> bool:
+	if _sight == null or not _cast.has(who):
+		return true
+	var node := _cast[who]["node"] as Node3D
+	var head := node.position + Vector3(0.0, SightLine.HEAD * node.scale.x, 0.0)
+	return _sight.is_clear(eye, head) and _cuts(who, eye) <= 2
+
+
+## How many of the lines to a face and a chest are cut.
+func _cuts(who: String, eye: Vector3) -> int:
+	if _sight == null:
+		return 0
+	var node := _cast[who]["node"] as Node3D
+	var side := Vector3.UP.cross(eye - node.position).normalized()
+	return _sight.blocked(eye, side, [node.position + Vector3(0.0, SightLine.HEAD * node.scale.x, 0.0), node.position + Vector3(0.0, 0.45 * node.scale.x, 0.0)], node.scale.x)
+
+
 ## Tells the speaker where the camera is.
 func look_from(pos: Vector3) -> void:
 	_eye = Vector2(pos.x, pos.z)
@@ -244,34 +280,33 @@ func close_shot(who: String, view: Dictionary = {}) -> Dictionary:
 	if view.has("yaw"):
 		var dir := Vector3.BACK.rotated(Vector3.RIGHT, -deg_to_rad(float(view.get("pitch", 20.0)))).rotated(Vector3.UP, deg_to_rad(float(view["yaw"])))
 		var aim := at + Vector3(0.0, 0.34 * size, 0.0)
-		return {"pos": aim + dir * float(view.get("dist", 3.6)) * size, "look_at": aim, "fov": CLOSE_FOV}
+		var eye := aim + dir * float(view.get("dist", 3.6)) * size
+		if can_see(who, eye): # else something was built there since
+			return {"pos": eye, "look_at": aim, "fov": CLOSE_FOV}
 	var best := {}
 	var best_cost := 1e9
-	for i in SIDES.size():
-		var yaw := facing + deg_to_rad(SIDES[i])
-		var out := Vector2(sin(yaw), cos(yaw))
-		var cost := 0.12 * float(i)
-		for s in range(1, 15):
-			var far := 0.25 * float(s) * size
-			var sight := at.y + size * lerpf(0.55, 0.95, float(s) / 14.0)
-			if map.obstacle_at(at.x + out.x * far, at.z + out.y * far) > sight:
-				cost += 1.0
-		for other: String in _cast:
-			if other == who or not (_cast[other]["node"] as Node3D).visible:
+	# The dialogue card covers the lower third, so the head sits above the middle.
+	var aim := at + Vector3(0.0, 0.34 * size, 0.0)
+	for rise: float in [11.0, 24.0, 40.0, 58.0]:
+		for i in SIDES.size():
+			var yaw := facing + deg_to_rad(SIDES[i])
+			var out := Vector2(sin(yaw), cos(yaw))
+			var cost := 0.12 * float(i) + 0.03 * rise
+			for other: String in _cast:
+				if other == who or not (_cast[other]["node"] as Node3D).visible:
+					continue
+				var to := _spot(_cast[other]) - Vector2(at.x, at.z)
+				var along := to.dot(out)
+				if along > 0.0 and along < 3.6 * size and absf(to.cross(out)) < 0.62 * size:
+					cost += 2.0
+			if cost >= best_cost:
 				continue
-			var to := _spot(_cast[other]) - Vector2(at.x, at.z)
-			var along := to.dot(out)
-			if along > 0.0 and along < 3.6 * size and absf(to.cross(out)) < 0.62 * size:
-				cost += 2.0
-		if cost < best_cost:
-			best_cost = cost
-			var dist := 3.3 * size
-			best = {
-				"pos": at + Vector3(out.x * dist, 0.98 * size, out.y * dist),
-				# The dialogue card covers the lower third, so the head sits above the middle.
-				"look_at": at + Vector3(0.0, 0.34 * size, 0.0),
-				"fov": CLOSE_FOV,
-			}
+			var dir := Vector3.BACK.rotated(Vector3.RIGHT, -deg_to_rad(rise)).rotated(Vector3.UP, yaw)
+			var eye := aim + dir * 3.36 * size
+			cost += 1.5 * float(_cuts(who, eye)) + (0.0 if can_see(who, eye) else 10.0)
+			if cost < best_cost:
+				best_cost = cost
+				best = {"pos": eye, "look_at": aim, "fov": CLOSE_FOV}
 	return best
 
 

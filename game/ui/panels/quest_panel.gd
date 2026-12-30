@@ -710,11 +710,7 @@ func _unlock_row(entry: Dictionary) -> MarginContainer:
 	var hit := HarborKit.make_hit_button()
 	hit.name = "UnlockGo_%s" % key.replace(":", "_")
 	hit.tooltip_text = Loc.join("\n", [str(entry["name"]), str(entry["gives"]), str(entry.get("where", ""))])
-	hit.pressed.connect(func() -> void:
-		if str(place[1]) == "chart":
-			hud.open_sea_chart()
-		else:
-			hud.open_panel(str(place[1])))
+	hit.pressed.connect(func() -> void: hud.visit_panel(str(place[1])))
 	card.add_child(hit)
 	return card
 

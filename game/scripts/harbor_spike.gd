@@ -448,6 +448,8 @@ func _apply_launch_params(cfg: Dictionary) -> void:
 		sim.difficulty.begin(str(cfg.get("difficulty", SimDifficulty.CALM)))
 		sim.current_slot = str(cfg.get("slot", sim.current_slot))
 		_is_new_game = str(cfg.get("bench", "")) == ""
+		if _is_new_game:
+			sim.places.begin()
 		if _is_new_game and cfg.has("slot"):
 			sim.save_slot(sim.current_slot) # the menu asked before taking over this slot
 	_bench = str(cfg.get("bench", ""))
@@ -893,7 +895,11 @@ func _on_main_menu_requested() -> void:
 
 func _pick_at(screen_pos: Vector2) -> void:
 	if _harbor_hud != null and _harbor_hud.guide != null and _harbor_hud.guide.is_locked():
-		_harbor_hud.guide.nudge()
+		var place := _diorama.pick_name(camera_rig.camera, screen_pos) if _branch == null else ""
+		if place != "" and _harbor_hud.guide.allows_place(place):
+			_walk.go_and_use(place)
+		else:
+			_harbor_hud.guide.nudge()
 		return
 	if _branch != null:
 		_branch.try_pick_at_screen_pos(camera_rig.camera, screen_pos)
@@ -945,7 +951,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if _harbor_hud.guide != null and not _harbor_hud.guide.allows_key(KEY_F):
 					_harbor_hud.guide.nudge()
 				else:
-					_harbor_hud.open_panel("fish")
+					_harbor_hud.use_shortcut("fish")
 		elif _fishing != null and _fishing.controller.is_running():
 			if _harbor_hud != null and _harbor_hud.guide != null and not _harbor_hud.guide.allows_fishing_finish():
 				_harbor_hud.guide.nudge()
@@ -961,7 +967,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _harbor_hud.guide != null and not _harbor_hud.guide.allows_key(KEY_L):
 			_harbor_hud.guide.nudge()
 		else:
-			_harbor_hud.open_panel("netloft")
+			_harbor_hud.use_shortcut("netloft")
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_day_night"):
 		if _harbor_hud != null and _harbor_hud.guide != null and not _harbor_hud.guide.allows_key(KEY_N):
@@ -970,7 +976,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_skip_day_night()
 	elif event is InputEventKey:
-		# K / Z / X / C / J / P / H / M / G / T / B / V / Y: harbor shortcuts, only while not in a cutscene or dialogue.
+		# K / Z / X / C / J / P / H / M / G / T / B / V / Y / O: harbor shortcuts, only while not in a cutscene or dialogue.
 		var key := event as InputEventKey
 		var story_busy := _harbor_hud != null and _harbor_hud.is_story_playing()
 		if key.pressed and not key.echo and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null and not story_busy:
@@ -983,13 +989,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				open_photo_mode()
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_Z:
-				_harbor_hud.open_panel("trip")
+				_harbor_hud.use_shortcut("trip")
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_X:
-				_harbor_hud.open_panel("market")
+				_harbor_hud.use_shortcut("market")
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_C:
-				_harbor_hud.open_panel("staff")
+				_harbor_hud.use_shortcut("staff")
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_J:
 				_harbor_hud.show_journal()
@@ -998,16 +1004,19 @@ func _unhandled_input(event: InputEvent) -> void:
 				_harbor_hud.show_angler()
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_H:
-				_harbor_hud.open_panel("build")
+				_harbor_hud.use_shortcut("build")
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_M:
-				_harbor_hud.toggle_sea_chart()
+				_harbor_hud.use_shortcut("chart")
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_G:
 				_harbor_hud.open_panel("quests")
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_T:
-				_harbor_hud.open_panel("town")
+				_harbor_hud.use_shortcut("town")
+				get_viewport().set_input_as_handled()
+			elif key.physical_keycode == KEY_O:
+				_harbor_hud.open_panel("map")
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_Y:
 				_harbor_hud.open_panel("calendar")
@@ -1210,7 +1219,7 @@ func _build_hud() -> void:
 	top_left_panel.visible = false
 	bottom_bar.visible = false
 
-	_diorama.object_clicked.connect(func(action: String) -> void: _harbor_hud.open_panel(action))
+	_diorama.object_clicked.connect(func(action: String) -> void: _harbor_hud.visit_panel(action))
 	_harbor_hud.go_fishing_requested.connect(func(mode: String) -> void: SceneRouter.go_to("fishing", {"festival": false, "mode": mode}))
 	_harbor_hud.get_modal().festival_put_off.connect(func() -> void:
 		_festival_active = false
@@ -1314,6 +1323,7 @@ func _build_walk() -> void:
 	add_child(_walk)
 	_walk.setup(sim, _harbor_hud, camera_rig, _diorama, _time_of_day, harbor_world, _set.get_town_set())
 	_walk.festival.track_changed.connect(_sync_music_state)
+	_harbor_hud.set_map_guide(MapGuide.new(_walk, get_branch_diorama))
 
 
 func get_walk() -> HarborWalk:

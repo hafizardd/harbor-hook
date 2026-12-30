@@ -871,7 +871,7 @@ func _build_training_tab() -> void:
 		open_b.text = "Open Harbor Board (H)"
 		open_b.theme_type_variation = &"HarborButton"
 		open_b.custom_minimum_size = Vector2(0, 32)
-		open_b.pressed.connect(func() -> void: hud.open_panel("build"))
+		open_b.pressed.connect(func() -> void: hud.visit_panel("build"))
 		col.add_child(open_b)
 		return
 

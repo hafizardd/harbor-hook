@@ -14392,3 +14392,75 @@ msgstr "Konter Jual: %d ikan segar per hari, harga +30%%"
 
 msgid "Plain hull"
 msgstr "Lambung biasa"
+
+msgid "Freight and crew"
+msgstr "Muatan dan kru"
+
+msgid "Walk to %s first. After that this opens from anywhere."
+msgstr "Jalan ke %s dulu. Setelah itu bisa dibuka dari mana saja."
+
+msgid "You know the way now. Open on the bar below: %s"
+msgstr "Sekarang kamu tahu jalannya. Terbuka di bilah bawah: %s"
+
+msgid "Map of %s"
+msgstr "Peta %s"
+
+msgid "Skarra Harbor"
+msgstr "Pelabuhan Skarra"
+
+msgid "The Beach"
+msgstr "Pantai"
+
+msgid "The Headland"
+msgstr "Tanjung"
+
+msgid "The Pier"
+msgstr "Dermaga"
+
+msgid "the Cold Store"
+msgstr "Cold Storage"
+
+msgid "the Harbor Office"
+msgstr "Kantor Pelabuhan"
+
+msgid "the Net Loft"
+msgstr "Net Loft"
+
+msgid "the Notice Board in Lyngvik"
+msgstr "Papan Pengumuman di Lyngvik"
+
+msgid "the end of the pier"
+msgstr "ujung dermaga"
+
+msgid "your boat"
+msgstr "kapalmu"
+
+msgid "Open the map (O)"
+msgstr "Buka peta (O)"
+
+msgid "Choose a place on the map."
+msgstr "Pilih tempat di peta."
+
+msgid "Not visited yet"
+msgstr "Belum dikunjungi"
+
+msgid "Show me"
+msgstr "Tunjukkan"
+
+msgid "Walk there"
+msgstr "Jalan ke sana"
+
+msgid "Wants to talk"
+msgstr "Ingin bicara"
+
+msgid "You have not been here yet."
+msgstr "Kamu belum pernah ke sini."
+
+msgid "Your quest"
+msgstr "Misimu"
+
+msgid "No quest picked. The Quest Journal has some."
+msgstr "Belum ada misi yang dipilih. Lihat Jurnal Misi."
+
+msgid "Side quest"
+msgstr "Misi sampingan"

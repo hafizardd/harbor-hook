@@ -61,3 +61,5 @@ pack is a shape and proportion reference for the hand-built meshes: no file from
 it is copied, committed or loaded. Everything else (textures, fish meshes and
 cards, procedural architecture, shaders, HUD icons, procedural UI synth SFX,
 and original synthesized ambience/water/crowd/gull OGGs) is original to Harbor Hook.
+
+- `textures/map_skarra.png`, `map_saltbridge.png`, `map_kestrel_rock.png`: rendered from the game's own harbors with `tools/bake_harbor_maps.gd` (Kenney CC0 models and code-built architecture).

@@ -2369,7 +2369,7 @@ func _build_click_hitboxes() -> void:
 		["OfficeHitbox", Vector3(fp_a.x, 2.8, fp_a.y), pos_a, "trip"],
 		["ColdStoreHitbox", Vector3(fp_c.x, 2.0, fp_c.y), pos_c, "stock"],
 		["SmokerHitbox", Vector3(fp_d.x, 2.2, fp_d.y), pos_d, "build"],
-		["NetLoftHitbox", Vector3(fp_b.x, 1.8, fp_b.y), pos_b, "build"],
+		["NetLoftHitbox", Vector3(fp_b.x, 1.8, fp_b.y), pos_b, "netloft"],
 		["OwnerHitbox", Vector3(1.2, 2.0, 1.2), Vector3(4.2, 1.8, 6.6), "fish"],
 		["BoatHitbox", Vector3(4.5, 2.2, 2.2), Vector3(_berth_pos.x, 1.1, _berth_pos.z), "trip"],
 	]

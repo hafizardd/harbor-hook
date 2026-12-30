@@ -191,7 +191,7 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 		build_btn.custom_minimum_size = Vector2(0, 36)
 		build_btn.tooltip_text = "Open the Harbor Board to build the Smokehouse."
 		build_btn.pressed.connect(func() -> void:
-			p_hud.open_panel("build")
+			p_hud.visit_panel("build")
 			var bp := p_hud.get_panel("build")
 			if bp != null and bp.has_method("select_plot"):
 				bp.call("select_plot", "d")

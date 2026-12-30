@@ -32,6 +32,8 @@ const FISHING_KEYS := {
 	FishingController.State.FIGHT: "fight",
 }
 const FISH_TO_CATCH := 3
+## The panel a step is about.
+const PANEL_OF_STEP := {"catch": "fish", "sell": "market", "talk": "town", "hire": "staff", "sail": "trip"}
 ## The rest of the screen dims this long when the card points at something new.
 const SPOT_TIME := 1.8
 const SPOT_DIM := 0.42
@@ -237,9 +239,14 @@ func note(what: String) -> void:
 	_did[what] = true
 
 
+## The step is done by walking there: on foot, or because its panel's place is new.
+func _on_foot(step: Dictionary) -> bool:
+	return sim.talk.on_foot or (step.has("place") and not hud.is_panel_known(str(PANEL_OF_STEP.get(str(step.get("id", "")), ""))))
+
+
 ## What a step asks for; on foot some steps ask for something else.
 func todo_of(step: Dictionary) -> Array:
-	if sim.talk.on_foot and step.has("do_foot"):
+	if _on_foot(step) and step.has("do_foot"):
 		return step["do_foot"] as Array
 	return step.get("do", []) as Array
 
@@ -339,7 +346,8 @@ func _sync_locks() -> void:
 	var locked := is_locked()
 	var sid := step_id() if locked else ""
 	var fish_ok := allows_fishing_finish()
-	var sig := "%d|%s|%d|%d" % [1 if locked else 0, sid, 1 if fish_ok else 0, 1 if _in_fishing() else 0]
+	var sig := "%d|%s|%d|%d|%d|%s" % [1 if locked else 0, sid, 1 if fish_ok else 0, 1 if _in_fishing() else 0,
+		sim.places.seen.size() if sim.places.strict else -1, sim.view_harbor().id]
 	if sig == _lock_sig:
 		return
 	_lock_sig = sig
@@ -350,8 +358,11 @@ func _sync_locks() -> void:
 		for btn_node in dock.find_children("Dock_*", "Button", true, false):
 			var btn := btn_node as Button
 			var pid := str(btn.name).trim_prefix("Dock_")
-			var ok := allows_dock(pid)
-			hud.lock_dock_button(btn, not ok)
+			if not allows_dock(pid):
+				hud.lock_dock_button(btn, true)
+			else:
+				var known := hud.is_panel_known(pid)
+				hud.lock_dock_button(btn, not known, "" if known else hud.lock_reason(pid))
 
 	# 2. Clock controls: stopped and locked before "day", Pause + +1d open during "day", all open after
 	var pause_btn := hud.find_child("PauseButton", true, false) as Button
@@ -866,7 +877,7 @@ func get_target() -> Control:
 
 ## On foot a step with a place in the harbor is done there, not at the dock.
 func _walks_there(step: Dictionary) -> bool:
-	return sim.talk.on_foot and step.has("place") and sim.is_home_view()
+	return _on_foot(step) and step.has("place") and sim.is_home_view()
 
 
 ## The first of the step's targets that is on screen and can be used. Names may
