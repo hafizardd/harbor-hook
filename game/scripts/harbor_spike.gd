@@ -745,6 +745,7 @@ func _build_photo_mode() -> void:
 	_photo.shutter.connect(func() -> void: _audio.play_sfx("click"))
 	_photo.closed.connect(_on_photo_closed)
 	_harbor_hud.photo_requested.connect(open_photo_mode)
+	_harbor_hud.owner_look_changed.connect(_apply_owner_look)
 	_fishing.photo_requested.connect(open_photo_mode)
 	# The sea and the shutter are heard while the rest of the world stands still.
 	for sound: Node in [_audio, _ambience]:

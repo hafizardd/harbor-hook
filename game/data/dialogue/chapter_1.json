@@ -8,13 +8,13 @@
         {
           "speaker": "Pella",
           "npc_id": "pella",
-          "portrait": "res://assets/crew/character-female-b.png",
+          "portrait": "res://assets/crew/pella.png",
           "text": "I heard an engine out past the marker buoys and nearly dropped the soup pot. Are you really reopening Solveig's pier?"
         },
         {
           "speaker": "Pella",
           "npc_id": "pella",
-          "portrait": "res://assets/crew/character-female-b.png",
+          "portrait": "res://assets/crew/pella.png",
           "text": "If you bring fish, I will open the café again. Three clean deliveries of Grade B or better and I will hang the lantern out front.",
           "choices": [
             {
@@ -38,14 +38,14 @@
         {
           "speaker": "Pella",
           "npc_id": "pella",
-          "portrait": "res://assets/crew/character-female-b.png",
+          "portrait": "res://assets/crew/pella.png",
           "text": "Music to my ears! Fresh hand-caught mackerel is always worth extra at my counter.",
           "end": true
         },
         {
           "speaker": "Pella",
           "npc_id": "pella",
-          "portrait": "res://assets/crew/character-female-b.png",
+          "portrait": "res://assets/crew/pella.png",
           "text": "Mackerel for lunch, sea trout for Sunday, and smoked fillets when the fog rolls in. Keep it fresh!",
           "end": true
         }
@@ -58,19 +58,19 @@
         {
           "speaker": "Mara Quinn",
           "npc_id": "mara_quinn",
-          "portrait": "res://assets/crew/character-male-c.png",
+          "portrait": "res://assets/crew/mara_quinn.png",
           "text": "Solveig's heir? Not bad at all. The whole slope came down to watch the scales tonight."
         },
         {
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
-          "portrait": "res://assets/crew/character-female-d.png",
+          "portrait": "res://assets/crew/mayor_moen.png",
           "text": "Pella's windows are glowing, the smoker chimney smells like old times, and the council has approved plans for a proper Tier 2 Dock."
         },
         {
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
-          "portrait": "res://assets/crew/character-female-d.png",
+          "portrait": "res://assets/crew/mayor_moen.png",
           "text": "Keep your nets honest and your coffers steady. Lyngvik is waking up."
         }
       ]
@@ -82,7 +82,7 @@
         {
           "speaker": "Pella",
           "npc_id": "pella",
-          "portrait": "res://assets/crew/character-female-b.png",
+          "portrait": "res://assets/crew/pella.png",
           "text": "A good cup of coffee tastes twice as fine when a boat comes home full. Check the Notice Board if you want extra orders for the chalk menu.",
           "choices": [
             {
@@ -100,14 +100,14 @@
         {
           "speaker": "Pella",
           "npc_id": "pella",
-          "portrait": "res://assets/crew/character-female-b.png",
+          "portrait": "res://assets/crew/pella.png",
           "text": "Bright mackerel, sea trout, or john dory! Every heart we share means I pay even better for hand-caught crates.",
           "end": true
         },
         {
           "speaker": "Pella",
           "npc_id": "pella",
-          "portrait": "res://assets/crew/character-female-b.png",
+          "portrait": "res://assets/crew/pella.png",
           "text": "Fair winds out there!",
           "end": true
         }
@@ -120,7 +120,7 @@
         {
           "speaker": "Gunnar",
           "npc_id": "gunnar",
-          "portrait": "res://assets/crew/character-worker.png",
+          "portrait": "res://assets/crew/gunnar.png",
           "text": "Planks swell, bolts rust, and captains always claim the rock moved. Anything rattling on the skiff?",
           "choices": [
             {
@@ -141,14 +141,14 @@
         {
           "speaker": "Gunnar",
           "npc_id": "gunnar",
-          "portrait": "res://assets/crew/character-worker.png",
+          "portrait": "res://assets/crew/gunnar.png",
           "text": "She holds tight for coastal work. Bring me cod or haddock sometime and I will keep shaving your gear bills down.",
           "end": true
         },
         {
           "speaker": "Gunnar",
           "npc_id": "gunnar",
-          "portrait": "res://assets/crew/character-worker.png",
+          "portrait": "res://assets/crew/gunnar.png",
           "text": "Come back when a cleat pops loose.",
           "end": true
         }
@@ -161,13 +161,13 @@
         {
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
-          "portrait": "res://assets/crew/character-male-e.png",
+          "portrait": "res://assets/crew/old_ebbe.png",
           "text": "The brass lamp still shines when I polish it. One day we will light that tower again and push back the dark across the cove."
         },
         {
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
-          "portrait": "res://assets/crew/character-male-e.png",
+          "portrait": "res://assets/crew/old_ebbe.png",
           "text": "Keep an eye on the gulls. Low circling means rain; quiet water before sunset means a squall is hiding past the horizon.",
           "effects": [{ "type": "talk_hearts", "npc_id": "old_ebbe" }]
         }
@@ -180,13 +180,13 @@
         {
           "speaker": "Dr. Noor Haddad",
           "npc_id": "noor_haddad",
-          "portrait": "res://assets/crew/character-female-a.png",
+          "portrait": "res://assets/crew/noor_haddad.png",
           "text": "Every fish in your journal is a data point for the whole bay. Resting a ground lets slow species recover before they crash."
         },
         {
           "speaker": "Dr. Noor Haddad",
           "npc_id": "noor_haddad",
-          "portrait": "res://assets/crew/character-female-a.png",
+          "portrait": "res://assets/crew/noor_haddad.png",
           "text": "Bring me squid or kelp wrasse when you can, and I will gladly share my stock survey notes with your Sea Chart.",
           "effects": [{ "type": "talk_hearts", "npc_id": "noor_haddad" }]
         }
@@ -199,13 +199,13 @@
         {
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
-          "portrait": "res://assets/crew/character-female-d.png",
+          "portrait": "res://assets/crew/mayor_moen.png",
           "text": "Every restoration project we reopen lights another window on the slope. The council watches both your ledger and your care for the bay."
         },
         {
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
-          "portrait": "res://assets/crew/character-female-d.png",
+          "portrait": "res://assets/crew/mayor_moen.png",
           "text": "Keep the harbor thriving and Northgate Trawling will have a hard time convincing anyone to sell.",
           "effects": [{ "type": "talk_hearts", "npc_id": "mayor_moen" }]
         }
@@ -218,13 +218,13 @@
         {
           "speaker": "Juno Park",
           "npc_id": "juno_park",
-          "portrait": "res://assets/crew/character-female-c.png",
+          "portrait": "res://assets/crew/juno_park.png",
           "text": "Mainland docks pay well when the crates arrive cold. Give me steady trade and I will cut your ferry freight rates every step of the way."
         },
         {
           "speaker": "Juno Park",
           "npc_id": "juno_park",
-          "portrait": "res://assets/crew/character-female-c.png",
+          "portrait": "res://assets/crew/juno_park.png",
           "text": "I have a soft spot for pollock and whiting on long crossings.",
           "effects": [{ "type": "talk_hearts", "npc_id": "juno_park" }]
         }
@@ -237,13 +237,13 @@
         {
           "speaker": "Mara Quinn",
           "npc_id": "mara_quinn",
-          "portrait": "res://assets/crew/character-male-c.png",
+          "portrait": "res://assets/crew/mara_quinn.png",
           "text": "My family fished Skarra waters for three generations. Nothing wakes up a rival like seeing Solveig's pier open for business again."
         },
         {
           "speaker": "Mara Quinn",
           "npc_id": "mara_quinn",
-          "portrait": "res://assets/crew/character-male-c.png",
+          "portrait": "res://assets/crew/mara_quinn.png",
           "text": "Keep your rod ready for Autumn Day 15. I am not handing over the Harbor Cup for free.",
           "effects": [{ "type": "talk_hearts", "npc_id": "mara_quinn" }]
         }
@@ -256,13 +256,13 @@
         {
           "speaker": "Pella",
           "npc_id": "pella",
-          "portrait": "res://assets/crew/character-female-b.png",
+          "portrait": "res://assets/crew/pella.png",
           "text": "The stove is lit, and it is yours whenever you like. Choose a dish and I will tell you what goes in it."
         },
         {
           "speaker": "Pella",
           "npc_id": "pella",
-          "portrait": "res://assets/crew/character-female-b.png",
+          "portrait": "res://assets/crew/pella.png",
           "text": "Bring me good fish from your Cold Store, Grade B or better. Then keep the pan at the right heat, and I will sell the plate tomorrow."
         }
       ]
@@ -274,13 +274,13 @@
         {
           "speaker": "Pella",
           "npc_id": "pella",
-          "portrait": "res://assets/crew/character-female-b.png",
+          "portrait": "res://assets/crew/pella.png",
           "text": "Look at that. The first plate out of this kitchen since Solveig used to stand where you are standing."
         },
         {
           "speaker": "Pella",
           "npc_id": "pella",
-          "portrait": "res://assets/crew/character-female-b.png",
+          "portrait": "res://assets/crew/pella.png",
           "text": "Cook a dish well and I will learn it from you. Come by often, and I will show you a few of mine. And change the menu now and then: people here get bored of the same supper."
         }
       ]
@@ -292,13 +292,13 @@
         {
           "speaker": "Captain Hal",
           "npc_id": "captain_hal",
-          "portrait": "res://assets/crew/character-male-b.png",
+          "portrait": "res://assets/crew/captain_hal.png",
           "text": "Seal Rocks looks calm in the morning, but the tide flips like a trout. Always train your deckhands before sending them out past the shelf."
         },
         {
           "speaker": "Captain Hal",
           "npc_id": "captain_hal",
-          "portrait": "res://assets/crew/character-male-b.png",
+          "portrait": "res://assets/crew/captain_hal.png",
           "text": "Respect the fish, keep ice tight, and your crew will stick with you through winter.",
           "effects": [{ "type": "talk_hearts", "npc_id": "captain_hal" }]
         }
@@ -311,13 +311,13 @@
         {
           "speaker": "Calder Voss",
           "npc_id": "calder_voss",
-          "portrait": "res://assets/crew/character-male-a.png",
+          "portrait": "res://assets/crew/calder_voss.png",
           "text": "Charming timber you have here. Small harbors look lovely on postcards, though steel trawlers pay the island's bills faster."
         },
         {
           "speaker": "Calder Voss",
           "npc_id": "calder_voss",
-          "portrait": "res://assets/crew/character-male-a.png",
+          "portrait": "res://assets/crew/calder_voss.png",
           "text": "Prove me wrong if you like. I am patient, and the bay stays valuable either way.",
           "effects": [{ "type": "talk_hearts", "npc_id": "calder_voss" }]
         }

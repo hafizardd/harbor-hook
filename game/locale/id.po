@@ -10900,3 +10900,126 @@ msgstr "Capai satu tingkat target musimmu, medalinya dipajang di sini saat musim
 
 msgid "Season medals"
 msgstr "Medali musim"
+
+msgid "Bald"
+msgstr "Botak"
+
+msgid "Beard"
+msgstr "Janggut"
+
+msgid "Bobble hat"
+msgstr "Kupluk pompom"
+
+msgid "Captain's cap"
+msgstr "Topi kapten"
+
+msgid "Captain's jacket"
+msgstr "Jaket kapten"
+
+msgid "Flat cap"
+msgstr "Topi pet"
+
+msgid "Freckles"
+msgstr "Bintik di pipi"
+
+msgid "Glasses"
+msgstr "Kacamata"
+
+msgid "Hair band"
+msgstr "Bando"
+
+msgid "Head scarf"
+msgstr "Kerudung"
+
+msgid "High bun"
+msgstr "Sanggul tinggi"
+
+msgid "Knit cap"
+msgstr "Kupluk"
+
+msgid "Life vest"
+msgstr "Rompi pelampung"
+
+msgid "Long beard"
+msgstr "Janggut panjang"
+
+msgid "Mustache"
+msgstr "Kumis"
+
+msgid "Overalls"
+msgstr "Celana monyet"
+
+msgid "Plain"
+msgstr "Polos"
+
+msgid "Ponytail"
+msgstr "Kuncir"
+
+msgid "Rain coat"
+msgstr "Jas hujan"
+
+msgid "Rain hat"
+msgstr "Topi hujan"
+
+msgid "Short"
+msgstr "Pendek"
+
+msgid "Side buns"
+msgstr "Cepol dua"
+
+msgid "Skirt and blouse"
+msgstr "Rok dan blus"
+
+msgid "Straw hat"
+msgstr "Topi jerami"
+
+msgid "Striped sweater"
+msgstr "Sweter garis"
+
+msgid "Sweater and scarf"
+msgstr "Sweter dan syal"
+
+msgid "Swept back"
+msgstr "Disisir ke belakang"
+
+msgid "Tousled"
+msgstr "Acak-acakan"
+
+msgid "Surprise me"
+msgstr "Acak"
+
+msgid "Your character"
+msgstr "Karaktermu"
+
+msgid "Change look"
+msgstr "Ganti gaya"
+
+msgid "Wear this"
+msgstr "Pakai ini"
+
+msgid "%s %d of %d"
+msgstr "%s %d dari %d"
+
+msgid "Face"
+msgstr "Wajah"
+
+msgid "Hair"
+msgstr "Rambut"
+
+msgid "Hair color"
+msgstr "Warna rambut"
+
+msgid "Hat"
+msgstr "Topi"
+
+msgid "Outfit"
+msgstr "Baju"
+
+msgid "Outfit color"
+msgstr "Warna baju"
+
+msgid "Previous"
+msgstr "Sebelumnya"
+
+msgid "Skin"
+msgstr "Warna kulit"

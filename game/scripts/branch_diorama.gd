@@ -556,7 +556,7 @@ func _make_figure(m: Dictionary, is_manager: bool) -> Dictionary:
 	var root := Node3D.new()
 	root.name = ("Manager_" if is_manager else "Staff_") + str(m["id"])
 	_staff_root.add_child(root)
-	var model := HarborArt.model("mini-characters", str(m.get("model", "character-worker")), HarborDiorama.STAFF_SCALE)
+	var model := HarborArt.model("mini-characters", str(m.get("model", CharacterLook.FALLBACK)), HarborDiorama.STAFF_SCALE)
 	root.add_child(model)
 	root.add_child(HarborArt.blob_shadow(0.4, 0.4))
 	var anim := CharacterAnimator.attach(model, absi(hash(str(m["id"]))) % 997 + 1)

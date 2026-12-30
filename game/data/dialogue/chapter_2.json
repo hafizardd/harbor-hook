@@ -8,19 +8,19 @@
         {
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
-          "portrait": "res://assets/crew/character-male-e.png",
+          "portrait": "res://assets/crew/old_ebbe.png",
           "text": "Ten winters dark, and look at her now. A warm finger of amber sweeping clear past Seal Rocks."
         },
         {
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
-          "portrait": "res://assets/crew/character-male-e.png",
+          "portrait": "res://assets/crew/old_ebbe.png",
           "text": "Windows up on the slope are lighting one by one. Night fishing is safe again, and my glass gives you two full days of storm warning."
         },
         {
           "speaker": "Pella",
           "npc_id": "pella",
-          "portrait": "res://assets/crew/character-female-b.png",
+          "portrait": "res://assets/crew/pella.png",
           "text": "I can see the sweep from the soup pot! Even the gulls look relieved."
         },
         {
@@ -37,13 +37,13 @@
         {
           "speaker": "Calder Voss",
           "npc_id": "calder_voss",
-          "portrait": "res://assets/crew/character-male-a.png",
+          "portrait": "res://assets/crew/calder_voss.png",
           "text": "Good timber, brave little lamp. Still, winter storms punish small harbors. Northgate Trawling wants exclusive rights to the bay."
         },
         {
           "speaker": "Calder Voss",
           "npc_id": "calder_voss",
-          "portrait": "res://assets/crew/character-male-a.png",
+          "portrait": "res://assets/crew/calder_voss.png",
           "text": "I am offering twelve thousand on the table. Keep Solveig's shack, retire early, and let steel trawlers run Skarra waters.",
           "choices": [
             {
@@ -68,14 +68,14 @@
         {
           "speaker": "Calder Voss",
           "npc_id": "calder_voss",
-          "portrait": "res://assets/crew/character-male-a.png",
+          "portrait": "res://assets/crew/calder_voss.png",
           "text": "Fair enough. Your harbor, your ledger. Just watch how cold those waters get when Northgate fishes the Outer Shelf.",
           "end": true
         },
         {
           "speaker": "Calder Voss",
           "npc_id": "calder_voss",
-          "portrait": "res://assets/crew/character-male-a.png",
+          "portrait": "res://assets/crew/calder_voss.png",
           "text": "The terms are right there on the desk. Sign only if you are ready to close the book on Lyngvik.",
           "end": true
         }

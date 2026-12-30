@@ -9,7 +9,7 @@ const DEBT_TRIGGER_DAYS: int = 30
 const DEFAULT_LOAN_AMOUNT: float = 1500.0
 const DEFAULT_LOAN_DAYS: int = 60
 const DEFAULT_LOAN_INTEREST: float = 0.05
-## Outfit -> Kenney Mini Character model.
+## Outfits of saves from before the character creator (#303). New harbors store a "me:" look.
 const LOOK_MODELS := {
 	"oilskin": "character-worker",
 	"knit": "character-female-c",
@@ -21,7 +21,7 @@ var reputation: float = 0.6
 var know_how: int = 0
 var daily_overhead: float = 6.0
 var player_name: String = "Skipper"
-var player_look: String = "oilskin" # a key of LOOK_MODELS
+var player_look: String = "oilskin" # a "me:" look (CharacterLook) or a key of LOOK_MODELS
 ## Owner XP from hand fishing; angler perks spend it from M10.
 var owner_xp: int = 0
 ## Non-starter lures earned from the fish journal.
@@ -215,4 +215,10 @@ func from_dict(data: Dictionary) -> void:
 
 ## The character model of the player's outfit.
 func owner_model() -> String:
+	if player_look.begins_with(CharacterLook.OWNER_PREFIX):
+		return player_look
 	return str(LOOK_MODELS.get(player_look, LOOK_MODELS["oilskin"]))
+
+
+func owner_portrait() -> Texture2D:
+	return CharacterLook.portrait(owner_model())

@@ -877,8 +877,7 @@ func _build_crew_strip(
 
 	# Owner tile ("You / By hand")
 	var owner_busy := sim.fleet.owner_busy_reason()
-	var owner_model := str(SimCompany.LOOK_MODELS.get(sim.company.player_look, "character-worker"))
-	var owner_tex := crew.portrait_texture({"model": owner_model})
+	var owner_tex := sim.company.owner_portrait()
 	var owner_tile := _make_crew_tile(
 		"CrewChip_owner",
 		owner_tex,

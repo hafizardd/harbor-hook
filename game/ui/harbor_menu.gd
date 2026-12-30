@@ -5,12 +5,6 @@ extends VBoxContainer
 ## shows the settings and help pages in its place.
 
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
-## Main-menu look -> portrait of that model.
-const LOOK_PORTRAITS := {
-	"oilskin": "res://assets/crew/character-worker.png",
-	"knit": "res://assets/crew/character-female-c.png",
-	"captain": "res://assets/crew/character-male-c.png",
-}
 
 var hud: HarborHUD
 var modal: HudModal
@@ -90,6 +84,35 @@ func show_saves() -> void:
 		_note(Loc.f("The autosave writes itself every %d min and when a chapter starts.", mins))
 	_refit("")
 	_picker.focus_first.call_deferred()
+
+
+## The mirror (#303): the same rows as on a new harbor, with a portrait that follows them.
+func show_look() -> void:
+	var sim := hud.sim
+	_start_page("look", "Change look", "MenuLook")
+	var face := portrait(sim.company.owner_portrait(), 112.0)
+	face.name = "LookPortrait"
+	add_child(face)
+	var creator := LookCreator.new()
+	creator.name = "LookCreator"
+	creator.setup(sim.player_look)
+	add_child(creator)
+	var shown := func(id: String) -> void: (face.get_child(0) as TextureRect).texture = CharacterLook.portrait(id)
+	creator.changed.connect(shown)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	add_child(row)
+	var dice := _button(row, "LookSurprise", "Surprise me", "", creator.surprise)
+	var wear := _button(row, "LookWear", "Wear this", "check", func() -> void:
+		sim.player_look = creator.look_id
+		hud.owner_look_changed.emit()
+		go_back()
+	, true)
+	for b: Button in [dice, wear]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if not sim.player_look.begins_with(CharacterLook.OWNER_PREFIX):
+		shown.call(creator.look_id)
+	_refit("LookWear")
 
 
 ## Straight back to the title when everything is saved; otherwise asks.
@@ -181,7 +204,7 @@ func _add_header() -> void:
 	row.name = "MenuHeader"
 	row.add_theme_constant_override("separation", 12)
 	add_child(row)
-	row.add_child(portrait(load(str(LOOK_PORTRAITS.get(sim.player_look, LOOK_PORTRAITS["oilskin"]))) as Texture2D, 56.0))
+	row.add_child(portrait(sim.company.owner_portrait(), 56.0))
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -192,6 +215,13 @@ func _add_header() -> void:
 	who.clip_text = true
 	who.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_label(col, Loc.f("%s is paused", sim.view_harbor().name), 12, HarborHUD.INK_MUTED)
+	var mirror := Button.new()
+	mirror.name = "MenuLook"
+	mirror.text = "Change look"
+	mirror.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mirror.add_theme_font_size_override("font_size", 12)
+	mirror.pressed.connect(show_look)
+	row.add_child(mirror)
 
 	var unsaved := hud.has_unsaved_progress()
 	var tiles := HBoxContainer.new()
@@ -272,7 +302,8 @@ func _button(parent: Control, node_name: String, text: String, icon: String, on_
 	var b := Button.new()
 	b.name = node_name
 	b.text = text
-	b.icon = HudIcons.get_icon(icon, Color.WHITE if primary else Color(0, 0, 0, 0))
+	if icon != "":
+		b.icon = HudIcons.get_icon(icon, Color.WHITE if primary else Color(0, 0, 0, 0))
 	b.custom_minimum_size.y = 36
 	b.add_theme_constant_override("icon_max_width", 16)
 	b.add_theme_constant_override("h_separation", 8)

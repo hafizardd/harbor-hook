@@ -54,6 +54,7 @@ func quit(exit_code: int = 0) -> void:
 ## textures, shaders). Static vars outlive the RenderingServer otherwise.
 func clear_caches() -> void:
 	HarborArt.clear_caches()
+	CharacterLook.clear_caches()
 	BoatModel.clear_caches()
 	BoatBlueprintView.clear_caches()
 	SeasonPaint.clear_caches()

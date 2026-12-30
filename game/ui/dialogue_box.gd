@@ -28,11 +28,6 @@ const VOICES := {
 	"pella": 1.26, "juno_park": 1.18, "mara_quinn": 1.12, "noor_haddad": 1.06, "mayor_moen": 0.98,
 	"calder_voss": 0.84, "gunnar": 0.78, "captain_hal": 0.72, "old_ebbe": 0.68,
 }
-const LOOK_FACES := {
-	"oilskin": "res://assets/crew/character-worker.png",
-	"knit": "res://assets/crew/character-female-c.png",
-	"captain": "res://assets/crew/character-male-c.png",
-}
 const NIGHT := Color(0.075, 0.130, 0.165, 0.96)
 const RULE := Color(0.36, 0.52, 0.62, 0.30)
 
@@ -283,9 +278,11 @@ func _show_kind(line: Dictionary) -> void:
 	_speaker_lbl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED if me else Node.AUTO_TRANSLATE_MODE_INHERIT
 	_title_lbl.text = str(line.get("source", KIND_CAPTIONS.get(_kind, _title)))
 
-	var face := str(LOOK_FACES.get(sim.player_look, "")) if me else str(line.get("portrait", ""))
+	var face := str(line.get("portrait", ""))
 	if on_paper:
 		_portrait.texture = HudIcons.get_icon(str(KIND_ICONS[_kind]), Color(0.47, 0.35, 0.22))
+	elif me:
+		_portrait.texture = sim.company.owner_portrait()
 	else:
 		_portrait.texture = load(face) as Texture2D if face != "" and ResourceLoader.exists(face) else null
 	_portrait.modulate = Color(1, 1, 1, 0.72) if in_head else Color.WHITE

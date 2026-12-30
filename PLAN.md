@@ -190,6 +190,8 @@ sections, this one counts.
 | Calendar | A paper wall calendar (`Y`, or click the date): one season a page, festivals, birthdays (gifts count three times), deadlines, boats, freight and works (`SimAgenda`, #291). |
 | Season goals | Each season the player picks one of three goals (angler, trader, neighbour) with bronze, silver and gold steps. A step pays the moment it is reached; the medal hangs in the Awards tab when the season ends (`SimAmbitions`, #295). |
 | Pause | Everything in the world stands still, the sea and the weather too (`WorldTime`, #309). |
+| People | Every named person and every hand on the crew has a look of their own, in the world and on the card (`data/looks.json`, #302). |
+| Your character | A new harbor starts with a creator: hair, face, skin, outfit, colors and hat, or "Surprise me". "Change look" in the pause menu does it again later. Old saves keep their outfit until then (#303). |
 
 ---
 

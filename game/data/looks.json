@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "looks": {
+    "pella": {"head": "female-b", "body": "female-b", "skin": "#f0c09a", "hair": "#a8482a", "top": "#d9a441", "bottom": "#7a4a5c", "shoes": "#4b372b", "band": "#f3ead8", "apron": "#f3ead8", "extras": ["apron", "freckles", "flower"]},
+    "gunnar": {"head": "male-b", "body": "worker", "skin": "#d39565", "hair": "#6b3d22", "top": "#5f7a86", "bottom": "#4a4038", "shoes": "#33302e", "belt": "#33302e", "cap": "#a5432f", "apron": "#4a3b30", "extras": ["flat_cap", "apron", "brows"]},
+    "old_ebbe": {"head": "male-d", "body": "male-e", "skin": "#e6b592", "hair": "#e9e6de", "top": "#e4d8bf", "bottom": "#39475a", "shoes": "#3a322c", "apron": "#39475a", "gloves": "#e4d8bf", "cap": "#24425c", "trim": "#e9e6de", "extras": ["beanie", "long_beard", "brows"]},
+    "noor_haddad": {"head": "female-a", "body": "male-d", "skin": "#a86d45", "hair": "#2b2430", "top": "#f1eee6", "bottom": "#35606b", "shoes": "#4b372b", "tie": "#2f8f86", "trim": "#cfe5df", "frame": "#a33b34", "extras": ["glasses", "coat", "pencil"]},
+    "mayor_moen": {"head": "female-d", "body": "female-d", "skin": "#f0c5a5", "hair": "#b9b4ad", "top": "#5b2f52", "bottom": "#43243d", "shoes": "#2e2630", "trim": "#f3ead8", "earring": "#e0b04a", "badge": "#e0b04a", "extras": ["skirt", "chain", "blush"]},
+    "juno_park": {"head": "female-c", "body": "male-c", "skin": "#eab98c", "hair": "#26222b", "top": "#2f6f73", "bottom": "#25333f", "shoes": "#25333f", "belt": "#25333f", "band": "#e0b04a", "badge": "#e0b04a", "cap": "#f6f1e6", "peak": "#25333f", "extras": ["captain_cap"]},
+    "mara_quinn": {"head": "female-c", "body": "female-a", "skin": "#e3a579", "hair": "#c4521f", "top": "#2c3440", "bottom": "#6b5238", "shoes": "#3b2a20", "belt": "#c23b2e", "trim": "#f1eee6", "band": "#c23b2e", "scarf": "#c23b2e", "extras": ["stripes", "neckerchief", "headband", "freckles"]},
+    "captain_hal": {"head": "male-b", "body": "male-a", "skin": "#dc9f78", "hair": "#d8d3c8", "top": "#d9a02f", "bottom": "#46505a", "shoes": "#3a322c", "belt": "#3a322c", "cap": "#2b4058", "peak": "#1f2b38", "badge": "#d8b45a", "trim": "#46505a", "extras": ["captain_cap", "coat", "pipe", "brows"]},
+    "calder_voss": {"head": "male-e", "hide": ["lens", "frame"], "body": "male-d", "skin": "#f1cdb0", "hair": "#1f2126", "top": "#33343c", "bottom": "#26272e", "shoes": "#17181c", "tie": "#8a2436", "trim": "#f4f2ee", "extras": ["coat", "brows"]},
+    "solveig": {"head": "female-d", "body": "female-c", "skin": "#ecbf9d", "hair": "#d9d6cf", "top": "#7d8f6a", "bottom": "#5b4636", "shoes": "#4b372b", "belt": "#5b4636", "trim": "#f3ead8", "earring": "#d8b45a", "scarf": "#b4523a", "badge": "#e0b04a", "frame": "#8a6a3a", "extras": ["skirt", "shawl", "glasses", "blush"]},
+
+    "tomas_reed": {"head": "male-a", "body": "male-a", "skin": "#8a5838", "hair": "#241d1b", "top": "#3d6b82", "bottom": "#8a7a5c", "shoes": "#4b372b", "cap": "#d97b29", "trim": "#f3ead8", "hide": ["lens", "frame"], "extras": ["beanie", "pompom"]},
+    "mira_solis": {"head": "female-b", "body": "female-b", "skin": "#c98d5e", "hair": "#4a2a20", "top": "#214e5e", "bottom": "#214e5e", "shoes": "#2b2f38", "band": "#f2c14e", "cap": "#f2c14e", "trim": "#f2c14e", "extras": ["souwester", "coat"]},
+    "bram_keller": {"head": "male-b", "body": "male-e", "skin": "#e0a67e", "hair": "#3a2a24", "top": "#a99a86", "bottom": "#4c4a52", "shoes": "#2e2a28", "apron": "#7c4734", "gloves": "#5a3a2a", "extras": ["brows", "apron"]},
+    "lin_chen": {"head": "female-a", "body": "female-c", "skin": "#efc398", "hair": "#2a2430", "top": "#6fae92", "bottom": "#4a4f63", "shoes": "#5a4030", "belt": "#4a4f63", "frame": "#2a2430", "trim": "#f3ead8", "extras": ["glasses", "pencil", "blush"]},
+    "owen_hale": {"head": "male-d", "body": "male-b", "skin": "#f0c3a0", "hair": "#e0b45c", "top": "#4f7d55", "bottom": "#4a4f63", "shoes": "#6b4a33", "belt": "#6b4a33", "trim": "#e9e2cf", "extras": ["stripes", "freckles"]},
+    "nadia_voss": {"head": "female-c", "body": "female-d", "skin": "#eab898", "hair": "#2a1f22", "top": "#7a2f35", "bottom": "#2f3340", "shoes": "#23252c", "band": "#2a1f22", "cap": "#2f3340", "trim": "#e8dcc8", "extras": ["flat_cap", "coat"]},
+    "henrik_dahl": {"head": "worker", "body": "worker", "skin": "#dba27a", "hair": "#7a4a2a", "top": "#6d747c", "bottom": "#6d747c", "shoes": "#3a322c", "belt": "#d97b29", "trim": "#e0b04a", "cap": "#d97b29", "extras": ["mustache", "brows"]},
+    "freja_holm": {"head": "female-b", "body": "female-c", "skin": "#f3cbab", "hair": "#e3bd6a", "top": "#a7c3cf", "bottom": "#55657a", "shoes": "#6b4a33", "belt": "#55657a", "band": "#f3ead8", "scarf": "#c94c4c", "apron": "#f3ead8", "trim": "#f3ead8", "extras": ["headscarf", "apron", "blush"]},
+
+    "crew_f1": {"head": "female-a", "body": "female-b", "skin": "#efc09a", "hair": "#8a4a2a", "top": "#c9603f", "bottom": "#3f4a5a", "shoes": "#3a322c", "cap": "#3d6b82", "extras": ["beanie"]},
+    "crew_f2": {"head": "female-d", "body": "female-a", "skin": "#7d4e33", "hair": "#1f1a1d", "top": "#e0a938", "bottom": "#3d5a78", "shoes": "#7d4e33", "belt": "#5a4030", "trim": "#f3ead8", "earring": "#e0b04a", "scarf": "#3f6a56", "extras": ["scarf"]},
+    "crew_f3": {"head": "female-b", "body": "male-e", "skin": "#f2c9a8", "hair": "#d9a24e", "top": "#8fb0bd", "bottom": "#4a4f63", "shoes": "#4b372b", "apron": "#3f6a56", "gloves": "#8fb0bd", "band": "#c94c4c", "extras": ["freckles"]},
+    "crew_f4": {"head": "female-c", "body": "female-b", "skin": "#c58a5c", "hair": "#3a2622", "top": "#3f6a56", "bottom": "#6b5238", "shoes": "#33302e", "band": "#e0a938", "cap": "#e0a938", "extras": ["souwester"]},
+    "crew_f5": {"head": "female-a", "body": "female-d", "skin": "#a06a45", "hair": "#4a2c22", "top": "#46708a", "bottom": "#33404f", "shoes": "#2b2f38", "trim": "#f3ead8", "accent": "#e07a33", "extras": ["life_vest"]},
+    "crew_f6": {"head": "female-d", "body": "female-c", "skin": "#f0c5a5", "hair": "#a33f26", "top": "#e8dcc8", "bottom": "#46607a", "shoes": "#5a4030", "belt": "#5a4030", "trim": "#a8453a", "earring": "#e8dcc8", "extras": ["stripes", "freckles"]},
+    "crew_f7": {"head": "female-c", "body": "male-a", "skin": "#e8b48e", "hair": "#c9c2b8", "top": "#6b5a7a", "bottom": "#4a4038", "shoes": "#3a322c", "belt": "#3a322c", "band": "#6b5a7a", "frame": "#4a4038", "extras": ["glasses", "coat"]},
+    "crew_m1": {"head": "male-a", "body": "male-b", "skin": "#e6ae86", "hair": "#8a5a2e", "top": "#46708a", "bottom": "#5a5148", "shoes": "#5a4030", "belt": "#5a4030", "scarf": "#d9a441", "trim": "#f3ead8", "hide": ["lens", "frame"], "extras": ["scarf", "goatee"]},
+    "crew_m2": {"head": "male-d", "body": "male-e", "skin": "#6f4530", "hair": "#1f1a1d", "top": "#e0c79a", "bottom": "#4a4f63", "shoes": "#33302e", "apron": "#a5432f", "gloves": "#6f4530", "extras": []},
+    "crew_m3": {"head": "male-b", "body": "male-b", "skin": "#efbd98", "hair": "#c4622d", "top": "#4f6d7a", "bottom": "#39404c", "shoes": "#4b372b", "belt": "#4b372b", "cap": "#e8dcc8", "trim": "#c94c4c", "extras": ["beanie", "pompom"]},
+    "crew_m4": {"head": "male-e", "body": "male-a", "skin": "#c98f63", "hair": "#2a2020", "top": "#8f4f3f", "bottom": "#4a5560", "shoes": "#3a322c", "belt": "#3a322c", "extras": ["mustache"], "hide": ["lens", "frame"]},
+    "crew_m5": {"head": "male-a", "body": "male-e", "skin": "#f0c8a8", "hair": "#6b6460", "top": "#6b7f5a", "bottom": "#46505a", "shoes": "#3a322c", "apron": "#c9a45c", "gloves": "#4a3b30", "cap": "#5a5148", "hide": ["lens", "frame"], "extras": ["flat_cap", "mustache", "brows"]},
+    "crew_m6": {"head": "male-d", "body": "male-a", "skin": "#e3aa80", "hair": "#a5672f", "top": "#e2dccb", "bottom": "#3d5a78", "shoes": "#5a4030", "belt": "#5a4030", "trim": "#f3ead8", "accent": "#d9622f", "extras": ["life_vest", "beard"]},
+    "crew_m7": {"head": "male-b", "body": "female-d", "skin": "#8f5b3b", "hair": "#2a2020", "top": "#d3a02f", "bottom": "#4a4038", "shoes": "#2e2a28", "trim": "#4a4038", "cap": "#d3a02f", "extras": ["souwester", "coat"]},
+    "mech_f": {"head": "female-d", "body": "worker", "skin": "#d9a077", "hair": "#5b3326", "top": "#3f7d84", "bottom": "#3f7d84", "shoes": "#3a322c", "belt": "#e0a938", "trim": "#e0b04a", "earring": "#3a322c", "band": "#e0a938", "extras": ["headband", "freckles"]},
+    "mech_m": {"head": "worker", "body": "male-e", "skin": "#efc09a", "hair": "#3a2a24", "top": "#c9c2b0", "bottom": "#46505a", "shoes": "#3a322c", "apron": "#46708a", "gloves": "#d97b29", "cap": "#e3c24b", "extras": ["beard"]},
+
+    "villager_1": {"head": "female-b", "body": "female-a", "skin": "#f0c5a5", "hair": "#6b3d22", "top": "#a9b98c", "bottom": "#a5563f", "shoes": "#5a4030", "belt": "#f3ead8", "trim": "#a9b98c", "band": "#f3ead8", "cap": "#dcb667", "extras": ["straw_hat", "skirt"]},
+    "villager_2": {"head": "male-d", "body": "male-b", "skin": "#e0a67e", "hair": "#4a3024", "top": "#8a6a8f", "bottom": "#4a4038", "shoes": "#3a322c", "belt": "#3a322c", "cap": "#6b5238", "extras": ["flat_cap"]},
+    "villager_3": {"head": "female-d", "body": "female-b", "skin": "#8f5b3b", "hair": "#2a2020", "top": "#e08f6b", "bottom": "#5f7a86", "shoes": "#33302e", "earring": "#e0b04a", "scarf": "#f3ead8", "trim": "#e08f6b", "extras": ["skirt", "scarf"]},
+    "villager_4": {"head": "male-a", "body": "male-c", "skin": "#efc098", "hair": "#c98a3e", "top": "#a5432f", "bottom": "#46505a", "shoes": "#33302e", "belt": "#5a4030", "badge": "#e8dcc8", "hide": ["lens", "frame"], "extras": ["freckles"]},
+    "villager_5": {"head": "male-b", "body": "male-d", "skin": "#e8b592", "hair": "#a8a29a", "top": "#5a6a52", "bottom": "#4a4038", "shoes": "#3a322c", "tie": "#d9a441", "trim": "#f3ead8", "cap": "#5a6a52", "extras": ["flat_cap", "brows"]},
+    "villager_6": {"head": "female-a", "body": "female-c", "skin": "#efc8a6", "hair": "#9a948c", "top": "#7a8fb0", "bottom": "#4a4f63", "shoes": "#5a4030", "belt": "#4a4f63", "scarf": "#d9a441", "badge": "#f3ead8", "trim": "#f3ead8", "extras": ["skirt", "shawl"]},
+    "villager_7": {"head": "male-e", "body": "male-a", "skin": "#7d4e33", "hair": "#241d1b", "top": "#e0a938", "bottom": "#46708a", "shoes": "#4b372b", "belt": "#4b372b", "lens": "#f1eee6", "frame": "#33302e", "extras": []},
+    "villager_8": {"head": "female-c", "body": "female-c", "skin": "#e8b48e", "hair": "#d9b45c", "top": "#c94c4c", "bottom": "#f3ead8", "shoes": "#a5432f", "belt": "#f3ead8", "band": "#c94c4c", "trim": "#f3ead8", "extras": ["skirt", "blush"]},
+    "villager_9": {"head": "male-a", "body": "worker", "skin": "#c98f63", "hair": "#3a2a24", "top": "#5f7a86", "bottom": "#6b5238", "shoes": "#3a322c", "belt": "#3a322c", "trim": "#f3ead8", "cap": "#dcb667", "band": "#46708a", "hide": ["lens", "frame"], "extras": ["straw_hat", "mustache"]}
+  },
+  "crew_pools": {
+    "f": ["crew_f1", "crew_f2", "crew_f3", "crew_f4", "crew_f5", "crew_f6", "crew_f7"],
+    "m": ["crew_m1", "crew_m2", "crew_m3", "crew_m4", "crew_m5", "crew_m6", "crew_m7"],
+    "mechanic": ["mech_f", "mech_m"]
+  },
+  "owner": {
+    "hair": [
+      {"label": "Short", "head": "male-a", "hide": ["lens", "frame"]},
+      {"label": "Tousled", "head": "male-d"},
+      {"label": "Swept back", "head": "male-e", "hide": ["lens", "frame"]},
+      {"label": "Bald", "head": "male-b", "hide": ["beard"]},
+      {"label": "Ponytail", "head": "female-a"},
+      {"label": "Side buns", "head": "female-b"},
+      {"label": "High bun", "head": "female-d", "hide": ["earring"]},
+      {"label": "Hair band", "head": "female-c"}
+    ],
+    "hair_color": [
+      {"color": "#26222b"}, {"color": "#5b3a29"}, {"color": "#8a5a2e"}, {"color": "#c4622d"},
+      {"color": "#e0b45c"}, {"color": "#d9d6cf"}, {"color": "#8a2f3a"}, {"color": "#35606b"}
+    ],
+    "skin": [
+      {"color": "#f3cdae"}, {"color": "#e9b48d"}, {"color": "#d39a6b"}, {"color": "#b57a4e"},
+      {"color": "#8f5b3b"}, {"color": "#63402d"}
+    ],
+    "face": [
+      {"label": "Plain"},
+      {"label": "Freckles", "extras": ["freckles"]},
+      {"label": "Glasses", "extras": ["glasses"]},
+      {"label": "Mustache", "extras": ["mustache"]},
+      {"label": "Beard", "extras": ["beard"]},
+      {"label": "Long beard", "extras": ["long_beard", "brows"]}
+    ],
+    "outfit": [
+      {"label": "Rain coat", "body": "male-a", "bottom": "#46505a", "shoes": "#3a322c", "belt": "#3a322c", "trim": "#f3ead8", "extras": ["coat"]},
+      {"label": "Overalls", "body": "male-e", "bottom": "#e8dcc8", "shoes": "#4b372b", "gloves": "#6b4a33"},
+      {"label": "Striped sweater", "body": "male-b", "bottom": "#4a4f63", "shoes": "#5a4030", "belt": "#5a4030", "trim": "#f3ead8", "extras": ["stripes"]},
+      {"label": "Captain's jacket", "body": "female-d", "bottom": "#2f3340", "shoes": "#23252c", "trim": "#f3ead8"},
+      {"label": "Sweater and scarf", "body": "female-b", "bottom": "#4a4f63", "shoes": "#3a322c", "trim": "#f3ead8", "extras": ["scarf"]},
+      {"label": "Skirt and blouse", "body": "female-c", "bottom": "#5b4636", "shoes": "#5a4030", "belt": "#5b4636", "trim": "#f3ead8", "extras": ["skirt"]},
+      {"label": "Life vest", "body": "worker", "bottom": "#46505a", "shoes": "#4b372b", "belt": "#3a322c", "trim": "#f3ead8", "extras": ["life_vest"]}
+    ],
+    "outfit_color": [
+      {"color": "#d9a02f", "accent": "#a5432f"}, {"color": "#b0432f", "accent": "#e0b04a"}, {"color": "#3d6b82", "accent": "#d97b29"},
+      {"color": "#3f6a56", "accent": "#d9a441"}, {"color": "#2f3d54", "accent": "#c23b2e"}, {"color": "#7a4a66", "accent": "#e0b04a"},
+      {"color": "#e4d8bf", "accent": "#3d6b82"}, {"color": "#6f9fae", "accent": "#d9622f"}
+    ],
+    "hat": [
+      {"label": "None"},
+      {"label": "Knit cap", "extras": ["beanie"]},
+      {"label": "Bobble hat", "extras": ["beanie", "pompom"]},
+      {"label": "Rain hat", "extras": ["souwester"]},
+      {"label": "Flat cap", "extras": ["flat_cap"]},
+      {"label": "Captain's cap", "extras": ["captain_cap"]},
+      {"label": "Straw hat", "extras": ["straw_hat"]},
+      {"label": "Head scarf", "extras": ["headscarf"]}
+    ]
+  }
+}

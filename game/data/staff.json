@@ -10,7 +10,7 @@
       "traits": ["early_riser", "fast_hands"],
       "hire_cost": 45,
       "daily_wage": 4,
-      "model": "character-male-a",
+      "model": "tomas_reed",
       "coat_color": "#3d6b82",
       "hat_color": "#d97b29"
     },
@@ -23,7 +23,7 @@
       "traits": ["weather_wise", "steady_hand"],
       "hire_cost": 85,
       "daily_wage": 7,
-      "model": "character-female-c",
+      "model": "mira_solis",
       "coat_color": "#214e5e",
       "hat_color": "#f2c14e"
     },
@@ -36,7 +36,7 @@
       "traits": ["steady_hand", "thrifty"],
       "hire_cost": 65,
       "daily_wage": 5,
-      "model": "character-male-b",
+      "model": "bram_keller",
       "coat_color": "#7c4734",
       "hat_color": "#e8dcc8"
     },
@@ -49,7 +49,7 @@
       "traits": ["thrifty", "sharp_eye"],
       "hire_cost": 70,
       "daily_wage": 5,
-      "model": "character-female-a",
+      "model": "lin_chen",
       "coat_color": "#3f6a56",
       "hat_color": "#1e3238"
     },
@@ -62,7 +62,7 @@
       "traits": ["fast_hands", "night_watch"],
       "hire_cost": 55,
       "daily_wage": 4,
-      "model": "character-male-d",
+      "model": "owen_hale",
       "coat_color": "#4f6d7a",
       "hat_color": "#c94c4c"
     },
@@ -75,7 +75,7 @@
       "traits": ["iron_stomach", "lucky_charm"],
       "hire_cost": 120,
       "daily_wage": 9,
-      "model": "character-female-d",
+      "model": "nadia_voss",
       "coat_color": "#193545",
       "hat_color": "#f2662b"
     },
@@ -88,7 +88,7 @@
       "traits": ["steady_hand", "stubborn"],
       "hire_cost": 75,
       "daily_wage": 6,
-      "model": "character-worker",
+      "model": "henrik_dahl",
       "coat_color": "#475569",
       "hat_color": "#e0a938"
     },
@@ -101,7 +101,7 @@
       "traits": ["storyteller", "cheerful"],
       "hire_cost": 60,
       "daily_wage": 5,
-      "model": "character-female-b",
+      "model": "freja_holm",
       "coat_color": "#8f4f3f",
       "hat_color": "#f5ecd8"
     }
