@@ -66,8 +66,8 @@ func offset_of(at: Vector2) -> Vector2:
 
 
 func _picture(path: String) -> Texture2D:
-	if not _pictures.has(path):
-		_pictures[path] = load(path)
+	if not _pictures.has(path): # the demo ships without the branch harbors' maps
+		_pictures[path] = load(path) if ResourceLoader.exists(path) else null
 	return _pictures[path] as Texture2D
 
 
@@ -89,7 +89,9 @@ func _draw() -> void:
 	var id := guide.harbor_id()
 	draw_rect(Rect2(Vector2.ZERO, size), SEA)
 	draw_set_transform(to_map(Vector2.ZERO), _turn, Vector2(px_per_m, px_per_m))
-	draw_texture_rect(_picture(PICTURE % id), AREAS[id] as Rect2, false)
+	var picture := _picture(PICTURE % id)
+	if picture != null:
+		draw_texture_rect(picture, AREAS[id] as Rect2, false)
 	draw_set_transform(Vector2.ZERO)
 	var goal := guide.goal()
 	var goal_id := str(goal.get("id", ""))
