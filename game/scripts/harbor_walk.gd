@@ -1,0 +1,561 @@
+class_name HarborWalk
+extends Node
+## Walking the harbor (#306). Owns the player's Walker and the Townsfolk, moves
+## them, finds what is within reach and offers it as a paper tag: E, or a click,
+## talks to a person or uses a place. R changes between walking and the company
+## view from above. Only Skarra can be walked; branch harbors keep the view from above.
+
+signal mode_changed(on_foot: bool)
+
+const Ground := preload("res://scripts/skarra_ground.gd")
+const START := Vector2(0.6, 3.1)
+const PERSON_REACH := 1.7
+const PLACE_REACH := 0.95
+const CLICK_PX := 34.0 # at 720p, from the pointer to a person
+const SAME_LEVEL := 0.55
+const LOOK_EVERY := 0.12
+const MIRROR := Vector2(-2.35, 1.78)
+## What a restored town building opens, once it stands.
+const OPEN_BUILDINGS := {
+	"pella_cafe": ["town:kitchen", "Cook something"],
+	"fish_market_hall": ["market", "Buy and sell"],
+	"ferry_pier": ["branch", "See other harbors"],
+	"aquarium": ["aquarium", "Tanks and trophies"],
+	"slipway": ["boatshed", "Boats and parts"],
+	"net_makers_cottage": ["netloft", "Rods and nets"],
+}
+## Where one stands to use a town building: its front, not its middle.
+const BUILDING_FRONTS := {
+	"pella_cafe": Vector2(-3.7, -10.5), "aquarium": Vector2(3.0, -10.6), "net_makers_cottage": Vector2(-10.3, -14.4),
+	"festival_stage": Vector2(-5.6, -14.5), "boat_club": Vector2(10.7, -14.4), "fish_market_hall": Vector2(-3.8, -7.7),
+	"ice_house": Vector2(3.8, -8.0), "ferry_pier": Vector2(-14.6, 2.0), "slipway": Vector2(-15.1, -1.0), "lighthouse": Vector2(15.6, -7.2),
+}
+
+var sim: HarborSim
+var hud: HarborHUD
+var rig: DioramaCamera
+var diorama: HarborDiorama
+var time_of_day: TimeOfDay
+var town: Node3D
+var map: WalkMap
+var walker: Walker
+var folk: Townsfolk
+
+var _on: bool = false
+var _spots: Array[Dictionary] = [] # places that never move: {id, at, name, detail, action}
+var _near: Dictionary = {}
+var _look_t: float = 0.0
+var _tag: PanelContainer
+var _tag_name: Label
+var _tag_detail: Label
+var _talking: String = "" # "npc:<id>" or "crew:<id>"
+var _paused: bool = false
+var _hinted_pause: bool = false
+var _told_keys: bool = false
+
+
+func setup(p_sim: HarborSim, p_hud: HarborHUD, p_rig: DioramaCamera, p_diorama: HarborDiorama, p_tod: TimeOfDay, world: Node3D, p_town: Node3D) -> void:
+	name = "HarborWalk"
+	sim = p_sim
+	hud = p_hud
+	rig = p_rig
+	diorama = p_diorama
+	time_of_day = p_tod
+	town = p_town
+	map = diorama.get_walk_map()
+	walker = Walker.new()
+	walker.name = "Walker"
+	world.add_child(walker)
+	walker.setup(map, sim.company.owner_model())
+	walker.place(START)
+	walker.visible = false
+	folk = Townsfolk.new()
+	town.add_child(folk)
+	folk.setup(sim, map, diorama.get_world_labels())
+	_build_mirror(world)
+	_build_tag()
+	rig.follow_dropped.connect(func() -> void: set_on_foot(false))
+	hud.walk_toggled.connect(toggle)
+	hud.get_dialogue_box().dialogue_finished.connect(_on_dialogue_finished)
+	hud.owner_look_changed.connect(func() -> void: walker.set_look(sim.company.owner_model()))
+	if hud.guide != null:
+		hud.guide.place_finder = _place_top
+	set_on_foot(sim.talk.on_foot)
+
+
+func is_on_foot() -> bool:
+	return _on
+
+
+## Walking is on, wanted and possible: at home, outside, no scene playing.
+func is_walking() -> bool:
+	return _on and walker.visible
+
+
+func toggle() -> void:
+	if hud.is_story_playing():
+		return
+	if not _on and not sim.is_home_view():
+		hud.show_toast("You can walk around at home, on Skarra Isle.")
+		return
+	set_on_foot(not _on)
+
+
+func set_on_foot(on: bool, quiet: bool = false) -> void:
+	var changed := on != _on
+	_on = on
+	sim.talk.on_foot = on
+	sync()
+	if changed:
+		mode_changed.emit(on)
+		hud.set_walking(on)
+	if on and changed and not quiet and not _told_keys and not (hud.guide != null and hud.guide.is_running()):
+		_told_keys = true
+		hud.show_toast("Walk with W A S D or a click, hold Shift to run, press E to talk. R goes back to the view from above.")
+
+
+## Shows the right one of the walker and the camera's own view. Call it when the
+## view, the harbor or a scene changes.
+func sync() -> void:
+	var here := _on and sim.is_home_view() and rig.mode == DioramaCamera.ViewMode.DIORAMA and not hud.get_cutscene_player().is_playing()
+	if here == walker.visible and here == rig.is_following():
+		return
+	walker.visible = here
+	walker.stop()
+	if here:
+		rig.follow(walker)
+	elif rig.is_following() and not hud.get_cutscene_player().is_playing() and rig.mode == DioramaCamera.ViewMode.DIORAMA:
+		rig.follow(null)
+	_near = {}
+	_tag.visible = false
+
+
+## A save was loaded over this one.
+func on_loaded() -> void:
+	walker.set_look(sim.company.owner_model())
+	walker.place(START)
+	set_on_foot(sim.talk.on_foot)
+
+
+func set_paused(on: bool) -> void:
+	_paused = on
+	_hinted_pause = false
+	walker.set_frozen(on)
+	folk.set_paused(on)
+
+
+# --- Every frame ---
+
+func _process(delta: float) -> void:
+	if rig.mode == DioramaCamera.ViewMode.FISHING:
+		if _tag.visible:
+			_tag.visible = false
+		return # nobody sees the town from the water
+	sync()
+	folk.pin({"gunnar": [-0.1, -6.3]} if hud.guide != null and hud.guide.is_locked() else {})
+	var step := WorldTime.scaled(delta)
+	folk.step(step, TimeOfDay.hour_at(time_of_day.time), walker.spot() if is_walking() else Vector2.INF)
+	if not is_walking():
+		return
+	var free := _may_move()
+	var want := Vector2.ZERO
+	if free:
+		want = _wanted_direction()
+		if _paused and want != Vector2.ZERO and not _hinted_pause:
+			_hinted_pause = true
+			hud.show_toast("Time stands still. Press Space to go on.")
+	elif walker.is_on_route():
+		walker.stop()
+	if not _paused:
+		walker.step(minf(delta, 0.1), want, Input.is_physical_key_pressed(KEY_SHIFT))
+		if want != Vector2.ZERO and hud.guide != null:
+			hud.guide.note("walked")
+	_look_t -= delta
+	if _look_t <= 0.0:
+		_look_t = LOOK_EVERY
+		_near = _find_near() if free else {}
+	_place_tag()
+
+
+func _may_move() -> bool:
+	return not hud.is_story_playing() and not hud.is_modal_open() and hud.get_active_panel() == "" \
+		and not hud.is_sea_chart_open() and hud.visible and not _is_travelling() and not rig.is_transitioning() \
+		and not (get_viewport().gui_get_focus_owner() is LineEdit)
+
+
+func _wanted_direction() -> Vector2:
+	var keys := Vector2(Input.get_axis("cam_pan_left", "cam_pan_right"), Input.get_axis("cam_pan_up", "cam_pan_down"))
+	if keys.length_squared() < 0.01:
+		return Vector2.ZERO
+	var yaw := deg_to_rad(rig.get_yaw())
+	var right := Vector2(cos(yaw), -sin(yaw))
+	var back := Vector2(sin(yaw), cos(yaw))
+	return (right * keys.x + back * keys.y).limit_length(1.0)
+
+
+# --- What is within reach ---
+
+## {id, at: Vector2, node or top, name, detail, act: Callable}
+func _find_near() -> Dictionary:
+	var here := walker.spot()
+	var best: Dictionary = {}
+	var best_d := 99.0
+	for thing in _people() + _places():
+		var d: float
+		if thing.has("rect"):
+			d = maxf(0.0, Ground.rect_distance(thing["rect"], here)) + 0.6
+		else:
+			var at: Vector2 = thing["at"]
+			d = at.distance_to(here)
+			if d <= float(thing["reach"]) and absf(map.floor_at(at.x, at.y) - map.floor_at(here.x, here.y)) > SAME_LEVEL:
+				continue # up on the next terrace
+		if d > float(thing["reach"]) or d >= best_d or not _allowed(str(thing["id"])):
+			continue
+		best_d = d
+		best = thing
+	return best
+
+
+func _people() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id in folk.ids():
+		if folk.is_about(id):
+			out.append({"id": "npc:" + id, "at": folk.spot_of(id), "node": folk.node_of(id), "height": 1.25, "reach": PERSON_REACH,
+				"name": sim.town.short_name(id), "detail": "Talk"})
+	for c in diorama.get_staff_about():
+		var node := c["node"] as Node3D
+		var member := sim.home.crew.get_member(str(c["id"]))
+		if not member.is_empty():
+			out.append({"id": "crew:" + str(c["id"]), "at": Vector2(node.position.x, node.position.z), "node": node, "height": 1.9,
+				"reach": PERSON_REACH, "name": str(member["name"]).get_slice(" ", 0), "detail": "Talk"})
+	return out
+
+
+func _places() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for hb in diorama.get_hitbox_names():
+		var sb := diorama.get_hitbox(hb)
+		if sb == null or not sb.is_inside_tree() or hb.begins_with("Project"):
+			continue
+		var box := (sb.get_child(0) as CollisionShape3D).shape as BoxShape3D
+		if box == null:
+			continue
+		var size := Vector2(box.size.x, box.size.z)
+		var text := Loc.t(str(sb.get_meta("hover_text", HarborDiorama.HOVER_TEXT.get(hb, hb))))
+		if hb == "OwnerHitbox":
+			text = Loc.t("End of the pier\nGo fishing")
+		out.append({"id": hb, "rect": Rect2(Vector2(sb.position.x, sb.position.z) - size * 0.5, size), "reach": PLACE_REACH + 0.6,
+			"top": sb.position + Vector3(0.0, box.size.y * 0.5 if hb != "OwnerHitbox" else 0.6, 0.0),
+			"name": text.get_slice("\n", 0), "detail": text.get_slice("\n", 1) if text.contains("\n") else "", "action": str(sb.get_meta("diorama_action"))})
+	for project: Dictionary in sim.town.get_projects():
+		var pid := str(project["id"])
+		if not BUILDING_FRONTS.has(pid):
+			continue
+		var open := sim.town.is_open(pid)
+		if open and not OPEN_BUILDINGS.has(pid):
+			continue
+		var use: Array = OPEN_BUILDINGS[pid] if open else ["town:town", "Closed. See what it needs"]
+		if open and not hud.has_panel(str(use[0]).get_slice(":", 0)):
+			continue
+		var front: Vector2 = BUILDING_FRONTS[pid]
+		out.append({"id": "Project_" + pid, "at": front, "reach": 1.3, "top": Vector3(front.x, map.floor_at(front.x, front.y) + 1.5, front.y),
+			"name": str(project["name"]), "detail": str(use[1]), "action": str(use[0])})
+	out.append({"id": "NoticeBoard", "at": Vector2(-1.4, -8.8), "reach": 1.1, "top": Vector3(-1.4, 2.7, -9.25),
+		"name": "Notice Board", "detail": "Who needs what", "action": "town:board"})
+	out.append({"id": "Mirror", "at": MIRROR + Vector2(0.0, 0.4), "reach": 0.8, "top": Vector3(MIRROR.x, 2.5, MIRROR.y),
+		"name": "Mirror", "detail": "Change your look", "action": "look"})
+	return out
+
+
+## During the first day only the person or place of the step answers.
+func _allowed(id: String) -> bool:
+	return hud.guide == null or hud.guide.allows_place(id)
+
+
+func use(thing: Dictionary) -> void:
+	if thing.is_empty() or not _allowed(str(thing["id"])):
+		return
+	var id := str(thing["id"])
+	if id.begins_with("npc:") or id.begins_with("crew:"):
+		_talk(id)
+		return
+	var action := str(thing["action"])
+	if hud.guide != null and hud.guide.is_locked():
+		action = hud.guide.place_action(action)
+	if walker.visible:
+		if thing.has("rect"):
+			walker.face((thing["rect"] as Rect2).get_center())
+	if action == "look":
+		hud.open_look()
+	elif action.begins_with("town:"):
+		(hud.get_panel("town") as TownPanel).set_tab(action.trim_prefix("town:"))
+		hud.open_panel("town")
+	else:
+		hud.open_panel(action)
+
+
+func _talk(id: String) -> void:
+	var who := id.get_slice(":", 1)
+	_talking = id
+	var from := walker.position
+	if id.begins_with("npc:"):
+		if walker.visible:
+			walker.face(folk.spot_of(who))
+			folk.hold(who, walker.spot())
+		else:
+			folk.hold(who)
+		sim.talk.talk_to(who)
+	else:
+		if walker.visible:
+			var mate := _staff_node(who)
+			if mate != null:
+				walker.face(Vector2(mate.position.x, mate.position.z))
+			diorama.hold_staff(who, from)
+		sim.talk.talk_to_crew(who)
+	if hud.is_story_playing():
+		_tag.visible = false
+		if walker.visible:
+			var other := folk.node_of(who) if id.begins_with("npc:") else _staff_node(who)
+			var middle := (walker.global_position + other.global_position) * 0.5
+			# The dialogue card covers the lower third, so the two stand above the middle.
+			rig.set_talking(true, _talk_yaw(walker.spot(), Vector2(other.position.x, other.position.z)), middle + Vector3(0.0, -0.35, 0.0))
+			walker.show_marker(false)
+	else:
+		_end_talk()
+
+
+func _on_dialogue_finished(_id: String) -> void:
+	if _talking != "":
+		_end_talk.call_deferred()
+
+
+func _end_talk() -> void:
+	if hud.is_story_playing():
+		return
+	folk.hold("")
+	diorama.hold_staff("")
+	rig.set_talking(false)
+	walker.show_marker(true)
+	_talking = ""
+
+
+func _staff_node(staff_id: String) -> Node3D:
+	for c in diorama.get_staff_about():
+		if str(c["id"]) == staff_id:
+			return c["node"] as Node3D
+	return null
+
+
+## The side to watch two people from: across the line between them, with nothing
+## tall in front, and turning as little as possible.
+func _talk_yaw(a: Vector2, b: Vector2) -> float:
+	var mid := (a + b) * 0.5
+	var line := (b - a).normalized()
+	var ground := map.floor_at(mid.x, mid.y)
+	var best := rig.get_yaw()
+	var best_cost := 1e9
+	for i in 24:
+		var yaw := float(i) * 15.0
+		var dir := Vector2(sin(deg_to_rad(yaw)), cos(deg_to_rad(yaw)))
+		var cost := 2.4 * absf(dir.dot(line)) + absf(wrapf(yaw - rig.get_yaw(), -180.0, 180.0)) / 180.0
+		for s in range(1, 13):
+			var far := 0.15 + 0.5 * float(s)
+			var sight := 0.6 + 0.445 * far # height of the view line over the ground there
+			for from: Vector2 in [a, b]:
+				var p := from + dir * far
+				if map.obstacle_at(p.x, p.y) - ground > sight:
+					cost += 0.8
+		if cost < best_cost:
+			best_cost = cost
+			best = yaw
+	return best
+
+
+# --- Keys and clicks ---
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not hud.visible or rig.mode != DioramaCamera.ViewMode.DIORAMA or hud.is_story_playing() or hud.is_modal_open() or _is_travelling():
+		return
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo:
+		if key.physical_keycode == KEY_R:
+			toggle()
+			get_viewport().set_input_as_handled()
+		elif key.physical_keycode == KEY_E and is_walking() and _may_move():
+			use(_near)
+			get_viewport().set_input_as_handled()
+		return
+	var mb := event as InputEventMouseButton
+	if mb == null or mb.button_index != MOUSE_BUTTON_LEFT or not mb.pressed or not sim.is_home_view():
+		return
+	var person := person_at(mb.position)
+	if not is_walking():
+		if not person.is_empty() and _allowed(str(person["id"])):
+			use(person)
+			get_viewport().set_input_as_handled()
+		return
+	if hud.get_active_panel() != "":
+		return
+	get_viewport().set_input_as_handled()
+	_click(mb.position, person, mb.double_click)
+
+
+## Walks to what was clicked and uses it, or just walks there.
+func _click(at: Vector2, person: Dictionary, run: bool) -> void:
+	var thing := person
+	if thing.is_empty():
+		var hit := diorama.pick_name(rig.camera, at)
+		for place in _places():
+			if str(place["id"]) == hit:
+				thing = place
+	if thing.is_empty():
+		var ground := ground_at(at)
+		if ground != Vector2.INF:
+			walker.go_to(ground, Callable(), run)
+		return
+	if not _allowed(str(thing["id"])):
+		hud.guide.nudge()
+		return
+	var target: Vector2
+	if thing.has("rect"):
+		var r: Rect2 = (thing["rect"] as Rect2).grow(0.35)
+		target = walker.spot().clamp(r.position, r.end)
+	else:
+		target = thing["at"]
+	var away := walker.spot() - target
+	if away.length() < 1.2 and not thing.has("rect"):
+		use(thing)
+		return
+	if thing.has("node"):
+		target += away.normalized() * 0.85
+	if not walker.go_to(target, use.bind(thing), run):
+		use(thing)
+
+
+## Somebody under the pointer, or {}.
+func person_at(screen_pos: Vector2) -> Dictionary:
+	var cam := rig.camera
+	var reach := CLICK_PX * get_viewport().get_visible_rect().size.y / 720.0
+	var best: Dictionary = {}
+	for p in _people():
+		var node := p["node"] as Node3D
+		var chest := node.global_position + Vector3(0.0, float(p["height"]) * 0.4 * node.scale.x, 0.0)
+		if cam.is_position_behind(chest):
+			continue
+		var d := cam.unproject_position(chest).distance_to(screen_pos)
+		if d < reach:
+			reach = d
+			best = p
+	return best
+
+
+## Where a click meets the ground, or INF.
+func ground_at(screen_pos: Vector2) -> Vector2:
+	var from := rig.camera.project_ray_origin(screen_pos)
+	var dir := rig.camera.project_ray_normal(screen_pos)
+	if dir.y > -0.05:
+		return Vector2.INF
+	var t := maxf(0.0, (from.y - 5.5) / -dir.y)
+	for _i in 400:
+		var p := from + dir * t
+		var floor_y := map.floor_at(p.x, p.z)
+		if p.y <= maxf(floor_y, 0.0):
+			return Vector2(p.x, p.z) if floor_y > -50.0 else map.nearest_stand(p.x, p.z, 1.5)
+		t += 0.1
+	return Vector2.INF
+
+
+# --- The paper tag over what is within reach ---
+
+func _build_tag() -> void:
+	_tag = PanelContainer.new()
+	_tag.name = "WalkTag"
+	_tag.visible = false
+	_tag.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.985, 0.955, 0.885)
+	sb.border_color = Color(0.62, 0.52, 0.40)
+	sb.set_border_width_all(1)
+	sb.border_width_bottom = 3
+	sb.set_corner_radius_all(8)
+	sb.set_content_margin_all(7.0)
+	sb.content_margin_right = 12.0
+	_tag.add_theme_stylebox_override("panel", sb)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 9)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tag.add_child(row)
+	row.add_child(KeyHint.new(PackedStringArray(["E"])))
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", -3)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(words)
+	_tag_name = Label.new()
+	_tag_name.theme_type_variation = &"HeaderSmall"
+	_tag_name.add_theme_font_size_override("font_size", 15)
+	words.add_child(_tag_name)
+	_tag_detail = Label.new()
+	_tag_detail.add_theme_font_size_override("font_size", 13)
+	_tag_detail.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
+	words.add_child(_tag_detail)
+	_tag.gui_input.connect(func(event: InputEvent) -> void:
+		var mb := event as InputEventMouseButton
+		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			use(_near)
+	)
+	hud.add_child(_tag)
+	hud.move_child(_tag, 0)
+
+
+func _place_tag() -> void:
+	_tag.visible = not _near.is_empty() and _talking == ""
+	if not _tag.visible:
+		return
+	_tag_name.text = str(_near["name"])
+	_tag_detail.text = str(_near["detail"])
+	_tag_detail.visible = _tag_detail.text != ""
+	var top: Vector3
+	if _near.has("node"):
+		var node := _near["node"] as Node3D
+		if not is_instance_valid(node):
+			_near = {}
+			_tag.visible = false
+			return
+		top = node.global_position + Vector3(0.0, float(_near["height"]) * node.scale.y, 0.0)
+	else:
+		top = _near["top"]
+	_tag.reset_size()
+	var view := hud.size
+	var scale_px := view.y / get_viewport().get_visible_rect().size.y
+	var p := rig.camera.unproject_position(top) * scale_px - Vector2(_tag.size.x * 0.5, _tag.size.y + 6.0)
+	_tag.position = p.clamp(Vector2(12.0, 78.0), view - _tag.size - Vector2(12.0, 78.0)).round()
+
+
+## The top of a person or place, for the guide's pointer.
+func _place_top(id: String) -> Variant:
+	if _tag.visible and str(_near.get("id", "")) == id:
+		return null # the tag is there already
+	if id.begins_with("npc:"):
+		var n := folk.node_of(id.get_slice(":", 1))
+		return n.global_position + Vector3(0.0, 1.3 * n.scale.y, 0.0) if n != null and n.visible else null
+	return diorama.hitbox_top(id)
+
+
+## A dressing mirror by the office wall.
+func _build_mirror(world: Node3D) -> void:
+	var root := Node3D.new()
+	root.name = "DressingMirror"
+	root.position = Vector3(MIRROR.x, 0.92, MIRROR.y)
+	root.rotation.y = 0.35
+	root.add_child(HarborArt.box("Frame", Vector3(0.62, 1.3, 0.07), Vector3(0.0, 0.78, 0.0), HarborArt.mat(HarborArt.TIMBER, 0.9)))
+	root.add_child(HarborArt.box("Glass", Vector3(0.48, 1.14, 0.03), Vector3(0.0, 0.79, 0.035), HarborArt.mat(Color(0.74, 0.86, 0.88), 0.25)))
+	for x: float in [-0.24, 0.24]:
+		root.add_child(HarborArt.box("Foot", Vector3(0.07, 0.07, 0.42), Vector3(x, 0.05, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
+	HarborArt.merge_static(root, "MirrorMesh", false)
+	world.add_child(root)
+
+
+## A fade between two views is running.
+func _is_travelling() -> bool:
+	var router := get_node_or_null("/root/SceneRouter")
+	return router != null and bool(router.call("is_busy"))

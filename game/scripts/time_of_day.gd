@@ -249,16 +249,21 @@ func skip_to_day() -> void:
 
 
 func get_clock_string() -> String:
+	var hours := hour_at(time)
+	return "%02d:%02d" % [int(hours), int(fmod(hours, 1.0) * 60.0)]
+
+
+## Hour of the day, 0 to 24, for a point on the `time` scale.
+static func hour_at(at: float) -> float:
 	# Piecewise map: long bright day, short night (0.0 = 05:00 dawn, 0.72 = 19:30 sunset).
 	var keys := [[0.0, 5.0], [0.10, 7.0], [0.40, 12.5], [0.72, 19.5], [0.80, 20.75], [0.92, 24.0], [1.0, 29.0]]
 	var hours := 5.0
 	for i in range(keys.size() - 1):
-		if time >= float(keys[i][0]) and time <= float(keys[i + 1][0]):
-			var f := (time - float(keys[i][0])) / (float(keys[i + 1][0]) - float(keys[i][0]))
+		if at >= float(keys[i][0]) and at <= float(keys[i + 1][0]):
+			var f := (at - float(keys[i][0])) / (float(keys[i + 1][0]) - float(keys[i][0]))
 			hours = lerpf(float(keys[i][1]), float(keys[i + 1][1]), f)
 			break
-	hours = fposmod(hours, 24.0)
-	return "%02d:%02d" % [int(hours), int(fmod(hours, 1.0) * 60.0)]
+	return fposmod(hours, 24.0)
 
 
 func apply() -> void:

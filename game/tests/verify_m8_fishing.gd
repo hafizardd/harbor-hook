@@ -683,18 +683,26 @@ func _check_sea_day_prompt() -> void:
 	# Esc on the summary goes back to the harbor.
 	_key(KEY_SPACE)
 	_assert(c.state == FishingController.State.SUMMARY, "a Space press right as the summary opens is ignored")
-	await create_timer(0.7).timeout
+	await _until_summary_listens(fishing)
 	_key(KEY_SPACE)
 	_assert(c.state == FishingController.State.ARRIVE and c.title.contains("sea day 2/3"), "Space starts the next sea day (%s)" % c.title)
 	_key(KEY_Q)
 	_assert(c.state == FishingController.State.SUMMARY, "Q auto-fishes the rest of the day")
 	_assert(int(sim.owner_sea_day_info().get("day", 0)) == 3, "the auto-fished day ended too")
-	await create_timer(0.7).timeout
+	await _until_summary_listens(fishing)
 	_key(KEY_ESCAPE)
 	await root.get_node("SceneRouter").transition_finished
 	_assert(scene.camera_rig.mode == DioramaCamera.ViewMode.DIORAMA, "Esc on the summary returns to the harbor")
 	scene.queue_free()
 	await process_frame
+
+
+## The guard runs on the real clock and a timer on frame time, so wait for the guard itself.
+func _until_summary_listens(fishing: Fishing3D) -> void:
+	for i in 600:
+		if fishing.hud.summary_accepts_keys():
+			return
+		await create_timer(0.02).timeout
 
 
 func _key(code: Key) -> void:

@@ -190,8 +190,12 @@ static func _owner_look(id: String) -> Dictionary:
 
 ## A face for cards and dialogue. Townsfolk and crew have a picture in assets/crew. The
 ## player's face is drawn once by a small viewport and fills in a frame or two later.
+static func portrait_path(id: String) -> String:
+	return "res://assets/crew/%s.png" % id
+
+
 static func portrait(id: String) -> Texture2D:
-	var path := "res://assets/crew/%s.png" % id
+	var path := portrait_path(id)
 	if not id.begins_with(OWNER_PREFIX):
 		return load(path) as Texture2D if ResourceLoader.exists(path) else null
 	if _portraits.has(id):

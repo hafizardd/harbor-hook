@@ -266,6 +266,15 @@ func is_favorite_fish(npc_id: String, species_id: String) -> bool:
 	return false
 
 
+## A crate to give somebody: a fish they love if there is one, else the first.
+func best_gift_crate(npc_id: String) -> Dictionary:
+	var store := sim().home.inventory.cold_store
+	for c: Dictionary in store:
+		if is_favorite_fish(npc_id, str(c.get("species_id", ""))):
+			return c
+	return store[0] if not store.is_empty() else {}
+
+
 func is_birthday(npc_id: String) -> bool:
 	var born: Array = (npcs_by_id.get(npc_id, {}) as Dictionary).get("birthday", []) as Array
 	var today := sim().calendar

@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "_note": "Where the townsfolk are by the hour (#306). `stops`: from (24 h clock), at [x, z], yaw in degrees, do = CharacterAnimator state. Before the first stop and after `until` they are at home, behind the door at `home`.",
+  "people": {
+    "pella": {"home": [-3.7, -10.68], "until": 22.5, "stops": [
+      {"from": 6.0, "at": [-1.9, -11.1], "yaw": 60, "do": "Work"},
+      {"from": 9.5, "at": [-1.6, -8.1], "yaw": 60, "do": "Idle"},
+      {"from": 11.0, "at": [-1.8, -12.0], "yaw": 60, "do": "Work"},
+      {"from": 15.0, "at": [-0.2, -11.4], "yaw": 70, "do": "Idle"},
+      {"from": 17.0, "at": [-1.9, -11.1], "yaw": 60, "do": "Work"}]},
+    "gunnar": {"home": [-10.8, -10.7], "until": 22.0, "stops": [
+      {"from": 6.5, "at": [-14.5, -2.9], "yaw": 60, "do": "Work"},
+      {"from": 12.0, "at": [0.6, -12.2], "yaw": -40, "do": "Idle"},
+      {"from": 13.5, "at": [-14.5, -2.9], "yaw": 60, "do": "Work"},
+      {"from": 18.0, "at": [-9.6, -5.9], "yaw": 20, "do": "Idle"}]},
+    "old_ebbe": {"home": [15.6, -7.25], "until": 24.0, "stops": [
+      {"from": 5.0, "at": [15.0, -6.9], "yaw": 60, "do": "Work"},
+      {"from": 10.0, "at": [13.3, -4.8], "yaw": 100, "do": "Idle"},
+      {"from": 14.0, "at": [11.2, -6.1], "yaw": 30, "do": "Sit"},
+      {"from": 18.0, "at": [15.0, -6.9], "yaw": 60, "do": "Idle"}]},
+    "noor_haddad": {"home": [6.9, -14.42], "until": 22.0, "stops": [
+      {"from": 7.0, "at": [-14.8, 0.9], "yaw": 80, "do": "Work"},
+      {"from": 12.0, "at": [0.7, -11.0], "yaw": -60, "do": "Idle"},
+      {"from": 13.5, "at": [9.3, -5.7], "yaw": 10, "do": "Work"},
+      {"from": 18.5, "at": [3.4, -14.42], "yaw": 40, "do": "Idle"}]},
+    "mayor_moen": {"home": [-0.6, -17.6], "until": 21.0, "stops": [
+      {"from": 7.5, "at": [0.2, -11.8], "yaw": 45, "do": "Idle"},
+      {"from": 11.0, "at": [0.6, -15.4], "yaw": 30, "do": "Idle"},
+      {"from": 14.0, "at": [2.2, -10.85], "yaw": 45, "do": "Idle"},
+      {"from": 17.0, "at": [-0.2, -8.2], "yaw": 40, "do": "Idle"}]},
+    "juno_park": {"home": [-14.3, 1.2], "until": 21.5, "stops": [
+      {"from": 5.5, "at": [-14.6, 1.2], "yaw": 70, "do": "Work"},
+      {"from": 11.5, "at": [-11.9, -8.6], "yaw": 60, "do": "Idle"},
+      {"from": 13.0, "at": [-14.6, 1.2], "yaw": 70, "do": "Idle"},
+      {"from": 18.0, "at": [0.5, -10.8], "yaw": -50, "do": "Idle"}]},
+    "mara_quinn": {"home": [9.0, -14.42], "until": 23.0, "stops": [
+      {"from": 6.0, "at": [5.2, 3.6], "yaw": 60, "do": "Idle"},
+      {"from": 11.0, "at": [7.4, -10.8], "yaw": 40, "do": "Idle"},
+      {"from": 13.0, "at": [0.6, -5.8], "yaw": 20, "do": "Work"},
+      {"from": 18.0, "at": [10.4, -14.42], "yaw": 40, "do": "Idle"}]},
+    "captain_hal": {"home": [-8.2, -14.42], "until": 22.0, "stops": [
+      {"from": 6.0, "at": [-11.4, -5.8], "yaw": 20, "do": "Idle"},
+      {"from": 12.0, "at": [-4.9, -10.8], "yaw": 60, "do": "Idle"},
+      {"from": 14.0, "at": [-6.6, -5.6], "yaw": 10, "do": "Sit"},
+      {"from": 19.0, "at": [-1.2, -13.9], "yaw": 60, "do": "Idle"}]},
+    "calder_voss": {"home": [11.6, -14.42], "until": 20.0, "stops": [
+      {"from": 9.0, "at": [11.4, -5.7], "yaw": 10, "do": "Idle"},
+      {"from": 13.0, "at": [4.6, -10.8], "yaw": 45, "do": "Idle"},
+      {"from": 15.0, "at": [11.4, -5.7], "yaw": -20, "do": "Idle"}]}
+  }
+}

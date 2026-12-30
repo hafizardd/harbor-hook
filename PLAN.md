@@ -192,6 +192,9 @@ sections, this one counts.
 | Pause | Everything in the world stands still, the sea and the weather too (`WorldTime`, #309). |
 | People | Every named person and every hand on the crew has a look of their own, in the world and on the card (`data/looks.json`, #302). |
 | Your character | A new harbor starts with a creator: hair, face, skin, outfit, colors and hat, or "Surprise me". "Change look" in the pause menu does it again later. Old saves keep their outfit until then (#303). |
+| On foot | `R` (or the person button beside the views) puts you in the harbor: walk with WASD or a click, `Shift` runs, `E` uses what the paper tag names. A new game starts on foot; the view from above stays one key away and does everything it did before. Only the harbor and town are walked, not the branches (`HarborWalk`, `WalkMap`, `Walker`, #306). |
+| Townsfolk | The nine named people keep daily routines (`data/townsfolk.json`) and are talked to where they stand; the Town panel's Talk button still works. What they say follows hearts, season, weather, time and story (`SimTalk`, `data/talk.json`, #306). |
+| Crew | Every hand can be talked to: praise, a meal, or their home story, once a day (#301). |
 
 ---
 
@@ -1469,8 +1472,8 @@ harbor still looks alive. Checked by `verify_m19_sim`, `verify_m19_ui` and
   (`BoatModel`), Cold Store and Net Loft level 2 (`UpgradeDressing`), and
   before/after stats in every shop panel.
 - **World.** Skarra has painted ground, paths, stairs and flora (`skarra_ground.gd`,
-  `skarra_works.gd`, `skarra_flora.gd`). Villagers grow from 3 to 9 as the town
-  reopens. World labels go through `WorldLabels`, so two never overlap.
+  `skarra_works.gd`, `skarra_flora.gd`). Villagers grow from 3 to 6 as the town
+  reopens (§0j: the nine named people walk about too). World labels go through `WorldLabels`, so two never overlap.
 
 Checked on 2026-12-22 with the full test suite, the exit-leak test on OpenGL, and
 screenshots at 1280×720 and 2560×1440. The heaviest view (tier 4, four fitted boats,

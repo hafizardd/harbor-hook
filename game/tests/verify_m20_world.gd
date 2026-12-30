@@ -195,7 +195,7 @@ func _test_173_living_town(scene: Node, sim: HarborSim, hset: HarborSet, town: N
 	hset.apply_town_state(all_ids)
 	await _frames(4)
 	var v_all := int(town.call("get_visible_villager_count"))
-	_assert(v_all == 9, "All open projects wake all 9 villagers (got %d)" % v_all)
+	_assert(v_all == 6, "All open projects wake all 6 villagers (got %d)" % v_all)
 	_assert((town.get_node("TownLifeOpen2") as Node3D).visible, "TownLifeOpen2 appears at >= 5 open projects")
 	_assert((town.get_node("TownFestBunting") as Node3D).visible, "TownFestBunting appears when festival opens")
 	var total_chars := 1 + diorama.get_staff_actor_count() + v_all

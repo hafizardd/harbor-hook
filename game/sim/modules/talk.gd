@@ -1,0 +1,275 @@
+class_name SimTalk
+extends SimModule
+## Small talk (#301, #306): what a townsperson or one of the crew says when the
+## player walks up. Lines come from data/talk.json and fit the season, the
+## weather, the hour, the story, how well you know each other, and for crew their
+## traits and mood. Nobody repeats a line until most of the others were heard.
+
+const DATA_PATH := "res://data/talk.json"
+const TALK_ID := "_talk"
+const PRAISE_MORALE := 0.04
+const HOME_MORALE := 0.03
+const MEAL_MORALE := 0.03
+const MEAL_REST := 12.0
+const MEAL_COST := 15.0
+const HOME_STORIES := 3 # what one of the crew has to tell about themselves
+
+var town_lines: Dictionary = {}
+var gift_lines: Dictionary = {}
+var crew_lines: Array = []
+var home_lines: Array = []
+
+## The player walks the harbor instead of looking at it from above.
+var on_foot: bool = false
+## person -> texts said lately, oldest first.
+var said: Dictionary = {}
+## "staff_id:action" -> total_days it was last done.
+var done: Dictionary = {}
+## staff id -> how many of their own stories were told.
+var stories: Dictionary = {}
+
+
+func module_id() -> String:
+	return "talk"
+
+
+func load_data() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH)) as Dictionary
+	town_lines = data["town"]
+	gift_lines = data["gifts"]
+	crew_lines = data["crew"]
+	home_lines = data["home"]
+
+
+# --- Townsfolk ---
+
+## Starts a chat with somebody from town. The first one is the story's own.
+func talk_to(npc_id: String) -> bool:
+	var s := sim()
+	var npc := s.town.get_npc(npc_id)
+	if npc.is_empty():
+		return false
+	var intro := str(npc.get("default_dialogue", ""))
+	if intro != "" and not s.story.has_seen_dialogue(intro):
+		s.story.record_talk(npc_id, intro)
+		return s.story.request_dialogue(intro)
+	s.story.record_talk(npc_id, intro)
+	return s.story.play_lines(TALK_ID, town_dialogue(npc_id))
+
+
+func town_dialogue(npc_id: String) -> Dictionary:
+	var s := sim()
+	var npc := s.town.get_npc(npc_id)
+	var say := func(text: String, more: Dictionary = {}) -> Dictionary:
+		var line := {"speaker": str(npc["name"]), "npc_id": npc_id, "portrait": _portrait(npc), "text": text}
+		line.merge(more)
+		return line
+	var choices: Array = [{"label": "Stay and chat", "effects": [{"type": "talk_hearts", "npc_id": npc_id}], "next_line": 1}]
+	var lines: Array = [say.call(pick(npc_id, town_lines.get(npc_id, []) as Array, _town_context(npc_id)), {"choices": choices})]
+	lines.append(say.call(pick(npc_id, town_lines.get(npc_id, []) as Array, _town_context(npc_id)), {"end": true}))
+	var gift := s.town.best_gift_crate(npc_id)
+	if not gift.is_empty() and not s.town.is_gifted_today(npc_id):
+		var loved := s.town.is_favorite_fish(npc_id, str(gift["species_id"]))
+		choices.append({"label": Loc.f("Give a fish: %s", str(gift["species_name"])), "next_line": 2,
+			"effects": [{"type": "gift", "npc_id": npc_id, "crate_id": int(gift["id"])}]})
+		lines.append(say.call(str(((gift_lines[npc_id] as Dictionary)["loved" if loved else "liked"] as Dictionary)["text"]), {"end": true}))
+	choices.append({"label": "Say goodbye", "effects": [], "end": true})
+	return {"id": TALK_ID, "title": str(npc["role"]), "lines": lines}
+
+
+func _portrait(npc: Dictionary) -> String:
+	return str(npc.get("portrait", ""))
+
+
+func _town_context(npc_id: String) -> Dictionary:
+	return {"hearts": sim().town.get_hearts_int(npc_id)}
+
+
+# --- Crew ---
+
+func talk_to_crew(staff_id: String) -> bool:
+	var dialogue := crew_dialogue(staff_id)
+	return not dialogue.is_empty() and sim().story.play_lines(TALK_ID, dialogue)
+
+
+func crew_dialogue(staff_id: String) -> Dictionary:
+	var m := sim().home.crew.get_member(staff_id)
+	if m.is_empty():
+		return {}
+	var face := CharacterLook.portrait_path(str(m.get("model", "")))
+	var say := func(text: String, more: Dictionary = {}) -> Dictionary:
+		var line := {"speaker": str(m["name"]), "npc_id": "", "portrait": face, "text": text}
+		line.merge(more)
+		return line
+	var choices: Array = []
+	var lines: Array = [say.call(pick("crew:" + staff_id, crew_lines, crew_context(m)), {"choices": choices})]
+	if can_do(staff_id, "praise"):
+		choices.append({"label": "Good work this week", "effects": [{"type": "crew_talk", "staff_id": staff_id, "action": "praise"}], "next_line": lines.size()})
+		lines.append(say.call("Thanks. That goes a long way, coming from you.", {"end": true}))
+	if can_do(staff_id, "meal"):
+		choices.append({"label": Loc.f("Bring a hot lunch (%s)", Money.text(MEAL_COST)), "effects": [{"type": "crew_talk", "staff_id": staff_id, "action": "meal"}], "next_line": lines.size()})
+		lines.append(say.call("Is that stew? Right. Nobody talk to me for ten minutes.", {"end": true}))
+	if can_do(staff_id, "home"):
+		choices.append({"label": "Ask about home", "effects": [{"type": "crew_talk", "staff_id": staff_id, "action": "home"}], "next_line": lines.size()})
+		lines.append(say.call(next_story(staff_id), {"end": true}))
+	choices.append({"label": "Back to work", "effects": [], "end": true})
+	return {"id": TALK_ID, "title": str(m.get("role", "")).capitalize(), "lines": lines}
+
+
+## Each of the crew likes to be asked, but not twice on one day.
+func can_do(staff_id: String, action: String) -> bool:
+	var s := sim()
+	if int(done.get(staff_id + ":" + action, -1)) == s.calendar.total_days:
+		return false
+	match action:
+		"meal":
+			return s.company.money >= MEAL_COST
+		"home":
+			return int(stories.get(staff_id, 0)) < HOME_STORIES
+	return true
+
+
+## Returns the note for the player, or "" when it was already done today.
+func do_with_crew(staff_id: String, action: String) -> String:
+	var s := sim()
+	var m := s.home.crew.get_member(staff_id)
+	if m.is_empty() or not can_do(staff_id, action):
+		return ""
+	done[staff_id + ":" + action] = s.calendar.total_days
+	var gain := PRAISE_MORALE
+	match action:
+		"meal":
+			gain = MEAL_MORALE
+			s.company.add_money(-MEAL_COST)
+			s.book("overhead", MEAL_COST)
+			s.home.crew.adjust_fatigue([staff_id], -MEAL_REST)
+		"home":
+			gain = HOME_MORALE
+			stories[staff_id] = int(stories.get(staff_id, 0)) + 1
+	s.home.crew.adjust_morale([staff_id], gain)
+	s.upgrades_changed.emit()
+	var first := str(m["name"]).get_slice(" ", 0)
+	if action == "meal":
+		return Loc.f("%s: morale +%d%%, less tired", [first, roundi(gain * 100.0)])
+	return Loc.f("%s: morale +%d%%", [first, roundi(gain * 100.0)])
+
+
+## The next thing this person tells about themselves; everyone has their own three.
+func next_story(staff_id: String) -> String:
+	var at := (absi(staff_id.hash()) + int(stories.get(staff_id, 0)) * 5) % home_lines.size()
+	return str((home_lines[at] as Dictionary)["text"])
+
+
+func crew_context(m: Dictionary) -> Dictionary:
+	var mood := "fine"
+	if float(m.get("fatigue", 0.0)) >= 60.0:
+		mood = "tired"
+	elif float(m.get("morale", 0.85)) < 0.55:
+		mood = "low"
+	elif float(m.get("morale", 0.85)) >= 0.9:
+		mood = "happy"
+	return {"traits": m.get("traits", []), "role": str(m.get("role", "")), "mood": mood}
+
+
+# --- Choosing a line ---
+
+## One line that fits, not said lately. What asks for more is more to the point,
+## so it is likelier.
+func pick(person: String, lines: Array, context: Dictionary) -> String:
+	var recent: Array = said.get(person, []) as Array
+	var fitting: Array[Dictionary] = []
+	for raw: Dictionary in lines:
+		if _fits(raw.get("when", {}) as Dictionary, context):
+			fitting.append(raw)
+	if fitting.is_empty():
+		return ""
+	var fresh := fitting.filter(func(l: Dictionary) -> bool: return not recent.has(str(l["text"])))
+	if fresh.is_empty(): # heard them all: the one from longest ago
+		for text: String in recent:
+			for l in fitting:
+				if str(l["text"]) == text:
+					fresh = [l]
+					break
+			if not fresh.is_empty():
+				break
+	var total := 0.0
+	for l: Dictionary in fresh:
+		total += _weight(l)
+	var roll := sim().rng.randf() * total
+	var text := str((fresh[-1] as Dictionary)["text"])
+	for l: Dictionary in fresh:
+		roll -= _weight(l)
+		if roll <= 0.0:
+			text = str(l["text"])
+			break
+	recent.erase(text)
+	recent.append(text)
+	said[person] = recent
+	return text
+
+
+static func _weight(line: Dictionary) -> float:
+	return 1.0 + 1.5 * float((line.get("when", {}) as Dictionary).size())
+
+
+func _fits(when: Dictionary, context: Dictionary) -> bool:
+	var s := sim()
+	for key: String in when:
+		var want: Variant = when[key]
+		var ok := false
+		match key:
+			"season":
+				ok = s.calendar.get_season() in _list(want)
+			"weather":
+				ok = s.weather.current_state in _list(want)
+			"days":
+				ok = _between(s.calendar.day_of_season, want)
+			"time":
+				ok = day_part(TimeOfDay.hour_at(s.calendar.clock)) == str(want)
+			"chapter":
+				ok = _between(s.quests.chapter_rank(), want)
+			"ended":
+				ok = s.story.is_over() == bool(want)
+			"open":
+				ok = s.town.is_open(str(want))
+			"shut":
+				ok = not s.town.is_open(str(want))
+			"hearts":
+				ok = _between(int(context.get("hearts", 0)), want)
+			"trait":
+				ok = (context.get("traits", []) as Array).has(want)
+			"role", "mood":
+				ok = str(context.get(key, "")) == str(want)
+			_:
+				push_error("SimTalk: unknown condition '%s'" % key)
+		if not ok:
+			return false
+	return true
+
+
+static func day_part(hour: float) -> String:
+	if hour < 5.0 or hour >= 18.0:
+		return "evening"
+	return "morning" if hour < 10.0 else "day"
+
+
+static func _list(raw: Variant) -> Array:
+	return raw as Array if typeof(raw) == TYPE_ARRAY else [raw]
+
+
+static func _between(value: int, raw: Variant) -> bool:
+	var a := raw as Array
+	return value >= int(a[0]) and value <= int(a[1])
+
+
+# --- Save ---
+
+func to_dict() -> Dictionary:
+	return {"on_foot": on_foot, "said": said.duplicate(true), "done": done.duplicate(), "stories": stories.duplicate()}
+
+
+func from_dict(data: Dictionary) -> void:
+	on_foot = bool(data.get("on_foot", false))
+	said = SimModule.copy_dict(data.get("said", {}))
+	done = SimModule.copy_dict(data.get("done", {}))
+	stories = SimModule.copy_dict(data.get("stories", {}))

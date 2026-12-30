@@ -217,6 +217,11 @@ static func shore_at(x: float, z: float) -> float:
 	return _sample(grid_sd, x, z)
 
 
+## Metres to the nearest path, from the coarse grid (9 far away).
+static func path_near(x: float, z: float) -> float:
+	return _sample(grid_path, x, z)
+
+
 static func _sample(values: PackedFloat32Array, x: float, z: float) -> float:
 	var cols := grid_x.size()
 	if cols < 2:
