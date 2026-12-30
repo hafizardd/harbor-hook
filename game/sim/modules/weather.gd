@@ -104,7 +104,7 @@ func state_for_day(abs_day: int, ground_id: String = "") -> String:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val * 31 + abs_day * 7919 + 1337
 	# First roll harbor base weather deterministically.
-	var harbor_state := _weighted_pick(base, rng, 1.0, 1.0)
+	var harbor_state := _weighted_pick(base, rng, s.difficulty.factor("storms") if s != null else 1.0, 1.0)
 	if s != null and harbor_state in ["storm", "rain", "fog"] and s.events.is_festival_date(season, (abs_day % SimCalendar.DAYS_PER_SEASON) + 1):
 		harbor_state = "cloudy" # the town holds its festivals out of doors
 	if ground_id == "":
@@ -254,7 +254,8 @@ func get_day_length_mult(state_id: String = "") -> float:
 
 
 func get_storm_risk_mult(state_id: String = "") -> float:
-	return float(get_state_info(state_id).get("storm_risk_mult", 1.0))
+	var s := sim()
+	return float(get_state_info(state_id).get("storm_risk_mult", 1.0)) * (s.difficulty.factor("storms") if s != null else 1.0)
 
 
 func get_visitor_mult(state_id: String = "") -> float:

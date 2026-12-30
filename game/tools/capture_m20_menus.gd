@@ -95,6 +95,7 @@ func _capture_menu() -> void:
 	await _frames(35)
 	await _shot("menu_new_harbor")
 	var new_picker := menu.find_child("NewSlotPicker", true, false) as SaveSlotPicker
+	menu.show_new_step(2)
 	new_picker.select("slot_1")
 	new_picker.request_write("slot_1")
 	await _shot("menu_new_overwrite")

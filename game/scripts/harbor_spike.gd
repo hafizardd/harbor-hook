@@ -435,6 +435,7 @@ func _apply_launch_params(cfg: Dictionary) -> void:
 	else:
 		sim.player_name = str(cfg.get("player_name", "Skipper"))
 		sim.player_look = str(cfg.get("player_look", "oilskin"))
+		sim.difficulty.begin(str(cfg.get("difficulty", SimDifficulty.CALM)))
 		sim.current_slot = str(cfg.get("slot", sim.current_slot))
 		_is_new_game = str(cfg.get("bench", "")) == ""
 		if _is_new_game and cfg.has("slot"):
@@ -1435,6 +1436,8 @@ func fishing_config() -> Dictionary:
 	if sim != null:
 		parts = sim.fleet.part_stats()
 		gear_stats = sim.gear.stats()
+		gear_stats["fish_hp"] = sim.difficulty.factor("fish_hp")
+		gear_stats["band_mult"] = sim.difficulty.factor("green_band")
 		perks = sim.angler.effects()
 		tackle_box = {
 			"stock": sim.tackle.stock.duplicate(true),
@@ -1798,7 +1801,7 @@ func _on_journal_reward(reward: Dictionary) -> void:
 	var know_how := int(reward.get("know_how", 0))
 	if know_how > 0:
 		bits.append(Loc.f("+%d know-how", know_how))
-	var reputation := float(reward.get("reputation", 0.0))
+	var reputation := sim.company.reputation_for(float(reward.get("reputation", 0.0)))
 	if reputation > 0.0:
 		bits.append(Loc.f("+%.2f rep", reputation))
 	var suffix := ": " + Loc.join(", ", bits) if not bits.is_empty() else ""

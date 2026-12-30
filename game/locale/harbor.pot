@@ -2470,6 +2470,30 @@ msgstr ""
 msgid "You found the cut pages, I see it in your face. Don't ask me yet. Get the lights on in the café first. Then come and ask."
 msgstr ""
 
+#: data/difficulty.json
+msgid "A gentle living. Fish keep well, buyers pay in full, and mistakes are cheap."
+msgstr ""
+
+#: data/difficulty.json
+msgid "Calm"
+msgstr ""
+
+#: data/difficulty.json
+msgid "For old hands. Thin prices, strong fish, rough weather, and rivals who mean it."
+msgstr ""
+
+#: data/difficulty.json
+msgid "Salty"
+msgstr ""
+
+#: data/difficulty.json
+msgid "Stormy"
+msgstr ""
+
+#: data/difficulty.json
+msgid "The harbor as it is meant to be. Fish fight back, and every upgrade is earned."
+msgstr ""
+
 #: data/events.json
 msgid "A Parcel for the Mainland"
 msgstr ""
@@ -11286,7 +11310,7 @@ msgstr ""
 msgid "Net Loft (L): gear, lures and bait"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/dialogue_box.gd ui/harbor_guide.gd
+#: scripts/harbor_hud.gd scripts/main_menu.gd ui/dialogue_box.gd
 msgid "Next"
 msgstr ""
 
@@ -11696,6 +11720,10 @@ msgstr ""
 
 #: scripts/main_menu.gd
 msgid "Choose a saved harbor (Slots 1-3 or Autosave)"
+msgstr ""
+
+#: scripts/main_menu.gd ui/settings_page.gd
+msgid "Difficulty"
 msgstr ""
 
 #: scripts/main_menu.gd
@@ -12844,6 +12872,10 @@ msgstr ""
 
 #: sim/modules/market.gd
 msgid "%s does not take smoked stock."
+msgstr ""
+
+#: sim/modules/market.gd
+msgid "%s level: %d%%"
 msgstr ""
 
 #: sim/modules/market.gd
@@ -15279,7 +15311,15 @@ msgid "%s is under construction, %d day(s) left."
 msgstr ""
 
 #: ui/panels/build_panel.gd
+msgid "1 day -> 2 days"
+msgstr ""
+
+#: ui/panels/build_panel.gd
 msgid "2 days -> 3 days"
+msgstr ""
+
+#: ui/panels/build_panel.gd
+msgid "2 days per grade (top level)."
 msgstr ""
 
 #: ui/panels/build_panel.gd
@@ -15580,10 +15620,6 @@ msgstr ""
 
 #: ui/panels/crew_panel.gd
 msgid "$%.0f a day"
-msgstr ""
-
-#: ui/panels/crew_panel.gd
-msgid "$%d a day"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
@@ -18247,6 +18283,10 @@ msgid "Bloom and glow"
 msgstr ""
 
 #: ui/settings_page.gd
+msgid "Change to %s"
+msgstr ""
+
+#: ui/settings_page.gd
 msgid "Click to toggle reel (no holding)"
 msgstr ""
 
@@ -18311,6 +18351,10 @@ msgid "Mute all sound"
 msgstr ""
 
 #: ui/settings_page.gd
+msgid "Once this harbor is on %s, it cannot go back to %s."
+msgstr ""
+
+#: ui/settings_page.gd
 msgid "Preset"
 msgstr ""
 
@@ -18335,6 +18379,10 @@ msgid "Sound effects"
 msgstr ""
 
 #: ui/settings_page.gd
+msgid "Stay on %s"
+msgstr ""
+
+#: ui/settings_page.gd
 msgid "Sun shadows"
 msgstr ""
 
@@ -18356,4 +18404,8 @@ msgstr ""
 
 #: ui/settings_page.gd
 msgid "Wider green zone"
+msgstr ""
+
+#: ui/settings_page.gd
+msgid "You can make this harbor easier at any time, but never harder again."
 msgstr ""

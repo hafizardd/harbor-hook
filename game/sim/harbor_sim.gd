@@ -119,6 +119,7 @@ var kitchen: SimKitchen
 var ambitions: SimAmbitions
 var today: SimToday
 var festivals: SimFestivals
+var difficulty: SimDifficulty
 var talk: SimTalk
 
 # --- Harbors (M16 #91) ---
@@ -168,6 +169,8 @@ func _init(seed_val: int = 2026) -> void:
 	talk = SimTalk.new(self)
 	today = SimToday.new(self)
 	festivals = SimFestivals.new(self)
+	difficulty = SimDifficulty.new(self)
+	difficulty.load_data()
 
 	layout.load_data()
 	town.load_data()
@@ -195,7 +198,7 @@ func _init(seed_val: int = 2026) -> void:
 
 ## Every module in save / tick order.
 func get_modules() -> Array[SimModule]:
-	return [calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, home.pots, events, quests, story, town, ecology, weather, aquarium, branches, freight, kitchen, unlocks, ambitions, talk, today, festivals]
+	return [difficulty, calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, home.pots, events, quests, story, town, ecology, weather, aquarium, branches, freight, kitchen, unlocks, ambitions, talk, today, festivals]
 
 
 # --- Harbors: context and view (M16 #91) ---
@@ -658,9 +661,10 @@ func tick_day() -> Dictionary:
 
 	# Daily fixed overhead + staff wages
 	var daily_wages := crew.get_daily_wages()
-	company.add_money(-(company.daily_overhead + daily_wages))
+	var overhead := snappedf(company.daily_overhead * difficulty.factor("running_costs"), 0.01)
+	company.add_money(-(overhead + daily_wages))
 	book("wages", daily_wages)
-	book("overhead", company.daily_overhead)
+	book("overhead", overhead)
 
 	# Loan repayment & bank loan safety net (M15 #89)
 	company.tick_day()
@@ -759,6 +763,7 @@ func get_year_summary(finished_year: int) -> Dictionary:
 ## angler perks, titles and unlocked lures (PLAN §4.4, M15 #88).
 func create_new_game_plus(new_seed: int = -1) -> HarborSim:
 	var ng := HarborSim.new(new_seed if new_seed >= 0 else int(rng.randi()))
+	ng.difficulty.begin(difficulty.level)
 	ng.company.player_name = company.player_name
 	ng.company.player_look = company.player_look
 	ng.company.owner_xp = company.owner_xp
@@ -821,6 +826,7 @@ func from_dict(data: Dictionary) -> bool:
 	for m in get_modules():
 		var md: Variant = modules.get(m.module_id(), {})
 		m.from_dict(md if typeof(md) == TYPE_DICTIONARY else {})
+	difficulty.apply_costs()
 	quests.after_load()
 	today.make_up_day() # saves from before #300 have none
 	_emit_all_changed()

@@ -127,7 +127,7 @@ func get_buyer_saturation_mult(buyer_id: String) -> float:
 	var buyer: Dictionary = buyers_by_id.get(buyer_id, {})
 	if buyer.is_empty():
 		return 1.0
-	var k := float(buyer.get("saturation_k", 0.25))
+	var k := float(buyer.get("saturation_k", 0.25)) * sim().difficulty.factor("saturation")
 	var p := float(buyer_pressure.get(buyer_id, 0.0))
 	return 1.0 / (1.0 + k * p)
 
@@ -179,7 +179,7 @@ func _quote_item(item: Dictionary, buyer_id: String, is_smoked: bool, pressure_m
 	var sp_id := str(item["species_id"])
 	var base_p := float(item["base_price"])
 	var d_mult := float(demand.get(sp_id, 1.0)) * s.today.demand_mult(sp_id)
-	var k := float(buyer.get("saturation_k", 0.25))
+	var k := float(buyer.get("saturation_k", 0.25)) * s.difficulty.factor("saturation")
 	var p := float(pressure_map.get(buyer_id, 0.0))
 	var s_mult := 1.0 / (1.0 + k * p)
 	var g_mult := 1.50 if is_canned else (1.60 if is_smoked else float(GRADE_MULT.get(str(item["grade"]), 1.0)))
@@ -234,7 +234,8 @@ func _quote_item(item: Dictionary, buyer_id: String, is_smoked: bool, pressure_m
 		unit_gross *= 1.0 + crew_smoked_bonus
 	if crew_canned_bonus > 0.0:
 		unit_gross *= 1.0 + crew_canned_bonus
-	unit_gross *= (1.0 + trophy) * (1.0 + manager_bonus)
+	var level_price := s.difficulty.factor("sale_price")
+	unit_gross *= (1.0 + trophy) * (1.0 + manager_bonus) * level_price
 	var gross := snappedf(unit_gross * float(qty), 0.01)
 	var commission := snappedf(gross * comm_rate, 0.01)
 	var net := snappedf(gross - commission, 0.01)
@@ -280,6 +281,8 @@ func _quote_item(item: Dictionary, buyer_id: String, is_smoked: bool, pressure_m
 			why.append(Loc.f("Processor cure: +%d%%", int(round(crew_smoked_bonus * 100.0))))
 		if crew_canned_bonus > 0.0:
 			why.append(Loc.f("Cannery Lead: +%d%%", int(round(crew_canned_bonus * 100.0))))
+		if level_price < 1.0:
+			why.append(Loc.f("%s level: %d%%", [Loc.t(s.difficulty.label()), int(round((level_price - 1.0) * 100.0))]))
 
 	return {
 		"ok": true,
@@ -726,7 +729,7 @@ func run_walkin_sales() -> Dictionary:
 		var base_p := float(crate.get("base_price", 0.0))
 		var d_mult := float(demand.get(sp_id, 1.0))
 		var g_mult := float(GRADE_MULT.get(str(crate.get("grade", "B")), 1.0))
-		var unit := base_p * d_mult * g_mult * WALKIN_PRICE_MULT * (1.0 + crew_sale_bonus)
+		var unit := base_p * d_mult * g_mult * WALKIN_PRICE_MULT * (1.0 + crew_sale_bonus) * s.difficulty.factor("sale_price")
 		var net := snappedf(unit * float(take), 0.01)
 		s.inventory.take_fish(int(crate["id"]), take)
 		s.company.add_money(net)

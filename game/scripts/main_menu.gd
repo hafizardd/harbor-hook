@@ -20,6 +20,7 @@ const SETUP_CAM_POS := Vector3(-1.10, 0.72, 5.6)
 const SETUP_LOOK_LOCAL := Vector3(-1.10, -0.05, 0.0)
 
 var selected_look: String = LookCreator.STARTER
+var selected_level: String = SimDifficulty.SUGGESTED
 var current_view: String = "home" # "home", "new", "load", "settings", "help"
 
 var _audio: HarborAudio
@@ -53,6 +54,7 @@ var _load_view: VBoxContainer
 var _new_picker: SaveSlotPicker
 var _load_picker: SaveSlotPicker
 var _settings_page: SettingsPage
+var _level_line: Label
 var _help_page: HelpPage
 
 @onready var _left_col: VBoxContainer = $SafeMargin/MenuLayout/LeftColumn
@@ -78,7 +80,10 @@ var _help_page: HelpPage
 var name_input: LineEdit
 var look_creator: LookCreator
 var surprise_btn: Button
+var next_btn: Button
 var start_btn: Button
+var _look_step: VBoxContainer
+var _harbor_step: VBoxContainer
 
 
 func _ready() -> void:
@@ -181,8 +186,15 @@ func _input(event: InputEvent) -> void:
 	if current_view == "load" and _load_picker != null and _load_picker.cancel_ask():
 		get_viewport().set_input_as_handled()
 		return
-	show_view("home")
+	_go_back()
 	get_viewport().set_input_as_handled()
+
+
+func _go_back() -> void:
+	if current_view == "new" and _harbor_step.visible:
+		show_new_step(1)
+	else:
+		show_view("home")
 
 
 ## Switches the left column between the main nav and one sub-view.
@@ -235,8 +247,7 @@ func show_view(view_name: String, play_sfx: bool = true) -> void:
 			if start_btn != null:
 				start_btn.disabled = false
 				start_btn.icon = HudIcons.get_icon("boat", Color.WHITE)
-			if is_inside_tree() and not _menu_loading:
-				name_input.grab_focus()
+			show_new_step(1)
 		"load":
 			_last_view_btn = continue_btn
 			_load_picker.reload()
@@ -297,6 +308,7 @@ func _launch_new_harbor(slot: String) -> void:
 			"load_save": false,
 			"player_name": pname,
 			"player_look": selected_look,
+			"difficulty": selected_level,
 			"slot": slot,
 		})
 
@@ -493,7 +505,11 @@ func _build_new_harbor_view() -> void:
 
 	_add_sub_header(_new_view, "New Harbor")
 
-	var name_lbl := _section_label(_new_view, "Skipper Name")
+	# Two short steps, so the page fits a small window: who you are, then the harbor.
+	_look_step = _new_step("LookStep")
+	_harbor_step = _new_step("HarborStep")
+
+	var name_lbl := _section_label(_look_step, "Skipper Name")
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_input = LineEdit.new()
 	name_input.name = "NameInput"
@@ -502,13 +518,12 @@ func _build_new_harbor_view() -> void:
 	name_input.max_length = 24
 	name_input.select_all_on_focus = true # typing replaces the offered name
 	name_input.text_submitted.connect(func(_t: String) -> void:
-		if start_btn != null and not start_btn.disabled:
-			start_btn.grab_focus()
+		next_btn.grab_focus()
 	)
-	_new_view.add_child(name_input)
+	_look_step.add_child(name_input)
 
 	var look_head := HBoxContainer.new()
-	_new_view.add_child(look_head)
+	_look_step.add_child(look_head)
 	_section_label(look_head, "Your character").size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	surprise_btn = Button.new()
 	surprise_btn.name = "SurpriseBtn"
@@ -520,9 +535,15 @@ func _build_new_harbor_view() -> void:
 	look_creator.setup(selected_look)
 	look_creator.changed.connect(select_look)
 	surprise_btn.pressed.connect(look_creator.surprise)
-	_new_view.add_child(look_creator)
+	_look_step.add_child(look_creator)
 
-	_section_label(_new_view, "Save Slot")
+	next_btn = _step_button("NextStepBtn", "Next")
+	next_btn.pressed.connect(show_new_step.bind(2))
+	_look_step.add_child(next_btn)
+
+	_add_levels()
+
+	_section_label(_harbor_step, "Save Slot")
 	_new_picker = SaveSlotPicker.new(SaveSlotPicker.Mode.CHOOSE)
 	_new_picker.name = "NewSlotPicker"
 	_new_picker.replace_note = "Starting here replaces that harbor."
@@ -532,20 +553,75 @@ func _build_new_harbor_view() -> void:
 			start_btn.disabled = asking
 			start_btn.icon = HudIcons.get_icon("boat", Color(0.38, 0.40, 0.40, 0.72) if asking else Color.WHITE)
 	)
-	_new_view.add_child(_new_picker)
+	_harbor_step.add_child(_new_picker)
 
-	start_btn = Button.new()
-	start_btn.name = "StartHarborBtn"
-	start_btn.text = "Set Sail"
+	start_btn = _step_button("StartHarborBtn", "Set Sail")
 	start_btn.icon = HudIcons.get_icon("boat", Color.WHITE)
-	start_btn.custom_minimum_size = Vector2(0, 42)
-	start_btn.add_theme_font_override("font", HEADING_FONT)
-	start_btn.add_theme_font_size_override("font_size", 16)
 	start_btn.add_theme_constant_override("icon_max_width", 18)
 	start_btn.add_theme_constant_override("h_separation", 8)
-	HarborHUD.style_primary(start_btn)
 	start_btn.pressed.connect(_on_start_harbor_pressed)
-	_new_view.add_child(start_btn)
+	_harbor_step.add_child(start_btn)
+
+
+func _new_step(node_name: String) -> VBoxContainer:
+	var step := VBoxContainer.new()
+	step.name = node_name
+	step.add_theme_constant_override("separation", 8)
+	_new_view.add_child(step)
+	return step
+
+
+func _step_button(node_name: String, words: String) -> Button:
+	var b := Button.new()
+	b.name = node_name
+	b.text = words
+	b.custom_minimum_size = Vector2(0, 42)
+	b.add_theme_font_override("font", HEADING_FONT)
+	b.add_theme_font_size_override("font_size", 16)
+	HarborHUD.style_primary(b)
+	return b
+
+
+## 1 is the character, 2 the harbor. Back and Esc go from the second to the first.
+func show_new_step(step: int) -> void:
+	_look_step.visible = step == 1
+	_harbor_step.visible = step == 2
+	if not is_inside_tree() or _menu_loading:
+		return
+	if step == 1:
+		name_input.grab_focus()
+	else:
+		start_btn.grab_focus()
+
+
+## Three levels side by side, and what the picked one means under them.
+func _add_levels() -> void:
+	_section_label(_harbor_step, "Difficulty")
+	var row := HBoxContainer.new()
+	row.name = "LevelRow"
+	row.add_theme_constant_override("separation", 8)
+	_harbor_step.add_child(row)
+	_level_line = Label.new()
+	_level_line.name = "LevelLine"
+	_level_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_level_line.add_theme_font_size_override("font_size", 12)
+	_level_line.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
+	_harbor_step.add_child(_level_line)
+	var one := ButtonGroup.new()
+	for level in SimDifficulty.read_levels():
+		var b := Button.new()
+		b.name = "Level_" + str(level["id"])
+		b.text = str(level["name"])
+		b.toggle_mode = true
+		b.button_group = one
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.toggled.connect(func(on: bool) -> void:
+			if on:
+				selected_level = str(level["id"])
+				_level_line.text = str(level["line"])
+		)
+		row.add_child(b)
+		b.button_pressed = str(level["id"]) == selected_level
 
 
 func _build_load_view() -> void:
@@ -583,7 +659,7 @@ func _add_sub_header(parent: Control, title_text: String) -> void:
 	var back := Button.new()
 	back.name = "BackBtn"
 	back.text = "Back (Esc)"
-	back.pressed.connect(func() -> void: show_view("home"))
+	back.pressed.connect(_go_back)
 	row.add_child(back)
 
 

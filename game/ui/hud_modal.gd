@@ -111,6 +111,7 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	_quest.setup(hud)
 
 	_settings_page = SettingsPage.new()
+	_settings_page.sim = sim
 	mv.add_child(_settings_page)
 	_settings_page.back_pressed.connect(close_pages)
 	_help_page = HelpPage.new()
@@ -179,7 +180,7 @@ func show_event(ev: Dictionary) -> void:
 				hud.show_toast(Loc.f("%s: %s", [r["title"], choice_name]))
 			hud.refresh()
 		)
-		var effects := event_effects(c, sim.home.crew != null and not sim.home.crew.hired_staff.is_empty())
+		var effects := event_effects(c, sim.home.crew != null and not sim.home.crew.hired_staff.is_empty(), sim.company)
 		for e in effects:
 			card.add_fact(str(e[0]), str(e[1]), HarborHUD.GOOD_GREEN if bool(e[2]) else HudIcons.RED.darkened(0.2))
 		if effects.is_empty():
@@ -191,12 +192,14 @@ func show_event(ev: Dictionary) -> void:
 
 ## What an event choice really does, as [icon, text, is it good]. Crew effects
 ## only count with a crew to feel them.
-static func event_effects(choice: Dictionary, has_crew: bool) -> Array[Array]:
+static func event_effects(choice: Dictionary, has_crew: bool, company: SimCompany = null) -> Array[Array]:
 	var out: Array[Array] = []
 	var money := float(choice.get("money", 0.0))
 	if not is_zero_approx(money):
 		out.append(["coin", Loc.f("%s$%.0f", ["+" if money > 0.0 else "-", absf(money)]), money > 0.0])
 	var rep := float(choice.get("reputation", 0.0))
+	if company != null:
+		rep = company.reputation_for(rep)
 	if not is_zero_approx(rep):
 		out.append(["star", Loc.f("%+.2f reputation", rep), rep > 0.0])
 	var know_how := int(choice.get("know_how", 0))

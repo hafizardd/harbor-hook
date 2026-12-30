@@ -50,12 +50,16 @@ func reputation_room() -> float:
 
 
 func add_reputation(delta: float) -> void:
-	var adj := delta
-	if delta > 0.0:
-		var s := sim()
-		if s != null and s.town != null:
-			adj *= s.town.get_rep_bonus_mult()
-	reputation = clampf(snappedf(reputation + adj, 0.0001), 0.0, MAX_REPUTATION)
+	reputation = clampf(snappedf(reputation + reputation_for(delta), 0.0001), 0.0, MAX_REPUTATION)
+
+
+## What a reward of `delta` really adds, after the town and the difficulty. Screens
+## that promise reputation show this one.
+func reputation_for(delta: float) -> float:
+	var s := sim()
+	if delta <= 0.0 or s == null or s.town == null:
+		return delta
+	return delta * s.town.get_rep_bonus_mult() * s.difficulty.factor("reputation")
 
 
 ## Adds a lure unlock. False when it was already owned (rewards pay once).

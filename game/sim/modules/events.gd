@@ -178,11 +178,12 @@ func get_festival_rivals() -> Array[Dictionary]:
 	# They get better once you have shown what you can do, and never before: the
 	# story waits for a place in the top 3.
 	var scale := float(festival_podiums) * RIVAL_GROWTH - float(festival_misses) * RIVAL_GROWTH
+	var tough := sim().difficulty.factor("rivals")
 	var out: Array[Dictionary] = []
 	for rv in festival_rivals:
 		out.append({
 			"name": str(rv["name"]),
-			"weight_kg": snappedf(maxf(0.5, float(rv["base_weight_kg"]) + scale), 0.1),
+			"weight_kg": snappedf(maxf(0.5, (float(rv["base_weight_kg"]) + scale) * tough), 0.1),
 		})
 	return out
 
@@ -229,7 +230,7 @@ func submit_festival_result(result: CatchResult) -> Dictionary:
 		"player_kg": player_kg,
 		"prize": prize,
 		"stage_bonus": stage_bonus,
-		"rep_gain": rep_gain,
+		"rep_gain": s.company.reputation_for(rep_gain),
 		"kh_gain": kh_gain,
 		"rivals": rivals,
 	}

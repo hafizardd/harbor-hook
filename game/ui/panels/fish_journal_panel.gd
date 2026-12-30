@@ -589,7 +589,7 @@ func _build_set_reward(ground: Dictionary) -> void:
 	row.add_child(PaperKit.hand(Loc.f("\"%s\" title", str(prize.get("title", ""))), 20, HarborKit.INK_DARK))
 	_prize(row, "book", str(int(prize.get("know_how", 0))), "Know-how")
 	if float(prize.get("reputation", 0.0)) > 0.0:
-		_prize(row, "star", "+%.2f" % float(prize["reputation"]), "Reputation")
+		_prize(row, "star", "+%.2f" % sim.company.reputation_for(float(prize["reputation"])), "Reputation")
 	if str(prize.get("lure", "")) != "":
 		_prize(row, "bait", _lure_name(str(prize["lure"])), "A lure for your tackle box")
 

@@ -122,6 +122,8 @@ var reel_power: float = 1.0
 ## Rod tier: wider green band. Strength perks: heavy fish lose HP faster.
 var band_bonus: float = 0.0
 var heavy_drain: float = 1.0
+## Difficulty level (#308): the share of the green band that is left.
+var band_mult: float = 1.0
 var land_distance: float = LAND_DISTANCE
 var safe_band: Vector2 = Vector2(0.47, 0.73)
 var wide_band: bool = false
@@ -205,9 +207,10 @@ func setup(p_species: Dictionary, p_weight: float, line_out_m: float, gear: Dict
 	reel_power = maxf(1.0, float(gear.get("drag", 1.0)))
 	band_bonus = float(gear.get("band_bonus", 0.0))
 	heavy_drain = float(gear.get("heavy_drain", 1.0))
+	band_mult = float(gear.get("band_mult", 1.0))
 	land_distance = float(gear.get("land_distance", LAND_DISTANCE))
 	line_out = maxf(line_out_m, land_distance + 3.0)
-	max_hp = roundf((30.0 + 45.0 * difficulty) * float(_rules()["hp"]))
+	max_hp = roundf((30.0 + 45.0 * difficulty) * float(_rules()["hp"]) * float(gear.get("fish_hp", 1.0)))
 	no_snap = bool(assists.get("no_snap", false))
 	slow_fish = bool(assists.get("slow_fish", false))
 	wide_band = bool(assists.get("wide_band", false))
@@ -361,7 +364,7 @@ func _fish_push() -> float:
 ## The green glides to where the fish's swimming or its move puts it, and grows
 ## as the fish tires.
 func _update_band(delta: float) -> void:
-	band_half = band_half_for(rarity, weight_kg, wide_band, band_bonus) * lerpf(TIRED_BAND_MULT, 1.0, stamina)
+	band_half = band_half_for(rarity, weight_kg, wide_band, band_bonus) * band_mult * lerpf(TIRED_BAND_MULT, 1.0, stamina)
 	var target := float(BAND_CENTER.get(direction, 0.6))
 	var glide := BAND_GLIDE
 	match current_move():

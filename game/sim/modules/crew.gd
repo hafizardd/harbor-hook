@@ -1085,10 +1085,15 @@ func best_skipper_id(candidate_ids: Array) -> String:
 	return best_id
 
 
+## What one person costs a day at this difficulty, hired or on the board.
+func wage_of(m: Dictionary) -> float:
+	return snappedf(float(m.get("daily_wage", 4)) * sim().difficulty.factor("running_costs"), 0.01)
+
+
 func get_daily_wages() -> float:
 	var total := 0.0
 	for m in hired_staff:
-		total += float(m.get("daily_wage", 4))
+		total += wage_of(m)
 	var fx := harbor_perk_effects()
 	var mult := maxf(0.5, 1.0 + float(fx["wage_mult"]))
 	return snappedf(total * mult, 0.01)
