@@ -1497,7 +1497,11 @@ func fishing_config() -> Dictionary:
 			sim.legend_spotted.emit(match_leg)
 		elif bool(perks.get("legend_clues", false)):
 			legend = _legend_clue_for(ground, bands)
+	var water := sim.today.water() if sim != null and sim.is_home_view() else {}
 	var cfg := {
+		"shoal_species": str(water.get("species", "")),
+		"shoal_boost": float(water.get("boost", 1.0)),
+		"day_luck": float(water.get("luck", 1.0)),
 		"mode": "boat" if mode == "trip" else mode,
 		"spot": spot,
 		"bands": bands,

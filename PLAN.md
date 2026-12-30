@@ -197,6 +197,7 @@ sections, this one counts.
 | Crew | Every hand can be talked to: praise, a meal, or their home story, once a day (#301). |
 | Side quests | People ask in person: "!" over somebody with a question, "?" over somebody who waits for what you have, in the harbor and in the Town panel. "Not now" is fine, they ask again another day. Once a day somebody may walk up to you. Fish a person asked for can be handed over in the talk. The Notice Board holds two requests (it was three) and at most one made-up errand (#305). |
 | Personal stories | Each of the nine named people has a story at 3 hearts and one at 4 (`data/quests/hearts.json`, `data/dialogue/hearts.json`), with scenes of their own and things to find on foot (`WalkFinds`). They are offered in person only and never touch the endings (#306). |
+| Every day | Each morning brings one happening (`SimToday`, `data/happenings.json`): a shoal or a quiet sea, a market mood, a visitor to talk to, something lost to bring back or a small hunt, plus small finds on the ground. The quest card names it in one "Today" line. Solveig's ten bottle letters turn up this way. Nothing here is required or touches the endings, and it stays quiet during the tutorial (#300). |
 
 ---
 

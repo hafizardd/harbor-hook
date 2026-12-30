@@ -145,16 +145,16 @@ func _test_in_the_harbor() -> void:
 				_assert(at != Vector2.INF and not walk.map.route(HarborWalk.START, at).is_empty(), "%s/%s can be reached" % [qid, obj["id"]])
 	sim.quests.activate_quest("heart_pella_3")
 	await create_timer(0.1).timeout
-	_assert(walk.finds.list().size() == 1, "the letter lies there")
+	_assert(_quest_finds(walk).size() == 1, "the letter lies there")
 	var button := QuestJump.resolve(sim, QuestJump.first_open_objective(sim.quests.get_quest_view("heart_pella_3")))
 	_assert(str(button["target_id"]) == "find:heart_pella_3:o0", "the quest card leads there")
 	walk.go_and_use(str(button["target_id"]))
 	_assert(walk.is_on_foot() and walk.walker.is_on_route(), "and you walk")
-	walk.walker.place(Vector2(9.6, -13.2))
+	walk.walker.place(Vector2(12.5, -12.4))
 	await create_timer(0.1).timeout
-	walk.use(walk.finds.list()[0])
+	walk.use(_quest_finds(walk)[0])
 	await create_timer(0.1).timeout
-	_assert(walk.finds.list().is_empty() and float(sim.quests.quest_states["heart_pella_3"]["progress"]["o0"]) == 1.0, "picked up")
+	_assert(_quest_finds(walk).is_empty() and float(sim.quests.quest_states["heart_pella_3"]["progress"]["o0"]) == 1.0, "picked up")
 
 	# Somebody with a question comes over.
 	sim.quests.board_offers.clear()
@@ -175,3 +175,8 @@ func _test_in_the_harbor() -> void:
 	_assert(came and walk._talking == "npc:mayor_moen", "Ingrid comes over and asks (%s)" % walk._talking)
 	scene.queue_free()
 	await process_frame
+
+
+## Without the things that lie about just for today (#300).
+func _quest_finds(walk: HarborWalk) -> Array[Dictionary]:
+	return walk.finds.list().filter(func(t: Dictionary) -> bool: return str(t["id"]).begins_with("find:"))

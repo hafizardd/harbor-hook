@@ -66,6 +66,9 @@ const UNCOMMON_LUCK_SHARE: float = 0.35
 
 var active_lure_id: String = ""
 var _visitor_ids: Dictionary = {}
+## Today's shoal (#300): this species comes that many times as often.
+var shoal_species: String = ""
+var shoal_boost: float = 1.0
 
 
 func setup(db: SpeciesDB, config: Dictionary, rng: RandomNumberGenerator) -> void:
@@ -78,6 +81,8 @@ func setup(db: SpeciesDB, config: Dictionary, rng: RandomNumberGenerator) -> voi
 	target_count = int(config.get("fish_count", target_count))
 	max_depth = float(config.get("max_depth", max_depth))
 	rare_luck = maxf(1.0, float(config.get("rare_luck", 1.0)))
+	shoal_species = str(config.get("shoal_species", ""))
+	shoal_boost = float(config.get("shoal_boost", 1.0))
 	active_lure_id = str(config.get("active_lure_id", ""))
 	notice_radius_mult = maxf(1.0, float(config.get("notice_radius_mult", 1.0)))
 	stealth = clampf(float(config.get("stealth", 0.0)), 0.0, 0.8)
@@ -309,6 +314,8 @@ func _spawn_weight(sp: Dictionary) -> float:
 	var weight := float(RARITY_SPAWN_WEIGHT.get(rarity, 1.0))
 	if _visitor_ids.has(sp_id):
 		weight *= VISITOR_WEIGHT
+	if sp_id == shoal_species:
+		weight *= shoal_boost
 	if rarity == "uncommon":
 		weight *= 1.0 + (rare_luck - 1.0) * UNCOMMON_LUCK_SHARE
 	elif rarity in ["rare", "epic"]:

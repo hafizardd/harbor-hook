@@ -112,7 +112,7 @@ func _refresh_marks() -> void:
 	_stale = false
 	for id in folk.ids():
 		folk.set_mark(id, sim.talk.mark_of(id))
-	finds.show_things(sim.quests.open_finds())
+	finds.show_things(sim.quests.open_finds() + sim.today.open_things())
 
 
 func is_on_foot() -> bool:
@@ -175,6 +175,7 @@ func set_paused(on: bool) -> void:
 	_hinted_pause = false
 	walker.set_frozen(on)
 	folk.set_paused(on)
+	finds.set_paused(on)
 
 
 # --- Every frame ---
@@ -339,7 +340,7 @@ func use(thing: Dictionary) -> void:
 	if id.begins_with("npc:") or id.begins_with("crew:"):
 		_talk(id)
 		return
-	if id.begins_with("find:"):
+	if id.begins_with("find:") or id.begins_with("today:"):
 		_pick_up(thing)
 		return
 	var action := str(thing["action"])
@@ -358,10 +359,19 @@ func use(thing: Dictionary) -> void:
 
 
 func _pick_up(thing: Dictionary) -> void:
+	var id := str(thing["id"])
 	if walker.visible:
 		walker.face(thing["at"])
-		walker.pick_up()
-	if sim.quests.on_find(str(thing["id"])):
+		if str(thing["detail"]) != "Talk":
+			walker.pick_up()
+	if id.begins_with("today:"):
+		var got := sim.today.take(id)
+		if not got.is_empty():
+			hud.show_find(got)
+		if str(thing["detail"]) == "Talk" and hud.is_story_playing():
+			_talking = id
+			_watch_talk(thing["at"])
+	elif sim.quests.on_find(id):
 		hud.show_toast(Loc.f("Found: %s", str(thing["name"])))
 	_near = {}
 	_stale = true
@@ -406,12 +416,20 @@ func _talk(id: String) -> void:
 		_tag.visible = false
 		if walker.visible:
 			var other := folk.node_of(who) if id.begins_with("npc:") else _staff_node(who)
-			var middle := (walker.global_position + other.global_position) * 0.5
-			# The dialogue card covers the lower third, so the two stand above the middle.
-			rig.set_talking(true, _talk_yaw(walker.spot(), Vector2(other.position.x, other.position.z)), middle + Vector3(0.0, -0.35, 0.0))
-			walker.show_marker(false)
+			_watch_talk(Vector2(other.position.x, other.position.z))
 	else:
 		_end_talk()
+
+
+## Brings the camera close to the player and the person standing at a spot.
+func _watch_talk(at: Vector2) -> void:
+	_tag.visible = false
+	if not walker.visible:
+		return
+	var middle := (walker.position + Vector3(at.x, map.floor_at(at.x, at.y), at.y)) * 0.5
+	# The dialogue card covers the lower third, so the two stand above the middle.
+	rig.set_talking(true, _talk_yaw(walker.spot(), at), middle + Vector3(0.0, -0.35, 0.0))
+	walker.show_marker(false)
 
 
 func _on_dialogue_finished(_id: String) -> void:

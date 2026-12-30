@@ -1,0 +1,814 @@
+{
+  "version": 1,
+  "_note": "What is different today (#300, SimToday). One happening a day, not again within a week, plus two small finds and now and then a letter in a bottle. `spots` and `visitor_spots` are [x, z] on the WalkMap.",
+  "spots": [
+    [
+      -0.6,
+      -12.2
+    ],
+    [
+      3.9,
+      -14.4
+    ],
+    [
+      -6.2,
+      -8.4
+    ],
+    [
+      12.5,
+      -12.8
+    ],
+    [
+      -15.2,
+      3.0
+    ],
+    [
+      -15.0,
+      3.4
+    ],
+    [
+      12.6,
+      -3.6
+    ],
+    [
+      10.4,
+      -5.0
+    ],
+    [
+      -9.2,
+      -6.6
+    ],
+    [
+      -12.0,
+      -7.6
+    ],
+    [
+      -0.2,
+      -15.5
+    ],
+    [
+      -4.4,
+      -15.6
+    ],
+    [
+      1.4,
+      -8.9
+    ],
+    [
+      -3.3,
+      -18.7
+    ],
+    [
+      -15.2,
+      -4.1
+    ],
+    [
+      14.0,
+      -12.0
+    ],
+    [
+      4.4,
+      5.6
+    ],
+    [
+      14.2,
+      -5.9
+    ]
+  ],
+  "visitor_spots": [
+    [
+      0.4,
+      -11.2
+    ],
+    [
+      -1.2,
+      -15.2
+    ],
+    [
+      -5.9,
+      -7.9
+    ],
+    [
+      9.2,
+      -5.2
+    ],
+    [
+      -9.6,
+      -5.6
+    ]
+  ],
+  "happenings": [
+    {
+      "id": "shoal_sardine",
+      "kind": "water",
+      "line": "A shoal of sardines has come in close to the pier.",
+      "species": "sardine",
+      "boost": 6.0
+    },
+    {
+      "id": "shoal_herring",
+      "kind": "water",
+      "line": "Herring are jumping off the end of the pier.",
+      "species": "herring",
+      "boost": 6.0
+    },
+    {
+      "id": "shoal_mackerel",
+      "kind": "water",
+      "line": "Mackerel are chasing small fry through the cove.",
+      "species": "mackerel",
+      "boost": 6.0
+    },
+    {
+      "id": "fog_rare",
+      "kind": "water",
+      "line": "Fog on the water. On mornings like this the shy fish come close.",
+      "luck": 1.6,
+      "when": {
+        "weather": [
+          "fog"
+        ]
+      }
+    },
+    {
+      "id": "glass_sea",
+      "kind": "water",
+      "line": "The sea is as still as glass today. Good for rare fish.",
+      "luck": 1.35,
+      "when": {
+        "weather": [
+          "clear",
+          "cloudy"
+        ]
+      }
+    },
+    {
+      "id": "mainland_buyer",
+      "kind": "market",
+      "line": "A mainland cook is short of %s. Every buyer pays more for it today.",
+      "bonus": 0.35
+    },
+    {
+      "id": "wedding",
+      "kind": "market",
+      "line": "A wedding on the slope needs %s. It sells for more today.",
+      "bonus": 0.3
+    },
+    {
+      "id": "painter",
+      "kind": "visitor",
+      "line": "A painter has set up her easel in town.",
+      "model": "visitor_painter",
+      "who": "Painter",
+      "text": "I've been trying to paint your harbor since sunrise. It keeps moving. What color would you call that water?",
+      "choices": [
+        {
+          "label": "Green, like old glass",
+          "text": "Old glass! Yes. I'll hang it in the city with your harbor's name under it.",
+          "effects": [
+            {
+              "type": "reputation",
+              "amount": 0.05
+            }
+          ]
+        },
+        {
+          "label": "Depends who's looking",
+          "text": "Hm. That's worth more than a color. Take this, I sold a sketch this morning.",
+          "effects": [
+            {
+              "type": "money",
+              "amount": 25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lost_tourist",
+      "kind": "visitor",
+      "line": "A visitor is walking round in circles in town.",
+      "model": "visitor_lost_tourist",
+      "who": "Lost visitor",
+      "text": "Excuse me. The map says there's a hotel here. The map is from before I was born.",
+      "choices": [
+        {
+          "label": "Send him to Pella",
+          "text": "Soup and a room upstairs? That beats a hotel. Thank you!",
+          "effects": [
+            {
+              "type": "change_hearts",
+              "npc_id": "pella",
+              "delta": 0.15
+            },
+            {
+              "type": "reputation",
+              "amount": 0.02
+            }
+          ]
+        },
+        {
+          "label": "Draw him a new map",
+          "text": "You even drew the gull. I'll pay you for this, no, I insist.",
+          "effects": [
+            {
+              "type": "money",
+              "amount": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "broken_rod",
+      "kind": "visitor",
+      "line": "A boy sits on the quay with a broken rod.",
+      "model": "visitor_broken_rod",
+      "who": "Boy with a rod",
+      "text": "It was Grandpa's. It broke on the very first cast. Do you think he'll notice?",
+      "choices": [
+        {
+          "label": "Mend it together",
+          "text": "You wind the thread the way he does! I'm going to be a fisher too. A better one than you.",
+          "effects": [
+            {
+              "type": "know_how",
+              "amount": 2
+            },
+            {
+              "type": "reputation",
+              "amount": 0.03
+            }
+          ]
+        },
+        {
+          "label": "Tell Grandpa the truth",
+          "text": "He laughed! He broke it himself, years ago. He said to give you this.",
+          "effects": [
+            {
+              "type": "money",
+              "amount": 15
+            },
+            {
+              "type": "know_how",
+              "amount": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "old_sailor",
+      "kind": "visitor",
+      "line": "Someone from the old fleet has come back for a day.",
+      "model": "visitor_old_sailor",
+      "who": "Old sailor",
+      "text": "I only came to see if it was still here. I left on the Grete. Twelve of us stood at the rail and nobody waved.",
+      "choices": [
+        {
+          "label": "The harbor is waking up again",
+          "text": "I saw the boats. I'll tell the others. Some of them still have the keys to their houses.",
+          "effects": [
+            {
+              "type": "reputation",
+              "amount": 0.07
+            }
+          ]
+        },
+        {
+          "label": "Did you know my aunt?",
+          "text": "Solveig? She paid my ticket. She paid for half of us. She never told you? Then I shouldn't have either.",
+          "effects": [
+            {
+              "type": "know_how",
+              "amount": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reporter",
+      "kind": "visitor",
+      "line": "A reporter from the mainland is asking questions.",
+      "model": "visitor_reporter",
+      "who": "Reporter",
+      "text": "My editor wants a sad story about a dying island. Is this one dying?",
+      "choices": [
+        {
+          "label": "Come and see the fish",
+          "text": "Oh, he'll hate this. It isn't sad at all. Page three, with a photograph!",
+          "effects": [
+            {
+              "type": "reputation",
+              "amount": 0.08
+            }
+          ]
+        },
+        {
+          "label": "Ask the mayor",
+          "text": "She talked for two hours and gave me a list of windows. I think I'm moving here.",
+          "effects": [
+            {
+              "type": "change_hearts",
+              "npc_id": "mayor_moen",
+              "delta": 0.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bird_watcher",
+      "kind": "visitor",
+      "line": "A bird-watcher is lying in the grass, very still.",
+      "model": "visitor_bird_watcher",
+      "who": "Bird-watcher",
+      "text": "Shh. Behind you. No, don't turn round. It has a fish in its beak and I think it's one of yours.",
+      "choices": [
+        {
+          "label": "Stand very still",
+          "text": "It's gone. Four minutes! You're the first person who stayed quiet. They fish where the fry are, you know. Look there.",
+          "effects": [
+            {
+              "type": "know_how",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "label": "Shout \"Thief!\"",
+          "text": "Well, it dropped the fish. And this shiny thing from its nest. You'd better have it.",
+          "effects": [
+            {
+              "type": "money",
+              "amount": 18
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fiddler",
+      "kind": "visitor",
+      "line": "Somebody is playing the fiddle in town.",
+      "model": "visitor_fiddler",
+      "who": "Fiddler",
+      "text": "I play one tune on every island. People here used to know a song about a red lantern. Can you hum it?",
+      "choices": [
+        {
+          "label": "Hum what you remember",
+          "text": "That's not it at all. It's better! I'll call it after your pier.",
+          "effects": [
+            {
+              "type": "reputation",
+              "amount": 0.05
+            }
+          ]
+        },
+        {
+          "label": "Ebbe will know it",
+          "text": "He sang all nine verses. Two of them aren't fit for children. Here, my share of the hat.",
+          "effects": [
+            {
+              "type": "money",
+              "amount": 12
+            },
+            {
+              "type": "change_hearts",
+              "npc_id": "old_ebbe",
+              "delta": 0.1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inspector",
+      "kind": "visitor",
+      "line": "A scales inspector is checking the harbor today.",
+      "model": "visitor_inspector",
+      "who": "Inspector",
+      "text": "Your scales are four grams off. In the customer's favor. In nineteen years I have never seen that.",
+      "choices": [
+        {
+          "label": "Leave it like that",
+          "text": "I'll write \"accurate\". And I'll tell people where to buy their fish.",
+          "effects": [
+            {
+              "type": "reputation",
+              "amount": 0.06
+            }
+          ]
+        },
+        {
+          "label": "Set it right, please",
+          "text": "Done. And I'll show you how to read the small weights, it saves you money.",
+          "effects": [
+            {
+              "type": "know_how",
+              "amount": 2
+            },
+            {
+              "type": "money",
+              "amount": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lost_hat",
+      "kind": "lost",
+      "line": "The wind took somebody's hat last night.",
+      "things": [
+        {
+          "thing": "A captain's hat",
+          "prop": "hat",
+          "text": "It's Hal's. He pretends he hadn't noticed it was gone.",
+          "effects": [
+            {
+              "type": "change_hearts",
+              "npc_id": "captain_hal",
+              "delta": 0.15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lost_glasses",
+      "kind": "lost",
+      "line": "Somebody in town can't see a thing today.",
+      "things": [
+        {
+          "thing": "A pair of glasses",
+          "prop": "glasses",
+          "text": "Noor's reading glasses. She had been writing with her nose on the page.",
+          "effects": [
+            {
+              "type": "change_hearts",
+              "npc_id": "noor_haddad",
+              "delta": 0.15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lost_scarf",
+      "kind": "lost",
+      "line": "Pella has turned the whole café upside down.",
+      "things": [
+        {
+          "thing": "A red scarf",
+          "prop": "scarf",
+          "text": "Pella's scarf. She ties it on and the shutters go up again.",
+          "effects": [
+            {
+              "type": "change_hearts",
+              "npc_id": "pella",
+              "delta": 0.15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lost_hammer",
+      "kind": "lost",
+      "line": "There is no hammering from the slipway today. Odd.",
+      "things": [
+        {
+          "thing": "A worn hammer",
+          "prop": "tool",
+          "text": "Gunnar's hammer. \"I put it exactly there,\" he says. He did not.",
+          "effects": [
+            {
+              "type": "change_hearts",
+              "npc_id": "gunnar",
+              "delta": 0.15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lost_thermos",
+      "kind": "lost",
+      "line": "The ferry captain is in a bad mood this morning.",
+      "things": [
+        {
+          "thing": "A thermos",
+          "prop": "bottle",
+          "text": "Juno's thermos, and the tea is still warm. She pours you the first cup.",
+          "effects": [
+            {
+              "type": "change_hearts",
+              "npc_id": "juno_park",
+              "delta": 0.15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lost_knife",
+      "kind": "lost",
+      "line": "Mara is looking under every bench on the quay.",
+      "things": [
+        {
+          "thing": "A folding knife",
+          "prop": "tool",
+          "text": "Mara's knife. She says you owe her nothing for finding it, which is how she says thank you.",
+          "effects": [
+            {
+              "type": "change_hearts",
+              "npc_id": "mara_quinn",
+              "delta": 0.15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crates_ashore",
+      "kind": "hunt",
+      "line": "Crates have washed ashore after the wind.",
+      "when": {
+        "weather": [
+          "windy",
+          "rain",
+          "cloudy",
+          "storm"
+        ]
+      },
+      "things": [
+        {
+          "thing": "A crate of rope",
+          "prop": "box",
+          "text": "Good rope, hardly wet.",
+          "effects": [
+            {
+              "type": "money",
+              "amount": 16
+            }
+          ]
+        },
+        {
+          "thing": "A crate of oranges",
+          "prop": "box",
+          "text": "Oranges! The children on the slope are quicker than you.",
+          "effects": [
+            {
+              "type": "reputation",
+              "amount": 0.03
+            }
+          ]
+        },
+        {
+          "thing": "An empty crate",
+          "prop": "box",
+          "text": "Empty. Gunnar still pays for the boards.",
+          "effects": [
+            {
+              "type": "money",
+              "amount": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "treasure_game",
+      "kind": "hunt",
+      "line": "The children have hidden a treasure and left clues.",
+      "things": [
+        {
+          "thing": "A clue in crayon",
+          "prop": "letter",
+          "text": "\"The tresure is NOT here.\" Good to know.",
+          "effects": [
+            {
+              "type": "know_how",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "thing": "Another clue",
+          "prop": "letter",
+          "text": "A drawing of a cat, or possibly of Gunnar.",
+          "effects": [
+            {
+              "type": "know_how",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "thing": "The treasure",
+          "prop": "box",
+          "text": "Two shells, a button and a coin. You leave a new shell in the box.",
+          "effects": [
+            {
+              "type": "money",
+              "amount": 10
+            },
+            {
+              "type": "reputation",
+              "amount": 0.04
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nets_loose",
+      "kind": "hunt",
+      "line": "The storm ropes came loose and floats lie everywhere.",
+      "things": [
+        {
+          "thing": "A glass float",
+          "prop": "float",
+          "text": "Hand-blown, from before the war. The shop gives you a fair price.",
+          "effects": [
+            {
+              "type": "money",
+              "amount": 14
+            }
+          ]
+        },
+        {
+          "thing": "A cork float",
+          "prop": "float",
+          "text": "Back on the net it goes.",
+          "effects": [
+            {
+              "type": "know_how",
+              "amount": 1
+            }
+          ]
+        },
+        {
+          "thing": "A painted float",
+          "prop": "float",
+          "text": "Red and white, your aunt's colors. You keep this one.",
+          "effects": [
+            {
+              "type": "know_how",
+              "amount": 2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "small": [
+    {
+      "thing": "A spiral shell",
+      "prop": "shell",
+      "text": "Juno buys them for the ferry window.",
+      "effects": [
+        {
+          "type": "money",
+          "amount": 6
+        }
+      ]
+    },
+    {
+      "thing": "A fan shell",
+      "prop": "shell",
+      "text": "Whole, not one chip. A visitor would pay for that.",
+      "effects": [
+        {
+          "type": "money",
+          "amount": 8
+        }
+      ]
+    },
+    {
+      "thing": "A piece of driftwood",
+      "prop": "plank",
+      "text": "Dry and light. Gunnar takes it for kindling.",
+      "effects": [
+        {
+          "type": "money",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "thing": "A twisted branch",
+      "prop": "plank",
+      "text": "It looks like an eel. You learn something about eels.",
+      "effects": [
+        {
+          "type": "know_how",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "thing": "Wild thyme",
+      "prop": "herbs",
+      "text": "Pella will put it in the soup.",
+      "effects": [
+        {
+          "type": "change_hearts",
+          "npc_id": "pella",
+          "delta": 0.05
+        }
+      ]
+    },
+    {
+      "thing": "Sea fennel",
+      "prop": "herbs",
+      "text": "It smells of salt and lemon. Pella is delighted.",
+      "effects": [
+        {
+          "type": "change_hearts",
+          "npc_id": "pella",
+          "delta": 0.05
+        }
+      ]
+    },
+    {
+      "thing": "An old coin",
+      "prop": "coin",
+      "text": "Worn smooth. It still buys a coffee.",
+      "effects": [
+        {
+          "type": "money",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "thing": "A gull's feather",
+      "prop": "feather",
+      "text": "Noor writes down the date and thanks you twice.",
+      "effects": [
+        {
+          "type": "change_hearts",
+          "npc_id": "noor_haddad",
+          "delta": 0.05
+        }
+      ]
+    },
+    {
+      "thing": "A brass hook",
+      "prop": "coin",
+      "text": "Bent, but good brass.",
+      "effects": [
+        {
+          "type": "money",
+          "amount": 7
+        }
+      ]
+    },
+    {
+      "thing": "A page of knots",
+      "prop": "letter",
+      "text": "Seven knots, neatly drawn. You try them all.",
+      "effects": [
+        {
+          "type": "know_how",
+          "amount": 1
+        }
+      ]
+    }
+  ],
+  "letters": [
+    {
+      "text": "Whoever finds this: I'm testing whether a bottle thrown from the pier comes back to the pier. If you are me, put the kettle on. S."
+    },
+    {
+      "text": "It came back! Three weeks. So this bay keeps what you give it. I'll go on writing, then. It's cheaper than a diary and the sea doesn't interrupt."
+    },
+    {
+      "text": "The last boats left today. Everybody was very polite. I gave out sandwiches as if it were a picnic. Afterward I sat in the shack and couldn't find one thing to be angry at."
+    },
+    {
+      "text": "I paid some of the tickets. Don't tell Ingrid, she'd put it in a ledger. If people have to go, they should at least go with something in their pocket."
+    },
+    {
+      "text": "My sister's child stayed with me this summer. Fell in twice, laughed both times, asked what every single fish was called. I made up four of the names. I hope they never check."
+    },
+    {
+      "text": "A man in clean boots came with a pen. I gave him coffee. He looked at the water for a long time and I thought: you've lost one of these already, haven't you?"
+    },
+    {
+      "text": "The lamp is out and Ebbe won't talk about it. I steered home by the church bell. I've never told him I could hear he was crying. I brought him coffee."
+    },
+    {
+      "text": "The doctor on the mainland is very young and very kind and used the word \"seasons\". I told him we have four of them here. He didn't laugh. So it's like that."
+    },
+    {
+      "text": "I've been thinking about who gets the pier. It should be somebody who falls in and laughs. I've started the letter four times. How do you ask a person to come to a place where everybody left?"
+    },
+    {
+      "text": "Last bottle. If you're the one who fell in twice: the four names were blue gurgler, Tuesday fish, old Henrik and the shy one. I saw the shy one again this morning. It's still here. So am I, a bit. S."
+    }
+  ]
+}

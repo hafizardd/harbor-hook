@@ -354,6 +354,8 @@ func apply_effects(effects: Array) -> Array[String]:
 			"accept_quest":
 				if bool(s.quests.accept_side_quest(str(eff.get("quest_id", ""))).get("ok", false)):
 					notes.append("New quest")
+			"visitor_done":
+				s.today.visitor_done()
 			"ask_later":
 				s.talk.ask_later(str(eff.get("npc_id", "")))
 			"hand_over":
