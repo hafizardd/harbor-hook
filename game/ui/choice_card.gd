@@ -99,7 +99,7 @@ static func fact_row(icon_name: String, line: String, color: Color = HudIcons.IN
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	row.add_theme_constant_override("separation", 7)
+	row.add_theme_constant_override("separation", 8)
 	row.add_child(icon_rect(icon_name, 16.0))
 	var lbl := Label.new()
 	lbl.text = line

@@ -94,7 +94,7 @@ func _build_harbor_row() -> void:
 		b.tooltip_text = "You are here" if hid == here else Loc.f("Sail to %s (V for the next harbor)", h.name)
 		if hid == here:
 			# "You are here" is a state, not a dead button.
-			var st := _flat(Color(1.0, 0.97, 0.90), 7, 6.0, 5.0)
+			var st := _flat(Color(1.0, 0.97, 0.90), 8, 6.0, 4.0)
 			st.border_color = HarborHUD.ACCENT_ORANGE
 			st.set_border_width_all(2)
 			b.add_theme_stylebox_override("disabled", st)
@@ -106,11 +106,11 @@ func _build_harbor_row() -> void:
 
 func _build_tabs(h: SimHarbor) -> void:
 	var wrap := PanelContainer.new()
-	var sb := _flat(Color(0.925, 0.890, 0.820), 9, 3.0, 3.0)
+	var sb := _flat(Color(0.925, 0.890, 0.820), 8, 4.0, 4.0)
 	wrap.add_theme_stylebox_override("panel", sb)
 	content.add_child(wrap)
 	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 3)
+	tabs.add_theme_constant_override("separation", 4)
 	wrap.add_child(tabs)
 	for spec: Array in [["harbor", "Overview" if h.is_home() else "Manager"], ["freight", "Freight"], ["reports", "Reports"]]:
 		var tid := str(spec[0])
@@ -124,7 +124,7 @@ func _build_tabs(h: SimHarbor) -> void:
 		b.custom_minimum_size = Vector2(0, 28)
 		b.add_theme_font_override("font", HEADING_FONT)
 		b.add_theme_font_size_override("font_size", 12)
-		var st := _flat(Color(1.0, 0.99, 0.96) if active else Color(0, 0, 0, 0), 7, 6.0, 3.0)
+		var st := _flat(Color(1.0, 0.99, 0.96) if active else Color(0, 0, 0, 0), 8, 6.0, 4.0)
 		if active:
 			st.border_color = Color(0.82, 0.74, 0.62)
 			st.set_border_width_all(1)
@@ -183,7 +183,7 @@ func _build_charter(col: VBoxContainer, head: HBoxContainer, def: Dictionary) ->
 	var info := sim.branches.charter_info(bid)
 	_text(col, str(def["description"]), 12, HarborHUD.INK_MUTED, false, true)
 	for reason: Variant in info["reasons"]:
-		var row := _row(col, 5)
+		var row := _row(col, 4)
 		_icon(row, "lock", 13, HarborHUD.INK_MUTED)
 		_text(row, str(reason), 12, HarborHUD.INK_MUTED, false, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if bool(info["buyable"]):
@@ -213,12 +213,12 @@ func _build_manager(h: SimHarbor) -> void:
 	add_section("Harbor manager")
 	var mgr := sim.branches.get_manager(h)
 	if not mgr.is_empty():
-		var row := _row(_card("ManagerCard"), 10)
+		var row := _row(_card("ManagerCard"), 12)
 		_portrait(row, mgr, 48)
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		col.add_theme_constant_override("separation", 1)
+		col.add_theme_constant_override("separation", 0)
 		row.add_child(col)
 		_text(col, Loc.f("%s, Clerk Lv.%d", [str(mgr["name"]), int(mgr["level"])]), 14, INK, true)
 		var perk := Loc.f("Harbor Manager perk: sales +%d%%, freight -%d%%.", [
@@ -242,7 +242,7 @@ func _build_manager(h: SimHarbor) -> void:
 		return
 	for m in candidates:
 		var sid := str(m["id"])
-		var row := _row(card, 10)
+		var row := _row(card, 12)
 		_portrait(row, m, 40)
 		var name_lbl := _text(row, Loc.f("%s, Clerk Lv.%d", [str(m["name"]), int(m["level"])]), 13, INK, true)
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -361,7 +361,7 @@ func _build_log(h: SimHarbor) -> void:
 	add_section("Office log, today")
 	var card := _card("ManagerLog")
 	for line in h.log_lines:
-		var row := _row(card, 5)
+		var row := _row(card, 4)
 		_icon(row, "check", 12)
 		_text(row, line, 12, INK, false, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -426,7 +426,7 @@ func _build_quick_picks() -> void:
 	var counts := {}
 	for c in sim.cold_store:
 		counts[str(c["grade"])] = int(counts.get(str(c["grade"]), 0)) + 1
-	var row := _row(content, 5)
+	var row := _row(content, 4)
 	for g in SimHarbor.GRADES:
 		if not counts.has(g):
 			continue
@@ -661,7 +661,7 @@ func _flat(bg: Color, radius: int, pad_x: float, pad_y: float) -> StyleBoxFlat:
 func _card(node_name: String) -> VBoxContainer:
 	var card := PanelContainer.new()
 	card.name = node_name
-	var sb := _flat(PLATE_BG, 8, 10.0, 8.0)
+	var sb := _flat(PLATE_BG, 8, 12.0, 8.0)
 	sb.border_color = Color(PLATE_BORDER.r, PLATE_BORDER.g, PLATE_BORDER.b, 0.55)
 	sb.set_border_width_all(1)
 	sb.border_width_bottom = 3
@@ -713,7 +713,7 @@ func _picture(parent: Node, tex: Texture2D, px: int) -> void:
 
 func _badge(parent: Node, text: String, color: Color) -> PanelContainer:
 	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", _flat(color, 6, 6.0, 1.0))
+	pc.add_theme_stylebox_override("panel", _flat(color, 6, 6.0, 0.0))
 	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	parent.add_child(pc)
 	_text(pc, text, 11, Color.WHITE, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -775,7 +775,7 @@ func _tiles(parent: Node, specs: Array) -> void:
 	for s: Array in specs:
 		var pc := PanelContainer.new()
 		pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pc.add_theme_stylebox_override("panel", _flat(Color(0.955, 0.928, 0.875), 7, 4.0, 4.0))
+		pc.add_theme_stylebox_override("panel", _flat(Color(0.955, 0.928, 0.875), 8, 4.0, 4.0))
 		row.add_child(pc)
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 0)

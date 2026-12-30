@@ -103,9 +103,9 @@ func _build_kpi_strip() -> void:
 	strip.name = "AquariumKpiStrip"
 	strip.add_theme_constant_override("separation", 6)
 	content.add_child(strip)
-	_ledger_stat(strip, "Visitors/d", "%d" % int(fc["visitors"]))
+	_ledger_stat(strip, "Visitors a day", "%d" % int(fc["visitors"]))
 	_vrule(strip)
-	_ledger_stat(strip, "Income/d", Money.text(float(fc["income"])))
+	_ledger_stat(strip, "Income a day", Money.text(float(fc["income"])))
 	_vrule(strip)
 	_ledger_stat(strip, "Total Earned", Money.text(aq.total_income))
 	_vrule(strip)
@@ -246,16 +246,16 @@ func _build_tank_card(idx: int, tank: Dictionary, has_live: bool) -> void:
 	sb.border_color = RULE_COLOR
 	sb.set_border_width_all(1)
 	sb.border_width_bottom = 2
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 10.0
-	sb.content_margin_right = 10.0
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 12.0
+	sb.content_margin_right = 12.0
 	sb.content_margin_top = 8.0
 	sb.content_margin_bottom = 8.0
 	card.add_theme_stylebox_override("panel", sb)
 	content.add_child(card)
 
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	card.add_child(row)
 
 	if tank.is_empty():
@@ -341,7 +341,7 @@ func _build_tank_card(idx: int, tank: Dictionary, has_live: bool) -> void:
 	fresh_row.add_child(bar)
 
 	var actions := VBoxContainer.new()
-	actions.add_theme_constant_override("separation", 3)
+	actions.add_theme_constant_override("separation", 4)
 	row.add_child(actions)
 	if has_live:
 		var swap_btn := Button.new()
@@ -387,7 +387,7 @@ func _build_trophies_tab() -> void:
 	for tr: Dictionary in trophies:
 		var sp := sim.species_db.get_by_id(str(tr.get("species_id", "")))
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
+		row.add_theme_constant_override("separation", 12)
 		content.add_child(row)
 		var pic := TextureRect.new()
 		var tex := _fish_card_texture(sp, str(tr.get("morph", "normal")))
@@ -480,7 +480,7 @@ func _label(parent: Node, font_sz: int, heading: bool, wrap: bool = false) -> La
 func _ledger_stat(parent: Node, label_txt: String, val_txt: String) -> void:
 	var vb := VBoxContainer.new()
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.add_theme_constant_override("separation", 1)
+	vb.add_theme_constant_override("separation", 0)
 	parent.add_child(vb)
 	var v := _label(vb, 14, true)
 	v.text = val_txt

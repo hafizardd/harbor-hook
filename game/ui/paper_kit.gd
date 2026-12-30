@@ -50,7 +50,7 @@ static func struck(text: String, px: int) -> Label:
 ## "Done" on the left, "3 of 5" on the right and a line below.
 static func heading(text: String, right: String = "") -> VBoxContainer:
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 1)
+	col.add_theme_constant_override("separation", 0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -241,7 +241,7 @@ class InkBar extends Control:
 		sb.bg_color = Color("#FFFDF5")
 		sb.border_color = HarborKit.INK_DARK
 		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(3)
+		sb.set_corner_radius_all(4)
 		draw_style_box(sb, Rect2(Vector2.ZERO, size))
 		if share > 0.0:
 			var fill := StyleBoxFlat.new()
@@ -278,8 +278,8 @@ class IndexTab extends Button:
 		sb.bg_color = HarborKit.SELECT_YELLOW if active else (color.lightened(0.14) if is_hovered() else color)
 		sb.border_color = HarborKit.INK_DARK
 		sb.set_border_width_all(2)
-		sb.corner_radius_top_right = 7
-		sb.corner_radius_bottom_right = 7
+		sb.corner_radius_top_right = 8
+		sb.corner_radius_bottom_right = 8
 		sb.shadow_color = Color(0, 0, 0, 0.20)
 		sb.shadow_size = 3
 		sb.shadow_offset = Vector2(1, 2)

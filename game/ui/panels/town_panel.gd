@@ -51,7 +51,7 @@ func _init() -> void:
 
 func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	super.setup(p_hud, p_sim)
-	use_object_shell("cork", "red_roof", {"frame_pad": 10.0, "body_pad_x": 10.0, "body_pad_y": 8.0})
+	use_object_shell("cork", "red_roof", {"frame_pad": 12.0, "body_pad_x": 12.0, "body_pad_y": 8.0})
 
 
 func get_title() -> String:
@@ -234,7 +234,7 @@ func _build_npcs_tab() -> void:
 
 	var split := HBoxContainer.new()
 	split.name = "TownsfolkSplit"
-	split.add_theme_constant_override("separation", 10)
+	split.add_theme_constant_override("separation", 12)
 	split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	split.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(split)
@@ -249,8 +249,8 @@ func _build_npcs_tab() -> void:
 	var grid := GridContainer.new()
 	grid.name = "NpcPhotoGrid"
 	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 5)
-	grid.add_theme_constant_override("v_separation", 5)
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left_col.add_child(grid)
@@ -283,7 +283,7 @@ func _build_npc_polaroid(npc: Dictionary, selected: bool) -> Control:
 		s.bg_color = HarborKit.PAPER_BG
 		s.border_color = CARD_BORDER
 		s.set_border_width_all(1)
-		s.set_corner_radius_all(3)
+		s.set_corner_radius_all(4)
 		s.content_margin_left = 4.0
 		s.content_margin_right = 4.0
 		s.content_margin_top = 6.0
@@ -308,10 +308,10 @@ func _build_npc_polaroid(npc: Dictionary, selected: bool) -> Control:
 		s.border_color = Color("#D2C6AF")
 		s.set_border_width_all(1)
 		s.set_corner_radius_all(2)
-		s.content_margin_left = 1.0
-		s.content_margin_right = 1.0
-		s.content_margin_top = 1.0
-		s.content_margin_bottom = 1.0
+		s.content_margin_left = 0.0
+		s.content_margin_right = 0.0
+		s.content_margin_top = 0.0
+		s.content_margin_bottom = 0.0
 		return s
 	)
 	photo.add_theme_stylebox_override("panel", photo_sb)
@@ -371,7 +371,7 @@ func _build_npc_polaroid(npc: Dictionary, selected: bool) -> Control:
 
 	var hrow := HBoxContainer.new()
 	hrow.alignment = BoxContainer.ALIGNMENT_CENTER
-	hrow.add_theme_constant_override("separation", 3)
+	hrow.add_theme_constant_override("separation", 4)
 	hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(hrow)
 
@@ -394,7 +394,7 @@ func _build_npc_polaroid(npc: Dictionary, selected: bool) -> Control:
 	var empty_sb := get_cached_style("polaroid_hit_empty", func() -> StyleBox:
 		var s := StyleBoxFlat.new()
 		s.bg_color = Color(0, 0, 0, 0)
-		s.set_corner_radius_all(3)
+		s.set_corner_radius_all(4)
 		return s
 	)
 	var hover_sb := get_cached_style("polaroid_hit_hover", func() -> StyleBox:
@@ -402,7 +402,7 @@ func _build_npc_polaroid(npc: Dictionary, selected: bool) -> Control:
 		s.bg_color = Color(0.11, 0.17, 0.19, 0.10)
 		s.border_color = HarborKit.INK_DARK
 		s.set_border_width_all(2)
-		s.set_corner_radius_all(3)
+		s.set_corner_radius_all(4)
 		return s
 	)
 	hit.add_theme_stylebox_override("normal", empty_sb)
@@ -442,7 +442,7 @@ func _status_corner_badge(icon_name: String) -> PanelContainer:
 	sb.bg_color = HarborKit.PAPER_BG
 	sb.border_color = HarborKit.INK_DARK
 	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
+	sb.set_corner_radius_all(4)
 	sb.content_margin_left = 2.0
 	sb.content_margin_right = 2.0
 	sb.content_margin_top = 2.0
@@ -460,10 +460,10 @@ func _status_corner_badge(icon_name: String) -> PanelContainer:
 func _build_npc_legend() -> PanelContainer:
 	var strip := PanelContainer.new()
 	strip.name = "TownsfolkLegend"
-	strip.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 8.0, 5.0))
+	strip.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 8.0, 4.0))
 	var flow := HFlowContainer.new()
 	flow.alignment = FlowContainer.ALIGNMENT_CENTER
-	flow.add_theme_constant_override("h_separation", 10)
+	flow.add_theme_constant_override("h_separation", 12)
 	flow.add_theme_constant_override("v_separation", 4)
 	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	strip.add_child(flow)
@@ -499,16 +499,16 @@ func _build_npc_detail_card(npc: Dictionary) -> Control:
 	var hearts := float(npc.get("hearts", 0.0))
 	var hearts_int := int(floor(hearts))
 
-	var sheet := HarborKit.make_pinned_paper(PIN_TEAL, 11.0, 9.0)
+	var sheet := HarborKit.make_pinned_paper(PIN_TEAL, 12.0, 8.0)
 	var root_ctrl := sheet["root"] as Control
 	root_ctrl.name = "NpcDetailCard"
 	root_ctrl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var body := sheet["body"] as VBoxContainer
-	body.add_theme_constant_override("separation", 7)
+	body.add_theme_constant_override("separation", 8)
 
 	# Top row: portrait + name + role + 5 hearts
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 9)
+	top.add_theme_constant_override("separation", 8)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(top)
 
@@ -576,7 +576,7 @@ func _build_npc_detail_card(npc: Dictionary) -> Control:
 	bsb.bg_color = Color("#FBF7EC")
 	bsb.border_color = TEAL_TAG
 	bsb.set_border_width_all(1)
-	bsb.set_corner_radius_all(5)
+	bsb.set_corner_radius_all(6)
 	bsb.content_margin_left = 8.0
 	bsb.content_margin_right = 8.0
 	bsb.content_margin_top = 6.0
@@ -590,7 +590,7 @@ func _build_npc_detail_card(npc: Dictionary) -> Control:
 	bonus_box.add_child(bvb)
 
 	var bhead := HBoxContainer.new()
-	bhead.add_theme_constant_override("separation", 5)
+	bhead.add_theme_constant_override("separation", 4)
 	bhead.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bvb.add_child(bhead)
 
@@ -827,7 +827,7 @@ func _build_board_tab() -> void:
 	content.add_child(intro_sheet["root"] as Control)
 
 	if offers.is_empty():
-		var empty_sheet := HarborKit.make_pinned_paper(PIN_TEAL, 12.0, 10.0)
+		var empty_sheet := HarborKit.make_pinned_paper(PIN_TEAL, 12.0, 12.0)
 		var eb := empty_sheet["body"] as VBoxContainer
 		var elbl := Label.new()
 		elbl.text = "The notice board is quiet today. Advance a few days for fresh requests."
@@ -842,11 +842,11 @@ func _build_board_tab() -> void:
 	for idx in range(offers.size()):
 		var offer: Dictionary = offers[idx]
 		var oid := str(offer.get("id", ""))
-		var sheet := HarborKit.make_pinned_paper(pin_palette[idx % pin_palette.size()], 12.0, 9.0)
+		var sheet := HarborKit.make_pinned_paper(pin_palette[idx % pin_palette.size()], 12.0, 8.0)
 		var root_note := sheet["root"] as Control
 		root_note.name = "BoardOffer_%s" % oid
 		var vb := sheet["body"] as VBoxContainer
-		vb.add_theme_constant_override("separation", 5)
+		vb.add_theme_constant_override("separation", 4)
 
 		var head := HBoxContainer.new()
 		head.add_theme_constant_override("separation", 8)
@@ -956,7 +956,7 @@ func _build_town_tab() -> void:
 
 	# Top cream paper standing strip (EndingMeters)
 	var strip := PanelContainer.new()
-	strip.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 10.0, 6.0))
+	strip.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 12.0, 6.0))
 	content.add_child(strip)
 
 	var grid := HBoxContainer.new()
@@ -1008,7 +1008,7 @@ func _build_town_tab() -> void:
 	var has_ng := sim.story != null and sim.story.ng_plus_count > 0
 	if ending_id != "" or has_loan or has_ng:
 		var status_strip := PanelContainer.new()
-		status_strip.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 10.0, 5.0))
+		status_strip.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 12.0, 4.0))
 		content.add_child(status_strip)
 		var svb := VBoxContainer.new()
 		svb.add_theme_constant_override("separation", 2)
@@ -1096,7 +1096,7 @@ func _standing_metric(parent: Node, big_val: String, suffix_txt: String, caption
 
 	var val_row := HBoxContainer.new()
 	val_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	val_row.add_theme_constant_override("separation", 3)
+	val_row.add_theme_constant_override("separation", 4)
 	val_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(val_row)
 
@@ -1143,8 +1143,8 @@ func _build_project_list_row(proj: Dictionary, selected: bool, show_divider: boo
 	var rsb := StyleBoxFlat.new()
 	rsb.content_margin_left = 6.0
 	rsb.content_margin_right = 6.0
-	rsb.content_margin_top = 5.0
-	rsb.content_margin_bottom = 5.0
+	rsb.content_margin_top = 4.0
+	rsb.content_margin_bottom = 4.0
 	rsb.set_corner_radius_all(4)
 	if selected:
 		rsb.bg_color = Color("#FDF5D7")
@@ -1165,7 +1165,7 @@ func _build_project_list_row(proj: Dictionary, selected: bool, show_divider: boo
 		dsb.draw_center = false
 		dsb.border_color = HarborKit.INK_DARK
 		dsb.set_border_width_all(1)
-		dsb.set_corner_radius_all(5)
+		dsb.set_corner_radius_all(6)
 		dsb.set_content_margin_all(0.0)
 		dark_edge.add_theme_stylebox_override("panel", dsb)
 		dark_edge.add_child(row_box)
@@ -1173,7 +1173,7 @@ func _build_project_list_row(proj: Dictionary, selected: bool, show_divider: boo
 	wrap.add_child(row_outer)
 
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 7)
+	hb.add_theme_constant_override("separation", 8)
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row_box.add_child(hb)
 
@@ -1264,7 +1264,7 @@ func _circle_number_badge(num: int, selected: bool, opened: bool) -> PanelContai
 	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.set_corner_radius_all(11)
+	sb.set_corner_radius_all(12)
 	sb.set_border_width_all(2 if selected else 1)
 	sb.set_content_margin_all(0.0)
 	sb.anti_aliasing_size = 1.0
@@ -1298,14 +1298,14 @@ func _pill_tag(text_val: String, bg: Color, icon_name: String) -> PanelContainer
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 7.0
-	sb.content_margin_right = 7.0
-	sb.content_margin_top = 3.0
-	sb.content_margin_bottom = 3.0
+	sb.content_margin_left = 8.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
 	pc.add_theme_stylebox_override("panel", sb)
 
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 3)
+	hb.add_theme_constant_override("separation", 4)
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(hb)
 
@@ -1332,7 +1332,7 @@ func _pill_tag(text_val: String, bg: Color, icon_name: String) -> PanelContainer
 func _build_restoration_map(projects: Array[Dictionary]) -> PanelContainer:
 	var frame := PanelContainer.new()
 	frame.name = "RestorationMapCard"
-	frame.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 5.0, 5.0))
+	frame.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 4.0, 4.0))
 
 	var canvas := Control.new()
 	canvas.name = "RestorationMapCanvas"
@@ -1437,12 +1437,12 @@ func _build_project_detail_card(proj: Dictionary) -> Control:
 	var opened := bool(proj.get("open", false))
 	var cost := float(proj.get("cost", 0.0))
 
-	var sheet := HarborKit.make_pinned_paper(PIN_CREAM, 9.0, 8.0)
+	var sheet := HarborKit.make_pinned_paper(PIN_CREAM, 8.0, 8.0)
 	var root_ctrl := sheet["root"] as Control
 	root_ctrl.name = "ProjectDetailCard"
 	root_ctrl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var body := sheet["body"] as VBoxContainer
-	body.add_theme_constant_override("separation", 5)
+	body.add_theme_constant_override("separation", 4)
 
 	# Side-by-side Now & Restored 3D thumbnails
 	var thumbs := HBoxContainer.new()
@@ -1475,14 +1475,14 @@ func _build_project_detail_card(proj: Dictionary) -> Control:
 		var dsb := StyleBoxFlat.new()
 		dsb.bg_color = _good_color()
 		dsb.set_corner_radius_all(6)
-		dsb.content_margin_left = 10.0
-		dsb.content_margin_right = 10.0
+		dsb.content_margin_left = 12.0
+		dsb.content_margin_right = 12.0
 		dsb.content_margin_top = 6.0
 		dsb.content_margin_bottom = 6.0
 		done_row.add_theme_stylebox_override("panel", dsb)
 		var dhb := HBoxContainer.new()
 		dhb.alignment = BoxContainer.ALIGNMENT_CENTER
-		dhb.add_theme_constant_override("separation", 5)
+		dhb.add_theme_constant_override("separation", 4)
 		done_row.add_child(dhb)
 		var ck := TextureRect.new()
 		ck.texture = HudIcons.get_icon("tick", Color.WHITE)
@@ -1536,7 +1536,7 @@ func _build_preview_thumb(tex_path: String, caption_txt: String, highlight: bool
 	sb.bg_color = HarborKit.PAPER_BG
 	sb.border_color = HarborKit.SELECT_YELLOW if highlight else CARD_BORDER
 	sb.set_border_width_all(2 if highlight else 1)
-	sb.set_corner_radius_all(3)
+	sb.set_corner_radius_all(4)
 	sb.set_content_margin_all(0.0)
 	frame.add_theme_stylebox_override("panel", sb)
 
@@ -1561,8 +1561,8 @@ func _build_preview_thumb(tex_path: String, caption_txt: String, highlight: bool
 	tag_anchor.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	tag_anchor.grow_horizontal = Control.GROW_DIRECTION_END
 	tag_anchor.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	tag_anchor.add_theme_constant_override("margin_left", 3)
-	tag_anchor.add_theme_constant_override("margin_bottom", 3)
+	tag_anchor.add_theme_constant_override("margin_left", 4)
+	tag_anchor.add_theme_constant_override("margin_bottom", 4)
 	tag_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pic_box.add_child(tag_anchor)
 
@@ -1572,11 +1572,11 @@ func _build_preview_thumb(tex_path: String, caption_txt: String, highlight: bool
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tsb := StyleBoxFlat.new()
 	tsb.bg_color = Color(0.985, 0.96, 0.90, 0.94)
-	tsb.set_corner_radius_all(3)
-	tsb.content_margin_left = 5.0
-	tsb.content_margin_right = 5.0
+	tsb.set_corner_radius_all(4)
+	tsb.content_margin_left = 4.0
+	tsb.content_margin_right = 4.0
 	tsb.content_margin_top = 0.0
-	tsb.content_margin_bottom = 1.0
+	tsb.content_margin_bottom = 0.0
 	tag.add_theme_stylebox_override("panel", tsb)
 	tag_anchor.add_child(tag)
 

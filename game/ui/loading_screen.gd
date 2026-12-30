@@ -82,12 +82,12 @@ func _build_ui() -> void:
 	var paper := PanelContainer.new()
 	paper.name = "LoadingPaper"
 	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	paper.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 22.0, 18.0))
+	paper.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 24.0, 16.0))
 	_frame_panel.add_child(paper)
 
 	var col := VBoxContainer.new()
 	col.name = "LoadingBody"
-	col.add_theme_constant_override("separation", 10)
+	col.add_theme_constant_override("separation", 12)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	paper.add_child(col)
 
@@ -132,7 +132,7 @@ func _build_ui() -> void:
 	# Stage status + percentage row (justify-between)
 	var status_row := HBoxContainer.new()
 	status_row.name = "StatusRow"
-	status_row.add_theme_constant_override("separation", 10)
+	status_row.add_theme_constant_override("separation", 12)
 	status_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(status_row)
 

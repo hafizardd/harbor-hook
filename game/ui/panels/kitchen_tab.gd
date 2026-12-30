@@ -55,7 +55,7 @@ func _build_how_to() -> void:
 	var card := _pinned_card(self, "KitchenSteps", false, PIN_TEAL)
 	_label(card, "How to cook", 15, HarborKit.INK_DARK, false, true)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	card.add_child(row)
 	for step: Array in [["galley", "1. Choose a dish"], ["crate", "2. Give Pella the fish"], ["clock", "3. Keep the pan warm"]]:
 		_fact(row, str(step[0]), str(step[1]), HarborKit.INK_DARK)
@@ -104,7 +104,7 @@ func _build_recipe(recipe: Dictionary) -> void:
 	var is_open := known and str(choice.get("recipe", "")) == id
 	var card := _pinned_card(self, "Recipe_%s" % id, is_open, PIN_TEAL if known else PIN_CREAM)
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 10)
+	head.add_theme_constant_override("separation", 12)
 	card.add_child(head)
 	for need: Dictionary in recipe["ingredients"] as Array:
 		head.add_child(_fish_picture(str((need["species"] as Array)[0]), 40.0, known))
@@ -122,7 +122,7 @@ func _build_recipe(recipe: Dictionary) -> void:
 	elif not is_open:
 		_fact(words, "crate", _missing_line(recipe), HarborKit.INK_DARK)
 	var tags := HBoxContainer.new()
-	tags.add_theme_constant_override("separation", 10)
+	tags.add_theme_constant_override("separation", 12)
 	words.add_child(tags)
 	if kitchen.special == id:
 		_fact(tags, "star", Loc.f("Dish of the week +%d%%", int(float(kitchen.rules["special_bonus"]) * 100.0)), HarborKit.ORANGE_MAIN)
@@ -174,7 +174,7 @@ func _build_order(card: VBoxContainer, recipe: Dictionary) -> void:
 			_tile(tiles, "staff", Money.text(float(quote["pella"])), "Pella cooks")
 
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	card.add_child(row)
 	for by: String in ["hand", "pella"]:
 		if by == "pella" and not kitchen.learned.has(id):
@@ -245,10 +245,10 @@ func _build_slot(card: VBoxContainer, recipe: Dictionary, slot: int, picks: Arra
 			sel_sb.border_color = HarborKit.INK_DARK
 			sel_sb.set_border_width_all(2)
 			sel_sb.set_corner_radius_all(6)
-			sel_sb.content_margin_left = 10.0
-			sel_sb.content_margin_right = 10.0
+			sel_sb.content_margin_left = 12.0
+			sel_sb.content_margin_right = 12.0
 			sel_sb.content_margin_top = 4.0
-			sel_sb.content_margin_bottom = 5.0
+			sel_sb.content_margin_bottom = 4.0
 			btn.add_theme_stylebox_override("pressed", sel_sb)
 			btn.add_theme_stylebox_override("hover_pressed", sel_sb)
 		btn.tooltip_text = Loc.f("Grade %s, %d in the crate. The dish takes %d.", [str(crate["grade"]), int(crate["qty"]), int(need["qty"])])
@@ -331,10 +331,10 @@ func _cook(id: String, picks: Array[int], by: String) -> void:
 # --- Small pieces ---
 
 func _pinned_card(parent: Node, node_name: String, lit: bool, pin_color: Color) -> VBoxContainer:
-	var sheet := HarborKit.make_pinned_paper(pin_color, 12.0, 10.0)
+	var sheet := HarborKit.make_pinned_paper(pin_color, 12.0, 12.0)
 	var root_ctrl := sheet["root"] as Control
 	var body := sheet["body"] as VBoxContainer
-	body.add_theme_constant_override("separation", 7)
+	body.add_theme_constant_override("separation", 8)
 	if lit:
 		var wrapped := HarborKit.make_selection_wrapper(root_ctrl, true)
 		wrapped.name = node_name

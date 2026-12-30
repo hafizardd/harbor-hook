@@ -224,7 +224,7 @@ func _fill_facts(parent: Control, info: Dictionary, lit: bool) -> void:
 	var exists := bool(info["exists"])
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	parent.add_child(row)
 	row.add_child(_badge(slot, exists))
 
@@ -292,7 +292,7 @@ func _fill_question(parent: Control, info: Dictionary) -> void:
 	var slot := str(info["slot"])
 	var label := str(info["label"])
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	parent.add_child(row)
 	row.add_child(_icon("alert", 26))
 	var col := VBoxContainer.new()
@@ -401,11 +401,11 @@ static func _pill(text: String, color: Color) -> PanelContainer:
 	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(color, 0.14)
-	sb.set_corner_radius_all(7)
+	sb.set_corner_radius_all(8)
 	sb.content_margin_left = 6.0
 	sb.content_margin_right = 6.0
 	sb.content_margin_top = 0.0
-	sb.content_margin_bottom = 1.0
+	sb.content_margin_bottom = 0.0
 	pc.add_theme_stylebox_override("panel", sb)
 	var lbl := Label.new()
 	lbl.text = text
@@ -432,11 +432,11 @@ static func _card_style(bg: Color, edge: Color, padded: bool = false) -> StyleBo
 	sb.border_color = edge
 	sb.set_border_width_all(1)
 	sb.border_width_bottom = 3
-	sb.set_corner_radius_all(10)
+	sb.set_corner_radius_all(8)
 	sb.anti_aliasing_size = 1.2
 	if padded:
-		sb.content_margin_left = 10.0
-		sb.content_margin_right = 10.0
-		sb.content_margin_top = 7.0
-		sb.content_margin_bottom = 9.0
+		sb.content_margin_left = 12.0
+		sb.content_margin_right = 12.0
+		sb.content_margin_top = 8.0
+		sb.content_margin_bottom = 8.0
 	return sb

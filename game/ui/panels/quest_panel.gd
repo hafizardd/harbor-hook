@@ -115,7 +115,7 @@ func _build(_box: VBoxContainer) -> void:
 		(_tabs[id] as PaperKit.IndexTab).active = id == _tab
 	_place_tabs()
 	_chapter.text = _chapter_name() if _tab == "story" else ""
-	content.add_theme_constant_override("separation", 7)
+	content.add_theme_constant_override("separation", 8)
 	match _tab:
 		"story":
 			_build_story()
@@ -135,14 +135,14 @@ func _bind_book() -> void:
 	cover.bg_color = COVER
 	cover.border_color = COVER_EDGE
 	cover.set_border_width_all(2)
-	cover.set_corner_radius_all(9)
+	cover.set_corner_radius_all(8)
 	cover.shadow_color = Color(0, 0, 0, 0.28)
 	cover.shadow_size = 7
 	cover.shadow_offset = Vector2(0, 4)
-	cover.content_margin_left = 22.0
-	cover.content_margin_top = 11.0
+	cover.content_margin_left = 24.0
+	cover.content_margin_top = 12.0
 	cover.content_margin_right = 12.0
-	cover.content_margin_bottom = 14.0
+	cover.content_margin_bottom = 16.0
 	add_theme_stylebox_override("panel", cover)
 
 	var old := get_child(0)
@@ -349,7 +349,7 @@ func _reading_button(text: String, icon: String, open: bool) -> Button:
 	btn.add_theme_constant_override("icon_max_width", 15)
 	btn.add_theme_font_size_override("font_size", 13)
 	btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	apply_compact_button_padding(btn, 11.0, 5.0, 6.0)
+	HarborKit.compact_button(btn, 12.0, 4.0, 6.0)
 	btn.pressed.connect(func() -> void:
 		_reading = open
 		refresh()
@@ -404,7 +404,7 @@ func _paper(node_name: String, texts: Array, turn: int) -> void:
 func _done_row(q: Dictionary) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.name = "QuestCard_%s" % q["id"]
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	row.add_child(PaperKit.check(true, 21.0))
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override("separation", -3)
@@ -475,7 +475,7 @@ func _side_row(q: Dictionary, state: String) -> MarginContainer:
 		marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_child(marker)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 7)
+	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(row)
 	row.add_child(_gap(0.0))
@@ -535,14 +535,14 @@ func _side_note(q: Dictionary, state: String) -> PaperKit.NoteCard:
 	note.name = "QuestNote"
 	note.custom_minimum_size.y = 196.0
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 5)
+	col.add_theme_constant_override("separation", 4)
 	note.add_child(col)
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 10)
+	top.add_theme_constant_override("separation", 12)
 	top.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(top)
 	var words := VBoxContainer.new()
-	words.add_theme_constant_override("separation", 1)
+	words.add_theme_constant_override("separation", 0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(words)
 	var name_lbl := PaperKit.title(str(q["title"]), 17)
@@ -558,7 +558,7 @@ func _side_note(q: Dictionary, state: String) -> PaperKit.NoteCard:
 		words.add_child(PaperKit.body(facts, 12, HarborKit.INK_DARK, true))
 	if contract and state != "completed":
 		var risk := HBoxContainer.new()
-		risk.add_theme_constant_override("separation", 5)
+		risk.add_theme_constant_override("separation", 4)
 		risk.add_child(make_icon_rect("alert", _bad(), 13.0))
 		var risk_lbl := PaperKit.bold(Loc.f("Miss a delivery: -%.2f reputation", float(q.get("breach_rep_penalty", 0.2))), 12, _bad(), true)
 		risk_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -572,10 +572,10 @@ func _side_note(q: Dictionary, state: String) -> PaperKit.NoteCard:
 		col.add_child(_action_row(q, true))
 		return note
 	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 10)
+	foot.add_theme_constant_override("separation", 12)
 	col.add_child(foot)
 	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 3)
+	left.add_theme_constant_override("separation", 4)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	foot.add_child(left)
@@ -587,7 +587,7 @@ func _side_note(q: Dictionary, state: String) -> PaperKit.NoteCard:
 	if blocked != "":
 		var why := HBoxContainer.new()
 		why.name = "BlockedReason"
-		why.add_theme_constant_override("separation", 5)
+		why.add_theme_constant_override("separation", 4)
 		why.add_child(make_icon_rect("lock", HarborKit.INK_MUTED_DARK, 13.0))
 		var why_lbl := PaperKit.bold(blocked, 12, HarborKit.INK_DARK, true)
 		why_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -652,7 +652,7 @@ func _days_text(q: Dictionary, state: String) -> String:
 func _build_unlocks() -> void:
 	var defs := sim.unlocks.defs
 	var opened := defs.filter(func(d: Dictionary) -> bool: return sim.unlocks.is_open(str(d["id"]))).size()
-	content.add_theme_constant_override("separation", 5)
+	content.add_theme_constant_override("separation", 4)
 	content.add_child(PaperKit.heading("Opens next", Loc.f("%d of %d open", [opened, defs.size()])))
 	var list := sim.unlocks.upcoming()
 	if list.is_empty():
@@ -668,7 +668,7 @@ func _unlock_row(entry: Dictionary) -> MarginContainer:
 	var card := MarginContainer.new()
 	card.name = "Unlock_%s" % key.replace(":", "_")
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(row)
 	row.add_child(_unlock_picture(key))
@@ -684,7 +684,7 @@ func _unlock_row(entry: Dictionary) -> MarginContainer:
 	gives.add_theme_constant_override("line_spacing", -2)
 	words.add_child(gives)
 	var tasks := VBoxContainer.new()
-	tasks.add_theme_constant_override("separation", 3)
+	tasks.add_theme_constant_override("separation", 4)
 	tasks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tasks.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tasks.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -830,9 +830,9 @@ func _award(award: Dictionary, index: int) -> VBoxContainer:
 func _todo(obj: Dictionary) -> VBoxContainer:
 	var done := bool(obj["done"])
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 5)
+	col.add_theme_constant_override("separation", 4)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	col.add_child(row)
 	row.add_child(PaperKit.check(done, 22.0))
 	var what := PaperKit.bold(str(obj["label"]), 15, HarborKit.INK_DARK, true)
@@ -866,11 +866,11 @@ func _rewards(rewards: Dictionary, flow: bool = true) -> Container:
 	var row: Container = HFlowContainer.new() if flow else HBoxContainer.new()
 	row.name = "Rewards"
 	if flow:
-		row.add_theme_constant_override("h_separation", 13)
-		row.add_theme_constant_override("v_separation", 3)
+		row.add_theme_constant_override("h_separation", 12)
+		row.add_theme_constant_override("v_separation", 4)
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	else:
-		row.add_theme_constant_override("separation", 11)
+		row.add_theme_constant_override("separation", 12)
 	if float(rewards.get("money", 0.0)) > 0.0:
 		_prize(row, "coin", Money.text(float(rewards["money"])), "Money")
 	if int(rewards.get("know_how", 0)) > 0:
@@ -885,7 +885,7 @@ func _rewards(rewards: Dictionary, flow: bool = true) -> Container:
 
 func _prize(parent: Container, icon: String, text: String, tip: String) -> void:
 	var item := HBoxContainer.new()
-	item.add_theme_constant_override("separation", 5)
+	item.add_theme_constant_override("separation", 4)
 	item.tooltip_text = tip
 	item.mouse_filter = Control.MOUSE_FILTER_PASS
 	item.add_child(make_icon_rect(icon, HarborKit.WARN_RED if icon == "heart" else Color(0, 0, 0, 0), 14.0))
@@ -897,7 +897,7 @@ func _prize(parent: Container, icon: String, text: String, tip: String) -> void:
 func _action_row(q: Dictionary, main: bool) -> HBoxContainer:
 	var quest_id := str(q["id"])
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	var shown := sim.quests.is_focused(quest_id)
 	var pin := Button.new()
 	pin.name = "PinQuest_%s" % quest_id
@@ -909,7 +909,7 @@ func _action_row(q: Dictionary, main: bool) -> HBoxContainer:
 	pin.button_pressed = shown
 	pin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pin.tooltip_text = "The harbor screen shows this quest at the top left"
-	apply_compact_button_padding(pin, 11.0, 5.0, 6.0)
+	HarborKit.compact_button(pin, 12.0, 4.0, 6.0)
 	pin.add_theme_font_size_override("font_size", 13)
 	pin.pressed.connect(func() -> void:
 		sim.quests.focus_quest(quest_id)
@@ -967,10 +967,10 @@ class LinedPage extends PanelContainer:
 
 	func _init() -> void:
 		var sb := StyleBoxEmpty.new()
-		sb.content_margin_left = 44.0
+		sb.content_margin_left = 44.0 # off-scale: the red margin line
 		sb.content_margin_top = 12.0
 		sb.content_margin_right = 24.0
-		sb.content_margin_bottom = 14.0
+		sb.content_margin_bottom = 16.0
 		add_theme_stylebox_override("panel", sb)
 
 	func _draw() -> void:
@@ -979,7 +979,7 @@ class LinedPage extends PanelContainer:
 			sb.bg_color = PaperKit.PAGE if i == 0 else PaperKit.PAGE.darkened(0.05 * i)
 			sb.border_color = PaperKit.PAGE_EDGE
 			sb.set_border_width_all(1)
-			sb.set_corner_radius_all(7)
+			sb.set_corner_radius_all(8)
 			draw_style_box(sb, Rect2(0.0, 0.0, size.x - 5.0 + i * 2.5, size.y - 5.0 + i * 2.5))
 		var y := 52.0
 		while y < size.y - 14.0:

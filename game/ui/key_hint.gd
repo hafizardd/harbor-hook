@@ -83,7 +83,7 @@ static func _draw_mouse(on: CanvasItem, at: Vector2, kind: String, pressed: bool
 	body.border_color = EDGE
 	body.set_border_width_all(1)
 	body.border_width_bottom = 3
-	body.set_corner_radius_all(9)
+	body.set_corner_radius_all(8)
 	on.draw_style_box(body, Rect2(at, Vector2(18.0, CAP + 2.0)))
 	var lit := HarborHUD.ACCENT_ORANGE if pressed else HarborHUD.ACCENT_ORANGE.lerp(FACE, 0.45)
 	if kind == "mouse":
@@ -96,7 +96,7 @@ static func _draw_mouse(on: CanvasItem, at: Vector2, kind: String, pressed: bool
 	if kind == "wheel":
 		var wheel := StyleBoxFlat.new()
 		wheel.bg_color = HarborHUD.ACCENT_ORANGE
-		wheel.set_corner_radius_all(3)
+		wheel.set_corner_radius_all(4)
 		on.draw_style_box(wheel, Rect2(at + Vector2(6.0, 3.0), Vector2(6.0, 8.0)))
 	elif kind == "move":
 		for side: float in [-1.0, 1.0]:

@@ -102,8 +102,8 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	super.setup(p_hud, p_sim)
 	use_object_shell("painted_boards", "painted_boards", {
 		"title_dark": true,
-		"frame_pad": 10.0,
-		"body_pad_x": 10.0,
+		"frame_pad": 12.0,
+		"body_pad_x": 12.0,
 		"body_pad_y": 8.0,
 		"footer_flush": true,
 	})
@@ -371,7 +371,7 @@ func _build_footer_bar() -> void:
 		s.border_color = Color("#2C190C")
 		s.content_margin_left = 12.0
 		s.content_margin_right = 12.0
-		s.content_margin_top = 7.0
+		s.content_margin_top = 8.0
 		s.content_margin_bottom = 8.0
 		return s
 	)
@@ -379,7 +379,7 @@ func _build_footer_bar() -> void:
 	host.add_child(bar)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 3)
+	col.add_theme_constant_override("separation", 4)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_child(col)
 
@@ -391,7 +391,7 @@ func _build_footer_bar() -> void:
 
 	var left_hb := HBoxContainer.new()
 	left_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_hb.add_theme_constant_override("separation", 5)
+	left_hb.add_theme_constant_override("separation", 4)
 	left_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(left_hb)
 
@@ -422,7 +422,7 @@ func _build_footer_bar() -> void:
 
 	if pending_count > 0 and _tab != "roster":
 		var perk_row := HBoxContainer.new()
-		perk_row.add_theme_constant_override("separation", 5)
+		perk_row.add_theme_constant_override("separation", 4)
 		perk_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(perk_row)
 		var pic := TextureRect.new()
@@ -440,7 +440,7 @@ func _build_footer_bar() -> void:
 
 func _build_roster_tab() -> void:
 	if sim.hired_staff.is_empty():
-		var pinned := HarborKit.make_pinned_paper(Color(0.95, 0.92, 0.85), 14.0, 12.0)
+		var pinned := HarborKit.make_pinned_paper(Color(0.95, 0.92, 0.85), 16.0, 12.0)
 		var root_node := pinned["root"] as Control
 		root_node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		content.add_child(root_node)
@@ -545,7 +545,7 @@ func _member_card(m: Dictionary, choices: Array[Array]) -> Control:
 	var skill_pct := int(round(float(m.get("skill", 0.72)) * 100.0))
 
 	var border_col := HarborKit.SELECT_YELLOW if not pending.is_empty() else Color("#8E806A")
-	var id_card := _make_id_card(role, Loc.f("Skill %d%%", skill_pct), is_trainee, border_col, 10.0, 8.0)
+	var id_card := _make_id_card(role, Loc.f("Skill %d%%", skill_pct), is_trainee, border_col, 12.0, 8.0)
 	var root_ctrl := id_card["root"] as Control
 	root_ctrl.name = "CrewCard_%s" % sid
 	var hdr_right := id_card["header_right"] as HBoxContainer
@@ -557,7 +557,7 @@ func _member_card(m: Dictionary, choices: Array[Array]) -> Control:
 	main_col.add_theme_constant_override("separation", 8)
 
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 10)
+	top.add_theme_constant_override("separation", 12)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	main_col.add_child(top)
 
@@ -628,7 +628,7 @@ func _member_card(m: Dictionary, choices: Array[Array]) -> Control:
 	var tags := HFlowContainer.new()
 	tags.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tags.add_theme_constant_override("h_separation", 4)
-	tags.add_theme_constant_override("v_separation", 3)
+	tags.add_theme_constant_override("v_separation", 4)
 	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	foot.add_child(tags)
 
@@ -661,7 +661,7 @@ func _member_card(m: Dictionary, choices: Array[Array]) -> Control:
 		opt.custom_minimum_size = Vector2(maxf(118.0, float(_picker_widths.get(opt.width_key, 0.0))), 26)
 		opt.theme_type_variation = &"HarborButton"
 		opt.add_theme_font_size_override("font_size", 12)
-		_compact_button_padding(opt, 8.0, 2.0, 3.0)
+		HarborKit.compact_button(opt, 8.0, 2.0, 4.0)
 		var sel_idx := 0
 		for i in range(choices.size()):
 			if str(choices[i][0]) == assignment:
@@ -760,7 +760,7 @@ func _candidate_card(cand: Dictionary) -> Control:
 	var skill_pct := int(round(float(cand.get("skill", 0.7)) * 100.0))
 	var lv := int(cand.get("level", 1))
 
-	var id_card := _make_id_card(role, Loc.f("Skill %d%%", skill_pct), is_trainee, Color("#8E806A"), 7.0, 6.0)
+	var id_card := _make_id_card(role, Loc.f("Skill %d%%", skill_pct), is_trainee, Color("#8E806A"), 8.0, 6.0)
 	var root_ctrl := id_card["root"] as Control
 	root_ctrl.name = "CandidateCard_%s" % cid
 	root_ctrl.set_meta("candidate_role", role)
@@ -771,7 +771,7 @@ func _candidate_card(cand: Dictionary) -> Control:
 	body_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 7)
+	row.add_theme_constant_override("separation", 8)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body_vb.add_child(row)
@@ -783,7 +783,7 @@ func _candidate_card(cand: Dictionary) -> Control:
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 1)
+	info.add_theme_constant_override("separation", 0)
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(info)
 
@@ -849,7 +849,7 @@ func _candidate_card(cand: Dictionary) -> Control:
 	hire.custom_minimum_size = Vector2(0, 26)
 	hire.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hire.add_theme_font_size_override("font_size", 12)
-	_compact_button_padding(hire, 8.0, 2.0, 3.0)
+	HarborKit.compact_button(hire, 8.0, 2.0, 4.0)
 	hire.pressed.connect(func() -> void: _on_hire(cid, str(cand["name"])))
 	bottom_row.add_child(hire)
 	return root_ctrl
@@ -859,7 +859,7 @@ func _candidate_card(cand: Dictionary) -> Control:
 
 func _build_training_tab() -> void:
 	if not sim.layout.has_building("training_shed"):
-		var pinned := HarborKit.make_pinned_paper(Color(0.95, 0.92, 0.85), 14.0, 12.0)
+		var pinned := HarborKit.make_pinned_paper(Color(0.95, 0.92, 0.85), 16.0, 12.0)
 		var root_node := pinned["root"] as Control
 		root_node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		content.add_child(root_node)
@@ -881,9 +881,9 @@ func _build_training_tab() -> void:
 			var m := sim.crew.get_member(str(ts.get("staff_id", "")))
 			var role := str(m.get("role", "deckhand"))
 			var days_left := int(ts.get("days_left", 1))
-			var id_card := _make_id_card(role, Loc.f("%dd left", days_left), false, Color("#8E806A"), 10.0, 8.0)
+			var id_card := _make_id_card(role, Loc.f("%dd left", days_left), false, Color("#8E806A"), 12.0, 8.0)
 			var h := HBoxContainer.new()
-			h.add_theme_constant_override("separation", 10)
+			h.add_theme_constant_override("separation", 12)
 			h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			(id_card["body"] as VBoxContainer).add_child(h)
 			h.add_child(_portrait_frame(m, 44, int(m.get("level", 1)), role))
@@ -907,12 +907,12 @@ func _build_training_tab() -> void:
 		var role := str(m.get("role", "deckhand"))
 		var lv := int(m.get("level", 1))
 		var skill_pct := int(round(float(m.get("skill", 0.72)) * 100.0))
-		var id_card := _make_id_card(role, Loc.f("Skill %d%%", skill_pct), bool(m.get("is_trainee", false)), Color("#8E806A"), 10.0, 8.0)
+		var id_card := _make_id_card(role, Loc.f("Skill %d%%", skill_pct), bool(m.get("is_trainee", false)), Color("#8E806A"), 12.0, 8.0)
 		var col := id_card["body"] as VBoxContainer
 		col.add_theme_constant_override("separation", 8)
 
 		var hdr := HBoxContainer.new()
-		hdr.add_theme_constant_override("separation", 10)
+		hdr.add_theme_constant_override("separation", 12)
 		hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(hdr)
 		hdr.add_child(_portrait_frame(m, 44, lv, role))
@@ -940,7 +940,7 @@ func _build_training_tab() -> void:
 			b.tooltip_text = Loc.f("%d days", int(course["days"]))
 			b.theme_type_variation = &"HarborButton"
 			b.add_theme_font_size_override("font_size", 12)
-			_compact_button_padding(b, 6.0, 4.0, 5.0)
+			HarborKit.compact_button(b, 6.0, 4.0, 6.0)
 			b.set_meta("cost", cost)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.pressed.connect(func() -> void:
@@ -988,9 +988,9 @@ func _make_id_card(role: String, right_badge: String, is_trainee: bool, border_c
 
 	var root_m := MarginContainer.new()
 	root_m.add_theme_constant_override("margin_top", 6)
-	root_m.add_theme_constant_override("margin_bottom", 1)
-	root_m.add_theme_constant_override("margin_left", 1)
-	root_m.add_theme_constant_override("margin_right", 1)
+	root_m.add_theme_constant_override("margin_bottom", 0)
+	root_m.add_theme_constant_override("margin_left", 0)
+	root_m.add_theme_constant_override("margin_right", 0)
 	root_m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -1045,19 +1045,19 @@ func _make_id_card(role: String, right_badge: String, is_trainee: bool, border_c
 	var hsb := get_cached_style("id_hdr|" + rcol.to_html(true), func() -> StyleBox:
 		var s := StyleBoxFlat.new()
 		s.bg_color = rcol
-		s.corner_radius_top_left = 5
-		s.corner_radius_top_right = 5
+		s.corner_radius_top_left = 6
+		s.corner_radius_top_right = 6
 		s.content_margin_left = 8.0
 		s.content_margin_right = 8.0
-		s.content_margin_top = 3.0
-		s.content_margin_bottom = 3.0
+		s.content_margin_top = 4.0
+		s.content_margin_bottom = 4.0
 		return s
 	)
 	header.add_theme_stylebox_override("panel", hsb)
 	stack.add_child(header)
 
 	var hrow := HBoxContainer.new()
-	hrow.add_theme_constant_override("separation", 5)
+	hrow.add_theme_constant_override("separation", 4)
 	hrow.alignment = BoxContainer.ALIGNMENT_CENTER
 	hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(hrow)
@@ -1073,11 +1073,11 @@ func _make_id_card(role: String, right_badge: String, is_trainee: bool, border_c
 		var tsb := get_cached_style("trainee_pill", func() -> StyleBox:
 			var s := StyleBoxFlat.new()
 			s.bg_color = Color(0.0, 0.0, 0.0, 0.28)
-			s.set_corner_radius_all(3)
+			s.set_corner_radius_all(4)
 			s.content_margin_left = 4.0
 			s.content_margin_right = 4.0
 			s.content_margin_top = 0.0
-			s.content_margin_bottom = 1.0
+			s.content_margin_bottom = 0.0
 			return s
 		)
 		tpill.add_theme_stylebox_override("panel", tsb)
@@ -1148,10 +1148,10 @@ func _wall_callout_panel() -> PanelContainer:
 		s.set_border_width_all(1)
 		s.border_width_bottom = 2
 		s.set_corner_radius_all(6)
-		s.content_margin_left = 10.0
-		s.content_margin_right = 10.0
-		s.content_margin_top = 5.0
-		s.content_margin_bottom = 5.0
+		s.content_margin_left = 12.0
+		s.content_margin_right = 12.0
+		s.content_margin_top = 4.0
+		s.content_margin_bottom = 4.0
 		return s
 	)
 	pc.add_theme_stylebox_override("panel", sb)
@@ -1174,7 +1174,7 @@ func _portrait_frame(m: Dictionary, px: int, level: int, role: String) -> Contro
 		s.bg_color = bg
 		s.border_color = Color(rcol.r, rcol.g, rcol.b, 0.45)
 		s.set_border_width_all(1)
-		s.set_corner_radius_all(5)
+		s.set_corner_radius_all(6)
 		s.content_margin_left = 2.0
 		s.content_margin_right = 2.0
 		s.content_margin_top = 2.0
@@ -1206,11 +1206,11 @@ func _portrait_frame(m: Dictionary, px: int, level: int, role: String) -> Contro
 			s.bg_color = rcol
 			s.border_color = HarborKit.PAPER_BG
 			s.set_border_width_all(1)
-			s.set_corner_radius_all(5)
-			s.content_margin_left = 5.0
-			s.content_margin_right = 5.0
+			s.set_corner_radius_all(6)
+			s.content_margin_left = 4.0
+			s.content_margin_right = 4.0
 			s.content_margin_top = 0.0
-			s.content_margin_bottom = 1.0
+			s.content_margin_bottom = 0.0
 			return s
 		)
 		lv_pill.add_theme_stylebox_override("panel", lsb)
@@ -1245,13 +1245,13 @@ func _thin_bar(val: float, max_val: float, fill_col: Color, height: float) -> Pr
 	var bg := get_cached_style("bar_bg", func() -> StyleBox:
 		var s := StyleBoxFlat.new()
 		s.bg_color = Color("#DDD3BE")
-		s.set_corner_radius_all(3)
+		s.set_corner_radius_all(4)
 		return s
 	)
 	var fg := get_cached_style("bar_fg|" + fill_col.to_html(true), func() -> StyleBox:
 		var s := StyleBoxFlat.new()
 		s.bg_color = fill_col
-		s.set_corner_radius_all(3)
+		s.set_corner_radius_all(4)
 		return s
 	)
 	bar.add_theme_stylebox_override("background", bg)
@@ -1285,10 +1285,10 @@ func _soft_pill(text: String, color: Color) -> PanelContainer:
 		s.border_color = Color(color.r, color.g, color.b, 0.30)
 		s.set_border_width_all(1)
 		s.set_corner_radius_all(4)
-		s.content_margin_left = 5.0
-		s.content_margin_right = 5.0
-		s.content_margin_top = 1.0
-		s.content_margin_bottom = 1.0
+		s.content_margin_left = 4.0
+		s.content_margin_right = 4.0
+		s.content_margin_top = 0.0
+		s.content_margin_bottom = 0.0
 		return s
 	)
 	pc.add_theme_stylebox_override("panel", sb)
@@ -1304,15 +1304,15 @@ func _icon_pill(icon_name: String, text: String, color: Color) -> PanelContainer
 		s.border_color = Color(color.r, color.g, color.b, 0.28)
 		s.set_border_width_all(1)
 		s.set_corner_radius_all(4)
-		s.content_margin_left = 5.0
-		s.content_margin_right = 5.0
-		s.content_margin_top = 1.0
-		s.content_margin_bottom = 1.0
+		s.content_margin_left = 4.0
+		s.content_margin_right = 4.0
+		s.content_margin_top = 0.0
+		s.content_margin_bottom = 0.0
 		return s
 	)
 	pc.add_theme_stylebox_override("panel", sb)
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 3)
+	h.add_theme_constant_override("separation", 4)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(h)
 	h.add_child(HudPanel.make_icon_rect(icon_name, color, 11.0))
@@ -1330,7 +1330,7 @@ func _style_perk_btn(btn: Button) -> void:
 		s.set_corner_radius_all(6)
 		s.content_margin_left = 8.0
 		s.content_margin_right = 8.0
-		s.content_margin_top = 3.0
+		s.content_margin_top = 4.0
 		s.content_margin_bottom = 4.0
 		return s
 	) as StyleBoxFlat
@@ -1343,7 +1343,7 @@ func _style_perk_btn(btn: Button) -> void:
 		var s := normal.duplicate() as StyleBoxFlat
 		s.bg_color = Color("#DFB13B")
 		s.border_width_bottom = 1
-		s.content_margin_top = 5.0
+		s.content_margin_top = 4.0
 		s.content_margin_bottom = 2.0
 		return s
 	)
@@ -1354,10 +1354,6 @@ func _style_perk_btn(btn: Button) -> void:
 	btn.add_theme_stylebox_override("focus", HarborKit.focus_style(2.0))
 	for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		btn.add_theme_color_override(st, HarborKit.INK_DARK)
-
-
-func _compact_button_padding(btn: Button, pad_x: float, pad_top: float, pad_bottom: float) -> void:
-	apply_compact_button_padding(btn, pad_x, pad_top, pad_bottom)
 
 
 func _is_colorblind() -> bool:

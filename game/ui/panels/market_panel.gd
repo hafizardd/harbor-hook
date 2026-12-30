@@ -31,7 +31,7 @@ func _init() -> void:
 
 func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	super.setup(p_hud, p_sim)
-	use_object_shell("chalkboard", "chalkboard", {"frame_pad": 10.0, "body_pad_x": 12.0, "body_pad_y": 8.0})
+	use_object_shell("chalkboard", "chalkboard", {"frame_pad": 12.0, "body_pad_x": 12.0, "body_pad_y": 8.0})
 
 
 func get_title() -> String:
@@ -123,7 +123,7 @@ func _build(_box: VBoxContainer) -> void:
 		StockPanel.build_stock_content(content, sim, hud, _stock_page, _on_stock_page_changed)
 		return
 
-	content.add_theme_constant_override("separation", 5)
+	content.add_theme_constant_override("separation", 4)
 	if _last_bulk_summary != "":
 		_build_result_banner()
 	if sim.aquarium != null and sim.aquarium.is_open():
@@ -182,10 +182,10 @@ func _build_result_banner() -> void:
 	sb.border_color = accent
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 10.0
+	sb.content_margin_left = 12.0
 	sb.content_margin_right = 8.0
 	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 5.0
+	sb.content_margin_bottom = 4.0
 	res_banner.add_theme_stylebox_override("panel", sb)
 	var rh := HBoxContainer.new()
 	rh.add_theme_constant_override("separation", 6)
@@ -225,7 +225,7 @@ func _build_aquarium_strip() -> void:
 	aq_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	aq_row.add_child(aq_ic)
 	var aq_lbl := _label(aq_row, 12, true, false)
-	aq_lbl.text = Loc.f("Aquarium income: +$%.0f/d ($%.0f total)", [sim.aquarium.daily_income, sim.aquarium.total_income])
+	aq_lbl.text = Loc.f("Aquarium income: +$%.0f a day ($%.0f total)", [sim.aquarium.daily_income, sim.aquarium.total_income])
 	aq_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	aq_lbl.add_theme_color_override("font_color", accent)
 	var aq_btn := Button.new()
@@ -233,7 +233,7 @@ func _build_aquarium_strip() -> void:
 	aq_btn.theme_type_variation = &"HarborButton"
 	aq_btn.custom_minimum_size = Vector2(0, 24)
 	aq_btn.add_theme_font_size_override("font_size", 12)
-	_compact_button_padding(aq_btn, 10.0, 2.0, 3.0)
+	HarborKit.compact_button(aq_btn, 12.0, 2.0, 4.0)
 	aq_btn.pressed.connect(func() -> void:
 		if hud != null:
 			hud.open_panel("aquarium")
@@ -266,7 +266,7 @@ func _build_sales_counter_strip() -> void:
 	var sc_lbl := _label(sc_row, 12, true, false)
 	sc_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if enabled:
-		sc_lbl.text = Loc.f("Sales Counter: %d fresh fish/d at +30%%", quota)
+		sc_lbl.text = Loc.f("Sales Counter: %d fresh fish a day at +30%%", quota)
 		sc_lbl.add_theme_color_override("font_color", accent)
 	else:
 		sc_lbl.text = "Sales Counter: off"
@@ -416,7 +416,7 @@ func _build_crate_shelf(items: Array[Dictionary]) -> void:
 		var pager := HBoxContainer.new()
 		pager.name = "MarketCratePager"
 		pager.alignment = BoxContainer.ALIGNMENT_CENTER
-		pager.add_theme_constant_override("separation", 10)
+		pager.add_theme_constant_override("separation", 12)
 		pager.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		content.add_child(pager)
 
@@ -427,7 +427,7 @@ func _build_crate_shelf(items: Array[Dictionary]) -> void:
 		prev_btn.custom_minimum_size = Vector2(30, 24)
 		prev_btn.disabled = _crate_page <= 0
 		prev_btn.tooltip_text = "Previous crates"
-		_compact_button_padding(prev_btn, 8.0, 2.0, 3.0)
+		HarborKit.compact_button(prev_btn, 8.0, 2.0, 4.0)
 		prev_btn.pressed.connect(func() -> void: _set_crate_page(_crate_page - 1, items))
 		pager.add_child(prev_btn)
 
@@ -443,7 +443,7 @@ func _build_crate_shelf(items: Array[Dictionary]) -> void:
 		next_btn.custom_minimum_size = Vector2(30, 24)
 		next_btn.disabled = _crate_page >= page_count - 1
 		next_btn.tooltip_text = "Next crates"
-		_compact_button_padding(next_btn, 8.0, 2.0, 3.0)
+		HarborKit.compact_button(next_btn, 8.0, 2.0, 4.0)
 		next_btn.pressed.connect(func() -> void: _set_crate_page(_crate_page + 1, items))
 		pager.add_child(next_btn)
 
@@ -514,7 +514,7 @@ func _build_buyers_ledger(item: Dictionary) -> void:
 	if not smoked and not canned and days_left <= 1:
 		var warn_col := CHALK_WARN_CB if cb else CHALK_WARN
 		var warn_row := HBoxContainer.new()
-		warn_row.add_theme_constant_override("separation", 5)
+		warn_row.add_theme_constant_override("separation", 4)
 		warn_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		content.add_child(warn_row)
 		var w_ic := TextureRect.new()
@@ -568,7 +568,7 @@ func _build_buyers_ledger(item: Dictionary) -> void:
 
 	var ledger := VBoxContainer.new()
 	ledger.name = "BuyersLedger"
-	ledger.add_theme_constant_override("separation", 3)
+	ledger.add_theme_constant_override("separation", 4)
 	ledger.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(ledger)
 
@@ -587,7 +587,7 @@ func _offer_row(item: Dictionary, buyer: Dictionary, q: Dictionary, best_buyer: 
 
 	var wrap := VBoxContainer.new()
 	wrap.name = "OfferCard_%d_%s" % [iid, bid]
-	wrap.add_theme_constant_override("separation", 3)
+	wrap.add_theme_constant_override("separation", 4)
 	wrap.mouse_filter = Control.MOUSE_FILTER_PASS
 
 	var row := HBoxContainer.new()
@@ -652,7 +652,7 @@ func _offer_row(item: Dictionary, buyer: Dictionary, q: Dictionary, best_buyer: 
 		sell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sell.set_meta("guide_pick", is_best)
 		sell.tooltip_text = Loc.join("\n", why) + "\n" + Loc.t(str(buyer.get("description", "")))
-		_compact_button_padding(sell, 12.0, 3.0, 4.0)
+		HarborKit.compact_button(sell, 12.0, 2.0, 4.0)
 		sell.pressed.connect(func() -> void:
 			sim.sell_item(iid, bid, smoked, canned)
 		)
@@ -689,7 +689,7 @@ func _offer_row(item: Dictionary, buyer: Dictionary, q: Dictionary, best_buyer: 
 
 		if bool(q.get("locked", false)):
 			var tasks := VBoxContainer.new()
-			tasks.add_theme_constant_override("separation", 3)
+			tasks.add_theme_constant_override("separation", 4)
 			tasks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			if HudPanel.add_task_rows(tasks, sim, "buyer:" + bid):
 				_restyle_chalk_tasks(tasks)
@@ -726,7 +726,7 @@ func _build_sell_all_bar(target: VBoxContainer) -> void:
 	target.add_child(bar)
 
 	var main_row := HBoxContainer.new()
-	main_row.add_theme_constant_override("separation", 10)
+	main_row.add_theme_constant_override("separation", 12)
 	main_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	main_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_child(main_row)
@@ -843,10 +843,6 @@ func _crate_tooltip(item: Dictionary) -> String:
 		var d := int(item.get("days_until_spoil", 2))
 		parts.append(StockPanel.last_day_text(grade, d) if d <= 1 else Loc.f("Fresh for %d days", d))
 	return "\n".join(parts)
-
-
-func _compact_button_padding(btn: Button, pad_x: float, pad_top: float, pad_bottom: float) -> void:
-	apply_compact_button_padding(btn, pad_x, pad_top, pad_bottom)
 
 
 func _is_colorblind() -> bool:

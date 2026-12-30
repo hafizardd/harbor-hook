@@ -402,7 +402,7 @@ func _index_line(text: String, filter_id: String, found: int, total: int, availa
 		marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.add_child(marker)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 7)
+	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_child(row)
 	row.add_child(_gap(0.0))
@@ -440,7 +440,7 @@ func _build_fish_list() -> void:
 	var ground := _ground(_ground_filter)
 	var available := ground.is_empty() or bool(ground.get("available", false))
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 14)
+	head.add_theme_constant_override("separation", 16)
 	_right.add_child(head)
 	if not available:
 		head.add_child(make_icon_rect("lock", HarborKit.INK_DARK, 20.0))
@@ -508,8 +508,8 @@ func _text_link(node_name: String, text: String, action: Callable) -> Button:
 			sb.bg_color = Color(1, 1, 1, 0)
 			sb.border_color = LogbookArt.PEN_RED if state.contains("pressed") else (LogbookArt.FAINT if state == "hover" else Color(1, 1, 1, 0))
 			sb.border_width_bottom = 3
-			sb.content_margin_left = 1.0
-			sb.content_margin_right = 1.0
+			sb.content_margin_left = 0.0
+			sb.content_margin_right = 0.0
 			sb.content_margin_bottom = 4.0
 			return sb))
 	link.add_theme_stylebox_override("focus", HarborKit.focus_style(4.0))
@@ -584,7 +584,7 @@ func _build_set_reward(ground: Dictionary) -> void:
 		head.add_child(PaperKit.bold(Loc.f("Find all %d to earn", int(progress["total"])), 15))
 	var row := HBoxContainer.new()
 	row.name = "SetReward"
-	row.add_theme_constant_override("separation", 18)
+	row.add_theme_constant_override("separation", 16)
 	_right.add_child(row)
 	row.add_child(PaperKit.hand(Loc.f("\"%s\" title", str(prize.get("title", ""))), 20, HarborKit.INK_DARK))
 	_prize(row, "book", str(int(prize.get("know_how", 0))), "Know-how")
@@ -660,7 +660,7 @@ func _build_portrait(sp: Dictionary, page: Dictionary, known: bool) -> void:
 		_add_new_page(plate, sp)
 
 	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 5)
+	name_row.add_theme_constant_override("separation", 4)
 	_left.add_child(name_row)
 	var name_lbl := HarborKit.make_fitted_label(str(sp.get("name", _selected)) if known else "???", HarborKit.font_alfa(), 36, HarborKit.INK_DARK, 300.0, 22)
 	name_lbl.name = "SpeciesName"
@@ -738,7 +738,7 @@ func _build_field_notes(sp: Dictionary, page: Dictionary, known: bool) -> void:
 	_right.add_child(_gap(8.0))
 
 	var how := HBoxContainer.new()
-	how.add_theme_constant_override("separation", 22)
+	how.add_theme_constant_override("separation", 24)
 	_right.add_child(how)
 	var band := str(sp.get("depth_band", "shallow"))
 	var water := VBoxContainer.new()
@@ -750,7 +750,7 @@ func _build_field_notes(sp: Dictionary, page: Dictionary, known: bool) -> void:
 	water.add_child(cut)
 	var tackle := VBoxContainer.new()
 	tackle.name = "HowToCatch"
-	tackle.add_theme_constant_override("separation", 1)
+	tackle.add_theme_constant_override("separation", 0)
 	tackle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	how.add_child(tackle)
 	if SpeciesDB.is_pot_only(sp):
@@ -964,7 +964,7 @@ func _build_level() -> void:
 	var span := maxi(1, SimAngler.xp_for_level(level + 1) - SimAngler.xp_for_level(level))
 	var row := HBoxContainer.new()
 	row.name = "AnglerLevel"
-	row.add_theme_constant_override("separation", 15)
+	row.add_theme_constant_override("separation", 16)
 	_left.add_child(row)
 	var ring := LogbookArt.LevelRing.new()
 	row.add_child(ring)
@@ -978,7 +978,7 @@ func _build_level() -> void:
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		inside.add_child(lbl)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 1)
+	col.add_theme_constant_override("separation", 0)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(col)
@@ -1026,7 +1026,7 @@ func _perk_row(perk: Dictionary) -> MarginContainer:
 		inset.add_child(marker)
 		row.add_child(inset)
 	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 3)
+	line.add_theme_constant_override("separation", 4)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(line)
 	line.add_child(LogbookArt.PerkBox.new(state, depth))
@@ -1075,7 +1075,7 @@ func _build_perk_choice() -> void:
 	var learned := _perk_state(perk) == LogbookArt.PerkBox.State.LEARNED
 	var row := HBoxContainer.new()
 	row.name = "PerkChoice"
-	row.add_theme_constant_override("separation", 14)
+	row.add_theme_constant_override("separation", 16)
 	_right.add_child(row)
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override("separation", 0)
@@ -1100,7 +1100,7 @@ func _build_perk_choice() -> void:
 			refresh()))
 
 	var act := VBoxContainer.new()
-	act.add_theme_constant_override("separation", 3)
+	act.add_theme_constant_override("separation", 4)
 	act.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(act)
 	if learned:
@@ -1132,7 +1132,7 @@ func _quiet_button(node_name: String, text: String, action: Callable) -> Button:
 	btn.theme_type_variation = &"HarborButton"
 	btn.text = text
 	btn.add_theme_font_size_override("font_size", 13)
-	apply_compact_button_padding(btn, 14.0, 3.0, 4.0)
+	HarborKit.compact_button(btn, 16.0, 2.0, 4.0)
 	btn.pressed.connect(action)
 	return btn
 
@@ -1182,7 +1182,7 @@ func _hit_button() -> Button:
 	hit.add_theme_stylebox_override("hover", get_cached_style("ink_hover", func() -> StyleBox:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.17, 0.43, 0.49, 0.13)
-		sb.set_corner_radius_all(5)
+		sb.set_corner_radius_all(6)
 		return sb))
 	hit.add_theme_stylebox_override("focus", HarborKit.focus_style(0.0))
 	return hit

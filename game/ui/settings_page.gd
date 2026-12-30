@@ -32,7 +32,7 @@ var _syncing_ui: bool = false
 func _ready() -> void:
 	name = "SettingsPage"
 	visible = false
-	add_theme_constant_override("separation", 10)
+	add_theme_constant_override("separation", 12)
 	_settings = get_node("/root/Settings")
 
 	var header := HBoxContainer.new()
@@ -53,7 +53,7 @@ func _ready() -> void:
 	var pad := MarginContainer.new() # keeps the rows clear of the scrollbar
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad.add_theme_constant_override("margin_left", 4)
-	pad.add_theme_constant_override("margin_right", 14)
+	pad.add_theme_constant_override("margin_right", 16)
 	_scroll.add_child(pad)
 	_box = VBoxContainer.new()
 	_box.name = "SettingsBox"

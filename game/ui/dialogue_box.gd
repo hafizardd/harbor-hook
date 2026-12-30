@@ -116,7 +116,7 @@ func _build_ui() -> void:
 	add_child(_panel)
 
 	var root_h := HBoxContainer.new()
-	root_h.add_theme_constant_override("separation", 14)
+	root_h.add_theme_constant_override("separation", 16)
 	_panel.add_child(root_h)
 
 	var pframe := PanelContainer.new()
@@ -126,7 +126,7 @@ func _build_ui() -> void:
 	psb.bg_color = Color(0.92, 0.87, 0.78)
 	psb.border_color = Color(0.78, 0.67, 0.50)
 	psb.set_border_width_all(2)
-	psb.set_corner_radius_all(53)
+	psb.set_corner_radius_all(99)
 	pframe.add_theme_stylebox_override("panel", psb)
 	_face_frame = pframe
 	root_h.add_child(pframe)
@@ -188,7 +188,7 @@ func _build_ui() -> void:
 	_choices_box = VBoxContainer.new()
 	_choices_box.name = "DialogueChoices"
 	_choices_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_choices_box.add_theme_constant_override("separation", 7)
+	_choices_box.add_theme_constant_override("separation", 8)
 	foot.add_child(_choices_box)
 
 	_next_btn = Button.new()
@@ -350,7 +350,7 @@ func _build_choice_button(idx: int, label_text: String) -> Button:
 	var pad := MarginContainer.new()
 	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pad.add_theme_constant_override("margin_left", 9)
+	pad.add_theme_constant_override("margin_left", 8)
 	pad.add_theme_constant_override("margin_right", 12)
 	pad.add_theme_constant_override("margin_top", 0)
 	pad.add_theme_constant_override("margin_bottom", 2)
@@ -358,7 +358,7 @@ func _build_choice_button(idx: int, label_text: String) -> Button:
 
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 12)
 	pad.add_child(row)
 
 	var keycap := PanelContainer.new()
@@ -460,7 +460,7 @@ func _choice_style(active: bool, depressed: bool) -> StyleBoxFlat:
 		sb.border_width_top = 1
 		sb.border_width_right = 1
 		sb.border_width_bottom = 3
-	sb.set_corner_radius_all(10)
+	sb.set_corner_radius_all(8)
 	sb.anti_aliasing_size = 1.2
 	return sb
 
@@ -479,7 +479,7 @@ func _keycap_style(active: bool) -> StyleBoxFlat:
 	sb.content_margin_left = 0.0
 	sb.content_margin_right = 0.0
 	sb.content_margin_top = 0.0
-	sb.content_margin_bottom = 1.0
+	sb.content_margin_bottom = 0.0
 	sb.anti_aliasing_size = 1.0
 	return sb
 

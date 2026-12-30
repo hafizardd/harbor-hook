@@ -33,7 +33,7 @@ func _init() -> void:
 
 func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	super.setup(p_hud, p_sim)
-	use_object_shell("blueprint", "blueprint", {"frame_pad": 10.0, "body_pad_x": 12.0, "body_pad_y": 7.0})
+	use_object_shell("blueprint", "blueprint", {"frame_pad": 12.0, "body_pad_x": 12.0, "body_pad_y": 8.0})
 
 
 func get_title() -> String:
@@ -223,7 +223,7 @@ func _build_parts_tab() -> void:
 	# All 6 part rows visible simultaneously without scrolling
 	var list := VBoxContainer.new()
 	list.name = "PartsList"
-	list.add_theme_constant_override("separation", 1)
+	list.add_theme_constant_override("separation", 0)
 	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(list)
 
@@ -251,7 +251,7 @@ func _make_boat_picker() -> OptionButton:
 		s.border_color = Color("#8A7656")
 		s.set_border_width_all(1)
 		s.border_width_bottom = 2
-		s.set_corner_radius_all(5)
+		s.set_corner_radius_all(6)
 		s.content_margin_left = 8.0
 		s.content_margin_right = 6.0
 		s.content_margin_top = 4.0
@@ -313,7 +313,7 @@ func _part_row(slot: String, num: int) -> PanelContainer:
 		bg_sb.border_width_bottom = 1
 		bg_sb.border_color = Color(0.75, 0.88, 1.0, 0.22)
 	bg_sb.content_margin_left = 4.0
-	bg_sb.content_margin_right = 14.0
+	bg_sb.content_margin_right = 16.0
 	bg_sb.content_margin_top = 0.0
 	bg_sb.content_margin_bottom = 0.0
 	row_bg.add_theme_stylebox_override("panel", bg_sb)
@@ -453,7 +453,7 @@ func _build_detail_strip(target: VBoxContainer) -> void:
 	target.add_child(card)
 
 	var outer := HBoxContainer.new()
-	outer.add_theme_constant_override("separation", 10)
+	outer.add_theme_constant_override("separation", 12)
 	outer.alignment = BoxContainer.ALIGNMENT_CENTER
 	outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(outer)
@@ -466,7 +466,7 @@ func _build_detail_strip(target: VBoxContainer) -> void:
 
 	var stats_row := HBoxContainer.new()
 	stats_row.name = "PartDetailStats"
-	stats_row.add_theme_constant_override("separation", 14)
+	stats_row.add_theme_constant_override("separation", 16)
 	stats_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_child(stats_row)
 
@@ -573,9 +573,9 @@ func _build_fleet_tab() -> void:
 
 		var card := PanelContainer.new()
 		card.name = "OwnedBoat_%s" % bid
-		card.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 12.0, 10.0))
+		card.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 12.0, 12.0))
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
+		row.add_theme_constant_override("separation", 12)
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		card.add_child(row)
 
@@ -588,10 +588,10 @@ func _build_fleet_tab() -> void:
 		badge_sb.border_color = Color("#0F3255")
 		badge_sb.set_border_width_all(1)
 		badge_sb.set_corner_radius_all(6)
-		badge_sb.content_margin_left = 7.0
-		badge_sb.content_margin_right = 7.0
-		badge_sb.content_margin_top = 7.0
-		badge_sb.content_margin_bottom = 7.0
+		badge_sb.content_margin_left = 8.0
+		badge_sb.content_margin_right = 8.0
+		badge_sb.content_margin_top = 8.0
+		badge_sb.content_margin_bottom = 8.0
 		badge.add_theme_stylebox_override("panel", badge_sb)
 		var ic := TextureRect.new()
 		ic.texture = HudIcons.get_icon("boat", HarborKit.BLUEPRINT_INK)
@@ -648,7 +648,7 @@ func _build_fleet_tab() -> void:
 		col.add_child(bar)
 
 		var stats_row := HBoxContainer.new()
-		stats_row.add_theme_constant_override("separation", 10)
+		stats_row.add_theme_constant_override("separation", 12)
 		stats_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(stats_row)
 		_paper_label(stats_row, Loc.f("%d%% hull", int(round(cond))), 12, true, HarborKit.INK_DARK)
@@ -695,8 +695,8 @@ func _build_buy_tab() -> void:
 	var grid := GridContainer.new()
 	grid.name = "BuyHullsGrid"
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 10)
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
 	content.add_child(grid)
 
 	var tiers_base := BoatModel.fleet_tiers(sim.fleet)
@@ -709,7 +709,7 @@ func _build_buy_tab() -> void:
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.tooltip_text = str(hull.get("description", ""))
 		card.mouse_filter = Control.MOUSE_FILTER_PASS
-		card.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 11.0, 9.0))
+		card.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 12.0, 8.0))
 
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 6)
@@ -741,7 +741,7 @@ func _build_buy_tab() -> void:
 		plate_sb.bg_color = BLUEPRINT_VIGNETTE_BG
 		plate_sb.border_color = Color("#123960")
 		plate_sb.set_border_width_all(1)
-		plate_sb.set_corner_radius_all(5)
+		plate_sb.set_corner_radius_all(6)
 		plate_sb.content_margin_left = 4.0
 		plate_sb.content_margin_right = 4.0
 		plate_sb.content_margin_top = 2.0
@@ -755,7 +755,7 @@ func _build_buy_tab() -> void:
 		col.add_child(plate)
 
 		var specs := VBoxContainer.new()
-		specs.add_theme_constant_override("separation", 3)
+		specs.add_theme_constant_override("separation", 4)
 		specs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(specs)
 		for spec: Array in [
@@ -803,7 +803,7 @@ func _build_buy_tab() -> void:
 		var lid := str(item["id"])
 		var price := float(item.get("price", 150.0))
 		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 12.0, 9.0))
+		card.add_theme_stylebox_override("panel", HarborKit.surface_style("paper", 12.0, 8.0))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -977,8 +977,8 @@ func _add_blueprint_notice(text: String, icon_name: String, accent: Color) -> vo
 		s.border_color = Color(accent.r, accent.g, accent.b, 0.72)
 		s.set_border_width_all(1)
 		s.set_corner_radius_all(6)
-		s.content_margin_left = 10.0
-		s.content_margin_right = 10.0
+		s.content_margin_left = 12.0
+		s.content_margin_right = 12.0
 		s.content_margin_top = 6.0
 		s.content_margin_bottom = 6.0
 		return s

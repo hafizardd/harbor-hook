@@ -14377,3 +14377,18 @@ msgstr "Tetap di %s"
 
 msgid "You can make this harbor easier at any time, but never harder again."
 msgstr "Pelabuhan ini bisa dibuat lebih mudah kapan saja, tapi tidak bisa dibuat lebih sulit lagi."
+
+msgid "Income a day"
+msgstr "Pemasukan per hari"
+
+msgid "Visitors a day"
+msgstr "Pengunjung per hari"
+
+msgid "Aquarium income: +$%.0f a day ($%.0f total)"
+msgstr "Pemasukan akuarium: +$%.0f per hari (total $%.0f)"
+
+msgid "Sales Counter: %d fresh fish a day at +30%%"
+msgstr "Konter Jual: %d ikan segar per hari, harga +30%%"
+
+msgid "Plain hull"
+msgstr "Lambung biasa"

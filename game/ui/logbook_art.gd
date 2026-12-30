@@ -44,9 +44,9 @@ static func stamp(text: String, color: Color, px: int = 18) -> PanelContainer:
 	sb.border_color = color
 	sb.set_border_width_all(3)
 	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 13.0
-	sb.content_margin_right = 13.0
-	sb.content_margin_top = 3.0
+	sb.content_margin_left = 12.0
+	sb.content_margin_right = 12.0
+	sb.content_margin_top = 4.0
 	sb.content_margin_bottom = 4.0
 	panel.add_theme_stylebox_override("panel", sb)
 	panel.rotation_degrees = -7.0
@@ -70,7 +70,7 @@ class Book extends Control:
 		cover.bg_color = LEATHER
 		cover.border_color = LEATHER_DARK
 		cover.set_border_width_all(2)
-		cover.set_corner_radius_all(11)
+		cover.set_corner_radius_all(12)
 		cover.shadow_color = Color(0, 0, 0, 0.30)
 		cover.shadow_size = 9
 		cover.shadow_offset = Vector2(0, 4)
@@ -262,7 +262,7 @@ class FishPlate extends Control:
 		var wide := font.get_string_size(length, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 23).x
 		var pill := StyleBoxFlat.new()
 		pill.bg_color = PaperKit.TEAL if known else Color("#B9D3CE")
-		pill.set_corner_radius_all(9)
+		pill.set_corner_radius_all(8)
 		draw_style_box(pill, Rect2(size.x * 0.5 - maxf(62.0, wide * 0.5 + 16.0), y - 15.0, maxf(124.0, wide + 32.0), 30.0))
 		draw_string(font, Vector2((size.x - wide) * 0.5, y + 8.0), length, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 23, Color.WHITE if known else ink)
 
@@ -418,7 +418,7 @@ class PerkBox extends Control:
 		sb.bg_color = HarborKit.INK_DARK if state == State.LEARNED else (Color("#EFE3C6") if state == State.LOCKED else Color("#FFFDF5"))
 		sb.border_color = Color("#7C6A4F") if state == State.LOCKED else HarborKit.INK_DARK
 		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(3)
+		sb.set_corner_radius_all(4)
 		draw_style_box(sb, box)
 		if state == State.LEARNED:
 			PaperKit.draw_tick(self, box.grow(-2.0), Color.WHITE, 2.8)
