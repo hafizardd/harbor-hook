@@ -28,7 +28,7 @@ static func button_label(sim: HarborSim, obj: Dictionary) -> String:
 ## The words for one big button: "Plan Trip" as it is, a place as "Go to Market".
 static func action_text(sim: HarborSim, obj: Dictionary) -> String:
 	var label := button_label(sim, obj)
-	if label in ["Go Fish", "Build Smokehouse", "Hire Crew", "Plan Trip"] or str(obj.get("kind", "")) in ["talk", "restore_project", "find"]:
+	if label in ["Go Fish", "Build Smokehouse", "Hire Crew", "Plan Trip"] or str(obj.get("kind", "")) in ["talk", "answer", "restore_project", "find"]:
 		return label
 	return Loc.f("Go to %s", label)
 
@@ -217,7 +217,7 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 				"target_id": "",
 				"target_node_name": "FishSpot_pier",
 				"bookmark": "",
-				"tooltip": "Fish to prepare for the Autumn Day 15 Harbor Festival.",
+				"tooltip": "Fish to get ready for the contest.",
 			}
 		"journal":
 			var jgid := str(obj.get("ground_id", ""))
@@ -243,7 +243,7 @@ static func resolve(sim: HarborSim, obj: Dictionary) -> Dictionary:
 				"bookmark": "",
 				"tooltip": "Walk there and pick it up.",
 			}
-		"talk":
+		"talk", "answer":
 			var npc_id := str(obj.get("npc_id", ""))
 			var npc_name := _npc_first_name(sim, npc_id)
 			return {
@@ -301,7 +301,7 @@ static func perform(hud: HarborHUD, obj: Dictionary) -> Dictionary:
 	if panel_id == "walk":
 		hud.walk_requested.emit(tid)
 		return target
-	if str(obj.get("kind", "")) == "talk" and sim.talk.on_foot and tid != "" and sim.is_home_view():
+	if str(obj.get("kind", "")) in ["talk", "answer"] and sim.talk.on_foot and tid != "" and sim.is_home_view():
 		hud.walk_requested.emit("npc:" + tid) # you are out there already
 		return target
 	if panel_id == "fish":

@@ -206,7 +206,8 @@ func _test_story_walk() -> void:
 	sim.unlocks.open_all()
 	for i in order.size():
 		var id := str(order[i]["id"])
-		_assert(_ids(sim.quests.get_quests_by_type("story", "active")) == [id], "%s is the one story step (%s)" % [id, _ids(sim.quests.get_quests_by_type("story", "active"))])
+		var running := _ids(sim.quests.get_quests_by_type("story", "active")).filter(func(a: String) -> bool: return a == id or not bool(sim.quests.get_quest_def(a).get("parallel", false)))
+		_assert(running == [id], "%s is the one story step (%s)" % [id, running])
 		_assert(sim.quests.get_focused_id() == id, "%s is in focus by itself" % id)
 		for obj: Dictionary in order[i]["objectives"]:
 			_do_objective(sim, obj)
@@ -220,7 +221,7 @@ func _test_story_walk() -> void:
 				_assert(extras[i].has(rkey), "%s reward includes %s" % [id, rkey])
 	_assert(sim.story.active_chapter == "finale_active", "the walk ends in the finale")
 	_assert((extras[4]["unlocks"] as Array).has("New side quests"), "finishing the prologue announces side quests")
-	_assert(", ".join(extras[7]["unlocks"]).contains("Dock"), "finishing Chapter 1 announces the Dock (%s)" % [extras[7]["unlocks"]])
+	_assert(", ".join(extras[13]["unlocks"]).contains("Dock"), "finishing Chapter 1 announces the Dock (%s)" % [extras[13]["unlocks"]])
 	var ending := sim.story.trigger_council_vote()
 	_assert(str(ending["ending_id"]) in ["A", "B", "C"], "the vote still ends the story")
 
@@ -233,7 +234,7 @@ func _do_objective(sim: HarborSim, obj: Dictionary) -> void:
 				if bool(obj.get("night_only", false)):
 					sim.quests.on_catch(_fish("sardine", {"night": true}))
 				else:
-					_land(sim, str(obj.get("species_id", "sardine")))
+					_land(sim, str(obj.get("species_id", "cod" if obj.has("min_weight_kg") else "sardine")))
 		"sell_total":
 			while sim.quests.get_quests_by_type("story", "active").any(func(q: Dictionary) -> bool: return str(q["objectives"][0]["id"]) == str(obj["id"])):
 				_land(sim, "cod", 4)
@@ -244,6 +245,18 @@ func _do_objective(sim: HarborSim, obj: Dictionary) -> void:
 					sim.market.buyer_pressure[bid] = 0.0
 		"talk":
 			sim.story.record_talk(str(obj["npc_id"]), "")
+		"cook":
+			for _i in target:
+				sim.quests.on_dish_cooked("", "good")
+		"find":
+			_assert(sim.quests.open_finds().any(func(f: Dictionary) -> bool: return str(f["id"]).ends_with(":" + str(obj["id"])) and sim.quests.on_find(str(f["id"]))), "%s can be picked up" % obj["thing"])
+		"journal":
+			for sp in sim.species_db.all_species().slice(0, target):
+				sim.inventory.record_journal({"species_id": str(sp["id"])})
+				sim.inventory.discovered_species[str(sp["id"])] = true
+			sim.quests.on_journal_updated()
+		"answer":
+			sim.story.set_flag(str(obj["flag"]))
 		"hire":
 			_assert(bool(sim.hire_staff("mira_solis")["ok"]), "a skipper can be hired")
 		"trip":

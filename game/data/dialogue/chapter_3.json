@@ -42,22 +42,51 @@
           "text": "The numbers are clear. Slow fish like cod and ling need quiet water to rebuild. Will you publicly rest the Outer Shelf, or keep fishing it through the rush?",
           "choices": [
             {
-              "label": "Rest the Shelf (+18% recovery, +rep, +hearts)",
+              "label": "Rest the Shelf (+8% recovery, +rep, +hearts)",
               "effects": [
-                { "type": "set_flag", "flag": "ch3_chose_rest", "value": true },
-                { "type": "restore_stock", "ground_id": "outer_shelf", "amount": 18 },
-                { "type": "reputation", "amount": 0.2 },
-                { "type": "change_hearts", "npc_id": "noor_haddad", "delta": 1.0 }
+                {
+                  "type": "set_flag",
+                  "flag": "ch3_chose_rest",
+                  "value": true
+                },
+                {
+                  "type": "restore_stock",
+                  "ground_id": "outer_shelf",
+                  "amount": 8
+                },
+                {
+                  "type": "reputation",
+                  "amount": 0.2
+                },
+                {
+                  "type": "change_hearts",
+                  "npc_id": "noor_haddad",
+                  "delta": 1.0
+                }
               ],
               "next_line": 1
             },
             {
               "label": "Keep fishing it (+$600 now, -15% stock, -0.25 rep)",
               "effects": [
-                { "type": "set_flag", "flag": "ch3_chose_fish", "value": true },
-                { "type": "deplete_ground", "ground_id": "outer_shelf", "amount": 15 },
-                { "type": "money", "amount": 600 },
-                { "type": "reputation", "amount": -0.25 }
+                {
+                  "type": "set_flag",
+                  "flag": "ch3_chose_fish",
+                  "value": true
+                },
+                {
+                  "type": "deplete_ground",
+                  "ground_id": "outer_shelf",
+                  "amount": 15
+                },
+                {
+                  "type": "money",
+                  "amount": 600
+                },
+                {
+                  "type": "reputation",
+                  "amount": -0.25
+                }
               ],
               "next_line": 2
             }
@@ -94,6 +123,138 @@
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
           "text": "Next season we bring the mainland ferry home. Juno Park is already waiting by the old landing."
+        }
+      ]
+    },
+    "c3_third_page": {
+      "id": "c3_third_page",
+      "title": "The Third Page",
+      "lines": [
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "She gave me this in my first summer here. \"For when somebody asks the right question,\" she said. You just asked it."
+        },
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/solveig.png",
+          "text": "I wrote down every landing for forty years. Two years before the end I could see it in my own handwriting. The Shelf was dying, and it wasn't Northgate. It was us.",
+          "kind": "logbook",
+          "source": "Torn page, 3 of 5",
+          "page": 3
+        },
+        {
+          "speaker": "Aunt Solveig",
+          "npc_id": "solveig",
+          "portrait": "res://assets/crew/solveig.png",
+          "text": "I took the numbers to the council. Good people, with boats to pay off. They asked if I was sure. I said, \"not completely\". I have thought about those two words every day since.",
+          "kind": "logbook",
+          "source": "Torn page, 3 of 5",
+          "page": 3
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "I checked her figures. She was completely sure. She was only afraid of what it would do to her neighbors."
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "So this time nobody gets to say \"not completely\". Fill your logbook. Every species you can show me is a line they can't argue with."
+        }
+      ]
+    },
+    "c3_samples": {
+      "id": "c3_samples",
+      "title": "Twelve Lines",
+      "lines": [
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "Twelve! Do you know that my institute thinks two of these are gone from this coast? I'm going to write them a very polite letter."
+        },
+        {
+          "speaker": "Dr. Noor Haddad",
+          "npc_id": "noor_haddad",
+          "portrait": "res://assets/crew/noor_haddad.png",
+          "text": "But people don't look after numbers. They look after what they've seen. I want a window in this harbor, so a child can stand nose to nose with a cod."
+        }
+      ]
+    },
+    "c3_window": {
+      "id": "c3_window",
+      "title": "A Queue in Lyngvik",
+      "lines": [
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "There was a queue. In Lyngvik! I joined it twice, only to stand in it."
+        },
+        {
+          "speaker": "Mayor Ingrid Moen",
+          "npc_id": "mayor_moen",
+          "portrait": "res://assets/crew/mayor_moen.png",
+          "text": "This is the moment to ask them. The Shelf only comes back if everybody leaves it alone, not just you. Start with the three who shout the loudest."
+        }
+      ]
+    },
+    "c3_ask_mara": {
+      "id": "c3_ask_mara",
+      "title": "Everybody's Shelf",
+      "lines": [
+        {
+          "speaker": "Mara Quinn",
+          "npc_id": "mara_quinn",
+          "portrait": "res://assets/crew/mara_quinn.png",
+          "text": "Leave the Shelf alone for a season? My mother would have laughed in your face."
+        },
+        {
+          "speaker": "Mara Quinn",
+          "npc_id": "mara_quinn",
+          "portrait": "res://assets/crew/mara_quinn.png",
+          "text": "My mother also ended up without a boat. Fine. I'll fish the cove, and I'll complain about it every single day."
+        }
+      ]
+    },
+    "c3_ask_hal": {
+      "id": "c3_ask_hal",
+      "title": "Everybody's Shelf",
+      "lines": [
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "I'd sign that with both hands. It's thirty years late, but I'd sign it."
+        },
+        {
+          "speaker": "Captain Hal",
+          "npc_id": "captain_hal",
+          "portrait": "res://assets/crew/captain_hal.png",
+          "text": "I'll go around to the others as well. They still listen to me, as long as I leave out the waves."
+        }
+      ]
+    },
+    "c3_ask_pella": {
+      "id": "c3_ask_pella",
+      "title": "Everybody's Shelf",
+      "lines": [
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "No cod on the menu until the Shelf is well? People will cry."
+        },
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/pella.png",
+          "text": "Let them. I'll make the pollock so good that they forget what they were crying about. Put my name down."
         }
       ]
     }

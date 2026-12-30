@@ -10,7 +10,9 @@
       "giver": "noor_haddad",
       "description": "Northgate trawlers swept the Outer Shelf overnight. Sail out to three different fishing grounds so Dr. Noor Haddad can chart what remains.",
       "tip": "Launch trips to 3 distinct grounds on the Sea Chart (M) to log survey samples.",
-      "prereqs": ["ch2_04_the_offer"],
+      "prereqs": [
+        "ch2_04_the_offer"
+      ],
       "objectives": [
         {
           "id": "survey_three",
@@ -25,13 +27,18 @@
         "money": 550,
         "know_how": 14,
         "reputation": 0.14,
-        "hearts": { "noor_haddad": 1.5 }
+        "hearts": {
+          "noor_haddad": 1.5
+        }
       },
       "on_complete": {
-        "unlock_quests": ["ch3_02_rest_or_fish"],
+        "unlock_quests": [
+          "ch3_02_rest_or_fish"
+        ],
         "set_flag": "stock_overlay_unlocked",
         "dialogue_id": "ch3_rest_choice"
-      }
+      },
+      "recap": "Northgate's trawlers emptied the Outer Shelf in a few nights. You sailed to three grounds so Dr. Haddad could count what was left."
     },
     {
       "id": "ch3_02_rest_or_fish",
@@ -42,7 +49,9 @@
       "giver": "noor_haddad",
       "description": "Dr. Haddad asks for your public pledge on the Outer Shelf: give the ground time to recover, or keep trawling while demand is hot.",
       "tip": "Talk with Dr. Noor Haddad in Town (T) to record your ecology decision.",
-      "prereqs": ["ch3_01_survey_grounds"],
+      "prereqs": [
+        "ch3_01_survey_grounds"
+      ],
       "objectives": [
         {
           "id": "make_choice",
@@ -59,20 +68,101 @@
         "reputation": 0.11
       },
       "on_complete": {
-        "unlock_quests": ["ch3_03_build_aquarium"],
+        "unlock_quests": [
+          "ch3_05_third_page",
+          "ch3_04_recover_shelf"
+        ],
         "set_flag": "shelf_decision_made"
-      }
+      },
+      "recap": "Dr. Haddad asked you to choose in public: rest the Shelf, or go on fishing it. You chose."
+    },
+    {
+      "id": "ch3_05_third_page",
+      "type": "story",
+      "chapter": "ch3",
+      "order": 3,
+      "title": "The Right Question",
+      "giver": "noor_haddad",
+      "description": "Dr. Haddad knew Solveig for three summers. Ask her what really happened to the Shelf.",
+      "tip": "On foot, walk up and press E. From above, use Town (T).",
+      "prereqs": [
+        "ch3_02_rest_or_fish"
+      ],
+      "objectives": [
+        {
+          "id": "noor",
+          "kind": "talk",
+          "label": "Ask Dr. Haddad about Solveig's numbers",
+          "npc_id": "noor_haddad",
+          "scene": "c3_third_page",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 90,
+        "know_how": 5,
+        "reputation": 0.03,
+        "hearts": {
+          "noor_haddad": 0.25
+        }
+      },
+      "on_complete": {
+        "unlock_quests": [
+          "ch3_06_samples"
+        ]
+      },
+      "recap": "The third page was the hardest. It wasn't Northgate that first emptied the Shelf, it was Lyngvik itself. Solveig had the numbers, and she said she wasn't completely sure."
+    },
+    {
+      "id": "ch3_06_samples",
+      "type": "story",
+      "chapter": "ch3",
+      "order": 4,
+      "title": "Twelve Lines",
+      "giver": "noor_haddad",
+      "description": "Every species in your logbook is a line in Dr. Haddad's report. She needs twelve before anybody will listen.",
+      "tip": "What you have caught before counts. Other grounds, seasons and lures bring other fish.",
+      "prereqs": [
+        "ch3_05_third_page"
+      ],
+      "objectives": [
+        {
+          "id": "species",
+          "kind": "journal",
+          "label": "Log 12 species",
+          "target": 12
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 160,
+        "know_how": 6,
+        "reputation": 0.04,
+        "hearts": {
+          "noor_haddad": 0.25
+        }
+      },
+      "on_complete": {
+        "dialogue_id": "c3_samples",
+        "unlock_quests": [
+          "ch3_03_build_aquarium"
+        ]
+      },
+      "recap": "You filled twelve pages of the logbook, and Dr. Haddad got a report nobody could argue with."
     },
     {
       "id": "ch3_03_build_aquarium",
       "type": "story",
       "chapter": "ch3",
-      "order": 3,
+      "order": 5,
       "title": "A Window Into the Cove",
       "giver": "noor_haddad",
       "description": "If Lyngvik can see what lives beneath the waves, nobody will sign the bay away. Open the harbor Aquarium in Town or build it on a Tier 3 plot.",
       "tip": "Restore the Aquarium in Town (T) or build it in Harbor Board (H) at Tier 3.",
-      "prereqs": ["ch3_02_rest_or_fish"],
+      "prereqs": [
+        "ch3_06_samples"
+      ],
       "objectives": [
         {
           "id": "open_aquarium",
@@ -88,30 +178,89 @@
         "money": 700,
         "know_how": 16,
         "reputation": 0.15,
-        "hearts": { "noor_haddad": 1, "mayor_moen": 0.5 }
+        "hearts": {
+          "noor_haddad": 1,
+          "mayor_moen": 0.5
+        }
       },
       "on_complete": {
-        "unlock_quests": ["ch3_04_recover_shelf"],
-        "set_flag": "aquarium_story_open"
-      }
+        "unlock_quests": [
+          "ch3_07_everybodys_shelf"
+        ],
+        "set_flag": "aquarium_story_open",
+        "dialogue_id": "c3_window"
+      },
+      "recap": "The aquarium opened. There was a queue, and the mayor stood in it twice."
+    },
+    {
+      "id": "ch3_07_everybodys_shelf",
+      "type": "story",
+      "chapter": "ch3",
+      "order": 6,
+      "title": "Everybody's Shelf",
+      "giver": "mayor_moen",
+      "description": "The Outer Shelf only recovers if the whole harbor leaves it alone. Ask the three who shout the loudest.",
+      "tip": "On foot, walk up and press E. From above, use Town (T).",
+      "prereqs": [
+        "ch3_03_build_aquarium"
+      ],
+      "objectives": [
+        {
+          "id": "mara",
+          "kind": "talk",
+          "label": "Ask Mara Quinn to fish elsewhere",
+          "npc_id": "mara_quinn",
+          "scene": "c3_ask_mara",
+          "target": 1
+        },
+        {
+          "id": "hal",
+          "kind": "talk",
+          "label": "Ask Captain Hal to sign",
+          "npc_id": "captain_hal",
+          "scene": "c3_ask_hal",
+          "target": 1
+        },
+        {
+          "id": "pella",
+          "kind": "talk",
+          "label": "Ask Pella to take cod off the menu",
+          "npc_id": "pella",
+          "scene": "c3_ask_pella",
+          "target": 1
+        }
+      ],
+      "deadline_days": 0,
+      "rewards": {
+        "money": 140,
+        "know_how": 6,
+        "reputation": 0.05,
+        "hearts": {
+          "mayor_moen": 0.25
+        }
+      },
+      "on_complete": {},
+      "recap": "Mara, Hal and Pella promised to leave the Outer Shelf in peace."
     },
     {
       "id": "ch3_04_recover_shelf",
       "type": "story",
       "chapter": "ch3",
-      "order": 4,
+      "order": 7,
       "title": "Living Proof",
       "giver": "noor_haddad",
-      "description": "Bring Outer Shelf fish stocks back to 65% or healthier so Dr. Haddad can present real recovery numbers at the island council.",
+      "description": "Bring Outer Shelf fish stocks back to 75% or healthier so Dr. Haddad can present real recovery numbers at the island council.",
       "tip": "Rest the Outer Shelf (avoid sailing there for 30 days) to double its daily regrowth.",
-      "prereqs": ["ch3_03_build_aquarium"],
+      "prereqs": [
+        "ch3_02_rest_or_fish"
+      ],
       "objectives": [
         {
           "id": "shelf_healthy",
           "kind": "keep_stock",
-          "label": "Recover Outer Shelf stock to 65%+",
+          "label": "Recover Outer Shelf stock to 75%+",
           "ground_id": "outer_shelf",
-          "min_pct": 65,
+          "min_pct": 75,
           "target": 1
         }
       ],
@@ -120,16 +269,24 @@
         "money": 850,
         "know_how": 18,
         "reputation": 0.17,
-        "hearts": { "noor_haddad": 1 }
+        "hearts": {
+          "noor_haddad": 1
+        }
       },
       "on_complete": {
         "complete_chapter": "ch3",
         "start_chapter": "ch4_active",
-        "unlock_quests": ["ch4_01_restore_ferry"],
+        "unlock_quests": [
+          "ch4_05_fourth_page"
+        ],
         "set_flag": "ch3_complete",
-        "unlock_grounds": ["northern_banks"],
+        "unlock_grounds": [
+          "northern_banks"
+        ],
         "dialogue_id": "ch3_complete_talk"
-      }
+      },
+      "recap": "Young cod came back to the Outer Shelf.",
+      "parallel": true
     }
   ]
 }

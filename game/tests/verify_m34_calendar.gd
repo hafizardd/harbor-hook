@@ -55,7 +55,9 @@ func _test_agenda() -> void:
 	var next := SimAgenda.next_festival(sim)
 	_assert(int(next["day"]) == int(next["in_days"]) and int(next["in_days"]) > 0, "the next festival counts down from today")
 	sim.quests.activate_quest(SimStory.FINALE_QUEST)
-	_assert(_kinds(SimAgenda.items(sim, fest_day, fest_day)).has("vote"), "the vote takes the festival's place in the Finale")
+	_assert(_kinds(SimAgenda.items(sim, fest_day, fest_day)).has("festival"), "the festival stays a festival in the Finale")
+	sim.events.call_council(4)
+	_assert(_kinds(SimAgenda.items(sim, 4, 4)).has("vote"), "a called council is on the calendar")
 	_assert(not _kinds(SimAgenda.items(sim, fest_day + 120, fest_day + 120)).has("vote"), "and only once")
 	sim.quests.refresh_board(true)
 	var offer := sim.quests.get_board_offers()[0]

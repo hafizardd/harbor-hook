@@ -378,7 +378,8 @@ func show_sea_day(info: Dictionary) -> void:
 
 
 func show_festival_invite(rivals: Array[Dictionary]) -> void:
-	_begin("Harbor Festival", "Land the heaviest haul in 60 seconds.", "Yearly fishing contest")
+	var fest := str(sim.events.festival_today().get("name", "Harbor Festival"))
+	_begin(fest, "Land the heaviest haul in 60 seconds.", "Fishing contest")
 	_hero_icon("trophy", true)
 	_add_section("Beat these hauls")
 	_add_tiles(rivals.map(func(rv: Dictionary) -> Array: return ["fish", Loc.f("%.1f kg", float(rv["weight_kg"])), str(rv["name"])]))
@@ -387,12 +388,12 @@ func show_festival_invite(rivals: Array[Dictionary]) -> void:
 		visible = false
 		festival_entry_chosen.emit()
 	, true)
-	_add_quiet("Skip this year", _dismiss)
+	_add_quiet("Skip this one", _dismiss)
 
 
 func show_festival_outcome(outcome: Dictionary) -> void:
 	var won := bool(outcome.get("won", false))
-	_begin("You won the Harbor Cup!" if won else Loc.f("You placed #%d", int(outcome.get("rank", 2))), "", "Harbor Festival")
+	_begin("You won the Harbor Cup!" if won else Loc.f("You placed #%d", int(outcome.get("rank", 2))), "", str(sim.events.festival_today().get("name", "Harbor Festival")))
 	_hero_icon("trophy" if won else "fish", won)
 	_add_tiles([
 		["fish", Loc.f("%.2f kg", float(outcome.get("player_kg", 0.0))), "Your haul"],

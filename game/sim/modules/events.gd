@@ -5,8 +5,10 @@ extends SimModule
 const RIVAL_GROWTH: float = 0.6 # kg a year
 const EVENT_INTERVAL_DAYS: int = 20
 const FESTIVALS_PATH := "res://data/festivals.json"
-## The festival at which Lyngvik votes.
-const VOTE_FESTIVAL := "harbor"
+## The story never waits longer than this for a contest; the mayor calls one.
+const LONGEST_WAIT := 7
+
+const CALLED := {"id": "called", "name": "Harbor Evening", "icon": "trophy", "contest": true, "text": "The mayor calls the harbor together: land the heaviest catch."}
 
 var events_pool: Array[Dictionary] = []
 var festival_rivals: Array[Dictionary] = []
@@ -18,6 +20,9 @@ var festival_entries: int = 0
 var festival_podiums: int = 0
 ## Contests without a place since the last one with.
 var festival_misses: int = 0
+## Day numbers (SimAgenda.today) of a contest and a vote the mayor called, -1 for none.
+var called_contest: int = -1
+var called_vote: int = -1
 
 
 func module_id() -> String:
@@ -42,7 +47,8 @@ func load_data() -> void:
 			festival_rivals.append(rv)
 
 
-## Rolls a harbor event roughly every 20 days and opens the festival on Autumn Day 15.
+## Rolls a harbor event roughly every 20 days, opens the day's festival and holds
+## the council vote on the evening the mayor called it for.
 func tick_day() -> void:
 	var s := sim()
 	days_since_event += 1
@@ -51,15 +57,48 @@ func tick_day() -> void:
 		var ev: Dictionary = events_pool[s.rng.randi() % events_pool.size()]
 		trigger_event(str(ev["id"]))
 
-	if str(festival_today().get("id", "")) == VOTE_FESTIVAL:
-		if s.story != null and s.story.is_vote_due():
+	keep_called()
+	var fest := festival_today()
+	if called_vote >= 0 and SimAgenda.today(s) >= called_vote:
+		called_vote = -1
+		if s.story.is_vote_due():
 			s.story.trigger_council_vote()
-		else:
-			s.festival_ready.emit(get_festival_rivals())
+	elif bool(fest.get("contest", false)):
+		s.festival_ready.emit(get_festival_rivals())
+
+
+## A story step that needs a contest never waits for the calendar: when none is
+## near, the mayor calls one (#298).
+func keep_called() -> void:
+	var s := sim()
+	var now := SimAgenda.today(s)
+	if called_contest >= 0 and called_contest < now:
+		called_contest = -1
+	var days := s.quests.contest_wanted_in()
+	if days < 0 or called_contest >= 0 or _days_to_contest() <= LONGEST_WAIT:
+		return
+	called_contest = now + days
+
+
+## The council meets in so many days, wherever the calendar stands.
+func call_council(days: int) -> void:
+	called_vote = SimAgenda.today(sim()) + days
+
+
+func _days_to_contest() -> int:
+	var now := SimAgenda.today(sim())
+	var best := SimAgenda.YEAR_DAYS
+	for fest in festivals:
+		if bool(fest.get("contest", false)):
+			var day := SimAgenda.day_number(1, SimCalendar.SEASONS.find(str(fest["season"])), int(fest["day"]))
+			best = mini(best, posmod(day - now, SimAgenda.YEAR_DAYS))
+	return best
 
 
 ## The festival on this date, or {}.
 func festival_today() -> Dictionary:
+	if called_contest == SimAgenda.today(sim()):
+		return CALLED
 	for fest in festivals:
 		if str(fest["season"]) == sim().calendar.get_season() and int(fest["day"]) == sim().calendar.day_of_season:
 			return fest
@@ -194,6 +233,8 @@ func to_dict() -> Dictionary:
 		"festival_entries": festival_entries,
 		"festival_podiums": festival_podiums,
 		"festival_misses": festival_misses,
+		"called_contest": called_contest,
+		"called_vote": called_vote,
 		"days_since_event": days_since_event,
 		"pending_event": str(pending_event.get("id", "")),
 	}
@@ -204,6 +245,8 @@ func from_dict(data: Dictionary) -> void:
 	festival_entries = int(data.get("festival_entries", 0))
 	festival_podiums = int(data.get("festival_podiums", festival_wins))
 	festival_misses = int(data.get("festival_misses", 0))
+	called_contest = int(data.get("called_contest", -1))
+	called_vote = int(data.get("called_vote", -1))
 	days_since_event = int(data.get("days_since_event", 0))
 	pending_event = {}
 	var open_id := str(data.get("pending_event", ""))

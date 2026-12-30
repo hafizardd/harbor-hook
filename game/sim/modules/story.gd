@@ -19,6 +19,7 @@ const LEGENDS_PATH := "res://data/legends.json"
 const DEFAULT_BUYOUT_AMOUNT: float = 12000.0
 ## The talk in which Calder Voss first names his price.
 const OFFER_DIALOGUE := "s7_the_offer"
+const COUNCIL_FLAG := "council_called"
 const FINALE_QUEST := "fin_01_prepare_vote"
 ## Step of the first-day guide (HarborGuide); -1 or missing means it is over.
 const TUTORIAL_FLAG := "tutorial_step"
@@ -179,6 +180,8 @@ func set_flag(flag: String, value: Variant = true) -> void:
 	var s := sim()
 	if s != null:
 		s.story_flag_set.emit(flag, value)
+		if s.quests != null and value is bool and value:
+			s.quests.on_flag(flag)
 
 
 func get_flag(flag: String, default_value: Variant = null) -> Variant:
@@ -354,6 +357,10 @@ func apply_effects(effects: Array) -> Array[String]:
 			"accept_quest":
 				if bool(s.quests.accept_side_quest(str(eff.get("quest_id", ""))).get("ok", false)):
 					notes.append("New quest")
+			"lure":
+				var lure_id := str(eff.get("lure_id", ""))
+				s.tackle.add_lure(lure_id, int(eff.get("amount", 1)))
+				notes.append(Loc.f("%s x%d", [Loc.t(str(s.tackle.lure_data(lure_id).get("name", lure_id))), int(eff.get("amount", 1))]))
 			"visitor_done":
 				s.today.visitor_done()
 			"ask_later":
@@ -541,9 +548,27 @@ func is_buyout_open() -> bool:
 	return not is_over() and not buyout_accepted and (has_seen_dialogue(OFFER_DIALOGUE) or has_flag("buyout_refused_1") or has_flag("buyout_refused"))
 
 
-## The council votes at the first festival after that, once.
+## The player told the mayor to call the council, and it has not met yet.
 func is_vote_due() -> bool:
-	return is_finale_open() and ending_reached == "" and not buyout_accepted
+	return is_finale_open() and has_flag(COUNCIL_FLAG) and ending_reached == "" and not buyout_accepted
+
+
+## The torn logbook pages the player has read, in order: [{page, text: Array[String]}].
+func read_pages() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id: String in dialogues:
+		if not has_seen_dialogue(id):
+			continue
+		var texts: Array[String] = []
+		var number := 0
+		for line: Dictionary in (dialogues[id] as Dictionary).get("lines", []) as Array:
+			if line.has("page"):
+				number = int(line["page"])
+				texts.append(str(line["text"]))
+		if number > 0:
+			out.append({"page": number, "text": texts})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["page"]) < int(b["page"]))
+	return out
 
 
 ## Triggers the Council Vote & ending evaluation.

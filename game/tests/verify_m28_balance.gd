@@ -76,7 +76,7 @@ func _check_reputation() -> void:
 	_assert(is_equal_approx(sim.company.reputation, 5.0), "Five stars is the top")
 
 
-## The council votes at the first festival after the Finale opens, in any year.
+## The council votes only when the player calls it, and a festival stays a festival.
 func _check_vote_day() -> void:
 	var sim := HarborSim.new(3)
 	sim.autosave_enabled = false
@@ -89,9 +89,13 @@ func _check_vote_day() -> void:
 	sim.calendar.year = 2
 	sim.quests.activate_quest(SimStory.FINALE_QUEST)
 	_to_festival(sim)
-	_assert(int(seen["votes"]) == 1 and sim.story.ending_reached != "", "The first festival after the Finale opens is the vote")
+	_assert(int(seen["votes"]) == 0 and int(seen["festivals"]) == 2, "The Finale alone calls no vote")
+	sim.story.set_flag(SimStory.COUNCIL_FLAG, true)
+	sim.events.call_council(0)
+	sim.events.tick_day()
+	_assert(int(seen["votes"]) == 1 and sim.story.ending_reached != "", "The council votes on the day it was called for")
 	_to_festival(sim)
-	_assert(int(seen["votes"]) == 1 and int(seen["festivals"]) == 2, "The year after, the festival is a contest again")
+	_assert(int(seen["votes"]) == 1 and int(seen["festivals"]) == 3, "After the vote, the festival is a contest again")
 
 
 func _to_festival(sim: HarborSim) -> void:
