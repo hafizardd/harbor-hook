@@ -28,6 +28,12 @@ func _init() -> void:
 	panel_id = "branch"
 
 
+func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
+	super.setup(p_hud, p_sim)
+	use_object_shell("paper", "chart_table", {"body_pad_x": 12.0, "body_pad_y": 12.0})
+	content.add_theme_constant_override("separation", 8)
+
+
 func get_title() -> String:
 	return "Harbors & Freight"
 
@@ -56,6 +62,9 @@ func _state_signature() -> String:
 
 func _build(_box: VBoxContainer) -> void:
 	var h := sim.view_harbor()
+	for c in top_slot.get_children():
+		top_slot.remove_child(c)
+		c.queue_free()
 	_build_harbor_row()
 	_build_tabs(h)
 	match _tab:
@@ -84,6 +93,7 @@ func _build_harbor_row() -> void:
 		var hid := h.id
 		var b := Button.new()
 		b.name = "HarborButton_%s" % hid
+		b.theme_type_variation = &"HarborButton"
 		b.text = h.name
 		b.icon = HudIcons.get_icon("pin" if hid == here else "boat")
 		b.add_theme_constant_override("icon_max_width", 14)
@@ -95,7 +105,7 @@ func _build_harbor_row() -> void:
 		if hid == here:
 			# "You are here" is a state, not a dead button.
 			var st := _flat(Color(1.0, 0.97, 0.90), 8, 6.0, 4.0)
-			st.border_color = HarborHUD.ACCENT_ORANGE
+			st.border_color = HarborKit.SELECT_YELLOW
 			st.set_border_width_all(2)
 			b.add_theme_stylebox_override("disabled", st)
 			b.add_theme_color_override("font_disabled_color", HudIcons.INK)
@@ -105,36 +115,11 @@ func _build_harbor_row() -> void:
 
 
 func _build_tabs(h: SimHarbor) -> void:
-	var wrap := PanelContainer.new()
-	var sb := _flat(Color(0.925, 0.890, 0.820), 8, 4.0, 4.0)
-	wrap.add_theme_stylebox_override("panel", sb)
-	content.add_child(wrap)
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 4)
-	wrap.add_child(tabs)
-	for spec: Array in [["harbor", "Overview" if h.is_home() else "Manager"], ["freight", "Freight"], ["reports", "Reports"]]:
-		var tid := str(spec[0])
-		var active := _tab == tid
-		var b := Button.new()
-		b.name = "BranchTab_%s" % tid
-		b.text = str(spec[1])
-		b.toggle_mode = true
-		b.button_pressed = active
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 28)
-		b.add_theme_font_override("font", HEADING_FONT)
-		b.add_theme_font_size_override("font_size", 12)
-		var st := _flat(Color(1.0, 0.99, 0.96) if active else Color(0, 0, 0, 0), 8, 6.0, 4.0)
-		if active:
-			st.border_color = Color(0.82, 0.74, 0.62)
-			st.set_border_width_all(1)
-			st.border_width_bottom = 2
-		for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
-			b.add_theme_stylebox_override(state, st)
-		for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-			b.add_theme_color_override(c, HarborHUD.ACCENT_ORANGE if active else HarborHUD.INK_MUTED)
-		b.pressed.connect(func() -> void: set_tab(tid))
-		tabs.add_child(b)
+	top_slot.add_child(HarborKit.make_tab_strip([
+		["harbor", "Overview" if h.is_home() else "Manager"],
+		["freight", "Freight"],
+		["reports", "Reports"],
+	], _tab, set_tab, "BranchTab"))
 
 
 # --- Home overview: branches and charters ---
@@ -151,8 +136,8 @@ func _build_home() -> void:
 		titles.add_theme_constant_override("separation", 0)
 		titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		head.add_child(titles)
-		_text(titles, str(def["name"]), 16, HarborHUD.ACCENT_ORANGE, true)
-		_text(titles, str(def["tagline"]), 11, HarborHUD.INK_MUTED)
+		_text(titles, str(def["name"]), 16, INK, true)
+		_text(titles, str(def["tagline"]), 12, HarborHUD.INK_MUTED)
 		var h := sim.get_harbor(bid)
 		if h != null:
 			_build_open_branch(col, head, h)
@@ -196,6 +181,8 @@ static func make_charter_button(p_hud: HarborHUD, p_sim: HarborSim, branch_id: S
 	var branch_name := str(p_sim.branches.get_def(branch_id)["name"])
 	var b := Button.new()
 	b.name = "Charter_%s" % branch_id
+	b.theme_type_variation = &"HarborButton"
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.text = Loc.f("Open ($%d)", int(info["cost"]))
 	b.disabled = not bool(info["ok"])
 	b.tooltip_text = Loc.f("Open %s as a branch harbor", branch_name) if bool(info["ok"]) else str((info["reasons"] as Array)[0])
@@ -223,7 +210,7 @@ func _build_manager(h: SimHarbor) -> void:
 		_text(col, Loc.f("%s, Clerk Lv.%d", [str(mgr["name"]), int(mgr["level"])]), 14, INK, true)
 		var perk := Loc.f("Harbor Manager perk: sales +%d%%, freight -%d%%.", [
 			int(round(SimBranches.MANAGER_SALE_BONUS * 100.0)), int(round(SimFreight.MANAGER_DISCOUNT * 100.0))])
-		_text(col, perk if sim.branches.has_qualified_manager(h) else "Follows your rules every day, home or away.", 11, HarborHUD.INK_MUTED, false, true)
+		_text(col, perk if sim.branches.has_qualified_manager(h) else "Follows your rules every day, home or away.", 12, HarborHUD.INK_MUTED, false, true)
 		var off := _button("Relieve", func() -> void: sim.branches.dismiss_manager(h.id), "Take them out of the office")
 		off.name = "DismissManager"
 		row.add_child(off)
@@ -244,7 +231,7 @@ func _build_manager(h: SimHarbor) -> void:
 		var sid := str(m["id"])
 		var row := _row(card, 12)
 		_portrait(row, m, 40)
-		var name_lbl := _text(row, Loc.f("%s, Clerk Lv.%d", [str(m["name"]), int(m["level"])]), 13, INK, true)
+		var name_lbl := _text(row, Loc.f("%s, Clerk Lv.%d", [str(m["name"]), int(m["level"])]), 14, INK, true)
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var b := _button("Appoint", func() -> void:
 			var res := sim.branches.appoint_manager(h.id, sid)
@@ -271,7 +258,7 @@ func _build_rules(h: SimHarbor) -> void:
 	_rule_row(card, h, "smoked", "Smoked", SMOKED_COLOR, h.rules["smoked"], ["sell", "ship", "hold"])
 	if not h.layout.smoker_unlocked and str(grades).contains("smoke"):
 		_text(card, "There is no smoker here yet. Build one on the free plot (H).", 12, HarborHUD.ACCENT_ORANGE_HOVER, false, true)
-	_text(card, "A crate on its last day is always sold, whatever the rule says.", 11, HarborHUD.INK_MUTED, false, true)
+	_text(card, "A crate on its last day is always sold, whatever the rule says.", 12, HarborHUD.INK_MUTED, false, true)
 
 	var ops := _card("OpsCard")
 	var sail_row := _row(ops, 8)
@@ -292,7 +279,7 @@ func _build_rules(h: SimHarbor) -> void:
 	sail_row.add_child(ground)
 	_toggle(_row(ops, 8), "AutoRepair", Loc.f("Repair hulls below %d%%", int(SimBranches.REPAIR_BELOW)), bool(h.rules["auto_repair"]), func(on: bool) -> void: _set_rule(h, "auto_repair", on))
 	var cash := _row(ops, 6)
-	var cash_lbl := _text(cash, "Always keep in the till", 13, INK)
+	var cash_lbl := _text(cash, "Always keep in the till", 14, INK)
 	cash_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cash_lbl.tooltip_text = "The manager stops spending on trips, repairs and freight below this."
 	cash_lbl.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -398,7 +385,7 @@ func _build_freight(h: SimHarbor) -> void:
 		["Per crew", Money.text(float(route["crew_fare"])), INK],
 	])
 	if float(route["discount"]) > 0.0:
-		_text(content, Loc.f("Friends on board: %d%% off every crossing.", int(round(float(route["discount"]) * 100.0))), 11, HarborHUD.GOOD_GREEN)
+		_text(content, Loc.f("Friends on board: %d%% off every crossing.", int(round(float(route["discount"]) * 100.0))), 12, HarborHUD.GOOD_GREEN)
 
 	var stock: Array[Dictionary] = []
 	stock.append_array(sim.cold_store)
@@ -476,10 +463,8 @@ func _build_load_list(h: SimHarbor) -> void:
 func _pick_box(grid: GridContainer, node_name: String, text: String, tag: String, color: Color, picks: Dictionary, key: Variant) -> void:
 	var row := _row(grid, 4)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var cb := CheckBox.new()
+	var cb := HarborKit.make_checkbox(text, picks.has(key), false)
 	cb.name = node_name
-	cb.button_pressed = picks.has(key)
-	cb.text = text
 	cb.clip_text = true
 	cb.tooltip_text = text
 	cb.add_theme_font_size_override("font_size", 12)
@@ -556,10 +541,10 @@ func _build_shipments() -> void:
 		var card := _card("Shipment_%d" % int(sh["id"]))
 		var head := _row(card, 6)
 		_icon(head, "boat", 16)
-		_text(head, Loc.f("%s to %s", [sim.get_harbor(str(sh["from"])).name, sim.get_harbor(str(sh["to"])).name]), 13, INK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_text(head, Loc.f("%s to %s", [sim.get_harbor(str(sh["from"])).name, sim.get_harbor(str(sh["to"])).name]), 14, INK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_text(head, Loc.f("%d day%s left", [int(sh["days_left"]), "" if int(sh["days_left"]) == 1 else "s"]), 12, HarborHUD.ACCENT_ORANGE, true)
 		card.add_child(_bar(float(int(sh["days_total"]) - int(sh["days_left"])) + 0.35, float(sh["days_total"]), HudIcons.TEAL))
-		_text(card, describe_load(sh), 11, HarborHUD.INK_MUTED, false, true)
+		_text(card, describe_load(sh), 12, HarborHUD.INK_MUTED, false, true)
 
 
 static func describe_load(sh: Dictionary) -> String:
@@ -624,9 +609,9 @@ func _ledger_card(ledger: Dictionary, node_name: String) -> void:
 func _report_card(r: Dictionary) -> void:
 	var card := _card("Report_%d" % int(r["day"]))
 	var head := _row(card, 6)
-	_text(head, Loc.f("Week to %s", SimCalendar.date_text(r["date"] as Array) if r["date"] is Array else str(r["date"])), 13, INK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_text(head, Loc.f("Week to %s", SimCalendar.date_text(r["date"] as Array) if r["date"] is Array else str(r["date"])), 14, INK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var net := float(r["net"])
-	_text(head, _signed(net), 15, HarborHUD.GOOD_GREEN if net >= 0.0 else HudIcons.RED, true)
+	_text(head, _signed(net), 16, HarborHUD.GOOD_GREEN if net >= 0.0 else HudIcons.RED, true)
 	var fish: Dictionary = r["fish"]
 	_tiles(card, [["Trips", str(int(r["trips"])), INK], ["Landed", str(int(fish["landed"])), INK], ["Sold", str(int(fish["sold"])), INK], ["Shipped", str(int(fish["shipped"])), INK]])
 	var money: Dictionary = r["money"]
@@ -634,9 +619,9 @@ func _report_card(r: Dictionary) -> void:
 	for k: Variant in money:
 		if str(k) != "sales" and float(money[k]) > 0.0:
 			costs.append(Loc.f("%s $%.0f", [str(k), float(money[k])]))
-	_text(card, Loc.f("Sales $%.0f. Costs $%.0f: %s.", [float(r["sales"]), float(r["costs"]), ", ".join(costs)]) if not costs.is_empty() else Loc.f("Sales $%.0f, no costs.", float(r["sales"])), 11, HarborHUD.INK_MUTED, false, true)
+	_text(card, Loc.f("Sales $%.0f. Costs $%.0f: %s.", [float(r["sales"]), float(r["costs"]), ", ".join(costs)]) if not costs.is_empty() else Loc.f("Sales $%.0f, no costs.", float(r["sales"])), 12, HarborHUD.INK_MUTED, false, true)
 	if int(fish["shipped"]) > 0:
-		_text(card, "Shipped fish earn at the harbor that sells them, so they are not in this net.", 11, HarborHUD.INK_MUTED, false, true)
+		_text(card, "Shipped fish earn at the harbor that sells them, so they are not in this net.", 12, HarborHUD.INK_MUTED, false, true)
 	for tip: Variant in r["tips"]:
 		_text(card, str(tip), 12, INK, false, true)
 
@@ -716,7 +701,7 @@ func _badge(parent: Node, text: String, color: Color) -> PanelContainer:
 	pc.add_theme_stylebox_override("panel", _flat(color, 6, 6.0, 0.0))
 	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	parent.add_child(pc)
-	_text(pc, text, 11, Color.WHITE, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_text(pc, text, 12, Color.WHITE, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return pc
 
 
@@ -724,18 +709,16 @@ func _button(text: String, on_pressed: Callable, tip: String = "") -> Button:
 	var b := Button.new()
 	b.text = text
 	b.tooltip_text = tip
-	b.add_theme_font_size_override("font_size", 12)
+	b.theme_type_variation = &"HarborButton"
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(on_pressed)
 	return b
 
 
 func _toggle(parent: Node, node_name: String, text: String, on: bool, changed: Callable) -> void:
-	var cb := CheckBox.new()
+	var cb := HarborKit.make_checkbox(text, on, false)
 	cb.name = node_name
-	cb.text = text
-	cb.button_pressed = on
-	cb.add_theme_font_size_override("font_size", 13)
+	cb.add_theme_font_size_override("font_size", 14)
 	cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cb.toggled.connect(changed)
 	_soft_check(cb)
@@ -780,8 +763,8 @@ func _tiles(parent: Node, specs: Array) -> void:
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 0)
 		pc.add_child(col)
-		_text(col, str(s[0]), 10, HarborHUD.INK_MUTED).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_text(col, str(s[1]), 13, s[2], true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_text(col, str(s[0]), 12, HarborHUD.INK_MUTED).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_text(col, str(s[1]), 14, s[2], true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
 ## Weekly net as bars around a zero line, latest week on the right.
@@ -805,5 +788,5 @@ class NetChart extends Control:
 			var y := zero - h if net >= 0.0 else zero
 			draw_rect(Rect2(x, y, slot * 0.6, h), HarborHUD.GOOD_GREEN if net >= 0.0 else HudIcons.RED)
 			var label_y := y - 3.0 if net >= 0.0 else y + h + 11.0
-			draw_string(font, Vector2(slot * float(i), label_y), Loc.f("%s$%d", ["-" if net < 0.0 else "", absi(roundi(net))]), HORIZONTAL_ALIGNMENT_CENTER, slot, 10, BranchPanel.INK)
+			draw_string(font, Vector2(slot * float(i), label_y), Loc.f("%s$%d", ["-" if net < 0.0 else "", absi(roundi(net))]), HORIZONTAL_ALIGNMENT_CENTER, slot, 12, BranchPanel.INK)
 		draw_line(Vector2(0, zero), Vector2(size.x, zero), BranchPanel.PLATE_BORDER, 1.0)

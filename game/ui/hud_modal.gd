@@ -644,11 +644,11 @@ func _stage_title(text: String) -> PanelContainer:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
 	plate.add_child(v)
-	for pair: Array in [["Pella's kitchen", 13, HudIcons.TEAL], [text, 22, HarborHUD.ACCENT_ORANGE]]:
+	for pair: Array in [["Pella's kitchen", 14, HudIcons.TEAL], [text, 24, HarborKit.INK_DARK]]:
 		var lbl := Label.new()
 		lbl.text = str(pair[0])
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_override("font", HEADING_FONT)
+		lbl.add_theme_font_override("font", HarborKit.title_font(int(pair[1])))
 		lbl.add_theme_font_size_override("font_size", int(pair[1]))
 		lbl.add_theme_color_override("font_color", pair[2] as Color)
 		v.add_child(lbl)
@@ -850,8 +850,8 @@ func _begin(title: String, body: String, tag: String = "") -> void:
 			box.remove_child(c)
 			c.queue_free()
 		box.visible = false
-	_add_head(tag, 13, HudIcons.TEAL, true)
-	_add_head(title, 24, HarborHUD.ACCENT_ORANGE, true)
+	_add_head(tag, 14, HudIcons.TEAL, true)
+	_add_head(title, 24, HarborKit.INK_DARK, true)
 	_add_head(body, 14, HarborHUD.INK_MUTED, false)
 	refit()
 	visible = true
@@ -873,7 +873,7 @@ func _add_head(text: String, font_size: int, color: Color, heavy: bool) -> void:
 	lbl.add_theme_font_size_override("font_size", font_size)
 	lbl.add_theme_color_override("font_color", color)
 	if heavy:
-		lbl.add_theme_font_override("font", HEADING_FONT)
+		lbl.add_theme_font_override("font", HarborKit.title_font(font_size))
 	_add_to(_head, lbl)
 
 
@@ -917,7 +917,7 @@ func _add_section(text: String) -> void:
 	lbl.text = text
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_override("font", HEADING_FONT)
-	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_font_size_override("font_size", 14)
 	lbl.add_theme_color_override("font_color", HudIcons.TEAL)
 	_add_to(_content, lbl)
 

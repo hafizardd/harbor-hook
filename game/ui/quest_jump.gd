@@ -4,7 +4,7 @@ extends RefCounted
 ## through public HUD methods (M20 #175). Highlights the target briefly with a
 ## pulse that respects reduced motion.
 
-const PULSE_COLOR := Color(0.949, 0.400, 0.169, 0.95)
+const PULSE_COLOR := Color(HarborHUD.ACCENT_ORANGE, 0.95)
 const PULSE_SECONDS := 1.1
 
 

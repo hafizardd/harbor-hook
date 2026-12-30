@@ -8,7 +8,6 @@ extends VBoxContainer
 signal back_pressed
 
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
-const ACCENT_ORANGE := Color(0.949, 0.400, 0.169)
 ## Screen height kept free around the list: page header, card and margins.
 const CHROME := 150.0
 
@@ -157,9 +156,9 @@ func _store(key: String, value: Variant, persist: bool = true) -> void:
 func _heading(parent: Node, text: String, font_size: int) -> Label:
 	var lbl := Label.new()
 	lbl.text = text
-	lbl.add_theme_font_override("font", HEADING_FONT)
+	lbl.add_theme_font_override("font", HarborKit.title_font(font_size))
 	lbl.add_theme_font_size_override("font_size", font_size)
-	lbl.add_theme_color_override("font_color", ACCENT_ORANGE)
+	lbl.add_theme_color_override("font_color", HarborKit.INK_DARK if font_size >= 20 else HarborHUD.ACCENT_ORANGE)
 	parent.add_child(lbl)
 	return lbl
 

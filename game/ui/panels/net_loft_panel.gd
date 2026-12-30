@@ -166,7 +166,7 @@ func _gear_item(slot: String, tier: int) -> Control:
 	col.add_theme_constant_override("separation", 0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tile.add_child(col)
-	col.add_child(HarborKit.make_picture(HarborKit.picture("res://assets/gear/%s_%d.png" % [slot, tier], locked), Vector2(0, 45)))
+	col.add_child(HarborKit.make_picture(HarborKit.picture("res://assets/gear/%s_%d.png" % [slot, tier], locked), Vector2(0, 42)))
 
 	var holder := MarginContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -180,7 +180,7 @@ func _gear_item(slot: String, tier: int) -> Control:
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag.add_child(lines)
 	var ink := HarborKit.INK_MUTED_DARK if locked else HarborKit.INK_DARK
-	lines.add_child(HarborKit.make_fitted_label(sim.gear.tier_name(slot, tier), HarborKit.font_heading(), 13, ink, 103.0))
+	lines.add_child(HarborKit.make_fitted_label(sim.gear.tier_name(slot, tier), HarborKit.font_heading(), 14, ink, 103.0))
 	lines.add_child(HarborKit.make_label(_main_stat(slot, tier), HarborKit.font_body(), 12, HarborKit.INK_DARK))
 	lines.add_child(_gear_state_row(slot, tier, locked, ink))
 	if chosen:
@@ -208,7 +208,7 @@ func _gear_state_row(slot: String, tier: int, locked: bool, ink: Color) -> HBoxC
 	elif tier < owned:
 		row.add_child(HarborKit.make_label("Replaced", HarborKit.font_heading(), 12, HarborKit.INK_MUTED_DARK))
 	else:
-		var price := HarborKit.make_label(_price_text(slot, tier), HarborKit.font_alfa(), 15, ink)
+		var price := HarborKit.make_label(_price_text(slot, tier), HarborKit.font_alfa(), 16, ink)
 		price.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(price)
 		if locked:
@@ -229,7 +229,7 @@ func _gear_strip() -> PanelContainer:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 6)
 	col.add_child(top)
-	var title := HarborKit.make_label(sim.gear.tier_name(_slot, _tier), HarborKit.font_alfa(), 17, HarborKit.INK_DARK)
+	var title := HarborKit.make_label(sim.gear.tier_name(_slot, _tier), HarborKit.font_alfa(), 16, HarborKit.INK_DARK)
 	title.name = "GearStripName"
 	top.add_child(title)
 	_gear_note(top, owned, next)
@@ -286,13 +286,13 @@ func _gear_note(row: HBoxContainer, owned: int, next: int) -> void:
 	row.add_child(gap)
 	if icon != "":
 		row.add_child(make_icon_rect(icon, HarborKit.INK_MUTED_DARK if icon == "lock" else tint, 13.0))
-	var note := HarborKit.make_label(text, HarborKit.font_heading(), 13, tint)
+	var note := HarborKit.make_label(text, HarborKit.font_heading(), 14, tint)
 	note.name = "GearStripNote"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	# A long task takes a second line instead of running into the name.
-	var name_w := HarborKit.font_alfa().get_string_size(Loc.t(sim.gear.tier_name(_slot, _tier)), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17).x
+	var name_w := HarborKit.font_alfa().get_string_size(Loc.t(sim.gear.tier_name(_slot, _tier)), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 16).x
 	var room := 480.0 - name_w - 40.0
-	if HarborKit.font_heading().get_string_size(Loc.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 13).x > room:
+	if HarborKit.font_heading().get_string_size(Loc.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14).x > room:
 		note.add_theme_font_size_override("font_size", 12)
 		note.add_theme_constant_override("line_spacing", -4)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -438,7 +438,7 @@ func _build_lures(box: VBoxContainer) -> void:
 			line.add_theme_constant_override("separation", 8)
 			rows.add_child(line)
 		for i in range(from, mini(from + LURES_PER_ROW, cells.size())):
-			var head := HarborKit.make_label(str(cells[i][1]), HarborKit.font_heading(), 13, HarborKit.CHALK_CREAM)
+			var head := HarborKit.make_label(str(cells[i][1]), HarborKit.font_heading(), 14, HarborKit.CHALK_CREAM)
 			head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			head.clip_text = true
 			heads.add_child(head)
@@ -454,7 +454,7 @@ func _lure_card(lure: Dictionary) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.name = "LureCard_%s" % lure_id
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size.y = 142.0
+	card.custom_minimum_size.y = 137.0
 	card.tooltip_text = str(lure.get("description", ""))
 	card.add_theme_stylebox_override("panel", get_cached_style("compartment", func() -> StyleBox:
 		var sb := _flat(COMPARTMENT_BG, 6, 8.0, 6.0)
@@ -465,8 +465,8 @@ func _lure_card(lure: Dictionary) -> PanelContainer:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 0)
 	card.add_child(col)
-	col.add_child(HarborKit.make_picture(HarborKit.picture("res://assets/gear/lure_%s.png" % lure_id, not task.is_empty()), Vector2(0, 46)))
-	col.add_child(HarborKit.make_fitted_label(str(lure.get("name", lure_id)), HarborKit.font_alfa(), 15, HarborKit.INK_DARK, 134.0))
+	col.add_child(HarborKit.make_picture(HarborKit.picture("res://assets/gear/lure_%s.png" % lure_id, not task.is_empty()), Vector2(0, 42)))
+	col.add_child(HarborKit.make_fitted_label(str(lure.get("name", lure_id)), HarborKit.font_alfa(), 16, HarborKit.INK_DARK, 134.0))
 	if task.is_empty():
 		var fish: Array = []
 		for sp_id: Variant in lure.get("good_for", []):
@@ -489,11 +489,11 @@ func _lure_card(lure: Dictionary) -> PanelContainer:
 	var count := int(lure.get("count", 0))
 	var wear := float(lure.get("wear", 0.0))
 	if not task.is_empty():
-		left.add_child(HarborKit.make_label(Loc.f("%d of %d", [int(task["current"]), int(task["target"])]), HarborKit.font_heading(), 13, HarborKit.INK_DARK))
+		left.add_child(HarborKit.make_label(Loc.f("%d of %d", [int(task["current"]), int(task["target"])]), HarborKit.font_heading(), 14, HarborKit.INK_DARK))
 	else:
 		left.add_child(HarborKit.make_label(Loc.f("%d left", count) if count > 0 else "None left", HarborKit.font_heading(), 12, HarborKit.INK_DARK))
 		if count > 0 and wear >= 0.005:
-			left.add_child(HarborKit.make_label(Loc.f("%d%% worn", roundi(wear * 100.0)), HarborKit.font_body(), 11, HarborKit.INK_MUTED_DARK))
+			left.add_child(HarborKit.make_label(Loc.f("%d%% worn", roundi(wear * 100.0)), HarborKit.font_body(), 12, HarborKit.INK_MUTED_DARK))
 
 	var price := sim.tackle.lure_price(lure_id)
 	var buy := _quiet_button("LureBuy_%s" % lure_id, Loc.f("Buy %s", Money.text(price)))
@@ -526,8 +526,8 @@ func _bait_strip() -> PanelContainer:
 	top.add_theme_constant_override("separation", 12)
 	col.add_child(top)
 	top.add_child(HarborKit.make_label("Bait", HarborKit.font_alfa(), 16, HarborKit.INK_DARK))
-	top.add_child(HarborKit.make_label(Loc.f("%d cut", sim.tackle.bait_cut), HarborKit.font_heading(), 13, HarborKit.INK_DARK))
-	top.add_child(HarborKit.make_label(Loc.f("%d live", sim.tackle.bait_live), HarborKit.font_heading(), 13, HarborKit.INK_DARK))
+	top.add_child(HarborKit.make_label(Loc.f("%d cut", sim.tackle.bait_cut), HarborKit.font_heading(), 14, HarborKit.INK_DARK))
+	top.add_child(HarborKit.make_label(Loc.f("%d live", sim.tackle.bait_live), HarborKit.font_heading(), 14, HarborKit.INK_DARK))
 	col.add_child(HarborKit.make_label("Every fish bites it, live bait best of all", HarborKit.font_body(), 12, HarborKit.INK_MUTED_DARK, true))
 	var go := _quiet_button("MakeBait", "Make bait")
 	go.pressed.connect(func() -> void: _on_tab("pots"))
@@ -554,10 +554,10 @@ func _build_pots(box: VBoxContainer) -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 4)
 	row.add_child(col)
-	col.add_child(HarborKit.make_fitted_label("Crab and lobster pots", HarborKit.font_alfa(), 18, HarborKit.INK_DARK, 306.0))
+	col.add_child(HarborKit.make_fitted_label("Crab and lobster pots", HarborKit.font_alfa(), 20, HarborKit.INK_DARK, 306.0))
 	# Being short of money shows on the button; the rest needs a sentence.
 	var blocked := why != "" and task.is_empty() and (sim.pots.owned >= top or sim.pots.pot_grounds().is_empty())
-	col.add_child(HarborKit.make_label(why if blocked else "Set them from the Sea Chart (M).", HarborKit.font_body(), 13, HarborKit.INK_DARK, true))
+	col.add_child(HarborKit.make_label(why if blocked else "Set them from the Sea Chart (M).", HarborKit.font_body(), 14, HarborKit.INK_DARK, true))
 	if task.is_empty():
 		var pegs := HBoxContainer.new()
 		pegs.name = "PotPlaces"
@@ -566,7 +566,7 @@ func _build_pots(box: VBoxContainer) -> void:
 		for i in top:
 			pegs.add_child(_pot_place(i, out))
 	else:
-		col.add_child(_task_line(task, 13))
+		col.add_child(_task_line(task, 14))
 
 	_add_spacer(col)
 	var foot := HBoxContainer.new()
@@ -634,14 +634,14 @@ func _build_bait_station(box: VBoxContainer) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 16)
 	col.add_child(head)
-	var title := HarborKit.make_label("Bait Station", HarborKit.font_alfa(), 18, HarborKit.INK_DARK)
+	var title := HarborKit.make_label("Bait Station", HarborKit.font_alfa(), 20, HarborKit.INK_DARK)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	head.add_child(HarborKit.make_label(Loc.f("%d cut bait", sim.tackle.bait_cut), HarborKit.font_heading(), 13, HarborKit.INK_DARK))
-	head.add_child(HarborKit.make_label(Loc.f("%d live bait", sim.tackle.bait_live), HarborKit.font_heading(), 13, HarborKit.INK_DARK))
+	head.add_child(HarborKit.make_label(Loc.f("%d cut bait", sim.tackle.bait_cut), HarborKit.font_heading(), 14, HarborKit.INK_DARK))
+	head.add_child(HarborKit.make_label(Loc.f("%d live bait", sim.tackle.bait_live), HarborKit.font_heading(), 14, HarborKit.INK_DARK))
 
 	if not sim.is_home_view():
-		col.add_child(HarborKit.make_label(Loc.f("The Bait Station is on %s. Bait is shared by all harbors.", SimHarbor.HOME_NAME), HarborKit.font_body(), 13, HarborKit.INK_DARK, true))
+		col.add_child(HarborKit.make_label(Loc.f("The Bait Station is on %s. Bait is shared by all harbors.", SimHarbor.HOME_NAME), HarborKit.font_body(), 14, HarborKit.INK_DARK, true))
 		return
 	if not sim.layout.bait_station_unlocked:
 		_build_station_offer(col)
@@ -660,7 +660,7 @@ func _build_bait_station(box: VBoxContainer) -> void:
 
 func _build_station_offer(col: VBoxContainer) -> void:
 	var cost := int(SimHarborLayout.BAIT_STATION_COST)
-	col.add_child(HarborKit.make_label("Turns grade-D and small hand-caught fish into bait.", HarborKit.font_body(), 13, HarborKit.INK_DARK, true))
+	col.add_child(HarborKit.make_label("Turns grade-D and small hand-caught fish into bait.", HarborKit.font_body(), 14, HarborKit.INK_DARK, true))
 	var task := _first_task("building:bait_station")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -672,8 +672,8 @@ func _build_station_offer(col: VBoxContainer) -> void:
 	var build := _quiet_button("BuildBaitStation", Loc.f("Build for %s", Money.text(cost)))
 	build.tooltip_text = "Turns grade-D and small hand-caught fish into bait."
 	if not task.is_empty():
-		left.add_child(_task_line(task, 13))
-		left.add_child(HarborKit.make_label(Loc.f("%d of %d", [int(task["current"]), int(task["target"])]), HarborKit.font_heading(), 13, HarborKit.INK_DARK))
+		left.add_child(_task_line(task, 14))
+		left.add_child(HarborKit.make_label(Loc.f("%d of %d", [int(task["current"]), int(task["target"])]), HarborKit.font_heading(), 14, HarborKit.INK_DARK))
 		build.disabled = true
 		build.tooltip_text = Loc.f("%s to unlock.", sim.unlocks.reason("building:bait_station"))
 	elif sim.money < float(cost):
@@ -758,7 +758,7 @@ func _quiet_button(node_name: String, text: String) -> Button:
 	btn.theme_type_variation = &"HarborButton"
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	HarborKit.compact_button(btn, 12.0, 4.0, 6.0)
-	btn.add_theme_font_size_override("font_size", 13)
+	btn.add_theme_font_size_override("font_size", 14)
 	return btn
 
 

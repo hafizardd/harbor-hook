@@ -105,7 +105,7 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 			prev_btn.pressed.connect(func() -> void: on_page_change.call(cur_page - 1))
 			pager.add_child(prev_btn)
 
-			var plbl := _chalk_label(pager, 13, true)
+			var plbl := _chalk_label(pager, 14, true)
 			plbl.text = Loc.f("%d to %d of %d crates", [start_idx + 1, end_idx, total])
 
 			var next_btn := Button.new()
@@ -147,11 +147,11 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 	sum_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	target.add_child(sum_row)
 
-	var sum_left := _chalk_label(sum_row, 13, true)
+	var sum_left := _chalk_label(sum_row, 14, true)
 	sum_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sum_left.text = _summary_left_text(p_sim.cold_store)
 
-	var sum_right := _chalk_label(sum_row, 13, true)
+	var sum_right := _chalk_label(sum_row, 14, true)
 	sum_right.text = Loc.f("Store level %d", p_sim.cold_store_level)
 
 	# 3. Bait counts section
@@ -286,10 +286,10 @@ static func build_stock_content(target: VBoxContainer, p_sim: HarborSim, p_hud: 
 				brow.add_theme_constant_override("separation", 8)
 				brow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				target.add_child(brow)
-				var blbl := _chalk_label(brow, 13, true)
+				var blbl := _chalk_label(brow, 14, true)
 				blbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				blbl.text = Loc.f("%d crate(s) (%d fish) canning", [c_cnt, q_cnt])
-				var dlbl := _chalk_label(brow, 13, true)
+				var dlbl := _chalk_label(brow, 14, true)
 				dlbl.text = Loc.f("%dd left", days_left)
 				dlbl.add_theme_color_override("font_color", HarborKit.CHALK_GOLD)
 
@@ -333,7 +333,7 @@ static func _add_crate_actions(col: VBoxContainer, crate: Dictionary, p_sim: Har
 		smoke.name = "SmokeCrate_%d" % cid
 		smoke.text = Loc.f("Smoke $%d", int(SimInventory.SMOKING_FEE))
 		smoke.theme_type_variation = &"HarborButton"
-		smoke.add_theme_font_size_override("font_size", 11)
+		smoke.add_theme_font_size_override("font_size", 12)
 		smoke.disabled = p_sim.money < SimInventory.SMOKING_FEE
 		smoke.tooltip_text = Loc.f("Need $%d.", int(SimInventory.SMOKING_FEE)) if smoke.disabled else "Smoke this crate so it never spoils."
 		HarborKit.compact_button(smoke, 6.0, 2.0, 4.0)
@@ -350,7 +350,7 @@ static func _add_crate_actions(col: VBoxContainer, crate: Dictionary, p_sim: Har
 		can_btn.name = "CanCrate_%d" % cid
 		can_btn.text = Loc.f("Can $%d", int(SimInventory.CANNING_FEE))
 		can_btn.theme_type_variation = &"HarborButton"
-		can_btn.add_theme_font_size_override("font_size", 11)
+		can_btn.add_theme_font_size_override("font_size", 12)
 		can_btn.disabled = p_sim.money < SimInventory.CANNING_FEE
 		can_btn.tooltip_text = Loc.f("Need $%d.", int(SimInventory.CANNING_FEE)) if can_btn.disabled else "Can this crate into tins (1.5x value, low price pressure)."
 		HarborKit.compact_button(can_btn, 6.0, 2.0, 4.0)
@@ -369,7 +369,7 @@ static func _add_crate_actions(col: VBoxContainer, crate: Dictionary, p_sim: Har
 			cut.text = "Cut Bait"
 			cut.theme_type_variation = &"HarborButton"
 			cut.icon = HudIcons.get_icon("bait", HarborKit.INK_DARK)
-			cut.add_theme_font_size_override("font_size", 11)
+			cut.add_theme_font_size_override("font_size", 12)
 			cut.add_theme_constant_override("icon_max_width", 12)
 			cut.tooltip_text = Loc.f("Cut this grade-D or bycatch crate into %d bait.", int(crate["qty"]))
 			HarborKit.compact_button(cut, 6.0, 2.0, 4.0)
@@ -385,7 +385,7 @@ static func _add_crate_actions(col: VBoxContainer, crate: Dictionary, p_sim: Har
 			live.text = "Live Bait"
 			live.theme_type_variation = &"HarborButton"
 			live.icon = HudIcons.get_icon("fish", HarborKit.INK_DARK)
-			live.add_theme_font_size_override("font_size", 11)
+			live.add_theme_font_size_override("font_size", 12)
 			live.add_theme_constant_override("icon_max_width", 12)
 			live.tooltip_text = Loc.f("Turn this small hand-caught fish into %d live bait.", int(crate["qty"]))
 			HarborKit.compact_button(live, 6.0, 2.0, 4.0)
@@ -448,12 +448,12 @@ static func _section_header(parent: Node, title_text: String, count_text: String
 	tl.text = title_text
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tl.add_theme_font_override("font", HarborKit.font_hand())
-	tl.add_theme_font_size_override("font_size", 19)
+	tl.add_theme_font_size_override("font_size", 20)
 	tl.add_theme_color_override("font_color", HarborKit.CHALK_CREAM)
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(tl)
 
-	var cl := _chalk_label(row, 13, true)
+	var cl := _chalk_label(row, 14, true)
 	cl.text = count_text
 	cl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
@@ -477,7 +477,7 @@ static func _bait_metric(parent: Node, value_text: String, label_text: String) -
 	var lbl := Label.new()
 	lbl.text = label_text
 	lbl.add_theme_font_override("font", HarborKit.font_hand())
-	lbl.add_theme_font_size_override("font_size", 18)
+	lbl.add_theme_font_size_override("font_size", 20)
 	lbl.add_theme_color_override("font_color", HarborKit.CHALK_CREAM)
 	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -495,7 +495,7 @@ static func _chalk_batch_row(item: Dictionary, ready: bool) -> HBoxContainer:
 	var info := Label.new()
 	info.text = Loc.f("%dx %s", [int(item["qty"]), _item_name(item)])
 	info.add_theme_font_override("font", HarborKit.font_hand())
-	info.add_theme_font_size_override("font_size", 18)
+	info.add_theme_font_size_override("font_size", 20)
 	info.add_theme_color_override("font_color", HarborKit.CHALK_CREAM)
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(info)
@@ -504,7 +504,7 @@ static func _chalk_batch_row(item: Dictionary, ready: bool) -> HBoxContainer:
 	leader.custom_minimum_size = Vector2(12, 12)
 	row.add_child(leader)
 
-	var tag := _chalk_label(row, 13, true)
+	var tag := _chalk_label(row, 14, true)
 	tag.text = (Loc.f("%.1f kg ready", float(item["weight_kg"]))) if ready else (Loc.f("%dd left", int(item["days_remaining"])))
 	tag.add_theme_color_override("font_color", HarborKit.CHALK_GOLD)
 	return row
@@ -549,7 +549,7 @@ static func _chalk_muted(parent: Node, text: String) -> Label:
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_override("font", HarborKit.font_body())
-	l.add_theme_font_size_override("font_size", 13)
+	l.add_theme_font_size_override("font_size", 14)
 	l.add_theme_color_override("font_color", HarborKit.CHALK_MUTED)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)

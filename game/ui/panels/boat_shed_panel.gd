@@ -166,23 +166,23 @@ func _build_parts_tab() -> void:
 	content.add_child(top_row)
 
 	var left_col := VBoxContainer.new()
-	left_col.custom_minimum_size = Vector2(158, 0)
+	left_col.custom_minimum_size = Vector2(184, 0)
 	left_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	left_col.add_theme_constant_override("separation", 2)
+	left_col.add_theme_constant_override("separation", 0)
 	left_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_row.add_child(left_col)
 
 	var picker := _make_boat_picker()
 	left_col.add_child(picker)
 
-	var hull_lbl := _bp_label(left_col, Loc.f("Hull %d%%", int(round(cond))), 13, true, HarborKit.BLUEPRINT_INK)
+	var hull_lbl := _bp_label(left_col, Loc.f("Hull %d%%", int(round(cond))), 14, true, HarborKit.BLUEPRINT_INK)
 	hull_lbl.name = "BlueprintHullCondition"
-	var hold_lbl := _bp_label(left_col, Loc.f("Holds %d crates", effective_hold), 13, true, HarborKit.BLUEPRINT_INK)
+	var hold_lbl := _bp_label(left_col, Loc.f("Holds %d crates", effective_hold), 14, true, HarborKit.BLUEPRINT_INK)
 	hold_lbl.name = "BlueprintHoldCount"
 
-	var legend := _bp_label(left_col, "Solid lines: your boat.\nPale lines: what you can add.", 11, false, HarborKit.BLUEPRINT_MUTED, true)
+	var legend := _bp_label(left_col, "Solid lines: your boat.\nPale lines: what you can add.", 12, false, HarborKit.BLUEPRINT_MUTED, true)
 	legend.add_theme_constant_override("line_spacing", -2)
-	var fleet_note := _bp_label(left_col, "Parts fit every boat in your fleet.", 11, true, HarborKit.BLUEPRINT_INK, true)
+	var fleet_note := _bp_label(left_col, "Parts fit every boat in your fleet.", 12, true, HarborKit.BLUEPRINT_INK, true)
 	fleet_note.add_theme_constant_override("line_spacing", -2)
 
 	var bp := BoatBlueprintView.new()
@@ -299,7 +299,7 @@ func _part_row(slot: String, num: int) -> PanelContainer:
 	var cost := 0 if maxed else _part_price(slot, next)
 
 	var inner := Control.new()
-	inner.custom_minimum_size = Vector2(0, 23)
+	inner.custom_minimum_size = Vector2(0, 21)
 	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inner.mouse_filter = Control.MOUSE_FILTER_PASS
 
@@ -335,10 +335,10 @@ func _part_row(slot: String, num: int) -> PanelContainer:
 
 	var name_lbl := Label.new()
 	name_lbl.text = str(PART_NAMES.get(slot, slot.capitalize()))
-	name_lbl.custom_minimum_size = Vector2(72, 0)
+	name_lbl.custom_minimum_size = Vector2(80, 0)
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_lbl.add_theme_font_override("font", HarborKit.font_alfa())
-	name_lbl.add_theme_font_size_override("font_size", 13)
+	name_lbl.add_theme_font_size_override("font_size", 14)
 	name_lbl.add_theme_color_override("font_color", HarborKit.INK_DARK if selected else HarborKit.BLUEPRINT_INK)
 	name_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -392,7 +392,7 @@ func _part_row(slot: String, num: int) -> PanelContainer:
 	price_lbl.custom_minimum_size = Vector2(62, 0)
 	price_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	price_lbl.add_theme_font_override("font", HarborKit.font_alfa())
-	price_lbl.add_theme_font_size_override("font_size", 15)
+	price_lbl.add_theme_font_size_override("font_size", 16)
 	var price_col: Color
 	if selected:
 		price_col = _good_color_light() if maxed else HarborKit.INK_DARK
@@ -479,14 +479,14 @@ func _build_detail_strip(target: VBoxContainer) -> void:
 		var k_lbl := Label.new()
 		k_lbl.text = str(pair[0])
 		k_lbl.add_theme_font_override("font", HarborKit.font_body())
-		k_lbl.add_theme_font_size_override("font_size", 11)
+		k_lbl.add_theme_font_size_override("font_size", 12)
 		k_lbl.add_theme_color_override("font_color", HarborKit.INK_MUTED_DARK)
 		k_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(k_lbl)
 		var v_lbl := Label.new()
 		v_lbl.text = str(pair[1])
 		v_lbl.add_theme_font_override("font", HarborKit.font_heading())
-		v_lbl.add_theme_font_size_override("font_size", 13)
+		v_lbl.add_theme_font_size_override("font_size", 14)
 		v_lbl.add_theme_color_override("font_color", HarborKit.INK_DARK)
 		v_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(v_lbl)
@@ -616,7 +616,7 @@ func _build_fleet_tab() -> void:
 		var t := Label.new()
 		t.text = bname
 		t.add_theme_font_override("font", HarborKit.font_alfa())
-		t.add_theme_font_size_override("font_size", 15)
+		t.add_theme_font_size_override("font_size", 16)
 		t.add_theme_color_override("font_color", HarborKit.INK_DARK)
 		head.add_child(t)
 
@@ -730,7 +730,7 @@ func _build_buy_tab() -> void:
 		var p_lbl := Label.new()
 		p_lbl.text = Money.text(price)
 		p_lbl.add_theme_font_override("font", HarborKit.font_alfa())
-		p_lbl.add_theme_font_size_override("font_size", 15)
+		p_lbl.add_theme_font_size_override("font_size", 16)
 		p_lbl.add_theme_color_override("font_color", HarborKit.INK_DARK)
 		head.add_child(p_lbl)
 

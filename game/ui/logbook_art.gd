@@ -35,7 +35,7 @@ static func page_bottom(t: float) -> float:
 
 
 ## An ink stamp, a little crooked. Give it a plain Control as parent.
-static func stamp(text: String, color: Color, px: int = 18) -> PanelContainer:
+static func stamp(text: String, color: Color, px: int = 20) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.name = "PageStamp"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -259,12 +259,12 @@ class FishPlate extends Control:
 			draw_line(p + Vector2(0, -7), p + Vector2(0, 7), ink, 1.6, true)
 			draw_polyline(PackedVector2Array([p + Vector2(10.0 * into, -5), p + Vector2(into, 0), p + Vector2(10.0 * into, 5)]), ink, 1.6, true)
 		var font := HarborKit.font_hand()
-		var wide := font.get_string_size(length, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 23).x
+		var wide := font.get_string_size(length, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24).x
 		var pill := StyleBoxFlat.new()
 		pill.bg_color = PaperKit.TEAL if known else Color("#B9D3CE")
 		pill.set_corner_radius_all(8)
 		draw_style_box(pill, Rect2(size.x * 0.5 - maxf(62.0, wide * 0.5 + 16.0), y - 15.0, maxf(124.0, wide + 32.0), 30.0))
-		draw_string(font, Vector2((size.x - wide) * 0.5, y + 8.0), length, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 23, Color.WHITE if known else ink)
+		draw_string(font, Vector2((size.x - wide) * 0.5, y + 8.0), length, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, Color.WHITE if known else ink)
 
 
 ## A fish straight on the paper; a pencil shadow while it is missing.

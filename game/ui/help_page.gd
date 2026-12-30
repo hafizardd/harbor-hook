@@ -138,7 +138,7 @@ func _topic(id: String, title: String, text: String) -> void:
 	head.icon = HudIcons.get_icon("chevron_down", HarborHUD.ACCENT_ORANGE)
 	head.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	head.add_theme_constant_override("icon_max_width", 13)
-	head.add_theme_font_size_override("font_size", 13)
+	head.add_theme_font_size_override("font_size", 14)
 	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
 		head.add_theme_stylebox_override(state, _row_style(state != "normal"))
 	for col: String in ["font_pressed_color", "font_hover_pressed_color"]:
@@ -151,7 +151,7 @@ func _topic(id: String, title: String, text: String) -> void:
 	body.text = text
 	body.visible = false
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_theme_font_size_override("font_size", 13)
+	body.add_theme_font_size_override("font_size", 14)
 	_box.add_child(body)
 	head.toggled.connect(func(on: bool) -> void:
 		body.visible = on
@@ -183,8 +183,8 @@ func _fit() -> void:
 func _heading(parent: Node, text: String, font_size: int) -> Label:
 	var lbl := Label.new()
 	lbl.text = text
-	lbl.add_theme_font_override("font", HEADING_FONT)
+	lbl.add_theme_font_override("font", HarborKit.title_font(font_size))
 	lbl.add_theme_font_size_override("font_size", font_size)
-	lbl.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
+	lbl.add_theme_color_override("font_color", HarborKit.INK_DARK if font_size >= 20 else HarborHUD.ACCENT_ORANGE)
 	parent.add_child(lbl)
 	return lbl

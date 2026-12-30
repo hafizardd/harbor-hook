@@ -26,10 +26,10 @@ func _draw() -> void:
 	draw_arc(center, radius, 0.0, TAU, 56, TRACK, 10.0, true)
 	var fill := clampf(progress, 0.0, 1.0)
 	if fill > 0.001:
-		var col := Color(0.184, 0.561, 0.384) if complete else Color(0.949, 0.400, 0.169)
+		var col := Color(0.184, 0.561, 0.384) if complete else HarborHUD.ACCENT_ORANGE
 		draw_arc(center, radius, -PI * 0.5, -PI * 0.5 + TAU * fill, maxi(8, int(ceil(56.0 * fill))), col, 10.0, true)
-	draw_string(HEADING_FONT, Vector2(0, center.y + 2), Loc.t(value_text), HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, INK)
-	draw_string(BODY_FONT, Vector2(0, center.y + 22), Loc.t(caption), HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, Color(0.337, 0.408, 0.424))
+	draw_string(HarborKit.font_alfa(), Vector2(0, center.y + 2), Loc.t(value_text), HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, INK)
+	draw_string(BODY_FONT, Vector2(0, center.y + 22), Loc.t(caption), HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color(0.337, 0.408, 0.424))
 
 
 func set_progress(p: float, value: String, label: String, is_complete: bool) -> void:

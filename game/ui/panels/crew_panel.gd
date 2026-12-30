@@ -447,7 +447,7 @@ func _build_roster_tab() -> void:
 		var col := pinned["body"] as VBoxContainer
 		col.add_theme_constant_override("separation", 6)
 		_label(col, "No crew aboard yet", 16, true, HarborKit.INK_DARK)
-		_label(col, "A skipper is a good first hire.", 13, false, HarborKit.INK_MUTED_DARK, true)
+		_label(col, "A skipper is a good first hire.", 14, false, HarborKit.INK_MUTED_DARK, true)
 		var go := Button.new()
 		go.text = "Browse Hiring Board"
 		go.theme_type_variation = &"HarborButton"
@@ -580,7 +580,7 @@ func _member_card(m: Dictionary, choices: Array[Array]) -> Control:
 	head.add_theme_constant_override("separation", 6)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(head)
-	var name_lbl := _label(head, str(m.get("name", sid)), 15, true, HarborKit.INK_DARK)
+	var name_lbl := _label(head, str(m.get("name", sid)), 16, true, HarborKit.INK_DARK)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
@@ -711,7 +711,7 @@ func _build_hiring_tab() -> void:
 
 	var board := sim.crew.get_hiring_board()
 	if board.is_empty():
-		_label(content, "You hired everyone this week.", 13, true, HarborKit.INK_DARK, true)
+		_label(content, "You hired everyone this week.", 14, true, HarborKit.INK_DARK, true)
 	else:
 		_place_candidate_grid("WeeklyGrid", board)
 
@@ -723,7 +723,7 @@ func _build_hiring_tab() -> void:
 	_build_wall_section_header("Specialists", "Stay until you hire them")
 	var specialists := sim.get_available_staff()
 	if specialists.is_empty():
-		_label(content, "All hired.", 13, true, HarborKit.INK_DARK)
+		_label(content, "All hired.", 14, true, HarborKit.INK_DARK)
 	else:
 		_place_candidate_grid("SpecialistsGrid", specialists)
 
@@ -816,7 +816,7 @@ func _candidate_card(cand: Dictionary) -> Control:
 			trait_row.add_child(lock_ic)
 
 		if short_desc != "":
-			var desc_lbl := _label(info, Loc.t(short_desc), 11, false, HarborKit.INK_MUTED_DARK, true)
+			var desc_lbl := _label(info, Loc.t(short_desc), 12, false, HarborKit.INK_MUTED_DARK, true)
 			desc_lbl.mouse_filter = Control.MOUSE_FILTER_PASS
 			desc_lbl.tooltip_text = full_desc if full_desc != "" else short_desc
 
@@ -866,7 +866,7 @@ func _build_training_tab() -> void:
 		var col := pinned["body"] as VBoxContainer
 		col.add_theme_constant_override("separation", 6)
 		_label(col, "Build a Training Shed first", 16, true, HarborKit.INK_DARK)
-		_label(col, "Free crew earns XP there.", 13, false, HarborKit.INK_MUTED_DARK, true)
+		_label(col, "Free crew earns XP there.", 14, false, HarborKit.INK_MUTED_DARK, true)
 		var open_b := Button.new()
 		open_b.text = "Open Harbor Board (H)"
 		open_b.theme_type_variation = &"HarborButton"
@@ -951,7 +951,7 @@ func _build_training_tab() -> void:
 			btns.add_child(b)
 		content.add_child(id_card["root"] as Control)
 	if not any_free:
-		_label(content, "Everyone is busy.", 13, true, HarborKit.INK_DARK)
+		_label(content, "Everyone is busy.", 14, true, HarborKit.INK_DARK)
 
 
 func _on_hire(staff_id: String, staff_name: String) -> void:
@@ -1081,7 +1081,7 @@ func _make_id_card(role: String, right_badge: String, is_trainee: bool, border_c
 			return s
 		)
 		tpill.add_theme_stylebox_override("panel", tsb)
-		_label(tpill, "Trainee", 10, true, Color.WHITE)
+		_label(tpill, "Trainee", 12, true, Color.WHITE)
 		hrow.add_child(tpill)
 
 	var hspacer := Control.new()
@@ -1215,7 +1215,7 @@ func _portrait_frame(m: Dictionary, px: int, level: int, role: String) -> Contro
 		)
 		lv_pill.add_theme_stylebox_override("panel", lsb)
 		lv_pill.position = Vector2(px * 0.5 - 16, px - 9)
-		_label(lv_pill, Loc.f("Lv.%d", level), 11, true, Color.WHITE)
+		_label(lv_pill, Loc.f("Lv.%d", level), 12, true, Color.WHITE)
 		holder.add_child(lv_pill)
 	return holder
 
@@ -1292,7 +1292,7 @@ func _soft_pill(text: String, color: Color) -> PanelContainer:
 		return s
 	)
 	pc.add_theme_stylebox_override("panel", sb)
-	_label(pc, text, 11, true, color)
+	_label(pc, text, 12, true, color)
 	return pc
 
 
@@ -1316,7 +1316,7 @@ func _icon_pill(icon_name: String, text: String, color: Color) -> PanelContainer
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(h)
 	h.add_child(HudPanel.make_icon_rect(icon_name, color, 11.0))
-	_label(h, text, 11, true, color)
+	_label(h, text, 12, true, color)
 	return pc
 
 

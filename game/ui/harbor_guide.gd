@@ -640,24 +640,24 @@ func _build_card(speaker: String, portrait: String) -> void:
 	name_lbl.text = speaker
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.add_theme_font_override("font", HEADING_FONT)
-	name_lbl.add_theme_font_size_override("font_size", 13)
+	name_lbl.add_theme_font_size_override("font_size", 14)
 	name_lbl.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
 	_head.add_child(name_lbl)
 	_count_lbl = Label.new()
 	_count_lbl.name = "GuideCount"
-	_count_lbl.add_theme_font_size_override("font_size", 11)
+	_count_lbl.add_theme_font_size_override("font_size", 12)
 	_count_lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 	_head.add_child(_count_lbl)
 	_title_lbl = Label.new()
 	_title_lbl.name = "GuideTitle"
 	_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title_lbl.add_theme_font_override("font", HEADING_FONT)
+	_title_lbl.add_theme_font_override("font", HarborKit.font_alfa())
 	_title_lbl.add_theme_font_size_override("font_size", 16)
 	_col.add_child(_title_lbl)
 	_text_lbl = Label.new()
 	_text_lbl.name = "GuideText"
 	_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text_lbl.add_theme_font_size_override("font_size", 13)
+	_text_lbl.add_theme_font_size_override("font_size", 14)
 	_col.add_child(_text_lbl)
 	_demo = GuideDemo.new()
 	_col.add_child(_demo)
@@ -762,7 +762,7 @@ func _fill_card() -> void:
 	_buttons.visible = _next_btn.visible or _skip_btn.visible
 	var face := 34.0 if wide else 52.0
 	_portrait_frame.custom_minimum_size = Vector2(face, face)
-	_text_lbl.add_theme_font_size_override("font_size", 11 if wide else 13)
+	_text_lbl.add_theme_font_size_override("font_size", 12 if wide else 14)
 	# One flat row in the top bar: face, text, button.
 	_head.visible = not wide
 	if wide:
@@ -794,7 +794,7 @@ func _fill_actions(actions: Array, ticks: Array) -> void:
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		words.add_theme_font_size_override("font_size", 14 if i == now else 13)
+		words.add_theme_font_size_override("font_size", 14)
 		words.add_theme_color_override("font_color", HudIcons.INK if i == now else HarborHUD.INK_MUTED)
 		if i == now:
 			words.add_theme_font_override("font", HEADING_FONT)
@@ -1024,7 +1024,7 @@ static func tag_rect(target: Rect2, tag: Vector2, screen: Vector2) -> Rect2:
 func _draw_tag(r: Rect2, beat: float) -> void:
 	var words := Loc.t("Click here")
 	var key := pointer_key()
-	var words_w := HEADING_FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var words_w := HEADING_FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	var key_w := KeyHint.width_of(key) + 8.0 if key != "" else 0.0
 	var box := tag_rect(r, Vector2(words_w + key_w + 24.0, 37.0), size)
 	var over := box.position.y < r.position.y
@@ -1047,7 +1047,7 @@ func _draw_tag(r: Rect2, beat: float) -> void:
 	var inset := 2.2 if over else 0.2
 	draw_colored_polygon(PackedVector2Array([Vector2(x - 9.0, edge), Vector2(x + 9.0, edge), Vector2(x, edge + 10.0 * way)]), KeyHint.EDGE)
 	draw_colored_polygon(PackedVector2Array([Vector2(x - 7.5, edge - inset * way), Vector2(x + 7.5, edge - inset * way), Vector2(x, edge + 7.0 * way)]), KeyHint.FACE)
-	draw_string(HEADING_FONT, box.position + Vector2(12.0, 22.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, HudIcons.INK)
+	draw_string(HEADING_FONT, box.position + Vector2(12.0, 22.0), words, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, HudIcons.INK)
 	if key != "":
 		KeyHint.draw_key(self, Vector2(box.end.x - 12.0 - KeyHint.width_of(key), box.position.y + 5.0), key, false)
 

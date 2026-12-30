@@ -169,7 +169,7 @@ class Sheet extends Control:
 			draw_string(pen, at, SeaChartArt.SOUNDINGS[at], HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, Color(0.20, 0.34, 0.36, 0.55))
 		var bold := HarborKit.font_heading()
 		var alfa := HarborKit.font_alfa()
-		SeaChartArt.halo_text(self, alfa, Vector2(832.0 - SeaChartArt.text_width(alfa, "N", 15) * 0.5, 350), "N", 15, HarborKit.INK_DARK)
+		SeaChartArt.halo_text(self, alfa, Vector2(832.0 - SeaChartArt.text_width(alfa, "N", 16) * 0.5, 350), "N", 16, HarborKit.INK_DARK)
 		var miles := Loc.t("10 nautical miles")
 		SeaChartArt.halo_text(self, bold, Vector2(754.0 - SeaChartArt.text_width(bold, miles, 12) * 0.5, 442), miles, 12, HarborKit.INK_DARK)
 		draw_multiline(PackedVector2Array([Vector2(706, 448), Vector2(802, 448), Vector2(706, 444), Vector2(706, 452), Vector2(754, 445), Vector2(754, 451), Vector2(802, 444), Vector2(802, 452)]), HarborKit.INK_DARK, 1.6)
@@ -237,8 +237,8 @@ class Lanes extends Control:
 ## One fishing ground: a numbered disc or a lock, its name and one or two lines.
 class GroundMark extends Control:
 	const DISC := 13.0
-	const NAME_PX := 17
-	const LINE_PX := 13
+	const NAME_PX := 16
+	const LINE_PX := 12
 	var spot := Vector2.ZERO ## The middle of the disc on the chart.
 	var number := 0
 	var title := ""
@@ -306,7 +306,7 @@ class GroundMark extends Control:
 		var bold := HarborKit.font_heading()
 		var alfa := HarborKit.font_alfa()
 		if open:
-			out.append([bold, 15, spot + Vector2(-SeaChartArt.text_width(bold, str(number), 15) * 0.5, 5.5), str(number), HarborKit.INK_DARK, false])
+			out.append([bold, 16, spot + Vector2(-SeaChartArt.text_width(bold, str(number), 16) * 0.5, 5.5), str(number), HarborKit.INK_DARK, false])
 		var text := Loc.t(title)
 		out.append([alfa, NAME_PX, position + Vector2((size.x - SeaChartArt.text_width(alfa, text, NAME_PX)) * 0.5, 49.0), text, HarborKit.INK_DARK if chosen else ink(), not chosen])
 		var y := _line_y()
@@ -440,7 +440,7 @@ class PortTag extends Control:
 
 ## A boat at sea: its picture on two waves, with its name on a flag.
 class BoatMark extends Control:
-	const PX := 13
+	const PX := 14
 	var title := ""
 	var chosen := false
 	var hit: Button

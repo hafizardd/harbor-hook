@@ -45,8 +45,9 @@ class Ribbon extends Control:
 		for y: float in [4.0, h - 7.0]:
 			draw_dashed_line(Vector2(l + 6.0, y), Vector2(r - 6.0, y), Color(1, 1, 1, 0.45), 1.5, 6.0)
 		var shown := Loc.t(text)
-		var w := HEADING_FONT.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-		draw_string(HEADING_FONT, Vector2((size.x - w) * 0.5, 23.0), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color.WHITE)
+		var font := HarborKit.font_alfa()
+		var w := font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		draw_string(font, Vector2((size.x - w) * 0.5, 23.0), shown, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color.WHITE)
 
 
 ## Soft rays behind the portrait.
@@ -90,7 +91,7 @@ func open(quest: Dictionary, rewards: Dictionary, on_continue: Callable) -> Butt
 
 	var tag := _label(self, tag_for(quest), 12, HudIcons.TEAL, true)
 	tag.name = "QuestTag"
-	var title := _label(self, str(quest.get("title", "Quest")), 21, HudIcons.INK, true)
+	var title := _label(self, str(quest.get("title", "Quest")), 24, HudIcons.INK, true)
 	title.name = "QuestTitle"
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_add_summary(quest)
@@ -181,7 +182,7 @@ func _add_summary(quest: Dictionary) -> void:
 	if steps.is_empty():
 		var line := "Delivered in full and on time." if str(quest.get("type", "")) == "contract" else str(quest.get("description", ""))
 		if line != "":
-			_label(self, line, 13, HarborHUD.INK_MUTED).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_label(self, line, 14, HarborHUD.INK_MUTED).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		return
 	var list := VBoxContainer.new()
 	list.name = "QuestSteps"
@@ -189,7 +190,7 @@ func _add_summary(quest: Dictionary) -> void:
 	list.add_theme_constant_override("separation", 4)
 	add_child(list)
 	for step: String in steps.slice(0, MAX_STEPS):
-		_icon_line(list, "check", step, 13, HarborHUD.INK_MUTED)
+		_icon_line(list, "check", step, 14, HarborHUD.INK_MUTED)
 
 
 func _add_rewards(rewards: Dictionary) -> void:
@@ -254,7 +255,7 @@ func _add_next(rewards: Dictionary) -> void:
 	col.add_theme_constant_override("separation", 4)
 	strip.add_child(col)
 	for line in lines:
-		_icon_line(col, str(line[0]), str(line[1]), 13, HudIcons.INK, true)
+		_icon_line(col, str(line[0]), str(line[1]), 14, HudIcons.INK, true)
 	_pops.append(strip)
 
 
@@ -285,6 +286,6 @@ func _label(parent: Control, text: String, font_size: int, color: Color, heavy: 
 	lbl.add_theme_font_size_override("font_size", font_size)
 	lbl.add_theme_color_override("font_color", color)
 	if heavy:
-		lbl.add_theme_font_override("font", HEADING_FONT)
+		lbl.add_theme_font_override("font", HarborKit.title_font(font_size))
 	parent.add_child(lbl)
 	return lbl

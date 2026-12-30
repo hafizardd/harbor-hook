@@ -72,7 +72,7 @@ func _draw() -> void:
 	var word := "Hold" if held else "Let go"
 	if kind == "strike":
 		word = "Press!" if held else "Wait"
-	draw_string(KeyHint.FONT, Vector2(0.0, HEIGHT - 12.0), Loc.t(word), HORIZONTAL_ALIGNMENT_CENTER, CONTROLS, 13, GOLD if held else Color(0.80, 0.87, 0.90))
+	draw_string(KeyHint.FONT, Vector2(0.0, HEIGHT - 12.0), Loc.t(word), HORIZONTAL_ALIGNMENT_CENTER, CONTROLS, 14, GOLD if held else Color(0.80, 0.87, 0.90))
 	var stage := Rect2(CONTROLS, 8.0, size.x - CONTROLS - 10.0, HEIGHT - 16.0)
 	match kind:
 		"cast":

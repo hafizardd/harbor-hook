@@ -66,7 +66,7 @@ func _add_row(index: int) -> void:
 	var lbl := Label.new()
 	lbl.text = str(ROW_LABELS[id])
 	lbl.custom_minimum_size.x = LABEL_WIDTH
-	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_font_size_override("font_size", 14)
 	lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 	row.add_child(lbl)
 	if not options.is_empty() and (options[0] as Dictionary).has("label"):

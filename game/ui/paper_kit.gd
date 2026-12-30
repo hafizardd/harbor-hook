@@ -28,7 +28,7 @@ static func body(text: String, px: int = 12, color: Color = HarborKit.INK_DARK, 
 	return HarborKit.make_label(text, HarborKit.font_body(), px, color, wrap)
 
 
-static func bold(text: String, px: int = 13, color: Color = HarborKit.INK_DARK, wrap: bool = false) -> Label:
+static func bold(text: String, px: int = 14, color: Color = HarborKit.INK_DARK, wrap: bool = false) -> Label:
 	return HarborKit.make_label(text, HarborKit.font_heading(), px, color, wrap)
 
 
@@ -55,11 +55,11 @@ static func heading(text: String, right: String = "") -> VBoxContainer:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(row)
-	var left := title(text, 17)
+	var left := title(text, 16)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(left)
 	if right != "":
-		row.add_child(bold(right, 13))
+		row.add_child(bold(right, 14))
 	col.add_child(rule(HarborKit.INK_DARK, 2.0))
 	return col
 

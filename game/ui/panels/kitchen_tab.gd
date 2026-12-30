@@ -53,13 +53,13 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim, p_choice: Dictionary) -> void:
 ## Three steps in the order they happen, until the first dish is made.
 func _build_how_to() -> void:
 	var card := _pinned_card(self, "KitchenSteps", false, PIN_TEAL)
-	_label(card, "How to cook", 15, HarborKit.INK_DARK, false, true)
+	_label(card, "How to cook", 16, HarborKit.INK_DARK, false, true)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	card.add_child(row)
 	for step: Array in [["galley", "1. Choose a dish"], ["crate", "2. Give Pella the fish"], ["clock", "3. Keep the pan warm"]]:
 		_fact(row, str(step[0]), str(step[1]), HarborKit.INK_DARK)
-	var note := HarborKit.make_label("The dish sells the next day, for more than the raw fish.", HarborKit.font_hand(), 17, HarborKit.INK_MUTED_DARK, true)
+	var note := HarborKit.make_label("The dish sells the next day, for more than the raw fish.", HarborKit.font_hand(), 16, HarborKit.INK_MUTED_DARK, true)
 	card.add_child(note)
 
 
@@ -77,7 +77,7 @@ func _build_stove() -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
 	card.add_child(head)
-	var title := _label(head, "On the stove", 15, HarborKit.INK_DARK, false, true)
+	var title := _label(head, "On the stove", 16, HarborKit.INK_DARK, false, true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_label(head, Loc.f("%d of %d pots used", [kitchen.dishes.size(), kitchen.pots()]), 12, HarborKit.INK_MUTED_DARK, true)
 	for dish in kitchen.dishes:
@@ -85,7 +85,7 @@ func _build_stove() -> void:
 		row.add_theme_constant_override("separation", 8)
 		card.add_child(row)
 		row.add_child(ChoiceCard.icon_rect("galley", 16.0))
-		_label(row, str((kitchen.recipes_by_id[dish["recipe_id"]] as Dictionary)["name"]), 13, HarborKit.INK_DARK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_label(row, str((kitchen.recipes_by_id[dish["recipe_id"]] as Dictionary)["name"]), 14, HarborKit.INK_DARK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_label(row, str(TIER_NAMES[dish["tier"]]), 12, TEAL_TAG, true)
 		_label(row, Loc.f("$%.0f tomorrow", float(dish["pay"])), 14, _good_color(), false, true)
 	if kitchen.dishes.is_empty():
@@ -113,7 +113,7 @@ func _build_recipe(recipe: Dictionary) -> void:
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.add_theme_constant_override("separation", 2)
 	head.add_child(words)
-	_label(words, str(recipe["name"]), 15, HarborKit.INK_DARK if known else HarborKit.INK_MUTED_DARK, false, true)
+	_label(words, str(recipe["name"]), 16, HarborKit.INK_DARK if known else HarborKit.INK_MUTED_DARK, false, true)
 	if not known:
 		_fact(words, "heart", Loc.f("Pella teaches this at %d heart%s", [int(recipe["hearts"]), "" if int(recipe["hearts"]) == 1 else "s"]), HarborKit.INK_MUTED_DARK)
 		return
@@ -215,7 +215,7 @@ func _build_slot(card: VBoxContainer, recipe: Dictionary, slot: int, picks: Arra
 	var options := kitchen.crates_for(id, slot)
 	var head := HBoxContainer.new()
 	card.add_child(head)
-	_label(head, str(need["label"]), 13, HarborKit.INK_DARK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_label(head, str(need["label"]), 14, HarborKit.INK_DARK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_label(head, Loc.f("%d fish, Grade %s or better", [int(need["qty"]), str(need["min_grade"])]), 12, HarborKit.INK_MUTED_DARK)
 	if options.is_empty():
 		var held := kitchen.stock_for(id, slot)
@@ -393,7 +393,7 @@ func _tile(parent: Node, icon: String, value: String, caption: String) -> void:
 	cl.text = caption
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cl.add_theme_font_override("font", HarborKit.font_body())
-	cl.add_theme_font_size_override("font_size", 11)
+	cl.add_theme_font_size_override("font_size", 12)
 	cl.add_theme_color_override("font_color", HarborKit.INK_MUTED_DARK)
 	vb.add_child(cl)
 

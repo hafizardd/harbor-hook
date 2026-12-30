@@ -271,7 +271,7 @@ func _test_harbor_scene() -> void:
 			await _frames(30)
 		hud.open_panel("trip")
 		await _frames(30)
-		_assert(hud.get_panel("trip").size.x <= HarborHUD.DRAWER_WIDTH + 1.0, "Plan Trip keeps its width after the Logbook (%.0f, closed first: %s)" % [hud.get_panel("trip").size.x, close_first])
+		_assert(hud.get_panel("trip").size.x <= PlanTripPanel.TICKET_WIDTH + 1.0, "Plan Trip keeps its width after the Logbook (%.0f, closed first: %s)" % [hud.get_panel("trip").size.x, close_first])
 		hud.close_panel()
 		await _frames(30)
 

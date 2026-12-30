@@ -122,8 +122,8 @@ has a token.
 | Ink text (light surfaces) | `Color(0.11, 0.17, 0.19)` (`#1C2B30`) | Default label and button text on paper, painted boards, cork, chart |
 | Chalk / blueprint text (dark surfaces) | `Color(0.99, 0.96, 0.90)` | Primary text on chalkboard and blueprint surfaces |
 | `HarborHUD.INK_MUTED` | `Color(0.337, 0.408, 0.424)` | Secondary text, done goals, hints on light surfaces |
-| `HarborHUD.ACCENT_ORANGE` (legacy chrome) | `Color(0.949, 0.400, 0.169)` | Existing untouched idle HUD chrome and accents (dock, contextual card titles, chevrons). Do not spread onto management panel titles, tags, or prices |
-| `HarborHUD.ACCENT_ORANGE_HOVER` (legacy chrome) | `Color(0.847, 0.322, 0.114)` | Legacy primary button pressed state on untouched chrome |
+| `HarborHUD.ACCENT_ORANGE` | The same `#C24412` | Card titles, small headings, chevrons and the toggle that is on. Titles of panels and popups are ink, not orange |
+| `HarborHUD.ACCENT_ORANGE_HOVER` | `Color(0.643, 0.212, 0.047)` | Main button while pressed, short warnings |
 | `HarborHUD.GOOD_GREEN` | `Color(0.184, 0.561, 0.384)` | Positive values, success |
 | Selected state | Yellow frame `#F0C44C` (`Color(0.941, 0.769, 0.298)`), dark edge `#1C2B30` (`Color(0.110, 0.169, 0.188)`), and a circular tick badge | Selected item/card/crate. Hover must look clearly different from selected (never identical) |
 | Focus ring | Dark-light-dark triple-layer focus ring (shared texture/style) | Keyboard focus across every surface (paper, chalkboard, painted boards, cork, blueprint), contrast ≥ 3:1 |
@@ -150,24 +150,25 @@ Color & contrast rules:
 
 **Three OFL fonts, three jobs** (all in `game/ui/fonts/`):
 
-- **Alfa Slab One** (`AlfaSlabOne-Regular.ttf`): titles, prices, and the main action button.
+- **Alfa Slab One** (`AlfaSlabOne-Regular.ttf`): titles of panels, popups, menus and notes, prices, and the main action button. `HarborKit.title_font(px)` picks it from 20 px up.
 - **Patrick Hand** (`PatrickHand-Regular.ttf`): short lines a person wrote (handwritten prompts, chalkboard lines, buyer names/notes, pinned notes).
-- **Nunito** (`Nunito-600.ttf` body default **15 px**, `Nunito-800.ttf` `HEADING_FONT`): tabs, facts, small buttons, and long text (plus existing untouched idle chrome and fishing HUD).
+- **Nunito** (`Nunito-600.ttf` body default **16 px**, `Nunito-800.ttf` `HEADING_FONT`): tabs, facts, small buttons, long text, idle cards and fishing gauges. The game's name on the title screen is its logo and stays Nunito.
 
-| Role | Size | Font |
+**Six sizes** (#310): 12, 14, 16, 20, 24 and 28, plus 56 for the game's name.
+Nothing is smaller than 12. `tools/check-ui-scale.mjs` checks them too, also in
+`draw_string` and in the label helpers.
+
+| Size | Use | Font |
 | --- | --- | --- |
-| Panel title (harbor-object board/header) | 22–30 | Alfa Slab One |
-| Price, main action button | 18–22 | Alfa Slab One |
-| Short handwritten line / note | 16–20 | Patrick Hand |
-| Fishing banner, summary title | 22 | Nunito 800 |
-| Result card species name | 24 | Nunito 800 |
-| Modal title | 20 | Nunito 800 |
-| Fishing hint | 16 | Nunito 600 |
-| Tabs, facts, small buttons, long text, Sea Chart inspector | 12–15 | Nunito 600 / 800 |
-| Top-bar stat value | 13 | Nunito 800 |
-| Top-right date, dock button, idle card body, goal rows | 11–12 | Nunito 800 / 600 |
-| Idle card title, metric label, summary badge | 9–11 | Nunito 800 |
-| Gauge labels | 13 (11 for sonar ticks) | Nunito 600 on ink |
+| 28 | Panel title, Logbook page title | Alfa Slab One |
+| 24 | Popup, menu and result card title, fishing banner, long handwriting | Alfa Slab One / Nunito 800 (banner) / Patrick Hand |
+| 20 | Price, page title inside a menu, handwritten line | Alfa Slab One / Patrick Hand |
+| 16 | Main button, section title, note title, default text | Alfa Slab One / Nunito |
+| 14 | Tabs, small buttons, names and values in a card, popup text | Nunito 600 / 800 |
+| 12 | Captions, facts, tags, dock, top bar, map labels | Nunito 600 / 800 |
+
+When text does not fit, use `HarborKit.make_fitted_label` (it steps down this
+scale), a shorter word, or more room. Never a size of its own.
 
 ### Shape and spacing
 
@@ -245,7 +246,7 @@ Panel content (PLAN §0e & harbor-object standard):
   edge (`#1C2B30`), and circular tick badge; hover must look clearly different
   from selected.
 - **Never show the requirements for the best ending.** Players discover it.
-- Text is 12 px or larger (11 px only in small tags), cards have 12 px of
+- Text is 12 px or larger, cards have 12 px of
   padding and sit 8-12 px apart. Say each fact once: a blocker that stops every
   trip belongs to the Crew step, and a ground card adds only its own reason.
   Descriptions go in tooltips; cards show icons, numbers and bars.
@@ -275,7 +276,7 @@ it collapses the card body.
   `_box`, `_seg`, `_poly` and `_over`. Make it a chunky silhouette (strokes about
   0.06–0.14 of the half-size), single color `ink` unless it is a "material" icon
   (coin, star, crate, check), with a darker copy offset down for depth.
-- Tint: pass `Color.WHITE` for icons on orange or pressed buttons, light paper/chalk ink on dark chalkboard/blueprint surfaces, `ACCENT_ORANGE` for legacy idle-card chevrons, otherwise leave the default ink.
+- Tint: pass `Color.WHITE` for icons on orange or pressed buttons, light paper/chalk ink on dark chalkboard/blueprint surfaces, `ACCENT_ORANGE` for idle-card chevrons, otherwise leave the default ink.
 
 ## 6. Motion
 

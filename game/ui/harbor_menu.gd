@@ -180,7 +180,7 @@ func _start_page(id: String, title: String, from: String) -> void:
 	_came_from = from
 	var row := HBoxContainer.new()
 	add_child(row)
-	var lbl := _label(row, title, 20, HarborHUD.ACCENT_ORANGE, true)
+	var lbl := _label(row, title, 20, HarborKit.INK_DARK, true)
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var back := Button.new()
 	back.name = "MenuBack"
@@ -262,7 +262,7 @@ static func fact_tile(icon: String, value: String, caption: String, caption_colo
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	col.add_child(ic)
-	for spec: Array in [[value, 15, HudIcons.INK, true], [caption, 11, caption_color, false]]:
+	for spec: Array in [[value, 16, HudIcons.INK, true], [caption, 12, caption_color, false]]:
 		var lbl := _label(col, spec[0], spec[1], spec[2], spec[3])
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return tile
@@ -325,6 +325,6 @@ static func _label(parent: Control, text: String, font_size: int, color: Color, 
 	lbl.add_theme_font_size_override("font_size", font_size)
 	lbl.add_theme_color_override("font_color", color)
 	if heavy:
-		lbl.add_theme_font_override("font", HEADING_FONT)
+		lbl.add_theme_font_override("font", HarborKit.title_font(font_size))
 	parent.add_child(lbl)
 	return lbl

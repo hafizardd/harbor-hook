@@ -244,14 +244,14 @@ func _fill_facts(parent: Control, info: Dictionary, lit: bool) -> void:
 	who_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	who_lbl.clip_text = true
 	who_lbl.custom_minimum_size.x = minf(HEADING_FONT.get_string_size(who, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 2.0, 120.0)
-	_text(top, str(info["label"]), 11, HarborHUD.INK_MUTED)
+	_text(top, str(info["label"]), 12, HarborHUD.INK_MUTED)
 	if slot == current_slot and slot != "":
 		top.add_child(_pill("Current", HarborHUD.ACCENT_ORANGE))
 	_gap(top)
 	if exists and info.has("money"):
 		var coin := _icon("coin", 13)
 		top.add_child(coin)
-		_text(top, Money.short(float(info["money"])), 13, HudIcons.INK, true)
+		_text(top, Money.short(float(info["money"])), 14, HudIcons.INK, true)
 
 	var low := _line(col)
 	var line := str(info.get("date", ""))
@@ -261,13 +261,13 @@ func _fill_facts(parent: Control, info: Dictionary, lit: bool) -> void:
 		line = "Nothing saved here yet."
 	elif line == "":
 		line = "Saved by an older version."
-	_text(low, line, 11, HarborHUD.INK_MUTED)
+	_text(low, line, 12, HarborHUD.INK_MUTED)
 	_gap(low)
 	if slot == _fresh:
 		low.add_child(_icon("check", 12))
-		_text(low, "Saved", 11, HarborHUD.GOOD_GREEN, true)
+		_text(low, "Saved", 12, HarborHUD.GOOD_GREEN, true)
 	else:
-		_text(low, local_time_text(int(info.get("saved_at", 0))), 11, HarborHUD.INK_MUTED).name = "SlotTime"
+		_text(low, local_time_text(int(info.get("saved_at", 0))), 12, HarborHUD.INK_MUTED).name = "SlotTime"
 
 	match mode:
 		Mode.CHOOSE:
@@ -313,7 +313,7 @@ func _fill_question(parent: Control, info: Dictionary) -> void:
 		question = Loc.f("Save over %s?", label)
 		note = Loc.f("Your save from %s is replaced by today.", str(info.get("date", "earlier")))
 		yes = "Save Over"
-	for spec: Array in [[question, 13, HudIcons.INK, true], [note, 11, HarborHUD.INK_MUTED, false]]:
+	for spec: Array in [[question, 14, HudIcons.INK, true], [note, 12, HarborHUD.INK_MUTED, false]]:
 		var lbl := _text(col, spec[0], spec[1], spec[2], spec[3])
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var acts := HBoxContainer.new()
@@ -349,7 +349,7 @@ func _badge(slot: String, exists: bool) -> Control:
 	sb.set_corner_radius_all(8)
 	tile.add_theme_stylebox_override("panel", sb)
 	if slot in SaveGame.SLOTS:
-		var num := _text(tile, slot.trim_prefix("slot_"), 17, HudIcons.TEAL if exists else HarborHUD.INK_MUTED, true)
+		var num := _text(tile, slot.trim_prefix("slot_"), 16, HudIcons.TEAL if exists else HarborHUD.INK_MUTED, true)
 		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	else:
 		var ic := _icon("repeat" if slot == SaveGame.AUTOSAVE_SLOT else "book", 17, HudIcons.TEAL if exists else HarborHUD.INK_MUTED)
@@ -410,7 +410,7 @@ static func _pill(text: String, color: Color) -> PanelContainer:
 	var lbl := Label.new()
 	lbl.text = text
 	lbl.add_theme_font_override("font", HEADING_FONT)
-	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_font_size_override("font_size", 12)
 	lbl.add_theme_color_override("font_color", color)
 	pc.add_child(lbl)
 	return pc

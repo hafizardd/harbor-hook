@@ -8,6 +8,7 @@ extends RefCounted
 ## Every static Resource cache is cleared by App.clear_caches() -> HarborKit.clear_caches().
 
 const ORANGE_MAIN := Color("#C24412")
+const TEXT_SIZES: Array[int] = [12, 14, 16, 20, 24, 28] # tools/check-ui-scale.mjs
 const SELECT_YELLOW := Color("#F0C44C")
 const INK_DARK := Color("#1C2B30")
 const INK_MUTED_DARK := Color("#4A5659")
@@ -97,6 +98,11 @@ static func font_body() -> Font:
 
 
 # ---- 9-slice textures & StyleBox helpers ----
+
+## Titles are in Alfa Slab One from 20 px up, smaller headings in heavy Nunito.
+static func title_font(px: int) -> Font:
+	return font_alfa() if px >= 20 else font_heading()
+
 
 static func surface_texture(kind: String) -> Texture2D:
 	if _tex_cache.has(kind):
@@ -246,10 +252,10 @@ static func make_label(text: String, font: Font, px: int, color: Color, wrap: bo
 
 ## A one-line label that uses a smaller size when its (translated) text is wider
 ## than `width`, and cuts the text off only below `min_px`.
-static func make_fitted_label(text: String, font: Font, px: int, color: Color, width: float, min_px: int = 11) -> Label:
+static func make_fitted_label(text: String, font: Font, px: int, color: Color, width: float, min_px: int = 12) -> Label:
 	var shown := Loc.t(text)
 	while px > min_px and font.get_string_size(shown, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x > width:
-		px -= 1
+		px = TEXT_SIZES[maxi(0, TEXT_SIZES.find(px) - 1)]
 	var lbl := make_label(text, font, px, color)
 	lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lbl.clip_text = true
@@ -443,7 +449,7 @@ static func make_fish_crate(item: Dictionary, selected: bool, on_select: Callabl
 	pill.add_child(pill_hb)
 	var pill_lbl := Label.new()
 	pill_lbl.add_theme_font_override("font", font_heading())
-	pill_lbl.add_theme_font_size_override("font_size", 11)
+	pill_lbl.add_theme_font_size_override("font_size", 12)
 	pill_lbl.add_theme_color_override("font_color", Color.WHITE)
 	pill_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if smoked:
@@ -481,7 +487,7 @@ static func make_fish_crate(item: Dictionary, selected: bool, on_select: Callabl
 		var albl := Label.new()
 		albl.text = "Alive"
 		albl.add_theme_font_override("font", font_heading())
-		albl.add_theme_font_size_override("font_size", 10)
+		albl.add_theme_font_size_override("font_size", 12)
 		albl.add_theme_color_override("font_color", Color.WHITE)
 		albl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		apill.add_child(albl)
@@ -547,7 +553,7 @@ static func make_fish_crate(item: Dictionary, selected: bool, on_select: Callabl
 	meta_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	meta_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	meta_lbl.add_theme_font_override("font", font_body())
-	meta_lbl.add_theme_font_size_override("font_size", 11)
+	meta_lbl.add_theme_font_size_override("font_size", 12)
 	meta_lbl.add_theme_color_override("font_color", INK_MUTED_DARK)
 	meta_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag_vb.add_child(meta_lbl)
@@ -813,7 +819,7 @@ static func make_checkbox(text: String, checked: bool, dark_bg: bool = true) -> 
 	cb.text = text
 	cb.button_pressed = checked
 	cb.add_theme_font_override("font", font_heading())
-	cb.add_theme_font_size_override("font_size", 13)
+	cb.add_theme_font_size_override("font_size", 14)
 	cb.add_theme_constant_override("h_separation", 8)
 
 	var clear := StyleBoxFlat.new()
