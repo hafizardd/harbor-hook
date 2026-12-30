@@ -1301,7 +1301,7 @@ func get_walk() -> HarborWalk:
 
 ## The posed angler on the finger pier is you, seen from above. On foot you are somewhere else.
 func _sync_angler() -> void:
-	var shown := camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and not (_walk != null and _walk.is_walking())
+	var shown := camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and not (_walk != null and (_walk.is_walking() or _walk.stage.has_actor("owner")))
 	if _angler_root == null or _angler_root.visible == shown:
 		return
 	for n: Node3D in [_angler_root, _fishing_line, _bobber]:
@@ -1393,6 +1393,7 @@ func _build_fishing() -> void:
 	if cp != null:
 		cp.cutscene_started.connect(func(_id: String) -> void: _sync_music_state())
 		cp.cutscene_finished.connect(func(_id: String) -> void: _sync_music_state())
+		cp.sound_wanted.connect(func(sfx: String) -> void: _audio.play_sfx(sfx, 0.04, -3.0))
 	_fishing.again_requested.connect(func() -> void:
 		if _fishing_mode == "festival":
 			SceneRouter.go_to("diorama")

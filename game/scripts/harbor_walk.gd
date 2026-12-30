@@ -9,6 +9,12 @@ signal mode_changed(on_foot: bool)
 
 const Ground := preload("res://scripts/skarra_ground.gd")
 const START := Vector2(0.6, 3.1)
+## Where a scene shows somebody ("" = everybody else): open ground the camera sees well.
+const MEETINGS := {
+	"": {"owner": [1.5, -8.5], "spots": [[0.4, -8.0], [-0.6, -7.2], [0.0, -9.2]], "view": {"yaw": 45.0, "pitch": 20.0, "dist": 3.7}},
+	"old_ebbe": {"owner": [13.7, -5.6], "spots": [[14.4, -6.2], [13.4, -6.6]], "view": {}},
+	"juno_park": {"owner": [-13.7, 0.7], "spots": [[-14.6, 1.0], [-14.4, 0.1]], "view": {"yaw": 50.0, "pitch": 18.0, "dist": 3.9}},
+}
 const PERSON_REACH := 1.7
 const PLACE_REACH := 0.95
 const CLICK_PX := 34.0 # at 720p, from the pointer to a person
@@ -43,6 +49,7 @@ var map: WalkMap
 var walker: Walker
 var folk: Townsfolk
 var finds: WalkFinds
+var stage: CutsceneStage
 
 var _on: bool = false
 var _spots: Array[Dictionary] = [] # places that never move: {id, at, name, detail, action}
@@ -80,6 +87,11 @@ func setup(p_sim: HarborSim, p_hud: HarborHUD, p_rig: DioramaCamera, p_diorama: 
 	finds = WalkFinds.new()
 	finds.setup(map)
 	world.add_child(finds)
+	stage = CutsceneStage.new()
+	stage.setup(sim, map, folk, town)
+	world.add_child(stage)
+	hud.get_cutscene_player().stage = stage
+	hud.talk_stager = _stage_talk
 	for sig: Signal in [sim.quest_accepted, sim.quest_updated, sim.quest_completed, sim.quest_failed, sim.board_changed, sim.catch_landed, sim.sale_completed,
 			sim.npc_hearts_changed, sim.day_advanced, sim.upgrades_changed, sim.story_flag_set, sim.ending_triggered]:
 		var args := _signal_args(sig)
@@ -188,7 +200,7 @@ func _process(delta: float) -> void:
 	sync()
 	if _stale:
 		_refresh_marks()
-	finds.visible = sim.is_home_view()
+	finds.visible = sim.is_home_view() and not stage.is_open()
 	folk.show_marks(not hud.is_story_playing())
 	finds.step(WorldTime.scaled(delta))
 	folk.pin({"gunnar": [-0.1, -6.3]} if hud.guide != null and hud.guide.is_locked() else {})
@@ -452,6 +464,26 @@ func _staff_node(staff_id: String) -> Node3D:
 		if str(c["id"]) == staff_id:
 			return c["node"] as Node3D
 	return null
+
+
+## The scene for a story talk that begins by itself, or from above: its people meet
+## in one of a few open places. Empty when the talk needs no stage: face to face on
+## foot, or while the camera is somewhere else.
+func _stage_talk(dialogue_id: String) -> Dictionary:
+	if not sim.is_home_view() or rig.mode != DioramaCamera.ViewMode.DIORAMA or (_talking != "" and walker.visible):
+		return {}
+	var who: Array[String] = []
+	for line: Dictionary in sim.story.get_dialogue(dialogue_id).get("lines", []) as Array:
+		var id := CutscenePlayer.seen_in(line)
+		if id != "" and id != "owner" and not who.has(id) and folk.node_of(id) != null:
+			who.append(id)
+	if who.is_empty():
+		return {}
+	var place: Dictionary = MEETINGS.get(who[0], MEETINGS[""])
+	var cast: Array[Dictionary] = [{"who": "owner", "at": place["owner"], "face": who[0]}]
+	for i in who.size():
+		cast.append({"who": who[i], "at": (place["spots"] as Array)[mini(i, (place["spots"] as Array).size() - 1)], "face": "owner"})
+	return {"cast": cast, "view": place["view"]}
 
 
 ## The side to watch two people from: across the line between them, with nothing

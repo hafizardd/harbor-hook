@@ -548,6 +548,14 @@ func is_buyout_open() -> bool:
 	return not is_over() and not buyout_accepted and (has_seen_dialogue(OFFER_DIALOGUE) or has_flag("buyout_refused_1") or has_flag("buyout_refused"))
 
 
+## A talk that carries the story or somebody's own, not everyday words.
+static func is_story_talk(dialogue_id: String) -> bool:
+	for start: String in ["c1_", "c2_", "c3_", "c4_", "ch3_", "f_", "p_", "heart_"]:
+		if dialogue_id.begins_with(start):
+			return true
+	return false
+
+
 ## The player told the mayor to call the council, and it has not met yet.
 func is_vote_due() -> bool:
 	return is_finale_open() and has_flag(COUNCIL_FLAG) and ending_reached == "" and not buyout_accepted

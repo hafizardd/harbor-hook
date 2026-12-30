@@ -201,6 +201,7 @@ sections, this one counts.
 | Story steps | Six to ten steps a chapter, most of them talks, dishes, finds and practice on foot. Every step has a `recap` the journal tells again under "Story so far". Side steps marked `parallel` run beside the main one and the chapter closes when all are done (#294, #298). |
 | Torn pages | Solveig cut five pages out of the logbook and gave them to Gunnar, Ebbe, Noor and Juno; the last is under the pier. Together they tell why the boats left: the fleet emptied the Shelf itself, Northgate bought the empty boats and the harbor's debt, and Solveig paid it back alone. Each chapter opens one (#294). |
 | No empty waits | When a story step needs a contest, the mayor calls one four days later (a "Harbor Evening", at most seven days away). The council meets four days after the player asks for it, not on Autumn 15. While a step waits, the quest card counts the days and names something to do meanwhile (#298). |
+| Scenes | Everybody who speaks in a story scene is on stage: they walk in, turn to each other, and the camera cuts to the speaker. Townsfolk and passers-by step aside meanwhile. Scenes bring props (ferry, trawlers, the tarp) and sounds. A story talk that begins by itself, or from above, is staged on open ground the same way. Reduced motion puts everybody in place and holds the camera (`CutsceneStage`, `data/cutscenes.json`, #304). |
 
 ---
 

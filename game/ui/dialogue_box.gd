@@ -10,6 +10,7 @@ extends Control
 ## - thought, memory: inside your head. Dark card, slanted text, a soft voice.
 
 signal dialogue_finished(dialogue_id: String)
+signal line_shown(index: int, line: Dictionary)
 ## One tick of the typewriter: "speech", "page" or "thought", and how high.
 signal voice(sound: String, pitch: float)
 
@@ -266,6 +267,7 @@ func _show_line(index: int) -> void:
 		_next_btn.visible = true
 		_next_btn.text = "Done" if bool(line.get("end", false)) or index >= _lines.size() - 1 else "Next"
 		_focus_control.call_deferred(_next_btn)
+	line_shown.emit(index, line)
 
 
 ## Dresses the card for who, or what, is talking.
