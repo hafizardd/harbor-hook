@@ -269,6 +269,12 @@ func request_dialogue(dialogue_id: String) -> bool:
 	return true
 
 
+## Plays a dialogue made up on the spot, such as small talk.
+func play_lines(dialogue_id: String, dialogue: Dictionary) -> bool:
+	dialogues[dialogue_id] = dialogue
+	return request_dialogue(dialogue_id)
+
+
 func request_cutscene(cutscene_id: String) -> bool:
 	if not cutscenes.has(cutscene_id):
 		return false
@@ -279,7 +285,7 @@ func request_cutscene(cutscene_id: String) -> bool:
 
 
 func mark_dialogue_seen(dialogue_id: String) -> void:
-	if dialogue_id != "":
+	if dialogue_id != "" and not dialogue_id.begins_with("_"): # small talk is never the same twice
 		seen_dialogues[dialogue_id] = true
 
 
@@ -339,6 +345,15 @@ func apply_effects(effects: Array) -> Array[String]:
 					var gain := s.town.gain_talk_hearts(str(eff.get("npc_id", "")))
 					if gain > 0.0:
 						notes.append(Loc.f("+%.2f hearts", gain))
+			"gift":
+				if s.town != null:
+					var given := s.town.gift_fish(str(eff.get("npc_id", "")), int(eff.get("crate_id", -1)))
+					if bool(given["ok"]):
+						notes.append(Loc.f("+%.2f hearts", float(given["delta"])))
+			"crew_talk":
+				var note := s.talk.do_with_crew(str(eff.get("staff_id", "")), str(eff.get("action", "")))
+				if note != "":
+					notes.append(note)
 			"money":
 				var amt := float(eff.get("amount", 0.0))
 				if not is_zero_approx(amt):

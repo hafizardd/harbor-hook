@@ -110,6 +110,7 @@ func _build_ui() -> void:
 	_panel.offset_right = -120.0
 	_panel.offset_top = -212.0
 	_panel.offset_bottom = -22.0
+	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN # more answers need more room, upwards
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_panel)
 

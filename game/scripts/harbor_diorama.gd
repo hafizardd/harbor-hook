@@ -90,6 +90,7 @@ var _primary_boat_model: BoatModel
 var _primary_hull_id: String = "skiff"
 var _staff_actors: Array[Dictionary] = []
 var _staff_signature: String = ""
+var _held_staff: String = "" # talking to the player
 var _cold_room: CutawayRoom
 var _plot_rooms: Dictionary = {} # plot id -> CutawayRoom
 var _hovered: String = ""
@@ -108,6 +109,7 @@ var _construction_particles: CPUParticles3D
 var _construction_visible: bool = false
 var _nav_region: NavigationRegion3D
 var _nav_signature: String = ""
+var _walk_map: WalkMap
 var _low_fx: bool = false
 
 var _berth_pos: Vector3 = BERTH_SPOTS[0]
@@ -403,7 +405,7 @@ func _process(real_delta: float) -> void:
 		var anim: CharacterAnimator = actor.get("anim", null) as CharacterAnimator
 		if not is_instance_valid(node) or not is_instance_valid(model):
 			continue
-		if not node.visible or not (actor["post"] as Dictionary).is_empty():
+		if not node.visible or not (actor["post"] as Dictionary).is_empty() or str(actor["id"]) == _held_staff:
 			continue
 		var agent: NavigationAgent3D = actor["agent"]
 		var station := str(actor["station"])
@@ -912,7 +914,7 @@ func sync_staff() -> void:
 		var old: Node3D = actor["node"]
 		known[str(actor["id"])] = old.position if (actor["post"] as Dictionary).is_empty() else null
 	if _labels != null:
-		_labels.forget_kind(WorldLabels.Kind.NAME)
+		_labels.forget_kind(WorldLabels.Kind.NAME, "Staff_")
 	for c in _staff_root.get_children():
 		_staff_root.remove_child(c)
 		c.queue_free()
@@ -1236,7 +1238,7 @@ func get_quay_cart() -> Node3D:
 
 ## RVO safe velocity callback: move the actor on the XZ deck by the computed step.
 func _on_staff_velocity_computed(safe_velocity: Vector3, actor: Dictionary) -> void:
-	if _paused or bool(actor.get("arrived", false)):
+	if _paused or bool(actor.get("arrived", false)) or str(actor["id"]) == _held_staff:
 		return
 	var node: Variant = actor.get("node", null)
 	if not (node is Node3D) or not is_instance_valid(node):
@@ -1247,6 +1249,37 @@ func _on_staff_velocity_computed(safe_velocity: Vector3, actor: Dictionary) -> v
 	var step := Vector3(safe_velocity.x, 0.0, safe_velocity.z).limit_length(STAFF_SPEED) * step_delta
 	(node as Node3D).position.x += step.x
 	(node as Node3D).position.z += step.z
+
+
+## Crew on the pier right now: {id, node}. The player can walk up to them (#301).
+func get_staff_about() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for actor in _staff_actors:
+		var node := actor["node"] as Node3D
+		if is_instance_valid(node) and node.visible:
+			out.append({"id": str(actor["id"]), "node": node})
+	return out
+
+
+## One of the crew stops and turns to somebody; "" sends them back to work.
+func hold_staff(staff_id: String, toward: Vector3 = Vector3.ZERO) -> void:
+	if staff_id == "" and _held_staff != "":
+		for actor in _staff_actors:
+			if str(actor["id"]) == _held_staff and actor["anim"] != null:
+				var post: Dictionary = actor["post"]
+				(actor["anim"] as CharacterAnimator).set_state(str(actor.get("held_state", post.get("anim", "Idle"))))
+				(actor["node"] as Node3D).rotation.y = float(actor.get("held_yaw", 0.0))
+	_held_staff = staff_id
+	for actor in _staff_actors:
+		if str(actor["id"]) != staff_id:
+			continue
+		var node := actor["node"] as Node3D
+		actor["held_yaw"] = node.rotation.y
+		node.rotation.y = atan2(toward.x - node.position.x, toward.z - node.position.z)
+		var anim := actor["anim"] as CharacterAnimator
+		if anim != null:
+			actor["held_state"] = anim.desired_state()
+			anim.set_state("Idle")
 
 
 ## Crew at sea are off the pier; trainees show only inside the training shed.
@@ -1299,6 +1332,11 @@ func try_pick_at_screen_pos(camera: Camera3D, screen_pos: Vector2) -> String:
 	var action := str(sb.get_meta("diorama_action"))
 	object_clicked.emit(action)
 	return action
+
+
+## The clickable place under the pointer, "" for none.
+func pick_name(camera: Camera3D, screen_pos: Vector2) -> String:
+	return _pick_hitbox(camera, screen_pos)
 
 
 ## The middle of a clickable place's top, for the guide's marker. Null if the
@@ -1791,6 +1829,17 @@ func _sync_nav() -> void:
 		return
 	_nav_signature = sig
 	rebuild_navmesh()
+	if _walk_map != null:
+		_walk_map.set_rooms(_nav_obstacles())
+
+
+## The walkable ground of the whole isle, made the first time someone needs it.
+func get_walk_map() -> WalkMap:
+	if _walk_map == null:
+		_walk_map = WalkMap.new()
+		_walk_map.build(_nav_zones(), _nav_zone_y)
+		_walk_map.set_rooms(_nav_obstacles())
+	return _walk_map
 
 
 func _built_plot_room_ids() -> Array[String]:

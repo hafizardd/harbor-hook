@@ -7,6 +7,8 @@ extends Node3D
 signal view_mode_changed(mode: ViewMode)
 signal transition_completed(mode: ViewMode)
 signal zoom_step_changed(step_index: int, view_height: float)
+## The player asked for a view of the harbor while the camera walked along with them.
+signal follow_dropped
 signal yaw_step_changed(step_index: int, yaw_degrees: float)
 
 enum ViewMode {
@@ -53,7 +55,18 @@ const BOOKMARKS: Dictionary = {
 }
 const BOOKMARK_ORDER: Array[String] = ["cove", "town", "headland"]
 
+## On foot (#306) the camera walks along: closer, and steeper to look over the roofs.
+const WALK_HEIGHTS: Array[float] = [6.5, 9.0, 12.5]
+const WALK_PITCH := -43.0
+const TALK_HEIGHT := 4.4
+const TALK_PITCH := -24.0
+
 var mode: ViewMode = ViewMode.DIORAMA
+var walk_zoom: int = 1
+var _follow: Node3D
+var _talking: bool = false
+var _talk_focus := Vector3.ZERO
+var _yaw_before_talk: float = 45.0
 var zoom_index: int = 1
 var yaw_step: int = 0
 var _tier: int = 1
@@ -140,7 +153,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event.is_action_pressed("cam_rotate_left"):
 		rotate_step(-1)
-	elif event.is_action_pressed("cam_rotate_right"):
+	elif event.is_action_pressed("cam_rotate_right") and _follow == null: # E talks and opens doors on foot
 		rotate_step(1)
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -148,7 +161,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			step_zoom(-1)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
 			step_zoom(1)
-		elif mb.button_index in [MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_RIGHT]:
+		elif mb.button_index in [MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_RIGHT] and _follow == null:
 			_dragging = mb.pressed
 			_last_mouse_pos = mb.position
 	elif event is InputEventMouseMotion and _dragging:
@@ -163,7 +176,9 @@ func _process(delta: float) -> void:
 	if is_transitioning():
 		return
 	if mode == ViewMode.DIORAMA:
-		var move_input := Vector2.ZERO if _input_locked else Vector2(
+		if _follow != null and is_instance_valid(_follow):
+			_target_pan = _talk_focus if _talking else _follow.global_position + Vector3(0.0, 0.7, 0.0)
+		var move_input := Vector2.ZERO if _input_locked or _follow != null else Vector2(
 			Input.get_axis("cam_pan_left", "cam_pan_right"),
 			Input.get_axis("cam_pan_up", "cam_pan_down")
 		)
@@ -185,8 +200,47 @@ func set_input_locked(locked: bool) -> void:
 	_dragging = false
 
 
+## Walks along with a person, or lets go of them (null) and frames the harbor again.
+func follow(node: Node3D) -> void:
+	_follow = node
+	_talking = false
+	_dragging = false
+	if node == null:
+		_target_yaw_deg = snappedf(_target_yaw_deg - base_yaw_degrees, 90.0) + base_yaw_degrees
+		_target_pan.y = 0.0
+		_target_pan = clamp_pan(_target_pan)
+	_target_view_height = _height_now()
+	_target_pitch_deg = _pitch_for_zoom(zoom_index)
+
+
+func is_following() -> bool:
+	return _follow != null
+
+
+## Leans in while two people talk: lower, closer and from the side `yaw_deg`.
+## `middle` is the point between them.
+func set_talking(on: bool, yaw_deg: float = 0.0, middle: Vector3 = Vector3.ZERO) -> void:
+	if _follow == null or _talking == on:
+		return
+	_talking = on
+	_talk_focus = middle
+	_target_view_height = _height_now()
+	_target_pitch_deg = TALK_PITCH if on else WALK_PITCH
+	if on:
+		_yaw_before_talk = _target_yaw_deg
+		_target_yaw_deg = _current_yaw_deg + wrapf(yaw_deg - _current_yaw_deg, -180.0, 180.0)
+	else:
+		_target_yaw_deg = _yaw_before_talk
+
+
+func _height_now() -> float:
+	if _follow == null:
+		return zoom_steps[zoom_index]
+	return TALK_HEIGHT if _talking else WALK_HEIGHTS[walk_zoom]
+
+
 func rotate_step(direction: int) -> void:
-	if mode != ViewMode.DIORAMA:
+	if mode != ViewMode.DIORAMA or _talking:
 		return
 	yaw_step = posmod(yaw_step + direction, 4)
 	_target_yaw_deg += float(direction) * 90.0
@@ -195,6 +249,11 @@ func rotate_step(direction: int) -> void:
 
 func step_zoom(delta_step: int) -> void:
 	if mode != ViewMode.DIORAMA:
+		return
+	if _follow != null:
+		walk_zoom = clampi(walk_zoom + delta_step, 0, WALK_HEIGHTS.size() - 1)
+		_target_view_height = _height_now()
+		zoom_step_changed.emit(walk_zoom, _target_view_height)
 		return
 	var next_index := clampi(zoom_index + delta_step, 0, zoom_steps.size() - 1)
 	if next_index == zoom_index:
@@ -390,6 +449,8 @@ func _pan_by_screen_delta(screen_delta: Vector2) -> void:
 
 
 func clamp_pan(pan: Vector3) -> Vector3:
+	if _follow != null:
+		return pan
 	return Vector3(
 		clampf(pan.x, pan_bounds.position.x, pan_bounds.end.x),
 		pan.y,
@@ -482,6 +543,9 @@ func jump_to_bookmark(bookmark_name: String) -> bool:
 	var data := _bookmark_data(bookmark_name)
 	if data.is_empty():
 		return false
+	if _follow != null:
+		follow(null)
+		follow_dropped.emit()
 	var center: Vector2 = data["center"]
 	_target_pan = clamp_pan(Vector3(center.x, 0.0, center.y))
 	var target_yaw := float(data["yaw"])
@@ -514,6 +578,8 @@ func get_view_height() -> float:
 
 
 func _pitch_for_zoom(index: int) -> float:
+	if _follow != null:
+		return WALK_PITCH
 	if zoom_steps.size() <= 1:
 		return pitch_degrees
 	var t := float(index) / float(zoom_steps.size() - 1)

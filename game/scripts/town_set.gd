@@ -1140,18 +1140,16 @@ static func _add_market_stall(b: WorldBatch, xz: Vector2, yaw: float, stripe: Co
 
 
 func _build_villagers() -> void:
-	# Nine villagers walking skarra_ground.gd footpaths & stairs, pausing in pairs to chat,
-	# and growing in number as Lyngvik's projects reopen (keeps total animated chars <= 20).
+	# Six villagers walking skarra_ground.gd footpaths & stairs, pausing in pairs to chat,
+	# and growing in number as Lyngvik's projects reopen. The nine named people have their own
+	# days (townsfolk.gd); together with the crew this keeps about 20 animated characters.
 	var specs: Array = [
 		{"model": "villager_1", "pts": [Vector2(-0.9, -6.6), Vector2(-0.7, -9.15), Vector2(-0.7, -10.8), Vector2(-1.25, -10.8)], "spd": 0.72, "ph": 0.0, "req": "", "chat_wp": 3, "chat_with": 1},
 		{"model": "villager_2", "pts": [Vector2(2.8, -10.8), Vector2(0.8, -10.8), Vector2(-0.45, -10.8)], "spd": 0.66, "ph": 1.6, "req": "", "chat_wp": 2, "chat_with": 0},
 		{"model": "villager_3", "pts": [Vector2(-0.7, -11.4), Vector2(-0.7, -13.9), Vector2(-0.6, -15.95), Vector2(-0.6, -17.4)], "spd": 0.68, "ph": 3.1, "req": "", "chat_wp": -1, "chat_with": -1},
 		{"model": "villager_4", "pts": [Vector2(-2.2, -10.8), Vector2(-3.55, -10.8), Vector2(-4.15, -10.62)], "spd": 0.64, "ph": 4.2, "req": "pella_cafe|open:1", "chat_wp": 2, "chat_with": 4},
 		{"model": "villager_5", "pts": [Vector2(-6.2, -10.8), Vector2(-4.8, -10.8), Vector2(-3.35, -10.62)], "spd": 0.68, "ph": 5.0, "req": "pella_cafe|open:2", "chat_wp": 2, "chat_with": 3},
-		{"model": "villager_6", "pts": [Vector2(-1.5, -7.85), Vector2(-3.1, -7.95), Vector2(-4.0, -7.95)], "spd": 0.64, "ph": 2.4, "req": "fish_market_hall|open:2", "chat_wp": 2, "chat_with": 6},
-		{"model": "villager_7", "pts": [Vector2(-1.1, -6.7), Vector2(-1.1, -7.95), Vector2(-2.85, -7.95)], "spd": 0.66, "ph": 0.8, "req": "fish_market_hall|open:3", "chat_wp": 2, "chat_with": 5},
 		{"model": "villager_8", "pts": [Vector2(2.6, -14.42), Vector2(-0.7, -14.42), Vector2(-4.7, -14.42)], "spd": 0.70, "ph": 3.9, "req": "festival_stage|open:4", "chat_wp": -1, "chat_with": -1},
-		{"model": "villager_9", "pts": [Vector2(12.1, -10.8), Vector2(12.1, -9.0), Vector2(12.6, -8.2), Vector2(13.75, -7.6), Vector2(13.7, -6.4)], "spd": 0.60, "ph": 1.1, "req": "lighthouse|open:5", "chat_wp": -1, "chat_with": -1},
 	]
 	for i in range(specs.size()):
 		var sp: Dictionary = specs[i]
@@ -1161,7 +1159,7 @@ func _build_villagers() -> void:
 		vnode.name = "Villager_%d" % i
 		vnode.position = Vector3(start_xz.x, Ground.walk_height(start_xz.x, start_xz.y), start_xz.y)
 		add_child(vnode)
-		# Nine sun shadows would cost 18 draws; one MultiMesh of contact shadows costs one.
+		# Six sun shadows would cost 12 draws; one MultiMesh of contact shadows costs one.
 		HarborArt.set_cast_shadow(vnode, false)
 		HarborArt.play_anim(vnode, "walk", 0.1)
 		_villagers.append({

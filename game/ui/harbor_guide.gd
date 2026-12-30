@@ -45,6 +45,9 @@ var fishing: Fishing3D
 var camera_rig: DioramaCamera
 var diorama: HarborDiorama
 
+## Finds the top of a "place" of a step that is a person ("npc:gunnar"); set by HarborWalk.
+var place_finder: Callable = Callable()
+var _pointer_turn: float = 0.0
 var _steps: Array = []
 var _tips: Array = []
 ## Replayed on request: the quests are long done, so every step has a Next.
@@ -213,6 +216,27 @@ func allows_place(hitbox_name: String) -> bool:
 		return true
 	var want := str(current_step().get("place", ""))
 	return want != "" and want == hitbox_name
+
+
+## What the step's place opens: the panel the step waits for, else its own action.
+func place_action(action: String) -> String:
+	for todo: Dictionary in todo_of(current_step()):
+		var until := str(todo.get("until", ""))
+		if until.begins_with("panel:"):
+			return until.trim_prefix("panel:")
+	return action
+
+
+## The player did something a step may wait for, such as "walked".
+func note(what: String) -> void:
+	_did[what] = true
+
+
+## What a step asks for; on foot some steps ask for something else.
+func todo_of(step: Dictionary) -> Array:
+	if sim.talk.on_foot and step.has("do_foot"):
+		return step["do_foot"] as Array
+	return step.get("do", []) as Array
 
 
 ## Fishing End Day stays locked during the Catch step until 3 fish are caught (#243).
@@ -392,7 +416,7 @@ func _advance_tried(delta: float) -> void:
 	var step := current_step()
 	if not step.has("next") or not step.has("do") or _is_busy():
 		return
-	for action: Dictionary in step["do"]:
+	for action: Dictionary in todo_of(step):
 		if not is_action_done(action):
 			return
 	_all_done_t += delta
@@ -698,7 +722,7 @@ func _fill_card() -> void:
 				actions = [{"text": "End the day", "keys": line["keys"]}]
 		else:
 			text = Loc.t(str(step["text"])).replace("{name}", sim.player_name)
-			actions = step.get("do", []) as Array
+			actions = todo_of(step)
 		next_text = str(step.get("next", "Next" if _replay else ""))
 		if _is_wide_open():
 			# No step happens in the Logbook or on the Sea Chart, and a whole step
@@ -832,6 +856,11 @@ func get_target() -> Control:
 	return _target if is_instance_valid(_target) else null
 
 
+## On foot a step with a place in the harbor is done there, not at the dock.
+func _walks_there(step: Dictionary) -> bool:
+	return sim.talk.on_foot and step.has("place") and sim.is_home_view()
+
+
 ## The first of the step's targets that is on screen and can be used. Names may
 ## end in "*"; of several matches, one marked "guide_pick" wins. Fishing points at End day once there is enough fish.
 func _find_target() -> Control:
@@ -840,7 +869,7 @@ func _find_target() -> Control:
 		return null
 	var root_node: Node = hud
 	var names: Array = step.get("targets", []) as Array
-	for action: Dictionary in step.get("do", []) as Array:
+	for action: Dictionary in todo_of(step):
 		if not is_action_done(action):
 			names = action.get("targets", names) as Array # the action to do now has its own place
 			break
@@ -851,6 +880,8 @@ func _find_target() -> Control:
 	for pattern: String in names:
 		if pattern == "Dock_" + hud.get_active_panel():
 			continue # pressing it again would close the panel
+		if pattern.begins_with("Dock_") and _walks_there(step):
+			continue # on foot the arrow in the harbor shows the way
 		var pick: Control = null
 		for node in root_node.find_children(pattern, "Control", true, false):
 			var c := node as Control
@@ -897,9 +928,25 @@ func _place_point() -> Variant:
 	var place := str(current_step().get("place", ""))
 	if place == "" or _in_fishing() or hud.is_modal_open() or hud.is_sea_chart_open() or hud.get_active_panel() != "" or not sim.is_home_view():
 		return null
-	var at: Variant = diorama.hitbox_top(place)
+	var at: Variant = place_finder.call(place) if place_finder.is_valid() else diorama.hitbox_top(place)
 	var cam := camera_rig.camera
-	if at == null or cam == null or cam.is_position_behind(at as Vector3):
+	if at == null or cam == null:
+		return null
+	_pointer_turn = 0.0
+	if sim.talk.on_foot:
+		# Off screen the arrow waits at the edge and points the way.
+		var room := get_viewport_rect().grow_individual(-70.0, -110.0, -70.0, -110.0)
+		var to_view := cam.global_transform.affine_inverse() * (at as Vector3)
+		var q := cam.unproject_position(at as Vector3)
+		if to_view.z > -0.5:
+			q = room.get_center() + Vector2(to_view.x, -to_view.y - to_view.z).normalized() * 4000.0
+		if not room.has_point(q):
+			var out := q - room.get_center()
+			var shrink := minf(room.size.x * 0.5 / maxf(absf(out.x), 0.001), room.size.y * 0.5 / maxf(absf(out.y), 0.001))
+			_pointer_turn = out.angle() - PI * 0.5
+			return room.get_center() + out * shrink
+		return q
+	if cam.is_position_behind(at as Vector3):
 		return null
 	var p := cam.unproject_position(at as Vector3)
 	return p if get_viewport_rect().grow(-40.0).has_point(p) else null
@@ -926,7 +973,9 @@ func _draw() -> void:
 			_draw_tag(r, beat)
 	var at: Variant = _place_point()
 	if at != null:
-		_draw_pointer(at as Vector2 - Vector2(0.0, 6.0 + 8.0 * beat))
+		draw_set_transform(at as Vector2, _pointer_turn)
+		_draw_pointer(Vector2(0.0, -6.0 - 8.0 * beat))
+		draw_set_transform(Vector2.ZERO)
 
 
 ## Everything but the target goes dark for a moment, so the eye finds it.
@@ -949,7 +998,7 @@ func pointer_key() -> String:
 		return ""
 	if _in_fishing():
 		return str((_fishing_line().get("keys", [""]) as Array)[0])
-	for action: Dictionary in current_step().get("do", []) as Array:
+	for action: Dictionary in todo_of(current_step()):
 		if not is_action_done(action):
 			return str((action.get("keys", [""]) as Array)[0])
 	return ""

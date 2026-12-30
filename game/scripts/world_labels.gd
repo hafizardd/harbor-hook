@@ -103,10 +103,10 @@ func forget(label: Label3D) -> void:
 	_arrange_dirty = true
 
 
-## Removes all labels of a given kind (for example before rebuilding staff).
-func forget_kind(kind: Kind) -> void:
+## Removes all labels of a given kind whose key starts with `prefix` (for example before rebuilding staff).
+func forget_kind(kind: Kind, prefix: String = "") -> void:
 	for i in range(_entries.size() - 1, -1, -1):
-		if int(_entries[i]["kind"]) == kind:
+		if int(_entries[i]["kind"]) == kind and str(_entries[i]["key"]).begins_with(prefix):
 			_entries.remove_at(i)
 	_arrange_dirty = true
 

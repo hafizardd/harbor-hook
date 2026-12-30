@@ -683,10 +683,7 @@ func _build_npc_detail_card(npc: Dictionary) -> Control:
 	talk_btn.tooltip_text = "You already chatted today. Gifts and requests build friendship faster." \
 		if bool(npc.get("talked_today", false)) else "The first chat of the day brings you a little closer."
 	talk_btn.pressed.connect(func() -> void:
-		var did := str(npc.get("default_dialogue", ""))
-		sim.story.record_talk(nid, did)
-		if did != "":
-			sim.story.request_dialogue(did)
+		sim.talk.talk_to(nid)
 		hud.refresh()
 	)
 	body.add_child(talk_btn)
@@ -696,7 +693,7 @@ func _build_npc_detail_card(npc: Dictionary) -> Control:
 	gift_btn.name = "GiftBtn_%s" % nid
 	gift_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var gifted_today := bool(npc.get("gifted_today", false))
-	var gift_crate := _best_gift_crate_for(nid)
+	var gift_crate := sim.town.best_gift_crate(nid)
 	if gifted_today:
 		gift_btn.theme_type_variation = &"HarborButton"
 		gift_btn.text = "Gifted today"
@@ -797,16 +794,6 @@ func _has_favorite_fish_in_store(npc_id: String) -> bool:
 		if sim.town.is_favorite_fish(npc_id, str(c.get("species_id", ""))):
 			return true
 	return false
-
-
-func _best_gift_crate_for(npc_id: String) -> Dictionary:
-	var fallback: Dictionary = {}
-	for c: Dictionary in sim.inventory.cold_store:
-		if fallback.is_empty():
-			fallback = c
-		if sim.town.is_favorite_fish(npc_id, str(c.get("species_id", ""))):
-			return c
-	return fallback
 
 
 # ============================================================ NOTICE BOARD ===

@@ -11,6 +11,10 @@
         {"text": "Turn the view", "keys": ["Q", "E"], "until": "turned"},
         {"text": "Zoom in or out", "keys": ["wheel"], "until": "zoomed"}
       ],
+      "do_foot": [
+        {"text": "Walk around", "keys": ["W", "A", "S", "D"], "until": "walked"},
+        {"text": "Turn the view", "keys": ["Q"], "until": "turned"}
+      ],
       "next": "Let's go"
     },
     {
@@ -20,6 +24,10 @@
       "text": "Fish pay for everything here, and you catch the first three yourself.",
       "do": [
         {"text": "Go fishing", "keys": ["F"], "until": "modal"},
+        {"text": "Choose the pier", "keys": ["mouse"]}
+      ],
+      "do_foot": [
+        {"text": "Walk to the end of the pier, then press E", "keys": ["E"], "until": "modal"},
         {"text": "Choose the pier", "keys": ["mouse"]}
       ],
       "targets": ["FishSpot_pier", "Dock_fish"],
@@ -41,6 +49,10 @@
         {"text": "Open Market", "keys": ["X"], "until": "panel:market"},
         {"text": "Press Sell on a crate", "keys": ["mouse"]}
       ],
+      "do_foot": [
+        {"text": "Walk to the Cold Store, then press E", "keys": ["E"], "until": "panel:market"},
+        {"text": "Press Sell on a crate", "keys": ["mouse"]}
+      ],
       "targets": ["Sell_*", "MarketTab_market", "Dock_market"],
       "place": "ColdStoreHitbox"
     },
@@ -48,11 +60,15 @@
       "id": "talk",
       "title": "Get your boat fixed",
       "quest": "pro_03_fix_boat",
-      "text": "Your aunt's boat doesn't run. I can fix it, so come and see me in town.",
+      "text": "Your aunt's boat doesn't run. I can fix it, so come and see me.",
       "do": [
         {"text": "Open Town", "keys": ["T"], "until": "panel:town"},
         {"text": "Select Gunnar, then press Talk", "keys": ["mouse"]}
       ],
+      "do_foot": [
+        {"text": "Walk to Gunnar on the quay and talk to him", "keys": ["E"]}
+      ],
+      "place": "npc:gunnar",
       "targets": ["TalkBtn_gunnar", "NpcCard_gunnar", "TownTab_npcs", "Dock_town"]
     },
     {
@@ -62,6 +78,10 @@
       "text": "A boat needs a skipper. Hire Mira Solis so she can take the boat out.",
       "do": [
         {"text": "Open Crew", "keys": ["C"], "until": "panel:staff"},
+        {"text": "Hire Mira Solis", "keys": ["mouse"]}
+      ],
+      "do_foot": [
+        {"text": "Walk to the Harbor Office, then press E", "keys": ["E"], "until": "panel:staff"},
         {"text": "Hire Mira Solis", "keys": ["mouse"]}
       ],
       "targets": ["Hire_mira_solis", "Hire_*", "CrewTab_hire", "Dock_staff"],
@@ -74,6 +94,10 @@
       "text": "Send Mira out to Harbor Shallows. Check grounds anytime on the Map (M).",
       "do": [
         {"text": "Open Fleet", "keys": ["Z"], "until": "panel:trip"},
+        {"text": "Choose Harbor Shallows and press Set Sail", "keys": ["mouse"]}
+      ],
+      "do_foot": [
+        {"text": "Walk to your boat, then press E", "keys": ["E"], "until": "panel:trip"},
         {"text": "Choose Harbor Shallows and press Set Sail", "keys": ["mouse"]}
       ],
       "targets": ["SetSail_*", "CrewChip_*", "Dock_trip"],

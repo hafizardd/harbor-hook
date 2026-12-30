@@ -175,6 +175,7 @@ func play_grade_flip(from_grade: String, to_grade: String, species_name: String,
 	if anchor_ctrl != null and is_instance_valid(anchor_ctrl) and anchor_ctrl.is_visible_in_tree():
 		var r := anchor_ctrl.get_global_rect()
 		pos = Vector2(clampf(r.position.x - 18.0, 16.0, vp_sz.x - 240.0), clampf(r.position.y, 76.0, vp_sz.y - 120.0))
+	pos.x = minf(pos.x, vp_sz.x - card.get_combined_minimum_size().x - 16.0)
 	card.global_position = pos
 	# "Spoiled" is wider than the letter it replaces.
 	card.resized.connect(func() -> void: card.position.x = minf(card.position.x, vp_sz.x - card.size.x - 16.0))

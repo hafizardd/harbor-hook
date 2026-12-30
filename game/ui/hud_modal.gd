@@ -226,6 +226,10 @@ func show_harbor_menu() -> void:
 	_menu.open()
 
 
+func show_look_page() -> void:
+	_menu.show_look()
+
+
 func is_harbor_menu() -> bool:
 	return _is_harbor_menu
 

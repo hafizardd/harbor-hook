@@ -11023,3 +11023,693 @@ msgstr "Sebelumnya"
 
 msgid "Skin"
 msgstr "Warna kulit"
+
+msgid "Sit down a second. You look like you've been arguing with the sea all morning."
+msgstr "Duduk dulu sebentar. Mukamu seperti habis ribut dengan laut dari pagi."
+
+msgid "The first pot of coffee goes to whoever is on the quay first. Today that was a gull."
+msgstr "Kopi pertama selalu buat yang datang duluan ke dermaga. Hari ini yang duluan camar."
+
+msgid "I keep the shutters down, but I still wipe the tables every night. Silly, isn't it?"
+msgstr "Kafenya masih tutup, tapi mejanya tetap kulap tiap malam. Konyol, ya?"
+
+msgid "Every chair was taken at noon. I had to stand in my own kitchen to eat."
+msgstr "Tadi siang semua kursi penuh. Aku sampai makan sambil berdiri di dapur sendiri."
+
+msgid "Rain fills a café better than any sign. Bring me something for soup and I'll be happy."
+msgstr "Hujan lebih ampuh mengisi kafe daripada papan nama. Bawakan bahan sup, aku sudah senang."
+
+msgid "You can't see the end of the pier in this fog. I leave the lamp in the window on for the boats."
+msgstr "Kabut begini, ujung dermaga saja tidak kelihatan. Lampu jendela sengaja kunyalakan buat kapal-kapal."
+
+msgid "Spring means sea trout and rhubarb. Solveig used to trade me one for the other."
+msgstr "Musim semi itu waktunya sea trout dan rhubarb. Dulu Solveig suka barter denganku."
+
+msgid "Nobody wants soup in July. I've been putting cold herring on rye and calling it a special."
+msgstr "Musim panas begini tidak ada yang mau sup. Kusajikan saja haring dingin di roti gandum, kubilang menu spesial."
+
+msgid "In winter people don't come for the food. They come so they don't have to eat alone."
+msgstr "Kalau musim dingin, orang datang bukan karena makanannya. Mereka cuma tidak mau makan sendirian."
+
+msgid "When the fleet left, I cooked for forty people one day and for six the next. I still make too much."
+msgstr "Waktu armada pergi, kemarin aku masak buat empat puluh orang, besoknya cuma enam. Sampai sekarang masakanku selalu kebanyakan."
+
+msgid "Solveig ate here every Thursday. Same chair, back to the wall, so she could watch the harbor. I never let anyone sit there."
+msgstr "Solveig makan di sini tiap Kamis. Kursinya selalu sama, membelakangi tembok, biar bisa lihat pelabuhan. Kursi itu tidak pernah kuberikan ke orang lain."
+
+msgid "Come on, sit in her chair. I mean it. It has been empty long enough."
+msgstr "Sini, duduk di kursinya. Aku serius. Sudah terlalu lama kosong."
+
+msgid "I wrote to my sister on the mainland and told her not to sell my half of the house. I'm staying."
+msgstr "Aku sudah menulis ke kakakku di daratan, jangan jual bagian rumahku. Aku tetap di sini."
+
+msgid "That Voss man ordered coffee, looked at the ceiling and asked what I'd take for the building. I charged him double."
+msgstr "Si Voss itu pesan kopi, melihat-lihat langit-langit, lalu tanya bangunan ini mau dilepas berapa. Kopinya kuhargai dua kali lipat."
+
+msgid "Since the lamp came back on, I close an hour later. People linger when the road home is lit."
+msgstr "Sejak mercusuar nyala lagi, aku tutup sejam lebih malam. Orang jadi betah kalau jalan pulangnya terang."
+
+msgid "Mind the shavings. They get in your boots and then you own them for life."
+msgstr "Awas serutan kayunya. Sekali masuk sepatu bot, seumur hidup tidak keluar-keluar."
+
+msgid "Your boat came in riding a bit low. Either the hold was full or she's drinking. Which is it?"
+msgstr "Kapalmu masuk agak rendah. Entah muatannya penuh atau lambungnya kemasukan air. Yang mana?"
+
+msgid "Cold hands, slow glue. Ask me for nothing quick before ten."
+msgstr "Tangan dingin, lem lambat kering. Jangan minta yang cepat-cepat sebelum jam sepuluh."
+
+msgid "Wood swells in the rain. So do my knees. We both creak and carry on."
+msgstr "Kayu memuai kalau hujan. Lututku juga. Sama-sama berderit, sama-sama jalan terus."
+
+msgid "In this wind you double your lines and check them twice. Then you go in and eat."
+msgstr "Angin begini, talinya didobel, diperiksa dua kali. Habis itu masuk, makan."
+
+msgid "The rails are more rust than rail. Give me money and a month and I'll haul any hull on this coast."
+msgstr "Relnya lebih banyak karat daripada besi. Kasih aku uang dan sebulan, lambung mana pun di pantai ini bisa kutarik."
+
+msgid "Hear that winch? That's the sound of nobody rowing to Saltbridge for a caulking iron."
+msgstr "Dengar winch itu? Artinya tidak ada lagi yang perlu ke Saltbridge cuma buat cari pahat dempul."
+
+msgid "Summer varnish dries before you've cursed at it. Best season for a shipwright."
+msgstr "Pernis musim panas sudah kering sebelum sempat kumaki. Musim paling enak buat tukang kapal."
+
+msgid "Ice in the seams will split a plank by spring. Keep her moving or keep her dry."
+msgstr "Es di sambungan papan bisa membelah kayu sebelum musim semi. Kapal harus jalan terus, atau disimpan kering."
+
+msgid "I had two apprentices once. One builds yachts now. The other sells insurance. I blame myself for the second."
+msgstr "Dulu aku punya dua murid. Satu sekarang bikin yacht. Satu lagi jualan asuransi. Yang kedua itu salahku."
+
+msgid "Ten winters I kept that tarp tied. Solveig paid me every spring to look after a boat nobody sailed. I never asked why."
+msgstr "Sepuluh musim dingin terpal itu kujaga. Tiap musim semi Solveig membayarku buat merawat kapal yang tidak pernah berlayar. Aku tidak pernah tanya kenapa."
+
+msgid "The spring you wrote to her, she told me: tighten the planks, someone's coming. She knew before you did."
+msgstr "Musim semi waktu kamu kirim surat, dia bilang: kencangkan papannya, bakal ada yang datang. Dia sudah tahu sebelum kamu sendiri tahu."
+
+msgid "There's a hull drawing in my chest I never built. Too much boat for one man. Maybe not for two."
+msgstr "Di petiku ada gambar kapal yang tidak pernah kubikin. Terlalu besar buat satu orang. Kalau berdua, mungkin bisa."
+
+msgid "Northgate asked me to service their winches. Good money. I said my back hurt."
+msgstr "Northgate minta aku merawat winch mereka. Bayarannya bagus. Kubilang punggungku sakit."
+
+msgid "Gulls are walking today, not flying. They know something."
+msgstr "Camar hari ini jalan kaki, tidak terbang. Mereka tahu sesuatu."
+
+msgid "Glass is steady. If you ever wanted to go far, go today."
+msgstr "Barometernya tenang. Kalau mau pergi jauh, hari ini waktunya."
+
+msgid "Listen. No bell, no birds, no swell. Fog is the sea holding its breath."
+msgstr "Dengar. Tidak ada lonceng, burung, ombak. Kabut itu laut yang sedang menahan napas."
+
+msgid "Told you yesterday, told you the day before. When my left ear rings, a storm follows."
+msgstr "Kemarin sudah kubilang, kemarin dulu juga. Kalau telinga kiriku berdenging, badai pasti datang."
+
+msgid "Forty-one steps to the lamp room. I still climb them every evening and light nothing."
+msgstr "Empat puluh satu anak tangga ke ruang lampu. Tiap sore masih kunaiki, padahal tidak ada yang dinyalakan."
+
+msgid "Forty-one steps, and now there's a reason for each of them."
+msgstr "Empat puluh satu anak tangga, dan sekarang tiap anak tangganya ada gunanya."
+
+msgid "A keeper doesn't sleep at night. He just knows which hour it is by the cold."
+msgstr "Penjaga mercusuar tidak tidur malam. Dia cuma tahu jam berapa dari dinginnya."
+
+msgid "First night of autumn I open the good pickled herring. You'll come by."
+msgstr "Malam pertama musim gugur aku buka acar haring yang enak. Kamu harus mampir."
+
+msgid "Winter light is thin. You have to stand still for it."
+msgstr "Cahaya musim dingin itu tipis. Kamu harus diam supaya kebagian."
+
+msgid "I logged every ship for thirty years. The last page has one line on it. I'll show you some day."
+msgstr "Tiga puluh tahun kucatat semua kapal yang lewat. Halaman terakhirnya cuma satu baris. Kapan-kapan kutunjukkan."
+
+msgid "The night the fleet left, I kept the lamp lit until the oil ran out. Eleven boats. Not one turned round."
+msgstr "Malam armada pergi, lampu kunyalakan sampai minyaknya habis. Sebelas kapal. Tidak satu pun berbalik."
+
+msgid "The last line says: Solveig on the pier until morning. That's all I wrote. That's all there was."
+msgstr "Baris terakhirnya: Solveig di dermaga sampai pagi. Cuma itu yang kutulis. Memang cuma itu yang ada."
+
+msgid "Something big passes under the headland when the moon is new. No, I'm not telling you what I call it."
+msgstr "Kalau bulan mati, ada yang besar lewat di bawah tanjung. Tidak, tidak akan kuberi tahu namanya."
+
+msgid "Trawler lights out past the Shelf again. Too many, too close together. That's not fishing, that's sweeping."
+msgstr "Lampu pukat di luar Shelf lagi. Terlalu banyak, terlalu rapat. Itu bukan menangkap ikan, itu menyapu."
+
+msgid "Three degrees warmer at the bottom than last week. Yes, I got up at five to find that out."
+msgstr "Dasar lautnya tiga derajat lebih hangat dari minggu lalu. Ya, aku bangun jam lima cuma buat tahu itu."
+
+msgid "If you catch anything with a tag behind the fin, don't throw the tag away. I'll trade you coffee for it."
+msgstr "Kalau dapat ikan yang ada label di belakang siripnya, labelnya jangan dibuang. Kutukar dengan kopi."
+
+msgid "Wrasse change color when they're cross. I've been insulted by one all morning."
+msgstr "Wrasse berubah warna kalau kesal. Dari pagi aku dimarahi satu ekor."
+
+msgid "Storms stir the bottom up. Bad for sampling, very good for the cod."
+msgstr "Badai mengaduk dasar laut. Jelek buat pengambilan sampel, bagus sekali buat kod."
+
+msgid "Rain on the water sounds like static on a hydrophone. I can't hear a single fish today."
+msgstr "Hujan di permukaan laut bunyinya seperti kresek radio di hidrofon. Hari ini tidak satu ikan pun kedengaran."
+
+msgid "Half the cove spawns this month. Small mesh now means empty nets in three years."
+msgstr "Bulan ini separuh ikan di teluk bertelur. Kalau pakai jaring rapat sekarang, tiga tahun lagi jaringnya kosong."
+
+msgid "The slow growers hardly eat in winter. A cod your age has seen more ice than you have."
+msgstr "Ikan yang lambat besar hampir tidak makan di musim dingin. Kod seumurmu sudah lebih sering lihat es daripada kamu."
+
+msgid "Children asked me today whether lumpfish are sad. I said no. Then I went and checked."
+msgstr "Tadi anak-anak tanya apa lumpfish itu sedih. Kubilang tidak. Habis itu kucek juga."
+
+msgid "I count what is left. People think it's a gloomy job. It isn't, if you start early enough."
+msgstr "Tugasku menghitung yang tersisa. Orang kira itu kerja yang muram. Tidak juga, asal mulainya cukup awal."
+
+msgid "I worked for a company once. My report said stop, their summary said continue. I keep my own copies now."
+msgstr "Aku pernah kerja di perusahaan. Laporanku bilang berhenti, ringkasan mereka bilang lanjut. Sejak itu salinannya kusimpan sendiri."
+
+msgid "The company was Northgate. There, I've said it. You're the first one here I've told."
+msgstr "Perusahaan itu Northgate. Nah, sudah kubilang. Di sini kamu yang pertama tahu."
+
+msgid "Solveig's logbooks go back forty years, every ground, every week. Do you know what that's worth? She was a scientist and nobody told her."
+msgstr "Logbook Solveig mencatat empat puluh tahun, tiap perairan, tiap minggu. Kamu tahu nilainya? Dia itu ilmuwan, cuma tidak ada yang bilang."
+
+msgid "The young fish on the ledge are back. I counted them twice, because the first time I was crying."
+msgstr "Ikan-ikan muda di tubir sudah kembali. Kuhitung dua kali, karena yang pertama aku menangis."
+
+msgid "Good morning. I have eleven letters, two complaints and one goat to deal with. How are you?"
+msgstr "Selamat pagi. Hari ini ada sebelas surat, dua keluhan, dan satu kambing yang harus diurus. Kamu sendiri apa kabar?"
+
+msgid "I count lit windows on my way home. It's not an official statistic, but it's the one I trust."
+msgstr "Tiap pulang aku menghitung jendela yang lampunya nyala. Bukan statistik resmi, tapi itu yang paling kupercaya."
+
+msgid "The drains on the low street held. You won't read that in any song, but I'm proud of it."
+msgstr "Selokan di jalan bawah aman. Tidak bakal ada yang bikin lagunya, tapi aku bangga."
+
+msgid "Tax forms are due. Yours were neat. Gunnar's had a bite taken out of them."
+msgstr "Waktunya lapor pajak. Punyamu rapi. Punya Gunnar ada bekas gigitannya."
+
+msgid "The festival committee has met four times and agreed on the color of the ribbon."
+msgstr "Panitia festival sudah rapat empat kali, dan baru sepakat soal warna pita."
+
+msgid "The council buys firewood together now. We used to do that. I had forgotten we used to do that."
+msgstr "Sekarang warga patungan beli kayu bakar lagi. Dulu memang begitu. Aku sampai lupa dulu begitu."
+
+msgid "When I took office there were forty-two families. I signed most of the goodbye papers myself."
+msgstr "Waktu aku mulai menjabat ada empat puluh dua keluarga. Sebagian besar surat pindahnya kutandatangani sendiri."
+
+msgid "Solveig and I didn't speak for a year. She said I let the fleet go. I said she never asked me for help. We were both right."
+msgstr "Aku dan Solveig pernah setahun tidak saling bicara. Katanya aku membiarkan armada pergi. Kataku dia tidak pernah minta tolong. Dua-duanya benar."
+
+msgid "We made up over a broken window. I held the glass, she held the putty. Nobody apologized. It was perfect."
+msgstr "Kami baikan gara-gara jendela pecah. Aku pegang kacanya, dia pegang dempulnya. Tidak ada yang minta maaf. Sempurna."
+
+msgid "I was going to retire last year. Then a boat came round the point with your lantern on it."
+msgstr "Tahun lalu aku sebenarnya mau pensiun. Lalu ada kapal muncul dari balik tanjung, membawa lenteramu."
+
+msgid "Mr. Voss sends me a new proposal every month. The paper is lovely. I use the backs for shopping lists."
+msgstr "Tiap bulan Pak Voss mengirim proposal baru. Kertasnya bagus sekali. Belakangnya kupakai buat daftar belanja."
+
+msgid "People stop me in the street to talk about the vote. They all start with the weather and end with your pier."
+msgstr "Orang-orang mencegatku di jalan buat membahas pemungutan suara. Mulainya soal cuaca, ujungnya selalu soal dermagamu."
+
+msgid "The stage used to creak on the high notes. Now it only creaks for the choir."
+msgstr "Dulu panggungnya berderit tiap ada nada tinggi. Sekarang cuma berderit buat paduan suara."
+
+msgid "Ferry's on time. I'd like that noted, since nobody ever notes it."
+msgstr "Ferinya tepat waktu. Tolong dicatat, soalnya tidak pernah ada yang mencatat."
+
+msgid "One crossing a week. I know every plank of that landing and every person who waves."
+msgstr "Seminggu sekali menyeberang. Aku hafal semua papan di dermaga itu, dan semua orang yang melambai."
+
+msgid "Three tourists asked me where the famous harbor was. I said: you're standing on it."
+msgstr "Ada tiga turis tanya di mana pelabuhan yang terkenal itu. Kubilang: ini yang lagi kalian injak."
+
+msgid "Can't see the bow from the wheel in this. I steer by the café lamp and a lot of swearing."
+msgstr "Kabut begini haluan saja tidak kelihatan dari kemudi. Aku menyetir pakai lampu kafe dan banyak mengumpat."
+
+msgid "No crossing today. The sea and I have agreed to see other people."
+msgstr "Hari ini tidak menyeberang. Aku dan laut sepakat jaga jarak dulu."
+
+msgid "Flat calm. A bit boring, honestly. Don't tell the passengers I said that."
+msgstr "Laut tenang sekali. Jujur, agak membosankan. Jangan bilang ke penumpang."
+
+msgid "Summer people bring too many bags and leave too many sandwiches. I'm not complaining about the sandwiches."
+msgstr "Orang liburan musim panas bawaannya kebanyakan dan roti lapisnya selalu ketinggalan. Soal roti lapis aku tidak keberatan."
+
+msgid "Winter crossings are just me, the mail and one very old dog. He doesn't pay. He outranks me."
+msgstr "Musim dingin penumpangnya cuma aku, surat-surat, dan seekor anjing tua. Dia tidak bayar. Pangkatnya di atasku."
+
+msgid "I got my license at nineteen. The examiner was seasick the whole way, so he passed me quickly."
+msgstr "Aku dapat izin nakhoda umur sembilan belas. Pengujinya mabuk laut sepanjang jalan, jadi cepat-cepat meluluskanku."
+
+msgid "I took them away, you know. The fleet families. Bags, cats, a piano. It was a job. I still hear that piano."
+msgstr "Kamu tahu, aku yang mengantar mereka pergi. Keluarga-keluarga armada itu. Tas, kucing, sampai piano. Itu cuma kerjaan. Tapi piano itu masih kedengaran sampai sekarang."
+
+msgid "I could have had the big ferry on the mainland. Heated cabin, coffee machine. I'd have to look at the island from the wrong side."
+msgstr "Aku sempat ditawari feri besar di daratan. Kabin hangat, ada mesin kopi. Tapi pulaunya jadi kelihatan dari sisi yang salah."
+
+msgid "Someone wrote to me from Saltbridge. They want to know if the house above the net-maker's is still empty. They have a piano."
+msgstr "Ada yang menulis dari Saltbridge. Katanya mau tahu apa rumah di atas tempat pembuat jaring masih kosong. Mereka punya piano."
+
+msgid "Your crates are the only freight I carry that smells better than the passengers."
+msgstr "Petimu satu-satunya muatan yang baunya lebih enak daripada penumpang."
+
+msgid "Your knots are terrible. Give me that rope. No, watch."
+msgstr "Simpulmu parah. Sini talinya. Bukan begitu, lihat."
+
+msgid "Up before me again? Annoying. Keep doing it."
+msgstr "Bangun lebih pagi dariku lagi? Menyebalkan. Teruskan."
+
+msgid "Rough water keeps the tourists home. More fish for people like us."
+msgstr "Kalau laut kasar, turis tidak melaut. Ikannya jadi jatah orang seperti kita."
+
+msgid "Garfish are in. If you can't hit one with a light spoon by noon, I'm telling everybody."
+msgstr "Garfish sudah masuk. Kalau sampai siang tidak dapat satu pun pakai spoon ringan, kuceritakan ke semua orang."
+
+msgid "I polish the Cup in summer so I don't get sentimental when I win it in autumn."
+msgstr "Pialanya kupoles waktu musim panas, biar tidak terharu waktu menang di musim gugur."
+
+msgid "Festival soon. I'm not nervous. You're nervous."
+msgstr "Festival sebentar lagi. Aku tidak gugup. Kamu yang gugup."
+
+msgid "Good festival. Whoever won, the scales don't lie. People do, but the scales don't."
+msgstr "Festivalnya seru. Siapa pun yang menang, timbangan tidak bohong. Orang bisa bohong, timbangan tidak."
+
+msgid "Winter is for mending nets and being beaten at cards by Hal."
+msgstr "Musim dingin itu waktunya memperbaiki jaring dan kalah main kartu dari Hal."
+
+msgid "My grandmother held the Cup nine years in a row. My mother, four. I have two and a bad temper."
+msgstr "Nenekku memegang Piala sembilan tahun berturut-turut. Ibuku empat. Aku dua, ditambah sifat pemarah."
+
+msgid "We were on the last boat out. I was fifteen. I threw my rod in the harbor so nobody would see me cry over it."
+msgstr "Kami naik kapal terakhir yang pergi. Umurku lima belas. Joranku kulempar ke laut, biar tidak ada yang lihat aku menangisinya."
+
+msgid "I came back because of a rumor. Someone said there was a light on Solveig's pier again. I didn't believe it. I packed anyway."
+msgstr "Aku pulang gara-gara kabar burung. Katanya di dermaga Solveig ada lampu lagi. Aku tidak percaya. Tapi tetap berkemas."
+
+msgid "If the Cup has to leave my family, I'd want it on your shelf. Say that to anyone and I'll deny it."
+msgstr "Kalau Piala itu harus lepas dari keluargaku, aku maunya ada di rakmu. Kalau kamu cerita ke orang, aku tidak mengaku."
+
+msgid "Northgate offered me a trawler. Forty meters, and not one rod on board. What would I even do with my hands?"
+msgstr "Northgate menawariku kapal pukat. Empat puluh meter, tidak ada satu joran pun. Tanganku mau kupakai apa?"
+
+msgid "Knee says rain. The other knee says I'm old. I trust the first one."
+msgstr "Lutut yang ini bilang hujan. Lutut satunya bilang aku sudah tua. Aku percaya yang pertama."
+
+msgid "Told you. Rain."
+msgstr "Apa kubilang. Hujan."
+
+msgid "I once ate dinner with a seal. Long story. He had better manners than the cook."
+msgstr "Aku pernah makan malam bareng anjing laut. Panjang ceritanya. Dia lebih sopan daripada kokinya."
+
+msgid "Nobody goes past the marker today. I don't care how full your order book is."
+msgstr "Hari ini tidak ada yang boleh lewat pelampung. Aku tidak peduli pesananmu sebanyak apa."
+
+msgid "A calm sea teaches nothing. But it does let an old man finish his pipe."
+msgstr "Laut tenang tidak mengajari apa-apa. Tapi lumayan, orang tua bisa menghabiskan pipanya."
+
+msgid "Autumn's when a crew becomes a crew. Before that it's just people in the same boat."
+msgstr "Musim gugur itu waktunya kru benar-benar jadi kru. Sebelumnya cuma orang-orang yang kebetulan satu kapal."
+
+msgid "Wear two pairs of socks. That's it. That's the wisdom. Thirty years for that."
+msgstr "Pakai kaus kaki dua lapis. Sudah, itu saja. Tiga puluh tahun melaut, itu ilmunya."
+
+msgid "Feed them first, pay them on time, and never shout at a tired man. The rest is fish."
+msgstr "Kasih makan dulu, gaji tepat waktu, dan jangan membentak orang yang capek. Sisanya cuma urusan ikan."
+
+msgid "I lost a boat at Seal Rocks. Not a man, thank God. But a boat. You talk to a boat for twelve years, you miss her."
+msgstr "Aku kehilangan kapal di Seal Rocks. Untung tidak ada korban. Tapi kapalnya hilang. Dua belas tahun kuajak bicara, ya kangen juga."
+
+msgid "Solveig rowed out to fetch us that night. Alone, in that skiff of yours. She never told anyone. So now I'm telling you."
+msgstr "Malam itu Solveig mendayung sendirian menjemput kami, pakai kapal kecilmu itu. Dia tidak pernah cerita ke siapa pun. Makanya sekarang aku yang cerita."
+
+msgid "My son's asked if there's room for one more boat in this harbor. I said I'd have a word with the owner. So. A word."
+msgstr "Anakku tanya, di pelabuhan ini masih ada tempat buat satu kapal lagi tidak. Kubilang nanti kutanyakan ke pemiliknya. Nah, ini aku tanya."
+
+msgid "Sold my trawler to Northgate years back. They painted over her name in an afternoon."
+msgstr "Dulu pukatku kujual ke Northgate. Namanya mereka timpa cat dalam satu sore saja."
+
+msgid "The Outer Shelf used to boil with cod. I took my share. More than my share. I think about that."
+msgstr "Dulu Outer Shelf penuh kod sampai airnya seperti mendidih. Aku ambil jatahku. Lebih dari jatahku. Itu masih kupikirkan."
+
+msgid "Good day. I was admiring the view. One should always look closely at a thing before one buys it."
+msgstr "Selamat siang. Saya sedang menikmati pemandangan. Sebelum membeli sesuatu, memang sebaiknya dilihat baik-baik."
+
+msgid "Your figures are better than I expected. I dislike being surprised, but I can respect it."
+msgstr "Angka Anda lebih baik dari perkiraan saya. Saya tidak suka kejutan, tapi yang ini saya hargai."
+
+msgid "These boots were clean when I left the hotel. There is no hotel. That is rather my point."
+msgstr "Sepatu ini masih bersih waktu saya keluar hotel. Padahal di sini tidak ada hotel. Nah, itu maksud saya."
+
+msgid "People here wave at me. I have not worked out what they want."
+msgstr "Orang sini suka melambai ke saya. Sampai sekarang saya belum paham maunya apa."
+
+msgid "Cod is up four percent on the mainland. You may have that for free. The next one costs you."
+msgstr "Harga kod di daratan naik empat persen. Info ini gratis. Yang berikutnya bayar."
+
+msgid "Summer flatters every harbor. Come and find me in February."
+msgstr "Musim panas membuat semua pelabuhan kelihatan indah. Temui saya lagi bulan Februari."
+
+msgid "I grew up in a harbor like this one. It closed on a Tuesday. Nobody had a plan. I decided I would always have a plan."
+msgstr "Saya besar di pelabuhan seperti ini. Tutupnya hari Selasa. Tidak ada yang punya rencana. Sejak itu saya bertekad selalu punya rencana."
+
+msgid "The café put sugar in my coffee without asking. It was how my mother made it. I have not been back since. I may go tomorrow."
+msgstr "Di kafe itu kopi saya langsung diberi gula tanpa ditanya. Persis buatan ibu saya. Sejak itu saya belum ke sana lagi. Mungkin besok."
+
+msgid "Between us, the board has never seen the sea. They ask me to describe it. I find I am running out of numbers."
+msgstr "Di antara kita saja, direksi tidak pernah melihat laut. Mereka minta saya menjelaskannya. Lama-lama angkanya tidak cukup."
+
+msgid "If I were in your place I would not sell either. You did not hear that, and I did not say it."
+msgstr "Kalau saya jadi Anda, saya juga tidak akan menjual. Anda tidak dengar, saya tidak bilang apa-apa."
+
+msgid "The offer stands. It always stands. I find that people underestimate patience."
+msgstr "Tawarannya masih berlaku. Selalu berlaku. Orang sering meremehkan kesabaran."
+
+msgid "Morning, boss. I was here first, so I took the good gloves."
+msgstr "Pagi, Bos. Aku datang duluan, jadi sarung tangan yang bagus kupakai."
+
+msgid "Give me the four o'clock shift any day. The harbor belongs to you at that hour."
+msgstr "Kasih aku sif jam empat kapan saja. Jam segitu pelabuhan serasa milik sendiri."
+
+msgid "I do my best thinking after midnight. Before noon I just nod."
+msgstr "Otakku baru jalan lewat tengah malam. Sebelum siang aku cuma mengangguk."
+
+msgid "The lights on the water, nobody talking. That's my favorite part of the job."
+msgstr "Lampu di permukaan air, tidak ada yang bicara. Itu bagian kerja yang paling kusuka."
+
+msgid "Did I tell you about the cod that swallowed a wristwatch? It still ticked. The cod, I mean."
+msgstr "Sudah kuceritakan soal kod yang menelan jam tangan? Masih berdetak, lho. Kodnya, maksudku."
+
+msgid "Every word of that story is true, except the parts that aren't."
+msgstr "Semua di cerita itu benar, kecuali bagian yang tidak benar."
+
+msgid "I'm fine. I'm fine. Just don't say the word 'swell'."
+msgstr "Aku tidak apa-apa. Sungguh. Asal jangan sebut kata 'ombak'."
+
+msgid "Ashore I'm the best worker you have. Let's keep it ashore today, yes?"
+msgstr "Kalau di darat, aku pekerja terbaikmu. Hari ini di darat saja, ya?"
+
+msgid "Ate three herring rolls in a gale once. The skipper had to leave the wheelhouse."
+msgstr "Pernah makan tiga roti haring waktu badai. Nakhodanya sampai keluar dari ruang kemudi."
+
+msgid "Slow is smooth, and smooth doesn't drop crates."
+msgstr "Pelan itu rapi, dan yang rapi tidak menjatuhkan peti."
+
+msgid "Third pile from the left on the west side is going soft. Gunnar should have a look."
+msgstr "Tiang ketiga dari kiri di sisi barat mulai lapuk. Suruh Gunnar lihat."
+
+msgid "There were birds working past the buoy this morning. Just saying."
+msgstr "Tadi pagi burung-burung ramai di luar pelampung. Cuma bilang saja."
+
+msgid "My people have been on the water as long as there's been water."
+msgstr "Keluargaku sudah melaut sejak laut itu ada."
+
+msgid "Done already. What's next? No, that's done too."
+msgstr "Sudah selesai. Apa lagi? Oh, itu juga sudah."
+
+msgid "I'm not in a bad mood. This is my face."
+msgstr "Aku tidak sedang kesal. Mukaku memang begini."
+
+msgid "Hmph. Coffee's cold. Work's fine. Don't make a thing of it."
+msgstr "Hmph. Kopinya dingin. Kerjaannya oke. Tidak usah dibesar-besarkan."
+
+msgid "I taught the gulls to answer me. Listen! ...They're shy today."
+msgstr "Camarnya sudah kuajari menjawab. Dengar! ...Hari ini mereka malu."
+
+msgid "Good day, bad day, we still get to work next to the sea. That's not nothing."
+msgstr "Hari baik, hari buruk, kita tetap kerja di pinggir laut. Itu lumayan, lho."
+
+msgid "I patched the gloves again. That's four seasons. Four!"
+msgstr "Sarung tangannya kutambal lagi. Sudah empat musim. Empat!"
+
+msgid "Payday was Friday. Ask me how much is left. Actually, don't."
+msgstr "Gajian hari Jumat. Tanya sisanya berapa. Eh, tidak usah."
+
+msgid "I found a coin with a hole in it. Whole net came up full after that. I don't make the rules."
+msgstr "Aku nemu koin bolong. Habis itu jaringnya penuh. Bukan aku yang bikin aturan."
+
+msgid "Wind goes round by evening. You can smell it."
+msgstr "Sore nanti anginnya berbalik. Kecium dari sekarang."
+
+msgid "There's a wrong way to coil a rope, and there's my way. I've heard the jokes."
+msgstr "Ada cara salah menggulung tali, dan ada caraku. Leluconnya sudah sering kudengar."
+
+msgid "I could sleep standing up. I think I just did."
+msgstr "Aku bisa tidur sambil berdiri. Kayaknya barusan memang ketiduran."
+
+msgid "My arms have gone on strike. The rest of me is negotiating."
+msgstr "Lenganku mogok kerja. Bagian badan yang lain masih berunding."
+
+msgid "Any chance of a day off? I've started talking to the crates."
+msgstr "Bisa minta libur sehari? Aku mulai mengajak bicara peti-peti."
+
+msgid "Honestly? It's been a long week. It helps that you asked."
+msgstr "Jujur? Minggu ini berat. Untung kamu tanya."
+
+msgid "I had a letter from the yard in Saltbridge. They pay a bit more. I haven't answered."
+msgstr "Aku dapat surat dari galangan di Saltbridge. Gajinya sedikit lebih besar. Belum kubalas."
+
+msgid "Nobody notices when it goes right. Only when it doesn't."
+msgstr "Kalau beres tidak ada yang sadar. Kalau salah, semua tahu."
+
+msgid "Best crew I've been in. Don't tell them, they'll want cake."
+msgstr "Ini kru terbaik yang pernah kuikuti. Jangan bilang mereka, nanti minta kue."
+
+msgid "I walked past my old job yesterday and whistled."
+msgstr "Kemarin aku lewat tempat kerja lama sambil bersiul."
+
+msgid "My sister asked what's so good about this place. I sent her a smoked mackerel."
+msgstr "Kakakku tanya apa bagusnya tempat ini. Kukirimi saja makerel asap."
+
+msgid "Hold's scrubbed, lines are coiled, and nobody fell in. A good day."
+msgstr "Palka sudah disikat, tali sudah digulung, dan tidak ada yang tercebur. Hari yang bagus."
+
+msgid "I know every rock between here and the Shallows by its first name."
+msgstr "Semua karang dari sini sampai Shallows kukenal nama depannya."
+
+msgid "She'll go where you point her. The trick is knowing where not to point her."
+msgstr "Kapal pergi ke mana pun kamu arahkan. Kuncinya tahu mana yang jangan diarahkan."
+
+msgid "Hear that knock at low revs? Me too. That's why I can't sleep."
+msgstr "Dengar bunyi ketukan waktu mesinnya pelan? Aku juga. Makanya aku tidak bisa tidur."
+
+msgid "Oak for flavor, alder for color. And patience for everything else."
+msgstr "Kayu ek buat rasa, kayu alder buat warna. Sisanya sabar."
+
+msgid "I can fillet a flounder in nine seconds. Ten if you're watching."
+msgstr "Fillet flounder bisa kuselesaikan sembilan detik. Sepuluh kalau ditonton."
+
+msgid "The numbers add up. I checked three times, because the first time they didn't."
+msgstr "Angkanya cocok. Kucek tiga kali, soalnya yang pertama tidak cocok."
+
+msgid "They eat like seals. I take it as a compliment."
+msgstr "Mereka makannya seperti anjing laut. Kuanggap pujian."
+
+msgid "Rain gets in everywhere. Into the coffee, even. Free refill, I suppose."
+msgstr "Hujan masuk ke mana-mana. Ke kopi juga. Anggap saja isi ulang gratis."
+
+msgid "If we don't sail in this, I won't be offended."
+msgstr "Kalau cuaca begini kita tidak melaut, aku tidak bakal tersinggung."
+
+msgid "Three pairs of socks and I still can't feel my toes. You?"
+msgstr "Sudah kaus kaki tiga lapis, jari kakiku tetap mati rasa. Kamu?"
+
+msgid "Everyone's in town for the festival lights. Can we go when we're done here?"
+msgstr "Semua orang ke kota lihat lampu festival. Habis ini kita boleh ke sana?"
+
+msgid "Warm evening. We might swim off the finger pier later. You didn't hear it from me."
+msgstr "Malamnya hangat. Nanti mungkin kami berenang dari dermaga kecil. Jangan bilang aku yang cerita."
+
+msgid "All quiet here. I like it quiet."
+msgstr "Di sini aman. Aku suka kalau tenang begini."
+
+msgid "Need something moved? Say the word."
+msgstr "Ada yang perlu dipindahkan? Bilang saja."
+
+msgid "That new crate smell. Never gets old. Well, it does. After three days."
+msgstr "Bau peti baru. Tidak pernah basi. Yah, basi juga sih. Setelah tiga hari."
+
+msgid "Oh, you remembered! This one never makes it to the menu. This one is mine."
+msgstr "Wah, kamu ingat! Yang ini tidak bakal masuk menu. Ini jatahku sendiri."
+
+msgid "That will make a good lunch for somebody. Thank you, love."
+msgstr "Lumayan buat makan siang. Makasih, ya."
+
+msgid "Now that's a fish. Honest white meat. Sit, I've got butter somewhere under these tools."
+msgstr "Nah, ini baru ikan. Dagingnya putih, jujur. Duduk, menteganya ada di bawah perkakas ini."
+
+msgid "Fish is fish. I'll fry it and it'll do its duty."
+msgstr "Ikan ya ikan. Kugoreng, beres."
+
+msgid "You've been talking to my stove, haven't you? This is exactly what it asked for."
+msgstr "Kamu habis ngobrol dengan komporku, ya? Persis ini yang dia minta."
+
+msgid "Kind of you. The cat and I will come to an arrangement."
+msgstr "Baik sekali. Nanti kubagi dengan kucingku."
+
+msgid "Look at those chromatophores! I'm going to draw it first and eat it... no. I'm going to draw it."
+msgstr "Lihat kromatofornya! Kugambar dulu, habis itu kumakan... tidak jadi. Kugambar saja."
+
+msgid "Thank you. Length, weight, and then the frying pan. In that order."
+msgstr "Makasih. Ukur panjang, timbang, baru masuk wajan. Urutannya begitu."
+
+msgid "My mother served this on Sundays. You'll have me crying in front of the notice board."
+msgstr "Dulu ibuku masak ini tiap Minggu. Jangan bikin aku menangis di depan papan pengumuman."
+
+msgid "How thoughtful. I'll declare it in the gift register, naturally."
+msgstr "Perhatian sekali. Tentu saja nanti kucatat di buku hadiah."
+
+msgid "For me? This goes straight in the pan at the next stop. Best crossing of the week."
+msgstr "Buatku? Di pemberhentian berikutnya langsung kugoreng. Penyeberangan terbaik minggu ini."
+
+msgid "Thanks! I'll put it on ice next to the mail."
+msgstr "Makasih! Kutaruh di es, di sebelah surat-surat."
+
+msgid "You caught THIS? By hand? ...Fine. I'm impressed. Once."
+msgstr "INI kamu yang tangkap? Pakai tangan? ...Oke. Aku kagum. Sekali ini saja."
+
+msgid "Not bad. I've caught bigger. Thanks, though."
+msgstr "Lumayan. Aku pernah dapat yang lebih besar. Tapi makasih."
+
+msgid "Ugly as sin and twice as tasty. You know an old sailor's heart."
+msgstr "Jeleknya bukan main, enaknya dua kali lipat. Kamu paham selera pelaut tua."
+
+msgid "Much obliged. A man should never say no to supper."
+msgstr "Terima kasih banyak. Makan malam itu jangan pernah ditolak."
+
+msgid "Redfish, hake, tusk. Clean, uniform, sensible. You have been paying attention. I am... thank you."
+msgstr "Ikan yang bersih, seragam, masuk akal. Rupanya Anda memperhatikan. Saya... terima kasih."
+
+msgid "A fish. How direct. I shall find somebody who owns a kitchen."
+msgstr "Ikan. Terus terang sekali. Nanti saya cari orang yang punya dapur."
+
+msgid "My father mended nets for the old fleet. When they left he kept mending. We had a house full of perfect nets."
+msgstr "Ayahku dulu memperbaiki jaring armada lama. Waktu mereka pergi, dia tetap memperbaiki. Rumah kami penuh jaring yang sempurna."
+
+msgid "I send half my pay to my little brother. He's studying to be a vet. He faints at blood, but he's stubborn."
+msgstr "Separuh gajiku kukirim ke adikku. Dia kuliah dokter hewan. Lihat darah saja pingsan, tapi orangnya keras kepala."
+
+msgid "There's a photo of a mountain above my bunk. I've never been. Someday I'll go, look at it, and come straight back."
+msgstr "Di atas ranjangku ada foto gunung. Belum pernah ke sana. Suatu hari aku mau ke sana, lihat sebentar, lalu langsung pulang."
+
+msgid "I was a baker before this. Same hours, less seasickness. But bread never surprised me."
+msgstr "Sebelum ini aku tukang roti. Jam kerjanya sama, mabuk lautnya lebih sedikit. Tapi roti tidak pernah bikin kaget."
+
+msgid "My gran could name a boat by its engine with her eyes shut. She'd have liked it here now. It's getting loud again."
+msgstr "Nenekku bisa menebak kapal dari bunyi mesinnya sambil merem. Dia pasti suka di sini sekarang. Sudah mulai ramai lagi."
+
+msgid "I had a boat of my own once. For eleven days. We don't talk about day eleven."
+msgstr "Aku pernah punya kapal sendiri. Sebelas hari. Hari kesebelas tidak usah dibahas."
+
+msgid "I play the accordion. Badly. The others hid it, and I pretend I don't know where."
+msgstr "Aku main akordeon. Jelek. Yang lain menyembunyikannya, dan aku pura-pura tidak tahu di mana."
+
+msgid "I left a job in an office with a window that didn't open. First morning here I stood on the quay for an hour."
+msgstr "Dulu aku kerja di kantor yang jendelanya tidak bisa dibuka. Pagi pertama di sini, aku berdiri sejam di dermaga."
+
+msgid "My daughter thinks I catch whales. I haven't corrected her."
+msgstr "Anakku mengira aku menangkap paus. Belum kuluruskan."
+
+msgid "There's someone in Kestrel Haven. We write. It takes four days for a letter, so we only say important things."
+msgstr "Ada seseorang di Kestrel Haven. Kami surat-suratan. Suratnya empat hari baru sampai, jadi yang ditulis cuma yang penting."
+
+msgid "I'm saving for a small house up the slope. Blue door. I haven't told anyone about the door."
+msgstr "Aku lagi nabung buat rumah kecil di lereng. Pintunya biru. Soal pintu itu belum kuceritakan ke siapa pun."
+
+msgid "I can't swim. There, now you know. Forty people have asked me, and I always say 'of course'."
+msgstr "Aku tidak bisa berenang. Nah, sekarang kamu tahu. Sudah banyak yang tanya, selalu kujawab 'bisa, dong'."
+
+msgid "Walk around"
+msgstr "Jalan-jalan"
+
+msgid "Walk to Gunnar on the quay and talk to him"
+msgstr "Datangi Gunnar di dermaga, ajak bicara"
+
+msgid "Walk to the end of the pier, then press E"
+msgstr "Jalan ke ujung dermaga, lalu tekan E"
+
+msgid "See the harbor from above (R)"
+msgstr "Lihat pelabuhan dari atas (R)"
+
+msgid "Walk around the harbor (R)"
+msgstr "Jalan-jalan di pelabuhan (R)"
+
+msgid "Boats and parts"
+msgstr "Kapal dan suku cadang"
+
+msgid "Buy and sell"
+msgstr "Jual beli"
+
+msgid "Change your look"
+msgstr "Ganti penampilan"
+
+msgid "Closed. See what it needs"
+msgstr "Tutup. Lihat yang dibutuhkan"
+
+msgid "Cook something"
+msgstr "Masak sesuatu"
+
+msgid "End of the pier\nGo fishing"
+msgstr "Ujung dermaga\nMemancing"
+
+msgid "Rods and nets"
+msgstr "Joran dan jaring"
+
+msgid "See other harbors"
+msgstr "Lihat pelabuhan lain"
+
+msgid "Tanks and trophies"
+msgstr "Tangki dan trofi"
+
+msgid "Time stands still. Press Space to go on."
+msgstr "Waktu sedang berhenti. Tekan Spasi untuk lanjut."
+
+msgid "Walk with W A S D or a click, hold Shift to run, press E to talk. R goes back to the view from above."
+msgstr "Jalan dengan W A S D atau klik, tahan Shift untuk lari, tekan E untuk bicara. R kembali ke tampilan dari atas."
+
+msgid "Who needs what"
+msgstr "Siapa butuh apa"
+
+msgid "You can walk around at home, on Skarra Isle."
+msgstr "Jalan-jalan cuma bisa di rumah, di Skarra Isle."
+
+msgid "%s: morale +%d%%"
+msgstr "%s: semangat +%d%%"
+
+msgid "%s: morale +%d%%, less tired"
+msgstr "%s: semangat +%d%%, lelahnya berkurang"
+
+msgid "Ask about home"
+msgstr "Tanya soal keluarganya"
+
+msgid "Back to work"
+msgstr "Lanjut kerja"
+
+msgid "Bring a hot lunch (%s)"
+msgstr "Bawakan makan siang hangat (%s)"
+
+msgid "Give a fish: %s"
+msgstr "Kasih ikan: %s"
+
+msgid "Good work this week"
+msgstr "Kerjamu bagus minggu ini"
+
+msgid "Is that stew? Right. Nobody talk to me for ten minutes."
+msgstr "Itu semur, ya? Oke. Sepuluh menit ke depan jangan ada yang ajak aku bicara."
+
+msgid "Say goodbye"
+msgstr "Pamit"
+
+msgid "Stay and chat"
+msgstr "Ngobrol dulu"
+
+msgid "Thanks. That goes a long way, coming from you."
+msgstr "Makasih. Dengar itu langsung darimu, artinya besar."
+
+msgid "Your aunt's boat doesn't run. I can fix it, so come and see me."
+msgstr "Kapal bibimu tidak jalan. Aku bisa memperbaikinya, jadi temui aku."
+
+msgid "Walk to the Cold Store, then press E"
+msgstr "Jalan ke Cold Storage, lalu tekan E"
+
+msgid "Walk to the Harbor Office, then press E"
+msgstr "Jalan ke kantor pelabuhan, lalu tekan E"
+
+msgid "Walk to your boat, then press E"
+msgstr "Jalan ke kapalmu, lalu tekan E"

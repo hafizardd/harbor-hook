@@ -29,6 +29,7 @@ var _diorama: HarborDiorama
 var _branch_dioramas: Dictionary = {}
 var _branch: BranchDiorama
 var _harbor_hud: HarborHUD
+var _walk: HarborWalk
 var _fishing: Fishing3D
 var _photo: PhotoMode
 var _dev_overlay: DevOverlay
@@ -108,6 +109,7 @@ func _build_all_sync() -> void:
 	_build_diorama_and_hud()
 	_build_fishing()
 	_build_guide()
+	_build_walk()
 	_build_photo_mode()
 	_build_dev_overlay()
 	_finalize_harbor_world()
@@ -136,6 +138,7 @@ func _start_post_load_routines() -> void:
 	elif _bench in ["m11", "m11_night"]:
 		_start_m11_bench.call_deferred()
 	elif _is_new_game:
+		_walk.set_on_foot(true, true) # Gunnar explains the keys
 		sim.story.begin_new_game.call_deferred(true)
 
 
@@ -179,6 +182,7 @@ func run_staged_load(on_progress: Callable = Callable()) -> void:
 	_build_hud()
 	_build_fishing()
 	_build_guide()
+	_build_walk()
 	_build_photo_mode()
 	_build_dev_overlay()
 	await get_tree().process_frame
@@ -705,6 +709,8 @@ func _sync_world_pause(force: bool = false) -> void:
 	WorldTime.freeze_particles(self, paused)
 	_set.set_paused(paused)
 	_diorama.set_paused(paused)
+	if _walk != null:
+		_walk.set_paused(paused)
 	if _branch != null:
 		_branch.set_paused(paused)
 	if _owner_anim != null:
@@ -1009,6 +1015,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_sync_world_pause()
+	_sync_angler()
 	_time += WorldTime.scaled(delta)
 	_time_of_day.paused = not _harbor_hud.is_clock_running()
 	_time_of_day.fog_shift = camera_rig.fog_shift()
@@ -1267,6 +1274,7 @@ func _on_harbor_loaded() -> void:
 	_sync_camera_tier()
 	_sync_music_state()
 	_sync_world_pause(true)
+	_walk.on_loaded()
 
 
 ## Gunnar's first day and tips, above both the harbor and the fishing HUD.
@@ -1278,6 +1286,27 @@ func _build_guide() -> void:
 	var guide := HarborGuide.new()
 	layer.add_child(guide)
 	guide.setup(sim, _harbor_hud, _fishing, camera_rig, _diorama)
+
+
+## The player on foot and the townsfolk (#306).
+func _build_walk() -> void:
+	_walk = HarborWalk.new()
+	add_child(_walk)
+	_walk.setup(sim, _harbor_hud, camera_rig, _diorama, _time_of_day, harbor_world, _set.get_town_set())
+
+
+func get_walk() -> HarborWalk:
+	return _walk
+
+
+## The posed angler on the finger pier is you, seen from above. On foot you are somewhere else.
+func _sync_angler() -> void:
+	var shown := camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and not (_walk != null and _walk.is_walking())
+	if _angler_root == null or _angler_root.visible == shown:
+		return
+	for n: Node3D in [_angler_root, _fishing_line, _bobber]:
+		if n != null:
+			n.visible = shown
 
 
 func _build_fishing() -> void:

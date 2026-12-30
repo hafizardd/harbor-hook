@@ -114,6 +114,7 @@ var freight: SimFreight
 var unlocks: SimUnlocks
 var kitchen: SimKitchen
 var ambitions: SimAmbitions
+var talk: SimTalk
 
 # --- Harbors (M16 #91) ---
 ## The home harbor. Company-wide modules (quests, town, events...) use it.
@@ -159,6 +160,7 @@ func _init(seed_val: int = 2026) -> void:
 	unlocks = SimUnlocks.new(self)
 	kitchen = SimKitchen.new(self)
 	ambitions = SimAmbitions.new(self)
+	talk = SimTalk.new(self)
 
 	layout.load_data()
 	town.load_data()
@@ -176,6 +178,7 @@ func _init(seed_val: int = 2026) -> void:
 	kitchen.load_data()
 	unlocks.load_data()
 	ambitions.load_data()
+	talk.load_data()
 	ecology.ensure_initialized()
 	market.init_market()
 	quests.refresh_board(true) # needs every module: grounds, buyers, season
@@ -183,7 +186,7 @@ func _init(seed_val: int = 2026) -> void:
 
 ## Every module in save / tick order.
 func get_modules() -> Array[SimModule]:
-	return [calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, home.pots, events, quests, story, town, ecology, weather, aquarium, branches, freight, kitchen, unlocks, ambitions]
+	return [calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, home.pots, events, quests, story, town, ecology, weather, aquarium, branches, freight, kitchen, unlocks, ambitions, talk]
 
 
 # --- Harbors: context and view (M16 #91) ---

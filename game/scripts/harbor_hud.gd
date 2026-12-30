@@ -39,6 +39,8 @@ signal quest_celebrated(quest: Dictionary)
 signal harbor_loaded
 ## The player put on another look in the pause menu (#303).
 signal owner_look_changed
+## Walk the harbor, or go back to the view from above (#306).
+signal walk_toggled
 
 const ACCENT_ORANGE := Color(0.949, 0.400, 0.169, 1.0)
 const ACCENT_ORANGE_HOVER := Color(0.847, 0.322, 0.114, 1.0)
@@ -95,6 +97,7 @@ var _perk_badge: PanelContainer
 var _perk_badge_lbl: Label
 var _date_lbl: Label
 var _harbor_chip: Button
+var _walk_btn: Button
 var _view_btns: Dictionary = {} # bookmark name -> Button
 var _view_names: Dictionary = {}
 var _step_btn: Button
@@ -907,6 +910,23 @@ func _on_drawer_backdrop_input(event: InputEvent) -> void:
 
 func get_panel(panel_id: String) -> HudPanel:
 	return _panels.get(panel_id, null)
+
+
+func has_panel(panel_id: String) -> bool:
+	return _panels.has(panel_id)
+
+
+## The mirror on the pier: the harbor menu opened at "Change look".
+func open_look() -> void:
+	open_harbor_menu()
+	if _modal.is_harbor_menu():
+		_modal.show_look_page()
+
+
+## The camera card shows whether you are walking.
+func set_walking(on: bool) -> void:
+	_walk_btn.set_pressed_no_signal(on)
+	_walk_btn.tooltip_text = "See the harbor from above (R)" if on else "Walk around the harbor (R)"
 
 
 func get_active_panel() -> String:
@@ -1734,6 +1754,20 @@ func _build_views_card(parent: HBoxContainer) -> void:
 		btn.pressed.connect(func() -> void: bookmark_requested.emit(bookmark))
 		row.add_child(btn)
 	set_view_names(names)
+	_walk_btn = Button.new()
+	_walk_btn.name = "WalkButton"
+	_walk_btn.toggle_mode = true
+	_walk_btn.icon = HudIcons.get_icon("staff")
+	_walk_btn.custom_minimum_size = Vector2(26, 28)
+	_walk_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_walk_btn.add_theme_constant_override("icon_max_width", 13)
+	_tighten_button_style(_walk_btn, false, 4.0, 2.0)
+	_walk_btn.mouse_entered.connect(func() -> void: pc.modulate.a = 1.0)
+	_walk_btn.mouse_exited.connect(func() -> void: pc.modulate.a = 0.72)
+	_walk_btn.pressed.connect(func() -> void: walk_toggled.emit())
+	row.add_child(_walk_btn)
+	row.move_child(_walk_btn, 0)
+	set_walking(false)
 	row.add_child(VSeparator.new())
 	for cam_spec in [
 		["rot_left", "Rotate left (Q)", func() -> void: rotate_requested.emit(-1)],
