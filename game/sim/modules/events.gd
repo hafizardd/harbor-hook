@@ -12,7 +12,7 @@ const CALLED := {"id": "called", "name": "Harbor Evening", "icon": "trophy", "co
 
 var events_pool: Array[Dictionary] = []
 var festival_rivals: Array[Dictionary] = []
-var festivals: Array[Dictionary] = [] # {id, name, season, day, icon, text}
+var festivals: Array[Dictionary] = [] # see data/festivals.json
 var pending_event: Dictionary = {}
 var days_since_event: int = 0
 var festival_wins: int = 0
@@ -65,6 +65,8 @@ func tick_day() -> void:
 			s.story.trigger_council_vote()
 	elif bool(fest.get("contest", false)):
 		s.festival_ready.emit(get_festival_rivals())
+	elif not s.festivals.today().is_empty():
+		s.festival_opened.emit(s.festivals.today())
 
 
 ## A story step that needs a contest never waits for the calendar: when none is
@@ -103,6 +105,11 @@ func festival_today() -> Dictionary:
 		if str(fest["season"]) == sim().calendar.get_season() and int(fest["day"]) == sim().calendar.day_of_season:
 			return fest
 	return {}
+
+
+## Whether a festival of every year falls on this date.
+func is_festival_date(season: String, day: int) -> bool:
+	return festivals.any(func(fest: Dictionary) -> bool: return str(fest["season"]) == season and int(fest["day"]) == day)
 
 
 func trigger_event(event_id: String) -> Dictionary:
@@ -183,6 +190,7 @@ func get_festival_rivals() -> Array[Dictionary]:
 func submit_festival_result(result: CatchResult) -> Dictionary:
 	var s := sim()
 	festival_entries += 1
+	s.festivals.contest_done()
 	var player_kg := result.total_weight_kg() if result != null else 0.0
 	var rivals := get_festival_rivals()
 	var rank := 1

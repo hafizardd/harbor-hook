@@ -128,8 +128,15 @@ func town_dialogue(npc_id: String) -> Dictionary:
 		line.merge(more)
 		return line
 	var choices: Array = [{"label": "Stay and chat", "effects": [{"type": "talk_hearts", "npc_id": npc_id}], "next_line": 1}]
-	var lines: Array = [say.call(pick(npc_id, town_lines.get(npc_id, []) as Array, _town_context(npc_id)), {"choices": choices})]
-	lines.append(say.call(pick(npc_id, town_lines.get(npc_id, []) as Array, _town_context(npc_id)), {"end": true}))
+	var words := s.festivals.lines_of(npc_id) # everybody talks about the festival on its day
+	if words.is_empty():
+		words = town_lines.get(npc_id, []) as Array
+	var lines: Array = [say.call(pick(npc_id, words, _town_context(npc_id)), {"choices": choices})]
+	lines.append(say.call(pick(npc_id, words, _town_context(npc_id)), {"end": true}))
+	if s.festivals.can_ask(npc_id):
+		var fest := s.festivals.today()
+		choices.push_front({"label": str(fest["ask"]), "next_line": lines.size(), "effects": [{"type": "hear_lantern", "npc_id": npc_id}]})
+		lines.append(say.call(str(((fest["story"] as Dictionary)[npc_id] as Dictionary)["text"]), {"end": true}))
 	var deal := s.quests.hand_over_for(npc_id)
 	if not deal.is_empty():
 		choices.push_front({"label": Loc.f("Hand over %d %s", [int(deal["qty"]), Loc.t(str(deal["species_name"]))]), "next_line": lines.size(),

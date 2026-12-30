@@ -133,6 +133,11 @@ static func _build(root: Node3D, prop: String) -> void:
 		"plank":
 			box.call(Vector3(0.52, 0.17, 0.05), Vector3(0.0, 0.14, 0.0), Color(0.62, 0.43, 0.27))
 			box.call(Vector3(0.38, 0.05, 0.06), Vector3(-0.03, 0.14, 0.0), PAPER)
+		"wood":
+			for k in 4:
+				var y := 0.09 + 0.11 * float(k / 3) + 0.02 * float(k % 2)
+				root.add_child(HarborArt.box("Part", Vector3(0.5 - 0.05 * float(k), 0.09, 0.09), Vector3(0.02 * float(k), y, (float(k % 3) - 1.0) * 0.11), HarborArt.mat([Color(0.70, 0.62, 0.52), Color(0.58, 0.49, 0.40)][k % 2] as Color, 0.95)))
+			box.call(Vector3(0.05, 0.24, 0.36), Vector3(0.0, 0.14, 0.0), HarborArt.ROPE)
 		"tool":
 			rod.call(0.045, 0.18, Vector3(0.0, 0.27, 0.0), Color(0.70, 0.42, 0.24))
 			box.call(Vector3(0.06, 0.22, 0.02), Vector3(0.0, 0.10, 0.0), Color(0.72, 0.75, 0.77))

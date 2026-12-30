@@ -32,6 +32,9 @@ signal town_changed(project_id: String, open: bool)
 signal trip_report(report: Dictionary)
 signal event_triggered(event_data: Dictionary)
 signal festival_ready(rivals: Array[Dictionary])
+## A festival without a contest begins (#307), and the player took part in one.
+signal festival_opened(fest: Dictionary)
+signal festival_joined(festival_id: String)
 signal year_completed(summary: Dictionary)
 signal game_saved(slot: String, reason: String)
 ## One per ground whose fish journal just filled up: {ground_id, ground_name,
@@ -115,6 +118,7 @@ var unlocks: SimUnlocks
 var kitchen: SimKitchen
 var ambitions: SimAmbitions
 var today: SimToday
+var festivals: SimFestivals
 var talk: SimTalk
 
 # --- Harbors (M16 #91) ---
@@ -163,6 +167,7 @@ func _init(seed_val: int = 2026) -> void:
 	ambitions = SimAmbitions.new(self)
 	talk = SimTalk.new(self)
 	today = SimToday.new(self)
+	festivals = SimFestivals.new(self)
 
 	layout.load_data()
 	town.load_data()
@@ -190,7 +195,7 @@ func _init(seed_val: int = 2026) -> void:
 
 ## Every module in save / tick order.
 func get_modules() -> Array[SimModule]:
-	return [calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, home.pots, events, quests, story, town, ecology, weather, aquarium, branches, freight, kitchen, unlocks, ambitions, talk, today]
+	return [calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, home.pots, events, quests, story, town, ecology, weather, aquarium, branches, freight, kitchen, unlocks, ambitions, talk, today, festivals]
 
 
 # --- Harbors: context and view (M16 #91) ---

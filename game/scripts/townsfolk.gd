@@ -25,6 +25,7 @@ var _reroute_t: float = 0.0
 var _bob: float = 0.0
 var _show_marks: bool = true
 var _paused: bool = false
+var _dance: Dictionary = {} # id -> [spot, yaw], for the ring round the midsummer fire
 
 
 func setup(p_sim: HarborSim, p_map: WalkMap, labels: WorldLabels = null) -> void:
@@ -190,6 +191,14 @@ func pin(where: Dictionary) -> void:
 	pinned = where
 
 
+## These people follow the ring, wherever it is this frame; {} ends the dance.
+func dance(where: Dictionary) -> void:
+	for id: String in _dance:
+		if not where.has(id) and int((_people[id] as Dictionary)["stop"]) != -9:
+			(_people[id] as Dictionary)["stop"] = -2
+	_dance = where
+
+
 func set_paused(on: bool) -> void:
 	_paused = on
 	for id: String in _people:
@@ -228,6 +237,13 @@ func step(delta: float, hour: float, visitor: Vector2 = Vector2.INF) -> void:
 			_settle(p, stop)
 			continue
 		if id == _held:
+			continue
+		if _dance.has(id):
+			var to: Vector2 = _dance[id][0]
+			var at := spot_of(id).move_toward(to, SPEED * 2.4 * delta)
+			node.position = Vector3(at.x, map.floor_at(at.x, at.y), at.y)
+			node.rotation.y = lerp_angle(node.rotation.y, float(_dance[id][1]), 1.0 - exp(-9.0 * delta))
+			_set_state(p, "Walk")
 			continue
 		if id == _visiting:
 			_step_visit(delta, visitor)
@@ -277,7 +293,8 @@ func _settle(p: Dictionary, stop: int) -> void:
 		node.visible = false
 		return
 	if stop >= (p["stops"] as Array).size():
-		node.rotation.y = 0.6
+		var raw: Array = pinned.get(str(node.name).trim_prefix("Npc_"), []) as Array
+		node.rotation.y = deg_to_rad(float(raw[2])) if raw.size() > 2 else 0.6
 		_set_state(p, "Idle")
 		return
 	var info: Dictionary = (p["stops"] as Array)[stop]

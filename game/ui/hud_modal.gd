@@ -6,6 +6,8 @@ extends PanelContainer
 
 signal opened
 signal festival_entry_chosen
+signal festival_put_off ## the contest waits at the table on the green
+signal oar_sound(sfx: String)
 signal fishing_spot_chosen(mode: String)
 signal new_game_plus_chosen
 
@@ -129,6 +131,7 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 		)
 	)
 	sim.festival_ready.connect(func(rivals: Array[Dictionary]) -> void: hud.present_modal(show_festival_invite.bind(rivals)))
+	sim.festival_opened.connect(func(fest: Dictionary) -> void: hud.present_modal(show_festival_morning.bind(fest)))
 	sim.year_completed.connect(func(summary: Dictionary) -> void: hud.present_modal(show_year_review.bind(summary)))
 	sim.buyout_offer_requested.connect(func(amount: float) -> void: hud.present_modal(show_buyout_confirm.bind(amount)))
 	sim.bank_loan_offered.connect(func(offer: Dictionary) -> void: hud.present_modal(show_bank_loan_offer.bind(offer)))
@@ -282,7 +285,10 @@ func close_pages() -> bool:
 ## "I have read it". False when neither fits.
 func go_back() -> bool:
 	if _stage.visible:
-		return (_stage.find_child("CookStove", true, false) as CookStove).step_back()
+		for game in _stage.get_children():
+			if game.has_method("step_back"):
+				return bool(game.call("step_back"))
+		return false
 	if close_pages() or (_is_harbor_menu and _menu.go_back()):
 		return true
 	if _dismiss_btn == null:
@@ -388,7 +394,63 @@ func show_festival_invite(rivals: Array[Dictionary]) -> void:
 		visible = false
 		festival_entry_chosen.emit()
 	, true)
-	_add_quiet("Skip this one", _dismiss)
+	_dismiss_btn = _add_quiet("Look around first", func() -> void:
+		visible = false
+		festival_put_off.emit()
+		hud.show_toast("The weighing table stands on the green until tonight.")
+		hud.walk_requested.emit("festival")
+	)
+
+
+## The morning of a festival: what it is, and the way there.
+func show_festival_morning(fest: Dictionary) -> void:
+	_begin(str(fest["title"]), str(fest["message"]), str(fest["name"]))
+	_hero_icon(str(fest["icon"]), true)
+	_add_line("pin", str(fest["place"]))
+	_add_button("Go there", func() -> void:
+		visible = false
+		hud.walk_requested.emit("festival")
+	, true).name = "FestivalGoBtn"
+	_dismiss_btn = _add_quiet("Later today", _dismiss)
+
+
+## The boat race on the beach: the harbor stays in view, the oars are below.
+func show_race(race: RowRace, show_boats: Callable, on_done: Callable) -> void:
+	_begin("", "")
+	_show_menu_parts(false)
+	_full_screen(true)
+	hud.set_backdrop_clear(true)
+	var oars := RowGame.new()
+	oars.setup(race, bool(get_node("/root/Settings").call("get_value", "assists/colorblind_cues")))
+	oars.show_race = show_boats
+	oars.sound = func(sfx: String) -> void: oar_sound.emit(sfx)
+	oars.done.connect(func(place: int) -> void:
+		hud.set_backdrop_clear(false)
+		on_done.call(place)
+	)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage.add_child(gap)
+	_stage.add_child(oars)
+	oars.grab_focus.call_deferred()
+
+
+func show_race_result(result: Dictionary) -> void:
+	if result.is_empty():
+		visible = false
+		return
+	var place := int(result["place"])
+	_begin(["You won the regatta!", "Second, by a boat's length", "Third over the line", "Last, and the loudest cheers"][place - 1] as String,
+		["The wreath is yours. It drips on your boots.", "Mara's crew is still breathing hard. Good.", "Pella cuts you a piece of the cake with the boat on it.", "The last crew gets the soup. Pella's soup is very good."][place - 1] as String,
+		"Blossom Regatta")
+	_hero_icon("trophy" if place == 1 else "boat", place == 1)
+	var tiles: Array = [["coin", "+" + Money.text(float(result["money"])), "Prize"]]
+	if float(result["reputation"]) > 0.0:
+		tiles.append(["star", "+%.2f" % float(result["reputation"]), "Reputation"])
+	_add_tiles(tiles)
+	_dismiss_btn = _add_button("Continue", _dismiss, true)
+	hud.refresh()
 
 
 func show_festival_outcome(outcome: Dictionary) -> void:

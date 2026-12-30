@@ -61,6 +61,9 @@ const DEMO_MUSIC_TRACKS = [
   "fishing_fight.ogg",
   "fishing_legendary.ogg",
   "festival.ogg",
+  "festival_spring.ogg",
+  "festival_summer.ogg",
+  "festival_winter.ogg",
   "storm.ogg",
   "story.ogg",
 ];

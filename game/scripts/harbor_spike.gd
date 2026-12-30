@@ -1199,6 +1199,11 @@ func _build_hud() -> void:
 
 	_diorama.object_clicked.connect(func(action: String) -> void: _harbor_hud.open_panel(action))
 	_harbor_hud.go_fishing_requested.connect(func(mode: String) -> void: SceneRouter.go_to("fishing", {"festival": false, "mode": mode}))
+	_harbor_hud.get_modal().festival_put_off.connect(func() -> void:
+		_festival_active = false
+		_sync_music_state()
+	)
+	_harbor_hud.get_modal().oar_sound.connect(func(sfx: String) -> void: _audio.play_sfx(sfx, 0.08, -4.0))
 	_harbor_hud.festival_fishing_requested.connect(func() -> void: SceneRouter.go_to("fishing", {"festival": true}))
 	_harbor_hud.day_night_toggled.connect(_skip_day_night)
 	_time_of_day.midnight_passed.connect(_harbor_hud.advance_day)
@@ -1293,6 +1298,7 @@ func _build_walk() -> void:
 	_walk = HarborWalk.new()
 	add_child(_walk)
 	_walk.setup(sim, _harbor_hud, camera_rig, _diorama, _time_of_day, harbor_world, _set.get_town_set())
+	_walk.festival.track_changed.connect(_sync_music_state)
 
 
 func get_walk() -> HarborWalk:
@@ -1366,7 +1372,7 @@ func _build_fishing() -> void:
 		_play_stinger("level_up")
 	)
 	sim.festival_ready.connect(func(_rivals: Array[Dictionary]) -> void:
-		_festival_active = true
+		_festival_active = true # until the contest is over or put off
 		if _audio != null:
 			_audio.play_sfx("crowd")
 		_sync_music_state()
@@ -1855,6 +1861,8 @@ func _apply_weather_visuals(instant: bool = false) -> void:
 		_diorama.set_weather_wind(wind, float(info.get("wave_height", 0.07)))
 	for dressing: SeasonDressing in _season_dressings.values():
 		dressing.set_weather_wind(wind)
+	if _walk != null:
+		_walk.festival.ground.set_wind(wind)
 	if _branch != null:
 		_branch.set_weather_wind(wind, float(info.get("wave_height", 0.07)))
 	_sync_music_state()
@@ -1898,6 +1906,8 @@ func desired_music_state() -> String:
 			var f := _fishing.controller.fight
 			return "fishing_legendary" if f != null and f.is_legendary else "fishing_fight"
 		return "fishing_calm"
+	if _walk != null and _walk.festival.track != "":
+		return _walk.festival.track
 	if sim != null and sim.weather != null and sim.weather.current_state == "storm":
 		return "storm"
 	if _is_night:

@@ -1,7 +1,7 @@
 extends Node
 ## Adaptive Music autoload (M17 #101, M20 #254, PLAN §14.1, §14.4).
 ##
-## Two AudioStreamPlayers crossfade between the 10 game states. (Not
+## Two AudioStreamPlayers crossfade between the 13 game states. (Not
 ## AudioStreamInteractive: it only knows the clips it had when playback began, so
 ## it could not switch to a track that was lazy-loaded later.)
 ##
@@ -35,6 +35,9 @@ const STATES: Array[String] = [
 	"fishing_fight",
 	"fishing_legendary",
 	"festival",
+	"festival_spring",
+	"festival_summer",
+	"festival_winter",
 	"storm",
 	"story",
 	"ending",
@@ -54,6 +57,9 @@ const DEMO_STATES: Array[String] = [
 	"fishing_fight",
 	"fishing_legendary",
 	"festival",
+	"festival_spring",
+	"festival_summer",
+	"festival_winter",
 	"storm",
 	"story",
 ]

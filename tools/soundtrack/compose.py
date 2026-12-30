@@ -179,7 +179,8 @@ def soft_limit(a, top=0.89):
 TRIM = {
     "storm": {"bed": 2, "percussion": 1}, "story": {"bed": 4}, "ending": {"percussion": 8, "bed": 1},
     "menu": {"melody": 3},
-    "harbor_day": {"melody": 4, "percussion": 10}, "festival": {"melody": 3.5}, "fishing_legendary": {"bed": 1.5}, "fishing_fight": {"melody": 2, "percussion": 2},
+    "harbor_day": {"melody": 4, "percussion": 10}, "festival": {"melody": 3.5}, "festival_spring": {"melody": 3}, "festival_summer": {"melody": 3},
+    "festival_winter": {"melody": 3}, "fishing_legendary": {"bed": 1.5}, "fishing_fight": {"melody": 2, "percussion": 2},
     "first_catch": {"melody": 4}, "chapter_complete": {"melody": 3, "percussion": 4},
 }
 
@@ -438,6 +439,121 @@ def festival():
                 drm.add(at + 1, 0.2, 39, 60)  # clap
             for i in range(4):
                 drm.add(at + i * 0.5, 0.1, 54, 50 if i == 2 else 26)  # tambourine
+    return s
+
+
+JIG_A = """d5 g5 b5 d6:2 b5 | c6:2 a5 g5 e5 g5 | d5 g5 b5 d6:2 b5 | a5:3 f#5 g5 a5
+           b5:2 g5 d6:2 b5 | c6:2 b5 a5 g5 e5 | d5 f#5 a5 c6 b5 a5 | g5:3 g5:2 r"""
+JIG_B = """e6:2 b5 g5 a5 b5 | d6:2 b5 f#5:2 b5 | c6:2 g5 e5 g5 c6 | b5:3 d5:3
+           e5 g5 b5 e6:2 d6 | c6:2 b5 a5 g5 e5 | f#5 a5 d6 c6 b5 a5 | g5:3 g5:3"""
+
+
+def festival_spring():
+    """A light jig for small boats: beats are eighths, six to the bar."""
+    s = Song("festival_spring", "Petals on the Water", 296, 32 * 6, 6, lufs=-16.5, rate="72k")
+    s.chords = "G C G D G C D G".split() * 2 + "Em Bm C G Em C D G".split() * 2
+    whi = s.part("melody", WHISTLE, 92, 72, 55)
+    acc = s.part("melody", ACCORDION, 78, 50, 40)
+    hrp = s.part("bed", HARP, 86, 44, 55)
+    gtr = s.part("bed", NYLON, 88, 84, 40)
+    bas = s.part("bed", BASS, 88, 64, 15)
+    bod = s.part("percussion", TAIKO, 66, 60, 30)
+    drm = s.part("percussion", DRUMS, 70, 66, 30)
+    quick = dict(legato=0.88, accent=10)
+    whi.tune(0, JIG_A, vel=88, **quick)
+    acc.tune(48, JIG_A, vel=82, **quick)
+    second_voice(s, acc, whi, 48, 96, 52, swell=False)
+    whi.tune(96, JIG_B, vel=92, **quick)
+    whi.tune(144, JIG_B, vel=94, **quick)
+    acc.tune(144, JIG_B, vel=74, shift=-12, **quick)
+    for n, ch in enumerate(s.chords):
+        at, tones = n * 6, pcs(ch)
+        bas.add(at, 2.6, near(tones[0], 38), 88)
+        bas.add(at + 3, 2.6, near(tones[2], 36), 76)
+        low = near(tones[0], 55)
+        notes = [low, near(tones[1], low), near(tones[2], low), near(tones[0], low + 1), near(tones[2], low), near(tones[1], low)]
+        for i, q in enumerate(notes):
+            hrp.add(at + i, 1.6, q, 70 if i % 3 == 0 else 52)
+        if n >= 8:
+            for h in (2, 5):
+                for t in tones:
+                    gtr.add(at + h, 0.8, near(t, 57), 62)
+            bod.add(at, 0.5, 45, 80)
+            bod.add(at + 3, 0.5, 45, 62)
+            for i in (1, 2, 4, 5):
+                bod.add(at + i, 0.3, 57, 34 if i in (1, 4) else 46)
+        for i in range(6):
+            drm.add(at + i, 0.1, 54, 44 if i in (0, 3) else 20)
+    return s
+
+
+POLSKA_A = """d5:.5 f5:.5 a5:1 a5:1 | g5:.5 e5:.5 g5:1 c6:1 | a5:.5 f5:.5 a5:1 c6:1 | a5:1.5 g5:.5 f5:1
+              b5:1 g5:.5 b5:.5 d6:1 | c6:.5 b5:.5 a5:.5 g5:.5 e5:1 | f5:1 a5:.5 g5:.5 e5:1 | d5:2 a4:1"""
+POLSKA_B = """c6:1.5 a5:.5 f5:1 | g5:1 c6:1 e6:1 | d6:1.5 a5:.5 f5:1 | g5:2 b5:1
+              c6:1 a5:1 c6:1 | e6:1 d6:.5 c6:.5 g5:1 | b5:.5 d6:.5 c6:.5 b5:.5 g5:1 | a5:3"""
+
+
+def festival_summer():
+    """A ring dance around a fire: fiddle over a drone, feet and hands."""
+    s = Song("festival_summer", "Round the Fire", 142, 32 * 3, 3, lufs=-16.0, rate="72k")
+    s.chords = "Dm C F Dm G C F Dm".split() * 2 + "F C Dm G F C G Dm".split() * 2
+    fid = s.part("melody", FIDDLE, 98, 70, 45)
+    sec = s.part("melody", FIDDLE, 66, 44, 50)
+    acc = s.part("melody", ACCORDION, 74, 52, 40)
+    dro = s.part("bed", HARMONIUM, 62, 64, 50)
+    dul = s.part("bed", DULCIMER, 84, 88, 45)
+    bas = s.part("bed", BASS, 96, 64, 15)
+    bod = s.part("percussion", TAIKO, 92, 58, 40)
+    drm = s.part("percussion", DRUMS, 80, 66, 30)
+    fid.tune(0, POLSKA_A, vel=90, legato=0.9, accent=12)
+    fid.tune(24, POLSKA_A, vel=94, legato=0.9, accent=12)
+    second_voice(s, fid, sec, 24, 48, 74, swell=False)
+    acc.tune(48, POLSKA_B, vel=90, swell=True)
+    fid.tune(72, POLSKA_B, vel=98, legato=0.92, accent=10, swell=True)
+    acc.tune(72, POLSKA_B, vel=76, shift=-12)
+    second_voice(s, fid, sec, 72, 96, 78)
+    for n, ch in enumerate(s.chords):
+        at, tones = n * 3, pcs(ch)
+        dro.add(at, 2.95, near(2, 50), 60)
+        dro.add(at, 2.95, near(9, 50) if ch != "C" else near(7, 50), 54)
+        bas.add(at, 0.9, near(tones[0], 38), 96)
+        bas.add(at + 2, 0.8, near(tones[2], 33), 78)
+        for i, h in enumerate((0, 1, 1.5, 2)):
+            dul.add(at + h, 0.8, near(tones[i % 3], 62), 72 if h else 82)
+        if n >= 4:
+            bod.add(at, 0.5, 41, 100)
+            bod.add(at + 2, 0.4, 45, 78)
+            for i in (1, 1.5, 2.5):
+                bod.add(at + i, 0.3, 57, 44)
+        if n >= 16:
+            drm.add(at + 1, 0.2, 39, 58)
+            drm.add(at + 2, 0.2, 39, 70)
+        for i in range(6):
+            drm.add(at + i * 0.5, 0.1, 54, 40 if i % 2 == 0 else 18)
+    return s
+
+
+def festival_winter():
+    """The shared theme as a lullaby for lanterns on dark water."""
+    s = Song("festival_winter", "Lights for the Far Ones", 74, 16 * 3, 3, lufs=-17.5, rate="72k")
+    s.chords = CH_A + CH_B
+    glo = s.part("melody", GLOCK, 78, 78, 80)
+    vio = s.part("melody", CELLO, 92, 54, 70)
+    hrp = s.part("bed", HARP, 90, 46, 70)
+    pad = s.part("bed", STRINGS, 66, 64, 80)
+    bas = s.part("bed", CELLO, 60, 70, 60)
+    glo.tune(0, THEME_A, vel=70, shift=12)
+    vio.tune(0, THEME_A, vel=74, shift=-12, swell=True)
+    vio.tune(24, THEME_B, vel=84, shift=-12, swell=True)
+    second_voice(s, vio, glo, 24, 48, 40, swell=False)
+    for n, ch in enumerate(s.chords):
+        at, tones = n * 3, pcs(ch)
+        low = near(tones[0], 50)
+        for i, q in enumerate((low, near(tones[2], low), near(tones[0], low + 1), near(tones[1], low + 12), near(tones[0], low + 1), near(tones[2], low))):
+            hrp.add(at + i * 0.5, 1.4, q, 64 if i == 0 else 48)
+        for t in tones:
+            pad.add(at, 2.98, near(t, 57), 46)
+        bas.add(at, 2.95, near(tones[0], 38), 58)
     return s
 
 
@@ -775,7 +891,8 @@ def chapter_complete():
     return s
 
 
-SONGS = [menu, harbor_day, harbor_night, fishing_calm, fishing_fight, fishing_legendary, festival, storm, story, ending,
+SONGS = [menu, harbor_day, harbor_night, fishing_calm, fishing_fight, fishing_legendary, festival,
+         festival_spring, festival_summer, festival_winter, storm, story, ending,
          first_catch, record, legendary, chapter_complete, level_up]
 
 if __name__ == "__main__":

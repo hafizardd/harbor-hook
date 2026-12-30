@@ -36,7 +36,10 @@ content survey asks to disclose the AI help.
 | `audio/music/fishing_calm.ogg` | Reading the Water | Fishing, no fish on the line |
 | `audio/music/fishing_fight.ogg` | Fish On! | Any fish on the line |
 | `audio/music/fishing_legendary.ogg` | She Runs Deep | A legendary fish on the line |
-| `audio/music/festival.ogg` | Herring Night Reel | Festival |
+| `audio/music/festival.ogg` | Herring Night Reel | Harbor Festival, on the green |
+| `audio/music/festival_spring.ogg` | Petals on the Water | Blossom Regatta, on the beach |
+| `audio/music/festival_summer.ogg` | Round the Fire | Midsummer Fire, on the headland |
+| `audio/music/festival_winter.ogg` | Lights for the Far Ones | Lantern Night, on the quay |
 | `audio/music/storm.ogg` | Weather Over the Wall | Storm in the harbor |
 | `audio/music/story.ogg` | Solveig's Letter | Cutscenes |
 | `audio/music/ending.ogg` | Everyone Home | The endings |

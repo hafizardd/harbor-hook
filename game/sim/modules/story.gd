@@ -361,6 +361,10 @@ func apply_effects(effects: Array) -> Array[String]:
 				var lure_id := str(eff.get("lure_id", ""))
 				s.tackle.add_lure(lure_id, int(eff.get("amount", 1)))
 				notes.append(Loc.f("%s x%d", [Loc.t(str(s.tackle.lure_data(lure_id).get("name", lure_id))), int(eff.get("amount", 1))]))
+			"float_lantern":
+				s.festivals.float_lantern(int(eff.get("choice", 0)))
+			"hear_lantern":
+				s.festivals.hear(str(eff.get("npc_id", "")))
 			"visitor_done":
 				s.today.visitor_done()
 			"ask_later":

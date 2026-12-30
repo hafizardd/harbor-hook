@@ -129,7 +129,7 @@ node tools/export-assets.mjs
 Run before closing each milestone and before every release (PLAN.md v4 section 16, B3):
 
 - [ ] `tools/run_godot_tests.sh` passes, and the exit-leak test passes with `--rendering-driver opengl3`.
-- [ ] Play one full in-game year at 3× speed: events, the Autumn festival and the year-end review all appear and can be closed.
+- [ ] Play one full in-game year at 3× speed: events, all four festivals and the year-end review all appear and can be closed.
 - [ ] Save, quit and load **mid-trip**: the boat is still at sea, the crew are still marked at sea, and the trip lands.
 - [ ] Load the newest save with **Continue** from the main menu; load each slot and the autosave from the Save & Load panel.
 - [ ] Resize the window to 1280×720 and 2560×1440: no HUD overlap, panels fit.
