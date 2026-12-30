@@ -15,10 +15,10 @@ dest_files=["res://.godot/imported/crew_m1.png-128e2b0c7efd8d86844a43691300ed0e.
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
