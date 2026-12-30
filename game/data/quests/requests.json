@@ -3,6 +3,7 @@
   "quests": [
     {
       "id": "req_pella_mackerel_1",
+      "ask": "I want mackerel on the board for opening day. Three would do it. Can you help?",
       "type": "request",
       "chapter": "ch1",
       "title": "Chalkboard Mackerel",
@@ -14,6 +15,7 @@
     },
     {
       "id": "req_pella_trout_1",
+      "ask": "I've got a family booking, and they asked for sea trout. Just one good one. Are you up for it?",
       "type": "request",
       "chapter": "ch2",
       "title": "Herb-Baked Sea Trout",
@@ -25,6 +27,7 @@
     },
     {
       "id": "req_pella_smoked_1",
+      "ask": "I'm trying out a smoked starter for the ferry guests. Could you sell me on two smoked fish?",
       "type": "request",
       "chapter": "ch2",
       "title": "Smoker Tasting Plate",
@@ -36,6 +39,7 @@
     },
     {
       "id": "req_gunnar_cod_1",
+      "ask": "I promised my mates cod chowder if they finish the caulking today. I haven't got any cod.",
       "type": "request",
       "chapter": "ch3",
       "title": "Slipway Lunch Cod",
@@ -47,6 +51,7 @@
     },
     {
       "id": "req_gunnar_upgrade_1",
+      "ask": "That rod of yours makes me sad. Get a better one and let me look it over.",
       "type": "request",
       "chapter": "ch1",
       "title": "Fresh Rigging Check",
@@ -59,6 +64,7 @@
     },
     {
       "id": "req_gunnar_haddock_1",
+      "ask": "Hit my thumb again. Fried haddock is the only cure. Two of them.",
       "type": "request",
       "chapter": "ch3",
       "title": "Shipwright's Fry-Up",
@@ -70,6 +76,7 @@
     },
     {
       "id": "req_ebbe_sardines_1",
+      "ask": "My jar of sardines is empty, and there's weather coming. Four fresh ones?",
       "type": "request",
       "chapter": "prologue",
       "title": "Tin of Sardines",
@@ -81,6 +88,7 @@
     },
     {
       "id": "req_ebbe_herring_1",
+      "ask": "The wind turns east soon. Get me three herring before it does, will you?",
       "type": "request",
       "chapter": "prologue",
       "title": "Mustard Herring Jar",
@@ -92,6 +100,7 @@
     },
     {
       "id": "req_ebbe_talk_1",
+      "ask": "You can't read a barometer, can you? Stay a moment and I'll show you.",
       "type": "request",
       "chapter": "prologue",
       "title": "Read the Glass",
@@ -103,6 +112,7 @@
     },
     {
       "id": "req_haddad_squid_1",
+      "ask": "I need to look at one squid from the Kelp Trench. One. I'll be very quick.",
       "type": "request",
       "chapter": "ch3",
       "title": "Kelp Trench Survey",
@@ -114,6 +124,7 @@
     },
     {
       "id": "req_haddad_journal_1",
+      "ask": "If you write down five kinds of fish, I can finally start a proper chart. Would you?",
       "type": "request",
       "chapter": "ch1",
       "title": "Field Log Check",
@@ -126,6 +137,7 @@
     },
     {
       "id": "req_haddad_wrasse_1",
+      "ask": "Where there's wrasse, the kelp is healthy. Could you check for me? Two are enough.",
       "type": "request",
       "chapter": "ch2",
       "title": "Kelp Bed Sample",
@@ -137,6 +149,7 @@
     },
     {
       "id": "req_moen_flounder_1",
+      "ask": "I'm having the council for supper. To supper, I mean. I could use two flounder.",
       "type": "request",
       "chapter": "ch1",
       "title": "Council Table Supper",
@@ -148,6 +161,7 @@
     },
     {
       "id": "req_moen_sales_1",
+      "ask": "The council thinks this quay is asleep. Sell $150 of fish and let me show them the ledger.",
       "type": "request",
       "chapter": "ch1",
       "title": "Busy Quay Ledger",
@@ -159,6 +173,7 @@
     },
     {
       "id": "req_juno_pollock_1",
+      "ask": "My crew is tired of crackers. Two pollock before the Friday crossing?",
       "type": "request",
       "chapter": "ch1",
       "title": "Ferry Galley Order",
@@ -170,6 +185,7 @@
     },
     {
       "id": "req_juno_whiting_1",
+      "ask": "It drizzles the whole way over. Two whiting would really cheer up the wheelhouse.",
       "type": "request",
       "chapter": "ch1",
       "title": "Crossing Lunchbox",
@@ -181,6 +197,7 @@
     },
     {
       "id": "req_juno_trip_1",
+      "ask": "Next time you send a boat out past the cove, tell me what the weather does there?",
       "type": "request",
       "chapter": "ch1",
       "title": "Outer Marker Run",
@@ -192,6 +209,7 @@
     },
     {
       "id": "req_mara_garfish_1",
+      "ask": "There are no garfish left in this cove. I looked. Go on, prove me wrong.",
       "type": "request",
       "chapter": "prologue",
       "title": "Friendly Pier Challenge",
@@ -203,6 +221,7 @@
     },
     {
       "id": "req_mara_bass_1",
+      "ask": "One sea bass, Grade B or better. If you can't, just say so. I'll be nice about it. For a day.",
       "type": "request",
       "chapter": "ch2",
       "title": "Rival's Pride",
@@ -214,6 +233,7 @@
     },
     {
       "id": "req_hal_lumpfish_1",
+      "ask": "I bet my pipe there are still lumpfish at Seal Rocks. Help an old man keep his pipe?",
       "type": "request",
       "chapter": "ch3",
       "title": "Old Sea Tale",
@@ -225,6 +245,7 @@
     },
     {
       "id": "req_hal_shallows_trip",
+      "ask": "Your deckhands are getting soft. Send them out to the Shallows before they forget the knots.",
       "type": "request",
       "chapter": "ch1",
       "title": "Keep the Crew Sharp",
@@ -236,6 +257,7 @@
     },
     {
       "id": "req_calder_wholesaler_1",
+      "ask": "Call it a test. Can a small pier deliver to the wholesaler on time? Twice would convince me.",
       "type": "request",
       "chapter": "ch2",
       "title": "Volume Test",
@@ -247,6 +269,7 @@
     },
     {
       "id": "req_pella_grade_a_1",
+      "ask": "My Sunday regulars want to see one perfect fish. Grade A, caught by hand. Do you have it in you?",
       "type": "request",
       "chapter": "ch1",
       "title": "Grade A Morning Catch",
@@ -258,6 +281,7 @@
     },
     {
       "id": "req_moen_hire_2",
+      "ask": "There are young people here with nothing to do. Hire one, and I'll sleep better.",
       "type": "request",
       "chapter": "ch1",
       "title": "Local Jobs",
@@ -269,6 +293,7 @@
     },
     {
       "id": "req_gunnar_bream_1",
+      "ask": "The glue pot fell in my supper. Twice. Two bream and we never speak of it.",
       "type": "request",
       "chapter": "ch2",
       "title": "Bream for the Bench",
@@ -281,6 +306,7 @@
     },
     {
       "id": "req_gunnar_reel_1",
+      "ask": "I can hear your reel from my bed. Buy a better one. Please.",
       "type": "request",
       "chapter": "ch2",
       "title": "A Smoother Reel",
@@ -293,6 +319,7 @@
     },
     {
       "id": "req_ebbe_night_1",
+      "ask": "I'll keep the lamp, you keep the rod. Three fish from the dark water?",
       "type": "request",
       "chapter": "ch2",
       "title": "Supper by Lamplight",
@@ -305,6 +332,7 @@
     },
     {
       "id": "req_hal_shelf_run",
+      "ask": "I'd like to know how the swell runs out on the Outer Shelf. Send a boat and tell me?",
       "type": "request",
       "chapter": "ch2",
       "title": "Weather Eye",
@@ -316,6 +344,7 @@
     },
     {
       "id": "req_pella_haddock_1",
+      "ask": "The queue goes out of the door on Fridays. Three haddock, quick, before they start eating the menus.",
       "type": "request",
       "chapter": "ch3",
       "title": "Friday Fish Supper",
@@ -328,6 +357,7 @@
     },
     {
       "id": "req_hal_seal_trip",
+      "ask": "I lost a good pipe off Seal Rocks once. If you send a boat that way, have them look down.",
       "type": "request",
       "chapter": "ch3",
       "title": "Past the Seals",
@@ -339,6 +369,7 @@
     },
     {
       "id": "req_haddad_journal_2",
+      "ask": "The council likes round numbers. Twelve kinds of fish would look wonderful on a chart.",
       "type": "request",
       "chapter": "ch3",
       "title": "Twelve for the Council",
@@ -351,6 +382,7 @@
     },
     {
       "id": "req_moen_ice_house",
+      "ask": "The ice house has had no roof since the ferry strike. I'd so like to see it working again.",
       "type": "request",
       "chapter": "ch3",
       "title": "Cold Blocks for the Quay",
@@ -363,6 +395,7 @@
     },
     {
       "id": "req_juno_ling_1",
+      "ask": "Long crossing ahead. It needs a thick stew, and a thick stew needs ling. Two?",
       "type": "request",
       "chapter": "ch4",
       "title": "Galley Stew",
@@ -375,6 +408,7 @@
     },
     {
       "id": "req_moen_redfish_1",
+      "ask": "The regatta must have redfish. Nobody knows why. I've stopped asking. Three, please.",
       "type": "request",
       "chapter": "ch4",
       "title": "Red for the Regatta",
@@ -387,6 +421,7 @@
     },
     {
       "id": "req_mara_tuna_1",
+      "ask": "See this photo? That tuna is longer than the boat. Catch me one like it and I'll shut up for a week.",
       "type": "request",
       "chapter": "ch4",
       "title": "One Big Summer",
@@ -399,6 +434,7 @@
     },
     {
       "id": "req_juno_smoked_1",
+      "ask": "Smoked fish never complains about the waves. Get six moving and I'll clear a shelf for you.",
       "type": "request",
       "chapter": "ch4",
       "title": "Crates That Travel",
@@ -411,6 +447,7 @@
     },
     {
       "id": "req_gunnar_slipway",
+      "ask": "Everybody in my trade has fallen on that slipway. I did it twice last week. Help me clear it?",
       "type": "request",
       "chapter": "ch4",
       "title": "Clear the Slip",
@@ -423,6 +460,7 @@
     },
     {
       "id": "req_pella_soup_1",
+      "ask": "There's a cold wind coming and my big pot is empty. Come and cook with me?",
       "type": "request",
       "chapter": "ch2",
       "title": "Soup for the Slope",
@@ -435,6 +473,7 @@
     },
     {
       "id": "req_moen_dinner_1",
+      "ask": "Three council members are coming to look at the harbor. Hungry people vote badly. Will you cook?",
       "type": "request",
       "chapter": "ch3",
       "title": "Dinner for the Council",
@@ -447,6 +486,7 @@
     },
     {
       "id": "req_pella_ledger_1",
+      "ask": "I made a bet that we can sell $600 of fish in two weeks. Don't let me lose to that auctioneer.",
       "type": "request",
       "chapter": "ch4",
       "title": "A Good Fortnight",
@@ -458,6 +498,7 @@
     },
     {
       "id": "req_haddad_tusk_1",
+      "ask": "There's one page left in my notebook. I've been saving it for tusk. Two of them?",
       "type": "request",
       "chapter": "finale",
       "title": "Lamps in the Deep",
@@ -470,6 +511,7 @@
     },
     {
       "id": "req_ebbe_conger_1",
+      "ask": "A conger once pulled the oil can out of my hands. I'd like to see one lose for a change.",
       "type": "request",
       "chapter": "finale",
       "title": "Keeper's Eel",
@@ -482,6 +524,7 @@
     },
     {
       "id": "req_hal_monkfish_1",
+      "ask": "The boat club voted me the ugliest thing on this quay. Find me a monkfish. I want a second vote.",
       "type": "request",
       "chapter": "finale",
       "title": "Uglier Than Hal",
@@ -494,6 +537,7 @@
     },
     {
       "id": "req_pella_feast_1",
+      "ask": "The night before the vote we all eat at one table. I need four smoked fish for it.",
       "type": "request",
       "chapter": "finale",
       "title": "The Long Table",
@@ -506,6 +550,7 @@
     },
     {
       "id": "req_moen_books_1",
+      "ask": "The council counts coins before it counts hands. Can you show them $1,500 of honest fish?",
       "type": "request",
       "chapter": "finale",
       "title": "Closing the Books",

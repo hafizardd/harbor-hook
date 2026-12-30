@@ -25,6 +25,10 @@ var on_foot: bool = false
 var said: Dictionary = {}
 ## "staff_id:action" -> total_days it was last done.
 var done: Dictionary = {}
+## npc id -> total_days on which the player said "not now".
+var later: Dictionary = {}
+## The day somebody last came over by themselves.
+var visit_day: int = -1
 ## staff id -> how many of their own stories were told.
 var stories: Dictionary = {}
 
@@ -49,12 +53,71 @@ func talk_to(npc_id: String) -> bool:
 	var npc := s.town.get_npc(npc_id)
 	if npc.is_empty():
 		return false
+	var scene := s.quests.awaited_scene(npc_id)
+	if scene != "":
+		s.story.record_talk(npc_id, scene)
+		return s.story.request_dialogue(scene)
 	var intro := str(npc.get("default_dialogue", ""))
 	if intro != "" and not s.story.has_seen_dialogue(intro):
 		s.story.record_talk(npc_id, intro)
 		return s.story.request_dialogue(intro)
 	s.story.record_talk(npc_id, intro)
-	return s.story.play_lines(TALK_ID, town_dialogue(npc_id))
+	var ask := ask_dialogue(npc_id) if mark_of(npc_id) == "ask" else {}
+	return s.story.play_lines(TALK_ID, ask if not ask.is_empty() else town_dialogue(npc_id))
+
+
+## What shows over somebody's head: "ready" (they wait for something you have),
+## "ask" (they want to ask you something), or "".
+func mark_of(npc_id: String) -> String:
+	var s := sim()
+	if s.story.is_over() or int(s.story.get_flag(SimStory.TUTORIAL_FLAG, -1)) >= 0:
+		return ""
+	if s.quests.awaited_scene(npc_id) != "" or not s.quests.hand_over_for(npc_id).is_empty():
+		return "ready"
+	if int(later.get(npc_id, -1)) == s.calendar.total_days or not is_known(npc_id):
+		return ""
+	return "ask" if s.quests.next_heart_quest(npc_id) != "" or not s.quests.board_offer_of(npc_id).is_empty() else ""
+
+
+## Calder Voss is a stranger until the story brings him.
+func is_known(npc_id: String) -> bool:
+	return npc_id != "calder_voss" or bool(sim().town.npc_met.get(npc_id, false))
+
+
+## They ask in their own words; you say yes, or not now and they ask another day.
+func ask_dialogue(npc_id: String) -> Dictionary:
+	var s := sim()
+	var npc := s.town.get_npc(npc_id)
+	var quest_id := s.quests.next_heart_quest(npc_id)
+	var dialogue: Dictionary
+	if quest_id != "":
+		dialogue = s.story.get_dialogue(str(s.quests.get_quest_def(quest_id)["ask_dialogue"]))
+	else:
+		var offer := s.quests.board_offer_of(npc_id)
+		if offer.is_empty():
+			return {}
+		quest_id = str(offer["id"])
+		var words := str(s.quests.get_quest_def(quest_id).get("ask", ""))
+		if words == "": # a made-up request
+			var view := s.quests.get_offer_view(quest_id)
+			var obj: Dictionary = (view["objectives"] as Array)[0]
+			words = Loc.f("I could use %d %s, Grade %s or better. Would you have a look?", [int(obj["target"]),
+				Loc.t(str(s.species_db.get_by_id(str(obj["species_id"])).get("name", ""))), str(obj.get("min_grade", "D"))])
+		dialogue = {"title": str(offer["title"]), "lines": [{"speaker": str(npc["name"]), "npc_id": npc_id, "portrait": _portrait(npc), "text": words}]}
+	dialogue["id"] = TALK_ID
+	var last: Dictionary = (dialogue["lines"] as Array)[-1]
+	last.erase("end")
+	last["decide"] = true # skipping never says yes for you
+	last["choices"] = [
+		{"label": "Yes, leave it to me", "effects": [{"type": "accept_quest", "quest_id": quest_id}], "end": true},
+		{"label": "Not now", "effects": [{"type": "ask_later", "npc_id": npc_id}], "end": true},
+	]
+	return dialogue
+
+
+func ask_later(npc_id: String) -> void:
+	later[npc_id] = sim().calendar.total_days
+	sim().board_changed.emit()
 
 
 func town_dialogue(npc_id: String) -> Dictionary:
@@ -67,10 +130,15 @@ func town_dialogue(npc_id: String) -> Dictionary:
 	var choices: Array = [{"label": "Stay and chat", "effects": [{"type": "talk_hearts", "npc_id": npc_id}], "next_line": 1}]
 	var lines: Array = [say.call(pick(npc_id, town_lines.get(npc_id, []) as Array, _town_context(npc_id)), {"choices": choices})]
 	lines.append(say.call(pick(npc_id, town_lines.get(npc_id, []) as Array, _town_context(npc_id)), {"end": true}))
+	var deal := s.quests.hand_over_for(npc_id)
+	if not deal.is_empty():
+		choices.push_front({"label": Loc.f("Hand over %d %s", [int(deal["qty"]), Loc.t(str(deal["species_name"]))]), "next_line": lines.size(),
+			"effects": [{"type": "hand_over", "npc_id": npc_id}]})
+		lines.append(say.call("You remembered! Here, this is what the best buyer would have paid.", {"end": true}))
 	var gift := s.town.best_gift_crate(npc_id)
 	if not gift.is_empty() and not s.town.is_gifted_today(npc_id):
 		var loved := s.town.is_favorite_fish(npc_id, str(gift["species_id"]))
-		choices.append({"label": Loc.f("Give a fish: %s", str(gift["species_name"])), "next_line": 2,
+		choices.append({"label": Loc.f("Give a fish: %s", str(gift["species_name"])), "next_line": lines.size(),
 			"effects": [{"type": "gift", "npc_id": npc_id, "crate_id": int(gift["id"])}]})
 		lines.append(say.call(str(((gift_lines[npc_id] as Dictionary)["loved" if loved else "liked"] as Dictionary)["text"]), {"end": true}))
 	choices.append({"label": "Say goodbye", "effects": [], "end": true})
@@ -265,11 +333,13 @@ static func _between(value: int, raw: Variant) -> bool:
 # --- Save ---
 
 func to_dict() -> Dictionary:
-	return {"on_foot": on_foot, "said": said.duplicate(true), "done": done.duplicate(), "stories": stories.duplicate()}
+	return {"on_foot": on_foot, "said": said.duplicate(true), "done": done.duplicate(), "later": later.duplicate(), "visit_day": visit_day, "stories": stories.duplicate()}
 
 
 func from_dict(data: Dictionary) -> void:
 	on_foot = bool(data.get("on_foot", false))
 	said = SimModule.copy_dict(data.get("said", {}))
 	done = SimModule.copy_dict(data.get("done", {}))
+	later = SimModule.copy_dict(data.get("later", {}))
+	visit_day = int(data.get("visit_day", -1))
 	stories = SimModule.copy_dict(data.get("stories", {}))

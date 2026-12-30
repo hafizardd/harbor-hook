@@ -1,0 +1,922 @@
+{
+  "version": 1,
+  "quests": [
+    {
+      "id": "heart_pella_3",
+      "type": "heart",
+      "chapter": "ch1",
+      "hearts": 3,
+      "order": 3,
+      "title": "The Friday Chair",
+      "giver": "pella",
+      "description": "Pella keeps a chair free every Friday. It belongs to her brother Tor, who left with the fleet.",
+      "ask_dialogue": "heart_pella_3_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "find",
+          "label": "Find Pella's letter by the boat club",
+          "target": 1,
+          "at": [
+            9.6,
+            -13.6
+          ],
+          "prop": "letter",
+          "thing": "Pella's letter"
+        },
+        {
+          "id": "o1",
+          "kind": "talk",
+          "label": "Ask Juno to take it to the mainland",
+          "target": 1,
+          "npc_id": "juno_park",
+          "dialogue_id": "heart_pella_3_juno_park"
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Pella",
+          "npc_id": "pella",
+          "dialogue_id": "heart_pella_3_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 160,
+        "know_how": 6,
+        "hearts": {
+          "pella": 0.5
+        }
+      }
+    },
+    {
+      "id": "heart_pella_4",
+      "type": "heart",
+      "chapter": "ch1",
+      "hearts": 4,
+      "order": 4,
+      "title": "The Soup Is On",
+      "giver": "pella",
+      "description": "Tor wrote back. Pella wants a real supper on the stove when his ferry comes in.",
+      "ask_dialogue": "heart_pella_4_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "find",
+          "label": "Find the blue bowl on the beach by the ferry",
+          "target": 1,
+          "at": [
+            -13.6,
+            1.7
+          ],
+          "prop": "bowl",
+          "thing": "The blue bowl"
+        },
+        {
+          "id": "o1",
+          "kind": "cook",
+          "label": "Cook 2 dishes in Pella's kitchen",
+          "target": 2
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Pella",
+          "npc_id": "pella",
+          "dialogue_id": "heart_pella_4_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 320,
+        "know_how": 10,
+        "reputation": 0.05,
+        "hearts": {
+          "pella": 0.7
+        }
+      }
+    },
+    {
+      "id": "heart_gunnar_3",
+      "type": "heart",
+      "chapter": "ch1",
+      "hearts": 3,
+      "order": 3,
+      "title": "The Name on the Stern",
+      "giver": "gunnar",
+      "description": "Your boat once had a name. Gunnar carved it, and the board broke in two.",
+      "ask_dialogue": "heart_gunnar_3_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "find",
+          "label": "Find the first half by the slipway",
+          "target": 1,
+          "at": [
+            -13.4,
+            -5.2
+          ],
+          "prop": "plank",
+          "thing": "Half a name board"
+        },
+        {
+          "id": "o1",
+          "kind": "find",
+          "label": "Find the other half on the headland",
+          "target": 1,
+          "at": [
+            12.6,
+            -3.6
+          ],
+          "prop": "plank",
+          "thing": "Half a name board"
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Gunnar",
+          "npc_id": "gunnar",
+          "dialogue_id": "heart_gunnar_3_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 170,
+        "know_how": 6,
+        "hearts": {
+          "gunnar": 0.5
+        }
+      }
+    },
+    {
+      "id": "heart_gunnar_4",
+      "type": "heart",
+      "chapter": "ch2",
+      "hearts": 4,
+      "order": 4,
+      "title": "Steady Hands",
+      "giver": "gunnar",
+      "description": "Gunnar's hands have started to shake. He would rather nobody knew.",
+      "ask_dialogue": "heart_gunnar_4_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "find",
+          "label": "Find the chisel on the quay",
+          "target": 1,
+          "at": [
+            -9.2,
+            -6.6
+          ],
+          "prop": "tool",
+          "thing": "Gunnar's chisel"
+        },
+        {
+          "id": "o1",
+          "kind": "talk",
+          "label": "Ask Captain Hal, without saying a name",
+          "target": 1,
+          "npc_id": "captain_hal",
+          "dialogue_id": "heart_gunnar_4_captain_hal"
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Gunnar",
+          "npc_id": "gunnar",
+          "dialogue_id": "heart_gunnar_4_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 330,
+        "know_how": 12,
+        "hearts": {
+          "gunnar": 0.7
+        }
+      }
+    },
+    {
+      "id": "heart_old_ebbe_3",
+      "type": "heart",
+      "chapter": "ch1",
+      "hearts": 3,
+      "order": 3,
+      "title": "The Night of the Bell",
+      "giver": "old_ebbe",
+      "description": "Something happened the night the lamp went out. Ebbe has never told it.",
+      "ask_dialogue": "heart_old_ebbe_3_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "find",
+          "label": "Find Ebbe's page by the church",
+          "target": 1,
+          "at": [
+            0.4,
+            -16.9
+          ],
+          "prop": "letter",
+          "thing": "A page from the lamp log"
+        },
+        {
+          "id": "o1",
+          "kind": "catch",
+          "label": "Catch 2 fish at night",
+          "target": 2,
+          "night_only": true
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Ebbe",
+          "npc_id": "old_ebbe",
+          "dialogue_id": "heart_old_ebbe_3_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 170,
+        "know_how": 8,
+        "hearts": {
+          "old_ebbe": 0.5
+        }
+      }
+    },
+    {
+      "id": "heart_old_ebbe_4",
+      "type": "heart",
+      "chapter": "ch2",
+      "hearts": 4,
+      "order": 4,
+      "title": "A Keeper After Me",
+      "giver": "old_ebbe",
+      "description": "Ebbe is looking for somebody to look after the light when he can't.",
+      "ask_dialogue": "heart_old_ebbe_4_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "find",
+          "label": "Find the second key on the headland",
+          "target": 1,
+          "at": [
+            10.4,
+            -5.0
+          ],
+          "prop": "key",
+          "thing": "The lighthouse key"
+        },
+        {
+          "id": "o1",
+          "kind": "talk",
+          "label": "Ask Juno about the light",
+          "target": 1,
+          "npc_id": "juno_park",
+          "dialogue_id": "heart_old_ebbe_4_juno_park"
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Ebbe",
+          "npc_id": "old_ebbe",
+          "dialogue_id": "heart_old_ebbe_4_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 330,
+        "know_how": 12,
+        "hearts": {
+          "old_ebbe": 0.7
+        }
+      }
+    },
+    {
+      "id": "heart_noor_haddad_3",
+      "type": "heart",
+      "chapter": "ch1",
+      "hearts": 3,
+      "order": 3,
+      "title": "Three Wet Pages",
+      "giver": "noor_haddad",
+      "description": "The wind took three pages from Noor's notebook.",
+      "ask_dialogue": "heart_noor_haddad_3_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "find",
+          "label": "Find a page on the square",
+          "target": 1,
+          "at": [
+            1.9,
+            -11.7
+          ],
+          "prop": "letter",
+          "thing": "A wet page"
+        },
+        {
+          "id": "o1",
+          "kind": "find",
+          "label": "Find a page below the café",
+          "target": 1,
+          "at": [
+            -6.2,
+            -9.2
+          ],
+          "prop": "letter",
+          "thing": "A wet page"
+        },
+        {
+          "id": "o2",
+          "kind": "find",
+          "label": "Find a page on the festival green",
+          "target": 1,
+          "at": [
+            2.4,
+            -14.9
+          ],
+          "prop": "letter",
+          "thing": "A wet page"
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Noor",
+          "npc_id": "noor_haddad",
+          "dialogue_id": "heart_noor_haddad_3_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 170,
+        "know_how": 9,
+        "hearts": {
+          "noor_haddad": 0.5
+        }
+      }
+    },
+    {
+      "id": "heart_noor_haddad_4",
+      "type": "heart",
+      "chapter": "ch3",
+      "hearts": 4,
+      "order": 4,
+      "title": "The Number They Wanted",
+      "giver": "noor_haddad",
+      "description": "Northgate offered Noor money for a kinder number.",
+      "ask_dialogue": "heart_noor_haddad_4_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "find",
+          "label": "Fetch the sample bottle at the ferry pier",
+          "target": 1,
+          "at": [
+            -14.2,
+            2.4
+          ],
+          "prop": "bottle",
+          "thing": "A sample bottle"
+        },
+        {
+          "id": "o1",
+          "kind": "find",
+          "label": "Fetch the sample bottle on your pier",
+          "target": 1,
+          "at": [
+            4.4,
+            5.6
+          ],
+          "prop": "bottle",
+          "thing": "A sample bottle"
+        },
+        {
+          "id": "o2",
+          "kind": "talk",
+          "label": "Tell Ingrid that Noor is coming",
+          "target": 1,
+          "npc_id": "mayor_moen",
+          "dialogue_id": "heart_noor_haddad_4_mayor_moen"
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Noor",
+          "npc_id": "noor_haddad",
+          "dialogue_id": "heart_noor_haddad_4_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 340,
+        "know_how": 14,
+        "reputation": 0.05,
+        "hearts": {
+          "noor_haddad": 0.7
+        }
+      }
+    },
+    {
+      "id": "heart_mayor_moen_3",
+      "type": "heart",
+      "chapter": "ch1",
+      "hearts": 3,
+      "order": 3,
+      "title": "The Dark Windows",
+      "giver": "mayor_moen",
+      "description": "Ingrid keeps a list of every dark window in town.",
+      "ask_dialogue": "heart_mayor_moen_3_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "find",
+          "label": "Look at the net-maker's cottage",
+          "target": 1,
+          "at": [
+            -9.3,
+            -13.4
+          ],
+          "prop": "look",
+          "thing": "A dark window"
+        },
+        {
+          "id": "o1",
+          "kind": "find",
+          "label": "Look at the house by the west stairs",
+          "target": 1,
+          "at": [
+            -10.6,
+            -9.7
+          ],
+          "prop": "look",
+          "thing": "A dark window"
+        },
+        {
+          "id": "o2",
+          "kind": "find",
+          "label": "Look at the last house before the church",
+          "target": 1,
+          "at": [
+            -1.9,
+            -15.9
+          ],
+          "prop": "look",
+          "thing": "A dark window"
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Ingrid",
+          "npc_id": "mayor_moen",
+          "dialogue_id": "heart_mayor_moen_3_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 170,
+        "know_how": 5,
+        "reputation": 0.05,
+        "hearts": {
+          "mayor_moen": 0.5
+        }
+      }
+    },
+    {
+      "id": "heart_mayor_moen_4",
+      "type": "heart",
+      "chapter": "ch2",
+      "hearts": 4,
+      "order": 4,
+      "title": "Not My Speech",
+      "giver": "mayor_moen",
+      "description": "Ingrid must speak for the island and has lost the words.",
+      "ask_dialogue": "heart_mayor_moen_4_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "talk",
+          "label": "Ask Pella why she stayed",
+          "target": 1,
+          "npc_id": "pella",
+          "dialogue_id": "heart_mayor_moen_4_pella"
+        },
+        {
+          "id": "o1",
+          "kind": "talk",
+          "label": "Ask Captain Hal why he stayed",
+          "target": 1,
+          "npc_id": "captain_hal",
+          "dialogue_id": "heart_mayor_moen_4_captain_hal"
+        },
+        {
+          "id": "o2",
+          "kind": "talk",
+          "label": "Ask Old Ebbe why he stayed",
+          "target": 1,
+          "npc_id": "old_ebbe",
+          "dialogue_id": "heart_mayor_moen_4_old_ebbe"
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Ingrid",
+          "npc_id": "mayor_moen",
+          "dialogue_id": "heart_mayor_moen_4_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 330,
+        "know_how": 8,
+        "reputation": 0.08,
+        "hearts": {
+          "mayor_moen": 0.7
+        }
+      }
+    },
+    {
+      "id": "heart_juno_park_3",
+      "type": "heart",
+      "chapter": "ch1",
+      "hearts": 3,
+      "order": 3,
+      "title": "Ten Years Late",
+      "giver": "juno_park",
+      "description": "A parcel has been lying at the ferry pier for ten years.",
+      "ask_dialogue": "heart_juno_park_3_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "find",
+          "label": "Find the parcel at the ferry pier",
+          "target": 1,
+          "at": [
+            -15.2,
+            1.5
+          ],
+          "prop": "box",
+          "thing": "A dusty parcel"
+        },
+        {
+          "id": "o1",
+          "kind": "talk",
+          "label": "Bring the parcel to Old Ebbe",
+          "target": 1,
+          "npc_id": "old_ebbe",
+          "dialogue_id": "heart_juno_park_3_old_ebbe"
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Juno",
+          "npc_id": "juno_park",
+          "dialogue_id": "heart_juno_park_3_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 170,
+        "know_how": 6,
+        "hearts": {
+          "juno_park": 0.5
+        }
+      }
+    },
+    {
+      "id": "heart_juno_park_4",
+      "type": "heart",
+      "chapter": "ch3",
+      "hearts": 4,
+      "order": 4,
+      "title": "The Bigger Ferry",
+      "giver": "juno_park",
+      "description": "Juno has been offered a bigger ship, far from here.",
+      "ask_dialogue": "heart_juno_park_4_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "find",
+          "label": "Find the whistle by the festival stage",
+          "target": 1,
+          "at": [
+            -4.4,
+            -15.6
+          ],
+          "prop": "key",
+          "thing": "A tin whistle"
+        },
+        {
+          "id": "o1",
+          "kind": "talk",
+          "label": "Ask Pella about people who leave",
+          "target": 1,
+          "npc_id": "pella",
+          "dialogue_id": "heart_juno_park_4_pella"
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Juno",
+          "npc_id": "juno_park",
+          "dialogue_id": "heart_juno_park_4_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 340,
+        "know_how": 10,
+        "hearts": {
+          "juno_park": 0.7
+        }
+      }
+    },
+    {
+      "id": "heart_mara_quinn_3",
+      "type": "heart",
+      "chapter": "ch1",
+      "hearts": 3,
+      "order": 3,
+      "title": "The Scratched Name",
+      "giver": "mara_quinn",
+      "description": "One name on the Harbor Cup has been scratched out.",
+      "ask_dialogue": "heart_mara_quinn_3_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "find",
+          "label": "Find the old foot of the cup by the stage",
+          "target": 1,
+          "at": [
+            -6.7,
+            -15.2
+          ],
+          "prop": "cup",
+          "thing": "The old foot of the cup"
+        },
+        {
+          "id": "o1",
+          "kind": "talk",
+          "label": "Ask Captain Hal about that festival",
+          "target": 1,
+          "npc_id": "captain_hal",
+          "dialogue_id": "heart_mara_quinn_3_captain_hal"
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Mara",
+          "npc_id": "mara_quinn",
+          "dialogue_id": "heart_mara_quinn_3_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 170,
+        "know_how": 5,
+        "reputation": 0.04,
+        "hearts": {
+          "mara_quinn": 0.5
+        }
+      }
+    },
+    {
+      "id": "heart_mara_quinn_4",
+      "type": "heart",
+      "chapter": "ch2",
+      "hearts": 4,
+      "order": 4,
+      "title": "No Audience",
+      "giver": "mara_quinn",
+      "description": "Mara wants one contest without scales, cup or crowd.",
+      "ask_dialogue": "heart_mara_quinn_4_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "catch",
+          "label": "Catch 3 fish of Grade B or better by hand",
+          "target": 3,
+          "min_grade": "B",
+          "hand_caught": true
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Mara",
+          "npc_id": "mara_quinn",
+          "dialogue_id": "heart_mara_quinn_4_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 300,
+        "know_how": 12,
+        "hearts": {
+          "mara_quinn": 0.7
+        }
+      }
+    },
+    {
+      "id": "heart_captain_hal_3",
+      "type": "heart",
+      "chapter": "ch1",
+      "hearts": 3,
+      "order": 3,
+      "title": "Seven Hooks",
+      "giver": "captain_hal",
+      "description": "Seven hooks hang in the old boat club, one for each of Hal's crew.",
+      "ask_dialogue": "heart_captain_hal_3_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "find",
+          "label": "Find the coat board behind the boat club",
+          "target": 1,
+          "at": [
+            12.1,
+            -13.4
+          ],
+          "prop": "plank",
+          "thing": "The coat board"
+        },
+        {
+          "id": "o1",
+          "kind": "talk",
+          "label": "Ask Old Ebbe for the seventh name",
+          "target": 1,
+          "npc_id": "old_ebbe",
+          "dialogue_id": "heart_captain_hal_3_old_ebbe"
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Hal",
+          "npc_id": "captain_hal",
+          "dialogue_id": "heart_captain_hal_3_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 170,
+        "know_how": 7,
+        "hearts": {
+          "captain_hal": 0.5
+        }
+      }
+    },
+    {
+      "id": "heart_captain_hal_4",
+      "type": "heart",
+      "chapter": "ch2",
+      "hearts": 4,
+      "order": 4,
+      "title": "How the Storm Ends",
+      "giver": "captain_hal",
+      "description": "Hal tells the storm story a new way every time. Ebbe wrote down the real one.",
+      "ask_dialogue": "heart_captain_hal_4_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "find",
+          "label": "Find the old lamp log by the lighthouse",
+          "target": 1,
+          "at": [
+            14.2,
+            -5.9
+          ],
+          "prop": "book",
+          "thing": "The old lamp log"
+        },
+        {
+          "id": "o1",
+          "kind": "talk",
+          "label": "Ask Ebbe what light it was",
+          "target": 1,
+          "npc_id": "old_ebbe",
+          "dialogue_id": "heart_captain_hal_4_old_ebbe"
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Hal",
+          "npc_id": "captain_hal",
+          "dialogue_id": "heart_captain_hal_4_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 330,
+        "know_how": 12,
+        "hearts": {
+          "captain_hal": 0.7
+        }
+      }
+    },
+    {
+      "id": "heart_calder_voss_3",
+      "type": "heart",
+      "chapter": "ch3",
+      "hearts": 3,
+      "order": 3,
+      "title": "Clean Boots",
+      "giver": "calder_voss",
+      "description": "Calder Voss has lost something, and he asks you, of all people.",
+      "ask_dialogue": "heart_calder_voss_3_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "find",
+          "label": "Find the photograph by the slipway",
+          "target": 1,
+          "at": [
+            -15.0,
+            -3.9
+          ],
+          "prop": "letter",
+          "thing": "A small photograph"
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Calder",
+          "npc_id": "calder_voss",
+          "dialogue_id": "heart_calder_voss_3_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 250,
+        "know_how": 6,
+        "hearts": {
+          "calder_voss": 0.5
+        }
+      }
+    },
+    {
+      "id": "heart_calder_voss_4",
+      "type": "heart",
+      "chapter": "ch4",
+      "hearts": 4,
+      "order": 4,
+      "title": "The Second Folder",
+      "giver": "calder_voss",
+      "description": "Calder has two folders. He would like you to have the other one.",
+      "ask_dialogue": "heart_calder_voss_4_ask",
+      "objectives": [
+        {
+          "id": "o0",
+          "kind": "find",
+          "label": "Find the folder on the ferry quay",
+          "target": 1,
+          "at": [
+            -15.8,
+            0.3
+          ],
+          "prop": "book",
+          "thing": "A grey folder"
+        },
+        {
+          "id": "o1",
+          "kind": "talk",
+          "label": "Show the folder to Noor",
+          "target": 1,
+          "npc_id": "noor_haddad",
+          "dialogue_id": "heart_calder_voss_4_noor_haddad"
+        },
+        {
+          "id": "back",
+          "kind": "talk",
+          "label": "Go back to Calder",
+          "npc_id": "calder_voss",
+          "dialogue_id": "heart_calder_voss_4_end",
+          "last": true,
+          "target": 1
+        }
+      ],
+      "rewards": {
+        "money": 380,
+        "know_how": 12,
+        "reputation": 0.06,
+        "hearts": {
+          "calder_voss": 0.7
+        }
+      }
+    }
+  ]
+}

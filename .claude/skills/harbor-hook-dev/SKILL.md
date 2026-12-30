@@ -27,6 +27,7 @@ or any new asset, also read `../harbor-hook-assets/SKILL.md`.
 | `game/sim/modules/unlocks.gd`, `data/unlocks.json` | Tasks that open gear, boats, parts, buildings, buyers and grounds. Tests that stage late-game things call `sim.unlocks.open_all()` |
 | `game/scripts/harbor_walk.gd`, `walker.gd`, `walk_map.gd` | Walking the harbor (`R`): the controller, the player's body, and the grid that says where people can stand. New buildings and props must be known to `WalkMap` (`verify_m36_walking`) |
 | `game/scripts/townsfolk.gd`, `data/townsfolk.json`, `sim/modules/talk.gd`, `data/talk.json` | Daily routines of the nine named people, and what they and the crew say |
+| `game/data/quests/hearts.json`, `data/dialogue/hearts.json`, `scripts/walk_finds.gd` | Personal stories at 3 and 4 hearts and the things they hide in the harbor. `find` objectives need a spot people can walk to (`verify_m37_heart_quests` checks every one) |
 | `game/tests/verify_*.gd` | Headless test scripts, one per milestone (33 scripts up to `verify_m16_*`) |
 | `game/tools/*.gd` | Dev scripts: screenshots (`capture*.gd`), fish-card & crew-portrait renders, playtest report, `balance_run.gd` (auto-plays the story; run it after changing prices, rewards or requirements) |
 | `tools/` | Test runner, asset exporter, skill sync |

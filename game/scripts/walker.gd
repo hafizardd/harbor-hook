@@ -104,6 +104,11 @@ func show_marker(on: bool) -> void:
 	_marker.visible = on
 
 
+func pick_up() -> void:
+	if _anim != null:
+		_anim.trigger_oneshot("PickUp", "Idle")
+
+
 func celebrate() -> void:
 	if _anim != null:
 		_anim.set_state("Celebrate")

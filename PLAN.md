@@ -195,6 +195,8 @@ sections, this one counts.
 | On foot | `R` (or the person button beside the views) puts you in the harbor: walk with WASD or a click, `Shift` runs, `E` uses what the paper tag names. A new game starts on foot; the view from above stays one key away and does everything it did before. Only the harbor and town are walked, not the branches (`HarborWalk`, `WalkMap`, `Walker`, #306). |
 | Townsfolk | The nine named people keep daily routines (`data/townsfolk.json`) and are talked to where they stand; the Town panel's Talk button still works. What they say follows hearts, season, weather, time and story (`SimTalk`, `data/talk.json`, #306). |
 | Crew | Every hand can be talked to: praise, a meal, or their home story, once a day (#301). |
+| Side quests | People ask in person: "!" over somebody with a question, "?" over somebody who waits for what you have, in the harbor and in the Town panel. "Not now" is fine, they ask again another day. Once a day somebody may walk up to you. Fish a person asked for can be handed over in the talk. The Notice Board holds two requests (it was three) and at most one made-up errand (#305). |
+| Personal stories | Each of the nine named people has a story at 3 hearts and one at 4 (`data/quests/hearts.json`, `data/dialogue/hearts.json`), with scenes of their own and things to find on foot (`WalkFinds`). They are offered in person only and never touch the endings (#306). |
 
 ---
 

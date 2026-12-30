@@ -427,7 +427,7 @@ func _test_contracts() -> void:
 
 func _test_quest_jump_catalog() -> void:
 	var sim := _new_game(2090)
-	var valid_panels: Array[String] = ["fish", "market", "staff", "town", "build", "netloft", "boatshed", "journal", "trip", "chart"]
+	var valid_panels: Array[String] = ["fish", "market", "staff", "town", "build", "netloft", "boatshed", "journal", "trip", "chart", "walk"]
 	var total_objs := 0
 	for qid_var: Variant in sim.quests.catalog:
 		var q: Dictionary = sim.quests.catalog[qid_var] as Dictionary
