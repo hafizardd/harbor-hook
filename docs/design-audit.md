@@ -1,4 +1,4 @@
-# Design audit: spacing, borders and corners (#310)
+# Design audit: text, spacing, borders and corners (#310)
 
 Every number for space, borders and corners in the UI scripts and
 `harbor_theme.tres`, counted on 2026-12-30 with `node tools/check-ui-scale.mjs --count`.
@@ -8,6 +8,7 @@ Every number for space, borders and corners in the UI scripts and
 | Space (gaps, padding, margins) | 23 | 543 | 8: 0, 2, 4, 6, 8, 12, 16, 24 |
 | Border | 5 | 4 | 4: 0, 1, 2, 3 |
 | Corner | 17 | 114 | 7: 0, 2, 4, 6, 8, 12, 99 |
+| Text size | 24 | 445 | 7: 12, 14, 16, 20, 24, 28, 56 |
 
 Two numbers stay off the scale on purpose and say why on their line: the red
 margin line of the Quest Journal, and Gunnar's note, which keeps clear of the dock.
@@ -25,20 +26,21 @@ Before on the left, after on the right:
 ![Crew and Town](mockups/design-audit/panels.jpg)
 ![Popups](mockups/design-audit/popups.jpg)
 
-## Waiting for approval
+## Approved and built
 
-These change how the game looks, so they are proposals and are not built:
+The user approved these three on 2026-12-30. The pictures show the harbor before
+on the left and after on the right.
 
-1. **Text sizes.** The code uses 15 sizes, from 10 to 56 px, and 76 of the sizes
-   written in it are under 12 px. Proposed: 12, 14, 16, 20, 24 and 28 (56 for the
-   game's title). The smallest text gets bigger; Plan Trip then needs a little more room.
-   ![Text sizes](mockups/design-audit/proposal-1-text-sizes.jpg)
-2. **Popup titles and main buttons.** Panels use Alfa Slab One and `#C24412`;
-   popups, menus and notes use Nunito and a brighter orange. Proposed: the
-   lettering and the orange of the panels everywhere.
-   ![Popups](mockups/design-audit/proposal-2-popups.jpg)
-3. **Trophy Aquarium and Harbors & Freight** are the last two panels without a
-   harbor object around them. Proposed: the wooden frame, title and tabs of the others.
-   ![Panels](mockups/design-audit/proposal-3-panels.jpg)
+1. **Text sizes.** Six sizes, and 56 for the game's name. Nothing is under 12 px,
+   where 157 texts were before. Plan Trip is 76 px wider, so its table and crew
+   have room. Net Loft and Boat Shed gave up a few pixels of picture so they still
+   fit without scrolling at 1280x720.
+   ![Plan Trip](mockups/design-audit/built-text.jpg)
+2. **Popup titles and main buttons.** Popups, menus, notes and the result cards
+   use Alfa Slab One and `#C24412` like the panels. There is one orange in the
+   interface now. The game's name on the title screen stays as it was: it is the logo.
+3. **Trophy Aquarium and Harbors & Freight** have the wooden frame, title and tabs
+   of the other panels.
+   ![Panels](mockups/design-audit/built-frames.jpg)
 
-No icon needs to change.
+No icon changed.

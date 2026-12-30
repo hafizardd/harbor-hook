@@ -158,7 +158,7 @@ func _build_ui() -> void:
 	_history_btn.name = "DialogueHistoryButton"
 	_history_btn.text = "Log"
 	_history_btn.custom_minimum_size = Vector2(0, 26)
-	_history_btn.add_theme_font_size_override("font_size", 11)
+	_history_btn.add_theme_font_size_override("font_size", 12)
 	_history_btn.pressed.connect(toggle_history)
 	head.add_child(_history_btn)
 
@@ -166,7 +166,7 @@ func _build_ui() -> void:
 	_skip_btn.name = "DialogueSkipButton"
 	_skip_btn.text = "Skip"
 	_skip_btn.custom_minimum_size = Vector2(0, 26)
-	_skip_btn.add_theme_font_size_override("font_size", 11)
+	_skip_btn.add_theme_font_size_override("font_size", 12)
 	_skip_btn.pressed.connect(skip_dialogue)
 	head.add_child(_skip_btn)
 
@@ -174,7 +174,7 @@ func _build_ui() -> void:
 	_text_lbl.name = "DialogueText"
 	_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_text_lbl.add_theme_font_size_override("font_size", 17)
+	_text_lbl.add_theme_font_size_override("font_size", 16)
 	_text_lbl.draw.connect(_draw_ruled_lines)
 	main_v.add_child(_text_lbl)
 	_slanted = FontVariation.new()
@@ -374,7 +374,7 @@ func _build_choice_button(idx: int, label_text: String) -> Button:
 	key_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	key_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	key_lbl.add_theme_font_override("font", HEADING_FONT)
-	key_lbl.add_theme_font_size_override("font_size", 11)
+	key_lbl.add_theme_font_size_override("font_size", 12)
 	keycap.add_child(key_lbl)
 
 	var text_lbl := Label.new()
@@ -384,7 +384,7 @@ func _build_choice_button(idx: int, label_text: String) -> Button:
 	text_lbl.clip_text = true
 	text_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text_lbl.add_theme_font_override("font", HEADING_FONT)
-	text_lbl.add_theme_font_size_override("font_size", 13)
+	text_lbl.add_theme_font_size_override("font_size", 14)
 	row.add_child(text_lbl)
 
 	var chev := TextureRect.new()

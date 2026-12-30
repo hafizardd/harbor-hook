@@ -327,8 +327,8 @@ func add_label(text: String, color: Color = Color(0, 0, 0, 0), wrap: bool = fals
 
 
 func add_section(text: String) -> Label:
-	var l := add_label(text, HarborHUD.ACCENT_ORANGE)
-	l.add_theme_font_override("font", HEADING_FONT)
+	var l := PaperKit.title(text, 16)
+	content.add_child(l)
 	return l
 
 
@@ -385,13 +385,13 @@ static func add_task_rows(parent: Node, p_sim: HarborSim, key: String) -> bool:
 		label.text = str(task["label"])
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.add_theme_font_size_override("font_size", 11)
+		label.add_theme_font_size_override("font_size", 12)
 		label.add_theme_color_override("font_color", tint if done else HudIcons.INK)
 		row.add_child(label)
 		var count := Label.new()
 		count.text = str(task["text"])
 		count.add_theme_font_override("font", HEADING_FONT)
-		count.add_theme_font_size_override("font_size", 11)
+		count.add_theme_font_size_override("font_size", 12)
 		count.add_theme_color_override("font_color", tint)
 		row.add_child(count)
 		parent.add_child(QuestPanel.make_progress_bar(float(task["current"]), float(task["target"]), HarborHUD.ACCENT_ORANGE, done, 6.0, 3))

@@ -398,8 +398,8 @@ func _weather_day(node_name: String, when: String, state: Dictionary, tip: Strin
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_theme_constant_override("separation", -4)
-	col.add_child(PaperKit.body(when, 13))
-	col.add_child(PaperKit.bold(str(state["name"]), 13))
+	col.add_child(PaperKit.body(when, 14))
+	col.add_child(PaperKit.bold(str(state["name"]), 14))
 	row.add_child(col)
 	return row
 
@@ -573,14 +573,14 @@ func _ground_slip(g: Dictionary) -> void:
 		var box := _box("Not open yet", "lock")
 		var port := _ground_harbor(g)
 		if sim.get_harbor(port) == null:
-			box.add_child(PaperKit.body(Loc.f("Boats from %s fish here. Open that harbor first.", _port_name(port)), 13, HarborKit.INK_DARK, true))
+			box.add_child(PaperKit.body(Loc.f("Boats from %s fish here. Open that harbor first.", _port_name(port)), 14, HarborKit.INK_DARK, true))
 		else:
 			_task_rows(box, _lock_tasks(g))
 			if not bool(g.get("available", true)):
-				box.add_child(PaperKit.body("Not charted yet. The story takes you here.", 13, HarborKit.INK_DARK, true))
+				box.add_child(PaperKit.body("Not charted yet. The story takes you here.", 14, HarborKit.INK_DARK, true))
 		_gap(6)
 	elif _ground_harbor(g) != sim.view_harbor().id:
-		_slip.add_child(PaperKit.body(Loc.f("Boats from %s fish here.", _port_name(_ground_harbor(g))), 13, HarborKit.INK_DARK, true))
+		_slip.add_child(PaperKit.body(Loc.f("Boats from %s fish here.", _port_name(_ground_harbor(g))), 14, HarborKit.INK_DARK, true))
 		_gap(4)
 	var fc := _forecast(g)
 	_fact("Time at sea", _days(int(fc["days"])), "clock")
@@ -660,14 +660,14 @@ func _pots(gid: String) -> void:
 		_pot_string(section, string)
 	var storm := pots.storm_in(gid)
 	if storm > 0 and (not pots.strings_at(gid).is_empty() or pots.pots_free() > 0):
-		section.add_child(PaperKit.bold("Storm tomorrow. It can wreck pots." if storm == 1 else Loc.f("Storm in %d days. It can wreck pots.", storm), 13, _bad(), true))
+		section.add_child(PaperKit.bold("Storm tomorrow. It can wreck pots." if storm == 1 else Loc.f("Storm in %d days. It can wreck pots.", storm), 14, _bad(), true))
 	if pots.pots_free() == 0 and pots.owned > 0:
 		return
 	var why_one := pots.set_reason(gid, 1)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	section.add_child(row)
-	var lead := PaperKit.body("Set pots, 1 bait each", 13, HarborKit.INK_DARK, true)
+	var lead := PaperKit.body("Set pots, 1 bait each", 14, HarborKit.INK_DARK, true)
 	lead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lead.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(lead)
@@ -682,7 +682,7 @@ func _pots(gid: String) -> void:
 			refresh())
 		row.add_child(btn)
 	if why_one != "":
-		section.add_child(PaperKit.body(why_one, 13, HarborKit.INK_MUTED_DARK, true))
+		section.add_child(PaperKit.body(why_one, 14, HarborKit.INK_MUTED_DARK, true))
 
 
 func _pot_string(section: VBoxContainer, string: Dictionary) -> void:
@@ -706,7 +706,7 @@ func _pot_string(section: VBoxContainer, string: Dictionary) -> void:
 	row.name = "PotString_%d" % id
 	row.add_theme_constant_override("separation", 6)
 	section.add_child(row)
-	var lead := PaperKit.body(text, 13, HarborKit.INK_DARK if state in ["soaking", "best"] else _bad(), true)
+	var lead := PaperKit.body(text, 14, HarborKit.INK_DARK if state in ["soaking", "best"] else _bad(), true)
 	lead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lead.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(lead)
@@ -737,7 +737,7 @@ func _stock_slip(g: Dictionary) -> void:
 		advice = "Leave it alone for 30 days and it grows back twice as fast."
 	elif avg < 70.0:
 		advice = "Boats bring home less until it grows back."
-	box.add_child(PaperKit.body(advice, 13, HarborKit.INK_DARK, true))
+	box.add_child(PaperKit.body(advice, 14, HarborKit.INK_DARK, true))
 	_gap(4)
 	for st in sim.ecology.get_ground_stocks(gid):
 		var sp_id := str(st["species_id"])
@@ -784,7 +784,7 @@ func _boat_slip(boat: Dictionary) -> void:
 		_gap(3)
 		_slip.add_child(SeaChartArt.Bar.new(float(day) / total, HarborKit.INK_DARK, 13.0, total))
 		_gap(2)
-		_slip.add_child(_line(Loc.f("Day %d of %d", [day, total]), Loc.f("Home on %s", _date_in(left)), false, 13))
+		_slip.add_child(_line(Loc.f("Day %d of %d", [day, total]), Loc.f("Home on %s", _date_in(left)), false, 14))
 	_gap(6)
 	if not trip.is_empty():
 		_fact("Storm risk", "%d%%" % roundi(float(trip.get("storm_odds", 0.0)) * 100.0), "weather_storm")
@@ -793,11 +793,11 @@ func _boat_slip(boat: Dictionary) -> void:
 	if bool(order.get("enabled", false)):
 		_fact("Repeats this trip", Loc.f("%d done", int(order.get("trips_completed", 0))))
 		if trip.is_empty():
-			_slip.add_child(PaperKit.body(str(sim.fleet.grounds_by_id.get(str(order.get("ground_id", "")), {}).get("name", "")), 13))
+			_slip.add_child(PaperKit.body(str(sim.fleet.grounds_by_id.get(str(order.get("ground_id", "")), {}).get("name", "")), 14))
 		var paused := str(order.get("paused_reason", ""))
 		if paused != "":
 			_gap(4)
-			_slip.add_child(PaperKit.bold(paused, 13, _bad(), true))
+			_slip.add_child(PaperKit.bold(paused, 14, _bad(), true))
 	if not trip.is_empty():
 		_crew_aboard(trip)
 	if trip.is_empty() and cond < 99.9:
@@ -833,7 +833,7 @@ func _crew_aboard(trip: Dictionary) -> void:
 			grid.add_child(_crew_tile(sim.crew.portrait_texture(m), str(m["name"]).get_slice(" ", 0), str(m.get("role", "")).capitalize(), Loc.f("Level %d", int(m.get("level", 1)))))
 	for eff: Dictionary in trip.get("pair_effects", []):
 		_gap(5)
-		_slip.add_child(PaperKit.bold(str(eff.get("message", "")), 13, _good() if str(eff.get("kind", "synergy")) == "synergy" else _bad(), true))
+		_slip.add_child(PaperKit.bold(str(eff.get("message", "")), 14, _good() if str(eff.get("kind", "synergy")) == "synergy" else _bad(), true))
 
 
 func _crew_tile(face: Texture2D, who: String, role: String, level: String) -> HBoxContainer:
@@ -849,9 +849,9 @@ func _crew_tile(face: Texture2D, who: String, role: String, level: String) -> HB
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", -4)
 	col.add_child(HarborKit.make_fitted_label(who, HarborKit.font_heading(), 14, HarborKit.INK_DARK, 66.0))
-	col.add_child(HarborKit.make_fitted_label(role, HarborKit.font_body(), 13, HarborKit.INK_DARK, 66.0))
+	col.add_child(HarborKit.make_fitted_label(role, HarborKit.font_body(), 14, HarborKit.INK_DARK, 66.0))
 	if level != "":
-		col.add_child(PaperKit.body(level, 13))
+		col.add_child(PaperKit.body(level, 14))
 	row.add_child(col)
 	return row
 
@@ -888,14 +888,14 @@ func _harbor_slip(harbor_id: String) -> void:
 			mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(mark)
 			var days := int(sh["days_left"])
-			var text := PaperKit.body(Loc.join("\n", [Loc.f("%s from %s", [BranchPanel.describe_load(sh), _port_name(str(sh["from"]))]), "Arrives tomorrow" if days <= 1 else Loc.f("Arrives in %d days", days)]), 13, HarborKit.INK_DARK, true)
+			var text := PaperKit.body(Loc.join("\n", [Loc.f("%s from %s", [BranchPanel.describe_load(sh), _port_name(str(sh["from"]))]), "Arrives tomorrow" if days <= 1 else Loc.f("Arrives in %d days", days)]), 14, HarborKit.INK_DARK, true)
 			text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(text)
 	_gap(8)
 	_slip.add_child(PaperKit.bold("Fished from here", 14))
 	for g in sim.fleet.grounds:
 		if _ground_harbor(g) == harbor_id:
-			_slip.add_child(PaperKit.body(str(g["name"]), 13, HarborKit.INK_DARK if _is_open(g) else HarborKit.INK_MUTED_DARK))
+			_slip.add_child(PaperKit.body(str(g["name"]), 14, HarborKit.INK_DARK if _is_open(g) else HarborKit.INK_MUTED_DARK))
 	_quiet_button("ChartHarborsButton", "Harbors and freight (B)", func() -> void:
 		close()
 		hud.open_panel("branch"))
@@ -911,7 +911,7 @@ func _closed_harbor(harbor_id: String) -> void:
 	if not (info["reasons"] as Array).is_empty():
 		var box := _box("Not open yet", "lock")
 		for reason: Variant in info["reasons"]:
-			box.add_child(PaperKit.body(str(reason), 13, HarborKit.INK_DARK, true))
+			box.add_child(PaperKit.body(str(reason), 14, HarborKit.INK_DARK, true))
 	if bool(info["buyable"]):
 		_gap(4)
 		_fact("Charter", Money.text(float(info["cost"])), "coin")
@@ -926,8 +926,8 @@ func _closed_harbor(harbor_id: String) -> void:
 # --- Pieces of the slip ---
 
 func _head(title: String, below: String) -> void:
-	_slip.add_child(HarborKit.make_fitted_label(title, HarborKit.font_alfa(), 25, HarborKit.INK_DARK, SLIP_WIDTH - 8.0, 16))
-	_slip.add_child(PaperKit.body(below, 13, HarborKit.INK_MUTED_DARK, true))
+	_slip.add_child(HarborKit.make_fitted_label(title, HarborKit.font_alfa(), 28, HarborKit.INK_DARK, SLIP_WIDTH - 8.0, 16))
+	_slip.add_child(PaperKit.body(below, 14, HarborKit.INK_MUTED_DARK, true))
 	_gap(8)
 
 
@@ -984,7 +984,7 @@ func _task_rows(parent: Control, tasks: Array[Dictionary]) -> void:
 		var row := _line(str(task["label"]), _count(task), false, 14)
 		row.name = "TaskRow"
 		(row.get_child(0) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		(row.get_child(0) as Label).add_theme_font_size_override("font_size", 13)
+		(row.get_child(0) as Label).add_theme_font_size_override("font_size", 14)
 		parent.add_child(row, true)
 		parent.add_child(SeaChartArt.Bar.new(float(task["current"]) / maxf(float(task["target"]), 0.001), _good() if bool(task["done"]) else HarborKit.INK_DARK))
 
@@ -1087,7 +1087,7 @@ func _boat_slot(boat: Dictionary, places: int) -> MarginContainer:
 		state = "1 day left" if left == 1 else Loc.f("%d days left", left)
 	elif paused:
 		state = "Repeat trip paused"
-	col.add_child(HarborKit.make_fitted_label(str(boat["name"]), HarborKit.font_heading(), 15, Color.WHITE, wide, 12))
+	col.add_child(HarborKit.make_fitted_label(str(boat["name"]), HarborKit.font_heading(), 16, Color.WHITE, wide, 12))
 	col.add_child(HarborKit.make_fitted_label(state, HarborKit.font_body(), 14, Color("#F7C670") if paused else Color("#F3E6CC"), wide))
 	col.add_child(HarborKit.make_fitted_label(Loc.f("Hull %d%%", cond), HarborKit.font_body(), 14, Color("#F3E6CC") if cond >= 35 else Color("#FFB199"), wide))
 	if chosen:
@@ -1141,7 +1141,7 @@ func _slot_text(text: String, icon: String) -> HBoxContainer:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 8)
 	row.add_child(HarborKit.make_picture(HudIcons.get_icon(icon, Color("#F3E6CC")), Vector2(15, 15)))
-	var lbl := PaperKit.bold(text, 13, Color("#F3E6CC"))
+	var lbl := PaperKit.bold(text, 14, Color("#F3E6CC"))
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	lbl.add_theme_constant_override("line_spacing", -2)

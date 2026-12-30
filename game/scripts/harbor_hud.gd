@@ -44,8 +44,8 @@ signal walk_toggled
 ## Walk to a person ("npc:<id>") or a thing ("find:<quest>:<objective>") and use it.
 signal walk_requested(id: String)
 
-const ACCENT_ORANGE := Color(0.949, 0.400, 0.169, 1.0)
-const ACCENT_ORANGE_HOVER := Color(0.847, 0.322, 0.114, 1.0)
+const ACCENT_ORANGE := HarborKit.ORANGE_MAIN
+const ACCENT_ORANGE_HOVER := Color(0.643, 0.212, 0.047) # pressed, and orange text that must stand out more
 const INK_MUTED := Color(0.337, 0.408, 0.424, 1.0)
 const GOOD_GREEN := Color(0.184, 0.561, 0.384, 1.0)
 const HEADING_FONT := preload("res://ui/fonts/Nunito-800.ttf")
@@ -1327,7 +1327,7 @@ func _build_layout() -> void:
 	_clock_lbl = Label.new()
 	_clock_lbl.text = "12:00"
 	_clock_lbl.custom_minimum_size = Vector2(34, 0)
-	_clock_lbl.add_theme_font_size_override("font_size", 11)
+	_clock_lbl.add_theme_font_size_override("font_size", 12)
 	_clock_lbl.add_theme_color_override("font_color", INK_MUTED)
 	tr_box.add_child(_clock_lbl)
 	tr_box.add_child(VSeparator.new())
@@ -1349,7 +1349,7 @@ func _build_layout() -> void:
 	_speed_cycle_btn.button_pressed = false
 	_speed_cycle_btn.tooltip_text = "Speed: 1× (click to cycle 1×, 2×, 3×)"
 	_speed_cycle_btn.custom_minimum_size = Vector2(30, 26)
-	_speed_cycle_btn.add_theme_font_size_override("font_size", 11)
+	_speed_cycle_btn.add_theme_font_size_override("font_size", 12)
 	_tighten_button_style(_speed_cycle_btn, false, 4.0, 2.0)
 	_speed_cycle_btn.pressed.connect(func() -> void:
 		if _speed_level == 0:
@@ -1365,7 +1365,7 @@ func _build_layout() -> void:
 	_step_btn = step_btn
 	step_btn.tooltip_text = "Advance one day"
 	step_btn.custom_minimum_size = Vector2(0, 26)
-	step_btn.add_theme_font_size_override("font_size", 11)
+	step_btn.add_theme_font_size_override("font_size", 12)
 	_tighten_button_style(step_btn, false, 6.0, 2.0)
 	step_btn.pressed.connect(step_day)
 	tr_box.add_child(step_btn)
@@ -1491,7 +1491,7 @@ func _build_layout() -> void:
 		btn.icon = HudIcons.get_icon(str(spec[3]), Color.WHITE if bool(spec[2]) else Color(0, 0, 0, 0))
 		btn.tooltip_text = str(spec[4])
 		btn.custom_minimum_size = Vector2(0, 32)
-		btn.add_theme_font_size_override("font_size", 11)
+		btn.add_theme_font_size_override("font_size", 12)
 		btn.add_theme_constant_override("icon_max_width", 14)
 		_tighten_button_style(btn, bool(spec[2]), 12.0, 4.0)
 		_style_locked_dock_button(btn)
@@ -1518,7 +1518,7 @@ func _build_layout() -> void:
 			_perk_badge.add_theme_stylebox_override("panel", badge_style)
 			_perk_badge_lbl = Label.new()
 			_perk_badge_lbl.add_theme_font_override("font", HEADING_FONT)
-			_perk_badge_lbl.add_theme_font_size_override("font_size", 10)
+			_perk_badge_lbl.add_theme_font_size_override("font_size", 12)
 			_perk_badge_lbl.add_theme_color_override("font_color", Color.WHITE)
 			_perk_badge.add_child(_perk_badge_lbl)
 			dock_hbox.add_child(_perk_badge)
@@ -1672,7 +1672,7 @@ func _build_layout() -> void:
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_label.add_theme_color_override("font_color", Color(0.99, 0.96, 0.90))
 	_toast_label.add_theme_font_override("font", HEADING_FONT)
-	_toast_label.add_theme_font_size_override("font_size", 13)
+	_toast_label.add_theme_font_size_override("font_size", 14)
 	toast_row.add_child(_toast_label)
 
 	# --- QUEST / MILESTONE COMPLETION BANNER (M13 #67) ---
@@ -1707,7 +1707,7 @@ func _build_layout() -> void:
 	_banner_title = Label.new()
 	_banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner_title.add_theme_font_override("font", HEADING_FONT)
-	_banner_title.add_theme_font_size_override("font_size", 15)
+	_banner_title.add_theme_font_size_override("font_size", 16)
 	_banner_title.add_theme_color_override("font_color", ACCENT_ORANGE)
 	btitle_row.add_child(_banner_title)
 	_banner_body = Label.new()
@@ -1827,7 +1827,7 @@ func _make_stat_pill(parent: HBoxContainer, initial: String, icon_name: String, 
 	var lbl := Label.new()
 	lbl.text = initial
 	lbl.add_theme_font_override("font", HEADING_FONT)
-	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_font_size_override("font_size", 14)
 	box.add_child(lbl)
 	return lbl
 
@@ -1866,14 +1866,14 @@ func _rebuild_tracker_card(focused: Dictionary) -> void:
 			wait.name = "TrackerWait"
 			wait.text = text
 			wait.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			wait.add_theme_font_size_override("font_size", 11)
+			wait.add_theme_font_size_override("font_size", 12)
 			_tracker_box.add_child(wait)
 	if _tracker_box != null and sim != null and sim.today.line() != "":
 		var day := Label.new()
 		day.name = "TrackerToday"
 		day.text = Loc.f("Today: %s", sim.today.line())
 		day.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		day.add_theme_font_size_override("font_size", 11)
+		day.add_theme_font_size_override("font_size", 12)
 		day.add_theme_color_override("font_color", INK_MUTED)
 		_tracker_box.add_child(day)
 	var goal := sim.ambitions.get_current() if sim != null else {}
@@ -1890,12 +1890,12 @@ func _rebuild_tracker_card(focused: Dictionary) -> void:
 	what.text = str(goal["label"])
 	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	what.add_theme_font_size_override("font_size", 11)
+	what.add_theme_font_size_override("font_size", 12)
 	line.add_child(what)
 	var count := Label.new()
 	count.text = "%s/%s" % [Money.digits(floorf(float(goal["current"]))), Money.digits(float(goal["target"]))]
 	count.add_theme_font_override("font", HEADING_FONT)
-	count.add_theme_font_size_override("font_size", 11)
+	count.add_theme_font_size_override("font_size", 12)
 	count.add_theme_color_override("font_color", HudIcons.TEAL)
 	line.add_child(count)
 	_tracker_box.add_child(QuestPanel.make_progress_bar(float(goal["current"]), float(goal["target"]), HudIcons.TEAL, int(goal["reached"]) >= 3, 5.0, 2))
@@ -1918,7 +1918,7 @@ func _build_quest_rows(focused: Dictionary) -> void:
 		var empty := Label.new()
 		empty.text = "The story is told. The harbor is yours." if sim != null and sim.story.is_over() else "No focused quest."
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty.add_theme_font_size_override("font_size", 11)
+		empty.add_theme_font_size_override("font_size", 12)
 		empty.add_theme_color_override("font_color", INK_MUTED)
 		_tracker_box.add_child(empty)
 	else:
@@ -1933,12 +1933,12 @@ func _build_quest_rows(focused: Dictionary) -> void:
 			where.tooltip_text = Loc.f("Step %d of %d", [int(chapter["step"]), int(chapter["total"])])
 			where.mouse_filter = Control.MOUSE_FILTER_PASS
 			where.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			where.add_theme_font_size_override("font_size", 11)
+			where.add_theme_font_size_override("font_size", 12)
 			where.add_theme_color_override("font_color", INK_MUTED)
 			var step := Label.new()
 			step.text = "%d/%d" % [int(chapter["step"]), int(chapter["total"])]
 			step.add_theme_font_override("font", HEADING_FONT)
-			step.add_theme_font_size_override("font_size", 11)
+			step.add_theme_font_size_override("font_size", 12)
 			step.add_theme_color_override("font_color", INK_MUTED)
 			var chap_row := HBoxContainer.new()
 			chap_row.add_child(where)
@@ -1967,7 +1967,7 @@ func _build_quest_rows(focused: Dictionary) -> void:
 			var dl := Label.new()
 			dl.text = Loc.f("%dd", dleft)
 			dl.add_theme_font_override("font", HEADING_FONT)
-			dl.add_theme_font_size_override("font_size", 10)
+			dl.add_theme_font_size_override("font_size", 12)
 			dl.add_theme_color_override("font_color", ACCENT_ORANGE if dleft <= 2 else INK_MUTED)
 			row.add_child(dl)
 
@@ -1983,14 +1983,14 @@ func _build_quest_rows(focused: Dictionary) -> void:
 			ol.text = str(open_obj.get("label", ""))
 			ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			ol.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			ol.add_theme_font_size_override("font_size", 11)
+			ol.add_theme_font_size_override("font_size", 12)
 			ol.add_theme_color_override("font_color", Color(0.18, 0.24, 0.26))
 			orow.add_child(ol)
 			var ov := Label.new()
 			ov.text = "%d/%d" % [int(floor(cur)), int(round(tgt))]
 			ov.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			ov.add_theme_font_override("font", HEADING_FONT)
-			ov.add_theme_font_size_override("font_size", 11)
+			ov.add_theme_font_size_override("font_size", 12)
 			ov.add_theme_color_override("font_color", GOOD_GREEN if obj_done else HudIcons.TEAL)
 			orow.add_child(ov)
 			vb.add_child(QuestPanel.make_progress_bar(cur, tgt, ACCENT_ORANGE if qtype == "story" else HudIcons.TEAL, obj_done, 7.0, 3))
@@ -2005,7 +2005,7 @@ func _build_quest_rows(focused: Dictionary) -> void:
 			go_btn.tooltip_text = str(jinfo.get("tooltip", "Jump to this objective"))
 			go_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			go_btn.custom_minimum_size = Vector2(0, 24)
-			go_btn.add_theme_font_size_override("font_size", 11)
+			go_btn.add_theme_font_size_override("font_size", 12)
 			style_primary(go_btn)
 			for state_name: String in ["normal", "hover", "pressed", "hover_pressed"]:
 				var gsb := go_btn.get_theme_stylebox(state_name) as StyleBoxFlat
@@ -2023,7 +2023,7 @@ func _build_quest_rows(focused: Dictionary) -> void:
 			open_btn.text = "Journal"
 			open_btn.tooltip_text = "Open Quest Journal (G)"
 			open_btn.custom_minimum_size = Vector2(0, 24)
-			open_btn.add_theme_font_size_override("font_size", 11)
+			open_btn.add_theme_font_size_override("font_size", 12)
 			open_btn.pressed.connect(func() -> void: open_panel("quests"))
 			acts.add_child(open_btn)
 			return
@@ -2032,7 +2032,7 @@ func _build_quest_rows(focused: Dictionary) -> void:
 	open_btn.name = "OpenQuestJournalButton"
 	open_btn.text = "Quest Journal (G)"
 	open_btn.custom_minimum_size = Vector2(0, 24)
-	open_btn.add_theme_font_size_override("font_size", 11)
+	open_btn.add_theme_font_size_override("font_size", 12)
 	open_btn.pressed.connect(func() -> void: open_panel("quests"))
 	_tracker_box.add_child(open_btn)
 
@@ -2157,7 +2157,7 @@ func _rebuild_goal_rows() -> void:
 		row.add_child(ic)
 		var l := Label.new()
 		l.text = str(g["label"])
-		l.add_theme_font_size_override("font_size", 13)
+		l.add_theme_font_size_override("font_size", 14)
 		if done:
 			l.add_theme_color_override("font_color", INK_MUTED)
 		row.add_child(l)
@@ -2192,14 +2192,14 @@ func _add_titled_card(parent: VBoxContainer, card_name: String, title: String, s
 	tl.text = title
 	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tl.add_theme_font_override("font", HEADING_FONT)
-	tl.add_theme_font_size_override("font_size", 11)
+	tl.add_theme_font_size_override("font_size", 12)
 	tl.add_theme_color_override("font_color", ACCENT_ORANGE)
 	hrow.add_child(tl)
 
 	var sum_lbl := Label.new()
 	sum_lbl.text = ""
 	sum_lbl.add_theme_font_override("font", HEADING_FONT)
-	sum_lbl.add_theme_font_size_override("font_size", 10)
+	sum_lbl.add_theme_font_size_override("font_size", 12)
 	sum_lbl.add_theme_color_override("font_color", INK_MUTED)
 	hrow.add_child(sum_lbl)
 	_card_summaries[card_name] = sum_lbl
@@ -2330,7 +2330,7 @@ static func style_primary(btn: Button) -> void:
 	normal.bg_color = ACCENT_ORANGE
 	normal.set_corner_radius_all(8)
 	normal.border_width_bottom = 3
-	normal.border_color = Color(0.70, 0.27, 0.09)
+	normal.border_color = Color(0.529, 0.169, 0.031)
 	normal.content_margin_left = 16.0
 	normal.content_margin_right = 16.0
 	normal.content_margin_top = 8.0
@@ -2348,6 +2348,7 @@ static func style_primary(btn: Button) -> void:
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		btn.add_theme_color_override(state, Color.WHITE)
 	btn.add_theme_color_override("font_disabled_color", Color(0.36, 0.39, 0.40, 0.88))
+	btn.add_theme_font_override("font", HarborKit.font_alfa())
 
 
 ## Starts hand fishing at a spot ("pier" or "boat"); the spot modal calls this.
@@ -2476,13 +2477,13 @@ func _kv_row(parent: Node, left_txt: String, right_txt: String, right_col: Color
 	l.text = left_txt
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.clip_text = true
-	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_font_size_override("font_size", 12)
 	l.add_theme_color_override("font_color", Color(0.18, 0.24, 0.26))
 	r.add_child(l)
 	var v := Label.new()
 	v.text = right_txt
 	v.add_theme_font_override("font", HEADING_FONT)
-	v.add_theme_font_size_override("font_size", 11)
+	v.add_theme_font_size_override("font_size", 12)
 	v.add_theme_color_override("font_color", right_col)
 	r.add_child(v)
 
@@ -2524,7 +2525,7 @@ func _rebuild_trip_card() -> void:
 	if sim.fleet.trips.is_empty():
 		var idle := Label.new()
 		idle.text = "All boats moored"
-		idle.add_theme_font_size_override("font_size", 11)
+		idle.add_theme_font_size_override("font_size", 12)
 		idle.add_theme_color_override("font_color", INK_MUTED)
 		_trip_box.add_child(idle)
 		return
@@ -2537,7 +2538,7 @@ func _rebuild_trip_card() -> void:
 		var fish_prompt := Label.new()
 		fish_prompt.text = "Press F to fish today"
 		fish_prompt.add_theme_font_override("font", HEADING_FONT)
-		fish_prompt.add_theme_font_size_override("font_size", 10)
+		fish_prompt.add_theme_font_size_override("font_size", 12)
 		fish_prompt.add_theme_color_override("font_color", ACCENT_ORANGE)
 		_trip_box.add_child(fish_prompt)
 
@@ -2561,7 +2562,7 @@ func _rebuild_harbor_card() -> void:
 	if next_info.is_empty():
 		var top_lbl := Label.new()
 		top_lbl.text = "Max tier reached"
-		top_lbl.add_theme_font_size_override("font_size", 11)
+		top_lbl.add_theme_font_size_override("font_size", 12)
 		top_lbl.add_theme_color_override("font_color", GOOD_GREEN)
 		_harbor_box.add_child(top_lbl)
 	elif bool(sim.can_upgrade_tier().get("ok", false)):
@@ -2588,7 +2589,7 @@ func _rebuild_stock_card(gc: Dictionary) -> void:
 		l.text = Loc.f("%s %d", [g, int(gc.get(g, 0))])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_font_override("font", HEADING_FONT)
-		l.add_theme_font_size_override("font_size", 10)
+		l.add_theme_font_size_override("font_size", 12)
 		l.add_theme_color_override("font_color", c)
 		pc.add_child(l)
 		pips.add_child(pc)
@@ -2598,12 +2599,12 @@ func _rebuild_stock_card(gc: Dictionary) -> void:
 	var s1 := Label.new()
 	s1.text = Loc.f("Smoking %d", sim.processing_batches.size())
 	s1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	s1.add_theme_font_size_override("font_size", 10)
+	s1.add_theme_font_size_override("font_size", 12)
 	s1.add_theme_color_override("font_color", INK_MUTED)
 	row.add_child(s1)
 	var s2 := Label.new()
 	s2.text = Loc.f("Smoked %d", sim.smoked_stock.size())
-	s2.add_theme_font_size_override("font_size", 10)
+	s2.add_theme_font_size_override("font_size", 12)
 	s2.add_theme_color_override("font_color", INK_MUTED)
 	row.add_child(s2)
 
@@ -2633,7 +2634,7 @@ func _rebuild_angler_card(level: int, xp_now: int, xp_span: int, points: int) ->
 		l.text = Loc.f("%s T%d", [pair[0], int(pair[1])])
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", 10)
+		l.add_theme_font_size_override("font_size", 12)
 		l.add_theme_color_override("font_color", INK_MUTED)
 		gear_row.add_child(l)
 

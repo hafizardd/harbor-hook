@@ -364,7 +364,7 @@ func _build_npc_polaroid(npc: Dictionary, selected: bool) -> Control:
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_lbl.add_theme_font_override("font", HarborKit.font_heading())
-	name_lbl.add_theme_font_size_override("font_size", 11)
+	name_lbl.add_theme_font_size_override("font_size", 12)
 	name_lbl.add_theme_color_override("font_color", HarborKit.INK_DARK)
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(name_lbl)
@@ -381,7 +381,7 @@ func _build_npc_polaroid(npc: Dictionary, selected: bool) -> Control:
 	var hlbl := Label.new()
 	hlbl.text = "%.1f" % hearts
 	hlbl.add_theme_font_override("font", HarborKit.font_heading())
-	hlbl.add_theme_font_size_override("font_size", 11)
+	hlbl.add_theme_font_size_override("font_size", 12)
 	hlbl.add_theme_color_override("font_color", HarborKit.INK_DARK)
 	hlbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hrow.add_child(hlbl)
@@ -488,7 +488,7 @@ func _legend_item(parent: Node, icon_name: String, label_txt: String) -> void:
 	var lbl := Label.new()
 	lbl.text = label_txt
 	lbl.add_theme_font_override("font", HarborKit.font_heading())
-	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_font_size_override("font_size", 12)
 	lbl.add_theme_color_override("font_color", HarborKit.INK_DARK)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(lbl)
@@ -545,7 +545,7 @@ func _build_npc_detail_card(npc: Dictionary) -> Control:
 	name_lbl.text = str(npc.get("name", nid))
 	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_lbl.add_theme_font_override("font", HarborKit.font_alfa())
-	name_lbl.add_theme_font_size_override("font_size", 17)
+	name_lbl.add_theme_font_size_override("font_size", 16)
 	name_lbl.add_theme_color_override("font_color", HarborKit.INK_DARK)
 	info.add_child(name_lbl)
 
@@ -564,7 +564,7 @@ func _build_npc_detail_card(npc: Dictionary) -> Control:
 	var hnum := Label.new()
 	hnum.text = Loc.f("%.1f of 5", hearts)
 	hnum.add_theme_font_override("font", HarborKit.font_heading())
-	hnum.add_theme_font_size_override("font_size", 11)
+	hnum.add_theme_font_size_override("font_size", 12)
 	hnum.add_theme_color_override("font_color", HarborKit.INK_DARK)
 	info.add_child(hnum)
 
@@ -623,7 +623,7 @@ func _build_npc_detail_card(npc: Dictionary) -> Control:
 	var quote := Label.new()
 	quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	quote.add_theme_font_override("font", HarborKit.font_hand())
-	quote.add_theme_font_size_override("font_size", 15)
+	quote.add_theme_font_size_override("font_size", 16)
 	quote.add_theme_color_override("font_color", HarborKit.INK_DARK)
 	if reaction != "":
 		quote.name = "NpcCatchReaction_%s" % nid
@@ -638,7 +638,7 @@ func _build_npc_detail_card(npc: Dictionary) -> Control:
 		var loves_hdr := Label.new()
 		loves_hdr.text = "Loves"
 		loves_hdr.add_theme_font_override("font", HarborKit.font_alfa())
-		loves_hdr.add_theme_font_size_override("font_size", 13)
+		loves_hdr.add_theme_font_size_override("font_size", 14)
 		loves_hdr.add_theme_color_override("font_color", HarborKit.INK_DARK)
 		body.add_child(loves_hdr)
 
@@ -684,7 +684,7 @@ func _build_npc_detail_card(npc: Dictionary) -> Control:
 			fn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			fn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			fn.add_theme_font_override("font", HarborKit.font_heading())
-			fn.add_theme_font_size_override("font_size", 11)
+			fn.add_theme_font_size_override("font_size", 12)
 			fn.add_theme_color_override("font_color", HarborKit.INK_DARK)
 			fcol.add_child(fn)
 
@@ -741,7 +741,7 @@ func _build_npc_detail_card(npc: Dictionary) -> Control:
 			gmain.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			gmain.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			gmain.add_theme_font_override("font", HarborKit.font_alfa())
-			gmain.add_theme_font_size_override("font_size", 15)
+			gmain.add_theme_font_size_override("font_size", 16)
 			gmain.add_theme_color_override("font_color", Color.WHITE)
 			gmain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			gvb.add_child(gmain)
@@ -764,7 +764,7 @@ func _build_npc_detail_card(npc: Dictionary) -> Control:
 			var gsub := Label.new()
 			gsub.text = "Favorite, +1 heart"
 			gsub.add_theme_font_override("font", HarborKit.font_heading())
-			gsub.add_theme_font_size_override("font_size", 11)
+			gsub.add_theme_font_size_override("font_size", 12)
 			gsub.add_theme_color_override("font_color", Color(1.0, 0.96, 0.90))
 			gsub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			gsub_row.add_child(gsub)
@@ -833,7 +833,7 @@ func _build_board_tab() -> void:
 		elbl.text = "The notice board is quiet today. Advance a few days for fresh requests."
 		elbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		elbl.add_theme_font_override("font", HarborKit.font_body())
-		elbl.add_theme_font_size_override("font_size", 13)
+		elbl.add_theme_font_size_override("font_size", 14)
 		elbl.add_theme_color_override("font_color", HarborKit.INK_MUTED_DARK)
 		eb.add_child(elbl)
 		content.add_child(empty_sheet["root"] as Control)
@@ -857,7 +857,7 @@ func _build_board_tab() -> void:
 		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tl.add_theme_font_override("font", HarborKit.font_alfa())
-		tl.add_theme_font_size_override("font_size", 15)
+		tl.add_theme_font_size_override("font_size", 16)
 		tl.add_theme_color_override("font_color", HarborKit.INK_DARK)
 		head.add_child(tl)
 
@@ -874,7 +874,7 @@ func _build_board_tab() -> void:
 		var giver_lbl := Label.new()
 		giver_lbl.text = Loc.f("From %s", str(npc.get("name", str(offer.get("giver", "Town")))))
 		giver_lbl.add_theme_font_override("font", HarborKit.font_hand())
-		giver_lbl.add_theme_font_size_override("font_size", 15)
+		giver_lbl.add_theme_font_size_override("font_size", 16)
 		giver_lbl.add_theme_color_override("font_color", TEAL_TAG)
 		vb.add_child(giver_lbl)
 
@@ -929,7 +929,7 @@ func _build_board_tab() -> void:
 			el.text = Loc.f("%s: %s", [str(ex.get("title", "Request")), str(ex.get("reason", "Expired."))])
 			el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			el.add_theme_font_override("font", HarborKit.font_body())
-			el.add_theme_font_size_override("font_size", 11)
+			el.add_theme_font_size_override("font_size", 12)
 			el.add_theme_color_override("font_color", HarborKit.INK_MUTED_DARK)
 			exb.add_child(el)
 		content.add_child(exp_sheet["root"] as Control)
@@ -1029,7 +1029,7 @@ func _build_town_tab() -> void:
 			loan_lbl.text = Loc.f("Bank loan balance: $%.0f remaining", sim.company.get_total_debt())
 			loan_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			loan_lbl.add_theme_font_override("font", HarborKit.font_heading())
-			loan_lbl.add_theme_font_size_override("font_size", 11)
+			loan_lbl.add_theme_font_size_override("font_size", 12)
 			loan_lbl.add_theme_color_override("font_color", HarborKit.ORANGE_MAIN)
 			svb.add_child(loan_lbl)
 		if has_ng:
@@ -1037,7 +1037,7 @@ func _build_town_tab() -> void:
 			ng_lbl.text = Loc.f("New Game+ Cycle %d (journal and perks carried over)", sim.story.ng_plus_count)
 			ng_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			ng_lbl.add_theme_font_override("font", HarborKit.font_body())
-			ng_lbl.add_theme_font_size_override("font_size", 11)
+			ng_lbl.add_theme_font_size_override("font_size", 12)
 			ng_lbl.add_theme_color_override("font_color", TEAL_TAG)
 			svb.add_child(ng_lbl)
 
@@ -1103,7 +1103,7 @@ func _standing_metric(parent: Node, big_val: String, suffix_txt: String, caption
 	var vl := Label.new()
 	vl.text = big_val
 	vl.add_theme_font_override("font", HarborKit.font_alfa())
-	vl.add_theme_font_size_override("font_size", 15)
+	vl.add_theme_font_size_override("font_size", 16)
 	vl.add_theme_color_override("font_color", HarborKit.INK_DARK)
 	val_row.add_child(vl)
 
@@ -1112,7 +1112,7 @@ func _standing_metric(parent: Node, big_val: String, suffix_txt: String, caption
 		sl.text = suffix_txt
 		sl.size_flags_vertical = Control.SIZE_SHRINK_END
 		sl.add_theme_font_override("font", HarborKit.font_heading())
-		sl.add_theme_font_size_override("font_size", 11)
+		sl.add_theme_font_size_override("font_size", 12)
 		sl.add_theme_color_override("font_color", HarborKit.INK_DARK)
 		val_row.add_child(sl)
 
@@ -1120,7 +1120,7 @@ func _standing_metric(parent: Node, big_val: String, suffix_txt: String, caption
 	cap.text = caption_txt
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cap.add_theme_font_override("font", HarborKit.font_body())
-	cap.add_theme_font_size_override("font_size", 11)
+	cap.add_theme_font_size_override("font_size", 12)
 	cap.add_theme_color_override("font_color", HarborKit.INK_MUTED_DARK)
 	vb.add_child(cap)
 
@@ -1209,7 +1209,7 @@ func _build_project_list_row(proj: Dictionary, selected: bool, show_divider: boo
 		sub_lbl.add_theme_color_override("font_color", HarborKit.INK_MUTED_DARK)
 	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub_lbl.add_theme_font_override("font", HarborKit.font_body())
-	sub_lbl.add_theme_font_size_override("font_size", 11)
+	sub_lbl.add_theme_font_size_override("font_size", 12)
 	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mid.add_child(sub_lbl)
 
@@ -1284,7 +1284,7 @@ func _circle_number_badge(num: int, selected: bool, opened: bool) -> PanelContai
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_override("font", HarborKit.font_heading())
-	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_font_size_override("font_size", 12)
 	lbl.add_theme_color_override("font_color", Color.WHITE if (opened and not selected) else HarborKit.INK_DARK)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(lbl)
@@ -1322,7 +1322,7 @@ func _pill_tag(text_val: String, bg: Color, icon_name: String) -> PanelContainer
 	var lbl := Label.new()
 	lbl.text = text_val
 	lbl.add_theme_font_override("font", HarborKit.font_heading())
-	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_font_size_override("font_size", 12)
 	lbl.add_theme_color_override("font_color", Color.WHITE)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(lbl)
@@ -1386,7 +1386,7 @@ func _build_map_pin(proj: Dictionary, selected: bool) -> Button:
 	btn.offset_top = -r
 	btn.offset_bottom = r
 	btn.add_theme_font_override("font", HarborKit.font_heading())
-	btn.add_theme_font_size_override("font_size", 12 if selected else 10)
+	btn.add_theme_font_size_override("font_size", 12)
 
 	var fill_col: Color
 	var fg_col: Color
@@ -1456,7 +1456,7 @@ func _build_project_detail_card(proj: Dictionary) -> Control:
 	title.text = pname
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.add_theme_font_override("font", HarborKit.font_alfa())
-	title.add_theme_font_size_override("font_size", 15)
+	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", HarborKit.INK_DARK)
 	body.add_child(title)
 
@@ -1465,7 +1465,7 @@ func _build_project_detail_card(proj: Dictionary) -> Control:
 	desc.tooltip_text = str(proj.get("description", ""))
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.add_theme_font_override("font", HarborKit.font_body())
-	desc.add_theme_font_size_override("font_size", 11)
+	desc.add_theme_font_size_override("font_size", 12)
 	desc.add_theme_color_override("font_color", HarborKit.INK_DARK)
 	body.add_child(desc)
 
@@ -1494,7 +1494,7 @@ func _build_project_detail_card(proj: Dictionary) -> Control:
 		var dl := Label.new()
 		dl.text = "Restored"
 		dl.add_theme_font_override("font", HarborKit.font_heading())
-		dl.add_theme_font_size_override("font_size", 13)
+		dl.add_theme_font_size_override("font_size", 14)
 		dl.add_theme_color_override("font_color", Color.WHITE)
 		dhb.add_child(dl)
 		body.add_child(done_row)
@@ -1511,7 +1511,7 @@ func _build_project_detail_card(proj: Dictionary) -> Control:
 			rbtn.add_theme_font_size_override("font_size", 14)
 		else:
 			rbtn.theme_type_variation = &"HarborButton"
-			rbtn.add_theme_font_size_override("font_size", 13)
+			rbtn.add_theme_font_size_override("font_size", 14)
 		rbtn.text = Loc.f("Restore for %s", Money.text(cost)) if cost > 0.0 else "Quest unlock"
 		rbtn.tooltip_text = Loc.f("Fund and open %s.", pname) if can_ok else str(can_res.get("reason", "Locked."))
 		var cap_pid := pid
@@ -1583,7 +1583,7 @@ func _build_preview_thumb(tex_path: String, caption_txt: String, highlight: bool
 	var cl := Label.new()
 	cl.text = caption_txt
 	cl.add_theme_font_override("font", HarborKit.font_heading())
-	cl.add_theme_font_size_override("font_size", 10)
+	cl.add_theme_font_size_override("font_size", 12)
 	cl.add_theme_color_override("font_color", HarborKit.INK_DARK)
 	cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag.add_child(cl)

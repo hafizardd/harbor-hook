@@ -111,7 +111,7 @@ func _build_ui() -> void:
 	eye_lbl.name = "EyebrowLabel"
 	eye_lbl.text = "HARBOR HOOK"
 	eye_lbl.add_theme_font_override("font", HarborKit.font_heading())
-	eye_lbl.add_theme_font_size_override("font_size", 11)
+	eye_lbl.add_theme_font_size_override("font_size", 12)
 	eye_lbl.add_theme_color_override("font_color", HarborKit.INK_MUTED_DARK)
 	eye_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	eye_row.add_child(eye_lbl)
@@ -172,7 +172,7 @@ func _build_ui() -> void:
 	_tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tip_lbl.custom_minimum_size = Vector2(380, 0)
 	_tip_lbl.add_theme_font_override("font", HarborKit.font_hand())
-	_tip_lbl.add_theme_font_size_override("font_size", 17)
+	_tip_lbl.add_theme_font_size_override("font_size", 16)
 	_tip_lbl.add_theme_color_override("font_color", HarborKit.INK_MUTED_DARK)
 	_tip_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(_tip_lbl)

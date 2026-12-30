@@ -47,7 +47,7 @@ func _measure() -> void:
 static func width_of(key: String) -> float:
 	if key in ["mouse", "wheel", "move"]:
 		return 18.0 if key != "move" else 26.0
-	return maxf(CAP, FONT.get_string_size(Loc.t(key), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14.0)
+	return maxf(CAP, FONT.get_string_size(Loc.t(key), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 14.0)
 
 
 func _draw() -> void:
@@ -74,7 +74,7 @@ static func draw_key(on: CanvasItem, at: Vector2, key: String, pressed: bool) ->
 	face.set_border_width_all(1)
 	face.set_corner_radius_all(6)
 	on.draw_style_box(face, Rect2(at + Vector2(0.0, sink), Vector2(w, CAP - 1.0)))
-	on.draw_string(FONT, at + Vector2(0.0, 16.5 + sink), Loc.t(key), HORIZONTAL_ALIGNMENT_CENTER, w, 13, Color.WHITE if pressed else HudIcons.INK)
+	on.draw_string(FONT, at + Vector2(0.0, 16.5 + sink), Loc.t(key), HORIZONTAL_ALIGNMENT_CENTER, w, 14, Color.WHITE if pressed else HudIcons.INK)
 
 
 static func _draw_mouse(on: CanvasItem, at: Vector2, kind: String, pressed: bool) -> void:

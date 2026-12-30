@@ -49,11 +49,16 @@ var _deckhands: Dictionary = {} # deckhand id -> picked (default true)
 var _so_sell_rule: String = "best_buyer"
 
 
+## The table and the crew need more room than a list.
+const TICKET_WIDTH := 624.0
+
+
 func _init() -> void:
 	panel_id = "trip"
 
 
 func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
+	custom_minimum_size = Vector2(TICKET_WIDTH, 0)
 	super.setup(p_hud, p_sim)
 	var parts := use_object_shell("wood_frame", "wood_frame", {"frame_pad": 8.0, "body_pad_x": 0.0, "body_pad_y": 0.0})
 	_style_timber_well(parts)
@@ -385,7 +390,7 @@ func _build_comparison_table(rows: Array[Dictionary], safest_gid: String, most_f
 	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hdr_wrap.add_child(hdr)
 
-	var spot_hdr := _label(hdr, "", 11, false, HarborKit.INK_MUTED_DARK)
+	var spot_hdr := _label(hdr, "", 12, false, HarborKit.INK_MUTED_DARK)
 	spot_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_col_header(hdr, "Time", COL_TIME_W)
 	_col_header(hdr, "Cost", COL_COST_W)
@@ -433,7 +438,7 @@ func _build_comparison_table(rows: Array[Dictionary], safest_gid: String, most_f
 
 
 func _col_header(parent: Node, title: String, width: float) -> void:
-	var l := _label(parent, title, 11, false, HarborKit.INK_MUTED_DARK)
+	var l := _label(parent, title, 12, false, HarborKit.INK_MUTED_DARK)
 	l.custom_minimum_size = Vector2(width, 0)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 
@@ -627,7 +632,7 @@ func _comparison_badge(kind: String) -> PanelContainer:
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(ic)
 
-	_label(hb, text, 11, true, Color.WHITE)
+	_label(hb, text, 12, true, Color.WHITE)
 	return pill
 
 
@@ -656,7 +661,7 @@ func _build_trip_ticket(
 	# Left side (~60%): Boat + Parts + Crew
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.size_flags_stretch_ratio = 1.56
+	left.size_flags_stretch_ratio = 1.8
 	left.add_theme_constant_override("separation", 6)
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	split.add_child(left)
@@ -709,7 +714,7 @@ func _build_boat_strip(parent: VBoxContainer, boat_id: String, boat: Dictionary)
 			btn.icon = HudIcons.get_icon("wave" if at_sea else "boat", HarborKit.INK_DARK if active else (HudIcons.TEAL if at_sea else HarborKit.INK_MUTED_DARK))
 			btn.add_theme_constant_override("icon_max_width", 12)
 			btn.add_theme_font_override("font", HarborKit.font_heading())
-			btn.add_theme_font_size_override("font_size", 11)
+			btn.add_theme_font_size_override("font_size", 12)
 			btn.tooltip_text = "Currently at sea" if at_sea else "Ready at berth"
 			_style_boat_pill(btn, active)
 			btn.pressed.connect(func() -> void:
@@ -737,7 +742,7 @@ func _build_boat_strip(parent: VBoxContainer, boat_id: String, boat: Dictionary)
 		_style_compact_option(picker)
 		row.add_child(picker)
 
-	var stats_lbl := _label(row, Loc.f("Hull %d%%, holds %d", [cond, hold]), 11, false, HarborKit.INK_DARK)
+	var stats_lbl := _label(row, Loc.f("Hull %d%%, holds %d", [cond, hold]), 12, false, HarborKit.INK_DARK)
 	stats_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stats_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	stats_lbl.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -747,7 +752,7 @@ func _build_boat_strip(parent: VBoxContainer, boat_id: String, boat: Dictionary)
 	shed.name = "OpenBoatShed"
 	shed.text = "Boat Shed"
 	shed.theme_type_variation = &"HarborButton"
-	shed.add_theme_font_size_override("font_size", 11)
+	shed.add_theme_font_size_override("font_size", 12)
 	shed.tooltip_text = "Open Boat Shed: fleet, hulls, repair and boat parts"
 	HarborKit.compact_button(shed, 8.0, 2.0, 4.0)
 	shed.pressed.connect(func() -> void: hud.open_panel("boatshed"))
@@ -795,7 +800,7 @@ func _build_parts_strip(parent: VBoxContainer) -> void:
 		csb.content_margin_top = 0.0
 		csb.content_margin_bottom = 0.0
 		chip.add_theme_stylebox_override("panel", csb)
-		_label(chip, short_values[i], 11, false, HarborKit.INK_DARK)
+		_label(chip, short_values[i], 12, false, HarborKit.INK_DARK)
 		strip.add_child(chip)
 
 
@@ -852,7 +857,7 @@ func _build_crew_strip(
 	sk_mode.disabled = sk_disabled
 	sk_mode.text = "Hired"
 	sk_mode.add_theme_font_override("font", HarborKit.font_heading())
-	sk_mode.add_theme_font_size_override("font_size", 11)
+	sk_mode.add_theme_font_size_override("font_size", 12)
 	sk_mode.tooltip_text = ("No skipper hired yet." if skippers.is_empty() else "All skippers are busy.") if sk_disabled else "Pick the best available hired skipper."
 	_style_tiny_toggle(sk_mode, skipper_selected, sk_disabled)
 	sk_mode.pressed.connect(func() -> void:
@@ -920,7 +925,7 @@ func _build_crew_strip(
 		link_btn.name = "HireCrewWarning" if skippers.is_empty() else "OpenCrewFromTrip"
 		link_btn.text = "Hire crew" if skippers.is_empty() else "Open Crew"
 		link_btn.theme_type_variation = &"HarborButton"
-		link_btn.add_theme_font_size_override("font_size", 11)
+		link_btn.add_theme_font_size_override("font_size", 12)
 		link_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		link_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		link_btn.tooltip_text = "Hire a skipper in Crew -> Hiring." if skippers.is_empty() else "Free or rest a skipper in Crew."
@@ -1014,7 +1019,7 @@ func _make_crew_tile(
 	btn.disabled = is_disabled
 	btn.focus_mode = Control.FOCUS_ALL
 	btn.tooltip_text = tip
-	btn.custom_minimum_size = Vector2(56, 78)
+	btn.custom_minimum_size = Vector2(56, 86)
 	if crew_meta_id != "":
 		btn.set_meta("crew_id", crew_meta_id)
 	btn.mouse_default_cursor_shape = Control.CURSOR_ARROW if is_disabled else Control.CURSOR_POINTING_HAND
@@ -1095,11 +1100,11 @@ func _make_crew_tile(
 		tlayer.add_child(tick)
 		pwrap.add_child(tlayer)
 
-	var nlbl := _label(vb, title_txt, 11, true, HarborKit.INK_DARK)
+	var nlbl := _label(vb, title_txt, 12, true, HarborKit.INK_DARK)
 	nlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nlbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
-	var slbl := _label(vb, sub_txt, 11, false, HarborKit.INK_MUTED_DARK)
+	var slbl := _label(vb, sub_txt, 12, false, HarborKit.INK_MUTED_DARK)
 	slbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	slbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
@@ -1113,7 +1118,7 @@ func _make_add_deckhand_slot(needed: bool) -> Button:
 	var btn := Button.new()
 	btn.name = "AddDeckhandSlot"
 	btn.focus_mode = Control.FOCUS_ALL
-	btn.custom_minimum_size = Vector2(56, 78)
+	btn.custom_minimum_size = Vector2(56, 86)
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.tooltip_text = "Hire a deckhand in Crew -> Hiring."
 	var clear := StyleBoxFlat.new()
@@ -1146,9 +1151,9 @@ func _make_add_deckhand_slot(needed: bool) -> Button:
 	dash_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(dash_box)
 
-	var add_lbl := _label(vb, "Add", 11, true, HarborKit.INK_DARK)
+	var add_lbl := _label(vb, "Add", 12, true, HarborKit.INK_DARK)
 	add_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var opt_lbl := _label(vb, "Needed" if needed else "Optional", 11, false, (WARN_CB if _is_colorblind() else HarborKit.WARN_RED) if needed else HarborKit.INK_MUTED_DARK)
+	var opt_lbl := _label(vb, "Needed" if needed else "Optional", 12, false, (WARN_CB if _is_colorblind() else HarborKit.WARN_RED) if needed else HarborKit.INK_MUTED_DARK)
 	opt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return btn
 
@@ -1173,7 +1178,7 @@ func _build_dispatch_column(
 	gtitle.name = "SelectedGroundTitle"
 	gtitle.text = gname
 	gtitle.add_theme_font_override("font", HarborKit.font_alfa())
-	gtitle.add_theme_font_size_override("font_size", 17)
+	gtitle.add_theme_font_size_override("font_size", 16)
 	gtitle.add_theme_color_override("font_color", HarborKit.INK_DARK)
 	gtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	gtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1187,7 +1192,7 @@ func _build_dispatch_column(
 		var sk_m := crew.get_member(_skipper_id)
 		var sk_first := _first_name(str(sk_m.get("name", "Skipper")))
 		who_line = Loc.f("%s skippers and the crew fishes for you.", sk_first)
-	var who_lbl := _label(parent, who_line, 11, false, HarborKit.INK_DARK, true)
+	var who_lbl := _label(parent, who_line, 12, false, HarborKit.INK_DARK, true)
 	who_lbl.name = "DispatchSummaryLine"
 
 	# Repeat trips (StandingOrderCard)
@@ -1220,7 +1225,7 @@ func _build_dispatch_column(
 		ric.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ric.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rrow.add_child(ric)
-		var rlbl := _label(rrow, str(reasons[0]), 11, true, fg, true)
+		var rlbl := _label(rrow, str(reasons[0]), 12, true, fg, true)
 		rlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	# ONE orange Alfa Slab One Set sail button
@@ -1229,7 +1234,7 @@ func _build_dispatch_column(
 	sail.theme_type_variation = &"HarborMainButton"
 	sail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sail.custom_minimum_size = Vector2(0, 34)
-	sail.add_theme_font_size_override("font_size", 15)
+	sail.add_theme_font_size_override("font_size", 16)
 	sail.text = Loc.f("Set sail, %s", Money.text(cost)) if unlocked else "Set sail"
 	sail.disabled = not can_sail
 	sail.tooltip_text = Loc.join("\n", reasons) if not reasons.is_empty() else Loc.f("Sail for %s", gname)
@@ -1272,16 +1277,16 @@ func _build_repeat_section(parent: VBoxContainer, boat_id: String, gid: String) 
 		)
 		box.add_child(chk)
 
-		_label(box, Loc.f("%s, %s (%d runs)", [so_gname, sell_label, runs]), 11, true, HarborKit.INK_DARK, true)
+		_label(box, Loc.f("%s, %s (%d runs)", [so_gname, sell_label, runs]), 12, true, HarborKit.INK_DARK, true)
 		var paused := str(order.get("paused_reason", ""))
 		if paused != "":
-			_label(box, paused, 11, true, WARN_CB if _is_colorblind() else HarborKit.WARN_RED, true)
+			_label(box, paused, 12, true, WARN_CB if _is_colorblind() else HarborKit.WARN_RED, true)
 
 		var stop := Button.new()
 		stop.name = "CancelStandingOrder"
 		stop.text = "Stop repeating"
 		stop.theme_type_variation = &"HarborButton"
-		stop.add_theme_font_size_override("font_size", 11)
+		stop.add_theme_font_size_override("font_size", 12)
 		stop.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		HarborKit.compact_button(stop, 8.0, 2.0, 4.0)
 		stop.pressed.connect(func() -> void:
@@ -1317,7 +1322,7 @@ func _build_repeat_section(parent: VBoxContainer, boat_id: String, gid: String) 
 	sell_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(sell_row)
 
-	var sell_lbl := _label(sell_row, "Sell:", 11, false, HarborKit.INK_MUTED_DARK)
+	var sell_lbl := _label(sell_row, "Sell:", 12, false, HarborKit.INK_MUTED_DARK)
 	sell_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	var s_opt := OptionButton.new()
@@ -1325,7 +1330,7 @@ func _build_repeat_section(parent: VBoxContainer, boat_id: String, gid: String) 
 	s_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s_opt.custom_minimum_size = Vector2(0, 22)
 	s_opt.add_theme_font_override("font", HarborKit.font_body())
-	s_opt.add_theme_font_size_override("font_size", 11)
+	s_opt.add_theme_font_size_override("font_size", 12)
 	_style_compact_option(s_opt)
 	var s_sel := 0
 	for i in range(SELL_RULES.size()):
@@ -1338,7 +1343,7 @@ func _build_repeat_section(parent: VBoxContainer, boat_id: String, gid: String) 
 	)
 	sell_row.add_child(s_opt)
 
-	_label(box, "Stops if the crew is tired or the hull is under 30%.", 11, false, HarborKit.INK_MUTED_DARK, true)
+	_label(box, "Stops if the crew is tired or the hull is under 30%.", 12, false, HarborKit.INK_MUTED_DARK, true)
 
 
 func _sell_rule_label(key: String) -> String:
@@ -1404,7 +1409,7 @@ func _inline_banner(bg: Color, fg: Color, icon_name: String, text: String) -> Pa
 	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(ic)
-	var lbl := _label(hb, text, 11, true, fg, true)
+	var lbl := _label(hb, text, 12, true, fg, true)
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return pc
 
@@ -1704,7 +1709,7 @@ class _MiniSeaChart extends Control:
 		])
 		_draw_coast_poly(pts, c, is_here)
 		var font := HarborKit.font_heading()
-		draw_string(font, c + Vector2(29, -2), Loc.t("Lyngvik"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, HarborKit.INK_DARK)
+		draw_string(font, c + Vector2(29, -2), Loc.t("Lyngvik"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, HarborKit.INK_DARK)
 
 	func _draw_island_saltbridge(is_here: bool) -> void:
 		var c := _uv(MINI_PORT_UV["saltbridge"] as Vector2)
@@ -1724,7 +1729,7 @@ class _MiniSeaChart extends Control:
 		if not open:
 			draw_texture_rect(HudIcons.get_icon("lock", HarborKit.INK_MUTED_DARK), Rect2(Vector2(tx, c.y - 10.0), Vector2(10, 10)), false)
 			tx += 13.0
-		draw_string(font, Vector2(tx, c.y - 1.0), Loc.t("Saltbridge"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, HarborKit.INK_DARK if open else HarborKit.INK_MUTED_DARK)
+		draw_string(font, Vector2(tx, c.y - 1.0), Loc.t("Saltbridge"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, HarborKit.INK_DARK if open else HarborKit.INK_MUTED_DARK)
 
 	func _draw_island_kestrel(is_here: bool) -> void:
 		var c := _uv(MINI_PORT_UV["kestrel_rock"] as Vector2)
@@ -1741,12 +1746,12 @@ class _MiniSeaChart extends Control:
 		var open := sim != null and sim.get_harbor("kestrel_rock") != null
 		var font := HarborKit.font_heading()
 		var label_txt := Loc.t("Kestrel Rock")
-		var tw := font.get_string_size(label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+		var tw := font.get_string_size(label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		var lx := c.x - 18.0 - tw
 		var ly := c.y + 4.0
 		if not open:
 			draw_texture_rect(HudIcons.get_icon("lock", HarborKit.INK_MUTED_DARK), Rect2(Vector2(lx - 13.0, ly - 9.0), Vector2(10, 10)), false)
-		draw_string(font, Vector2(lx, ly), label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, HarborKit.INK_DARK if open else HarborKit.INK_MUTED_DARK)
+		draw_string(font, Vector2(lx, ly), label_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, HarborKit.INK_DARK if open else HarborKit.INK_MUTED_DARK)
 
 	func _draw_coast_poly(pts: PackedVector2Array, center: Vector2, highlight: bool) -> void:
 		var halo := PackedVector2Array()
@@ -1793,8 +1798,8 @@ class _MiniSeaChart extends Control:
 		var ring_col := HarborKit.INK_DARK if (selected or unlocked) else HarborKit.INK_MUTED_DARK
 		draw_circle(pos, pin_r, disc_col)
 		draw_arc(pos, pin_r, 0.0, TAU, 24, ring_col, 1.8 if selected else 1.4, true)
-		var nw := font.get_string_size(num_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		draw_string(font, Vector2(pos.x - nw * 0.5, pos.y + 4.0), num_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ring_col)
+		var nw := font.get_string_size(num_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
+		draw_string(font, Vector2(pos.x - nw * 0.5, pos.y + 4.0), num_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ring_col)
 
 		# Ground name label (yellow pill when selected, crisp text when unselected)
 		var fsize := 12 if selected else 11

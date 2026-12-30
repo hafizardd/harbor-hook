@@ -360,7 +360,7 @@ func _build_empty() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.add_theme_font_override("font", HarborKit.font_hand())
-	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_font_size_override("font_size", 24)
 	title.add_theme_color_override("font_color", HarborKit.CHALK_CREAM)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(title)
@@ -431,7 +431,7 @@ func _build_crate_shelf(items: Array[Dictionary]) -> void:
 		prev_btn.pressed.connect(func() -> void: _set_crate_page(_crate_page - 1, items))
 		pager.add_child(prev_btn)
 
-		var page_lbl := _label(pager, 13, true, false)
+		var page_lbl := _label(pager, 14, true, false)
 		page_lbl.name = "MarketCratePageLabel"
 		page_lbl.text = Loc.f("%d to %d of %d crates", [start_idx + 1, end_idx, total])
 		page_lbl.add_theme_color_override("font_color", HarborKit.CHALK_CREAM)
@@ -482,7 +482,7 @@ func _build_buyers_ledger(item: Dictionary) -> void:
 	prompt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	prompt.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	prompt.add_theme_font_override("font", HarborKit.font_hand())
-	prompt.add_theme_font_size_override("font_size", 19)
+	prompt.add_theme_font_size_override("font_size", 20)
 	prompt.add_theme_color_override("font_color", HarborKit.CHALK_CREAM)
 	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hdr.add_child(prompt)
@@ -493,20 +493,20 @@ func _build_buyers_ledger(item: Dictionary) -> void:
 	origin_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hdr.add_child(origin_box)
 	if canned:
-		var tin_lbl := _label(origin_box, 13, true, false)
+		var tin_lbl := _label(origin_box, 14, true, false)
 		tin_lbl.text = "Canned tins"
 		tin_lbl.add_theme_color_override("font_color", HarborKit.CHALK_GOLD)
 	elif smoked:
-		var sm_lbl := _label(origin_box, 13, true, false)
+		var sm_lbl := _label(origin_box, 14, true, false)
 		sm_lbl.text = "Smoked"
 		sm_lbl.add_theme_color_override("font_color", HarborKit.CHALK_GOLD)
 	else:
 		if bool(item.get("hand_caught", false)):
-			var hc_lbl := _label(origin_box, 13, true, false)
+			var hc_lbl := _label(origin_box, 14, true, false)
 			hc_lbl.text = "Hand-caught"
 			hc_lbl.add_theme_color_override("font_color", HarborKit.CHALK_CREAM)
 		if bool(item.get("alive", false)):
-			var al_lbl := _label(origin_box, 13, true, false)
+			var al_lbl := _label(origin_box, 14, true, false)
 			al_lbl.text = "Alive"
 			al_lbl.add_theme_color_override("font_color", CHALK_GOOD_CB if cb else CHALK_GOOD)
 
@@ -599,7 +599,7 @@ func _offer_row(item: Dictionary, buyer: Dictionary, q: Dictionary, best_buyer: 
 	var name_lbl := Label.new()
 	name_lbl.text = str(buyer.get("name", bid.capitalize()))
 	name_lbl.add_theme_font_override("font", HarborKit.font_hand())
-	name_lbl.add_theme_font_size_override("font_size", 19 if ok else 18)
+	name_lbl.add_theme_font_size_override("font_size", 20)
 	name_lbl.add_theme_color_override("font_color", HarborKit.CHALK_CREAM if ok else HarborKit.CHALK_MUTED)
 	name_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -611,7 +611,7 @@ func _offer_row(item: Dictionary, buyer: Dictionary, q: Dictionary, best_buyer: 
 			var h_lbl := Label.new()
 			h_lbl.text = Loc.f("hand-caught +%d%%", int(round(hand * 100.0)))
 			h_lbl.add_theme_font_override("font", HarborKit.font_hand())
-			h_lbl.add_theme_font_size_override("font_size", 15)
+			h_lbl.add_theme_font_size_override("font_size", 16)
 			h_lbl.add_theme_color_override("font_color", HarborKit.CHALK_GOLD)
 			h_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			h_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -621,7 +621,7 @@ func _offer_row(item: Dictionary, buyer: Dictionary, q: Dictionary, best_buyer: 
 			var a_lbl := Label.new()
 			a_lbl.text = Loc.f("alive +%d%%", int(round(alive * 100.0)))
 			a_lbl.add_theme_font_override("font", HarborKit.font_hand())
-			a_lbl.add_theme_font_size_override("font_size", 15)
+			a_lbl.add_theme_font_size_override("font_size", 16)
 			a_lbl.add_theme_color_override("font_color", CHALK_GOOD_CB if _is_colorblind() else CHALK_GOOD)
 			a_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			a_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -637,7 +637,7 @@ func _offer_row(item: Dictionary, buyer: Dictionary, q: Dictionary, best_buyer: 
 		var price := Label.new()
 		price.text = Money.text(net)
 		price.theme_type_variation = &"HarborPrice"
-		price.add_theme_font_size_override("font_size", 19)
+		price.add_theme_font_size_override("font_size", 20)
 		price.add_theme_color_override("font_color", HarborKit.CHALK_GOLD if is_best else HarborKit.CHALK_CREAM)
 		price.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		price.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -822,7 +822,7 @@ func _build_sell_all_bar(target: VBoxContainer) -> void:
 			var qt := str((r_entry as Dictionary).get("quest_title", ""))
 			if qt != "" and not q_titles.has(qt):
 				q_titles.append(qt)
-		var rnote := _label(bar, 11, true, true)
+		var rnote := _label(bar, 12, true, true)
 		rnote.text = Loc.f("Holding %d crate%s for %s", [reserved.size(), "" if reserved.size() == 1 else "s", Loc.join(", ", q_titles)])
 		rnote.add_theme_color_override("font_color", HarborKit.CHALK_GOLD)
 

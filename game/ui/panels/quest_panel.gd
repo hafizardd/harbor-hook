@@ -249,11 +249,11 @@ func _build_story() -> void:
 	if not sim.quests.get_quests_by_type("story", "completed").is_empty():
 		content.add_child(_reading_button("Story so far", "book", true))
 	if sim.story.is_over():
-		var told := PaperKit.hand("The story of Lyngvik is told, and its quests are closed. The harbor goes on: festivals, legends, contracts and awards are still yours.", 19, PaperKit.PEN_BLUE, true)
+		var told := PaperKit.hand("The story of Lyngvik is told, and its quests are closed. The harbor goes on: festivals, legends, contracts and awards are still yours.", 20, PaperKit.PEN_BLUE, true)
 		told.name = "StoryTold"
 		content.add_child(told)
 	elif active.is_empty():
-		content.add_child(PaperKit.hand("No story step is active right now. Side quests has requests and contracts from the harbor.", 18, PaperKit.PEN_BLUE, true))
+		content.add_child(PaperKit.hand("No story step is active right now. Side quests has requests and contracts from the harbor.", 20, PaperKit.PEN_BLUE, true))
 	for i in active.size():
 		_build_story_quest(active[i], i == 0)
 
@@ -283,11 +283,11 @@ func _build_steps() -> void:
 	words.add_theme_constant_override("separation", -2)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(words)
-	var name_lbl := PaperKit.hand(str(info["name"]), 22, HarborKit.INK_DARK)
+	var name_lbl := PaperKit.hand(str(info["name"]), 24, HarborKit.INK_DARK)
 	name_lbl.name = "ChapterName"
 	words.add_child(name_lbl)
 	var text := Loc.f("Step %d of %d", [int(info["step"]), int(info["total"])]) if states.has("active") else Loc.f("%d of %d steps done", [int(info["done"]), int(info["total"])])
-	words.add_child(PaperKit.bold(text, 13))
+	words.add_child(PaperKit.bold(text, 14))
 	var path := StepPath.new()
 	path.states = states
 	path.custom_minimum_size = Vector2(minf(250.0, 62.0 * (ids.size() - 1) + 28.0), 28.0)
@@ -314,7 +314,7 @@ func _build_story_quest(q: Dictionary, first: bool) -> void:
 	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_lbl.add_theme_constant_override("line_spacing", -4)
 	words.add_child(name_lbl)
-	words.add_child(PaperKit.hand(str(q["description"]), 19, PaperKit.PEN_BLUE, true))
+	words.add_child(PaperKit.hand(str(q["description"]), 20, PaperKit.PEN_BLUE, true))
 	top.add_child(_giver_photo(q, Vector2(98, 98)))
 
 	for obj: Dictionary in q["objectives"]:
@@ -328,14 +328,14 @@ func _build_story_quest(q: Dictionary, first: bool) -> void:
 		hint.name = "QuestHint"
 		hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hint.size_flags_stretch_ratio = 2.0
-		hint.add_child(PaperKit.hand(str(q["tip"]), 17, HarborKit.INK_DARK, true))
+		hint.add_child(PaperKit.hand(str(q["tip"]), 16, HarborKit.INK_DARK, true))
 		row.add_child(hint)
 	var prize := VBoxContainer.new()
 	prize.add_theme_constant_override("separation", 4)
 	prize.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	prize.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(prize)
-	prize.add_child(PaperKit.bold("Reward", 13))
+	prize.add_child(PaperKit.bold("Reward", 14))
 	prize.add_child(_rewards(q["rewards"]))
 	card.add_child(_action_row(q, first))
 
@@ -347,7 +347,7 @@ func _reading_button(text: String, icon: String, open: bool) -> Button:
 	btn.text = text
 	btn.icon = HudIcons.get_icon(icon, HarborKit.INK_DARK)
 	btn.add_theme_constant_override("icon_max_width", 15)
-	btn.add_theme_font_size_override("font_size", 13)
+	btn.add_theme_font_size_override("font_size", 14)
 	btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	HarborKit.compact_button(btn, 12.0, 4.0, 6.0)
 	btn.pressed.connect(func() -> void:
@@ -373,7 +373,7 @@ func _build_story_so_far() -> void:
 			continue
 		var names: Array = SimQuests.CHAPTER_NAMES[chapter]
 		content.add_child(PaperKit.heading(Loc.f("%s: %s", [str(names[0]), str(names[1])])))
-		var text := PaperKit.hand(" ".join(PackedStringArray(told)), 19, PaperKit.PEN_BLUE, true)
+		var text := PaperKit.hand(" ".join(PackedStringArray(told)), 20, PaperKit.PEN_BLUE, true)
 		text.name = "Recap_%s" % chapter
 		content.add_child(text)
 	var pages := sim.story.read_pages()
@@ -397,7 +397,7 @@ func _paper(node_name: String, texts: Array, turn: int) -> void:
 	var words: Array[String] = []
 	for text: String in texts:
 		words.append(Loc.t(text))
-	card.add_child(PaperKit.hand("\n".join(PackedStringArray(words)), 18, HarborKit.INK_DARK, true))
+	card.add_child(PaperKit.hand("\n".join(PackedStringArray(words)), 20, HarborKit.INK_DARK, true))
 	content.add_child(card)
 
 
@@ -410,7 +410,7 @@ func _done_row(q: Dictionary) -> HBoxContainer:
 	words.add_theme_constant_override("separation", -3)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(words)
-	var name_lbl := PaperKit.struck(str(q["title"]), 19)
+	var name_lbl := PaperKit.struck(str(q["title"]), 20)
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	words.add_child(name_lbl)
 	words.add_child(PaperKit.body(_goal_text(q), 12, HarborKit.INK_MUTED_DARK, true))
@@ -489,7 +489,7 @@ func _side_row(q: Dictionary, state: String) -> MarginContainer:
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(words)
-	var name_lbl := PaperKit.struck(str(q["title"]), 18) if state == "completed" else PaperKit.hand(str(q["title"]), 18, HarborKit.INK_DARK)
+	var name_lbl := PaperKit.struck(str(q["title"]), 20) if state == "completed" else PaperKit.hand(str(q["title"]), 20, HarborKit.INK_DARK)
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	words.add_child(name_lbl)
 	var goal := PaperKit.body(_goal_text(q, state != "completed"), 12)
@@ -500,7 +500,7 @@ func _side_row(q: Dictionary, state: String) -> MarginContainer:
 	var urgent := state == "active" and days >= 0 and days <= URGENT_DAYS
 	if blocked or urgent:
 		row.add_child(make_icon_rect("lock" if blocked else "alert", HarborKit.INK_MUTED_DARK if blocked else _bad(), 13.0))
-	row.add_child(PaperKit.bold(_days_text(q, state), 13, _bad()) if urgent else PaperKit.body(_days_text(q, state), 13))
+	row.add_child(PaperKit.bold(_days_text(q, state), 12, _bad()) if urgent else PaperKit.body(_days_text(q, state), 12))
 	var pay := HarborKit.make_label(Money.text(float((q["rewards"] as Dictionary).get("money", 0.0))), HarborKit.font_alfa(), 16, HarborKit.INK_DARK)
 	pay.custom_minimum_size.x = 56.0
 	pay.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -545,14 +545,14 @@ func _side_note(q: Dictionary, state: String) -> PaperKit.NoteCard:
 	words.add_theme_constant_override("separation", 0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(words)
-	var name_lbl := PaperKit.title(str(q["title"]), 17)
+	var name_lbl := PaperKit.title(str(q["title"]), 16)
 	name_lbl.name = "QuestNoteTitle"
 	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.add_child(name_lbl)
-	words.add_child(PaperKit.hand(str(q["description"]), 18, PaperKit.PEN_BLUE, true))
+	words.add_child(PaperKit.hand(str(q["description"]), 20, PaperKit.PEN_BLUE, true))
 	if state == "active":
 		for obj: Dictionary in q["objectives"]:
-			words.add_child(PaperKit.bold(Loc.f("%s (%s)", [str(obj["label"]), _progress_text(obj)]), 13, HarborKit.INK_DARK, true))
+			words.add_child(PaperKit.bold(Loc.f("%s (%s)", [str(obj["label"]), _progress_text(obj)]), 14, HarborKit.INK_DARK, true))
 	var facts := _facts(q, state)
 	if facts != "":
 		words.add_child(PaperKit.body(facts, 12, HarborKit.INK_DARK, true))
@@ -656,7 +656,7 @@ func _build_unlocks() -> void:
 	content.add_child(PaperKit.heading("Opens next", Loc.f("%d of %d open", [opened, defs.size()])))
 	var list := sim.unlocks.upcoming()
 	if list.is_empty():
-		content.add_child(PaperKit.hand("Everything in reach is open.", 18))
+		content.add_child(PaperKit.hand("Everything in reach is open.", 20))
 	for entry: Dictionary in list:
 		content.add_child(_unlock_row(entry))
 		content.add_child(PaperKit.rule())
@@ -813,9 +813,9 @@ func _award(award: Dictionary, index: int) -> VBoxContainer:
 	stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(stamp)
 	var lines: Array[Label] = [
-		HarborKit.make_fitted_label(str(award["title"]), HarborKit.font_hand(), 17, HarborKit.INK_DARK, width, 13),
+		HarborKit.make_fitted_label(str(award["title"]), HarborKit.font_hand(), 16, HarborKit.INK_DARK, width, 12),
 		PaperKit.body(str(award.get("label", award["description"])), 12, HarborKit.INK_DARK if earned else HarborKit.INK_MUTED_DARK, true),
-		PaperKit.bold("Earned" if earned else Loc.f("%s of %s", [Money.digits(floorf(float(award["current"]))), Money.digits(float(award["target"]))]), 13, _good() if earned else HarborKit.INK_DARK),
+		PaperKit.bold("Earned" if earned else Loc.f("%s of %s", [Money.digits(floorf(float(award["current"]))), Money.digits(float(award["target"]))]), 14, _good() if earned else HarborKit.INK_DARK),
 	]
 	lines[1].add_theme_constant_override("line_spacing", -3)
 	for lbl in lines:
@@ -835,10 +835,10 @@ func _todo(obj: Dictionary) -> VBoxContainer:
 	row.add_theme_constant_override("separation", 12)
 	col.add_child(row)
 	row.add_child(PaperKit.check(done, 22.0))
-	var what := PaperKit.bold(str(obj["label"]), 15, HarborKit.INK_DARK, true)
+	var what := PaperKit.bold(str(obj["label"]), 16, HarborKit.INK_DARK, true)
 	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(what)
-	row.add_child(PaperKit.bold(_progress_text(obj), 15))
+	row.add_child(PaperKit.bold(_progress_text(obj), 16))
 	if float(obj["target"]) > 1.0:
 		col.add_child(PaperKit.progress(float(obj["current"]), float(obj["target"]), 12.0))
 	return col
@@ -889,7 +889,7 @@ func _prize(parent: Container, icon: String, text: String, tip: String) -> void:
 	item.tooltip_text = tip
 	item.mouse_filter = Control.MOUSE_FILTER_PASS
 	item.add_child(make_icon_rect(icon, HarborKit.WARN_RED if icon == "heart" else Color(0, 0, 0, 0), 14.0))
-	item.add_child(PaperKit.bold(text, 13))
+	item.add_child(PaperKit.bold(text, 14))
 	parent.add_child(item)
 
 
@@ -910,7 +910,7 @@ func _action_row(q: Dictionary, main: bool) -> HBoxContainer:
 	pin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pin.tooltip_text = "The harbor screen shows this quest at the top left"
 	HarborKit.compact_button(pin, 12.0, 4.0, 6.0)
-	pin.add_theme_font_size_override("font_size", 13)
+	pin.add_theme_font_size_override("font_size", 14)
 	pin.pressed.connect(func() -> void:
 		sim.quests.focus_quest(quest_id)
 		hud.refresh())
@@ -1034,8 +1034,8 @@ class StepPath extends Control:
 					for part in 8:
 						draw_arc(at, r, TAU * part / 8.0, TAU * (part + 0.6) / 8.0, 6, HarborKit.INK_DARK, 1.6, true)
 			var text := str(i + 1)
-			var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18).x
-			draw_string(font, at + Vector2(-width * 0.5, 6.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 18, HarborKit.INK_DARK)
+			var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20).x
+			draw_string(font, at + Vector2(-width * 0.5, 6.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, HarborKit.INK_DARK)
 
 
 ## An award: a perforated stamp when earned, else a dashed place with a pencil picture.

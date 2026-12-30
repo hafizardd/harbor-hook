@@ -279,7 +279,7 @@ func _build_locked_plot(col: VBoxContainer, label: String, plot_name: String, pl
 	head.add_theme_constant_override("separation", 8)
 	col.add_child(head)
 	head.add_child(HudPanel.make_icon_rect("lock", HarborKit.INK_DARK, 20.0))
-	var title := _alfa_lbl(head, Loc.f("Plot %s, %s", [label, plot_name]), 17, HarborKit.INK_DARK)
+	var title := _alfa_lbl(head, Loc.f("Plot %s, %s", [label, plot_name]), 16, HarborKit.INK_DARK)
 	title.name = "SelectedPlotTitle"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -296,7 +296,7 @@ func _build_locked_plot(col: VBoxContainer, label: String, plot_name: String, pl
 		var cinfo: Dictionary = cons.get("info", {}) as Dictionary if cons.get("info", {}) is Dictionary else {}
 		if int(cinfo.get("tier", 0)) == unlock_tier:
 			hint = Loc.f("%s is under construction, %d day(s) left.", [tier_name, int(cons.get("days_left", 0))])
-	_paper_lbl(col, hint, 13, false, HarborKit.INK_MUTED_DARK, true)
+	_paper_lbl(col, hint, 14, false, HarborKit.INK_MUTED_DARK, true)
 
 	var row := HBoxContainer.new()
 	col.add_child(row)
@@ -334,13 +334,13 @@ func _build_built_plot(col: VBoxContainer, pid: String, label: String, building_
 	sub_row.add_theme_constant_override("separation", 6)
 	detail.add_child(sub_row)
 	var lv_text := Loc.f("Plot %s, level %d of %d", [label, maxi(1, level), max_lv]) if upgradable else Loc.f("Plot %s, Lv.%d", [label, maxi(1, level)])
-	_paper_lbl(sub_row, lv_text, 13, true, HarborKit.INK_MUTED_DARK)
+	_paper_lbl(sub_row, lv_text, 14, true, HarborKit.INK_MUTED_DARK)
 	if upgradable:
 		_add_level_pips(sub_row, level, max_lv)
 
 	var effect := str(info.get("effect", ""))
 	if effect != "":
-		_paper_lbl(detail, effect, 13, false, HarborKit.INK_DARK, true)
+		_paper_lbl(detail, effect, 14, false, HarborKit.INK_DARK, true)
 
 	if upgradable:
 		detail.add_child(HarborKit.make_dashed_divider(PAPER_DIVIDER, 5.0, 3.0))
@@ -351,7 +351,7 @@ func _build_built_plot(col: VBoxContainer, pid: String, label: String, building_
 				var delta := _alfa_lbl(detail, "2 days -> 3 days" if level_factor >= 1.0 else "1 day -> 2 days", 16, HarborKit.INK_DARK)
 				delta.name = "UpgradeStatDelta"
 			else:
-				var dn := _paper_lbl(detail, "3 days per grade (top level)." if level_factor >= 1.0 else "2 days per grade (top level).", 13, true, _good_col())
+				var dn := _paper_lbl(detail, "3 days per grade (top level)." if level_factor >= 1.0 else "2 days per grade (top level).", 14, true, _good_col())
 				dn.name = "UpgradeDoneNote"
 		else:
 			_paper_lbl(detail, "Crew skill bonus", 12, false, HarborKit.INK_MUTED_DARK)
@@ -359,7 +359,7 @@ func _build_built_plot(col: VBoxContainer, pid: String, label: String, building_
 				var delta := _alfa_lbl(detail, "Base -> Sharpened", 16, HarborKit.INK_DARK)
 				delta.name = "UpgradeStatDelta"
 			else:
-				var dn := _paper_lbl(detail, "Crew skill sharpened (top level).", 13, true, _good_col())
+				var dn := _paper_lbl(detail, "Crew skill sharpened (top level).", 14, true, _good_col())
 				dn.name = "UpgradeDoneNote"
 
 	col.add_child(HarborKit.make_dashed_divider(PAPER_DIVIDER, 6.0, 4.0))
@@ -427,7 +427,7 @@ func _build_smoker_plot(col: VBoxContainer, label: String, plot_name: String) ->
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
 	col.add_child(head)
-	var title := _alfa_lbl(head, Loc.f("Plot %s, %s", [label, plot_name]), 17, HarborKit.INK_DARK)
+	var title := _alfa_lbl(head, Loc.f("Plot %s, %s", [label, plot_name]), 16, HarborKit.INK_DARK)
 	title.name = "SelectedPlotTitle"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -439,9 +439,9 @@ func _build_smoker_plot(col: VBoxContainer, label: String, plot_name: String) ->
 	info_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info_col.add_theme_constant_override("separation", 2)
 	row.add_child(info_col)
-	_paper_lbl(info_col, str(info.get("name", "Smokehouse")), 15, true, HarborKit.INK_DARK)
-	_paper_lbl(info_col, str(info.get("effect", "")), 13, false, HarborKit.INK_MUTED_DARK, true)
-	_alfa_lbl(row, Money.text(cost), 18, HarborKit.INK_DARK)
+	_paper_lbl(info_col, str(info.get("name", "Smokehouse")), 16, true, HarborKit.INK_DARK)
+	_paper_lbl(info_col, str(info.get("effect", "")), 14, false, HarborKit.INK_MUTED_DARK, true)
+	_alfa_lbl(row, Money.text(cost), 20, HarborKit.INK_DARK)
 
 	col.add_child(HarborKit.make_dashed_divider(PAPER_DIVIDER, 6.0, 4.0))
 	var foot := HBoxContainer.new()
@@ -453,7 +453,7 @@ func _build_smoker_plot(col: VBoxContainer, label: String, plot_name: String) ->
 	var keep_lbl := _paper_lbl(
 		foot,
 		Loc.f("You keep %s", Money.text(sim.money - float(cost))) if can_afford else Loc.f("Need %s", Money.text(cost)),
-		13, true, HarborKit.INK_DARK if can_afford else _warn_col()
+		14, true, HarborKit.INK_DARK if can_afford else _warn_col()
 	)
 	keep_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -471,7 +471,7 @@ func _build_free_plot(col: VBoxContainer, pid: String, label: String, plot_name:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
 	col.add_child(head)
-	var title := _alfa_lbl(head, Loc.f("Plot %s, %s", [label, plot_name]), 17, HarborKit.INK_DARK)
+	var title := _alfa_lbl(head, Loc.f("Plot %s, %s", [label, plot_name]), 16, HarborKit.INK_DARK)
 	title.name = "SelectedPlotTitle"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_paper_lbl(head, "Free plot, pick one building", 12, false, HarborKit.INK_MUTED_DARK)
@@ -503,7 +503,7 @@ func _build_free_plot(col: VBoxContainer, pid: String, label: String, plot_name:
 		})
 
 	if choices.is_empty():
-		_paper_lbl(col, "No new buildings at this tier. Upgrade the harbor to open more.", 13, false, HarborKit.INK_MUTED_DARK, true)
+		_paper_lbl(col, "No new buildings at this tier. Upgrade the harbor to open more.", 14, false, HarborKit.INK_MUTED_DARK, true)
 		return
 
 	# Ensure _selected_building points to one of the valid choices (prefer first unlocked choice).
@@ -585,7 +585,7 @@ func _build_free_plot(col: VBoxContainer, pid: String, label: String, plot_name:
 		else:
 			_paper_lbl(text_col, str(ch["effect"]), 12, false, HarborKit.INK_MUTED_DARK, true)
 
-		var price_lbl := _alfa_lbl(row, Money.text(cost), 17, HarborKit.INK_MUTED_DARK if locked else HarborKit.INK_DARK)
+		var price_lbl := _alfa_lbl(row, Money.text(cost), 16, HarborKit.INK_MUTED_DARK if locked else HarborKit.INK_DARK)
 		price_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 		if is_sel:
@@ -617,7 +617,7 @@ func _build_free_plot(col: VBoxContainer, pid: String, label: String, plot_name:
 	else:
 		status_msg = Loc.f("You keep %s", Money.text(sim.money - float(sel_cost)))
 
-	var keep_lbl := _paper_lbl(foot, status_msg, 13, true, _warn_col() if disabled else HarborKit.INK_DARK, true)
+	var keep_lbl := _paper_lbl(foot, status_msg, 14, true, _warn_col() if disabled else HarborKit.INK_DARK, true)
 	keep_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var build_btn := Button.new()
@@ -769,7 +769,7 @@ func _build_next_tier_card(next_info: Dictionary) -> void:
 	col.add_theme_constant_override("separation", 8)
 	card.add_child(col)
 
-	var title := _alfa_lbl(col, Loc.f("Next: %s", next_name), 18, HarborKit.INK_DARK)
+	var title := _alfa_lbl(col, Loc.f("Next: %s", next_name), 20, HarborKit.INK_DARK)
 	title.name = "NextTierTitle"
 
 	var cols := HBoxContainer.new()
@@ -789,7 +789,7 @@ func _build_next_tier_card(next_info: Dictionary) -> void:
 	need_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	need_col.add_theme_constant_override("separation", 4)
 	cols.add_child(need_col)
-	_paper_lbl(need_col, "What you need", 13, true, HarborKit.INK_DARK)
+	_paper_lbl(need_col, "What you need", 14, true, HarborKit.INK_DARK)
 	for req: Dictionary in sim.get_tier_requirements():
 		_requirement_row(need_col, req)
 
@@ -804,7 +804,7 @@ func _build_next_tier_card(next_info: Dictionary) -> void:
 	col.add_child(foot)
 
 	var status_text := Loc.f("You keep %s", Money.text(sim.money - cost)) if can_build else _reasons_text(check, "Requirements are not met yet.")
-	var keep_lbl := _paper_lbl(foot, status_text, 13, true, HarborKit.INK_DARK if can_build else _warn_col(), true)
+	var keep_lbl := _paper_lbl(foot, status_text, 14, true, HarborKit.INK_DARK if can_build else _warn_col(), true)
 	keep_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var btn := Button.new()
@@ -834,7 +834,7 @@ func _build_constructing_card(next_info: Dictionary) -> void:
 	col.add_theme_constant_override("separation", 8)
 	card.add_child(col)
 
-	var title := _alfa_lbl(col, Loc.f("Next: %s", next_name), 18, HarborKit.INK_DARK)
+	var title := _alfa_lbl(col, Loc.f("Next: %s", next_name), 20, HarborKit.INK_DARK)
 	title.name = "NextTierTitle"
 
 	var cols := HBoxContainer.new()
@@ -854,10 +854,10 @@ func _build_constructing_card(next_info: Dictionary) -> void:
 	build_col.add_theme_constant_override("separation", 6)
 	cols.add_child(build_col)
 
-	_paper_lbl(build_col, "Builders on site", 13, true, HarborKit.INK_DARK)
-	var left_lbl := _alfa_lbl(build_col, Loc.f("%d day(s) left", days_left), 22, HarborKit.INK_DARK)
+	_paper_lbl(build_col, "Builders on site", 14, true, HarborKit.INK_DARK)
+	var left_lbl := _alfa_lbl(build_col, Loc.f("%d day(s) left", days_left), 24, HarborKit.INK_DARK)
 	left_lbl.name = "BuildDaysLeft"
-	_paper_lbl(build_col, Loc.f("%d of %d days done", [done_days, days_total]), 13, false, HarborKit.INK_MUTED_DARK)
+	_paper_lbl(build_col, Loc.f("%d of %d days done", [done_days, days_total]), 14, false, HarborKit.INK_MUTED_DARK)
 
 	var bar := ProgressBar.new()
 	bar.name = "BuildProgress"
@@ -874,11 +874,11 @@ func _build_constructing_card(next_info: Dictionary) -> void:
 
 	col.add_child(HarborKit.make_dashed_divider(PAPER_DIVIDER, 6.0, 4.0))
 	var ready_date := _ready_date_text(days_left)
-	_paper_lbl(col, Loc.f("Ready on %s", ready_date), 13, true, HarborKit.INK_DARK)
+	_paper_lbl(col, Loc.f("Ready on %s", ready_date), 14, true, HarborKit.INK_DARK)
 
 
 func _populate_what_you_get(parent: VBoxContainer, next_info: Dictionary, next_tier: int) -> void:
-	_paper_lbl(parent, "What you get", 13, true, HarborKit.INK_DARK)
+	_paper_lbl(parent, "What you get", 14, true, HarborKit.INK_DARK)
 	var raw_pieces: Variant = next_info.get("set_pieces", [])
 	if typeof(raw_pieces) == TYPE_ARRAY:
 		for raw_piece in (raw_pieces as Array):
@@ -923,10 +923,10 @@ func _build_top_tier_card() -> void:
 	head.add_theme_constant_override("separation", 8)
 	col.add_child(head)
 	head.add_child(HudPanel.make_icon_rect("lighthouse", _good_col(), 22.0))
-	var title := _alfa_lbl(head, Loc.f("Top tier reached: %s", str(info.get("name", "Port"))), 17, HarborKit.INK_DARK)
+	var title := _alfa_lbl(head, Loc.f("Top tier reached: %s", str(info.get("name", "Port"))), 16, HarborKit.INK_DARK)
 	title.name = "TopTierTitle"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_paper_lbl(col, "Every plot in the cove is open. Keep the harbor busy." if sim.is_home_view() else Loc.f("%s is fully built out.", sim.view_harbor().name), 13, false, HarborKit.INK_MUTED_DARK, true)
+	_paper_lbl(col, "Every plot in the cove is open. Keep the harbor busy." if sim.is_home_view() else Loc.f("%s is fully built out.", sim.view_harbor().name), 14, false, HarborKit.INK_MUTED_DARK, true)
 
 
 func _requirement_row(parent: VBoxContainer, req: Dictionary) -> void:
@@ -1256,7 +1256,7 @@ class CoveMap extends Control:
 		pin.disabled = not unlocked
 		pin.focus_mode = Control.FOCUS_ALL if unlocked else Control.FOCUS_NONE
 		pin.add_theme_font_override("font", HarborKit.font_alfa() if selected else HarborKit.font_heading())
-		pin.add_theme_font_size_override("font_size", 14 if selected else 13)
+		pin.add_theme_font_size_override("font_size", 14)
 		pin.add_theme_stylebox_override("focus", HarborKit.focus_style(2.0))
 
 		if state == "locked":

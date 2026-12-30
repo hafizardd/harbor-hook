@@ -119,7 +119,7 @@ func _draw() -> void:
 	draw_circle(knob, 4.2, good if race.in_green() else Color(0.76, 0.84, 0.88), true, -1.0, true)
 
 	var words := Loc.t(status())
-	draw_multiline_string(HEADING_FONT, Vector2(center.x - 128.0, 90.0), words, HORIZONTAL_ALIGNMENT_CENTER, 256.0, 17, 2,
+	draw_multiline_string(HEADING_FONT, Vector2(center.x - 128.0, 90.0), words, HORIZONTAL_ALIGNMENT_CENTER, 256.0, 16, 2,
 		GaugeArc.PAPER if race.last in ["", "good"] or held else bad.lightened(0.32))
 	_draw_course(good)
 
@@ -137,7 +137,7 @@ func _draw_course(good: Color) -> void:
 		draw_line(Vector2(left, y), Vector2(x, y), good if mine else Color(SOFT, 0.35), 3.0 if mine else 2.0, true)
 		draw_circle(Vector2(x, y), 5.5 if mine else 4.0, GaugeArc.PAPER if mine else Color(0.62, 0.72, 0.78), true, -1.0, true)
 	draw_line(Vector2(left + wide, top - 6.0), Vector2(left + wide, top + 3.0 * (LANE + 4.0) + 6.0), GaugeArc.PAPER, 2.0, true)
-	draw_string(HEADING_FONT, Vector2(8.0, top + 6.0), Loc.t("You"), HORIZONTAL_ALIGNMENT_RIGHT, left - 20.0, 13, GaugeArc.PAPER)
+	draw_string(HEADING_FONT, Vector2(8.0, top + 6.0), Loc.t("You"), HORIZONTAL_ALIGNMENT_RIGHT, left - 20.0, 14, GaugeArc.PAPER)
 	draw_string(BODY_FONT, Vector2(left + wide + 14.0, top + 20.0), Loc.t(str(PLACES[race.place()])), HORIZONTAL_ALIGNMENT_LEFT, 100.0, 14, GaugeArc.PAPER)
 
 

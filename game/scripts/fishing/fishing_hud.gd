@@ -20,7 +20,7 @@ const DRIFTWOOD := Color(0.80, 0.70, 0.55)
 const TRACK := Color(0.15, 0.22, 0.26)
 const OUTLINE := Color(0.05, 0.09, 0.12)
 const INK_MUTED := Color(0.337, 0.408, 0.424)
-const ACCENT_ORANGE := Color(0.949, 0.400, 0.169)
+const ACCENT_ORANGE := HarborHUD.ACCENT_ORANGE
 const GOLD := Color(1.0, 0.80, 0.30)
 const INSET_BG := Color(0.953, 0.918, 0.843)
 const INSET_BORDER := Color(0.835, 0.753, 0.616)
@@ -175,7 +175,7 @@ func _ready() -> void:
 	th.add_theme_constant_override("separation", 12)
 	th.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tv.add_child(th)
-	_title = _label(th, 18, true)
+	_title = _label(th, 20, true)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var season_pill := _make_pill(Color(0.92, 0.87, 0.77), DRIFTWOOD, 8, 8, 2)
 	th.add_child(season_pill)
@@ -198,7 +198,7 @@ func _ready() -> void:
 	time_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	time_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stats.add_child(time_col)
-	var time_cap := _label(time_col, 11, false)
+	var time_cap := _label(time_col, 12, false)
 	time_cap.text = "Time left"
 	time_cap.add_theme_color_override("font_color", INK_MUTED)
 	var time_row := HBoxContainer.new()
@@ -223,7 +223,7 @@ func _ready() -> void:
 	haul_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	haul_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stats.add_child(haul_col)
-	var haul_cap := _label(haul_col, 11, false)
+	var haul_cap := _label(haul_col, 12, false)
 	haul_cap.text = "Haul"
 	haul_cap.add_theme_color_override("font_color", INK_MUTED)
 	var haul_row := HBoxContainer.new()
@@ -238,7 +238,7 @@ func _ready() -> void:
 	fish_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	haul_row.add_child(fish_ic)
 	_catch_count = _label(haul_row, 16, true)
-	_catch_weight = _label(haul_row, 13, false)
+	_catch_weight = _label(haul_row, 14, false)
 	_catch_weight.add_theme_color_override("font_color", INK_MUTED)
 	_catch_weight.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 
@@ -305,7 +305,7 @@ func _ready() -> void:
 		ch.add_child(key_pill)
 		var key_lbl := _label(key_pill, 12, true)
 		key_lbl.add_theme_color_override("font_color", Color(0.11, 0.17, 0.19))
-		var action_lbl := _label(ch, 13, true)
+		var action_lbl := _label(ch, 14, true)
 		action_lbl.add_theme_color_override("font_color", PAPER)
 		_ctrl_chips.append({
 			"panel": chip,
@@ -322,7 +322,7 @@ func _ready() -> void:
 	_controls_hint.offset_top = -98
 	_controls_hint.offset_bottom = -76
 	_controls_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_controls_hint.add_theme_font_size_override("font_size", 13)
+	_controls_hint.add_theme_font_size_override("font_size", 14)
 	_controls_hint.add_theme_color_override("font_color", PAPER)
 	_controls_hint.add_theme_color_override("font_outline_color", OUTLINE)
 	_controls_hint.add_theme_constant_override("outline_size", 6)
@@ -341,7 +341,7 @@ func _ready() -> void:
 	_banner.offset_bottom = 132
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.add_theme_font_override("font", HEADING_FONT)
-	_banner.add_theme_font_size_override("font_size", 22)
+	_banner.add_theme_font_size_override("font_size", 24)
 	_banner.add_theme_color_override("font_outline_color", Color(0.05, 0.09, 0.12))
 	_banner.add_theme_constant_override("outline_size", 8)
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -767,7 +767,7 @@ func _build_lure_button() -> void:
 	_lure_name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_lure_name_lbl.add_theme_color_override("font_color", PAPER)
 	_lure_name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_lure_count_lbl = _label(top, 10, true)
+	_lure_count_lbl = _label(top, 12, true)
 	_lure_count_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.58))
 
 	var bottom := HBoxContainer.new()
@@ -781,9 +781,9 @@ func _build_lure_button() -> void:
 	bag_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	bag_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom.add_child(bag_icon)
-	_lure_best_lbl = _label(bottom, 10, false)
+	_lure_best_lbl = _label(bottom, 12, false)
 	_lure_best_lbl.add_theme_color_override("font_color", Color(0.82, 0.86, 0.84))
-	_lure_luck_lbl = _label(bottom, 10, true)
+	_lure_luck_lbl = _label(bottom, 12, true)
 	_lure_luck_lbl.add_theme_color_override("font_color", GOLD)
 	_lure_luck_lbl.visible = false
 	var spacer := Control.new()
@@ -800,7 +800,7 @@ func _build_lure_button() -> void:
 		_lure_pips.append(pip)
 	var tab_pill := _make_pill(Color(0.965, 0.925, 0.845, 0.96), Color(0.75, 0.65, 0.49), 6, 4, 0, 1, 1)
 	bottom.add_child(tab_pill)
-	var tab_lbl := _label(tab_pill, 9, true)
+	var tab_lbl := _label(tab_pill, 12, true)
 	tab_lbl.text = "Tab"
 	tab_lbl.add_theme_color_override("font_color", Color(0.11, 0.17, 0.19))
 
@@ -843,7 +843,8 @@ func _build_lure_bag() -> void:
 	title_row.add_child(bag_icon)
 	var title := _label(title_row, 16, true)
 	title.text = "Tackle bag"
-	title.add_theme_color_override("font_color", ACCENT_ORANGE)
+	title.add_theme_font_override("font", HarborKit.font_alfa())
+	title.add_theme_color_override("font_color", HarborKit.INK_DARK)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var close := Button.new()
 	close.icon = HudIcons.get_icon("close")
@@ -858,10 +859,10 @@ func _build_lure_bag() -> void:
 	rows.add_theme_constant_override("separation", 2)
 	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lure_bag_box.add_child(rows)
-	_bag_gear_lbl = _label(_lure_bag_box, 10, true)
+	_bag_gear_lbl = _label(_lure_bag_box, 12, true)
 	_bag_gear_lbl.add_theme_color_override("font_color", Color(0.184, 0.561, 0.384))
 	_bag_gear_lbl.visible = false
-	var footer := _label(_lure_bag_box, 10, false)
+	var footer := _label(_lure_bag_box, 12, false)
 	footer.text = "1-7 select. Tab close."
 	footer.add_theme_color_override("font_color", INK_MUTED)
 
@@ -924,7 +925,7 @@ func _build_clue_panel() -> void:
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tile.add_child(row)
 		var kind := _clue_icon(row, 16.0)
-		var text := _label(row, 13, true)
+		var text := _label(row, 14, true)
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var icon := _clue_icon(row, 14.0)
 		_clue_rows.append({"row": tile, "kind": kind, "text": text, "icon": icon})
@@ -1068,7 +1069,7 @@ func _rebuild_lure_bag() -> void:
 		col.add_child(top)
 		var key_pill := _make_pill(Color(0.965, 0.925, 0.845, 0.96), Color(0.75, 0.65, 0.49), 6, 4, 0, 1, 1)
 		top.add_child(key_pill)
-		var key_lbl := _label(key_pill, 10, true)
+		var key_lbl := _label(key_pill, 12, true)
 		key_lbl.add_theme_color_override("font_color", Color(0.11, 0.17, 0.19))
 		var swatch := PanelContainer.new()
 		swatch.custom_minimum_size = Vector2(10, 10)
@@ -1081,18 +1082,18 @@ func _rebuild_lure_bag() -> void:
 		swatch_style.set_corner_radius_all(4)
 		swatch.add_theme_stylebox_override("panel", swatch_style)
 		top.add_child(swatch)
-		var name_lbl := _label(top, 11, true)
+		var name_lbl := _label(top, 12, true)
 		name_lbl.text = str(lure.get("name", lure_id))
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		var count_lbl := _label(top, 10, true)
+		var count_lbl := _label(top, 12, true)
 		count_lbl.add_theme_color_override("font_color", INK_MUTED)
 
 		var bottom := HBoxContainer.new()
 		bottom.add_theme_constant_override("separation", 4)
 		bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(bottom)
-		var meta := _label(bottom, 10, false)
+		var meta := _label(bottom, 12, false)
 		meta.text = FishingLure.depth_label(lure)
 		meta.add_theme_color_override("font_color", INK_MUTED)
 		meta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1426,14 +1427,14 @@ func _draw_wind(at: Vector2) -> void:
 		var back := -v.normalized() * 8.0
 		draw_line(tip, tip + back.rotated(0.5), PAPER, 3.0)
 		draw_line(tip, tip + back.rotated(-0.5), PAPER, 3.0)
-	draw_string(BODY_FONT, at + Vector2(-40, 44), Loc.f("%.1f m/s", w.length()), HORIZONTAL_ALIGNMENT_CENTER, 80, 13, PAPER)
+	draw_string(BODY_FONT, at + Vector2(-40, 44), Loc.f("%.1f m/s", w.length()), HORIZONTAL_ALIGNMENT_CENTER, 80, 14, PAPER)
 
 
 func _draw_depth(r: Rect2) -> void:
 	var c := controller
 	var card := Rect2(r.position.x - 76, r.position.y - 26, r.size.x + 104, r.size.y + 72)
 	_draw_panel(card)
-	_draw_text(HEADING_FONT, Vector2(card.position.x, r.position.y - 8), "Depth", HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 13, PAPER)
+	_draw_text(HEADING_FONT, Vector2(card.position.x, r.position.y - 8), "Depth", HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 14, PAPER)
 	var max_d := 6.0
 	var cols := [Color(0.35, 0.68, 0.72), Color(0.18, 0.45, 0.56), Color(0.08, 0.25, 0.36)]
 	var band_names: Array[String] = ["Shallow", "Mid", "Deep"]
@@ -1442,12 +1443,12 @@ func _draw_depth(r: Rect2) -> void:
 		var bh := r.size.y / 3.0
 		draw_rect(Rect2(r.position.x, y0, r.size.x, bh), cols[i])
 		var active_band := c.lure.band() == band_names[i].to_lower()
-		_draw_text(HEADING_FONT if active_band else BODY_FONT, Vector2(card.position.x + 4, y0 + bh * 0.5 + 4), band_names[i], HORIZONTAL_ALIGNMENT_RIGHT, r.position.x - card.position.x - 10, 11, GOLD if active_band else Color(0.84, 0.90, 0.92))
+		_draw_text(HEADING_FONT if active_band else BODY_FONT, Vector2(card.position.x + 4, y0 + bh * 0.5 + 4), band_names[i], HORIZONTAL_ALIGNMENT_RIGHT, r.position.x - card.position.x - 10, 12, GOLD if active_band else Color(0.84, 0.90, 0.92))
 	# Numeric depth ticks at 0, 2, 4, 6 m
 	for d_mark: int in [0, 2, 4, 6]:
 		var my := r.position.y + r.size.y * (float(d_mark) / max_d)
 		draw_line(Vector2(r.position.x - 3, my), Vector2(r.end.x + 3, my), Color(PAPER.r, PAPER.g, PAPER.b, 0.65), 1.2)
-		_draw_text(BODY_FONT, Vector2(r.end.x + 5, my + 4), Loc.f("%dm", d_mark), HORIZONTAL_ALIGNMENT_LEFT, 26, 10, Color(0.86, 0.92, 0.94))
+		_draw_text(BODY_FONT, Vector2(r.end.x + 5, my + 4), Loc.f("%dm", d_mark), HORIZONTAL_ALIGNMENT_LEFT, 26, 12, Color(0.86, 0.92, 0.94))
 	# Seabed limit shaded below max_depth
 	var limit := r.position.y + r.size.y * clampf(c.lure.max_depth / max_d, 0.0, 1.0)
 	if limit < r.end.y - 1.0:
@@ -1456,9 +1457,9 @@ func _draw_depth(r: Rect2) -> void:
 	# Current lure position marker
 	var ly := r.position.y + r.size.y * clampf(c.lure.depth() / max_d, 0.0, 1.0)
 	draw_rect(Rect2(r.position.x - 6, ly - 3, r.size.x + 12, 6), GOLD)
-	_draw_text(HEADING_FONT, Vector2(card.position.x, r.end.y + 16), Loc.f("%.1f m", maxf(c.lure.depth(), 0.0)), HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 11, GOLD)
-	_draw_text(BODY_FONT, Vector2(card.position.x, r.end.y + 30), "Hold: reel in", HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 10, Color(0.82, 0.88, 0.90))
-	_draw_text(BODY_FONT, Vector2(card.position.x, r.end.y + 42), "Let go: sink", HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 10, Color(0.82, 0.88, 0.90))
+	_draw_text(HEADING_FONT, Vector2(card.position.x, r.end.y + 16), Loc.f("%.1f m", maxf(c.lure.depth(), 0.0)), HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 12, GOLD)
+	_draw_text(BODY_FONT, Vector2(card.position.x, r.end.y + 30), "Hold: reel in", HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 12, Color(0.82, 0.88, 0.90))
+	_draw_text(BODY_FONT, Vector2(card.position.x, r.end.y + 42), "Let go: sink", HORIZONTAL_ALIGNMENT_CENTER, card.size.x, 12, Color(0.82, 0.88, 0.90))
 
 
 ## The one fight cluster (bottom center): the gauge on top with what is happening
@@ -1489,7 +1490,7 @@ func _draw_fight(sz: Vector2) -> void:
 			col = GOLD
 		"bad":
 			col = bad.lightened(0.32)
-	_draw_text(HEADING_FONT, Vector2(cx - 130.0 * sc, sz.y - 150.0 * sc), str(status["text"]), HORIZONTAL_ALIGNMENT_CENTER, 260.0 * sc, int(round(19.0 * sc)), col, 5)
+	_draw_text(HEADING_FONT, Vector2(cx - 130.0 * sc, sz.y - 150.0 * sc), str(status["text"]), HORIZONTAL_ALIGNMENT_CENTER, 260.0 * sc, int(round(20.0 * sc)), col, 5)
 	_draw_streak(Vector2(cx, sz.y - 124.0 * sc), sc)
 	_draw_fight_deck(cx, sz.y - 54.0 * sc, sc)
 	if controller.state == FishingController.State.FIGHT:
@@ -1619,7 +1620,7 @@ func _draw_fight_deck(cx: float, deck_y: float, sc: float) -> void:
 	var toggle := bool(controller.assists.get("toggle_reel", false))
 	var sub_label := "" if let_go or hold else ("Click" if toggle else "Hold")
 	_draw_text(HEADING_FONT, Vector2(hub_c.x - hub_r, hub_c.y + (2.0 if sub_label != "" else 5.0) * sc), label, HORIZONTAL_ALIGNMENT_CENTER, hub_r * 2.0, int(round(12.0 * sc)), PAPER)
-	_draw_text(BODY_FONT, Vector2(hub_c.x - hub_r, hub_c.y + 15.0 * sc), sub_label, HORIZONTAL_ALIGNMENT_CENTER, hub_r * 2.0, int(round(10.5 * sc)), muted)
+	_draw_text(BODY_FONT, Vector2(hub_c.x - hub_r, hub_c.y + 15.0 * sc), sub_label, HORIZONTAL_ALIGNMENT_CENTER, hub_r * 2.0, int(round(12.0 * sc)), muted)
 
 
 ## An icon, a name, a value and one bar. `mark` draws a green goal line (0..1).
@@ -1708,7 +1709,7 @@ func _draw_callout(sz: Vector2, sc: float) -> void:
 		_draw_text(BODY_FONT, Vector2(tx, r.position.y + 18.0 * sc), title, HORIZONTAL_ALIGNMENT_LEFT, tw, int(round(12.0 * sc)), Color(0.82, 0.88, 0.90))
 		_draw_text(HEADING_FONT, Vector2(tx, r.position.y + 37.0 * sc), str(info["answer"]), HORIZONTAL_ALIGNMENT_LEFT, tw, int(round(16.0 * sc)), PAPER)
 	else:
-		_draw_text(HEADING_FONT, Vector2(tx, r.position.y + 20.0 * sc), str(info["answer"]), HORIZONTAL_ALIGNMENT_LEFT, tw, int(round(13.5 * sc)), PAPER)
+		_draw_text(HEADING_FONT, Vector2(tx, r.position.y + 20.0 * sc), str(info["answer"]), HORIZONTAL_ALIGNMENT_LEFT, tw, int(round(14.0 * sc)), PAPER)
 	# Time until it happens (tell) or how long it lasts (move).
 	var left := -1.0
 	if f.tell != "":
@@ -1725,7 +1726,7 @@ func _draw_sonar(r: Rect2) -> void:
 	var c := controller
 	_draw_panel(r)
 	var title := "Sonar (species, sizes)" if c.sonar_tier >= 3 else ("Sonar (species)" if c.sonar_tier >= 2 else "Sonar")
-	draw_string(BODY_FONT, r.position + Vector2(2, 12), Loc.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
+	draw_string(BODY_FONT, r.position + Vector2(2, 12), Loc.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, PAPER)
 	var plot := Rect2(r.position + Vector2(0, 20), r.size - Vector2(0, 20))
 	var max_d := 6.0
 	var range_m := c.sonar_range()
@@ -1734,7 +1735,7 @@ func _draw_sonar(r: Rect2) -> void:
 	for d: float in [2.0, 4.0]:
 		var y := plot.position.y + plot.size.y * d / max_d
 		draw_dashed_line(Vector2(plot.position.x, y), Vector2(plot.end.x, y), Color(0.35, 0.6, 0.65, 0.5), 1.0, 5.0)
-		draw_string(BODY_FONT, Vector2(plot.position.x + 3, y - 3), Loc.f("%d m", int(d)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.6, 0.8, 0.85, 0.8))
+		draw_string(BODY_FONT, Vector2(plot.position.x + 3, y - 3), Loc.f("%d m", int(d)), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.6, 0.8, 0.85, 0.8))
 	# Seabed
 	var bed := PackedVector2Array()
 	var floor_d := c.lure.max_depth if c.lure != null else max_d
@@ -1758,13 +1759,13 @@ func _draw_sonar(r: Rect2) -> void:
 		if str(label["icon"]) != "":
 			draw_string(HEADING_FONT, Vector2(x - 5, y - rad * 0.4), str(label["icon"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
 		if str(label["size"]) != "":
-			draw_string(BODY_FONT, Vector2(x + rad * 0.6, y + 4), str(label["size"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, PAPER)
+			draw_string(BODY_FONT, Vector2(x + rad * 0.6, y + 4), str(label["size"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, PAPER)
 	# Lure
 	if c.state in [FishingController.State.RETRIEVE, FishingController.State.STRIKE]:
 		var ld := c.lure.distance_to(c.origin)
 		var lp := Vector2(plot.position.x + plot.size.x * clampf(ld / range_m, 0.0, 1.0), plot.position.y + plot.size.y * clampf(c.lure.depth() / max_d, 0.0, 1.0))
 		draw_circle(lp, 3.5, PAPER)
-	draw_string(BODY_FONT, Vector2(plot.end.x - 60, plot.end.y - 4), Loc.f("%d m", int(range_m)), HORIZONTAL_ALIGNMENT_RIGHT, 56, 11, Color(0.8, 0.9, 0.9, 0.8))
+	draw_string(BODY_FONT, Vector2(plot.end.x - 60, plot.end.y - 4), Loc.f("%d m", int(range_m)), HORIZONTAL_ALIGNMENT_RIGHT, 56, 12, Color(0.8, 0.9, 0.9, 0.8))
 
 
 func _draw_ink(amount: float) -> void:
@@ -1801,18 +1802,18 @@ func _build_card() -> void:
 	_card_badges_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(_card_badges_row)
 	_badge_first = _make_pill(ACCENT_ORANGE, ACCENT_ORANGE.darkened(0.25), 8, 8, 2, 1, 2)
-	var bf_lbl := _label(_badge_first, 11, true)
+	var bf_lbl := _label(_badge_first, 12, true)
 	bf_lbl.text = "FIRST CATCH"
 	bf_lbl.add_theme_color_override("font_color", Color.WHITE)
 	_card_badges_row.add_child(_badge_first)
 	_badge_record = _make_pill(Color(0.84, 0.58, 0.12), Color(0.64, 0.42, 0.08), 8, 8, 2, 1, 2)
-	var br_lbl := _label(_badge_record, 11, true)
+	var br_lbl := _label(_badge_record, 12, true)
 	br_lbl.text = "NEW RECORD"
 	br_lbl.add_theme_color_override("font_color", Color.WHITE)
 	_card_badges_row.add_child(_badge_record)
 	_badge_clean = _make_pill(GRADE_COLORS["A"], GRADE_COLORS["A"].darkened(0.25), 8, 8, 2, 1, 2)
 	_badge_clean.name = "CleanBadge"
-	_badge_clean_lbl = _label(_badge_clean, 11, true)
+	_badge_clean_lbl = _label(_badge_clean, 12, true)
 	_badge_clean_lbl.add_theme_color_override("font_color", Color.WHITE)
 	_card_badges_row.add_child(_badge_clean)
 
@@ -1836,7 +1837,7 @@ func _build_card() -> void:
 	spacer.custom_minimum_size = Vector2(3, 0)
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card_rarity_row.add_child(spacer)
-	_card_rarity_lbl = _label(_card_rarity_row, 15, true)
+	_card_rarity_lbl = _label(_card_rarity_row, 16, true)
 	_card_morph_pill = _make_pill(Color(0.92, 0.87, 0.77), DRIFTWOOD, 8, 8, 2)
 	_card_morph_lbl = _label(_card_morph_pill, 12, true)
 	_card_morph_lbl.add_theme_color_override("font_color", Color(0.28, 0.36, 0.39))
@@ -1899,11 +1900,11 @@ func _build_card() -> void:
 	mh.alignment = BoxContainer.ALIGNMENT_CENTER
 	mh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inset.add_child(mh)
-	_card_weight_lbl = _make_stat_col(mh, "Weight", 17)
+	_card_weight_lbl = _make_stat_col(mh, "Weight", 16)
 	var vs1 := VSeparator.new()
 	vs1.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mh.add_child(vs1)
-	_card_length_lbl = _make_stat_col(mh, "Length", 17)
+	_card_length_lbl = _make_stat_col(mh, "Length", 16)
 	var vs2 := VSeparator.new()
 	vs2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mh.add_child(vs2)
@@ -1913,13 +1914,13 @@ func _build_card() -> void:
 	grade_wrap.add_theme_constant_override("separation", 8)
 	grade_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mh.add_child(grade_wrap)
-	var grade_cap := _label(grade_wrap, 11, false)
+	var grade_cap := _label(grade_wrap, 12, false)
 	grade_cap.text = "Grade"
 	grade_cap.add_theme_color_override("font_color", INK_MUTED)
 	_card_grade_box = _make_pill(GRADE_COLORS["A"], GRADE_COLORS["A"].darkened(0.25), 8, 0, 0, 1, 3)
 	_card_grade_box.custom_minimum_size = Vector2(34, 34)
 	grade_wrap.add_child(_card_grade_box)
-	_card_grade_lbl = _label(_card_grade_box, 19, true)
+	_card_grade_lbl = _label(_card_grade_box, 20, true)
 	_card_grade_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_card_grade_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_card_grade_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1939,7 +1940,7 @@ func _build_card() -> void:
 	hand_row.add_theme_constant_override("separation", 6)
 	hand_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fh.add_child(hand_row)
-	var hand_cap := _label(hand_row, 13, false)
+	var hand_cap := _label(hand_row, 14, false)
 	hand_cap.text = "Handling"
 	hand_cap.add_theme_color_override("font_color", INK_MUTED)
 	_card_handling_lbl = _label(hand_row, 14, true)
@@ -2045,7 +2046,7 @@ func _build_summary() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	_summary.add_child(v)
-	var t := _label(v, 22, true)
+	var t := _label(v, 24, true)
 	t.text = "Fishing day over"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_summary_headline = _label(v, 16, true)
@@ -2086,7 +2087,7 @@ func _build_summary() -> void:
 	_sum_xp_lbl = _make_stat_col(sh, "Owner XP", 16)
 	_sum_xp_lbl.add_theme_color_override("font_color", ACCENT_ORANGE)
 
-	_summary_note_lbl = _label(v, 13, false)
+	_summary_note_lbl = _label(v, 14, false)
 	_summary_note_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_summary_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary_note_lbl.add_theme_color_override("font_color", INK_MUTED)
@@ -2194,7 +2195,7 @@ func _make_stat_col(parent: Node, caption: String, val_size: int, centered: bool
 	col.add_theme_constant_override("separation", 0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(col)
-	var cap := _label(col, 11, false)
+	var cap := _label(col, 12, false)
 	cap.text = caption
 	cap.add_theme_color_override("font_color", INK_MUTED)
 	var val := _label(col, val_size, true)
@@ -2207,7 +2208,7 @@ func _make_stat_col(parent: Node, caption: String, val_size: int, centered: bool
 func _label(parent: Node, font_size: int, heading: bool) -> Label:
 	var l := Label.new()
 	if heading:
-		l.add_theme_font_override("font", HEADING_FONT)
+		l.add_theme_font_override("font", HarborKit.title_font(font_size) if font_size >= 24 else HEADING_FONT)
 	l.add_theme_font_size_override("font_size", font_size)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)

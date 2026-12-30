@@ -23,6 +23,12 @@ func _init() -> void:
 	panel_id = "aquarium"
 
 
+func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
+	super.setup(p_hud, p_sim)
+	use_object_shell("paper", "painted_boards", {"body_pad_x": 12.0, "body_pad_y": 12.0})
+	content.add_theme_constant_override("separation", 8)
+
+
 func get_title() -> String:
 	return "Trophy Aquarium"
 
@@ -53,11 +59,14 @@ func _state_signature() -> String:
 
 
 func _build(_box: VBoxContainer) -> void:
+	for c in top_slot.get_children():
+		top_slot.remove_child(c)
+		c.queue_free()
 	if not sim.aquarium.is_open():
 		_build_locked()
 		return
-	_build_kpi_strip()
 	_build_tab_bar()
+	_build_kpi_strip()
 	match _tab:
 		"tanks":
 			_build_tanks_tab()
@@ -88,6 +97,7 @@ func _build_locked() -> void:
 	sub.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 	var btn := Button.new()
 	btn.text = "Open Harbor Board (H)"
+	btn.theme_type_variation = &"HarborButton"
 	btn.icon = HudIcons.get_icon("harbor")
 	btn.pressed.connect(func() -> void:
 		if hud != null:
@@ -114,38 +124,12 @@ func _build_kpi_strip() -> void:
 
 
 func _build_tab_bar() -> void:
-	var wrap := VBoxContainer.new()
-	wrap.add_theme_constant_override("separation", 0)
-	content.add_child(wrap)
-	var row := HBoxContainer.new()
-	row.name = "AquariumTabs"
-	row.add_theme_constant_override("separation", 6)
-	wrap.add_child(row)
 	var aq := sim.aquarium
-	for spec in [
+	top_slot.add_child(HarborKit.make_tab_strip([
 		["tanks", Loc.f("Tanks (%d/%d)", [aq.filled_tank_count(), aq.tank_capacity])],
 		["trophies", Loc.f("Trophies (%d)", aq.trophies.size())],
 		["ledger", "Finances"],
-	]:
-		var tid := str(spec[0])
-		var active := (_tab == tid)
-		var btn := Button.new()
-		btn.name = "AquariumTab_%s" % tid
-		btn.text = str(spec[1])
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.flat = true
-		btn.custom_minimum_size = Vector2(0, 30)
-		btn.add_theme_font_override("font", HEADING_FONT)
-		btn.add_theme_font_size_override("font_size", 12)
-		btn.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE if active else HarborHUD.INK_MUTED)
-		btn.add_theme_color_override("font_hover_color", HudIcons.INK)
-		btn.add_theme_stylebox_override("normal", _tab_underline(HarborHUD.ACCENT_ORANGE if active else Color.TRANSPARENT))
-		btn.add_theme_stylebox_override("hover", _tab_underline(HarborHUD.ACCENT_ORANGE if active else RULE_COLOR))
-		btn.add_theme_stylebox_override("pressed", _tab_underline(HarborHUD.ACCENT_ORANGE))
-		btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-		btn.pressed.connect(func() -> void: set_tab(tid))
-		row.add_child(btn)
-	_hairline(wrap)
+	], _tab, set_tab, "AquariumTab"))
 
 
 func _build_tanks_tab() -> void:
@@ -163,7 +147,7 @@ func _build_tanks_tab() -> void:
 	tend_btn.text = "Auto-kept by Crew" if auto_keeper else (Loc.f("Tend Tanks ($%.0f)", SimAquarium.TEND_COST))
 	tend_btn.icon = HudIcons.get_icon("check" if auto_keeper else "wrench")
 	tend_btn.add_theme_constant_override("icon_max_width", 14)
-	tend_btn.add_theme_font_size_override("font_size", 12)
+	tend_btn.theme_type_variation = &"HarborButton"
 	tend_btn.custom_minimum_size = Vector2(0, 32)
 	tend_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tend_btn.disabled = auto_keeper or aq.care_pct >= 99.5 or sim.money < SimAquarium.TEND_COST
@@ -183,7 +167,7 @@ func _build_tanks_tab() -> void:
 		up_btn.text = Loc.f("+3 Tanks ($%.0f)", up_cost)
 		up_btn.icon = HudIcons.get_icon("build")
 		up_btn.add_theme_constant_override("icon_max_width", 14)
-		up_btn.add_theme_font_size_override("font_size", 12)
+		up_btn.theme_type_variation = &"HarborButton"
 		up_btn.custom_minimum_size = Vector2(0, 32)
 		up_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		up_btn.disabled = sim.money < up_cost
@@ -206,7 +190,7 @@ func _build_tanks_tab() -> void:
 				break
 		if not has_sel:
 			_selected_crate_id = int(live_crates[0].get("id", -1))
-		var pick_lbl := _label(content, 11, true)
+		var pick_lbl := _label(content, 12, true)
 		pick_lbl.text = "LIVE-WELL FISH READY TO DISPLAY"
 		pick_lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 		var picker := OptionButton.new()
@@ -226,7 +210,7 @@ func _build_tanks_tab() -> void:
 		)
 		content.add_child(picker)
 	else:
-		var hint := _label(content, 11, false, true)
+		var hint := _label(content, 12, false, true)
 		hint.text = "No live fish in Cold Store. Install the Live Well boat part so catches arrive alive for the tanks."
 		hint.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 
@@ -268,13 +252,15 @@ func _build_tank_card(idx: int, tank: Dictionary, has_live: bool) -> void:
 		var empty_info := VBoxContainer.new()
 		empty_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(empty_info)
-		_label(empty_info, 13, true).text = Loc.f("Tank %d", (idx + 1))
-		var el := _label(empty_info, 11, false)
+		_label(empty_info, 14, true).text = Loc.f("Tank %d", (idx + 1))
+		var el := _label(empty_info, 12, false)
 		el.text = "Empty display tank"
 		el.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 		var stock_btn := Button.new()
 		stock_btn.name = "StockTankBtn_%d" % idx
 		stock_btn.text = "Fill"
+		stock_btn.theme_type_variation = &"HarborButton"
+		stock_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		stock_btn.disabled = not has_live or _selected_crate_id < 0
 		stock_btn.tooltip_text = "Place selected live fish in this tank" if has_live else "Need a live fish from the Live Well"
 		stock_btn.pressed.connect(func() -> void:
@@ -304,15 +290,15 @@ func _build_tank_card(idx: int, tank: Dictionary, has_live: bool) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
 	info.add_child(head)
-	var nl := _label(head, 13, true)
+	var nl := _label(head, 14, true)
 	nl.text = str(tank.get("species_name", sp_id))
 	var morph := str(tank.get("morph", "normal"))
 	if morph != "normal" and morph != "":
 		var mc: Color = MORPH_COLORS.get(morph, HudIcons.TEAL)
-		var m_lbl := _label(head, 10, true)
+		var m_lbl := _label(head, 12, true)
 		m_lbl.text = morph.capitalize()
 		m_lbl.add_theme_color_override("font_color", mc)
-	var wt := _label(head, 11, false)
+	var wt := _label(head, 12, false)
 	wt.text = Loc.f("%.2f kg", float(tank.get("weight_kg", 0.0)))
 	wt.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 
@@ -321,7 +307,7 @@ func _build_tank_card(idx: int, tank: Dictionary, has_live: bool) -> void:
 	var fresh_row := HBoxContainer.new()
 	fresh_row.add_theme_constant_override("separation", 6)
 	info.add_child(fresh_row)
-	var fl := _label(fresh_row, 10, false)
+	var fl := _label(fresh_row, 12, false)
 	fl.text = Loc.f("Appeal %d%%", fresh_pct) if fresh < 0.99 else "Fresh display"
 	fl.add_theme_color_override("font_color", HarborHUD.GOOD_GREEN if fresh >= 0.85 else (HudIcons.GOLD if fresh >= 0.65 else HarborHUD.ACCENT_ORANGE_HOVER))
 	var bar := ProgressBar.new()
@@ -347,7 +333,7 @@ func _build_tank_card(idx: int, tank: Dictionary, has_live: bool) -> void:
 		var swap_btn := Button.new()
 		swap_btn.text = "Swap"
 		swap_btn.custom_minimum_size = Vector2(58, 24)
-		swap_btn.add_theme_font_size_override("font_size", 11)
+		swap_btn.theme_type_variation = &"HarborButton"
 		swap_btn.tooltip_text = "Swap in a fresh fish to cure visitor boredom"
 		swap_btn.name = "SwapTankBtn_%d" % idx
 		swap_btn.pressed.connect(_ask_swap.bind(idx, tank))
@@ -355,7 +341,7 @@ func _build_tank_card(idx: int, tank: Dictionary, has_live: bool) -> void:
 	var rel_btn := Button.new()
 	rel_btn.text = "Release"
 	rel_btn.custom_minimum_size = Vector2(58, 24)
-	rel_btn.add_theme_font_size_override("font_size", 11)
+	rel_btn.theme_type_variation = &"HarborButton"
 	rel_btn.tooltip_text = "Release fish to free this tank"
 	rel_btn.pressed.connect(func() -> void:
 		sim.aquarium.release_tank(idx)
@@ -401,8 +387,7 @@ func _build_trophies_tab() -> void:
 		row.add_child(col)
 		var hl := _label(col, 14, true)
 		hl.text = str(tr.get("species_name", ""))
-		hl.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
-		var dl := _label(col, 11, false)
+		var dl := _label(col, 12, false)
 		dl.text = Loc.f("%.2f kg  %.1f cm", [float(tr.get("weight_kg", 0.0)), float(tr.get("length_cm", 0.0))])
 		dl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 		var badge := TextureRect.new()
@@ -427,7 +412,7 @@ func _build_ledger_tab() -> void:
 	_kv_row(summary, "Total ticket income", Money.text(aq.total_income))
 	_hairline(content)
 
-	var h := _label(content, 11, true)
+	var h := _label(content, 12, true)
 	h.text = "RECENT DAILY INCOME"
 	h.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 	if aq.history.is_empty():
@@ -440,10 +425,10 @@ func _build_ledger_tab() -> void:
 		var r := HBoxContainer.new()
 		r.add_theme_constant_override("separation", 6)
 		content.add_child(r)
-		var d_lbl := _label(r, 11, true)
+		var d_lbl := _label(r, 12, true)
 		d_lbl.text = Loc.f("Day %d (%s)", [int(rec.get("day", 0)), str(rec.get("weather", "Clear"))])
 		d_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var v_lbl := _label(r, 11, false)
+		var v_lbl := _label(r, 12, false)
 		v_lbl.text = Loc.f("%d visitors", int(rec.get("visitors", 0)))
 		v_lbl.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
 		var m_lbl := _label(r, 12, true)
@@ -485,8 +470,7 @@ func _ledger_stat(parent: Node, label_txt: String, val_txt: String) -> void:
 	var v := _label(vb, 14, true)
 	v.text = val_txt
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
-	var l := _label(vb, 10, false)
+	var l := _label(vb, 12, false)
 	l.text = label_txt
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
@@ -517,15 +501,3 @@ func _vrule(parent: Node) -> void:
 	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(r)
-
-
-func _tab_underline(color: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color.TRANSPARENT
-	sb.border_width_bottom = 2
-	sb.border_color = color
-	sb.content_margin_left = 4.0
-	sb.content_margin_right = 4.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 6.0
-	return sb

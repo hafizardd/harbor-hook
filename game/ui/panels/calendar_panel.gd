@@ -78,7 +78,7 @@ func _season_row(season: int) -> HBoxContainer:
 	back.name = "CalendarBack"
 	back.disabled = _shown_page() == 0
 	row.add_child(back)
-	var name_lbl := PaperKit.title(Loc.f("%s, Year %d", [SimCalendar.SEASONS[season].capitalize(), _shown_page() / 4 + 1]), 18)
+	var name_lbl := PaperKit.title(Loc.f("%s, Year %d", [SimCalendar.SEASONS[season].capitalize(), _shown_page() / 4 + 1]), 20)
 	name_lbl.name = "CalendarSeason"
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -155,7 +155,7 @@ func _slip() -> Control:
 		var line := "Nothing planned for this day."
 		if not next.is_empty() and day == now:
 			line = Loc.f("Nothing planned today. %s is in %d days.", [str(next["title"]), int(next["in_days"])])
-		col.add_child(PaperKit.hand(line, 18, HarborKit.INK_DARK, true))
+		col.add_child(PaperKit.hand(line, 20, HarborKit.INK_DARK, true))
 	return slip
 
 
@@ -214,10 +214,10 @@ static func goal_row(goal: Dictionary) -> HBoxContainer:
 	row.add_child(words)
 	var line := HBoxContainer.new()
 	words.add_child(line)
-	var what := PaperKit.body(str(goal["label"]), 13)
+	var what := PaperKit.body(str(goal["label"]), 14)
 	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(what)
-	line.add_child(PaperKit.bold(Loc.f("%s of %s", [Money.digits(float(goal["current"])), Money.digits(float(goal["target"]))]), 13))
+	line.add_child(PaperKit.bold(Loc.f("%s of %s", [Money.digits(float(goal["current"])), Money.digits(float(goal["target"]))]), 14))
 	words.add_child(PaperKit.progress(float(goal["current"]), float(goal["target"])))
 	for i in 3:
 		var medal := Medal.new()

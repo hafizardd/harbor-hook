@@ -1,7 +1,7 @@
 extends SceneTree
 ## Dev-only: every panel and the main screens at 1280x720 (#114), in Bahasa Indonesia
 ## unless you ask for English. Used to compare before and after a design change.
-## Run hidden: powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m30.gd <out_dir> [panels|world] [id|en]
+## Run hidden: powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m30.gd <out_dir> [panels|popups|world] [id|en] [height, 1440 for 2560x1440]
 
 var _out := "user://m30"
 
@@ -24,7 +24,8 @@ func _run() -> void:
 	var part := args[1] if args.size() > 1 else "panels"
 	DirAccess.make_dir_recursive_absolute(_out)
 	SaveGame.save_dir = "user://capture_m30_saves"
-	root.size = Vector2i(1280, 720)
+	var tall := int(args[3]) if args.size() > 3 else 720
+	root.size = Vector2i(tall * 16 / 9, tall)
 	var settings := root.get_node("Settings")
 	settings.set("path", "user://capture_m30.cfg")
 	settings.call("set_value", "ui/language", args[2] if args.size() > 2 else "id")
@@ -66,7 +67,7 @@ func _run() -> void:
 	hud.get_modal().visible = false
 	if part == "panels":
 		for spec: Array in [["trip"], ["boatshed"], ["market", "market", "stock"], ["staff", "roster", "hire", "train"], ["netloft", "gear", "lures", "pots"], ["build"],
-				["town", "town", "npcs", "board", "kitchen"], ["quests", "story", "unlocks"], ["aquarium", "tanks"], ["branch"], ["journal"], ["calendar"]]:
+				["town", "town", "npcs", "board", "kitchen"], ["quests", "story", "unlocks"], ["aquarium", "tanks", "trophies", "ledger"], ["branch", "harbor", "freight", "reports"], ["journal"], ["calendar"]]:
 			hud.open_panel(str(spec[0]))
 			for tab: String in (spec.slice(1) if spec.size() > 1 else [""]):
 				if tab != "":
@@ -75,6 +76,17 @@ func _run() -> void:
 				await _shot("%s_%s" % [spec[0], tab])
 		hud.show_angler()
 		await _shot("angler")
+	elif part == "popups":
+		await _popups(sim, hud.get_modal())
+		scene.call("enter_view", "fishing", {"mode": "pier"})
+		await _shot("fishing_read", 60)
+		var fishing: Fishing3D = scene.get("_fishing")
+		fishing.controller.last_entry = {"species_id": "halibut", "species_name": "Halibut", "length_cm": 120.0, "weight_kg": 21.5, "morph": "golden", "grade": "A"}
+		fishing.controller._set_state(FishingController.State.RESULT)
+		fishing.hud.show_result(fishing.controller.last_entry)
+		await _shot("fishing_catch", 30)
+		fishing.hud.show_summary(haul)
+		await _shot("fishing_summary", 30)
 	else:
 		await _shot("harbor", 30)
 		hud.open_harbor_menu()
@@ -97,3 +109,28 @@ func _run() -> void:
 		await _shot("fishing", 60)
 	settings.call("set_value", "ui/language", "")
 	root.get_node("App").call("quit", 0)
+
+
+func _popups(sim: HarborSim, modal: HudModal) -> void:
+	var member := str(sim.crew.hired_staff[0]["id"])
+	var quest: Dictionary = sim.quests.get_quests_by_type("story", "active").front() if not sim.quests.get_quests_by_type("story", "active").is_empty() else {"title": "First Light", "type": "story"}
+	var shots := {
+		"quest": modal.show_quest_complete.bind(quest, {"money": 50.0, "reputation": 0.2, "know_how": 3}),
+		"perk": modal.show_crew_perk_choice.bind(member, 3),
+		"goals": modal.show_season_goals,
+		"spot": modal.show_fishing_choice,
+		"event": modal.show_event.bind(sim.events.events_pool[0]),
+		"buyout": modal.show_buyout_confirm.bind(20000.0),
+		"look": func() -> void:
+			modal.show_harbor_menu()
+			modal.show_look_page(),
+		"tier": modal.show_tier_reveal.bind({"name": "Working Harbor", "set_pieces": ["crane"]}, []),
+		"settings": modal.open_settings,
+		"help": modal.open_help,
+	}
+	for id: String in shots:
+		modal.visible = false
+		(shots[id] as Callable).call()
+		await _shot("popup_" + id, 40)
+	modal.visible = false
+	modal.close_pages()

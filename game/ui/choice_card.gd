@@ -37,7 +37,7 @@ func setup(title: String, icon_name: String = "") -> void:
 	_inner.minimum_size_changed.connect(_fit)
 	if icon_name != "":
 		_col.add_child(icon_rect(icon_name, 34.0))
-	var lbl := _label(title, 17, HudIcons.INK, true)
+	var lbl := _label(title, 16, HudIcons.INK, true)
 	lbl.name = "CardTitle"
 
 
@@ -55,7 +55,7 @@ func add_fish(fish: Array[Dictionary], discovered: Dictionary) -> void:
 
 
 func add_text(line: String) -> void:
-	_label(line, 13, HarborHUD.INK_MUTED, false)
+	_label(line, 14, HarborHUD.INK_MUTED, false)
 
 
 ## One "icon, words" row, centred under the name.
@@ -95,7 +95,7 @@ static func icon_rect(icon_name: String, px: float) -> TextureRect:
 	return ic
 
 
-static func fact_row(icon_name: String, line: String, color: Color = HudIcons.INK, font_size: int = 13) -> HBoxContainer:
+static func fact_row(icon_name: String, line: String, color: Color = HudIcons.INK, font_size: int = 14) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

@@ -120,13 +120,13 @@ func _draw() -> void:
 	var soft := Color(0.88, 0.95, 0.98)
 	var left := center + GaugeArc.dir(0.0) * RADIUS
 	var right := center + GaugeArc.dir(1.0) * RADIUS
-	_text(BODY_FONT, Vector2(left.x, left.y + 30.0), "Cold", 13, soft)
-	_text(HEADING_FONT, Vector2(right.x, right.y + 30.0), "Burnt", 13, bad.lightened(0.32))
+	_text(BODY_FONT, Vector2(left.x, left.y + 30.0), "Cold", 14, soft)
+	_text(HEADING_FONT, Vector2(right.x, right.y + 30.0), "Burnt", 14, bad.lightened(0.32))
 	# Two lines fit under the arc, whatever the language.
 	var words := Loc.t(status())
-	var tall := HEADING_FONT.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, STATUS_WIDTH, 17).y
+	var tall := HEADING_FONT.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, STATUS_WIDTH, 16).y
 	draw_multiline_string(HEADING_FONT, Vector2(center.x - STATUS_WIDTH * 0.5, 104.0 - tall * 0.5 + HEADING_FONT.get_ascent(17)), words,
-		HORIZONTAL_ALIGNMENT_CENTER, STATUS_WIDTH, 17, -1, GaugeArc.PAPER)
+		HORIZONTAL_ALIGNMENT_CENTER, STATUS_WIDTH, 16, -1, GaugeArc.PAPER)
 
 	# How done the dish is, with the share cooked in the green on top.
 	var bar := Rect2(size.x * 0.5 - 160.0, size.y - 42.0, 320.0, 12.0)

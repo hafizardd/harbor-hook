@@ -385,7 +385,7 @@ func _build_contents() -> void:
 	if title == "" and not sim.company.titles.is_empty():
 		title = str(sim.company.titles[0])
 	if title != "":
-		var mine := PaperKit.hand(Loc.f("Your title: %s", title), 19, HarborKit.INK_DARK)
+		var mine := PaperKit.hand(Loc.f("Your title: %s", title), 20, HarborKit.INK_DARK)
 		mine.name = "ActiveTitle"
 		_spread.add_child(mine)
 		mine.position = Vector2(LEFT_X, 547.0) if _list_page == 0 else Vector2(LEFT_X + 200.0, 547.0)
@@ -408,12 +408,12 @@ func _index_line(text: String, filter_id: String, found: int, total: int, availa
 	row.add_child(_gap(0.0))
 	if not available:
 		row.add_child(make_icon_rect("lock", ink, 14.0))
-	row.add_child(PaperKit.bold(text, 15, HarborKit.INK_DARK if chosen else ink))
+	row.add_child(PaperKit.bold(text, 16, HarborKit.INK_DARK if chosen else ink))
 	var complete := total > 0 and found >= total
 	row.add_child(LogbookArt.FoundDots.new(found, total if filter_id != "" else 0, ink))
 	if complete:
 		row.add_child(make_icon_rect("tick", _good(), 14.0))
-	var count := PaperKit.bold(Loc.f("%d of %d", [found, total]), 15, HarborKit.INK_DARK if chosen else ink)
+	var count := PaperKit.bold(Loc.f("%d of %d", [found, total]), 16, HarborKit.INK_DARK if chosen else ink)
 	count.custom_minimum_size.x = 48.0 if not complete else 0.0
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(count)
@@ -444,7 +444,7 @@ func _build_fish_list() -> void:
 	_right.add_child(head)
 	if not available:
 		head.add_child(make_icon_rect("lock", HarborKit.INK_DARK, 20.0))
-	var name_lbl := HarborKit.make_fitted_label(_filter_name(), HarborKit.font_alfa(), 27, HarborKit.INK_DARK, 270.0 if available else 218.0, 16)
+	var name_lbl := HarborKit.make_fitted_label(_filter_name(), HarborKit.font_alfa(), 28, HarborKit.INK_DARK, 270.0 if available else 218.0, 16)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(name_lbl)
 	for spec: Array in [["All", "all"], ["Caught", "caught"], ["Missing", "missing"]]:
@@ -535,7 +535,7 @@ func _fish_cell(sp: Dictionary, available: bool, small: bool) -> MarginContainer
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cell.add_child(col)
 	col.add_child(LogbookArt.FishDrawing.new(_picture(sp_id), 104.0 if small else 136.0, 60.0 if small else 94.0, not known))
-	var name_lbl := HarborKit.make_fitted_label(str(sp["name"]) if known else "?", HarborKit.font_hand(), 18 if small else 21, HarborKit.INK_DARK, width - 4.0, 13)
+	var name_lbl := HarborKit.make_fitted_label(str(sp["name"]) if known else "?", HarborKit.font_hand(), 20 if small else 24, HarborKit.INK_DARK, width - 4.0, 14)
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(name_lbl)
 	if known:
@@ -547,7 +547,7 @@ func _fish_cell(sp: Dictionary, available: bool, small: bool) -> MarginContainer
 		col.add_child(row)
 		if best > 0.0:
 			row.add_child(make_icon_rect("star", Color(0, 0, 0, 0), 14.0))
-		row.add_child(PaperKit.body(Loc.f("%.2f kg" if small else "Best %.2f kg", best) if best > 0.0 else _times(_caught(sp_id)), 13, LogbookArt.FAINT))
+		row.add_child(PaperKit.body(Loc.f("%.2f kg" if small else "Best %.2f kg", best) if best > 0.0 else _times(_caught(sp_id)), 14, LogbookArt.FAINT))
 	else:
 		var lbl := PaperKit.hand(hint, 14 if small else 16, LogbookArt.FAINT, true)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -567,10 +567,10 @@ func _fish_cell(sp: Dictionary, available: bool, small: bool) -> MarginContainer
 func _build_set_reward(ground: Dictionary) -> void:
 	if ground.is_empty():
 		if _ground_filter == "legends":
-			_right.add_child(PaperKit.hand("Six old stories. They are not part of any set.", 19, HarborKit.INK_DARK))
+			_right.add_child(PaperKit.hand("Six old stories. They are not part of any set.", 20, HarborKit.INK_DARK))
 		else:
 			var full := sim.grounds.filter(func(g: Dictionary) -> bool: return bool(sim.journal_progress(str(g["id"]))["complete"])).size()
-			_right.add_child(PaperKit.hand(Loc.f("%d of %d grounds complete", [full, sim.grounds.size()]), 19, HarborKit.INK_DARK))
+			_right.add_child(PaperKit.hand(Loc.f("%d of %d grounds complete", [full, sim.grounds.size()]), 20, HarborKit.INK_DARK))
 		return
 	var progress := sim.journal_progress(str(ground["id"]))
 	var prize: Dictionary = ground.get("journal", {})
@@ -579,9 +579,9 @@ func _build_set_reward(ground: Dictionary) -> void:
 	_right.add_child(head)
 	if bool(progress["complete"]):
 		head.add_child(make_icon_rect("tick", _good(), 16.0))
-		head.add_child(PaperKit.bold("Complete! You earned", 15, _good()))
+		head.add_child(PaperKit.bold("Complete! You earned", 16, _good()))
 	else:
-		head.add_child(PaperKit.bold(Loc.f("Find all %d to earn", int(progress["total"])), 15))
+		head.add_child(PaperKit.bold(Loc.f("Find all %d to earn", int(progress["total"])), 16))
 	var row := HBoxContainer.new()
 	row.name = "SetReward"
 	row.add_theme_constant_override("separation", 16)
@@ -629,7 +629,7 @@ func _build_fish() -> void:
 		_corner("BackToJournal", "Contents", true, "Back to the contents (Backspace)", back_to_journal)
 	if at < order.size() - 1:
 		_corner("NextPage", _corner_name(order[at + 1]), false, "Next page (Right arrow)", turn_to.bind(1))
-	var number := PaperKit.hand(Loc.f("Page %d of %d", [at + 1, order.size()]), 19, LogbookArt.FAINT)
+	var number := PaperKit.hand(Loc.f("Page %d of %d", [at + 1, order.size()]), 20, LogbookArt.FAINT)
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_spread.add_child(number)
 	number.position = Vector2(LEFT_X + 340.0, 546.0)
@@ -662,12 +662,12 @@ func _build_portrait(sp: Dictionary, page: Dictionary, known: bool) -> void:
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 4)
 	_left.add_child(name_row)
-	var name_lbl := HarborKit.make_fitted_label(str(sp.get("name", _selected)) if known else "???", HarborKit.font_alfa(), 36, HarborKit.INK_DARK, 300.0, 22)
+	var name_lbl := HarborKit.make_fitted_label(str(sp.get("name", _selected)) if known else "???", HarborKit.font_alfa(), 28, HarborKit.INK_DARK, 300.0, 24)
 	name_lbl.name = "SpeciesName"
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_row.add_child(name_lbl)
 	var rarity := SpeciesDB.rarity_of(sp)
-	name_row.add_child(PaperKit.bold(str(SpeciesDB.RARITY_LABEL.get(rarity, "Common")), 15))
+	name_row.add_child(PaperKit.bold(str(SpeciesDB.RARITY_LABEL.get(rarity, "Common")), 16))
 	var star_color := (SpeciesDB.RARITY_COLOR.get(rarity, HarborKit.INK_DARK) as Color).darkened(0.18)
 	for _i in int(SpeciesDB.RARITY_STARS.get(rarity, 1)):
 		name_row.add_child(make_icon_rect("star", star_color, 17.0))
@@ -682,13 +682,13 @@ func _build_portrait(sp: Dictionary, page: Dictionary, known: bool) -> void:
 		var weight := float(record.get("weight_kg", 0.0))
 		if weight > 0.0:
 			facts.add_child(make_icon_rect("star", Color(0, 0, 0, 0), 17.0))
-			facts.add_child(PaperKit.bold(Loc.f("Best catch %.2f kg", weight), 15))
+			facts.add_child(PaperKit.bold(Loc.f("Best catch %.2f kg", weight), 16))
 			facts.add_child(_gap(0.0, 12.0))
-		facts.add_child(PaperKit.bold(_times(int(page["caught"])), 15))
+		facts.add_child(PaperKit.bold(_times(int(page["caught"])), 16))
 		if sim.aquarium != null and sim.aquarium.trophies.any(func(t: Dictionary) -> bool: return str(t.get("species_id", "")) == _selected):
 			facts.add_child(_gap(0.0, 12.0))
 			facts.add_child(make_icon_rect("trophy", Color(0, 0, 0, 0), 17.0))
-			facts.add_child(PaperKit.bold("On the Trophy Wall", 15))
+			facts.add_child(PaperKit.bold("On the Trophy Wall", 16))
 	_left.add_child(_gap(10.0))
 	_build_note(sp, known)
 
@@ -697,11 +697,11 @@ func _build_note(sp: Dictionary, known: bool) -> void:
 	var legendary := SpeciesDB.is_legendary(sp)
 	var hint := str(sp.get("hint", ""))
 	if known and str(sp.get("flavor", "")) != "":
-		var note := PaperKit.hand(str(sp["flavor"]), 22, PaperKit.PEN_BLUE, true)
+		var note := PaperKit.hand(str(sp["flavor"]), 20 if legendary else 24, PaperKit.PEN_BLUE, true)
 		note.name = "SolveigNote"
 		_left.add_child(note)
 	elif not known and not legendary and hint != "":
-		var clue := PaperKit.hand(hint, 22, PaperKit.PEN_BLUE, true)
+		var clue := PaperKit.hand(hint, 24, PaperKit.PEN_BLUE, true)
 		clue.name = "SolveigNote"
 		_left.add_child(clue)
 	if legendary:
@@ -709,22 +709,22 @@ func _build_note(sp: Dictionary, known: bool) -> void:
 		var when := str(tale.get("condition_summary", ""))
 		var text := str(tale.get("clue", hint))
 		_left.add_child(PaperKit.bold("Solveig's clue", 14))
-		var clue := PaperKit.hand(Loc.f("%s (%s)", [text, when]) if when != "" else text, 18, PaperKit.PEN_BLUE, true)
+		var clue := PaperKit.hand(Loc.f("%s (%s)", [text, when]) if when != "" else text, 20, PaperKit.PEN_BLUE, true)
 		clue.name = "LegendClue"
 		clue.add_theme_constant_override("line_spacing", -3)
 		_left.add_child(clue)
-	var sign_lbl := PaperKit.hand("Solveig", 22, PaperKit.PEN_BLUE)
+	var sign_lbl := PaperKit.hand("Solveig", 20 if legendary else 24, PaperKit.PEN_BLUE)
 	sign_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_left.add_child(sign_lbl)
 
 
 ## Right page: where, when and how to catch it, and the colors seen.
 func _build_field_notes(sp: Dictionary, page: Dictionary, known: bool) -> void:
-	_right.add_child(PaperKit.title("Where and when", 25))
+	_right.add_child(PaperKit.title("Where and when", 28))
 	_right.add_child(PaperKit.rule(HarborKit.INK_DARK, 2.0))
 	_right.add_child(_gap(6.0))
 	var ground_row := _fact_row("Ground")
-	var places := HarborKit.make_fitted_label(_ground_names(sp), HarborKit.font_hand(), 21, HarborKit.INK_DARK, PAGE_W - 92.0, 15)
+	var places := HarborKit.make_fitted_label(_ground_names(sp), HarborKit.font_hand(), 24, HarborKit.INK_DARK, PAGE_W - 92.0, 16)
 	places.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ground_row.add_child(places)
 	var tod := str(sp.get("time_of_day", "any"))
@@ -756,7 +756,7 @@ func _build_field_notes(sp: Dictionary, page: Dictionary, known: bool) -> void:
 	if SpeciesDB.is_pot_only(sp):
 		tackle.add_child(PaperKit.bold("Caught with", 14, LogbookArt.FAINT))
 		tackle.add_child(_tackle_line("res://assets/gear/pot.png", "Baited pots"))
-		tackle.add_child(PaperKit.body("Set them from the Sea Chart (M).", 13, HarborKit.INK_DARK, true))
+		tackle.add_child(PaperKit.body("Set them from the Sea Chart (M).", 14, HarborKit.INK_DARK, true))
 	else:
 		tackle.add_child(PaperKit.bold("Best lure", 14, LogbookArt.FAINT))
 		if known:
@@ -768,7 +768,7 @@ func _build_field_notes(sp: Dictionary, page: Dictionary, known: bool) -> void:
 	var weather := _liked_weather(_selected)
 	if not known or weather != "":
 		tackle.add_child(PaperKit.bold("Best weather", 14, LogbookArt.FAINT))
-		tackle.add_child(PaperKit.hand(weather, 21, HarborKit.INK_DARK, true) if known else _unknown())
+		tackle.add_child(PaperKit.hand(weather, 24, HarborKit.INK_DARK, true) if known else _unknown())
 	_right.add_child(_gap(18.0))
 	_build_colors(page)
 
@@ -791,7 +791,7 @@ func _tackle_line(picture: String, text: String) -> HBoxContainer:
 		row.add_child(HarborKit.make_picture(load(picture) as Texture2D, Vector2(92, 52)))
 	else:
 		row.add_child(make_icon_rect("bait", Color(0, 0, 0, 0), 34.0))
-	var lbl := PaperKit.hand(text, 21, HarborKit.INK_DARK, true)
+	var lbl := PaperKit.hand(text, 24, HarborKit.INK_DARK, true)
 	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(lbl)
@@ -807,7 +807,7 @@ func _unknown() -> Label:
 func _build_colors(page: Dictionary) -> void:
 	_right.add_child(PaperKit.rule(HarborKit.INK_DARK, 2.0))
 	_right.add_child(_gap(5.0))
-	_right.add_child(PaperKit.bold("Colors seen", 15))
+	_right.add_child(PaperKit.bold("Colors seen", 16))
 	var row := HBoxContainer.new()
 	row.name = "ColorsSeen"
 	_right.add_child(row)
@@ -820,13 +820,13 @@ func _build_colors(page: Dictionary) -> void:
 		col.tooltip_text = Loc.f("%s: seen %d times", [morph.capitalize(), count]) if count > 0 else Loc.f("%s: not seen yet", morph.capitalize())
 		row.add_child(col)
 		col.add_child(LogbookArt.FishDrawing.new(_picture(_selected, morph), 92.0, 62.0, count == 0))
-		var lbl := PaperKit.hand(Loc.f("%s %d", [morph.capitalize(), count]) if count > 0 else "?", 17, HarborKit.INK_DARK)
+		var lbl := PaperKit.hand(Loc.f("%s %d", [morph.capitalize(), count]) if count > 0 else "?", 16, HarborKit.INK_DARK)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(lbl)
 
 
 func _add_new_page(plate: Control, sp: Dictionary) -> void:
-	var ribbon := LogbookArt.stamp(Loc.f("New page: %s", str(sp.get("name", "Fish"))), LogbookArt.PEN_RED, 17)
+	var ribbon := LogbookArt.stamp(Loc.f("New page: %s", str(sp.get("name", "Fish"))), LogbookArt.PEN_RED, 16)
 	ribbon.name = "NewPage"
 	ribbon.rotation_degrees = -3.0
 	plate.add_child(ribbon)
@@ -984,11 +984,11 @@ func _build_level() -> void:
 	row.add_child(col)
 	var head := HBoxContainer.new()
 	col.add_child(head)
-	var title := PaperKit.title("Angler", 26)
+	var title := PaperKit.title("Angler", 28)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var points := angler.perk_points()
-	head.add_child(PaperKit.bold("1 point to spend" if points == 1 else Loc.f("%d points to spend", points), 15))
+	head.add_child(PaperKit.bold("1 point to spend" if points == 1 else Loc.f("%d points to spend", points), 16))
 	col.add_child(PaperKit.progress(1.0 if top else float(angler.xp_in_level()), 1.0 if top else float(span), 12.0))
 	col.add_child(PaperKit.body("This is the highest level." if top else Loc.f("%d of %d XP to level %d", [angler.xp_in_level(), span, level + 1]), 14))
 
@@ -998,7 +998,7 @@ func _build_branch(page: VBoxContainer, branch: String) -> void:
 	var learned := perks.filter(func(p: Dictionary) -> bool: return sim.angler.perk_rank(str(p["id"])) > 0).size()
 	var head := HBoxContainer.new()
 	page.add_child(head)
-	var title := PaperKit.title(branch.capitalize(), 19)
+	var title := PaperKit.title(branch.capitalize(), 20)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(PaperKit.body(Loc.f("%d of %d learned", [learned, perks.size()]), 14))
@@ -1038,7 +1038,7 @@ func _perk_row(perk: Dictionary) -> MarginContainer:
 	line.add_child(words)
 	var ink := LogbookArt.FAINT if state == LogbookArt.PerkBox.State.LOCKED and not chosen else HarborKit.INK_DARK
 	words.add_child(PaperKit.bold(str(perk["name"]), 14, ink))
-	words.add_child(PaperKit.body(str(perk.get("short", perk["description"])), 13, ink))
+	words.add_child(PaperKit.body(str(perk.get("short", perk["description"])), 14, ink))
 	if chosen:
 		var corner := MarginContainer.new()
 		corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1081,8 +1081,8 @@ func _build_perk_choice() -> void:
 	words.add_theme_constant_override("separation", 0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(words)
-	words.add_child(PaperKit.title(str(perk["name"]), 19))
-	var about := PaperKit.body(str(perk["description"]), 13, HarborKit.INK_DARK, true)
+	words.add_child(PaperKit.title(str(perk["name"]), 20))
+	var about := PaperKit.body(str(perk["description"]), 14, HarborKit.INK_DARK, true)
 	about.add_theme_constant_override("line_spacing", -2)
 	words.add_child(about)
 	words.add_child(_gap(3.0))
@@ -1119,7 +1119,7 @@ func _build_perk_choice() -> void:
 	learn.pressed.connect(_on_learn)
 	act.add_child(learn)
 	if learn.disabled:
-		var why := PaperKit.bold(_perk_reason(perk), 13, HarborKit.INK_DARK, true)
+		var why := PaperKit.bold(_perk_reason(perk), 14, HarborKit.INK_DARK, true)
 		why.name = "PerkReason"
 		why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		learn.tooltip_text = why.text
@@ -1131,7 +1131,7 @@ func _quiet_button(node_name: String, text: String, action: Callable) -> Button:
 	btn.name = node_name
 	btn.theme_type_variation = &"HarborButton"
 	btn.text = text
-	btn.add_theme_font_size_override("font_size", 13)
+	btn.add_theme_font_size_override("font_size", 14)
 	HarborKit.compact_button(btn, 16.0, 2.0, 4.0)
 	btn.pressed.connect(action)
 	return btn

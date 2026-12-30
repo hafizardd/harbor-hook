@@ -353,8 +353,6 @@ func _refresh_continue_state() -> void:
 		continue_btn.icon = HudIcons.get_icon("play", Color(0.32, 0.36, 0.38, 0.72))
 		HarborHUD.style_primary(new_btn)
 		new_btn.icon = HudIcons.get_icon("boat", Color.WHITE)
-	continue_btn.add_theme_font_override("font", HEADING_FONT)
-	new_btn.add_theme_font_override("font", HEADING_FONT)
 
 
 ## The name in the box until the player types one.
@@ -397,7 +395,7 @@ func _style_chrome() -> void:
 	var eye := Label.new()
 	eye.text = "SKARRA COVE"
 	eye.add_theme_font_override("font", HEADING_FONT)
-	eye.add_theme_font_size_override("font_size", 11)
+	eye.add_theme_font_size_override("font_size", 12)
 	eye.add_theme_color_override("font_color", CREAM_SOFT)
 	_apply_text_shadow(eye, 3)
 	_eyebrow.add_child(eye)
@@ -409,7 +407,7 @@ func _style_chrome() -> void:
 	_apply_text_shadow(_title_lbl, 8)
 	if Demo.active():
 		_subtitle_lbl.text = "Free demo: play the Prologue and Chapter 1."
-	_subtitle_lbl.add_theme_font_size_override("font_size", 15)
+	_subtitle_lbl.add_theme_font_size_override("font_size", 16)
 	_subtitle_lbl.add_theme_color_override("font_color", CREAM_SOFT)
 	_apply_text_shadow(_subtitle_lbl, 4)
 
@@ -461,7 +459,7 @@ func _style_quiet_button(btn: Button, icon_name: String) -> void:
 	hover.bg_color = Color(0.08, 0.18, 0.24, 0.68)
 	hover.border_color = HarborHUD.ACCENT_ORANGE
 	var pressed := hover.duplicate() as StyleBoxFlat
-	pressed.bg_color = Color(0.93, 0.42, 0.18, 0.92)
+	pressed.bg_color = Color(HarborHUD.ACCENT_ORANGE, 0.92)
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("pressed", pressed)
@@ -576,7 +574,6 @@ func _step_button(node_name: String, words: String) -> Button:
 	b.name = node_name
 	b.text = words
 	b.custom_minimum_size = Vector2(0, 42)
-	b.add_theme_font_override("font", HEADING_FONT)
 	b.add_theme_font_size_override("font_size", 16)
 	HarborHUD.style_primary(b)
 	return b
@@ -652,9 +649,9 @@ func _add_sub_header(parent: Control, title_text: String) -> void:
 	var title := Label.new()
 	title.text = title_text
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_override("font", HEADING_FONT)
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", HarborHUD.ACCENT_ORANGE)
+	title.add_theme_font_override("font", HarborKit.font_alfa())
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", HarborKit.INK_DARK)
 	row.add_child(title)
 	var back := Button.new()
 	back.name = "BackBtn"
