@@ -16,8 +16,10 @@ const DIALOGUE_FILES: Array[String] = [
 const CUTSCENES_PATH := "res://data/cutscenes.json"
 const LEGENDS_PATH := "res://data/legends.json"
 const DEFAULT_BUYOUT_AMOUNT: float = 12000.0
-## Step of the first-day guide (HarborGuide); -1 or missing means it is over.
+## The talk in which Calder Voss first names his price.
+const OFFER_DIALOGUE := "s7_the_offer"
 const FINALE_QUEST := "fin_01_prepare_vote"
+## Step of the first-day guide (HarborGuide); -1 or missing means it is over.
 const TUTORIAL_FLAG := "tutorial_step"
 
 ## Legacy / highest completed chapter ("" keeps M11 freeplay tests unlocked;
@@ -421,6 +423,7 @@ func accept_buyout(amount: float = -1.0) -> Dictionary:
 	result["ending_id"] = "C"
 	last_ending_result = result.duplicate(true)
 	if s != null:
+		s.quests.close_for_ending()
 		s.ending_triggered.emit(result)
 		s.upgrades_changed.emit()
 	return result
@@ -453,7 +456,7 @@ func evaluate_ending() -> Dictionary:
 
 	var ending_id := "C"
 	var title := "Northgate Bay"
-	var subtitle := "Ending C"
+	var subtitle := "The council has voted"
 	var epilogue := "Steel trawlers fill the bay, keeping the island busy at a quiet cost. You keep Aunt Solveig's shack and fish from the pier at sunset."
 	var votes_for := 2
 	var votes_against := 5
@@ -461,21 +464,19 @@ func evaluate_ending() -> Dictionary:
 	if buyout_accepted:
 		ending_id = "C"
 		title = "Northgate Bay"
-		subtitle = "Ending C (Buyout Accepted)"
+		subtitle = "The bay is sold"
 		epilogue = "You signed Northgate's offer and closed the ledger. Trawlers now anchor past the breakwater while you cast in peace from Aunt Solveig's old pier."
 		votes_for = 0
 		votes_against = 7
 	elif eff_rep >= 4.0 and eff_restored >= 8 and eff_health >= 60.0:
 		ending_id = "A"
 		title = "The Lantern Harbor"
-		subtitle = "Ending A (Best Ending)"
 		epilogue = "The council grants Skarra Bay to the Lyngvik Harbor Cooperative you lead. Old fleet families return, the lighthouse sweeps a thriving sea, and children fill the aquarium."
 		votes_for = 7 if not swing_applied else 5
 		votes_against = 0 if not swing_applied else 2
 	elif eff_rep >= 2.5 and eff_restored >= 5:
 		ending_id = "B"
 		title = "Our Little Cove"
-		subtitle = "Ending B"
 		epilogue = "Lyngvik keeps the sheltered cove while Northgate keeps the outer waters. Pella's café glows, boats still land fresh catch, and the harbor stays warm and alive."
 		votes_for = 4
 		votes_against = 3
@@ -502,7 +503,17 @@ func evaluate_ending() -> Dictionary:
 ## The Finale opens with its first quest, in whatever year the player gets there.
 func is_finale_open() -> bool:
 	var s := sim()
-	return s != null and s.quests != null and s.quests.get_quest_state(FINALE_QUEST) in ["active", "completed"]
+	return s != null and s.quests != null and (is_over() or s.quests.get_quest_state(FINALE_QUEST) in ["active", "completed"])
+
+
+## The story has had its ending, whichever one. Play goes on without quests.
+func is_over() -> bool:
+	return ending_reached != ""
+
+
+## Calder Voss has laid his offer on the table and it still stands.
+func is_buyout_open() -> bool:
+	return not is_over() and not buyout_accepted and (has_seen_dialogue(OFFER_DIALOGUE) or has_flag("buyout_refused_1") or has_flag("buyout_refused"))
 
 
 ## The council votes at the first festival after that, once.
@@ -518,6 +529,7 @@ func trigger_council_vote() -> Dictionary:
 	complete_chapter("finale")
 	var s := sim()
 	if s != null:
+		s.quests.close_for_ending()
 		s.council_vote_ready.emit(result)
 		s.ending_triggered.emit(result)
 	return result

@@ -8,8 +8,8 @@
       "order": 1,
       "title": "The Council Vote",
       "giver": "mayor_moen",
-      "description": "On the next Autumn Day 15, Lyngvik votes on who stewards the bay. Raise your Reputation, Town Restoration, and Sea Health before the bell rings.",
-      "tip": "Check Town (T) -> Restoration for live ending meters.",
+      "description": "On the next Autumn Day 15, Lyngvik votes on who looks after the bay. By then the town and the sea will have made up their minds about you.",
+      "tip": "You find the mayor in Town (T), under Townsfolk.",
       "prereqs": ["ch4_03_mainland_contract"],
       "objectives": [
         {
@@ -39,7 +39,7 @@
       "order": 2,
       "title": "Solveig's Last Page",
       "giver": "solveig",
-      "description": "At 4.0 reputation, The Harbor King returns to Skarra waters. Landing him can swing an undecided council vote toward The Lantern Harbor.",
+      "description": "The last page of the logbook is about one fish: The Harbor King. He only shows himself to a skipper the whole island trusts.",
       "tip": "Fish any ground with 4.0+ reputation to hook The Harbor King.",
       "prereqs": ["fin_01_prepare_vote"],
       "objectives": [

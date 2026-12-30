@@ -13,6 +13,15 @@ extends SimModule
 const MASTER_ROD_SPECIES: int = 10
 ## Story order. A side quest's "chapter" names the one it opens in.
 const CHAPTERS: Array[String] = ["prologue", "ch1", "ch2", "ch3", "ch4", "finale"]
+## What the player reads for each chapter: [short label, name].
+const CHAPTER_NAMES := {
+	"prologue": ["Prologue", "The Letter"],
+	"ch1": ["Chapter 1", "Lights in the Café"],
+	"ch2": ["Chapter 2", "The Dark Headland"],
+	"ch3": ["Chapter 3", "The Empty Shelf"],
+	"ch4": ["Chapter 4", "The Ferry Home"],
+	"finale": ["Finale", "The Council Vote"],
+}
 ## Objectives about what the harbor already is or has: earlier work counts on accept.
 const RECORDED_KINDS: Array[String] = ["build", "upgrade", "reach_tier", "keep_stock", "journal", "restore_project"]
 const BOARD_MIN_OFFERS: int = 2
@@ -219,7 +228,7 @@ func is_quest_completed(quest_id: String) -> bool:
 
 func activate_quest(quest_id: String, custom_def: Dictionary = {}) -> bool:
 	var def: Dictionary = custom_def.duplicate(true) if not custom_def.is_empty() else get_quest_def(quest_id)
-	if def.is_empty():
+	if def.is_empty() or _story_over():
 		return false
 	if is_quest_active(quest_id) or is_quest_completed(quest_id):
 		return false
@@ -293,6 +302,62 @@ func _current_story_id() -> String:
 	return str(active[0]["id"]) if not active.is_empty() else ""
 
 
+## Where the player is in the story: {id, label, name, step, total}. `step` counts
+## the step being worked on. Empty for harbors without a story and after its end.
+func chapter_info() -> Dictionary:
+	var s := sim()
+	if s == null or s.story == null or _story_over():
+		return {}
+	var current := _current_story_id()
+	var id := str(get_quest_def(current).get("chapter", "")) if current != "" else str(s.story.active_chapter if s.story.active_chapter != "" else s.story.chapter).trim_suffix("_active")
+	if not CHAPTER_NAMES.has(id):
+		return {}
+	var steps := chapter_steps(id)
+	var done := steps.filter(is_quest_completed).size()
+	return {
+		"id": id,
+		"label": str((CHAPTER_NAMES[id] as Array)[0]),
+		"name": str((CHAPTER_NAMES[id] as Array)[1]),
+		"step": mini(done + 1, steps.size()),
+		"done": done,
+		"total": steps.size(),
+	}
+
+
+## A chapter's story quests in their order.
+func chapter_steps(chapter: String) -> Array[String]:
+	var ids: Array[String] = []
+	for quest_id: String in catalog:
+		var def: Dictionary = catalog[quest_id]
+		if str(def.get("type", "")) == "story" and str(def.get("chapter", "")) == chapter:
+			ids.append(quest_id)
+	ids.sort_custom(func(a: String, b: String) -> bool: return int(catalog[a].get("order", 0)) < int(catalog[b].get("order", 0)))
+	return ids
+
+
+# --- After the ending (#296) ---
+
+func _story_over() -> bool:
+	var s := sim()
+	return s != null and s.story != null and s.story.is_over()
+
+
+## The story is told: open story steps, requests and collections end with it and
+## the Notice Board stays empty. Buyer contracts are trade, so they go on.
+func close_for_ending() -> void:
+	for qid_var: Variant in quest_states:
+		var st: Dictionary = quest_states[qid_var]
+		if str(st.get("state", "")) == "active":
+			st["state"] = "closed"
+	board_offers.clear()
+	expired_log.clear()
+	if _active_contract(focused_id).is_empty():
+		focused_id = ""
+	var s := sim()
+	if s != null:
+		s.board_changed.emit()
+
+
 # --- Side quests: offers, acceptance and chapter gates (M20 #166) ---
 
 ## How far the story has come, as an index in CHAPTERS. Harbors without a story
@@ -321,7 +386,7 @@ func get_side_quests(state: String) -> Array[Dictionary]:
 				out.append(view)
 			for qid_var: Variant in catalog:
 				var def: Dictionary = catalog[qid_var] as Dictionary
-				if str(def.get("type", "")) == "collection" and get_quest_state(str(qid_var)) == "locked" and is_chapter_open(def):
+				if str(def.get("type", "")) == "collection" and get_quest_state(str(qid_var)) == "locked" and is_chapter_open(def) and not _story_over():
 					out.append(get_offer_view(str(qid_var)))
 			for c in get_available_contracts():
 				out.append(get_offer_view(str(c["id"])))
@@ -348,6 +413,8 @@ func get_side_quests(state: String) -> Array[Dictionary]:
 ## Side quests the player could take that open in later chapters.
 func locked_side_quest_count() -> int:
 	var count := 0
+	if _story_over():
+		return count
 	for qid in request_pool:
 		count += 0 if is_chapter_open(catalog[qid] as Dictionary) else 1
 	for def in contract_catalog:
@@ -429,6 +496,9 @@ func reset_board() -> void:
 ## routes a finished step should have opened, and progress already on record.
 func after_load() -> void:
 	var s := sim()
+	if _story_over():
+		close_for_ending() # saves from before quests ended with the story
+		return
 	for qid_var: Variant in quest_states.keys():
 		var qid := str(qid_var)
 		var def := get_quest_def(qid)
@@ -1061,6 +1131,8 @@ func _open_places(after: Dictionary) -> void:
 # --- Notice Board & Townsfolk Requests (M13 #70) ---
 
 func refresh_board(force: bool = false) -> void:
+	if _story_over():
+		return
 	var s := sim()
 	var today := s.calendar.total_days if s != null else 0
 	var any_expired := false
@@ -1096,7 +1168,7 @@ func refresh_board(force: bool = false) -> void:
 ## chapter's own requests before older ones.
 func _fill_board(count: int, first_chapter: String = "") -> void:
 	var s := sim()
-	if s == null:
+	if s == null or _story_over():
 		return
 	var used: Dictionary = {}
 	for offer: Dictionary in board_offers:

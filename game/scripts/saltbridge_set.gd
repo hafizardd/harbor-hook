@@ -304,7 +304,8 @@ func set_weather_wind(wind: Vector2, wave_height: float = 0.07) -> void:
 		_smoke.gravity = Vector3(wind.x, 0.12, wind.y).limit_length(2.0) * 0.55
 
 
-func _process(delta: float) -> void:
+func _process(real_delta: float) -> void:
+	var delta := WorldTime.scaled(real_delta)
 	_time += delta
 	for b in _bobbers:
 		var n: Node3D = b["node"]

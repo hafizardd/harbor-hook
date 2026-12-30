@@ -312,3 +312,7 @@ season_bare={
 "type": "float",
 "value": 0.0
 }
+world_time={
+"type": "float",
+"value": 0.0
+}

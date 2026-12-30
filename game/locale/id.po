@@ -10426,3 +10426,264 @@ msgstr "Klik di sini"
 
 msgid "Finish your first day to open this."
 msgstr "Selesaikan hari pertamamu untuk membuka ini."
+
+msgid "Bring me good fish from your Cold Store, Grade B or better. Then keep the pan at the right heat, and I will sell the plate tomorrow."
+msgstr "Bawakan ikan yang bagus dari Cold Storage-mu, minimal Grade B. Jaga panas wajannya, besok masakannya kujual."
+
+msgid "The stove is lit, and it is yours whenever you like. Choose a dish and I will tell you what goes in it."
+msgstr "Kompornya sudah menyala, pakai saja kapan pun kamu mau. Pilih masakannya, nanti kuberi tahu bahannya."
+
+msgid "Ask to see the contract"
+msgstr "Minta lihat kontraknya"
+
+msgid "On the next Autumn Day 15, Lyngvik votes on who looks after the bay. By then the town and the sea will have made up their minds about you."
+msgstr "Musim Gugur hari ke-15 nanti, warga Lyngvik memilih siapa yang menjaga teluk ini. Saat itu, kota dan laut sudah punya pendapat tentang kamu."
+
+msgid "The last page of the logbook is about one fish: The Harbor King. He only shows himself to a skipper the whole island trusts."
+msgstr "Halaman terakhir logbook bercerita tentang satu ikan: The Harbor King. Ia hanya muncul di depan nakhoda yang dipercaya seisi pulau."
+
+msgid "You find the mayor in Town (T), under Townsfolk."
+msgstr "Wali kota ada di Kota (T), bagian Warga."
+
+msgid "A big hold, 5 parts and 3 deckhands"
+msgstr "Palka besar, muat 5 part dan 3 ABK"
+
+msgid "A bigger hold and room for 4 parts"
+msgstr "Palka lebih besar, muat 4 part"
+
+msgid "A buyer for large loads of Grade A and B fish"
+msgstr "Pembeli ikan Grade A dan B dalam jumlah besar"
+
+msgid "A buyer who pays 20% more for hand-caught fish"
+msgstr "Pembeli yang membayar 20% lebih untuk ikan hasil pancingan sendiri"
+
+msgid "A buyer who pays 30% more for hand-caught fish"
+msgstr "Pembeli yang membayar 30% lebih untuk ikan hasil pancingan sendiri"
+
+msgid "A clearer look at the fish and the next haul"
+msgstr "Ikan dan perkiraan tangkapan terlihat lebih jelas"
+
+msgid "Brings garfish and summer tuna to the surface"
+msgstr "Memancing garfish dan tuna musim panas ke permukaan"
+
+msgid "Casts further and helps you hold the fish"
+msgstr "Lemparan lebih jauh, ikan lebih mudah ditahan"
+
+msgid "Catch crab and lobster while you do other work"
+msgstr "Menangkap kepiting dan lobster selagi kamu sibuk"
+
+msgid "Catches squid and cuttlefish, best at night"
+msgstr "Untuk cumi dan sotong, paling ampuh malam hari"
+
+msgid "Crew rests faster, and a Cook can move in"
+msgstr "Kru lebih cepat pulih, dan kamu bisa punya Koki"
+
+msgid "Crew trips come home a day sooner"
+msgstr "Trip kru pulang sehari lebih cepat"
+
+msgid "Free crew can train here for XP"
+msgstr "Kru yang menganggur bisa berlatih menambah XP"
+
+msgid "Freshest catch, and fish can stay alive"
+msgstr "Tangkapan paling segar, ikan bisa tetap hidup"
+
+msgid "Lands heavy fish more often"
+msgstr "Ikan berat lebih sering terangkat"
+
+msgid "Lets the boat fish deep waters"
+msgstr "Kapal bisa memancing di laut dalam"
+
+msgid "Lets the boat sail at night"
+msgstr "Kapal bisa melaut malam hari"
+
+msgid "Long casts, steadier aim, more rare fish"
+msgstr "Lemparan jauh, bidikan stabil, lebih banyak ikan langka"
+
+msgid "More time to fish on your own trips"
+msgstr "Waktu memancing lebih lama saat kamu melaut"
+
+msgid "Much steadier, carries half as much again"
+msgstr "Jauh lebih stabil, muatan bertambah separuh"
+
+msgid "New waters: anglerfish, monkfish and conger eel"
+msgstr "Perairan baru: anglerfish, monkfish, dan belut conger"
+
+msgid "New waters: cod, haddock and strong wolffish"
+msgstr "Perairan baru: kod, haddock, dan wolffish yang kuat"
+
+msgid "New waters: porbeagle, halibut and hard weather"
+msgstr "Perairan baru: porbeagle, halibut, dan cuaca buruk"
+
+msgid "New waters: squid, cuttlefish, bream and wrasse"
+msgstr "Perairan baru: cumi, sotong, bream, dan wrasse"
+
+msgid "New waters: the biggest hauls of all"
+msgstr "Perairan baru: hasil tangkapan paling banyak"
+
+msgid "New waters: tuna, halibut, ling and redfish"
+msgstr "Perairan baru: tuna, halibut, ling, dan redfish"
+
+msgid "Night trips bring home more"
+msgstr "Trip malam membawa pulang lebih banyak ikan"
+
+msgid "Pays extra for big fish and hand-caught fish"
+msgstr "Membayar lebih untuk ikan besar dan hasil pancingan sendiri"
+
+msgid "Pays the most for Grade A and smoked fish"
+msgstr "Bayaran tertinggi untuk ikan Grade A dan ikan asap"
+
+msgid "Reaches halibut and monkfish on the bottom"
+msgstr "Menjangkau halibut dan monkfish di dasar laut"
+
+msgid "Reels faster and holds more line"
+msgstr "Menggulung lebih cepat, muat senar lebih panjang"
+
+msgid "Repairs cost less, and boats mend at the berth"
+msgstr "Perbaikan lebih murah, kapal pulih sendiri di tambatan"
+
+msgid "Rocks less, carries more, safer in storms"
+msgstr "Lebih stabil, muat lebih banyak, lebih aman saat badai"
+
+msgid "Sells a few fresh fish a day at a better price"
+msgstr "Menjual beberapa ikan segar tiap hari dengan harga lebih baik"
+
+msgid "Shows live fish and trophies for ticket money"
+msgstr "Memajang ikan hidup dan trofi, ada uang dari tiket"
+
+msgid "Stops strong runs, holds much more line"
+msgstr "Menahan tarikan kuat, senar jauh lebih panjang"
+
+msgid "Stronger line that snaps less"
+msgstr "Senar lebih kuat, tidak gampang putus"
+
+msgid "The best reel, made for giant fish"
+msgstr "Reel terbaik, dibuat untuk ikan raksasa"
+
+msgid "The best rod: longest cast, most rare fish"
+msgstr "Joran terbaik: lemparan terjauh, paling banyak ikan langka"
+
+msgid "The biggest hold, 6 parts and 4 deckhands"
+msgstr "Palka terbesar, muat 6 part dan 4 ABK"
+
+msgid "The catch comes home one grade fresher"
+msgstr "Tangkapan pulang satu grade lebih segar"
+
+msgid "The clearest look at the fish and the next haul"
+msgstr "Ikan dan perkiraan tangkapan terlihat paling jelas"
+
+msgid "The strongest line, and fish barely see it"
+msgstr "Senar terkuat, nyaris tak terlihat ikan"
+
+msgid "Tins fish that never spoils and pays more"
+msgstr "Mengalengkan ikan: tidak busuk dan lebih mahal"
+
+msgid "Turns small and poor fish into bait"
+msgstr "Mengubah ikan kecil dan jelek jadi umpan"
+
+msgid "Very strong line for heavy fish"
+msgstr "Senar sangat kuat untuk ikan berat"
+
+msgid "The story is told. The harbor is yours."
+msgstr "Ceritanya sudah selesai. Pelabuhan ini milikmu."
+
+msgid "The Dark Headland"
+msgstr "Tanjung yang Gelap"
+
+msgid "The Letter"
+msgstr "Sepucuk Surat"
+
+msgid "The bay is sold"
+msgstr "Teluk sudah terjual"
+
+msgid "The council has voted"
+msgstr "Dewan sudah memilih"
+
+msgid "For good"
+msgstr "Selamanya"
+
+msgid "No way back"
+msgstr "Tidak bisa dibatalkan"
+
+msgid "Northgate"
+msgstr "Northgate"
+
+msgid "Sell the bay"
+msgstr "Jual teluknya"
+
+msgid "Takes the bay"
+msgstr "Mengambil teluk ini"
+
+msgid "The harbor is yours to run. Festivals, legends and branches go on."
+msgstr "Pelabuhan ini milikmu. Festival, ikan legenda, dan cabang tetap berjalan."
+
+msgid "The story and all open quests end here"
+msgstr "Cerita dan semua misi yang berjalan berakhir di sini"
+
+msgid "%s: not in season where you can sail now"
+msgstr "%s: belum musimnya di perairan yang bisa kamu datangi"
+
+msgid "1. Choose a dish"
+msgstr "1. Pilih masakan"
+
+msgid "2. Give Pella the fish"
+msgstr "2. Beri Pella ikannya"
+
+msgid "3. Keep the pan warm"
+msgstr "3. Jaga panas wajan"
+
+msgid "Catch %s at %s"
+msgstr "Pancing %s di %s"
+
+msgid "Each fish has to come from its own crate"
+msgstr "Tiap ikan harus dari peti yang berbeda"
+
+msgid "Fish still missing"
+msgstr "Ikannya belum ada"
+
+msgid "How to cook"
+msgstr "Cara memasak"
+
+msgid "Look"
+msgstr "Lihat"
+
+msgid "Look at the Sea Chart"
+msgstr "Lihat Peta Laut"
+
+msgid "Pella has all the fish"
+msgstr "Ikannya sudah lengkap"
+
+msgid "Pella teaches these later"
+msgstr "Diajarkan Pella nanti"
+
+msgid "Ready to cook"
+msgstr "Siap dimasak"
+
+msgid "The dish sells the next day, for more than the raw fish."
+msgstr "Masakannya laku besok, lebih mahal dari ikan mentah."
+
+msgid "You have %d of %d"
+msgstr "Kamu punya %d dari %d"
+
+msgid "You have %d of %d: %s"
+msgstr "Kamu punya %d dari %d: %s"
+
+msgid "Your fish is under Grade %s. Catch a fresher one."
+msgstr "Ikanmu di bawah Grade %s. Cari yang lebih segar."
+
+msgid "After the story"
+msgstr "Setelah cerita"
+
+msgid "The Notice Board is empty. Only buyers still ask for contracts."
+msgstr "Papan Pengumuman kosong. Tinggal pembeli yang menawarkan kontrak."
+
+msgid "The story of Lyngvik is told, and its quests are closed. The harbor goes on: festivals, legends, contracts and awards are still yours."
+msgstr "Cerita Lyngvik sudah selesai dan misinya ditutup. Pelabuhan tetap berjalan: festival, ikan legenda, kontrak, dan penghargaan masih menunggumu."
+
+msgid "To unlock"
+msgstr "Syarat buka"
+
+msgid "Read Calder Voss's offer for the bay again."
+msgstr "Baca lagi tawaran Calder Voss untuk teluk ini."
+
+msgid "The story is told: %s"
+msgstr "Akhir cerita: %s"

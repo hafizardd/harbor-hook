@@ -57,7 +57,7 @@
               "next_line": 2
             },
             {
-              "label": "Ask to see the buyout contract (Ending C)",
+              "label": "Ask to see the contract",
               "effects": [
                 { "type": "request_buyout", "amount": 12000 }
               ],

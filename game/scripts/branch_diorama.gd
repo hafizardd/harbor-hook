@@ -683,7 +683,7 @@ func _move_ferry(delta: float) -> void:
 
 # --- Frame ---
 
-## Pause (#134): crew, boats and the ferry hold still; the swell does not.
+## Pause (#134): crew, boats and the ferry hold still.
 func set_paused(on: bool) -> void:
 	_paused = on
 	for figure in _figures:
@@ -692,7 +692,8 @@ func set_paused(on: bool) -> void:
 			anim.set_frozen(on)
 
 
-func _process(delta: float) -> void:
+func _process(real_delta: float) -> void:
+	var delta := WorldTime.scaled(real_delta)
 	_time += delta
 	var work_delta := 0.0 if _paused else delta
 	for raw: Variant in _boats:
@@ -717,7 +718,8 @@ func _process(delta: float) -> void:
 	_move_ferry(work_delta)
 	if _smoke != null and is_live():
 		var busy := not sim.processing_batches.is_empty()
-		_smoke.speed_scale = 1.0 if busy else 0.4
+		if not WorldTime.frozen:
+			_smoke.speed_scale = 1.0 if busy else 0.4
 		_ember_mat.emission_energy_multiplier = (2.4 if busy else 0.5) * (0.8 + 0.2 * sin(_time * 11.0))
 
 

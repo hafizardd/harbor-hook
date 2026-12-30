@@ -1161,6 +1161,7 @@ func refresh() -> void:
 				float(open_obj.get("current", 0.0)), float(open_obj.get("target", 1.0)),
 				str(bool(open_obj.get("done", false))), jlbl, str(jinfo.get("tooltip", "")),
 			]
+		tracker_sig += str(sim.story.is_over())
 		if _hud_cache.get("tracker", "__init__") != tracker_sig:
 			_hud_cache["tracker"] = tracker_sig
 			_rebuild_tracker_card(focused)
@@ -1764,16 +1765,18 @@ func _rebuild_tracker_card(focused: Dictionary) -> void:
 		return
 	_clear_box(_tracker_box)
 	var summary := "None"
+	var chapter := sim.quests.chapter_info() if sim != null else {}
 	if not focused.is_empty():
 		match str(focused.get("type", "")):
-			"story": summary = "Story"
+			"story": summary = str(chapter.get("label", "Story"))
 			"contract": summary = "Contract"
 			"collection": summary = "Atlas"
 			_: summary = "Side"
 	_set_card_summary("TrackerCard", summary)
 	if focused.is_empty():
 		var empty := Label.new()
-		empty.text = "No focused quest."
+		empty.text = "The story is told. The harbor is yours." if sim != null and sim.story.is_over() else "No focused quest."
+		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty.add_theme_font_size_override("font_size", 11)
 		empty.add_theme_color_override("font_color", INK_MUTED)
 		_tracker_box.add_child(empty)
@@ -1782,6 +1785,25 @@ func _rebuild_tracker_card(focused: Dictionary) -> void:
 		var vb := VBoxContainer.new()
 		vb.add_theme_constant_override("separation", 3)
 		_tracker_box.add_child(vb)
+		if qtype == "story" and not chapter.is_empty():
+			var where := Label.new()
+			where.name = "TrackerChapter"
+			where.text = Loc.f("%s: %s", [str(chapter["label"]), str(chapter["name"])])
+			where.tooltip_text = Loc.f("Step %d of %d", [int(chapter["step"]), int(chapter["total"])])
+			where.mouse_filter = Control.MOUSE_FILTER_PASS
+			where.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			where.add_theme_font_size_override("font_size", 11)
+			where.add_theme_color_override("font_color", INK_MUTED)
+			var step := Label.new()
+			step.text = "%d/%d" % [int(chapter["step"]), int(chapter["total"])]
+			step.add_theme_font_override("font", HEADING_FONT)
+			step.add_theme_font_size_override("font_size", 11)
+			step.add_theme_color_override("font_color", INK_MUTED)
+			var chap_row := HBoxContainer.new()
+			chap_row.add_child(where)
+			where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			chap_row.add_child(step)
+			vb.add_child(chap_row)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 5)
 		vb.add_child(row)

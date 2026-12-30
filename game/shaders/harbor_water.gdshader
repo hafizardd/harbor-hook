@@ -11,6 +11,8 @@ shader_type spatial;
 //   never brighter than glint_strength, so a low sun cannot blow out to white (#150)
 render_mode cull_disabled;
 
+// Seconds of harbor time (WorldTime); stands still while the game is paused.
+global uniform float world_time;
 uniform vec3 shallow_color : source_color = vec3(0.36, 0.66, 0.66);
 uniform vec3 deep_color : source_color = vec3(0.10, 0.30, 0.38);
 uniform vec3 foam_color : source_color = vec3(0.93, 0.97, 0.96);
@@ -65,7 +67,7 @@ vec2 rot2(vec2 p) {
 
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float t = TIME * time_scale;
+	float t = world_time * time_scale;
 	// Sum of 3 non-orthogonal directional swells (no sin*cos checkerboard grid).
 	const vec2 D1 = vec2(0.86, 0.51);
 	const vec2 D2 = vec2(-0.42, 0.91);
@@ -105,7 +107,7 @@ void fragment() {
 		SPECULAR = 0.0;
 		glint_mask = 0.0;
 	} else {
-		float t = TIME * time_scale;
+		float t = world_time * time_scale;
 		float d = min(rect_dist(p, rect_a), rect_dist(p, rect_b));
 		float boat_d = length(p - boat.xy) - boat.z;
 

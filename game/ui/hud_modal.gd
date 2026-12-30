@@ -616,22 +616,24 @@ func _show_dish_result(result: Dictionary) -> void:
 	_dismiss_btn.name = "DishDoneBtn"
 
 
-## Calder Voss buyout confirmation dialog showing payout and irreversible Ending C cost (M15 #87).
+## Calder Voss buyout confirmation dialog (M15 #87): what the player gets and that there
+## is no way back. It never says which ending this is.
 func show_buyout_confirm(amount: float) -> void:
 	_begin("Sell Skarra Bay?", "Calder Voss wants the whole bay for Northgate.", "Northgate buyout offer")
 	_hero_face(sim.town.npc_portrait_texture(sim.town.get_npc("calder_voss")))
 	_add_tiles([
 		["coin", "+" + Money.text(amount), "You get"],
-		["leave", "Ending C", "The story ends here"],
-		["repeat", "Endless or NG+", "You can play on"],
+		["boat", "Northgate", "Takes the bay"],
+		["lock", "For good", "No way back"],
 	])
+	_add_line("quest", "The story and all open quests end here")
 	_add_button("Keep the bay", func() -> void:
 		sim.story.refuse_buyout()
 		visible = false
 		hud.show_toast("Refused Northgate's buyout offer.")
 		hud.refresh()
 	).name = "BuyoutRefuseBtn"
-	_add_button("Sell and end the story", func() -> void:
+	_add_button("Sell the bay", func() -> void:
 		visible = false
 		sim.story.accept_buyout(amount)
 	).name = "BuyoutAcceptBtn"
@@ -666,10 +668,10 @@ func show_bank_loan_offer(offer: Dictionary) -> void:
 	)
 
 
-## Council Vote & Epilogue modal for Endings A, B, and C with credits, Endless and NG+ (M15 #87, #88).
+## Council Vote & Epilogue modal with credits, Endless and NG+ (M15 #87, #88).
 func show_ending_modal(result: Dictionary) -> void:
 	_begin(str(result.get("title", "Harbor Epilogue")), str(result.get("epilogue", "")),
-		str(result.get("subtitle", Loc.f("Ending %s", str(result.get("ending_id", "B"))))))
+		str(result.get("subtitle", "The council has voted")))
 	_hero_icon("lighthouse", true)
 	_add_section("Council lanterns")
 	_add_tiles([
@@ -687,7 +689,7 @@ func show_ending_modal(result: Dictionary) -> void:
 	_add_button("Keep playing", func() -> void:
 		sim.story.enter_endless_mode()
 		visible = false
-		hud.show_toast("Endless Mode active! Festivals, legends and branches await.")
+		hud.show_toast("The harbor is yours to run. Festivals, legends and branches go on.")
 		hud.refresh()
 	, true).name = "EndingEndlessBtn"
 	if bool(result.get("offers_ng_plus", false)):

@@ -18,6 +18,9 @@ const TEAL_TAG := Color("#2B6E7A")
 const PHOTO_BG := Color("#E5DEC9")
 const CARD_BORDER := Color("#C5B496")
 
+## Pella explains her kitchen the first time it opens (#299).
+const KITCHEN_TALK := "pella_kitchen_intro"
+
 const MAP_TEXTURE_PATH := "res://assets/town/lyngvik_map.png"
 
 ## Exact camera-projected normalized [0..1, 0..1] pin positions on lyngvik_map.png
@@ -176,6 +179,8 @@ func _build(_box: VBoxContainer) -> void:
 		"npcs":
 			_build_npcs_tab()
 		"kitchen":
+			if sim.kitchen.closed_reason() == "" and sim.kitchen.cooked.is_empty() and not sim.story.has_seen_dialogue(KITCHEN_TALK):
+				sim.story.request_dialogue.call_deferred(KITCHEN_TALK)
 			var kitchen := KitchenTab.new()
 			content.add_child(kitchen)
 			kitchen.setup(hud, sim, _kitchen_choice)
@@ -973,7 +978,7 @@ func _build_town_tab() -> void:
 	_vrule(grid)
 	_standing_metric(grid, "%d%%" % int(round(float(meters["sea_health"]))), "", "Sea health")
 
-	if not bool(meters["buyout_accepted"]):
+	if sim.story.is_buyout_open():
 		var bbtn := Button.new()
 		bbtn.name = "BuyoutOfferBtn"
 		bbtn.text = "Buyout offer"
@@ -981,12 +986,12 @@ func _build_town_tab() -> void:
 		bbtn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bbtn.custom_minimum_size = Vector2(0, 30)
 		bbtn.add_theme_font_size_override("font_size", 12)
-		bbtn.tooltip_text = "Review Calder Voss's buyout terms (ends story early with Ending C)."
+		bbtn.tooltip_text = "Read Calder Voss's offer for the bay again."
 		bbtn.pressed.connect(func() -> void:
 			sim.story.request_buyout_offer()
 		)
 		grid.add_child(bbtn)
-	else:
+	elif bool(meters["buyout_accepted"]):
 		var sold_lbl := Label.new()
 		sold_lbl.text = "Sold"
 		sold_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1013,9 +1018,8 @@ func _build_town_tab() -> void:
 			guide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			guide.add_theme_font_override("font", HarborKit.font_heading())
 			guide.add_theme_font_size_override("font_size", 12)
-			var endless_txt := " (Endless Mode)" if bool(meters.get("endless_mode", false)) else ""
-			guide.text = Loc.f("Story complete: Ending %s%s", [ending_id, endless_txt])
-			guide.add_theme_color_override("font_color", _good_color() if ending_id == "A" else HarborKit.ORANGE_MAIN)
+			guide.text = Loc.f("The story is told: %s", str(sim.story.last_ending_result.get("title", "Lyngvik")))
+			guide.add_theme_color_override("font_color", HarborKit.INK_DARK)
 			svb.add_child(guide)
 		if has_loan:
 			var loan_lbl := Label.new()

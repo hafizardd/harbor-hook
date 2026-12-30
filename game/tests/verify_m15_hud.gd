@@ -31,6 +31,10 @@ func _run_checks() -> void:
 		await process_frame
 		_assert(town_panel.find_child("EndingMeters", true, false) != null, "EndingMeters visible in TownPanel")
 		_assert(town_panel.find_child("EndingGuide", true, false) == null, "EndingGuide hidden before ending is reached")
+		_assert(town_panel.find_child("BuyoutOfferBtn", true, false) == null, "No buyout button before Calder Voss made his offer")
+		sim.story.mark_dialogue_seen(SimStory.OFFER_DIALOGUE)
+		town_panel.refresh()
+		await process_frame
 		_assert(town_panel.find_child("BuyoutOfferBtn", true, false) != null, "BuyoutOfferBtn visible in TownPanel")
 		town_panel.select_project("lighthouse")
 		await process_frame

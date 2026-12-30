@@ -442,6 +442,7 @@ func _apply_launch_params(cfg: Dictionary) -> void:
 
 
 func _exit_tree() -> void:
+	WorldTime.frozen = false
 	if Settings != null:
 		if Settings.changed.is_connected(_on_settings_changed):
 			Settings.changed.disconnect(_on_settings_changed)
@@ -692,13 +693,16 @@ func is_world_paused() -> bool:
 		and _harbor_hud.is_clock_stopped() and not _harbor_hud.get_cutscene_player().is_playing()
 
 
-## Pause stops the crew and the boats; the clock and the light follow
-## HarborHUD.is_clock_running(). The sea, flags, gulls and weather keep moving.
+## Pause stops everything that moves in the world (#309): crew, boats, sea,
+## flags, birds, smoke and weather. The clock and the light follow
+## HarborHUD.is_clock_running(); the camera and the HUD keep real time.
 func _sync_world_pause(force: bool = false) -> void:
 	var paused := is_world_paused()
 	if paused == _world_paused and not force:
 		return
 	_world_paused = paused
+	WorldTime.frozen = paused
+	WorldTime.freeze_particles(self, paused)
 	_set.set_paused(paused)
 	_diorama.set_paused(paused)
 	if _branch != null:
@@ -1000,8 +1004,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	_time += delta
 	_sync_world_pause()
+	_time += WorldTime.scaled(delta)
 	_time_of_day.paused = not _harbor_hud.is_clock_running()
 	_time_of_day.fog_shift = camera_rig.fog_shift()
 	_time_of_day.cycle_seconds = _harbor_hud.day_seconds()
