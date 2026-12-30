@@ -50,7 +50,7 @@ func _run() -> void:
 	var card := box.find_child("DialogueCard", true, false) as PanelContainer
 	var looks := {}
 	box.start_dialogue("s1_ferry_arrival")
-	for kind: String in ["speech", "speech", "letter", "thought"]:
+	for kind: String in ["speech", "speech", "speech", "letter", "thought"]:
 		for _i in 40:
 			box._process(0.05)
 		looks[kind] = card.get_theme_stylebox("panel")
