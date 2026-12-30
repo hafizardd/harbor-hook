@@ -357,7 +357,7 @@ func _build_mini_chart_section(rows: Array[Dictionary]) -> PanelContainer:
 	full_btn.offset_right = 132.0
 	full_btn.grow_horizontal = Control.GROW_DIRECTION_END
 	full_btn.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	full_btn.pressed.connect(func() -> void: hud.open_sea_chart())
+	full_btn.pressed.connect(func() -> void: hud.visit_panel("chart"))
 	host.add_child(full_btn)
 
 	return frame
@@ -931,7 +931,7 @@ func _build_crew_strip(
 		link_btn.tooltip_text = "Hire a skipper in Crew -> Hiring." if skippers.is_empty() else "Free or rest a skipper in Crew."
 		HarborKit.compact_button(link_btn, 8.0, 2.0, 4.0)
 		link_btn.pressed.connect(func() -> void:
-			hud.open_panel("staff")
+			hud.visit_panel("staff")
 			var cp := hud.get_panel("staff")
 			if cp != null and cp.has_method("set_tab"):
 				cp.call("set_tab", "hire" if skippers.is_empty() else "roster")
@@ -1132,7 +1132,7 @@ func _make_add_deckhand_slot(needed: bool) -> Button:
 	btn.add_theme_stylebox_override("pressed", hov)
 	btn.add_theme_stylebox_override("focus", HarborKit.focus_style(2.0))
 	btn.pressed.connect(func() -> void:
-		hud.open_panel("staff")
+		hud.visit_panel("staff")
 		var cp := hud.get_panel("staff")
 		if cp != null and cp.has_method("set_tab"):
 			cp.call("set_tab", "hire")

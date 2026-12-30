@@ -222,7 +222,7 @@ func _build_manager(h: SimHarbor) -> void:
 		_text(card, "The desk is empty", 14, INK, true)
 		_text(card, Loc.f("A Clerk of level %d or higher can run this harbor by your rules. Hire one here, or send one from another harbor on the ferry.", SimBranches.MANAGER_MIN_LEVEL), 12, HarborHUD.INK_MUTED, false, true)
 		var hire := _button("Open the hiring board", func() -> void:
-			hud.open_panel("staff")
+			hud.visit_panel("staff")
 			(hud.get_panel("staff") as CrewPanel).set_tab("hire"), "Crew: this week's candidates")
 		hire.name = "OpenHiringBoard"
 		card.add_child(hire)

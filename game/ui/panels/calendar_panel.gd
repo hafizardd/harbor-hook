@@ -177,7 +177,7 @@ func _item_row(it: Dictionary) -> HBoxContainer:
 		go.text = "Show"
 		go.theme_type_variation = &"HarborButton"
 		go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		go.pressed.connect(func() -> void: hud.open_panel(str(it["panel"])))
+		go.pressed.connect(func() -> void: hud.visit_panel(str(it["panel"])))
 		row.add_child(go)
 	return row
 

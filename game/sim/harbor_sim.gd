@@ -120,6 +120,7 @@ var ambitions: SimAmbitions
 var today: SimToday
 var festivals: SimFestivals
 var difficulty: SimDifficulty
+var places: SimPlaces
 var talk: SimTalk
 
 # --- Harbors (M16 #91) ---
@@ -171,6 +172,7 @@ func _init(seed_val: int = 2026) -> void:
 	festivals = SimFestivals.new(self)
 	difficulty = SimDifficulty.new(self)
 	difficulty.load_data()
+	places = SimPlaces.new(self)
 
 	layout.load_data()
 	town.load_data()
@@ -198,7 +200,7 @@ func _init(seed_val: int = 2026) -> void:
 
 ## Every module in save / tick order.
 func get_modules() -> Array[SimModule]:
-	return [difficulty, calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, home.pots, events, quests, story, town, ecology, weather, aquarium, branches, freight, kitchen, unlocks, ambitions, talk, today, festivals]
+	return [difficulty, calendar, company, home.layout, gear, tackle, angler, home.crew, market, home.inventory, home.fleet, home.pots, events, quests, story, town, ecology, weather, aquarium, branches, freight, kitchen, unlocks, ambitions, talk, today, festivals, places]
 
 
 # --- Harbors: context and view (M16 #91) ---

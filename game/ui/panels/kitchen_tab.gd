@@ -298,9 +298,9 @@ func _build_shopping(card: VBoxContainer, recipe: Dictionary) -> void:
 	btn.theme_type_variation = &"HarborMainButton"
 	btn.pressed.connect(func() -> void:
 		if found:
-			hud.open_panel("fish")
+			hud.visit_panel("fish")
 		else:
-			hud.open_sea_chart()
+			hud.visit_panel("chart")
 	)
 	card.add_child(btn)
 

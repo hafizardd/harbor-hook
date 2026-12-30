@@ -298,6 +298,8 @@ func _find_near() -> Dictionary:
 			d = at.distance_to(here)
 			if d <= float(thing["reach"]) and absf(map.floor_at(at.x, at.y) - map.floor_at(here.x, here.y)) > SAME_LEVEL:
 				continue # up on the next terrace
+		if d <= float(thing["reach"]) and thing.has("action"):
+			_visit(str(thing["id"]))
 		if d > float(thing["reach"]) or d >= best_d or not _allowed(str(thing["id"])):
 			continue
 		best_d = d
@@ -360,6 +362,17 @@ func _places() -> Array[Dictionary]:
 	return out
 
 
+## The player got to a place: its buttons and keys work from now on.
+func _visit(id: String) -> void:
+	var opened := sim.places.visit(id)
+	if opened.is_empty():
+		return
+	_stale = true
+	if hud.guide != null and hud.guide.is_running():
+		return # Gunnar says what is next
+	hud.show_toast(Loc.f("You know the way now. Open on the bar below: %s", Loc.join(", ", hud.dock_names(opened))))
+
+
 ## During the first day only the person or place of the step answers.
 func _allowed(id: String) -> bool:
 	return hud.guide == null or hud.guide.allows_place(id)
@@ -369,6 +382,8 @@ func use(thing: Dictionary) -> void:
 	if thing.is_empty() or not _allowed(str(thing["id"])):
 		return
 	var id := str(thing["id"])
+	if not id.begins_with("crew:"):
+		_visit(id)
 	if id.begins_with("npc:") or id.begins_with("crew:"):
 		_talk(id)
 		return
@@ -415,7 +430,9 @@ func _pick_up(thing: Dictionary) -> void:
 
 
 ## Walks to a person or a thing by name and uses it: the quest card's button.
-func go_and_use(id: String) -> void:
+## "OfficeHitbox>staff" opens that panel there and not the place's own.
+func go_and_use(wish: String) -> void:
+	var id := wish.get_slice(">", 0)
 	if not sim.is_home_view():
 		hud.show_toast("You can walk around at home, on Skarra Isle.")
 		return
@@ -427,6 +444,8 @@ func go_and_use(id: String) -> void:
 		return
 	for thing in _people() + _places():
 		if str(thing["id"]) == id:
+			if wish.contains(">"):
+				thing["action"] = wish.get_slice(">", 1)
 			_approach(thing, true)
 			return
 	if id.begins_with("npc:"):

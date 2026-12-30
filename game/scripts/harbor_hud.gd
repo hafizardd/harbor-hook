@@ -43,6 +43,8 @@ signal owner_look_changed
 signal walk_toggled
 ## Walk to a person ("npc:<id>") or a thing ("find:<quest>:<objective>") and use it.
 signal walk_requested(id: String)
+## Somebody asked for a panel whose place is not known yet.
+signal place_hinted(place_id: String)
 
 const ACCENT_ORANGE := HarborKit.ORANGE_MAIN
 const ACCENT_ORANGE_HOVER := Color(0.643, 0.212, 0.047) # pressed, and orange text that must stand out more
@@ -848,6 +850,50 @@ func open_panel(panel_id: String) -> void:
 		_open_drawer()
 
 
+## A panel of the harbor on screen can be opened from anywhere: the player has
+## been at its place. Branch harbors are run from above, so there it always can.
+func is_panel_known(panel_id: String) -> bool:
+	return sim == null or not sim.is_home_view() or sim.places.is_known("market" if panel_id == "stock" else panel_id)
+
+
+## A dock button or a key: opens the panel, or says where to walk first.
+func use_shortcut(panel_id: String) -> void:
+	if not is_panel_known(panel_id):
+		if not is_story_playing():
+			show_toast(lock_reason(panel_id))
+			place_hinted.emit(sim.places.place_for(panel_id))
+	elif panel_id == "chart":
+		toggle_sea_chart()
+	else:
+		open_panel(panel_id)
+
+
+## A link in a panel, a quest button or a click on a building: opens the panel,
+## or walks to its place and opens it there.
+func visit_panel(panel_id: String) -> void:
+	if not is_panel_known(panel_id):
+		close_sea_chart()
+		walk_requested.emit("%s>%s" % [sim.places.place_for("market" if panel_id == "stock" else panel_id), panel_id])
+	elif panel_id == "chart":
+		open_sea_chart()
+	else:
+		open_panel(panel_id)
+
+
+func lock_reason(panel_id: String) -> String:
+	return Loc.f("Walk to %s first. After that this opens from anywhere.", sim.places.place_name(sim.places.place_for(panel_id)))
+
+
+## What the dock calls these panels.
+func dock_names(panel_ids: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	for id in panel_ids:
+		var btn := find_child("Dock_" + id, true, false) as Button
+		if btn != null:
+			out.append(Loc.t(btn.text))
+	return out
+
+
 func close_panel() -> void:
 	var had_panel := _active_panel != ""
 	if had_panel and _panels.has(_active_panel):
@@ -1496,10 +1542,15 @@ func _build_layout() -> void:
 		_tighten_button_style(btn, bool(spec[2]), 12.0, 4.0)
 		_style_locked_dock_button(btn)
 		var pid: String = str(spec[1])
-		if pid == "chart":
-			btn.pressed.connect(toggle_sea_chart)
-		else:
-			btn.pressed.connect(func() -> void: open_panel(pid))
+		btn.pressed.connect(use_shortcut.bind(pid))
+		btn.gui_input.connect(func(ev: InputEvent) -> void: # locked, but a click still says why
+			var mb := ev as InputEventMouseButton
+			if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and btn.disabled:
+				if guide != null and not guide.allows_dock(pid):
+					guide.nudge()
+				else:
+					use_shortcut(pid)
+		)
 		dock_hbox.add_child(btn)
 		if pid == "journal":
 			_perk_badge = PanelContainer.new()
@@ -2258,15 +2309,17 @@ func _slim_chrome_style(pad_x: float = 8.0, pad_y: float = 4.0) -> StyleBoxFlat:
 
 ## The first day opens the dock one button at a time (#243). A locked one lies
 ## flat, keeps its name and shows a small lock where its icon was.
-func lock_dock_button(btn: Button, locked: bool) -> void:
+func lock_dock_button(btn: Button, locked: bool, reason: String = "Finish your first day to open this.") -> void:
 	btn.disabled = locked
+	if locked and btn.has_meta("open_icon"):
+		btn.tooltip_text = reason
 	if locked == btn.has_meta("open_icon"):
 		return
 	if locked:
 		btn.set_meta("open_icon", btn.icon)
 		btn.set_meta("open_tooltip", btn.tooltip_text)
 		btn.icon = HudIcons.get_icon("lock", INK_MUTED)
-		btn.tooltip_text = "Finish your first day to open this."
+		btn.tooltip_text = reason
 	else:
 		btn.icon = btn.get_meta("open_icon") as Texture2D
 		btn.tooltip_text = str(btn.get_meta("open_tooltip"))

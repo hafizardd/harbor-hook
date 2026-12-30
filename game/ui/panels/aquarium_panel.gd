@@ -101,7 +101,7 @@ func _build_locked() -> void:
 	btn.icon = HudIcons.get_icon("harbor")
 	btn.pressed.connect(func() -> void:
 		if hud != null:
-			hud.open_panel("build")
+			hud.visit_panel("build")
 	)
 	box.add_child(btn)
 
