@@ -135,7 +135,7 @@ func light_fire() -> Dictionary:
 
 ## The other three boats. They learn from being beaten.
 func rivals() -> Array[float]:
-	var lift := minf(0.03 * float(race_wins), 0.12)
+	var lift := minf(0.03 * float(race_wins), 0.12) + sim().difficulty.factor("row_pace")
 	return [0.78 + lift, 0.68 + lift, 0.58 + lift] as Array[float]
 
 
@@ -150,7 +150,7 @@ func finish_race(place: int) -> Dictionary:
 	s.company.add_money(RACE_MONEY[i])
 	s.company.add_reputation(RACE_REP[i])
 	_join("regatta")
-	return {"place": place, "money": RACE_MONEY[i], "reputation": RACE_REP[i]}
+	return {"place": place, "money": RACE_MONEY[i], "reputation": s.company.reputation_for(RACE_REP[i])}
 
 
 # --- Lantern Night ---

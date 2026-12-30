@@ -2,7 +2,7 @@ extends SceneTree
 ## Dev-only: three auto-players run the whole story by the real rules (#104): no
 ## opened locks, no free money. Prints when each chapter ends and writes one CSV
 ## row a day (money, stock, XP, reputation, quests, sea health).
-## Run: godot --headless --path game -s res://tools/balance_run.gd -- [out_dir] [strategy|all] [seed] [days]
+## Run: godot --headless --path game -s res://tools/balance_run.gd -- [out_dir] [strategy|all] [seed] [days] [calm|salty|stormy]
 ##
 ## angler:  fishes by hand every day, one or two boats, buys rods first
 ## captain: fishes by hand every third day, buys boats and crew first
@@ -16,6 +16,7 @@ const STYLES: Dictionary = {
 const MINUTES_PER_DAY := 5.0
 
 var _sim: HarborSim
+var _level := SimDifficulty.CALM
 var _style: Dictionary
 var _queue: Array[String] = []
 var _rng := RandomNumberGenerator.new()
@@ -33,6 +34,7 @@ func _run() -> void:
 	var which := args[1] if args.size() > 1 else "all"
 	var seed_val := int(args[2]) if args.size() > 2 else 2026
 	var days := int(args[3]) if args.size() > 3 else 600
+	_level = args[4] if args.size() > 4 else SimDifficulty.CALM
 	DirAccess.make_dir_recursive_absolute(out)
 	for style: String in STYLES:
 		if which == "all" or which == style:
@@ -48,6 +50,7 @@ func _play(style: String, seed_val: int, days: int, out: String) -> void:
 	_income.clear()
 	_rep.clear()
 	_sim = HarborSim.new(seed_val)
+	_sim.difficulty.begin(_level)
 	_sim.autosave_enabled = false
 	_sim.dialogue_requested.connect(func(id: String) -> void: _queue.append(id))
 	_sim.cutscene_requested.connect(func(id: String) -> void: _queue.append(str(_sim.story.get_cutscene(id).get("dialogue_id", ""))))
@@ -58,9 +61,9 @@ func _play(style: String, seed_val: int, days: int, out: String) -> void:
 		_rep[kind] = snappedf(float(_rep.get(kind, 0.0)) + float(rewards.get("reputation", 0.0)), 0.01)
 	)
 	_sim.story.begin_new_game(false)
-	var csv := FileAccess.open(out.path_join("%s_%d.csv" % [style, seed_val]), FileAccess.WRITE)
+	var csv := FileAccess.open(out.path_join("%s_%s_%d.csv" % [style, _level, seed_val]), FileAccess.WRITE)
 	csv.store_line("day,year,season,money,reputation,know_how,angler_level,species,crates,boats,crew,tier,projects,quests_done,story,sea_health")
-	print("=== %s, seed %d" % [style, seed_val])
+	print("=== %s, seed %d, %s" % [style, seed_val, _level])
 	var done: Dictionary = {}
 	var low := 1e9
 	for day in days:
@@ -182,7 +185,7 @@ func _session(ground: String, count: int, where: String) -> CatchResult:
 	res.season = _sim.get_season()
 	if pool.is_empty():
 		return res
-	var skill := float(_style["skill"])
+	var skill := float(_style["skill"]) * _sim.difficulty.factor("green_band")
 	var night := _sim.town.night_fishing_unlocked() and _wants("night_only")
 	for i in count:
 		var total := 0.0
@@ -387,5 +390,8 @@ func _sail() -> void:
 		else:
 			grounds.sort_custom(func(x: String, y: String) -> bool: return _sim.ecology.get_ground_stock_avg(x) > _sim.ecology.get_ground_stock_avg(y))
 		for g in grounds:
+			# Tired waters rest, as the harbor keeps telling a real skipper.
+			if _sim.ecology.get_ground_stock_avg(g) < 55.0 and not _wants("unique_grounds"):
+				continue
 			if bool(_sim.plan_trip(g, "", "crew", {}, [], id).get("ok", false)):
 				break

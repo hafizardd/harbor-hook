@@ -1,0 +1,56 @@
+{
+  "_comment": "Three levels (#308). Every number multiplies what the rest of the data says; Calm is always 1. sale_price: what buyers pay. saturation: how fast a buyer has had enough. running_costs: wages and overhead. big_costs: boats, gear, boat parts, buildings, harbor tiers and charters (never the first dock). town_costs: restoring the town, milder because the story waits for it. spoil_days: days between two grades. reputation: what you earn of it. rivals: the contest. row_pace: added to the rowers of the Spring Regatta. fish_hp and green_band: the fight. storms: storm weights and trip risk.",
+  "levels": [
+    {
+      "id": "calm",
+      "name": "Calm",
+      "line": "A gentle living. Fish keep well, buyers pay in full, and mistakes are cheap.",
+      "sale_price": 1.0,
+      "saturation": 1.0,
+      "running_costs": 1.0,
+      "big_costs": 1.0,
+      "town_costs": 1.0,
+      "spoil_days": 1.0,
+      "reputation": 1.0,
+      "rivals": 1.0,
+      "row_pace": 0.0,
+      "fish_hp": 1.0,
+      "green_band": 1.0,
+      "storms": 1.0
+    },
+    {
+      "id": "salty",
+      "name": "Salty",
+      "line": "The harbor as it is meant to be. Fish fight back, and every upgrade is earned.",
+      "sale_price": 0.95,
+      "saturation": 1.1,
+      "running_costs": 1.05,
+      "big_costs": 1.35,
+      "town_costs": 1.15,
+      "spoil_days": 1.0,
+      "reputation": 0.85,
+      "rivals": 1.15,
+      "row_pace": 0.03,
+      "fish_hp": 1.15,
+      "green_band": 0.92,
+      "storms": 1.25
+    },
+    {
+      "id": "stormy",
+      "name": "Stormy",
+      "line": "For old hands. Thin prices, strong fish, rough weather, and rivals who mean it.",
+      "sale_price": 0.85,
+      "saturation": 1.25,
+      "running_costs": 1.3,
+      "big_costs": 1.6,
+      "town_costs": 1.3,
+      "spoil_days": 0.65,
+      "reputation": 0.75,
+      "rivals": 1.35,
+      "row_pace": 0.06,
+      "fish_hp": 1.3,
+      "green_band": 0.82,
+      "storms": 1.6
+    }
+  ]
+}

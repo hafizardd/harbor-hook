@@ -36,7 +36,8 @@ func stock_list(is_smoked: bool, is_canned: bool = false) -> Array[Dictionary]:
 
 
 func get_spoil_interval_days() -> int:
-	return 1 + sim().layout.cold_store_level # Level 1 = 2 days/step, Level 2 = 3 days/step
+	# Level 1 = 2 days/step, Level 2 = 3 days/step; fewer on a harder level.
+	return maxi(1, int(round(float(1 + sim().layout.cold_store_level) * sim().difficulty.factor("spoil_days"))))
 
 
 func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[Dictionary]:

@@ -549,7 +549,7 @@ func _member_card(m: Dictionary, choices: Array[Array]) -> Control:
 	var root_ctrl := id_card["root"] as Control
 	root_ctrl.name = "CrewCard_%s" % sid
 	var hdr_right := id_card["header_right"] as HBoxContainer
-	var wage_hdr := _label(hdr_right, Loc.f("$%.0f a day", float(m.get("daily_wage", 4.0))), 12, true, Color(1.0, 1.0, 1.0, 0.92))
+	var wage_hdr := _label(hdr_right, Loc.f("$%.0f a day", sim.crew.wage_of(m)), 12, true, Color(1.0, 1.0, 1.0, 0.92))
 	wage_hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hdr_right.move_child(wage_hdr, 0)
 
@@ -832,7 +832,7 @@ func _candidate_card(cand: Dictionary) -> Control:
 	bottom_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_child(bottom_row)
 
-	var wage_lbl := _label(bottom_row, Loc.f("$%d a day", int(cand.get("daily_wage", 4))), 12, true, HarborKit.INK_DARK)
+	var wage_lbl := _label(bottom_row, Loc.f("$%.0f a day", sim.crew.wage_of(cand)), 12, true, HarborKit.INK_DARK)
 	wage_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	wage_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 

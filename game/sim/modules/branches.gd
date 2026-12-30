@@ -51,6 +51,8 @@ func _create_harbor(branch_id: String) -> SimHarbor:
 		h.layout.load_data()
 		h.fleet.load_branch_data(str(def.get("boat_name", "Skiff")))
 		h.crew.load_data())
+	s.difficulty.apply_costs() # the new harbor loaded its own price lists
+	h.fleet.refresh_used_listings(0)
 	for gid: Variant in def.get("grounds", []):
 		s.home.fleet.unlock_ground(str(gid))
 	return h

@@ -14335,3 +14335,45 @@ msgstr "Terlambat"
 
 msgid "You missed one"
 msgstr "Satu kayuhan terlewat"
+
+msgid "A gentle living. Fish keep well, buyers pay in full, and mistakes are cheap."
+msgstr "Hidup santai. Ikan awet, pembeli bayar penuh, dan salah langkah tidak mahal."
+
+msgid "Calm"
+msgstr "Tenang"
+
+msgid "For old hands. Thin prices, strong fish, rough weather, and rivals who mean it."
+msgstr "Untuk yang sudah kenyang asam garam. Harga tipis, ikan kuat, cuaca kasar, dan saingan yang serius."
+
+msgid "Salty"
+msgstr "Berombak"
+
+msgid "Stormy"
+msgstr "Badai"
+
+msgid "The harbor as it is meant to be. Fish fight back, and every upgrade is earned."
+msgstr "Pelabuhan sebagaimana mestinya. Ikan melawan, dan tiap peningkatan perlu diperjuangkan."
+
+msgid "Difficulty"
+msgstr "Tingkat kesulitan"
+
+msgid "%s level: %d%%"
+msgstr "Tingkat %s: %d%%"
+
+msgid "1 day -> 2 days"
+msgstr "1 hari -> 2 hari"
+
+msgid "2 days per grade (top level)."
+msgstr "2 hari per mutu (level tertinggi)."
+
+msgid "Change to %s"
+msgstr "Ganti ke %s"
+
+msgid "Once this harbor is on %s, it cannot go back to %s."
+msgstr "Setelah pelabuhan ini pindah ke %s, tidak bisa kembali ke %s."
+
+msgid "Stay on %s"
+msgstr "Tetap di %s"
+
+msgid "You can make this harbor easier at any time, but never harder again."
+msgstr "Pelabuhan ini bisa dibuat lebih mudah kapan saja, tapi tidak bisa dibuat lebih sulit lagi."

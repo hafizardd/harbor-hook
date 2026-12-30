@@ -876,7 +876,7 @@ func _rewards(rewards: Dictionary, flow: bool = true) -> Container:
 	if int(rewards.get("know_how", 0)) > 0:
 		_prize(row, "book", str(int(rewards["know_how"])), "Know-how")
 	if float(rewards.get("reputation", 0.0)) > 0.0:
-		_prize(row, "star", "+%.2f" % float(rewards["reputation"]), "Reputation")
+		_prize(row, "star", "+%.2f" % sim.company.reputation_for(float(rewards["reputation"])), "Reputation")
 	var hearts: Dictionary = rewards.get("hearts", {})
 	for npc_id: String in hearts:
 		_prize(row, "heart", sim.town.short_name(npc_id), Loc.f("Friendship with %s: +%.1f hearts", [sim.town.short_name(npc_id), float(hearts[npc_id])]))

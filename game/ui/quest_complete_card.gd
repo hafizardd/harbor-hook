@@ -137,7 +137,7 @@ static func reward_specs(rewards: Dictionary, sim: HarborSim) -> Array[Array]:
 	var know_how := int(rewards.get("know_how", 0))
 	if know_how > 0:
 		out.append(["book", "+%d" % know_how, "Know-how"])
-	var rep := float(rewards.get("reputation", 0.0))
+	var rep := sim.company.reputation_for(float(rewards.get("reputation", 0.0)))
 	if rep > 0.0:
 		out.append(["star", Loc.f("+%s", String.num(rep, 2)), "Reputation"])
 	var hearts: Variant = rewards.get("hearts", {})

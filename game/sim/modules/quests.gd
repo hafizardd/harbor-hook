@@ -1660,7 +1660,8 @@ func contract_payout(def: Dictionary) -> float:
 	var s := sim()
 	if s != null:
 		bonus = float(s.angler.effects().get("contract_pay", 0.0)) + float(s.home.crew.harbor_perk_effects().get("contract_pay", 0.0))
-	return snappedf(float(def.get("payout_per_cycle", 0.0)) * (1.0 + bonus), 1.0)
+	var by := s.difficulty.factor("sale_price") if s != null else 1.0
+	return snappedf(float(def.get("payout_per_cycle", 0.0)) * (1.0 + bonus) * by, 1.0)
 
 
 ## Why a contract cannot be signed yet, "" when it can. A contract the harbor

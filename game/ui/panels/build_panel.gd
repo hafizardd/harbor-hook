@@ -346,11 +346,12 @@ func _build_built_plot(col: VBoxContainer, pid: String, label: String, building_
 		detail.add_child(HarborKit.make_dashed_divider(PAPER_DIVIDER, 5.0, 3.0))
 		if building_id == "cold_store":
 			_paper_lbl(detail, "Days before a fish loses a grade", 12, false, HarborKit.INK_MUTED_DARK)
+			var level_factor := sim.difficulty.factor("spoil_days")
 			if level < 2:
-				var delta := _alfa_lbl(detail, "2 days -> 3 days", 16, HarborKit.INK_DARK)
+				var delta := _alfa_lbl(detail, "2 days -> 3 days" if level_factor >= 1.0 else "1 day -> 2 days", 16, HarborKit.INK_DARK)
 				delta.name = "UpgradeStatDelta"
 			else:
-				var dn := _paper_lbl(detail, "3 days per grade (top level).", 13, true, _good_col())
+				var dn := _paper_lbl(detail, "3 days per grade (top level)." if level_factor >= 1.0 else "2 days per grade (top level).", 13, true, _good_col())
 				dn.name = "UpgradeDoneNote"
 		else:
 			_paper_lbl(detail, "Crew skill bonus", 12, false, HarborKit.INK_MUTED_DARK)

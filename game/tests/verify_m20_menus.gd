@@ -205,6 +205,9 @@ func _test_main_menu_flows() -> void:
 	var new_picker := menu.find_child("NewSlotPicker", true, false) as SaveSlotPicker
 	var sb := menu.get("start_btn") as Button
 	_assert(new_picker.selected == "slot_3", "first free slot (slot_3) selected when 1 & 2 occupied")
+	(menu.get("next_btn") as Button).pressed.emit()
+	await _frames(2)
+	_assert(root.gui_get_focus_owner() == sb and not (menu.get("name_input") as Control).is_visible_in_tree(), "Next shows the harbor step")
 	new_picker.select("slot_1")
 	await _frames(2)
 	sb.pressed.emit()
@@ -216,7 +219,9 @@ func _test_main_menu_flows() -> void:
 	_assert(str(menu.get("current_view")) == "new" and not new_picker.is_asking(), "first Esc cancels overwrite question without leaving setup")
 	_assert(not sb.disabled, "Set Sail re-enables after canceling overwrite question")
 	await _key(KEY_ESCAPE)
-	_assert(str(menu.get("current_view")) == "home", "second Esc leaves setup")
+	_assert(str(menu.get("current_view")) == "new" and (menu.get("name_input") as Control).is_visible_in_tree(), "second Esc goes back to the character")
+	await _key(KEY_ESCAPE)
+	_assert(str(menu.get("current_view")) == "home", "third Esc leaves setup")
 
 	# Arrow navigation moves between nav buttons.
 	cont_btn.grab_focus()

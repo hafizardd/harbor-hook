@@ -12,6 +12,9 @@ const ACCENT_ORANGE := Color(0.949, 0.400, 0.169)
 ## Screen height kept free around the list: page header, card and margins.
 const CHROME := 150.0
 
+## The open harbor, for its difficulty; null in the main menu.
+var sim: HarborSim
+var _level_box: VBoxContainer
 var _settings: Node
 var _scroll: ScrollContainer
 var _box: VBoxContainer
@@ -85,6 +88,13 @@ func _fill() -> void:
 		c.queue_free()
 	_heading(_box, "Language", 16)
 	_add_languages()
+
+	if sim != null:
+		_heading(_box, "Difficulty", 16)
+		_level_box = VBoxContainer.new()
+		_level_box.name = "DifficultyBox"
+		_box.add_child(_level_box)
+		_show_levels()
 
 	_heading(_box, "Autosave", 16)
 	_add_autosave_intervals()
@@ -172,6 +182,61 @@ func _add_languages() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func() -> void: _store("ui/language", id))
 		row.add_child(b)
+
+
+## The level of this harbor. An easier one asks first, for there is no way back up.
+func _show_levels(asking: String = "") -> void:
+	for c in _level_box.get_children():
+		_level_box.remove_child(c)
+		c.queue_free()
+	var levels := sim.difficulty
+	var line := Label.new()
+	line.name = "DifficultyLine"
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.add_theme_font_size_override("font_size", 12)
+	line.add_theme_color_override("font_color", HarborHUD.INK_MUTED)
+	var row := HBoxContainer.new()
+	row.name = "DifficultyRow"
+	row.add_theme_constant_override("separation", 8)
+	_level_box.add_child(row)
+	_level_box.add_child(line)
+	if asking != "":
+		var now := Loc.t(levels.label())
+		var next := Loc.t(str((levels.levels_by_id[asking] as Dictionary)["name"]))
+		line.text = Loc.f("Once this harbor is on %s, it cannot go back to %s.", [next, now])
+		var keep := _level_button(row, "DifficultyKeep", Loc.f("Stay on %s", now))
+		keep.pressed.connect(func() -> void: _show_levels(); _focus_level.call_deferred())
+		var change := _level_button(row, "DifficultyChange", Loc.f("Change to %s", next))
+		change.pressed.connect(func() -> void: levels.lower_to(asking); _show_levels(); _focus_level.call_deferred())
+		_focus_level.call_deferred()
+		return
+	line.text = "You can make this harbor easier at any time, but never harder again."
+	for level in levels.levels:
+		var id := str(level["id"])
+		var b := _level_button(row, "Difficulty_" + id, Loc.t(str(level["name"])))
+		b.toggle_mode = true
+		b.set_pressed_no_signal(id == levels.level)
+		b.disabled = levels.rank(id) > levels.rank(levels.level)
+		b.tooltip_text = str(level["line"])
+		b.pressed.connect(func() -> void: _show_levels("" if id == levels.level else id); _focus_level.call_deferred())
+
+
+func _level_button(row: HBoxContainer, node_name: String, words: String) -> Button:
+	var b := Button.new()
+	b.name = node_name
+	b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	b.text = words
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(b)
+	return b
+
+
+## The row is rebuilt under the player's focus, so it goes to the level in use.
+func _focus_level() -> void:
+	for id: String in ["DifficultyKeep", "Difficulty_" + sim.difficulty.level]:
+		var b := _level_box.find_child(id, true, false) as Button
+		if b != null and b.is_inside_tree():
+			b.grab_focus()
 
 
 func _add_autosave_intervals() -> void:
