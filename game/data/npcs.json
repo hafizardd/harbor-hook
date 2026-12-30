@@ -2,7 +2,7 @@
   "version": 1,
   "npcs": [
     {
-      "id": "pella",
+      "id": "pella", "birthday": ["spring", 12],
       "name": "Pella",
       "short_name": "Pella",
       "role": "Café Owner",
@@ -24,7 +24,7 @@
       "in_town_panel": true
     },
     {
-      "id": "gunnar",
+      "id": "gunnar", "birthday": ["spring", 24],
       "name": "Gunnar",
       "short_name": "Gunnar",
       "role": "Shipwright",
@@ -46,7 +46,7 @@
       "in_town_panel": true
     },
     {
-      "id": "old_ebbe",
+      "id": "old_ebbe", "birthday": ["autumn", 4],
       "name": "Old Ebbe",
       "short_name": "Ebbe",
       "role": "Lighthouse Keeper",
@@ -68,7 +68,7 @@
       "in_town_panel": true
     },
     {
-      "id": "noor_haddad",
+      "id": "noor_haddad", "birthday": ["summer", 9],
       "name": "Dr. Noor Haddad",
       "short_name": "Noor",
       "role": "Marine Biologist",
@@ -90,7 +90,7 @@
       "in_town_panel": true
     },
     {
-      "id": "mayor_moen",
+      "id": "mayor_moen", "birthday": ["winter", 6],
       "name": "Mayor Ingrid Moen",
       "short_name": "Ingrid",
       "role": "Town Mayor",
@@ -112,7 +112,7 @@
       "in_town_panel": true
     },
     {
-      "id": "juno_park",
+      "id": "juno_park", "birthday": ["summer", 21],
       "name": "Juno Park",
       "short_name": "Juno",
       "role": "Ferry Captain",
@@ -134,7 +134,7 @@
       "in_town_panel": true
     },
     {
-      "id": "mara_quinn",
+      "id": "mara_quinn", "birthday": ["autumn", 22],
       "name": "Mara Quinn",
       "short_name": "Mara",
       "role": "Festival Rival",
@@ -155,7 +155,7 @@
       "in_town_panel": true
     },
     {
-      "id": "captain_hal",
+      "id": "captain_hal", "birthday": ["winter", 18],
       "name": "Captain Hal",
       "short_name": "Hal",
       "role": "Veteran Skipper",
@@ -176,7 +176,7 @@
       "in_town_panel": true
     },
     {
-      "id": "calder_voss",
+      "id": "calder_voss", "birthday": ["winter", 27],
       "name": "Calder Voss",
       "short_name": "Calder",
       "role": "Northgate Trawling Co.",

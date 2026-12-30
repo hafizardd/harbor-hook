@@ -14,6 +14,114 @@ msgstr ""
 msgid "Skarra Cove"
 msgstr ""
 
+#: data/ambitions.json
+msgid "A full till"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Always a helping hand"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Boats that never rest"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Earn %s hearts in Lyngvik"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Earn hearts in Lyngvik"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Earn money from fish"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Finish %s crew trips"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Finish %s side quests"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Finish crew trips"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Finish side quests"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Friend of the island"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Hands on the rod"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Heavy crates"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Land %s fish by hand"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Land fish by hand"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Log %s new species"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Log new species"
+msgstr ""
+
+#: data/ambitions.json
+msgid "New faces in the net"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Only the finest"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Sell %s fresh Grade A fish"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Sell %s kg of fish"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Sell fish by weight"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Sell fish for $%s"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Sell fresh Grade A fish"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Serve %s dishes at Pella's"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Serve dishes at Pella's"
+msgstr ""
+
+#: data/ambitions.json
+msgid "Supper for everyone"
+msgstr ""
+
 #: data/boats.json data/unlocks.json
 msgid "Cutter"
 msgstr ""
@@ -1038,7 +1146,7 @@ msgstr ""
 msgid "Small, warm, and stubbornly alive. The café glows, the lamp turns, and your boats still come home full."
 msgstr ""
 
-#: data/dialogue/finale.json data/quests/finale.json sim/modules/quests.gd
+#: data/dialogue/finale.json data/quests/finale.json sim/agenda.gd
 msgid "The Council Vote"
 msgstr ""
 
@@ -1364,6 +1472,14 @@ msgstr ""
 
 #: data/events.json
 msgid "Your crew asks for a small dock bonus after a string of cold mornings on deck."
+msgstr ""
+
+#: data/festivals.json ui/hud_modal.gd
+msgid "Harbor Festival"
+msgstr ""
+
+#: data/festivals.json
+msgid "The big contest: land the heaviest catch of the day."
 msgstr ""
 
 #: data/gear.json
@@ -2498,7 +2614,7 @@ msgstr ""
 msgid "H"
 msgstr ""
 
-#: data/plots.json scripts/harbor_hud.gd ui/hud_modal.gd
+#: data/plots.json scripts/harbor_hud.gd sim/agenda.gd
 msgid "Harbor"
 msgstr ""
 
@@ -6755,7 +6871,19 @@ msgid "%s finished %s (+%d XP)!"
 msgstr ""
 
 #: scripts/harbor_hud.gd
+msgid "%s in 3 days."
+msgstr ""
+
+#: scripts/harbor_hud.gd
 msgid "%s is open"
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "%s is today!"
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "%s medal: %s (+%s)"
 msgstr ""
 
 #: scripts/harbor_hud.gd
@@ -6974,6 +7102,10 @@ msgstr ""
 msgid "Idle at berth"
 msgstr ""
 
+#: scripts/harbor_hud.gd
+msgid "It is %s's birthday today."
+msgstr ""
+
 #: scripts/harbor_hud.gd ui/quest_jump.gd
 msgid "Journal"
 msgstr ""
@@ -7083,6 +7215,10 @@ msgid "Open Quest Journal (G)"
 msgstr ""
 
 #: scripts/harbor_hud.gd
+msgid "Open the calendar (Y)"
+msgstr ""
+
+#: scripts/harbor_hud.gd
 msgid "Pause (Space)"
 msgstr ""
 
@@ -7148,6 +7284,10 @@ msgstr ""
 
 #: scripts/harbor_hud.gd
 msgid "Sea Chart (M): fishing grounds, weather and routes"
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "Season goal: %s. Open the calendar with Y."
 msgstr ""
 
 #: scripts/harbor_hud.gd
@@ -7678,6 +7818,50 @@ msgstr ""
 msgid "SALTBRIDGE CANNERY"
 msgstr ""
 
+#: sim/agenda.gd
+msgid "%s begins"
+msgstr ""
+
+#: sim/agenda.gd
+msgid "%s comes home"
+msgstr ""
+
+#: sim/agenda.gd
+msgid "%s is finished"
+msgstr ""
+
+#: sim/agenda.gd
+msgid "%s's birthday"
+msgstr ""
+
+#: sim/agenda.gd
+msgid "A gift counts three times on this day."
+msgstr ""
+
+#: sim/agenda.gd
+msgid "Ferry to %s arrives"
+msgstr ""
+
+#: sim/agenda.gd
+msgid "Last day for this quest."
+msgstr ""
+
+#: sim/agenda.gd
+msgid "Lyngvik chooses who looks after the bay."
+msgstr ""
+
+#: sim/agenda.gd
+msgid "The boat"
+msgstr ""
+
+#: sim/agenda.gd
+msgid "The delivery is due."
+msgstr ""
+
+#: sim/agenda.gd
+msgid "Time to choose a new season goal."
+msgstr ""
+
 #: sim/catch_result.gd
 msgid " — %d lure%s lost"
 msgstr ""
@@ -7692,6 +7876,26 @@ msgstr ""
 
 #: sim/catch_result.gd
 msgid "No fish landed (bait used: %d, snaps: %d)%s."
+msgstr ""
+
+#: sim/modules/ambitions.gd
+msgid "Bronze"
+msgstr ""
+
+#: sim/modules/ambitions.gd
+msgid "Gold"
+msgstr ""
+
+#: sim/modules/ambitions.gd
+msgid "Silver"
+msgstr ""
+
+#: sim/modules/ambitions.gd
+msgid "That goal is not on offer this season."
+msgstr ""
+
+#: sim/modules/ambitions.gd
+msgid "You already have a goal for this season."
 msgstr ""
 
 #: sim/modules/angler.gd
@@ -9327,6 +9531,10 @@ msgid "%s and %s"
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "%s at %s: +%s"
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "%s learned %s!"
 msgstr ""
 
@@ -9379,6 +9587,10 @@ msgid "Catches stay on ice until you land."
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "Choose a season goal"
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "Cooked"
 msgstr ""
 
@@ -9396,6 +9608,10 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "Days"
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "Decide later in the calendar"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -9456,10 +9672,6 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "Harbor Event"
-msgstr ""
-
-#: ui/hud_modal.gd
-msgid "Harbor Festival"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -9559,6 +9771,10 @@ msgid "Nothing changes"
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "One goal until the season ends. Every step pays at once."
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "Out at sea"
 msgstr ""
 
@@ -9620,6 +9836,10 @@ msgstr ""
 
 #: ui/hud_modal.gd ui/panels/town_panel.gd
 msgid "Sea health"
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "Season goal: %s"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -10944,6 +11164,66 @@ msgstr ""
 
 #: ui/panels/build_panel.gd ui/panels/net_loft_panel.gd
 msgid "You keep %s"
+msgstr ""
+
+#: ui/panels/calendar_panel.gd
+msgid "%d days ago"
+msgstr ""
+
+#: ui/panels/calendar_panel.gd
+msgid "%s Day %d"
+msgstr ""
+
+#: ui/panels/calendar_panel.gd ui/panels/quest_panel.gd
+msgid "%s of %s"
+msgstr ""
+
+#: ui/panels/calendar_panel.gd
+msgid "%s, Year %d"
+msgstr ""
+
+#: ui/panels/calendar_panel.gd
+msgid "Calendar"
+msgstr ""
+
+#: ui/panels/calendar_panel.gd
+msgid "Choose a goal"
+msgstr ""
+
+#: ui/panels/calendar_panel.gd
+msgid "In %d days"
+msgstr ""
+
+#: ui/panels/calendar_panel.gd
+msgid "Nothing planned for this day."
+msgstr ""
+
+#: ui/panels/calendar_panel.gd
+msgid "Nothing planned today. %s is in %d days."
+msgstr ""
+
+#: ui/panels/calendar_panel.gd
+msgid "Season after"
+msgstr ""
+
+#: ui/panels/calendar_panel.gd
+msgid "Season before"
+msgstr ""
+
+#: ui/panels/calendar_panel.gd
+msgid "Season goal"
+msgstr ""
+
+#: ui/panels/calendar_panel.gd
+msgid "Show"
+msgstr ""
+
+#: ui/panels/calendar_panel.gd ui/panels/sea_chart_panel.gd ui/save_slot_picker.gd
+msgid "Today"
+msgstr ""
+
+#: ui/panels/calendar_panel.gd
+msgid "Tomorrow"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
@@ -12395,7 +12675,7 @@ msgid "%d x %d days"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
-msgid "%s of %s"
+msgid "%s, Year %d: %s"
 msgstr ""
 
 #: ui/panels/quest_panel.gd ui/panels/sea_chart_panel.gd
@@ -12499,7 +12779,15 @@ msgid "Opens next"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
+msgid "Reach a step of your season goal, and its medal hangs here when the season ends."
+msgstr ""
+
+#: ui/panels/quest_panel.gd
 msgid "Reward"
+msgstr ""
+
+#: ui/panels/quest_panel.gd
+msgid "Season medals"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
@@ -12888,10 +13176,6 @@ msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
 msgid "Time at sea"
-msgstr ""
-
-#: ui/panels/sea_chart_panel.gd ui/save_slot_picker.gd
-msgid "Today"
 msgstr ""
 
 #: ui/panels/sea_chart_panel.gd

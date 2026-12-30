@@ -950,11 +950,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_skip_day_night()
 	elif event is InputEventKey:
-		# K / Z / X / C / J / P / H / M / G / T / B / V: harbor shortcuts, only while not in a cutscene or dialogue.
+		# K / Z / X / C / J / P / H / M / G / T / B / V / Y: harbor shortcuts, only while not in a cutscene or dialogue.
 		var key := event as InputEventKey
 		var story_busy := _harbor_hud != null and _harbor_hud.is_story_playing()
 		if key.pressed and not key.echo and camera_rig.mode == DioramaCamera.ViewMode.DIORAMA and _harbor_hud != null and not story_busy:
-			if key.physical_keycode in [KEY_K, KEY_Z, KEY_X, KEY_C, KEY_J, KEY_P, KEY_H, KEY_M, KEY_G, KEY_T, KEY_B, KEY_V] \
+			if key.physical_keycode in [KEY_K, KEY_Z, KEY_X, KEY_C, KEY_J, KEY_P, KEY_H, KEY_M, KEY_G, KEY_T, KEY_B, KEY_V, KEY_Y] \
 				and _harbor_hud.guide != null and not _harbor_hud.guide.allows_key(key.physical_keycode):
 				_harbor_hud.guide.nudge()
 				get_viewport().set_input_as_handled()
@@ -988,6 +988,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_T:
 				_harbor_hud.open_panel("town")
+				get_viewport().set_input_as_handled()
+			elif key.physical_keycode == KEY_Y:
+				_harbor_hud.open_panel("calendar")
 				get_viewport().set_input_as_handled()
 			elif key.physical_keycode == KEY_B:
 				_harbor_hud.open_panel("branch")

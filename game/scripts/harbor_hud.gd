@@ -80,6 +80,7 @@ var _resume_speed: int = 0
 var _modal_up: bool = false
 ## Modals waiting for a quiet moment, oldest first.
 var _modal_queue: Array[Callable] = []
+var _goals_shown_for: int = -1 # season the goal choice popped up in
 var _saved_state: int = 0 # fingerprint of the last save; 0 = never saved
 var _active_panel: String = ""
 
@@ -169,7 +170,15 @@ func setup(p_sim: HarborSim) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_layout()
 
-	sim.day_advanced.connect(func(_i: Dictionary) -> void: refresh())
+	sim.day_advanced.connect(func(_i: Dictionary) -> void:
+		refresh()
+		_announce_dates()
+	)
+	sim.ambitions_changed.connect(func() -> void: _on_sim_changed())
+	sim.ambition_reached.connect(func(medal: String, goal: String, pay: Dictionary) -> void:
+		show_toast(Loc.f("%s medal: %s (+%s)", [medal, goal, Money.text(float(pay["money"]))]))
+		_on_sim_changed()
+	)
 	sim.trip_updated.connect(func(_t: Dictionary) -> void: _on_sim_changed())
 	sim.catch_landed.connect(func(crates: Array[Dictionary]) -> void:
 		show_toast(Loc.f("Landed %d crate%s in the Cold Store!", [crates.size(), "" if crates.size() == 1 else "s"]))
@@ -1027,7 +1036,7 @@ func refresh() -> void:
 			for f: Dictionary in fc:
 				tip_lines.append(Loc.f("+%dd: %s", [int(f["day_offset"]), str(f["name"])]))
 			_weather_icon.tooltip_text = Loc.join("\n", tip_lines)
-			_date_lbl.tooltip_text = _weather_icon.tooltip_text
+			_date_lbl.tooltip_text = Loc.join("\n", ["Open the calendar (Y)", _weather_icon.tooltip_text])
 
 	var level := sim.angler.level()
 	if level > _last_angler_level:
@@ -1161,7 +1170,7 @@ func refresh() -> void:
 				float(open_obj.get("current", 0.0)), float(open_obj.get("target", 1.0)),
 				str(bool(open_obj.get("done", false))), jlbl, str(jinfo.get("tooltip", "")),
 			]
-		tracker_sig += str(sim.story.is_over())
+		tracker_sig += str(sim.story.is_over()) + str(sim.ambitions.get_current())
 		if _hud_cache.get("tracker", "__init__") != tracker_sig:
 			_hud_cache["tracker"] = tracker_sig
 			_rebuild_tracker_card(focused)
@@ -1243,6 +1252,18 @@ func _build_layout() -> void:
 	_date_lbl.text = "Y1 Spring D1"
 	_date_lbl.add_theme_font_override("font", HEADING_FONT)
 	_date_lbl.add_theme_font_size_override("font_size", 12)
+	_date_lbl.name = "DateLabel"
+	_date_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+	_date_lbl.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_date_lbl.gui_input.connect(func(event: InputEvent) -> void:
+		var click := event as InputEventMouseButton
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+			_date_lbl.accept_event()
+			if guide != null and not guide.allows_key(KEY_Y):
+				guide.nudge()
+			else:
+				open_panel("calendar")
+	)
 	tr_box.add_child(_date_lbl)
 	_weather_icon = TextureRect.new()
 	_weather_icon.name = "WeatherIcon"
@@ -1494,7 +1515,7 @@ func _build_layout() -> void:
 	_drawer_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_drawer_layer.add_child(_drawer_box)
 
-	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), FishJournalPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new(), NetLoftPanel.new(), BoatShedPanel.new(), QuestPanel.new(), TownPanel.new(), AquariumPanel.new(), BranchPanel.new()]:
+	for panel in [PlanTripPanel.new(), MarketPanel.new(), StockPanel.new(), FishJournalPanel.new(), CrewPanel.new(), BuildPanel.new(), SavesPanel.new(), NetLoftPanel.new(), BoatShedPanel.new(), QuestPanel.new(), TownPanel.new(), AquariumPanel.new(), BranchPanel.new(), CalendarPanel.new()]:
 		_drawer_box.add_child(panel)
 		panel.setup(self, sim)
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1760,7 +1781,50 @@ func set_clock(text: String, is_night: bool) -> void:
 		_clock_icon.texture = HudIcons.get_icon("moon" if is_night else "sun")
 
 
+## Reminders for festivals, three days ahead and on the morning itself, and the
+## season goal when none is chosen yet.
+func _announce_dates() -> void:
+	var next := SimAgenda.next_festival(sim)
+	if not next.is_empty() and int(next["in_days"]) in [0, 3]:
+		show_toast(Loc.f("%s is today!", str(next["title"])) if int(next["in_days"]) == 0 else Loc.f("%s in 3 days.", str(next["title"])))
+	for npc: Dictionary in sim.town.get_npcs(false):
+		if sim.town.is_birthday(str(npc["id"])) and sim.town.get_hearts_int(str(npc["id"])) > 0:
+			show_toast(Loc.f("It is %s's birthday today.", str(npc["short_name"])))
+	var season := SimAmbitions.season_number(sim)
+	if _goals_shown_for != season and sim.story.active_chapter != "" and sim.ambitions.needs_choice() \
+			and int(sim.story.get_flag(SimStory.TUTORIAL_FLAG, HarborGuide.FINISHED)) == HarborGuide.FINISHED:
+		_goals_shown_for = season
+		queue_modal(_modal.show_season_goals)
+
+
 func _rebuild_tracker_card(focused: Dictionary) -> void:
+	_build_quest_rows(focused)
+	var goal := sim.ambitions.get_current() if sim != null else {}
+	if _tracker_box == null or goal.is_empty():
+		return
+	var line := HBoxContainer.new()
+	line.name = "TrackerGoal"
+	line.add_theme_constant_override("separation", 5)
+	line.tooltip_text = Loc.f("Season goal: %s. Open the calendar with Y.", str(goal["name"]))
+	line.mouse_filter = Control.MOUSE_FILTER_PASS
+	_tracker_box.add_child(line)
+	line.add_child(ChoiceCard.icon_rect(str(goal["icon"]), 14.0))
+	var what := Label.new()
+	what.text = str(goal["label"])
+	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	what.add_theme_font_size_override("font_size", 11)
+	line.add_child(what)
+	var count := Label.new()
+	count.text = "%s/%s" % [Money.digits(floorf(float(goal["current"]))), Money.digits(float(goal["target"]))]
+	count.add_theme_font_override("font", HEADING_FONT)
+	count.add_theme_font_size_override("font_size", 11)
+	count.add_theme_color_override("font_color", HudIcons.TEAL)
+	line.add_child(count)
+	_tracker_box.add_child(QuestPanel.make_progress_bar(float(goal["current"]), float(goal["target"]), HudIcons.TEAL, int(goal["reached"]) >= 3, 5.0, 2))
+
+
+func _build_quest_rows(focused: Dictionary) -> void:
 	if _tracker_box == null:
 		return
 	_clear_box(_tracker_box)

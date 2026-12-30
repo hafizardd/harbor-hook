@@ -1606,6 +1606,8 @@ func get_milestones() -> Array[Dictionary]:
 
 func check_milestones() -> void:
 	var s := sim()
+	if s.ambitions != null:
+		s.ambitions.check()
 	for m: Dictionary in milestone_catalog:
 		var mid := str(m.get("id", ""))
 		if bool(unlocked_milestones.get(mid, false)):

@@ -83,7 +83,7 @@ func _state_signature() -> String:
 		sim.story.active_chapter, sim.story.chapter, str(sim.story.flags),
 		str(sim.quests.quest_states), str(sim.quests.board_offers),
 		str(sim.quests.active_contracts), str(sim.quests.unlocked_milestones),
-		str(sim.quests.expired_log), str(sim.quests.stats),
+		str(sim.quests.expired_log), str(sim.quests.stats), str(sim.ambitions.medals),
 		str(sim.unlocks.to_dict()), str(sim.home.fleet.grounds),
 		str(sim.inventory.discovered_species.size()),
 		str(sim.get_harbors().size()), "1" if panel_colorblind() else "0", panel_locale(),
@@ -691,6 +691,7 @@ func _ground_fish(ground_id: String) -> TextureRect:
 # --- Awards ---
 
 func _build_awards() -> void:
+	_build_medals()
 	var list := sim.quests.get_milestones()
 	var earned := list.filter(func(m: Dictionary) -> bool: return bool(m["unlocked"])).size()
 	content.add_child(PaperKit.heading("Stamps", Loc.f("%d of %d earned", [earned, list.size()])))
@@ -701,6 +702,25 @@ func _build_awards() -> void:
 	content.add_child(grid)
 	for i in list.size():
 		grid.add_child(_award(list[i], i))
+
+
+## A shelf with the best medal of every finished season (#295).
+func _build_medals() -> void:
+	content.add_child(PaperKit.heading("Season medals", str(sim.ambitions.medals.size())))
+	if sim.ambitions.medals.is_empty():
+		content.add_child(PaperKit.body("Reach a step of your season goal, and its medal hangs here when the season ends.", 12, HarborKit.INK_MUTED_DARK, true))
+		return
+	var shelf := HFlowContainer.new()
+	shelf.name = "MedalShelf"
+	shelf.add_theme_constant_override("h_separation", 8)
+	content.add_child(shelf)
+	for won in sim.ambitions.medals:
+		var medal := CalendarPanel.Medal.new()
+		medal.step = int(won["reached"]) - 1
+		medal.earned = true
+		var date := SimAgenda.date_of(int(won["season"]) * SimCalendar.DAYS_PER_SEASON)
+		medal.tooltip_text = Loc.f("%s, Year %d: %s", [SimCalendar.SEASONS[date[1]].capitalize(), date[0], str((sim.ambitions.defs_by_id[str(won["id"])] as Dictionary)["name"])])
+		shelf.add_child(medal)
 
 
 func _award(award: Dictionary, index: int) -> VBoxContainer:
