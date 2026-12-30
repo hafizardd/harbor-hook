@@ -121,6 +121,9 @@ func current() -> Dictionary:
 
 ## The day in one line, for the morning and the quest card.
 func line() -> String:
+	var fest := sim().festivals.today()
+	if not fest.is_empty() and not sim().festivals.is_done():
+		return "%s. %s" % [Loc.t(str(fest["name"])), Loc.t(str(fest["place"]))]
 	var def := current()
 	if def.is_empty() or _is_quiet():
 		return ""

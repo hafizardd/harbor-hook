@@ -50,6 +50,7 @@ var walker: Walker
 var folk: Townsfolk
 var finds: WalkFinds
 var stage: CutsceneStage
+var festival: FestivalDay
 
 var _on: bool = false
 var _spots: Array[Dictionary] = [] # places that never move: {id, at, name, detail, action}
@@ -90,10 +91,13 @@ func setup(p_sim: HarborSim, p_hud: HarborHUD, p_rig: DioramaCamera, p_diorama: 
 	stage = CutsceneStage.new()
 	stage.setup(sim, map, folk, town)
 	world.add_child(stage)
+	festival = FestivalDay.new()
+	add_child(festival)
+	festival.setup(self, world)
 	hud.get_cutscene_player().stage = stage
 	hud.talk_stager = _stage_talk
 	for sig: Signal in [sim.quest_accepted, sim.quest_updated, sim.quest_completed, sim.quest_failed, sim.board_changed, sim.catch_landed, sim.sale_completed,
-			sim.npc_hearts_changed, sim.day_advanced, sim.upgrades_changed, sim.story_flag_set, sim.ending_triggered]:
+			sim.npc_hearts_changed, sim.day_advanced, sim.upgrades_changed, sim.story_flag_set, sim.ending_triggered, sim.festival_joined]:
 		var args := _signal_args(sig)
 		sig.connect(_mark_stale.unbind(args) if args > 0 else _mark_stale)
 	hud.walk_requested.connect(go_and_use)
@@ -124,7 +128,8 @@ func _refresh_marks() -> void:
 	_stale = false
 	for id in folk.ids():
 		folk.set_mark(id, sim.talk.mark_of(id))
-	finds.show_things(sim.quests.open_finds() + sim.today.open_things())
+	finds.show_things(sim.quests.open_finds() + sim.today.open_things() + sim.festivals.open_things())
+	festival.refresh()
 
 
 func is_on_foot() -> bool:
@@ -161,6 +166,8 @@ func set_on_foot(on: bool, quiet: bool = false) -> void:
 ## Shows the right one of the walker and the camera's own view. Call it when the
 ## view, the harbor or a scene changes.
 func sync() -> void:
+	if festival.is_racing():
+		return # in the boat
 	var here := _on and sim.is_home_view() and rig.mode == DioramaCamera.ViewMode.DIORAMA and not hud.get_cutscene_player().is_playing()
 	if here == walker.visible and here == rig.is_following():
 		return
@@ -203,10 +210,12 @@ func _process(delta: float) -> void:
 	finds.visible = sim.is_home_view() and not stage.is_open()
 	folk.show_marks(not hud.is_story_playing())
 	finds.step(WorldTime.scaled(delta))
-	folk.pin({"gunnar": [-0.1, -6.3]} if hud.guide != null and hud.guide.is_locked() else {})
+	folk.pin({"gunnar": [-0.1, -6.3]} if hud.guide != null and hud.guide.is_locked() else festival.pins())
 	var step := WorldTime.scaled(delta)
+	festival.step(step)
 	folk.step(step, TimeOfDay.hour_at(time_of_day.time), walker.spot() if is_walking() else Vector2.INF)
 	if not is_walking():
+		_tag.visible = false
 		return
 	var free := _may_move()
 	var want := Vector2.ZERO
@@ -217,14 +226,20 @@ func _process(delta: float) -> void:
 			hud.show_toast("Time stands still. Press Space to go on.")
 	elif walker.is_on_route():
 		walker.stop()
-	if not _paused:
+	if festival.is_dancing() and want == Vector2.ZERO and not walker.is_on_route():
+		_near = {}
+	elif not _paused:
+		if festival.is_dancing():
+			festival.stop_dancing()
 		walker.step(minf(delta, 0.1), want, Input.is_physical_key_pressed(KEY_SHIFT))
 		if want != Vector2.ZERO and hud.guide != null:
 			hud.guide.note("walked")
+	if want != Vector2.ZERO:
+		festival.look_away()
 	_look_t -= delta
 	if _look_t <= 0.0:
 		_look_t = LOOK_EVERY
-		_near = _find_near() if free else {}
+		_near = _find_near() if free and not festival.is_dancing() else {}
 	_step_visits(step if free else 0.0)
 	_place_tag()
 
@@ -333,6 +348,9 @@ func _places() -> Array[Dictionary]:
 		var front: Vector2 = BUILDING_FRONTS[pid]
 		out.append({"id": "Project_" + pid, "at": front, "reach": 1.3, "top": Vector3(front.x, map.floor_at(front.x, front.y) + 1.5, front.y),
 			"name": str(project["name"]), "detail": str(use[1]), "action": str(use[0])})
+	var fest := festival.place()
+	if not fest.is_empty():
+		out.append(fest)
 	out.append({"id": "NoticeBoard", "at": Vector2(-1.4, -8.8), "reach": 1.1, "top": Vector3(-1.4, 2.7, -9.25),
 		"name": "Notice Board", "detail": "Who needs what", "action": "town:board"})
 	out.append({"id": "Mirror", "at": MIRROR + Vector2(0.0, 0.4), "reach": 0.8, "top": Vector3(MIRROR.x, 2.5, MIRROR.y),
@@ -352,7 +370,7 @@ func use(thing: Dictionary) -> void:
 	if id.begins_with("npc:") or id.begins_with("crew:"):
 		_talk(id)
 		return
-	if id.begins_with("find:") or id.begins_with("today:"):
+	if id.begins_with("find:") or id.begins_with("today:") or id.begins_with("fest:"):
 		_pick_up(thing)
 		return
 	var action := str(thing["action"])
@@ -361,7 +379,9 @@ func use(thing: Dictionary) -> void:
 	if walker.visible:
 		if thing.has("rect"):
 			walker.face((thing["rect"] as Rect2).get_center())
-	if action == "look":
+	if action == "festival":
+		festival.join()
+	elif action == "look":
 		hud.open_look()
 	elif action.begins_with("town:"):
 		(hud.get_panel("town") as TownPanel).set_tab(action.trim_prefix("town:"))
@@ -383,6 +403,9 @@ func _pick_up(thing: Dictionary) -> void:
 		if str(thing["detail"]) == "Talk" and hud.is_story_playing():
 			_talking = id
 			_watch_talk(thing["at"])
+	elif id.begins_with("fest:"):
+		if sim.festivals.take_wood(id):
+			hud.show_toast(Loc.f("Driftwood for the fire: %s", sim.festivals.count_text()) if not sim.festivals.is_ready() else "That is enough wood. Go and light the fire on the headland.")
 	elif sim.quests.on_find(id):
 		hud.show_toast(Loc.f("Found: %s", str(thing["name"])))
 	_near = {}
@@ -397,6 +420,9 @@ func go_and_use(id: String) -> void:
 	hud.close_panel()
 	set_on_foot(true, true)
 	_refresh_marks()
+	if id == "festival":
+		festival.go_there()
+		return
 	for thing in _people() + _places():
 		if str(thing["id"]) == id:
 			_approach(thing, true)

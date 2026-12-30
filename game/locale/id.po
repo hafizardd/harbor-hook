@@ -13894,3 +13894,444 @@ msgstr "Cerita sejauh ini"
 
 msgid "Fish to get ready for the contest."
 msgstr "Pancing ikan untuk persiapan lomba."
+
+msgid "A bonfire on the headland on the lightest night, and a dance around it."
+msgstr "Api unggun di tanjung pada malam paling terang, lalu menari mengelilinginya."
+
+msgid "A fish weighs what it weighs. It's people who get heavier when they tell it."
+msgstr "Berat ikan ya segitu saja. Orangnya yang menambah berat waktu bercerita."
+
+msgid "A light for somebody far away"
+msgstr "Cahaya untuk yang jauh di sana"
+
+msgid "Ask three people about theirs first"
+msgstr "Tanya dulu lentera milik tiga orang"
+
+msgid "At sea you always look back once for the light. Tonight the light looks for you."
+msgstr "Di laut kamu selalu menoleh sekali mencari cahaya. Malam ini cahayanya yang mencari kamu."
+
+msgid "Before you light it, somebody checks the pile for birds. That somebody is me. There are no birds."
+msgstr "Sebelum dinyalakan, harus ada yang memeriksa apa ada burung di tumpukan kayu. Orang itu aku. Tidak ada burung."
+
+msgid "Blossom Regatta"
+msgstr "Regata Bunga"
+
+msgid "Bring five bundles of driftwood"
+msgstr "Bawa lima ikat kayu apung"
+
+msgid "Count to yourself. Reach, pull, breathe. The boat does the rest, if you let her."
+msgstr "Hitung dalam hati. Ulurkan, tarik, napas. Sisanya biar perahunya yang kerja."
+
+msgid "Don't chase the big one first. Fill the box, then get greedy."
+msgstr "Jangan langsung mengejar yang besar. Isi dulu petinya, baru serakah."
+
+msgid "Don't talk to me about fish tonight. Ask me tomorrow. Tonight I'm being quiet."
+msgstr "Malam ini jangan ajak aku bicara soal ikan. Besok saja. Malam ini aku mau diam."
+
+msgid "Driftwood burns blue at the edges. That's the salt. Old boats burn best, but don't tell the boats."
+msgstr "Kayu apung apinya biru di pinggir. Itu karena garam. Kapal tua paling bagus terbakarnya, tapi jangan bilang-bilang ke kapalnya."
+
+msgid "Every fish that crosses that table gets measured by me first. For the Cup, and for the books."
+msgstr "Semua ikan di meja itu aku ukur dulu. Untuk Piala, dan untuk catatanku."
+
+msgid "Everybody is down on the beach. The fourth boat still needs somebody at the oars."
+msgstr "Semua orang sudah di pantai. Perahu keempat masih butuh pendayung."
+
+msgid "Everybody watches the first boat. Watch the last one. That's where the good stories are."
+msgstr "Semua orang menonton perahu pertama. Coba tonton yang terakhir. Di situ cerita bagusnya."
+
+msgid "Everyone at sea tonight"
+msgstr "Semua yang melaut malam ini"
+
+msgid "Everyone eats today, whether they caught anything or not. Those are the café rules."
+msgstr "Hari ini semua makan, dapat ikan atau tidak. Begitu aturan kafe."
+
+msgid "For a harbor. It closed on a Tuesday. I was nine. I have not said its name in thirty years, and I would rather not start with you."
+msgstr "Untuk sebuah pelabuhan. Tutupnya hari Selasa. Umurku sembilan tahun. Sudah tiga puluh tahun namanya tidak kusebut, dan aku tidak berniat mulai denganmu."
+
+msgid "For a man I worked with. He signed the report with me when nobody else would. They let him go the same day. I never thanked him."
+msgstr "Untuk rekan kerjaku dulu. Dia ikut menandatangani laporan itu waktu yang lain tidak mau. Hari itu juga dia dipecat. Aku belum pernah berterima kasih."
+
+msgid "For eleven boats. I kept the lamp lit until the oil ran out and not one turned round. So now I send the light after them."
+msgstr "Untuk sebelas kapal. Lampu kujaga menyala sampai minyaknya habis, tapi tak satu pun berbalik. Jadi sekarang cahayanya yang kukirim menyusul mereka."
+
+msgid "For my boat, the one on Seal Rocks. And for the rower who came and got us. That one goes in the middle."
+msgstr "Untuk kapalku, yang karam di Seal Rocks. Dan untuk orang yang mendayung menjemput kami. Yang itu kutaruh di tengah."
+
+msgid "For my grandmother. Nine Cups, and she couldn't swim. She told me on her last day, as if it was the best joke in the world."
+msgstr "Untuk nenekku. Sembilan Piala, padahal tidak bisa berenang. Itu dia ceritakan di hari terakhirnya, seolah itu lelucon paling lucu sedunia."
+
+msgid "For my two apprentices. They are alive and well, mind you. But nobody lights a lantern for a man who sells insurance, so I do."
+msgstr "Untuk dua muridku dulu. Mereka sehat-sehat saja, kok. Tapi mana ada yang menyalakan lentera untuk penjual asuransi. Ya sudah, aku saja."
+
+msgid "For the family in the house above the net-maker's. She left me her spare key, in case. I still have it. In case."
+msgstr "Untuk keluarga di rumah atas bengkel jaring. Dia menitipkan kunci cadangannya, untuk jaga-jaga. Masih kusimpan. Untuk jaga-jaga."
+
+msgid "For the piano. Don't laugh. It went over in the rain on my deck, and the girl who played it held an umbrella over it the whole way."
+msgstr "Untuk piano itu. Jangan tertawa. Dia menyeberang di dekku waktu hujan, dan gadis yang memainkannya memayunginya sepanjang jalan."
+
+msgid "Forty-two families lived here once. I light one lantern and I think of all the names. It takes a while."
+msgstr "Dulu ada empat puluh dua keluarga di sini. Kunyalakan satu lentera, lalu kuingat semua namanya. Lumayan lama."
+
+msgid "Four rowing boats race along the beach, for the first flowers of the year."
+msgstr "Empat perahu dayung balapan di sepanjang pantai, menyambut bunga pertama tahun ini."
+
+msgid "From the tower it looks like the stars came down to drink."
+msgstr "Dari menara, kelihatannya seperti bintang turun untuk minum."
+
+msgid "From the water the fire looks tiny. Then you see all the shadows going round it, and it doesn't."
+msgstr "Dari laut apinya kelihatan kecil. Lalu kamu lihat bayangan orang-orang yang berputar di sekelilingnya, dan rasanya tidak kecil lagi."
+
+msgid "Full ferry this morning. I had to leave two people and a tuba behind."
+msgstr "Feri penuh pagi ini. Dua orang dan satu tuba terpaksa kutinggal."
+
+msgid "I baked a cake with a boat on it. Gunnar says the bow is wrong. Gunnar gets no cake."
+msgstr "Aku membuat kue dengan perahu di atasnya. Kata Gunnar haluannya salah. Gunnar tidak dapat kue."
+
+msgid "I call the start. They don't let me row since the business with the goat."
+msgstr "Aku yang memberi aba-aba. Sejak kejadian dengan kambing itu, aku tidak boleh mendayung."
+
+msgid "I could hear the tuning from my kitchen this morning. I burned two loaves and didn't mind."
+msgstr "Tadi pagi dari dapur terdengar orang menyetem alat musik. Dua rotiku gosong, dan aku tidak keberatan."
+
+msgid "I folded sixty of these. My kitchen smells of glue and candle wax. It's quite nice, really."
+msgstr "Aku melipat enam puluh lentera. Dapurku bau lem dan lilin. Enak juga, sebenarnya."
+
+msgid "I had an appointment. I moved it."
+msgstr "Aku ada janji. Sudah kutunda."
+
+msgid "I have a permit for the fire. I wrote it, I signed it and I granted it. It was a very smooth process."
+msgstr "Aku punya izin untuk api ini. Aku yang menulis, aku yang tanda tangan, aku yang menyetujui. Prosesnya lancar sekali."
+
+msgid "I have a speech. It's short. The last mayor's wasn't, and people still speak of it."
+msgstr "Aku punya pidato. Pendek. Pidato wali kota sebelumnya tidak pendek, dan sampai sekarang masih dibicarakan."
+
+msgid "I hope you slept well. I hope you eat well. I hope you come second."
+msgstr "Semoga tidurmu nyenyak. Semoga makanmu enak. Semoga kamu juara dua."
+
+msgid "I rowed at school. We were taught to win. Nobody mentioned cake."
+msgstr "Dulu aku mendayung di sekolah. Kami diajari untuk menang. Tidak ada yang menyebut soal kue."
+
+msgid "I steer a ferry, so they put me in a rowing boat. No engine, no horn. I feel undressed."
+msgstr "Aku ini nakhoda feri, jadi aku disuruh naik perahu dayung. Tanpa mesin, tanpa klakson. Rasanya seperti tidak pakai baju."
+
+msgid "I tied the ferry up early. The passengers complained, so I brought the passengers."
+msgstr "Ferinya kutambat lebih awal. Penumpangnya protes, jadi penumpangnya kubawa sekalian."
+
+msgid "I turn the ferry lights off for this. It's the only hour of the year you can't see me coming."
+msgstr "Untuk malam ini lampu feri kumatikan. Setahun sekali kamu tidak bisa melihatku datang."
+
+msgid "I was offered a sausage. I accepted. It seems this makes me a guest."
+msgstr "Aku ditawari sosis. Kuterima. Rupanya itu membuatku jadi tamu."
+
+msgid "I watch until the last one is out. Then I climb the stairs. That's my part."
+msgstr "Aku berjaga sampai lentera terakhir padam. Lalu aku naik tangga. Itu bagianku."
+
+msgid "I'm not dancing. I say that every year, around the time I start dancing."
+msgstr "Aku tidak menari. Tiap tahun aku bilang begitu, kira-kira waktu aku mulai menari."
+
+msgid "I'm timekeeper. I brought three watches. They don't agree, and I haven't slept."
+msgstr "Aku pencatat waktu. Aku bawa tiga jam. Ketiganya beda, dan aku belum tidur."
+
+msgid "I've watched forty of these from the tower. It's louder down here. Better, too."
+msgstr "Sudah empat puluh kali kutonton dari menara. Di bawah sini lebih ramai. Lebih enak juga."
+
+msgid "If you beat me, beat me by a lot. By a little is worse."
+msgstr "Kalau mau mengalahkanku, kalahkan telak. Kalah tipis itu lebih menyebalkan."
+
+msgid "If you hear someone shouting the stroke, that's me. If it sounds like swearing, that's also me."
+msgstr "Kalau ada yang meneriakkan aba-aba, itu aku. Kalau kedengarannya seperti mengumpat, itu juga aku."
+
+msgid "In the city there is a law against this. I had forgotten what it smells like."
+msgstr "Di kota ini dilarang undang-undang. Aku sudah lupa baunya seperti apa."
+
+msgid "It has to float level, or it drowns its own candle. I made the little floats. Oak would be silly. I used oak."
+msgstr "Harus mengapung rata, kalau tidak lilinnya kelelep. Pelampung kecilnya aku yang buat. Pakai kayu ek itu berlebihan. Aku pakai kayu ek."
+
+msgid "Lantern Night"
+msgstr "Malam Lentera"
+
+msgid "Look at the green. When it's this full, I almost lose count."
+msgstr "Lihat lapangan itu. Kalau seramai ini, hitunganku hampir kacau."
+
+msgid "Midsummer Fire"
+msgstr "Api Tengah Musim Panas"
+
+msgid "Mind the paper near the flame. Last time, the mayor's hat went up. Nobody has thrown it away."
+msgstr "Awas, kertasnya jangan dekat api. Dulu topi wali kota pernah terbakar. Sampai sekarang belum ada yang tega membuangnya."
+
+msgid "Mine is for Solveig. Every Thursday, the same chair. I put a little pepper in the paper. She always asked for more pepper."
+msgstr "Punyaku untuk Solveig. Tiap Kamis, di kursi yang sama. Kutaruh sedikit merica di kertasnya. Dia selalu minta tambah merica."
+
+msgid "My crew hasn't lost this since we were children. No pressure. Well. Some pressure."
+msgstr "Timku belum pernah kalah sejak kami kecil. Santai saja. Yah. Agak tegang sedikit tidak apa."
+
+msgid "My money is on you. It's only one coin, but it's on you."
+msgstr "Aku bertaruh untukmu. Cuma satu koin, tapi untukmu."
+
+msgid "My mother danced here in sea boots. She said shoes were for people who planned to go home."
+msgstr "Dulu ibuku menari di sini pakai sepatu bot. Katanya, sepatu biasa itu untuk orang yang berencana pulang."
+
+msgid "My wife danced on that stage. The boards were new then. So were we."
+msgstr "Istriku dulu menari di panggung itu. Papannya masih baru. Kami juga."
+
+msgid "New potatoes, herring, sour cream. That's the whole menu and I will not discuss it."
+msgstr "Kentang baru, haring, krim asam. Menunya itu saja dan tidak bisa ditawar."
+
+msgid "No speech tonight. It's the only day of the year I'm forbidden. I made the rule myself."
+msgstr "Malam ini tanpa pidato. Setahun sekali aku dilarang. Aturannya kubuat sendiri."
+
+msgid "On the beach, west of the quay"
+msgstr "Di pantai, sebelah barat dermaga"
+
+msgid "On the green, by the stage"
+msgstr "Di lapangan, dekat panggung"
+
+msgid "On the headland, by the lighthouse"
+msgstr "Di tanjung, dekat mercusuar"
+
+msgid "On this one night the lamp was never needed. The keeper came down and joined the others. I always liked that."
+msgstr "Cuma di malam ini lampu mercusuar tidak diperlukan. Penjaganya turun dan ikut berkumpul. Dari dulu aku suka itu."
+
+msgid "On your quay"
+msgstr "Di dermagamu"
+
+msgid "One cup, one tin medal, and they practise for it all year. I find it difficult to price."
+msgstr "Satu piala, satu medali kaleng, dan mereka berlatih setahun penuh. Susah kutaksir harganya."
+
+msgid "Paper lanterns on the water, one for everybody who is not here."
+msgstr "Lentera kertas di atas air, satu untuk setiap orang yang tidak ada di sini."
+
+msgid "People on the mainland ask why we don't have fireworks. I show them this. They stop asking."
+msgstr "Orang daratan bertanya kenapa di sini tidak ada kembang api. Kutunjukkan ini. Mereka berhenti bertanya."
+
+msgid "Put the small ones back and I will cheer for you. Quietly. I'm supposed to be neutral."
+msgstr "Lepas lagi yang kecil-kecil, nanti kusoraki. Pelan-pelan. Aku kan harus netral."
+
+msgid "Quiet, isn't it. I don't say much tonight. You may think that's no different."
+msgstr "Sepi, ya. Malam ini aku tidak banyak bicara. Mungkin menurutmu sama saja seperti biasa."
+
+msgid "Race along the beach"
+msgstr "Balapan di sepanjang pantai"
+
+msgid "Seven kinds of flowers under your pillow tonight, and you dream of whoever you will marry. I dreamed of a stove once. I bought the stove."
+msgstr "Taruh tujuh jenis bunga di bawah bantal malam ini, nanti kamu memimpikan jodohmu. Dulu aku mimpi kompor. Kompornya kubeli."
+
+msgid "She would have grumbled about the waste of a good candle. And then she would have stood here until it was out."
+msgstr "Dia pasti mengomel, sayang lilin bagus dibuang-buang. Lalu dia akan berdiri di sini sampai lilinnya padam."
+
+msgid "Snow on the water makes no sound at all. I only ever notice it on this day."
+msgstr "Salju yang jatuh di air tidak ada suaranya sama sekali. Aku cuma sadar di hari ini."
+
+msgid "Solveig won this once, with a crate of herring still in the boat. Nobody had told her it was a race."
+msgstr "Solveig pernah menang, dengan satu peti haring masih di perahu. Tidak ada yang memberi tahu dia itu lomba."
+
+msgid "Somebody only I know"
+msgstr "Seseorang yang cuma aku tahu"
+
+msgid "Somebody out there is on watch, cold to the bone, looking for one light. Now there is one. Good."
+msgstr "Di luar sana ada yang sedang jaga, kedinginan, mencari satu cahaya. Sekarang ada satu. Bagus."
+
+msgid "Somebody put blossoms in my sampling jars. It's the prettiest contamination I have ever seen."
+msgstr "Ada yang menaruh bunga di botol sampelku. Ini kontaminasi paling cantik yang pernah kulihat."
+
+msgid "Someone put a lantern in my hand. I did not order one. It seems nobody does."
+msgstr "Seseorang menaruh lentera di tanganku. Aku tidak memesannya. Rupanya memang tidak ada yang memesan."
+
+msgid "The big ones feed at the turn of the tide. That isn't a tip. It's only the truth."
+msgstr "Yang besar makan waktu air berbalik. Itu bukan bocoran. Memang begitu kenyataannya."
+
+msgid "The boats are on the water"
+msgstr "Perahunya sudah di air"
+
+msgid "The bonfire"
+msgstr "Api unggun"
+
+msgid "The candle is lit. The paper is warm in your hands. Who is this one for?"
+msgstr "Lilinnya sudah menyala. Kertasnya hangat di tanganmu. Yang ini untuk siapa?"
+
+msgid "The current takes them round the pier and out past the point. I can tell you exactly where. I would rather not."
+msgstr "Arus membawanya memutari dermaga lalu keluar melewati tanjung. Aku bisa bilang persis sampai di mana. Tapi lebih baik tidak."
+
+msgid "The families who left"
+msgstr "Keluarga-keluarga yang pergi"
+
+msgid "The fire still needs wood"
+msgstr "Apinya masih kurang kayu"
+
+msgid "The first crew home gets the wreath. The last crew gets soup. I would row slowly, if I were you."
+msgstr "Yang pertama sampai dapat karangan bunga. Yang terakhir dapat sup. Kalau jadi kamu, aku mendayung pelan-pelan."
+
+msgid "The fourth boat"
+msgstr "Perahu keempat"
+
+msgid "The old fire could be seen from Seal Rocks. Ships used to answer it with their horns."
+msgstr "Dulu apinya kelihatan sampai Seal Rocks. Kapal-kapal membalasnya dengan klakson."
+
+msgid "The paper dissolves by morning. I tested it. You didn't think I would let you litter, did you?"
+msgstr "Kertasnya larut sebelum pagi. Sudah kuuji. Kamu tidak mengira aku membiarkanmu buang sampah, kan?"
+
+msgid "The pile on the headland is too small. Five bundles of driftwood lie about on the island. Bring them, and the fire is yours to light."
+msgstr "Tumpukan kayu di tanjung masih terlalu kecil. Ada lima ikat kayu apung di pulau ini. Bawa ke sana, dan kamu yang menyalakan apinya."
+
+msgid "The scales are mine. I checked them twice. Mara checked them three times."
+msgstr "Timbangannya punyaku. Sudah kuperiksa dua kali. Mara memeriksanya tiga kali."
+
+msgid "The sun touches the water, thinks about it, and goes back up. I know why it does that. I still come and look."
+msgstr "Matahari menyentuh laut, berpikir sebentar, lalu naik lagi. Aku tahu kenapa bisa begitu. Tetap saja aku datang melihatnya."
+
+msgid "The weighing table"
+msgstr "Meja timbangan"
+
+msgid "The year the fleet left, I came up here alone and lit one stick. I didn't tell anyone. It seemed wrong to skip it."
+msgstr "Di tahun armada pergi, aku naik ke sini sendirian dan menyalakan satu ranting. Tidak kuceritakan ke siapa-siapa. Rasanya salah kalau dilewatkan."
+
+msgid "Then I didn't see a thing. Go on. Set it down level."
+msgstr "Kalau begitu aku tidak lihat apa-apa. Ayo. Taruh yang rata."
+
+msgid "Then I will say the names, and you just stand here with me. It takes a while. Do you have a while?"
+msgstr "Kalau begitu kusebut nama mereka satu-satu, dan kamu temani aku di sini. Agak lama. Kamu ada waktu?"
+
+msgid "There is no entry fee. No sponsor, no fence. I keep looking for the catch."
+msgstr "Tidak ada biaya masuk. Tidak ada sponsor, tidak ada pagar. Aku terus mencari di mana jebakannya."
+
+msgid "They have asked me to dance. I said I do not. They said that was not the question."
+msgstr "Mereka mengajakku menari. Kubilang aku tidak menari. Kata mereka, bukan itu pertanyaannya."
+
+msgid "Those four hulls are older than I am. Pull with your back, not with your temper."
+msgstr "Keempat perahu itu lebih tua dari aku. Tarik pakai punggung, jangan pakai emosi."
+
+msgid "Tonight everybody puts a lantern on the water for somebody. Ask three people who theirs is for. Then light your own."
+msgstr "Malam ini semua orang melepas lentera untuk seseorang. Tanya tiga orang, lentera mereka untuk siapa. Lalu nyalakan punyamu."
+
+msgid "Two pairs of socks and a good candle. You are ready for anything."
+msgstr "Dua lapis kaus kaki dan satu lilin bagus. Kamu siap menghadapi apa saja."
+
+msgid "We burned a year's bad luck in this fire. You wrote it on a stick and threw it in. I used a plank."
+msgstr "Dulu kami membakar sial setahun di api ini. Ditulis di ranting, lalu dilempar. Aku pakai papan."
+
+msgid "We had not held this for eleven years. I found the bunting in a box marked 'taxes'."
+msgstr "Sudah sebelas tahun tidak diadakan. Hiasannya kutemukan di kotak bertuliskan 'pajak'."
+
+msgid "Who is your lantern for?"
+msgstr "Lenteramu untuk siapa?"
+
+msgid "Wind from the west, light. The far lane has the better water. You didn't hear that from me."
+msgstr "Angin barat, pelan. Air di jalur paling jauh lebih bagus. Kamu tidak dengar itu dari aku."
+
+msgid "With this knee I dance half a song. I pick the good half."
+msgstr "Dengan lutut begini aku cuma kuat menari setengah lagu. Kupilih setengah yang bagus."
+
+msgid "Would you look at that. People, on the beach, on a weekday. I may have to sit down."
+msgstr "Lihat itu. Orang-orang, di pantai, di hari kerja. Aku harus duduk dulu."
+
+msgid "You jump over the embers at the end. It's good luck. Also it's stupid. Coming?"
+msgstr "Di akhir acara kamu melompati baranya. Biar beruntung. Memang konyol sih. Ikut?"
+
+msgid "You row like you talk: too fast. Wait for the water. It tells you when."
+msgstr "Kamu mendayung seperti cara bicaramu: terlalu cepat. Tunggu airnya. Dia yang memberi tahu kapan."
+
+msgid "Your lantern"
+msgstr "Lenteramu"
+
+msgid "Ask people who their lantern is for. You heard %d of %d."
+msgstr "Tanya orang-orang, lentera mereka untuk siapa. Sudah %d dari %d."
+
+msgid "It goes on the water at dusk"
+msgstr "Dilepas ke air waktu petang"
+
+msgid "Join the dance"
+msgstr "Ikut menari"
+
+msgid "Light the fire"
+msgstr "Nyalakan apinya"
+
+msgid "Put it on the water"
+msgstr "Lepas ke air"
+
+msgid "The fire is yours! Everybody likes you a little more (+%.1f hearts, +%d know-how). Join the dance if you like."
+msgstr "Apinya menyala berkat kamu! Semua orang jadi sedikit lebih suka padamu (+%.1f hati, +%d Ilmu). Ikut menari kalau mau."
+
+msgid "The lanterns go on the water when it gets dark. Stay and talk a while."
+msgstr "Lentera dilepas setelah gelap. Mengobrol saja dulu."
+
+msgid "The pile needs %d bundles. You brought %d. Look on the shore and between the houses."
+msgstr "Tumpukannya butuh %d ikat. Kamu sudah bawa %d. Cari di pantai dan di antara rumah."
+
+msgid "Driftwood for the fire: %s"
+msgstr "Kayu untuk api unggun: %s"
+
+msgid "That is enough wood. Go and light the fire on the headland."
+msgstr "Kayunya sudah cukup. Nyalakan apinya di tanjung."
+
+msgid "Driftwood"
+msgstr "Kayu apung"
+
+msgid "Go there"
+msgstr "Pergi ke sana"
+
+msgid "Last, and the loudest cheers"
+msgstr "Terakhir, tapi sorakannya paling keras"
+
+msgid "Later today"
+msgstr "Nanti saja"
+
+msgid "Look around first"
+msgstr "Lihat-lihat dulu"
+
+msgid "Mara's crew is still breathing hard. Good."
+msgstr "Tim Mara masih ngos-ngosan. Bagus."
+
+msgid "Pella cuts you a piece of the cake with the boat on it."
+msgstr "Pella memotongkan kue bergambar perahu untukmu."
+
+msgid "Second, by a boat's length"
+msgstr "Kedua, selisih satu perahu"
+
+msgid "The last crew gets the soup. Pella's soup is very good."
+msgstr "Yang terakhir dapat sup. Sup Pella enak sekali."
+
+msgid "The weighing table stands on the green until tonight."
+msgstr "Meja timbangan ada di lapangan sampai nanti malam."
+
+msgid "The wreath is yours. It drips on your boots."
+msgstr "Karangan bunganya milikmu. Airnya menetes ke sepatu botmu."
+
+msgid "Third over the line"
+msgstr "Ketiga sampai garis akhir"
+
+msgid "You won the regatta!"
+msgstr "Kamu menang regata!"
+
+msgid "1st of 4"
+msgstr "Ke-1 dari 4"
+
+msgid "2nd of 4"
+msgstr "Ke-2 dari 4"
+
+msgid "3rd of 4"
+msgstr "Ke-3 dari 4"
+
+msgid "4th of 4"
+msgstr "Ke-4 dari 4"
+
+msgid "Good stroke!"
+msgstr "Pas sekali!"
+
+msgid "Oars at rest. Space rows on, Esc gives up"
+msgstr "Dayung diam. Spasi lanjut, Esc menyerah"
+
+msgid "Press Space when the oar is in the green"
+msgstr "Tekan Spasi saat dayung di zona hijau"
+
+msgid "Row!"
+msgstr "Dayung!"
+
+msgid "Too early"
+msgstr "Terlalu cepat"
+
+msgid "Too late"
+msgstr "Terlambat"
+
+msgid "You missed one"
+msgstr "Satu kayuhan terlewat"

@@ -67,6 +67,7 @@ var _follow: Node3D
 var _talking: bool = false
 var _talk_focus := Vector3.ZERO
 var _yaw_before_talk: float = 45.0
+var _watch_height: float = 0.0 # while watching something else than the walker
 var zoom_index: int = 1
 var yaw_step: int = 0
 var _tier: int = 1
@@ -213,6 +214,18 @@ func follow(node: Node3D) -> void:
 	_target_pitch_deg = _pitch_for_zoom(zoom_index)
 
 
+## Follows something on the move from one side, like the boats of a race. Follow
+## the walker again after it; null only forgets the view.
+func watch(node: Node3D, yaw_deg: float = 0.0, height: float = 0.0) -> void:
+	_watch_height = height if node != null else 0.0
+	if node == null:
+		_target_yaw_deg = _yaw_before_talk
+		return
+	_yaw_before_talk = _target_yaw_deg
+	follow(node)
+	_target_yaw_deg = _current_yaw_deg + wrapf(yaw_deg - _current_yaw_deg, -180.0, 180.0)
+
+
 func is_following() -> bool:
 	return _follow != null
 
@@ -236,6 +249,8 @@ func set_talking(on: bool, yaw_deg: float = 0.0, middle: Vector3 = Vector3.ZERO)
 func _height_now() -> float:
 	if _follow == null:
 		return zoom_steps[zoom_index]
+	if _watch_height > 0.0:
+		return _watch_height
 	return TALK_HEIGHT if _talking else WALK_HEIGHTS[walk_zoom]
 
 

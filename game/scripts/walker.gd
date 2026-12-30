@@ -151,6 +151,16 @@ func step(delta: float, want: Vector2, run: bool) -> void:
 			_anim.set_state(state)
 
 
+## Led round in a ring: walks to where the dance is this frame.
+func dance_to(at: Vector2, yaw: float, delta: float) -> void:
+	var p := spot().move_toward(at, RUN_SPEED * delta)
+	position = Vector3(p.x, lerpf(position.y, map.floor_at(p.x, p.y), 1.0 - exp(-18.0 * delta)), p.y)
+	rotation.y = lerp_angle(rotation.y, yaw, 1.0 - exp(-TURN_RATE * delta))
+	if _state != "Walk":
+		_state = "Walk"
+		_anim.set_state(_state)
+
+
 ## Straight on, or along the wall when the way is blocked.
 func _move(by: Vector2) -> void:
 	var left := by.length()

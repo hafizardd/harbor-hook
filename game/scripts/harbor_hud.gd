@@ -604,6 +604,12 @@ func serve_in_cafe(tier: String) -> void:
 		_center_layer.offset_left = size.x * 0.36
 
 
+## The race is worth looking at: no dimming and no bars behind the oars.
+func set_backdrop_clear(on: bool) -> void:
+	_modal_backdrop.self_modulate.a = 0.0 if on else 1.0
+	_root_margin.modulate.a = 0.0 if on else 1.0
+
+
 func close_cafe() -> void:
 	if _cafe != null:
 		_cafe.queue_free()
@@ -1840,7 +1846,7 @@ func _announce_dates() -> void:
 	if sim.today.line() != "" and not _toast_panel.visible: # bigger news stays up; the quest card has this line too
 		show_toast(sim.today.line())
 	var next := SimAgenda.next_festival(sim)
-	if not next.is_empty() and int(next["in_days"]) in [0, 3]:
+	if not next.is_empty() and int(next["in_days"]) in [0, 3] and sim.festivals.today().is_empty(): # the day itself has a popup
 		show_toast(Loc.f("%s is today!", str(next["title"])) if int(next["in_days"]) == 0 else Loc.f("%s in 3 days.", str(next["title"])))
 	for npc: Dictionary in sim.town.get_npcs(false):
 		if sim.town.is_birthday(str(npc["id"])) and sim.town.get_hearts_int(str(npc["id"])) > 0:

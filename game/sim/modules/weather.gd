@@ -105,6 +105,8 @@ func state_for_day(abs_day: int, ground_id: String = "") -> String:
 	rng.seed = seed_val * 31 + abs_day * 7919 + 1337
 	# First roll harbor base weather deterministically.
 	var harbor_state := _weighted_pick(base, rng, 1.0, 1.0)
+	if s != null and harbor_state in ["storm", "rain", "fog"] and s.events.is_festival_date(season, (abs_day % SimCalendar.DAYS_PER_SEASON) + 1):
+		harbor_state = "cloudy" # the town holds its festivals out of doors
 	if ground_id == "":
 		return harbor_state
 	# Offshore grounds can escalate rough days based on their storm/fog bias.

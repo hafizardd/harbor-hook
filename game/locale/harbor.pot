@@ -2662,12 +2662,468 @@ msgstr ""
 msgid "Your crew asks for a small dock bonus after a string of cold mornings on deck."
 msgstr ""
 
+#: data/festivals.json
+msgid "A bonfire on the headland on the lightest night, and a dance around it."
+msgstr ""
+
+#: data/festivals.json
+msgid "A fish weighs what it weighs. It's people who get heavier when they tell it."
+msgstr ""
+
+#: data/festivals.json
+msgid "A light for somebody far away"
+msgstr ""
+
+#: data/festivals.json
+msgid "Ask three people about theirs first"
+msgstr ""
+
+#: data/festivals.json
+msgid "At sea you always look back once for the light. Tonight the light looks for you."
+msgstr ""
+
+#: data/festivals.json
+msgid "Before you light it, somebody checks the pile for birds. That somebody is me. There are no birds."
+msgstr ""
+
+#: data/festivals.json ui/hud_modal.gd
+msgid "Blossom Regatta"
+msgstr ""
+
+#: data/festivals.json
+msgid "Bring five bundles of driftwood"
+msgstr ""
+
+#: data/festivals.json
+msgid "Count to yourself. Reach, pull, breathe. The boat does the rest, if you let her."
+msgstr ""
+
+#: data/festivals.json
+msgid "Don't chase the big one first. Fill the box, then get greedy."
+msgstr ""
+
+#: data/festivals.json
+msgid "Don't talk to me about fish tonight. Ask me tomorrow. Tonight I'm being quiet."
+msgstr ""
+
+#: data/festivals.json
+msgid "Driftwood burns blue at the edges. That's the salt. Old boats burn best, but don't tell the boats."
+msgstr ""
+
+#: data/festivals.json ui/hud_modal.gd
+msgid "Enter the contest"
+msgstr ""
+
+#: data/festivals.json
+msgid "Every fish that crosses that table gets measured by me first. For the Cup, and for the books."
+msgstr ""
+
+#: data/festivals.json
+msgid "Everybody is down on the beach. The fourth boat still needs somebody at the oars."
+msgstr ""
+
+#: data/festivals.json
+msgid "Everybody watches the first boat. Watch the last one. That's where the good stories are."
+msgstr ""
+
+#: data/festivals.json
+msgid "Everyone at sea tonight"
+msgstr ""
+
+#: data/festivals.json
+msgid "Everyone eats today, whether they caught anything or not. Those are the café rules."
+msgstr ""
+
+#: data/festivals.json
+msgid "For a harbor. It closed on a Tuesday. I was nine. I have not said its name in thirty years, and I would rather not start with you."
+msgstr ""
+
+#: data/festivals.json
+msgid "For a man I worked with. He signed the report with me when nobody else would. They let him go the same day. I never thanked him."
+msgstr ""
+
+#: data/festivals.json
+msgid "For eleven boats. I kept the lamp lit until the oil ran out and not one turned round. So now I send the light after them."
+msgstr ""
+
+#: data/festivals.json
+msgid "For my boat, the one on Seal Rocks. And for the rower who came and got us. That one goes in the middle."
+msgstr ""
+
+#: data/festivals.json
+msgid "For my grandmother. Nine Cups, and she couldn't swim. She told me on her last day, as if it was the best joke in the world."
+msgstr ""
+
+#: data/festivals.json
+msgid "For my two apprentices. They are alive and well, mind you. But nobody lights a lantern for a man who sells insurance, so I do."
+msgstr ""
+
+#: data/festivals.json
+msgid "For the family in the house above the net-maker's. She left me her spare key, in case. I still have it. In case."
+msgstr ""
+
+#: data/festivals.json
+msgid "For the piano. Don't laugh. It went over in the rain on my deck, and the girl who played it held an umbrella over it the whole way."
+msgstr ""
+
+#: data/festivals.json
+msgid "Forty-two families lived here once. I light one lantern and I think of all the names. It takes a while."
+msgstr ""
+
+#: data/festivals.json
+msgid "Four rowing boats race along the beach, for the first flowers of the year."
+msgstr ""
+
+#: data/festivals.json
+msgid "From the tower it looks like the stars came down to drink."
+msgstr ""
+
+#: data/festivals.json
+msgid "From the water the fire looks tiny. Then you see all the shadows going round it, and it doesn't."
+msgstr ""
+
+#: data/festivals.json
+msgid "Full ferry this morning. I had to leave two people and a tuba behind."
+msgstr ""
+
 #: data/festivals.json ui/hud_modal.gd
 msgid "Harbor Festival"
 msgstr ""
 
 #: data/festivals.json
+msgid "I baked a cake with a boat on it. Gunnar says the bow is wrong. Gunnar gets no cake."
+msgstr ""
+
+#: data/festivals.json
+msgid "I call the start. They don't let me row since the business with the goat."
+msgstr ""
+
+#: data/festivals.json
+msgid "I could hear the tuning from my kitchen this morning. I burned two loaves and didn't mind."
+msgstr ""
+
+#: data/festivals.json
+msgid "I folded sixty of these. My kitchen smells of glue and candle wax. It's quite nice, really."
+msgstr ""
+
+#: data/festivals.json
+msgid "I had an appointment. I moved it."
+msgstr ""
+
+#: data/festivals.json
+msgid "I have a permit for the fire. I wrote it, I signed it and I granted it. It was a very smooth process."
+msgstr ""
+
+#: data/festivals.json
+msgid "I have a speech. It's short. The last mayor's wasn't, and people still speak of it."
+msgstr ""
+
+#: data/festivals.json
+msgid "I hope you slept well. I hope you eat well. I hope you come second."
+msgstr ""
+
+#: data/festivals.json
+msgid "I rowed at school. We were taught to win. Nobody mentioned cake."
+msgstr ""
+
+#: data/festivals.json
+msgid "I steer a ferry, so they put me in a rowing boat. No engine, no horn. I feel undressed."
+msgstr ""
+
+#: data/festivals.json
+msgid "I tied the ferry up early. The passengers complained, so I brought the passengers."
+msgstr ""
+
+#: data/festivals.json
+msgid "I turn the ferry lights off for this. It's the only hour of the year you can't see me coming."
+msgstr ""
+
+#: data/festivals.json
+msgid "I was offered a sausage. I accepted. It seems this makes me a guest."
+msgstr ""
+
+#: data/festivals.json
+msgid "I watch until the last one is out. Then I climb the stairs. That's my part."
+msgstr ""
+
+#: data/festivals.json
+msgid "I'm not dancing. I say that every year, around the time I start dancing."
+msgstr ""
+
+#: data/festivals.json
+msgid "I'm timekeeper. I brought three watches. They don't agree, and I haven't slept."
+msgstr ""
+
+#: data/festivals.json
+msgid "I've watched forty of these from the tower. It's louder down here. Better, too."
+msgstr ""
+
+#: data/festivals.json
+msgid "If you beat me, beat me by a lot. By a little is worse."
+msgstr ""
+
+#: data/festivals.json
+msgid "If you hear someone shouting the stroke, that's me. If it sounds like swearing, that's also me."
+msgstr ""
+
+#: data/festivals.json
+msgid "In the city there is a law against this. I had forgotten what it smells like."
+msgstr ""
+
+#: data/festivals.json
+msgid "It has to float level, or it drowns its own candle. I made the little floats. Oak would be silly. I used oak."
+msgstr ""
+
+#: data/festivals.json
+msgid "Lantern Night"
+msgstr ""
+
+#: data/festivals.json
+msgid "Look at the green. When it's this full, I almost lose count."
+msgstr ""
+
+#: data/festivals.json
+msgid "Midsummer Fire"
+msgstr ""
+
+#: data/festivals.json
+msgid "Mind the paper near the flame. Last time, the mayor's hat went up. Nobody has thrown it away."
+msgstr ""
+
+#: data/festivals.json
+msgid "Mine is for Solveig. Every Thursday, the same chair. I put a little pepper in the paper. She always asked for more pepper."
+msgstr ""
+
+#: data/festivals.json
+msgid "My crew hasn't lost this since we were children. No pressure. Well. Some pressure."
+msgstr ""
+
+#: data/festivals.json
+msgid "My money is on you. It's only one coin, but it's on you."
+msgstr ""
+
+#: data/festivals.json
+msgid "My mother danced here in sea boots. She said shoes were for people who planned to go home."
+msgstr ""
+
+#: data/festivals.json
+msgid "My wife danced on that stage. The boards were new then. So were we."
+msgstr ""
+
+#: data/festivals.json
+msgid "New potatoes, herring, sour cream. That's the whole menu and I will not discuss it."
+msgstr ""
+
+#: data/festivals.json
+msgid "No speech tonight. It's the only day of the year I'm forbidden. I made the rule myself."
+msgstr ""
+
+#: data/festivals.json
+msgid "On the beach, west of the quay"
+msgstr ""
+
+#: data/festivals.json
+msgid "On the green, by the stage"
+msgstr ""
+
+#: data/festivals.json
+msgid "On the headland, by the lighthouse"
+msgstr ""
+
+#: data/festivals.json
+msgid "On this one night the lamp was never needed. The keeper came down and joined the others. I always liked that."
+msgstr ""
+
+#: data/festivals.json
+msgid "On your quay"
+msgstr ""
+
+#: data/festivals.json
+msgid "One cup, one tin medal, and they practise for it all year. I find it difficult to price."
+msgstr ""
+
+#: data/festivals.json
+msgid "Paper lanterns on the water, one for everybody who is not here."
+msgstr ""
+
+#: data/festivals.json
+msgid "People on the mainland ask why we don't have fireworks. I show them this. They stop asking."
+msgstr ""
+
+#: data/festivals.json
+msgid "Put the small ones back and I will cheer for you. Quietly. I'm supposed to be neutral."
+msgstr ""
+
+#: data/festivals.json
+msgid "Quiet, isn't it. I don't say much tonight. You may think that's no different."
+msgstr ""
+
+#: data/festivals.json
+msgid "Race along the beach"
+msgstr ""
+
+#: data/festivals.json
+msgid "Seven kinds of flowers under your pillow tonight, and you dream of whoever you will marry. I dreamed of a stove once. I bought the stove."
+msgstr ""
+
+#: data/festivals.json
+msgid "She would have grumbled about the waste of a good candle. And then she would have stood here until it was out."
+msgstr ""
+
+#: data/festivals.json
+msgid "Snow on the water makes no sound at all. I only ever notice it on this day."
+msgstr ""
+
+#: data/festivals.json
+msgid "Solveig won this once, with a crate of herring still in the boat. Nobody had told her it was a race."
+msgstr ""
+
+#: data/festivals.json
+msgid "Somebody only I know"
+msgstr ""
+
+#: data/festivals.json
+msgid "Somebody out there is on watch, cold to the bone, looking for one light. Now there is one. Good."
+msgstr ""
+
+#: data/festivals.json
+msgid "Somebody put blossoms in my sampling jars. It's the prettiest contamination I have ever seen."
+msgstr ""
+
+#: data/festivals.json
+msgid "Someone put a lantern in my hand. I did not order one. It seems nobody does."
+msgstr ""
+
+#: data/festivals.json
 msgid "The big contest: land the heaviest catch of the day."
+msgstr ""
+
+#: data/festivals.json
+msgid "The big ones feed at the turn of the tide. That isn't a tip. It's only the truth."
+msgstr ""
+
+#: data/festivals.json
+msgid "The boats are on the water"
+msgstr ""
+
+#: data/festivals.json
+msgid "The bonfire"
+msgstr ""
+
+#: data/festivals.json
+msgid "The candle is lit. The paper is warm in your hands. Who is this one for?"
+msgstr ""
+
+#: data/festivals.json
+msgid "The current takes them round the pier and out past the point. I can tell you exactly where. I would rather not."
+msgstr ""
+
+#: data/festivals.json
+msgid "The families who left"
+msgstr ""
+
+#: data/festivals.json
+msgid "The fire still needs wood"
+msgstr ""
+
+#: data/festivals.json
+msgid "The first crew home gets the wreath. The last crew gets soup. I would row slowly, if I were you."
+msgstr ""
+
+#: data/festivals.json
+msgid "The fourth boat"
+msgstr ""
+
+#: data/festivals.json
+msgid "The old fire could be seen from Seal Rocks. Ships used to answer it with their horns."
+msgstr ""
+
+#: data/festivals.json
+msgid "The paper dissolves by morning. I tested it. You didn't think I would let you litter, did you?"
+msgstr ""
+
+#: data/festivals.json
+msgid "The pile on the headland is too small. Five bundles of driftwood lie about on the island. Bring them, and the fire is yours to light."
+msgstr ""
+
+#: data/festivals.json
+msgid "The scales are mine. I checked them twice. Mara checked them three times."
+msgstr ""
+
+#: data/festivals.json
+msgid "The sun touches the water, thinks about it, and goes back up. I know why it does that. I still come and look."
+msgstr ""
+
+#: data/festivals.json
+msgid "The weighing table"
+msgstr ""
+
+#: data/festivals.json
+msgid "The year the fleet left, I came up here alone and lit one stick. I didn't tell anyone. It seemed wrong to skip it."
+msgstr ""
+
+#: data/festivals.json
+msgid "Then I didn't see a thing. Go on. Set it down level."
+msgstr ""
+
+#: data/festivals.json
+msgid "Then I will say the names, and you just stand here with me. It takes a while. Do you have a while?"
+msgstr ""
+
+#: data/festivals.json
+msgid "There is no entry fee. No sponsor, no fence. I keep looking for the catch."
+msgstr ""
+
+#: data/festivals.json
+msgid "They have asked me to dance. I said I do not. They said that was not the question."
+msgstr ""
+
+#: data/festivals.json
+msgid "Those four hulls are older than I am. Pull with your back, not with your temper."
+msgstr ""
+
+#: data/festivals.json
+msgid "Tonight everybody puts a lantern on the water for somebody. Ask three people who theirs is for. Then light your own."
+msgstr ""
+
+#: data/festivals.json
+msgid "Two pairs of socks and a good candle. You are ready for anything."
+msgstr ""
+
+#: data/festivals.json
+msgid "We burned a year's bad luck in this fire. You wrote it on a stick and threw it in. I used a plank."
+msgstr ""
+
+#: data/festivals.json
+msgid "We had not held this for eleven years. I found the bunting in a box marked 'taxes'."
+msgstr ""
+
+#: data/festivals.json
+msgid "Who is your lantern for?"
+msgstr ""
+
+#: data/festivals.json
+msgid "Wind from the west, light. The far lane has the better water. You didn't hear that from me."
+msgstr ""
+
+#: data/festivals.json
+msgid "With this knee I dance half a song. I pick the good half."
+msgstr ""
+
+#: data/festivals.json
+msgid "Would you look at that. People, on the beach, on a weekday. I may have to sit down."
+msgstr ""
+
+#: data/festivals.json
+msgid "You jump over the embers at the end. It's good luck. Also it's stupid. Coming?"
+msgstr ""
+
+#: data/festivals.json
+msgid "You row like you talk: too fast. Wait for the water. It tells you when."
+msgstr ""
+
+#: data/festivals.json
+msgid "Your lantern"
 msgstr ""
 
 #: data/gear.json
@@ -9734,6 +10190,38 @@ msgstr ""
 msgid "Skip Scene"
 msgstr ""
 
+#: scripts/festival_day.gd
+msgid "Ask people who their lantern is for. You heard %d of %d."
+msgstr ""
+
+#: scripts/festival_day.gd
+msgid "It goes on the water at dusk"
+msgstr ""
+
+#: scripts/festival_day.gd
+msgid "Join the dance"
+msgstr ""
+
+#: scripts/festival_day.gd
+msgid "Light the fire"
+msgstr ""
+
+#: scripts/festival_day.gd
+msgid "Put it on the water"
+msgstr ""
+
+#: scripts/festival_day.gd
+msgid "The fire is yours! Everybody likes you a little more (+%.1f hearts, +%d know-how). Join the dance if you like."
+msgstr ""
+
+#: scripts/festival_day.gd
+msgid "The lanterns go on the water when it gets dark. Stay and talk a while."
+msgstr ""
+
+#: scripts/festival_day.gd
+msgid "The pile needs %d bundles. You brought %d. Look on the shore and between the houses."
+msgstr ""
+
 #: scripts/fishing/fish_fight.gd
 msgid "A legend strikes!"
 msgstr ""
@@ -10430,7 +10918,7 @@ msgstr ""
 msgid "%d new unlocks"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/hud_modal.gd ui/panels/fish_journal_panel.gd
+#: scripts/harbor_hud.gd sim/modules/festivals.gd ui/hud_modal.gd
 msgid "%d of %d"
 msgstr ""
 
@@ -11151,6 +11639,10 @@ msgid "Cook something"
 msgstr ""
 
 #: scripts/harbor_walk.gd
+msgid "Driftwood for the fire: %s"
+msgstr ""
+
+#: scripts/harbor_walk.gd
 msgid "End of the pier\nGo fishing"
 msgstr ""
 
@@ -11172,6 +11664,10 @@ msgstr ""
 
 #: scripts/harbor_walk.gd
 msgid "Tanks and trophies"
+msgstr ""
+
+#: scripts/harbor_walk.gd
+msgid "That is enough wood. Go and light the fire on the headland."
 msgstr ""
 
 #: scripts/harbor_walk.gd
@@ -11836,6 +12332,10 @@ msgstr ""
 
 #: sim/modules/events.gd
 msgid "The mayor calls the harbor together: land the heaviest catch."
+msgstr ""
+
+#: sim/modules/festivals.gd
+msgid "Driftwood"
 msgstr ""
 
 #: sim/modules/fleet.gd ui/harbor_kit.gd ui/panels/boat_shed_panel.gd
@@ -13399,10 +13899,6 @@ msgid "End of the demo"
 msgstr ""
 
 #: ui/hud_modal.gd
-msgid "Enter the contest"
-msgstr ""
-
-#: ui/hud_modal.gd
 msgid "Festivals won"
 msgstr ""
 
@@ -13446,6 +13942,10 @@ msgstr ""
 msgid "Get the Full Game"
 msgstr ""
 
+#: ui/hud_modal.gd
+msgid "Go there"
+msgstr ""
+
 #: ui/hud_modal.gd ui/panels/market_panel.gd
 msgid "Hand-caught"
 msgstr ""
@@ -13483,6 +13983,14 @@ msgid "Land the heaviest haul in 60 seconds."
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "Last, and the loudest cheers"
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "Later today"
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "Leave the stove"
 msgstr ""
 
@@ -13495,7 +14003,15 @@ msgid "Let the lines work"
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "Look around first"
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "Main Menu"
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "Mara's crew is still breathing hard. Good."
 msgstr ""
 
 #: ui/hud_modal.gd ui/panels/quest_panel.gd
@@ -13567,6 +14083,10 @@ msgid "Pella can cook this one for you now"
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "Pella cuts you a piece of the cake with the boat on it."
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "Pella serves the dish as it is. (Esc)"
 msgstr ""
 
@@ -13623,6 +14143,10 @@ msgid "Season goal: %s"
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "Second, by a boat's length"
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "See Calder's $%.0f offer"
 msgstr ""
 
@@ -13640,10 +14164,6 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "Skarra Savings"
-msgstr ""
-
-#: ui/hud_modal.gd
-msgid "Skip this one"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -13703,7 +14223,23 @@ msgid "The harbor is yours to run. Festivals, legends and branches go on."
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "The last crew gets the soup. Pella's soup is very good."
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "The story and all open quests end here"
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "The weighing table stands on the green until tonight."
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "The wreath is yours. It drips on your boots."
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "Third over the line"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -13748,6 +14284,10 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "You won the Harbor Cup!"
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "You won the regatta!"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -17496,6 +18036,50 @@ msgstr ""
 
 #: ui/quest_jump.gd
 msgid "this project"
+msgstr ""
+
+#: ui/row_game.gd
+msgid "1st of 4"
+msgstr ""
+
+#: ui/row_game.gd
+msgid "2nd of 4"
+msgstr ""
+
+#: ui/row_game.gd
+msgid "3rd of 4"
+msgstr ""
+
+#: ui/row_game.gd
+msgid "4th of 4"
+msgstr ""
+
+#: ui/row_game.gd
+msgid "Good stroke!"
+msgstr ""
+
+#: ui/row_game.gd
+msgid "Oars at rest. Space rows on, Esc gives up"
+msgstr ""
+
+#: ui/row_game.gd
+msgid "Press Space when the oar is in the green"
+msgstr ""
+
+#: ui/row_game.gd
+msgid "Row!"
+msgstr ""
+
+#: ui/row_game.gd
+msgid "Too early"
+msgstr ""
+
+#: ui/row_game.gd
+msgid "Too late"
+msgstr ""
+
+#: ui/row_game.gd
+msgid "You missed one"
 msgstr ""
 
 #: ui/save_slot_picker.gd
