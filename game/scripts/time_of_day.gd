@@ -147,7 +147,7 @@ func _process(delta: float) -> void:
 		_cur_wave_height = lerpf(_cur_wave_height, _tgt_wave_height, blend)
 		_cur_water_speed = lerpf(_cur_water_speed, _tgt_water_speed, blend)
 		dirty = true
-	if _lightning_enabled:
+	if _lightning_enabled and not WorldTime.frozen:
 		_lightning_timer -= delta
 		if _lightning_timer <= 0.0:
 			_lightning_flash = 1.0

@@ -32,8 +32,43 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim, p_choice: Dictionary) -> void:
 		var closed_card := _pinned_card(self, "KitchenClosed", false, PIN_CREAM)
 		_fact(closed_card, "lock", closed, HarborKit.INK_DARK)
 		return
+	if kitchen.cooked.is_empty():
+		_build_how_to()
 	_build_stove()
+	var ready: Array[Dictionary] = []
+	var missing: Array[Dictionary] = []
+	var later: Array[Dictionary] = []
 	for recipe in kitchen.recipes:
+		if not kitchen.is_known(str(recipe["id"])):
+			later.append(recipe)
+		elif kitchen.is_ready(str(recipe["id"])):
+			ready.append(recipe)
+		else:
+			missing.append(recipe)
+	_build_shelf("Ready to cook", ready)
+	_build_shelf("Fish still missing", missing)
+	_build_shelf("Pella teaches these later", later)
+
+
+## Three steps in the order they happen, until the first dish is made.
+func _build_how_to() -> void:
+	var card := _pinned_card(self, "KitchenSteps", false, PIN_TEAL)
+	_label(card, "How to cook", 15, HarborKit.INK_DARK, false, true)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	card.add_child(row)
+	for step: Array in [["galley", "1. Choose a dish"], ["crate", "2. Give Pella the fish"], ["clock", "3. Keep the pan warm"]]:
+		_fact(row, str(step[0]), str(step[1]), HarborKit.INK_DARK)
+	var note := HarborKit.make_label("The dish sells the next day, for more than the raw fish.", HarborKit.font_hand(), 17, HarborKit.INK_MUTED_DARK, true)
+	card.add_child(note)
+
+
+func _build_shelf(title: String, list: Array[Dictionary]) -> void:
+	if list.is_empty():
+		return
+	var head := _label(self, Loc.f("%s (%d)", [title, list.size()]), 14, HarborKit.INK_DARK, false, true)
+	head.name = "Shelf_%s" % ("ready" if title.begins_with("Ready") else ("missing" if title.begins_with("Fish") else "later"))
+	for recipe in list:
 		_build_recipe(recipe)
 
 
@@ -82,6 +117,10 @@ func _build_recipe(recipe: Dictionary) -> void:
 	if not known:
 		_fact(words, "heart", Loc.f("Pella teaches this at %d heart%s", [int(recipe["hearts"]), "" if int(recipe["hearts"]) == 1 else "s"]), HarborKit.INK_MUTED_DARK)
 		return
+	if kitchen.is_ready(id):
+		_fact(words, "check", "Pella has all the fish", _good_color())
+	elif not is_open:
+		_fact(words, "crate", _missing_line(recipe), HarborKit.INK_DARK)
 	var tags := HBoxContainer.new()
 	tags.add_theme_constant_override("separation", 10)
 	words.add_child(tags)
@@ -95,7 +134,7 @@ func _build_recipe(recipe: Dictionary) -> void:
 			"Pella can make it too" if kitchen.learned.has(id) else "Cook it well to teach Pella", HarborKit.INK_MUTED_DARK)
 	var pick := Button.new()
 	pick.name = "Pick_%s" % id
-	pick.text = "Close" if is_open else "Choose"
+	pick.text = "Close" if is_open else ("Choose" if kitchen.is_ready(id) else "Look")
 	pick.theme_type_variation = &"HarborButton"
 	pick.custom_minimum_size = Vector2(84, 32)
 	pick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -120,7 +159,10 @@ func _build_order(card: VBoxContainer, recipe: Dictionary) -> void:
 	for slot in ingredients.size():
 		_build_slot(card, recipe, slot, picks)
 
-	var quote := kitchen.quote_dish(id, picks) if picks.size() == ingredients.size() else {"ok": false, "reason": "No crate fits yet."}
+	if picks.size() < ingredients.size():
+		_build_shopping(card, recipe)
+		return
+	var quote := kitchen.quote_dish(id, picks)
 	if bool(quote["ok"]):
 		var tiles := HBoxContainer.new()
 		tiles.name = "DishPrices"
@@ -176,7 +218,11 @@ func _build_slot(card: VBoxContainer, recipe: Dictionary, slot: int, picks: Arra
 	_label(head, str(need["label"]), 13, HarborKit.INK_DARK, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_label(head, Loc.f("%d fish, Grade %s or better", [int(need["qty"]), str(need["min_grade"])]), 12, HarborKit.INK_MUTED_DARK)
 	if options.is_empty():
-		_label(card, "No crate in the Cold Store fits.", 12, HarborKit.ORANGE_MAIN, true)
+		var held := kitchen.stock_for(id, slot)
+		var line := Loc.f("You have %d of %d", [int(held["best"]), int(held["need"])])
+		if int(held["best"]) == 0 and bool(held["poor"]):
+			line = Loc.f("Your fish is under Grade %s. Catch a fresher one.", str(need["min_grade"]))
+		_fact(card, "crate", line, HarborKit.ORANGE_MAIN)
 		return
 	var grid := HFlowContainer.new()
 	grid.add_theme_constant_override("h_separation", 6)
@@ -218,6 +264,45 @@ func _build_slot(card: VBoxContainer, recipe: Dictionary, slot: int, picks: Arra
 			hud.refresh()
 		)
 		grid.add_child(btn)
+
+
+## The short version for a folded card: "2 of 3 Herring or sardine".
+func _missing_line(recipe: Dictionary) -> String:
+	var id := str(recipe["id"])
+	var needs: Array = recipe["ingredients"]
+	for slot in needs.size():
+		if kitchen.crates_for(id, slot).is_empty():
+			var held := kitchen.stock_for(id, slot)
+			return Loc.f("You have %d of %d: %s", [int(held["best"]), int(held["need"]), str((needs[slot] as Dictionary)["label"])])
+	return "Each fish has to come from its own crate"
+
+
+## Where the missing fish swims, and one button that goes and gets it.
+func _build_shopping(card: VBoxContainer, recipe: Dictionary) -> void:
+	var id := str(recipe["id"])
+	var needs: Array = recipe["ingredients"]
+	var found := false
+	for slot in needs.size():
+		if not kitchen.crates_for(id, slot).is_empty():
+			continue
+		var spot := kitchen.where_to_catch(id, slot)
+		if spot.is_empty():
+			_fact(card, "calendar", Loc.f("%s: not in season where you can sail now", str((needs[slot] as Dictionary)["label"])), HarborKit.INK_MUTED_DARK)
+			continue
+		found = true
+		_fact(card, "fish", Loc.f("Catch %s at %s", [str(spot["species"]), str(spot["ground"])]), HarborKit.INK_DARK)
+	var btn := Button.new()
+	btn.name = "KitchenGoFish"
+	btn.text = "Go fishing" if found else "Look at the Sea Chart"
+	btn.custom_minimum_size.y = 38
+	btn.theme_type_variation = &"HarborMainButton"
+	btn.pressed.connect(func() -> void:
+		if found:
+			hud.open_panel("fish")
+		else:
+			hud.open_sea_chart()
+	)
+	card.add_child(btn)
 
 
 func _cook(id: String, picks: Array[int], by: String) -> void:

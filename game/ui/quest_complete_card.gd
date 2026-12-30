@@ -9,14 +9,6 @@ const CARD_WIDTH := 460.0
 const TILE_GAP := 8
 const TILE_MAX := 132.0
 const MAX_STEPS := 4
-const CHAPTERS := {
-	"prologue": "Prologue",
-	"ch1": "Chapter 1",
-	"ch2": "Chapter 2",
-	"ch3": "Chapter 3",
-	"ch4": "Chapter 4",
-	"finale": "Finale",
-}
 
 var hud: HarborHUD
 var _medal: Control
@@ -130,7 +122,7 @@ func celebrate() -> void:
 static func tag_for(quest: Dictionary) -> String:
 	match str(quest.get("type", "")):
 		"story":
-			return str(CHAPTERS.get(str(quest.get("chapter", "")), "Story"))
+			return str((SimQuests.CHAPTER_NAMES.get(str(quest.get("chapter", "")), ["Story"]) as Array)[0])
 		"contract":
 			return "Contract"
 	return "Side Quest"

@@ -10,9 +10,6 @@ extends HudPanel
 ## Quest names and texts are handwritten; facts and progress stay in Nunito.
 
 const TABS := [["story", "Story", "#2F6F86"], ["side", "Side quests", "#1F6B4C"], ["unlocks", "Unlocks", "#85551F"], ["awards", "Awards", "#5A4777"]]
-const CHAPTER_LABELS := {
-	"prologue": "Prologue", "ch1": "Chapter 1", "ch2": "Chapter 2", "ch3": "Chapter 3", "ch4": "Chapter 4", "finale": "Finale",
-}
 ## Where an unlock waits: [place, panel].
 const PLACES := {
 	"ground": ["Sea Chart", "chart"], "rod": ["Net Loft", "netloft"], "reel": ["Net Loft", "netloft"], "line": ["Net Loft", "netloft"],
@@ -235,23 +232,20 @@ func _place_tabs() -> void:
 
 # --- Story ---
 
-func _chapter_id() -> String:
-	var active := sim.quests.get_quests_by_type("story", "active")
-	if not active.is_empty():
-		return str(active[0]["chapter"])
-	var id := str(sim.story.active_chapter if sim.story.active_chapter != "" else sim.story.chapter)
-	return id.trim_suffix("_active")
-
-
 func _chapter_name() -> String:
-	var id := _chapter_id()
-	return str(CHAPTER_LABELS.get(id, "Freeplay" if id == "" else id.replace("_", " ").capitalize()))
+	if sim.story.is_over():
+		return "After the story"
+	return str(sim.quests.chapter_info().get("label", "Freeplay"))
 
 
 func _build_story() -> void:
 	var active := sim.quests.get_quests_by_type("story", "active")
 	_build_steps()
-	if active.is_empty():
+	if sim.story.is_over():
+		var told := PaperKit.hand("The story of Lyngvik is told, and its quests are closed. The harbor goes on: festivals, legends, contracts and awards are still yours.", 19, PaperKit.PEN_BLUE, true)
+		told.name = "StoryTold"
+		content.add_child(told)
+	elif active.is_empty():
 		content.add_child(PaperKit.hand("No story step is active right now. Side quests has requests and contracts from the harbor.", 18, PaperKit.PEN_BLUE, true))
 	for i in active.size():
 		_build_story_quest(active[i], i == 0)
@@ -266,31 +260,31 @@ func _build_story() -> void:
 		content.add_child(_done_row(q))
 
 
-## "Step 2 of 5" and the chapter's path. A chapter's next steps show no names.
+## The chapter's name, "Step 2 of 5" and its path. A chapter's next steps show no names.
 func _build_steps() -> void:
-	var chapter := _chapter_id()
-	var ids: Array[String] = []
-	for quest_id: String in sim.quests.catalog:
-		var def: Dictionary = sim.quests.catalog[quest_id]
-		if str(def.get("type", "")) == "story" and str(def.get("chapter", "")) == chapter:
-			ids.append(quest_id)
-	if ids.is_empty():
+	var info := sim.quests.chapter_info()
+	if info.is_empty():
 		return
-	ids.sort_custom(func(a: String, b: String) -> bool: return int(sim.quests.catalog[a].get("order", 0)) < int(sim.quests.catalog[b].get("order", 0)))
+	var ids := sim.quests.chapter_steps(str(info["id"]))
 	var states: Array[String] = []
 	for quest_id in ids:
 		states.append(sim.quests.get_quest_state(quest_id))
 	var row := HBoxContainer.new()
 	row.name = "ChapterSteps"
 	content.add_child(row)
-	var at := states.find("active")
-	var text := Loc.f("Step %d of %d", [at + 1, ids.size()]) if at >= 0 else Loc.f("%d of %d steps done", [states.count("completed"), ids.size()])
-	var lbl := PaperKit.bold(text, 13)
-	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(lbl)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", -2)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(words)
+	var name_lbl := PaperKit.hand(str(info["name"]), 22, HarborKit.INK_DARK)
+	name_lbl.name = "ChapterName"
+	words.add_child(name_lbl)
+	var text := Loc.f("Step %d of %d", [int(info["step"]), int(info["total"])]) if states.has("active") else Loc.f("%d of %d steps done", [int(info["done"]), int(info["total"])])
+	words.add_child(PaperKit.bold(text, 13))
 	var path := StepPath.new()
 	path.states = states
-	path.custom_minimum_size = Vector2(minf(270.0, 62.0 * (ids.size() - 1) + 28.0), 28.0)
+	path.custom_minimum_size = Vector2(minf(250.0, 62.0 * (ids.size() - 1) + 28.0), 28.0)
+	path.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	path.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(path)
 
@@ -376,7 +370,8 @@ func _build_side() -> void:
 				_picked = str(part[0]["id"])
 
 	_side_list("Doing", doing, "active", "Nothing yet. Accept an offer below.")
-	_side_list("On offer", offers, "available", "Nothing new on the Notice Board. New requests come every few days.")
+	var over := sim.story.is_over()
+	_side_list("On offer", offers, "available", "The Notice Board is empty. Only buyers still ask for contracts." if over else "Nothing new on the Notice Board. New requests come every few days.")
 	var later := sim.quests.locked_side_quest_count()
 	if later > 0:
 		var more := PaperKit.body(Loc.f("%d more side quest%s open in later story chapters.", [later, "" if later == 1 else "s"]), 12, HarborKit.INK_MUTED_DARK, true)
@@ -608,22 +603,30 @@ func _unlock_row(entry: Dictionary) -> MarginContainer:
 	row.add_theme_constant_override("separation", 10)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(row)
-	row.add_child(PaperKit.check(false, 21.0))
 	row.add_child(_unlock_picture(key))
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override("separation", -3)
-	words.custom_minimum_size.x = 142.0
+	words.custom_minimum_size.x = 172.0
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(words)
-	words.add_child(HarborKit.make_fitted_label(str(entry["name"]), HarborKit.font_hand(), 20, HarborKit.INK_DARK, 142.0, 14))
-	words.add_child(PaperKit.body(str(place[0]), 12, HarborKit.INK_MUTED_DARK))
+	words.add_child(HarborKit.make_fitted_label(str(entry["name"]), HarborKit.font_hand(), 20, HarborKit.INK_DARK, 172.0, 14))
+	var gives := PaperKit.body(str(entry["gives"]), 12, HarborKit.INK_DARK, true)
+	gives.name = "UnlockGives"
+	gives.add_theme_constant_override("line_spacing", -2)
+	words.add_child(gives)
 	var tasks := VBoxContainer.new()
 	tasks.add_theme_constant_override("separation", 3)
 	tasks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tasks.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tasks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(tasks)
+	var need := HBoxContainer.new()
+	need.add_theme_constant_override("separation", 4)
+	need.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tasks.add_child(need)
+	need.add_child(make_icon_rect("lock", HarborKit.INK_MUTED_DARK, 13.0))
+	need.add_child(PaperKit.body("To unlock", 12, HarborKit.INK_MUTED_DARK))
 	for task: Dictionary in entry["tasks"]:
 		var line := HBoxContainer.new()
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -638,7 +641,7 @@ func _unlock_row(entry: Dictionary) -> MarginContainer:
 		tasks.add_child(PaperKit.progress(float(task["current"]), float(task["target"])))
 	var hit := HarborKit.make_hit_button()
 	hit.name = "UnlockGo_%s" % key.replace(":", "_")
-	hit.tooltip_text = str(entry.get("where", ""))
+	hit.tooltip_text = Loc.join("\n", [str(entry["name"]), str(entry["gives"]), str(entry.get("where", ""))])
 	hit.pressed.connect(func() -> void:
 		if str(place[1]) == "chart":
 			hud.open_sea_chart()

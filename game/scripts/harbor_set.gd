@@ -94,7 +94,8 @@ func set_season(season: String) -> void:
 	flowers.multimesh.visible_instance_count = int(float(_flowers_full) * (0.25 if season == "autumn" else 1.0))
 
 
-func _process(delta: float) -> void:
+func _process(real_delta: float) -> void:
+	var delta := WorldTime.scaled(real_delta)
 	_time += delta
 	for b in _bobbers:
 		var n: Node3D = b["node"]
@@ -113,7 +114,7 @@ func _process(delta: float) -> void:
 	for f in _flags:
 		f.rotation.y = wind_yaw + sin(_time * (2.0 + wind_spd * 1.4) + f.position.x) * (0.14 + wind_spd * 0.08)
 
-	_update_lighthouse(delta)
+	_update_lighthouse(real_delta) # the lamp may light up while the harbor stands still
 	_update_jump_fish(delta)
 
 

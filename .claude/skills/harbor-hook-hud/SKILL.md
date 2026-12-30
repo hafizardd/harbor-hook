@@ -319,10 +319,16 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 - Opening a modal pauses the sim clock.
 - Hour and date are one clock (`TimeOfDay`, `HarborHUD.DAY_SECONDS`). Never advance
   the date on a timer of its own.
-- **Pause stops the company, not the sea.** Clock, daylight, crew, boats, ferry,
-  builders and villagers hold still; water, flags, gulls and weather keep moving.
-  Anything new that walks or works gets a `set_paused()` called from
-  `harbor_spike.gd` `_sync_world_pause()`. `+1d` lets the world run for 2 s.
+- **Pause stops the whole world.** Clock, daylight, people, boats, sea, flags,
+  birds, smoke and weather all hold still; the camera, the HUD and pop-ups keep
+  real time. World scripts take their time from `WorldTime.scaled(delta)`, shaders
+  read the global uniform `world_time` (never `TIME`), and particle clouds are
+  frozen by `WorldTime.freeze_particles()`. Anyone who walks or works also gets a
+  `set_paused()` called from `harbor_spike.gd` `_sync_world_pause()`. `+1d` lets
+  the world run for 2 s.
+- **Never name an ending** ("Ending A", "best ending") or say what leads to one,
+  before or after it. A choice that cannot be undone says so, without saying where
+  it leads.
 - `Esc` backs out one layer at a time (sea chart, panel), then opens the harbor
   menu. `Space` toggles pause unless a button shows its focus ring.
 - A list that can outgrow 720 px goes in a `ScrollContainer` with

@@ -235,7 +235,8 @@ func refresh_lighthouse() -> void:
 	_process(0.0)
 
 
-func _process(delta: float) -> void:
+func _process(real_delta: float) -> void:
+	var delta := WorldTime.scaled(real_delta)
 	_time += delta
 	var speed := clampf(_wind.length(), 0.25, 3.5)
 	if _buoy != null:

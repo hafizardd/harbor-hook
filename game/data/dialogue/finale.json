@@ -27,7 +27,7 @@
     },
     "s12_epilogue_a": {
       "id": "s12_epilogue_a",
-      "title": "Ending A: The Lantern Harbor",
+      "title": "The Lantern Harbor",
       "lines": [
         {
           "speaker": "Mayor Ingrid Moen",
@@ -52,7 +52,7 @@
     },
     "s12_epilogue_b": {
       "id": "s12_epilogue_b",
-      "title": "Ending B: Our Little Cove",
+      "title": "Our Little Cove",
       "lines": [
         {
           "speaker": "Mayor Ingrid Moen",
@@ -70,7 +70,7 @@
     },
     "s12_epilogue_c": {
       "id": "s12_epilogue_c",
-      "title": "Ending C: Northgate Bay",
+      "title": "Northgate Bay",
       "lines": [
         {
           "speaker": "Calder Voss",

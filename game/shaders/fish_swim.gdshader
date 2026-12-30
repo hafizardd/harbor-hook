@@ -10,6 +10,8 @@ shader_type spatial;
 
 render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled;
 
+// Seconds of harbor time (WorldTime); stands still while the game is paused.
+global uniform float world_time;
 uniform float swim_speed = 6.0;
 uniform float swim_amp = 0.08;
 uniform float swim_phase = 0.0;
@@ -88,7 +90,7 @@ float spots_fast(vec2 uv, float freq, float density, float radius) {
 void vertex() {
 	// Nose is +X, tail -X: along runs 0 at the head to 1 at the tail.
 	float along = clamp(0.5 - VERTEX.x, 0.0, 1.0);
-	float t = TIME * swim_speed + swim_phase;
+	float t = world_time * swim_speed + swim_phase;
 	if (swim_mode == 1) {
 		// Flatfish: vertical undulation + gentle perimeter fin-skirt wave.
 		float edge = clamp(abs(VERTEX.z) * 4.5, 0.0, 1.0);
@@ -193,8 +195,8 @@ void fragment() {
 		// Subtle rotated non-grid underwater caustic shimmer across dorsal back.
 		if (caustic_strength > 0.001) {
 			vec2 cw = v_world_pos.xz * 1.15;
-			float c1 = sin(cw.x * 1.7 + cw.y * 1.1 + TIME * 1.9);
-			float c2 = sin(-cw.x * 1.2 + cw.y * 2.1 - TIME * 1.5 + c1 * 0.6);
+			float c1 = sin(cw.x * 1.7 + cw.y * 1.1 + world_time * 1.9);
+			float c2 = sin(-cw.x * 1.2 + cw.y * 2.1 - world_time * 1.5 + c1 * 0.6);
 			float caustic = pow(clamp(0.5 + 0.5 * c1 * c2, 0.0, 1.0), 3.0);
 			float top_mask = clamp(n.y * 0.8 + 0.25, 0.0, 1.0);
 			col += vec3(0.45, 0.72, 0.78) * caustic * caustic_strength * top_mask * (1.0 - depth_fade);

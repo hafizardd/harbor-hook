@@ -1391,7 +1391,8 @@ func set_paused(on: bool) -> void:
 			player.process_mode = Node.PROCESS_MODE_DISABLED if (on or (vn != null and not vn.visible)) else Node.PROCESS_MODE_INHERIT
 
 
-func _process(delta: float) -> void:
+func _process(real_delta: float) -> void:
+	var delta := WorldTime.scaled(real_delta)
 	_life_time += delta
 	# Villagers walking along footpaths & stairs, pausing in pairs to chat
 	if not _paused:

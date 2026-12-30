@@ -667,6 +667,10 @@ msgid "Bright mackerel, sea trout, or john dory! Every heart we share means I pa
 msgstr ""
 
 #: data/dialogue/chapter_1.json
+msgid "Bring me good fish from your Cold Store, Grade B or better. Then keep the pan at the right heat, and I will sell the plate tomorrow."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
 msgid "Bring me squid or kelp wrasse when you can, and I will gladly share my stock survey notes with your Sea Chart."
 msgstr ""
 
@@ -818,6 +822,10 @@ msgstr ""
 msgid "Pella"
 msgstr ""
 
+#: data/dialogue/chapter_1.json ui/quest_jump.gd
+msgid "Pella's Kitchen"
+msgstr ""
+
 #: data/dialogue/chapter_1.json
 msgid "Pella's windows are glowing, the smoker chimney smells like old times, and the council has approved plans for a proper Tier 2 Dock."
 msgstr ""
@@ -855,6 +863,10 @@ msgid "The brass lamp still shines when I polish it. One day we will light that 
 msgstr ""
 
 #: data/dialogue/chapter_1.json
+msgid "The stove is lit, and it is yours whenever you like. Choose a dish and I will tell you what goes in it."
+msgstr ""
+
+#: data/dialogue/chapter_1.json
 msgid "Wave and head back to the pier"
 msgstr ""
 
@@ -863,7 +875,7 @@ msgid "We will keep your kitchen busy"
 msgstr ""
 
 #: data/dialogue/chapter_2.json
-msgid "Ask to see the buyout contract (Ending C)"
+msgid "Ask to see the contract"
 msgstr ""
 
 #: data/dialogue/chapter_2.json
@@ -958,7 +970,7 @@ msgstr ""
 msgid "Thank you. Resting a ground for thirty days doubles its regrowth rate. Now let us open the Aquarium so the whole island sees what is worth saving."
 msgstr ""
 
-#: data/dialogue/chapter_3.json
+#: data/dialogue/chapter_3.json sim/modules/quests.gd
 msgid "The Empty Shelf"
 msgstr ""
 
@@ -974,7 +986,7 @@ msgstr ""
 msgid "Hear that horn? First fresh timber ramp in ten years, and the Saltbridge manifest is already stacked high with Lyngvik crates."
 msgstr ""
 
-#: data/dialogue/chapter_4.json data/quests/chapter_4.json
+#: data/dialogue/chapter_4.json data/quests/chapter_4.json sim/modules/quests.gd
 msgid "The Ferry Home"
 msgstr ""
 
@@ -999,18 +1011,6 @@ msgid "Business is business. Steel trawlers will moor where the skiffs once bobb
 msgstr ""
 
 #: data/dialogue/finale.json
-msgid "Ending A: The Lantern Harbor"
-msgstr ""
-
-#: data/dialogue/finale.json
-msgid "Ending B: Our Little Cove"
-msgstr ""
-
-#: data/dialogue/finale.json
-msgid "Ending C: Northgate Bay"
-msgstr ""
-
-#: data/dialogue/finale.json
 msgid "It has been a long road since Aunt Solveig's letter reached your door. Tonight Lyngvik votes on who holds stewardship of Skarra Bay."
 msgstr ""
 
@@ -1022,6 +1022,14 @@ msgstr ""
 msgid "Light the lanterns. Let the island speak."
 msgstr ""
 
+#: data/dialogue/finale.json sim/modules/story.gd
+msgid "Northgate Bay"
+msgstr ""
+
+#: data/dialogue/finale.json sim/modules/story.gd
+msgid "Our Little Cove"
+msgstr ""
+
 #: data/dialogue/finale.json
 msgid "Skarra Savings Bailout"
 msgstr ""
@@ -1030,8 +1038,12 @@ msgstr ""
 msgid "Small, warm, and stubbornly alive. The café glows, the lamp turns, and your boats still come home full."
 msgstr ""
 
-#: data/dialogue/finale.json data/quests/finale.json
+#: data/dialogue/finale.json data/quests/finale.json sim/modules/quests.gd
 msgid "The Council Vote"
+msgstr ""
+
+#: data/dialogue/finale.json sim/modules/story.gd
+msgid "The Lantern Harbor"
 msgstr ""
 
 #: data/dialogue/finale.json
@@ -2594,7 +2606,7 @@ msgstr ""
 msgid "Ice and Alder Smoke"
 msgstr ""
 
-#: data/quests/chapter_1.json
+#: data/quests/chapter_1.json sim/modules/quests.gd
 msgid "Lights in the Café"
 msgstr ""
 
@@ -3007,15 +3019,7 @@ msgid "Whitefish Menu Contract"
 msgstr ""
 
 #: data/quests/finale.json
-msgid "At 4.0 reputation, The Harbor King returns to Skarra waters. Landing him can swing an undecided council vote toward The Lantern Harbor."
-msgstr ""
-
-#: data/quests/finale.json
 msgid "Catch The Harbor King"
-msgstr ""
-
-#: data/quests/finale.json
-msgid "Check Town (T) -> Restoration for live ending meters."
 msgstr ""
 
 #: data/quests/finale.json
@@ -3023,7 +3027,7 @@ msgid "Fish any ground with 4.0+ reputation to hook The Harbor King."
 msgstr ""
 
 #: data/quests/finale.json
-msgid "On the next Autumn Day 15, Lyngvik votes on who stewards the bay. Raise your Reputation, Town Restoration, and Sea Health before the bell rings."
+msgid "On the next Autumn Day 15, Lyngvik votes on who looks after the bay. By then the town and the sea will have made up their minds about you."
 msgstr ""
 
 #: data/quests/finale.json
@@ -3032,6 +3036,14 @@ msgstr ""
 
 #: data/quests/finale.json
 msgid "Speak with Mayor Ingrid Moen ahead of the vote"
+msgstr ""
+
+#: data/quests/finale.json
+msgid "The last page of the logbook is about one fish: The Harbor King. He only shows himself to a skipper the whole island trusts."
+msgstr ""
+
+#: data/quests/finale.json
+msgid "You find the mayor in Town (T), under Townsfolk."
 msgstr ""
 
 #: data/quests/milestones.json
@@ -4894,7 +4906,7 @@ msgstr ""
 msgid "Get your boat fixed"
 msgstr ""
 
-#: data/tutorial.json ui/hud_modal.gd
+#: data/tutorial.json ui/hud_modal.gd ui/panels/kitchen_tab.gd
 msgid "Go fishing"
 msgstr ""
 
@@ -4946,7 +4958,7 @@ msgstr ""
 msgid "Logbook"
 msgstr ""
 
-#: data/tutorial.json ui/panels/plan_trip_panel.gd
+#: data/tutorial.json ui/panels/plan_trip_panel.gd ui/panels/town_panel.gd
 msgid "Lyngvik"
 msgstr ""
 
@@ -5111,6 +5123,34 @@ msgid "Zoom in or out"
 msgstr ""
 
 #: data/unlocks.json
+msgid "A big hold, 5 parts and 3 deckhands"
+msgstr ""
+
+#: data/unlocks.json
+msgid "A bigger hold and room for 4 parts"
+msgstr ""
+
+#: data/unlocks.json
+msgid "A buyer for large loads of Grade A and B fish"
+msgstr ""
+
+#: data/unlocks.json
+msgid "A buyer who pays 20% more for hand-caught fish"
+msgstr ""
+
+#: data/unlocks.json
+msgid "A buyer who pays 30% more for hand-caught fish"
+msgstr ""
+
+#: data/unlocks.json
+msgid "A clearer look at the fish and the next haul"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Brings garfish and summer tuna to the surface"
+msgstr ""
+
+#: data/unlocks.json
 msgid "Build it on the Harbor Board (H)"
 msgstr ""
 
@@ -5127,11 +5167,31 @@ msgid "Buy them at the Net Loft (Gear, L)"
 msgstr ""
 
 #: data/unlocks.json
+msgid "Casts further and helps you hold the fish"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Catch crab and lobster while you do other work"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Catches squid and cuttlefish, best at night"
+msgstr ""
+
+#: data/unlocks.json
 msgid "Claim it from Gunnar at the Net Loft (Gear, L)"
 msgstr ""
 
 #: data/unlocks.json ui/panels/net_loft_panel.gd
 msgid "Crab and lobster pots"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Crew rests faster, and a Cook can move in"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Crew trips come home a day sooner"
 msgstr ""
 
 #: data/unlocks.json
@@ -5168,6 +5228,14 @@ msgstr ""
 
 #: data/unlocks.json
 msgid "Finish 5 boat trips"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Free crew can train here for XP"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Freshest catch, and fish can stay alive"
 msgstr ""
 
 #: data/unlocks.json
@@ -5247,6 +5315,18 @@ msgid "Land a fish over 8 kg by hand"
 msgstr ""
 
 #: data/unlocks.json
+msgid "Lands heavy fish more often"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Lets the boat fish deep waters"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Lets the boat sail at night"
+msgstr ""
+
+#: data/unlocks.json
 msgid "Log 12 species"
 msgstr ""
 
@@ -5283,6 +5363,54 @@ msgid "Log 8 species"
 msgstr ""
 
 #: data/unlocks.json
+msgid "Long casts, steadier aim, more rare fish"
+msgstr ""
+
+#: data/unlocks.json
+msgid "More time to fish on your own trips"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Much steadier, carries half as much again"
+msgstr ""
+
+#: data/unlocks.json
+msgid "New waters: anglerfish, monkfish and conger eel"
+msgstr ""
+
+#: data/unlocks.json
+msgid "New waters: cod, haddock and strong wolffish"
+msgstr ""
+
+#: data/unlocks.json
+msgid "New waters: porbeagle, halibut and hard weather"
+msgstr ""
+
+#: data/unlocks.json
+msgid "New waters: squid, cuttlefish, bream and wrasse"
+msgstr ""
+
+#: data/unlocks.json
+msgid "New waters: the biggest hauls of all"
+msgstr ""
+
+#: data/unlocks.json
+msgid "New waters: tuna, halibut, ling and redfish"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Night trips bring home more"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Pays extra for big fish and hand-caught fish"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Pays the most for Grade A and smoked fish"
+msgstr ""
+
+#: data/unlocks.json
 msgid "Raise a crew member to level 3"
 msgstr ""
 
@@ -5292,6 +5420,22 @@ msgstr ""
 
 #: data/unlocks.json
 msgid "Reach 2 hearts with Gunnar"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Reaches halibut and monkfish on the bottom"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Reels faster and holds more line"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Repairs cost less, and boats mend at the berth"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Rocks less, carries more, safer in storms"
 msgstr ""
 
 #: data/unlocks.json
@@ -5323,7 +5467,59 @@ msgid "Sell 5 fresh Grade A fish"
 msgstr ""
 
 #: data/unlocks.json
+msgid "Sells a few fresh fish a day at a better price"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Shows live fish and trophies for ticket money"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Stops strong runs, holds much more line"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Stronger line that snaps less"
+msgstr ""
+
+#: data/unlocks.json
+msgid "The best reel, made for giant fish"
+msgstr ""
+
+#: data/unlocks.json
+msgid "The best rod: longest cast, most rare fish"
+msgstr ""
+
+#: data/unlocks.json
+msgid "The biggest hold, 6 parts and 4 deckhands"
+msgstr ""
+
+#: data/unlocks.json
+msgid "The catch comes home one grade fresher"
+msgstr ""
+
+#: data/unlocks.json
+msgid "The clearest look at the fish and the next haul"
+msgstr ""
+
+#: data/unlocks.json
+msgid "The strongest line, and fish barely see it"
+msgstr ""
+
+#: data/unlocks.json
 msgid "They now buy from you in the Market"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Tins fish that never spoils and pays more"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Turns small and poor fish into bait"
+msgstr ""
+
+#: data/unlocks.json
+msgid "Very strong line for heavy fish"
 msgstr ""
 
 #: data/weather.json
@@ -7002,6 +7198,10 @@ msgstr ""
 msgid "Spoil clock: %s dropped to %s"
 msgstr ""
 
+#: scripts/harbor_hud.gd ui/harbor_guide.gd ui/panels/quest_panel.gd
+msgid "Step %d of %d"
+msgstr ""
+
 #: scripts/harbor_hud.gd ui/panels/quest_panel.gd ui/quest_complete_card.gd
 msgid "Story"
 msgstr ""
@@ -7012,6 +7212,10 @@ msgstr ""
 
 #: scripts/harbor_hud.gd
 msgid "The storm wrecked %d pot%s at %s."
+msgstr ""
+
+#: scripts/harbor_hud.gd
+msgid "The story is told. The harbor is yours."
 msgstr ""
 
 #: scripts/harbor_hud.gd sim/modules/harbor_layout.gd ui/panels/boat_shed_panel.gd
@@ -8106,19 +8310,19 @@ msgstr ""
 msgid "Already the top harbor tier."
 msgstr ""
 
-#: sim/modules/harbor_layout.gd ui/panels/quest_panel.gd ui/quest_complete_card.gd
+#: sim/modules/harbor_layout.gd sim/modules/quests.gd
 msgid "Chapter 1"
 msgstr ""
 
-#: sim/modules/harbor_layout.gd ui/panels/quest_panel.gd ui/quest_complete_card.gd
+#: sim/modules/harbor_layout.gd sim/modules/quests.gd
 msgid "Chapter 2"
 msgstr ""
 
-#: sim/modules/harbor_layout.gd ui/panels/quest_panel.gd ui/quest_complete_card.gd
+#: sim/modules/harbor_layout.gd sim/modules/quests.gd
 msgid "Chapter 3"
 msgstr ""
 
-#: sim/modules/harbor_layout.gd ui/panels/quest_panel.gd ui/quest_complete_card.gd
+#: sim/modules/harbor_layout.gd sim/modules/quests.gd
 msgid "Chapter 4"
 msgstr ""
 
@@ -8126,7 +8330,7 @@ msgstr ""
 msgid "Construction is already underway."
 msgstr ""
 
-#: sim/modules/harbor_layout.gd ui/panels/quest_panel.gd ui/quest_complete_card.gd
+#: sim/modules/harbor_layout.gd sim/modules/quests.gd
 msgid "Finale"
 msgstr ""
 
@@ -8154,7 +8358,7 @@ msgstr ""
 msgid "Plot %s unlocks at %s."
 msgstr ""
 
-#: sim/modules/harbor_layout.gd ui/panels/quest_panel.gd ui/quest_complete_card.gd
+#: sim/modules/harbor_layout.gd sim/modules/quests.gd
 msgid "Prologue"
 msgstr ""
 
@@ -8535,6 +8739,14 @@ msgid "Send the boat on a crew trip"
 msgstr ""
 
 #: sim/modules/quests.gd
+msgid "The Dark Headland"
+msgstr ""
+
+#: sim/modules/quests.gd
+msgid "The Letter"
+msgstr ""
+
+#: sim/modules/quests.gd
 msgid "This quest is no longer on offer."
 msgstr ""
 
@@ -8579,35 +8791,11 @@ msgid "Branch route opened"
 msgstr ""
 
 #: sim/modules/story.gd
-msgid "Ending A (Best Ending)"
-msgstr ""
-
-#: sim/modules/story.gd
-msgid "Ending B"
-msgstr ""
-
-#: sim/modules/story.gd ui/hud_modal.gd
-msgid "Ending C"
-msgstr ""
-
-#: sim/modules/story.gd
-msgid "Ending C (Buyout Accepted)"
-msgstr ""
-
-#: sim/modules/story.gd
 msgid "Lyngvik keeps the sheltered cove while Northgate keeps the outer waters. Pella's café glows, boats still land fresh catch, and the harbor stays warm and alive."
 msgstr ""
 
 #: sim/modules/story.gd
 msgid "New quest"
-msgstr ""
-
-#: sim/modules/story.gd
-msgid "Northgate Bay"
-msgstr ""
-
-#: sim/modules/story.gd
-msgid "Our Little Cove"
 msgstr ""
 
 #: sim/modules/story.gd
@@ -8623,11 +8811,15 @@ msgid "Stock -%d%%"
 msgstr ""
 
 #: sim/modules/story.gd
-msgid "The Lantern Harbor"
+msgid "The bay is sold"
 msgstr ""
 
 #: sim/modules/story.gd
 msgid "The council grants Skarra Bay to the Lyngvik Harbor Cooperative you lead. Old fleet families return, the lighthouse sweeps a thriving sea, and children fill the aquarium."
+msgstr ""
+
+#: sim/modules/story.gd ui/hud_modal.gd
+msgid "The council has voted"
 msgstr ""
 
 #: sim/modules/story.gd
@@ -8978,10 +9170,6 @@ msgstr ""
 msgid "Skip the tour"
 msgstr ""
 
-#: ui/harbor_guide.gd ui/panels/quest_panel.gd
-msgid "Step %d of %d"
-msgstr ""
-
 #: ui/harbor_guide.gd
 msgid "The tour is on hold. Press Esc to go back to it."
 msgstr ""
@@ -9215,18 +9403,6 @@ msgid "End of the demo"
 msgstr ""
 
 #: ui/hud_modal.gd
-msgid "Ending %s"
-msgstr ""
-
-#: ui/hud_modal.gd
-msgid "Endless Mode active! Festivals, legends and branches await."
-msgstr ""
-
-#: ui/hud_modal.gd
-msgid "Endless or NG+"
-msgstr ""
-
-#: ui/hud_modal.gd
 msgid "Enter the contest"
 msgstr ""
 
@@ -9260,6 +9436,10 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "For Northgate"
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "For good"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -9355,7 +9535,15 @@ msgid "No loan, keep working"
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "No way back"
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "No, keep %s"
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "Northgate"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -9443,7 +9631,7 @@ msgid "Sell Skarra Bay?"
 msgstr ""
 
 #: ui/hud_modal.gd
-msgid "Sell and end the story"
+msgid "Sell the bay"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -9483,6 +9671,10 @@ msgid "Take the loan"
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "Takes the bay"
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "Tell us what you think"
 msgstr ""
 
@@ -9507,7 +9699,11 @@ msgid "The café is lit and the Dock stands. Four more chapters wait in the full
 msgstr ""
 
 #: ui/hud_modal.gd
-msgid "The story ends here"
+msgid "The harbor is yours to run. Festivals, legends and branches go on."
+msgstr ""
+
+#: ui/hud_modal.gd
+msgid "The story and all open quests end here"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -9536,10 +9732,6 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "Yes, swap"
-msgstr ""
-
-#: ui/hud_modal.gd
-msgid "You can play on"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -11335,7 +11527,27 @@ msgid "%dx %s, %s"
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
+msgid "%s: not in season where you can sail now"
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
+msgid "1. Choose a dish"
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
+msgid "2. Give Pella the fish"
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
+msgid "3. Keep the pan warm"
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
 msgid "Best price raw"
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
+msgid "Catch %s at %s"
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
@@ -11355,11 +11567,19 @@ msgid "Dish of the week +%d%%"
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
+msgid "Each fish has to come from its own crate"
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
 msgid "Empty. Pick a dish below."
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
 msgid "Fish in a dish leaves the Cold Store. Pella sells the dish tomorrow."
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
+msgid "Fish still missing"
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
@@ -11371,19 +11591,23 @@ msgid "Grade %s, %d in the crate. The dish takes %d."
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
+msgid "How to cook"
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
 msgid "Let Pella cook"
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
+msgid "Look"
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
+msgid "Look at the Sea Chart"
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
 msgid "Made %dx this week, pays less"
-msgstr ""
-
-#: ui/panels/kitchen_tab.gd
-msgid "No crate fits yet."
-msgstr ""
-
-#: ui/panels/kitchen_tab.gd
-msgid "No crate in the Cold Store fits."
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
@@ -11403,7 +11627,15 @@ msgid "Pella cooks at home on %s."
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
+msgid "Pella has all the fish"
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
 msgid "Pella is cooking. It sells for $%.0f tomorrow."
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
+msgid "Pella teaches these later"
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
@@ -11415,6 +11647,10 @@ msgid "Perfect"
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
+msgid "Ready to cook"
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
 msgid "Rough"
 msgstr ""
 
@@ -11423,7 +11659,23 @@ msgid "Stove"
 msgstr ""
 
 #: ui/panels/kitchen_tab.gd
+msgid "The dish sells the next day, for more than the raw fish."
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
 msgid "You cook"
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
+msgid "You have %d of %d"
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
+msgid "You have %d of %d: %s"
+msgstr ""
+
+#: ui/panels/kitchen_tab.gd
+msgid "Your fish is under Grade %s. Catch a fresher one."
 msgstr ""
 
 #: ui/panels/market_panel.gd ui/panels/stock_panel.gd
@@ -12163,6 +12415,10 @@ msgid "Accepted: %s"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
+msgid "After the story"
+msgstr ""
+
+#: ui/panels/quest_panel.gd
 msgid "Awards"
 msgstr ""
 
@@ -12271,7 +12527,19 @@ msgid "Stamps"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
+msgid "The Notice Board is empty. Only buyers still ask for contracts."
+msgstr ""
+
+#: ui/panels/quest_panel.gd
 msgid "The harbor screen shows this quest at the top left"
+msgstr ""
+
+#: ui/panels/quest_panel.gd
+msgid "The story of Lyngvik is told, and its quests are closed. The harbor goes on: festivals, legends, contracts and awards are still yours."
+msgstr ""
+
+#: ui/panels/quest_panel.gd
+msgid "To unlock"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
@@ -12783,10 +13051,6 @@ msgid "live bait"
 msgstr ""
 
 #: ui/panels/town_panel.gd
-msgid " (Endless Mode)"
-msgstr ""
-
-#: ui/panels/town_panel.gd
 msgid "%s loved the %s (+%.2f heart)"
 msgstr ""
 
@@ -12915,6 +13179,10 @@ msgid "Quest unlock"
 msgstr ""
 
 #: ui/panels/town_panel.gd
+msgid "Read Calder Voss's offer for the bay again."
+msgstr ""
+
+#: ui/panels/town_panel.gd
 msgid "Recently expired"
 msgstr ""
 
@@ -12931,14 +13199,6 @@ msgid "Restored %s!"
 msgstr ""
 
 #: ui/panels/town_panel.gd
-msgid "Review Calder Voss's buyout terms (ends story early with Ending C)."
-msgstr ""
-
-#: ui/panels/town_panel.gd
-msgid "Story complete: Ending %s%s"
-msgstr ""
-
-#: ui/panels/town_panel.gd
 msgid "Talk"
 msgstr ""
 
@@ -12948,6 +13208,10 @@ msgstr ""
 
 #: ui/panels/town_panel.gd
 msgid "The notice board is quiet today. Advance a few days for fresh requests."
+msgstr ""
+
+#: ui/panels/town_panel.gd
+msgid "The story is told: %s"
 msgstr ""
 
 #: ui/panels/town_panel.gd
@@ -13092,10 +13356,6 @@ msgstr ""
 
 #: ui/quest_jump.gd
 msgid "Open the Sea Chart to check %s fish stock."
-msgstr ""
-
-#: ui/quest_jump.gd
-msgid "Pella's Kitchen"
 msgstr ""
 
 #: ui/quest_jump.gd

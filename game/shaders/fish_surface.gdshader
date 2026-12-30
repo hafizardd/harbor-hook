@@ -7,6 +7,8 @@ shader_type spatial;
 
 render_mode cull_disabled;
 
+// Seconds of harbor time (WorldTime); stands still while the game is paused.
+global uniform float world_time;
 uniform vec3 back_color : source_color = vec3(0.45, 0.60, 0.68);
 uniform vec3 belly_color : source_color = vec3(0.92, 0.95, 0.96);
 uniform vec3 fin_color : source_color = vec3(0.30, 0.45, 0.55);
@@ -101,9 +103,9 @@ vec3 scale_detail(vec2 uv, float freq) {
 void vertex() {
 	if (flop_amp > 0.0001) {
 		float along = clamp(0.5 - VERTEX.x, 0.0, 1.0);
-		float wave = sin(TIME * flop_speed - along * 5.2) * flop_amp * pow(along, 1.25);
+		float wave = sin(world_time * flop_speed - along * 5.2) * flop_amp * pow(along, 1.25);
 		VERTEX.z += wave;
-		VERTEX.y += sin(TIME * flop_speed * 0.5) * flop_amp * 0.18 * along;
+		VERTEX.y += sin(world_time * flop_speed * 0.5) * flop_amp * 0.18 * along;
 	}
 }
 

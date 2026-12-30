@@ -125,6 +125,43 @@ func suggest_crates(recipe_id: String) -> Array[int]:
 	return out
 
 
+## What the Cold Store holds for one ingredient, for the shopping list:
+## {best, need, poor}. `best` is the fullest crate of a good enough grade (a dish
+## takes its fish from one crate), `poor` says the right fish is there in a low grade.
+func stock_for(recipe_id: String, slot: int) -> Dictionary:
+	var need: Dictionary = (recipes_by_id[recipe_id]["ingredients"] as Array)[slot]
+	var best := 0
+	var poor := false
+	for crate in sim().home.inventory.cold_store:
+		if not (need["species"] as Array).has(str(crate["species_id"])):
+			continue
+		if SimMarket.GRADE_ORDER.find(str(crate["grade"])) > SimMarket.GRADE_ORDER.find(str(need["min_grade"])):
+			poor = true
+		else:
+			best = maxi(best, int(crate["qty"]))
+	return {"best": best, "need": int(need["qty"]), "poor": poor}
+
+
+## All the fish for this dish is in the Cold Store.
+func is_ready(recipe_id: String) -> bool:
+	return is_known(recipe_id) and not suggest_crates(recipe_id).is_empty()
+
+
+## Where one ingredient can be caught now: {species, ground} names, or {} when
+## none of its fish are in season at an open ground.
+func where_to_catch(recipe_id: String, slot: int) -> Dictionary:
+	var s := sim()
+	var need: Dictionary = (recipes_by_id[recipe_id]["ingredients"] as Array)[slot]
+	for species_id: String in need["species"] as Array:
+		if s.quests.species_season_days(species_id) <= 0:
+			continue
+		var fish := s.species_db.get_by_id(species_id)
+		for ground_id: String in fish.get("grounds", []) as Array:
+			if s.home.fleet.grounds_by_id.has(ground_id) and s.home.fleet.is_ground_unlocked(ground_id):
+				return {"species": str(fish["name"]), "ground": str((s.home.fleet.grounds_by_id[ground_id] as Dictionary)["name"])}
+	return {}
+
+
 # --- Prices ---
 
 ## What a dish from these crates pays: {ok, reason, raw, rough, good, perfect,

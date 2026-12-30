@@ -15,6 +15,10 @@ func _ready() -> void:
 	get_tree().auto_accept_quit = false
 
 
+func _process(delta: float) -> void:
+	WorldTime.advance(delta)
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		quit()

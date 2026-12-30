@@ -249,6 +249,24 @@
         }
       ]
     },
+    "pella_kitchen_intro": {
+      "id": "pella_kitchen_intro",
+      "title": "Pella's Kitchen",
+      "lines": [
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/character-female-b.png",
+          "text": "The stove is lit, and it is yours whenever you like. Choose a dish and I will tell you what goes in it."
+        },
+        {
+          "speaker": "Pella",
+          "npc_id": "pella",
+          "portrait": "res://assets/crew/character-female-b.png",
+          "text": "Bring me good fish from your Cold Store, Grade B or better. Then keep the pan at the right heat, and I will sell the plate tomorrow."
+        }
+      ]
+    },
     "pella_first_dish": {
       "id": "pella_first_dish",
       "title": "First Plate",

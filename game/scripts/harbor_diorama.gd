@@ -302,11 +302,10 @@ func set_paused(on: bool) -> void:
 		var anim := figure["anim"] as CharacterAnimator
 		if anim != null:
 			anim.set_frozen(on)
-	if _construction_particles != null:
-		_construction_particles.speed_scale = 0.0 if on else 1.0
 
 
-func _process(delta: float) -> void:
+func _process(real_delta: float) -> void:
+	var delta := WorldTime.scaled(real_delta)
 	_time += delta
 	var work_delta := 0.0 if _paused else delta
 	_work_time += work_delta
@@ -372,7 +371,8 @@ func _process(delta: float) -> void:
 	var smoking_now := sim != null and sim.smoker_unlocked and not sim.processing_batches.is_empty()
 	if _smoke != null:
 		_smoke.emitting = sim != null and sim.smoker_unlocked
-		_smoke.speed_scale = 1.0 if smoking_now else 0.4
+		if not WorldTime.frozen:
+			_smoke.speed_scale = 1.0 if smoking_now else 0.4
 		_smoke.scale_amount_max = 1.0 if smoking_now else 0.55
 	if _ember_light != null:
 		var ember_on := sim != null and sim.smoker_unlocked and (smoking_now or (time_of_day != null and time_of_day.is_night()))

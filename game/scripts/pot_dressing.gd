@@ -45,7 +45,8 @@ func shown() -> Vector2i:
 	return Vector2i(_stack.multimesh.visible_instance_count, _buoys.multimesh.visible_instance_count)
 
 
-func _process(delta: float) -> void:
+func _process(real_delta: float) -> void:
+	var delta := WorldTime.scaled(real_delta)
 	_time += delta
 	_float_buoys()
 
