@@ -123,6 +123,7 @@ var _tracker_card_lbl: Label
 var _tracker_box: VBoxContainer
 var _dialogue_box: DialogueBox
 var _cutscene_player: CutscenePlayer
+var talk_stager: Callable = Callable() # dialogue id -> {cast, view} to show, set by HarborWalk
 ## The harbor the player was in when a story scene took them to Skarra.
 var _story_from: String = ""
 var _banner_panel: PanelContainer
@@ -276,7 +277,7 @@ func setup(p_sim: HarborSim) -> void:
 	sim.harbor_switched.connect(_on_harbor_switched)
 	sim.remote_event.connect(_on_remote_event)
 	sim.dialogue_requested.connect(func(dialogue_id: String) -> void:
-		if _dialogue_box != null and not _dialogue_box.is_active():
+		if _dialogue_box != null and not _dialogue_box.is_active() and not _play_story_talk(dialogue_id):
 			_dialogue_box.start_dialogue(dialogue_id)
 	)
 	sim.cutscene_requested.connect(func(cutscene_id: String) -> void:
@@ -497,6 +498,13 @@ func _leave_story() -> void:
 	var back := _story_from
 	_story_from = ""
 	sim.set_view_harbor(back)
+
+
+## Story talks bring their people on stage; everyday words only open the card.
+func _play_story_talk(dialogue_id: String) -> bool:
+	if not talk_stager.is_valid() or _cutscene_player == null or not SimStory.is_story_talk(dialogue_id):
+		return false
+	return _cutscene_player.play_talk(dialogue_id, talk_stager.call(dialogue_id) as Dictionary)
 
 
 func is_story_playing() -> bool:

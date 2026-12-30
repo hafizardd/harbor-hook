@@ -194,6 +194,16 @@ func get_villager_count() -> int:
 	return _villagers.size()
 
 
+## The nameless passers-by standing around a spot.
+func villagers_near(at: Vector2, reach: float) -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for v: Dictionary in _villagers:
+		var node := v["node"] as Node3D
+		if node != null and node.visible and Vector2(node.global_position.x, node.global_position.z).distance_to(at) < reach:
+			out.append(node)
+	return out
+
+
 func get_visible_villager_count() -> int:
 	var n := 0
 	for v: Dictionary in _villagers:

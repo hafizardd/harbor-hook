@@ -3,12 +3,13 @@ extends Control
 ## Short skippable in-engine diorama cutscene runner (M13 #73):
 ## - Smooth camera keyframe rail over the real 3D harbor
 ## - Top & bottom letterbox bars
-## - One character animation cue per named actor
+## - The cast walks on stage and the camera cuts to who speaks (CutsceneStage, #304)
 ## - Paired with DialogueBox
 ## - Skip button + "Never show again" toggle saved via Settings autoload.
 
 signal cutscene_started(cutscene_id: String)
 signal cutscene_finished(cutscene_id: String)
+signal sound_wanted(sfx: String)
 
 var sim: HarborSim
 var hud: HarborHUD
@@ -16,6 +17,7 @@ var camera_rig: DioramaCamera
 var dialogue_box: DialogueBox
 var time_of_day: TimeOfDay
 var owner_model_provider: Callable
+var stage: CutsceneStage
 
 const TOD_PRESETS := {
 	"dawn": 0.015,
@@ -48,6 +50,10 @@ var _dlg_done: bool = false
 var _saved_fov: float = 30.0
 var _saved_xform: Transform3D
 var _letterbox_tween: Tween
+var _shot: Dictionary = {} # where the camera is since the last cut
+var _shot_t: float = 0.0
+var _speaker: String = ""
+var _talk: bool = false # a story talk without a scene of its own
 
 
 func setup(p_hud: HarborHUD, p_sim: HarborSim, p_camera_rig: DioramaCamera, p_dialogue_box: DialogueBox) -> void:
@@ -62,6 +68,7 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim, p_camera_rig: DioramaCamera, p_di
 	_build_ui()
 	if dialogue_box != null:
 		dialogue_box.dialogue_finished.connect(_on_dialogue_finished)
+		dialogue_box.line_shown.connect(_on_line_shown)
 
 
 func _build_ui() -> void:
@@ -133,9 +140,21 @@ func play_cutscene(cutscene_id: String, force: bool = false) -> bool:
 		if bool(settings.call("is_cutscene_suppressed", cutscene_id)):
 			# Still run effects/quests via dialogue start if needed, or advance directly.
 			return false
-	var data := sim.story.get_cutscene(cutscene_id)
+	return _play(cutscene_id, sim.story.get_cutscene(cutscene_id))
+
+
+## A story talk that has no scene of its own: `scene` says who meets where (cast,
+## view). False when there is nobody to show.
+func play_talk(dialogue_id: String, scene: Dictionary) -> bool:
+	if stage == null or scene.is_empty() or _playing:
+		return false
+	return _play("", scene.merged({"title": str(sim.story.get_dialogue(dialogue_id).get("title", "")), "dialogue_id": dialogue_id, "letterbox": false}))
+
+
+func _play(cutscene_id: String, data: Dictionary) -> bool:
 	if data.is_empty():
 		return false
+	_talk = cutscene_id == ""
 	_current_id = cutscene_id
 	_current_data = data
 	_keyframes = (data.get("keyframes", []) as Array).duplicate(true)
@@ -146,6 +165,9 @@ func play_cutscene(cutscene_id: String, force: bool = false) -> bool:
 	_playing = true
 	visible = true
 	_title_lbl.text = str(data.get("title", cutscene_id))
+	_chrome.visible = not _talk
+	_shot = {}
+	_speaker = ""
 	_never_check.button_pressed = false
 	if hud != null:
 		hud.set_cutscene_chrome_hidden(true)
@@ -154,10 +176,15 @@ func play_cutscene(cutscene_id: String, force: bool = false) -> bool:
 		_saved_xform = camera_rig.camera.global_transform
 		_saved_fov = camera_rig.camera.fov
 		camera_rig.set_process(false)
+		if _is_still() and not _keyframes.is_empty():
+			_keyframes = [_keyframes.back()]
 		if not _keyframes.is_empty():
 			_apply_keyframe(_keyframes[0] as Dictionary)
 
-	_trigger_actor_animations(data.get("actors", []) as Array)
+	if stage != null and not (data.get("cast", []) as Array).is_empty():
+		stage.open(data, _is_still())
+	else:
+		_trigger_actor_animations(data.get("actors", []) as Array)
 
 	var tod_name := str(data.get("time_of_day", ""))
 	if tod_name != "" and time_of_day != null and TOD_PRESETS.has(tod_name):
@@ -195,11 +222,69 @@ func _trigger_actor_animations(actors: Array) -> void:
 					HarborArt.play_anim(model as Node, anim_name, 0.25)
 
 
+func _is_still() -> bool:
+	var settings := get_node_or_null("/root/Settings")
+	return settings != null and settings.has_method("is_reduce_motion") and bool(settings.call("is_reduce_motion"))
+
+
+## Who is seen while a line is up: its speaker, or the player reading and thinking.
+static func seen_in(line: Dictionary) -> String:
+	if str(line.get("kind", "speech")) != "speech":
+		return "owner"
+	return str(line.get("npc_id", ""))
+
+
+func _on_line_shown(index: int, line: Dictionary) -> void:
+	if not _playing or stage == null or not stage.is_open():
+		return
+	_speaker = seen_in(line)
+	stage.on_line(index, _speaker, str(line.get("emote", "")))
+	for cue: Dictionary in _current_data.get("sounds", []) as Array:
+		if int(cue.get("line", 0)) == index:
+			sound_wanted.emit(str(cue["sfx"]))
+	if index > 0 or _cam_done:
+		_cam_done = true
+		_cut(index)
+
+
+## Cuts to the shot the scene names for a line, or close on who speaks.
+func _cut(index: int) -> void:
+	var shots: Dictionary = _current_data.get("shots", {}) as Dictionary
+	var next: Dictionary = shots.get(str(index), {}) as Dictionary
+	if not next.has("pos"): # a shot may name somebody else to look at
+		var who := str(next.get("who", _speaker))
+		if not stage.has_actor(who):
+			return
+		stage.arrive(who)
+		var view: Dictionary = (_current_data.get("view", {}) as Dictionary).duplicate()
+		view.merge(next, true)
+		next = stage.close_shot(who, view)
+	_shot = next
+	stage.look_from(_arr_to_vec3(_shot["pos"]))
+	_shot_t = 0.0
+	_apply_keyframe(_shot)
+
+
+## A close shot creeps nearer, so it never looks like a photo.
+func _hold_shot(delta: float) -> void:
+	if _shot.is_empty() or _is_still():
+		return
+	_shot_t += delta
+	var near := _shot.duplicate()
+	near["pos"] = _arr_to_vec3(_shot["pos"]).lerp(_arr_to_vec3(_shot["look_at"]), 0.09 * (1.0 - exp(-_shot_t * 0.22)))
+	_apply_keyframe(near)
+
+
 func _process(delta: float) -> void:
-	if not _playing or _cam_done:
+	if not _playing:
+		return
+	if stage != null:
+		stage.step(delta)
+	if _cam_done:
+		_hold_shot(delta)
 		return
 	if _keyframes.size() <= 1:
-		_cam_done = true
+		_end_rail()
 		return
 	var next_kf := _keyframes[_kf_index + 1] as Dictionary
 	var prev_kf := _keyframes[_kf_index] as Dictionary
@@ -212,7 +297,14 @@ func _process(delta: float) -> void:
 		_kf_index += 1
 		_kf_elapsed = 0.0
 		if _kf_index >= _keyframes.size() - 1:
-			_cam_done = true
+			_end_rail()
+
+
+## The opening move is over: now to who is speaking.
+func _end_rail() -> void:
+	_cam_done = true
+	if stage != null and stage.is_open() and _shot.is_empty() and not _dlg_done:
+		_cut(0)
 
 
 func _apply_keyframe(kf: Dictionary) -> void:
@@ -234,6 +326,8 @@ func _lerp_keyframes(a: Dictionary, b: Dictionary, t: float) -> void:
 
 
 func _arr_to_vec3(raw: Variant) -> Vector3:
+	if raw is Vector3:
+		return raw
 	if raw is Array and (raw as Array).size() >= 3:
 		var arr := raw as Array
 		return Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
@@ -277,9 +371,11 @@ func finish() -> void:
 		var settings := get_node_or_null("/root/Settings")
 		if settings != null and settings.has_method("suppress_cutscene"):
 			settings.call("suppress_cutscene", done_id, true)
-	if sim != null and sim.story != null:
+	if sim != null and sim.story != null and done_id != "":
 		sim.story.mark_cutscene_seen(done_id)
 	_playing = false
+	if stage != null:
+		stage.clear()
 	_tween_letterbox(0.0)
 	if camera_rig != null and camera_rig.camera != null:
 		camera_rig.camera.fov = _saved_fov
