@@ -58,14 +58,13 @@ const BOOKMARK_ORDER: Array[String] = ["cove", "town", "headland"]
 ## On foot (#306) the camera walks along: closer, and steeper to look over the roofs.
 const WALK_HEIGHTS: Array[float] = [6.5, 9.0, 12.5]
 const WALK_PITCH := -43.0
-const TALK_HEIGHT := 4.4
-const TALK_PITCH := -24.0
 
 var mode: ViewMode = ViewMode.DIORAMA
 var walk_zoom: int = 1
 var _follow: Node3D
 var _talking: bool = false
 var _talk_focus := Vector3.ZERO
+var _talk_height: float = 4.4
 var _yaw_before_talk: float = 45.0
 var _watch_height: float = 0.0 # while watching something else than the walker
 var zoom_index: int = 1
@@ -230,20 +229,31 @@ func is_following() -> bool:
 	return _follow != null
 
 
-## Leans in while two people talk: lower, closer and from the side `yaw_deg`.
-## `middle` is the point between them.
-func set_talking(on: bool, yaw_deg: float = 0.0, middle: Vector3 = Vector3.ZERO) -> void:
+## Cuts to two people who talk, and back. `shot` is what SightLine.two_shot() found:
+## {yaw, pitch, height, focus}. A cut, because a camera that swings there would fly
+## through the houses in between.
+func set_talking(on: bool, shot: Dictionary = {}) -> void:
 	if _follow == null or _talking == on:
 		return
 	_talking = on
-	_talk_focus = middle
-	_target_view_height = _height_now()
-	_target_pitch_deg = TALK_PITCH if on else WALK_PITCH
 	if on:
+		_talk_focus = shot["focus"]
+		_talk_height = float(shot["height"])
 		_yaw_before_talk = _target_yaw_deg
-		_target_yaw_deg = _current_yaw_deg + wrapf(yaw_deg - _current_yaw_deg, -180.0, 180.0)
+		_target_yaw_deg = float(shot["yaw"])
+		_target_pitch_deg = float(shot["pitch"])
+		_target_pan = _talk_focus
 	else:
 		_target_yaw_deg = _yaw_before_talk
+		_target_pitch_deg = WALK_PITCH
+		_target_pan = _follow.global_position + Vector3(0.0, 0.7, 0.0)
+	_target_view_height = _height_now()
+	_current_yaw_deg = _target_yaw_deg
+	_current_pitch_deg = _target_pitch_deg
+	_current_view_height = _target_view_height
+	_current_pan = _target_pan
+	if mode == ViewMode.DIORAMA:
+		_apply_diorama_transform()
 
 
 func _height_now() -> float:
@@ -251,7 +261,7 @@ func _height_now() -> float:
 		return zoom_steps[zoom_index]
 	if _watch_height > 0.0:
 		return _watch_height
-	return TALK_HEIGHT if _talking else WALK_HEIGHTS[walk_zoom]
+	return _talk_height if _talking else WALK_HEIGHTS[walk_zoom]
 
 
 func rotate_step(direction: int) -> void:

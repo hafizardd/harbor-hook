@@ -35,6 +35,7 @@ func _run() -> void:
 	await process_frame
 	player.sound_wanted.connect(func(sfx: String) -> void: _sounds.append(sfx))
 	_test_data(sim, walk)
+	_test_walking_talks(walk)
 	for id: String in sim.story.cutscenes:
 		await _play(id, player, box, walk)
 	_assert(_sounds.has("bell") and _sounds.has("crowd"), "scenes have sounds (%s)" % [_sounds])
@@ -55,6 +56,33 @@ func _test_data(sim: HarborSim, walk: HarborWalk) -> void:
 			_assert(walk.map.floor_at(at.x, at.y) > 0.2 and walk.map.nearest_stand(at.x, at.y).distance_to(at) < 2.0, "%s: %s has ground to stand on" % [id, a["who"]])
 		for line: Dictionary in sim.story.get_dialogue(str(data["dialogue_id"]))["lines"] as Array:
 			_assert(who.has(CutscenePlayer.seen_in(line)), "%s: %s is in the cast" % [id, CutscenePlayer.seen_in(line)])
+
+
+## Whoever the player talks to on foot, from whichever side and at whatever hour,
+## both are seen: the camera once stood inside the office for a talk behind it.
+func _test_walking_talks(walk: HarborWalk) -> void:
+	var tried := 0
+	var hidden: Array[String] = []
+	for hour: float in [7.5, 13.0, 20.0]:
+		walk.folk.step(0.0, hour, Vector2.INF)
+		var spots: Dictionary = {"gunnar on the first day": Vector2(-0.1, -6.3)}
+		for id in walk.folk.ids():
+			if walk.folk.is_about(id):
+				spots[id] = walk.folk.spot_of(id)
+		for id: String in spots:
+			var spot: Vector2 = spots[id]
+			for off: Vector2 in [Vector2(-0.8, 0.2), Vector2(0.8, 0.3), Vector2(0.0, 0.9), Vector2(0.1, -0.9)]:
+				var at := walk.map.nearest_stand(spot.x + off.x, spot.y + off.y, 1.0)
+				# Round a corner or a terrace below, nobody stops for a chat.
+				if at.distance_to(spot + off) > 0.35 or absf(walk.map.floor_at(at.x, at.y) - walk.map.floor_at(spot.x, spot.y)) > 0.6:
+					continue
+				walk.walker.place(at)
+				tried += 1
+				var seen := Vector3(spot.x, walk.map.floor_at(spot.x, spot.y), spot.y)
+				if not bool(walk.talk_shot(seen, null)["clear"]):
+					hidden.append("%s at %.0f from %s" % [id, hour, off])
+	walk.walker.place(HarborWalk.START)
+	_assert(tried > 60 and hidden.is_empty(), "nothing built hides the two who talk (%d tried, hidden: %s)" % [tried, hidden])
 
 
 ## Every line, by its first answer.
@@ -91,6 +119,9 @@ func _in_shot(walk: HarborWalk, who: String) -> bool:
 	var head := node.global_position + Vector3(0.0, 0.7 * node.scale.x, 0.0)
 	var cam := walk.rig.camera
 	var at := cam.unproject_position(head)
+	if not walk.stage.can_see(who, cam.global_position):
+		printerr("hidden behind something: ", who)
+		return false
 	return not cam.is_position_behind(head) and Rect2(120.0, 60.0, 1040.0, 440.0).has_point(at)
 
 

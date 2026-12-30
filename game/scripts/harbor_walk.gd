@@ -45,6 +45,7 @@ var rig: DioramaCamera
 var diorama: HarborDiorama
 var time_of_day: TimeOfDay
 var town: Node3D
+var world: Node3D
 var map: WalkMap
 var walker: Walker
 var folk: Townsfolk
@@ -67,8 +68,9 @@ var _stale: bool = true # marks and things to find need another look
 var _roam_t: float = 0.0
 
 
-func setup(p_sim: HarborSim, p_hud: HarborHUD, p_rig: DioramaCamera, p_diorama: HarborDiorama, p_tod: TimeOfDay, world: Node3D, p_town: Node3D) -> void:
+func setup(p_sim: HarborSim, p_hud: HarborHUD, p_rig: DioramaCamera, p_diorama: HarborDiorama, p_tod: TimeOfDay, p_world: Node3D, p_town: Node3D) -> void:
 	name = "HarborWalk"
+	world = p_world
 	sim = p_sim
 	hud = p_hud
 	rig = p_rig
@@ -101,7 +103,7 @@ func setup(p_sim: HarborSim, p_hud: HarborHUD, p_rig: DioramaCamera, p_diorama: 
 		var args := _signal_args(sig)
 		sig.connect(_mark_stale.unbind(args) if args > 0 else _mark_stale)
 	hud.walk_requested.connect(go_and_use)
-	_build_mirror(world)
+	_build_mirror()
 	_build_tag()
 	rig.follow_dropped.connect(func() -> void: set_on_foot(false))
 	hud.walk_toggled.connect(toggle)
@@ -454,20 +456,53 @@ func _talk(id: String) -> void:
 		_tag.visible = false
 		if walker.visible:
 			var other := folk.node_of(who) if id.begins_with("npc:") else _staff_node(who)
-			_watch_talk(Vector2(other.position.x, other.position.z))
+			_watch_talk(Vector2(other.position.x, other.position.z), other)
 	else:
 		_end_talk()
 
 
-## Brings the camera close to the player and the person standing at a spot.
-func _watch_talk(at: Vector2) -> void:
+## Cuts to the player and the person standing at a spot, from a side where nothing
+## built hides either of them, and gives the picture to the two (no bars, no labels).
+func _watch_talk(at: Vector2, other: Node3D = null) -> void:
 	_tag.visible = false
 	if not walker.visible:
 		return
-	var middle := (walker.position + Vector3(at.x, map.floor_at(at.x, at.y), at.y)) * 0.5
-	# The dialogue card covers the lower third, so the two stand above the middle.
-	rig.set_talking(true, _talk_yaw(walker.spot(), at), middle + Vector3(0.0, -0.35, 0.0))
+	var seen := Vector3(at.x, map.floor_at(at.x, at.y), at.y)
+	rig.set_talking(true, talk_shot(seen, other))
 	walker.show_marker(false)
+	hud.set_cutscene_chrome_hidden(true)
+	diorama.get_world_labels().set_muted(true)
+
+
+## The view on the player and somebody who stands at `seen`.
+func talk_shot(seen: Vector3, other: Node3D) -> Dictionary:
+	var body := walker.scale.x
+	var sight := SightLine.new()
+	sight.gather(world, AABB(walker.position, Vector3.ZERO).expand(seen).grow(maxf(9.0 * body, 9.0)), _extras(other))
+	sight.crowd = _crowd(seen)
+	return sight.two_shot(seen, walker.position, body, rig.get_yaw(), rig.fov_degrees)
+
+
+## Everybody else who stands around.
+func _crowd(seen: Vector3) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for node in _extras(null).slice(4) + folk.ids().map(folk.node_of):
+		var person := node as Node3D
+		if person != null and person.is_visible_in_tree() and person.global_position.distance_to(seen) > 0.3:
+			out.append(person.global_position + Vector3(0.0, 0.6 * person.scale.x, 0.0))
+	return out
+
+
+## Who walks about and does not count as something in the way.
+func _extras(other: Node3D) -> Array[Node]:
+	var out: Array[Node] = [walker, folk, finds, stage]
+	if other != null:
+		out.append(other)
+	for node in town.call("villagers_near", walker.spot(), 99.0) as Array[Node3D]:
+		out.append(node)
+	for c in diorama.get_staff_about():
+		out.append(c["node"] as Node)
+	return out
 
 
 func _on_dialogue_finished(_id: String) -> void:
@@ -481,6 +516,8 @@ func _end_talk() -> void:
 	folk.hold("")
 	diorama.hold_staff("")
 	rig.set_talking(false)
+	hud.set_cutscene_chrome_hidden(false)
+	diorama.get_world_labels().set_muted(false)
 	walker.show_marker(true)
 	_talking = ""
 
@@ -510,31 +547,6 @@ func _stage_talk(dialogue_id: String) -> Dictionary:
 	for i in who.size():
 		cast.append({"who": who[i], "at": (place["spots"] as Array)[mini(i, (place["spots"] as Array).size() - 1)], "face": "owner"})
 	return {"cast": cast, "view": place["view"]}
-
-
-## The side to watch two people from: across the line between them, with nothing
-## tall in front, and turning as little as possible.
-func _talk_yaw(a: Vector2, b: Vector2) -> float:
-	var mid := (a + b) * 0.5
-	var line := (b - a).normalized()
-	var ground := map.floor_at(mid.x, mid.y)
-	var best := rig.get_yaw()
-	var best_cost := 1e9
-	for i in 24:
-		var yaw := float(i) * 15.0
-		var dir := Vector2(sin(deg_to_rad(yaw)), cos(deg_to_rad(yaw)))
-		var cost := 2.4 * absf(dir.dot(line)) + absf(wrapf(yaw - rig.get_yaw(), -180.0, 180.0)) / 180.0
-		for s in range(1, 13):
-			var far := 0.15 + 0.5 * float(s)
-			var sight := 0.6 + 0.445 * far # height of the view line over the ground there
-			for from: Vector2 in [a, b]:
-				var p := from + dir * far
-				if map.obstacle_at(p.x, p.y) - ground > sight:
-					cost += 0.8
-		if cost < best_cost:
-			best_cost = cost
-			best = yaw
-	return best
 
 
 # --- Keys and clicks ---
@@ -712,7 +724,7 @@ func _place_top(id: String) -> Variant:
 
 
 ## A dressing mirror by the office wall.
-func _build_mirror(world: Node3D) -> void:
+func _build_mirror() -> void:
 	var root := Node3D.new()
 	root.name = "DressingMirror"
 	root.position = Vector3(MIRROR.x, 0.92, MIRROR.y)
