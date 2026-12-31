@@ -20,6 +20,22 @@
 | `textures/ui/*.png` | Original 2× 9-slice UI textures and the Sea Chart (`game/tools/build_ui_kit_textures.gd`) | Original to Harbor Hook |
 | Lowpoly Animated Fish (shape reference only) | Quaternius (quaternius.com) | CC0 1.0 |
 
+## Original art and sound
+
+Made for Harbor Hook. Pictures of models show Kenney's CC0 kits and our own code-built meshes.
+
+| Asset | How it was made | License |
+| --- | --- | --- |
+| `fish/` | Cards of the code-built fish (`game/tools/render_fish_cards.gd`) | Original to Harbor Hook |
+| `town/` | Before and after pictures of the town (`game/tools/render_town_previews.gd`) | Original to Harbor Hook |
+| `harbor_board/` | Buildings, tiers and the site plan (`game/tools/render_harbor_board_previews.gd`) | Original to Harbor Hook |
+| `textures/*.png` | Surfaces, shore masks and maps, drawn by code or baked from the game's own harbors (`tools/bake_*.gd`, Asset Foundry) | Original to Harbor Hook |
+| `animations/fishing_anims.tres` | Keyframes written by `game/tools/build_fishing_anims.gd` | Original to Harbor Hook |
+| `audio/ambience/gulls.ogg`, `rain.ogg`, `town_chatter.ogg`, `waves.ogg`, `wind.ogg` | Synthesized | Original to Harbor Hook |
+| `audio/sfx/crowd.ogg`, `gull_squawk.ogg`, `splash.ogg` | Synthesized | Original to Harbor Hook |
+
+`node tools/check-licenses.mjs` fails in CI when a shipped file has no row here.
+
 ## Original music (#108)
 
 Written for Harbor Hook with AI help (Claude) as code in `tools/soundtrack/compose.py`,

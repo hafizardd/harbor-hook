@@ -106,6 +106,7 @@ var _summary_note: String = ""
 var _last_summary: CatchResult
 var _turntable: Node3D
 var _turntable_mesh: MeshInstance3D
+var _turntable_view: SubViewport
 var _summary: PanelContainer
 var _summary_headline: Label
 var _summary_grades_row: HBoxContainer
@@ -1853,8 +1854,8 @@ func _build_card() -> void:
 	sv.transparent_bg = true
 	var _st := get_node_or_null("/root/Settings")
 	sv.msaa_3d = _st.call("get_viewport_msaa") as Viewport.MSAA if _st != null and _st.has_method("get_viewport_msaa") else Viewport.MSAA_2X
-	sv.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	svc.add_child(sv)
+	_turntable_view = sv
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.background_color = Color(0.0, 0.0, 0.0, 0.0)
@@ -1892,6 +1893,12 @@ func _build_card() -> void:
 	_turntable_mesh = MeshInstance3D.new()
 	_turntable_mesh.name = "TurntableFish"
 	_turntable.add_child(_turntable_mesh)
+	# Drawn once unseen, so the shader for these three lights is ready before the
+	# first fish is landed (#109: it froze a browser for 0.6 s).
+	var sample := {"id": "cod", "body": "slim", "color": "#6d8892", "belly_color": "#ebeae2", "pattern": "mottled", "sheen": 0.55}
+	_turntable_mesh.mesh = FishMeshBuilder.mesh_for(sample, "normal")
+	_turntable_mesh.material_override = FishMaterials.surface_material(sample, "normal")
+	sv.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 	var inset := _make_pill(INSET_BG, INSET_BORDER, 8, 12, 8, 1, 2)
 	v.add_child(inset)
@@ -2009,6 +2016,7 @@ func show_result(e: Dictionary) -> void:
 	_card_handling_lbl.add_theme_color_override("font_color", GRADE_COLORS["A"] if hpct >= 80 else Color(0.11, 0.17, 0.19))
 	_card_xp_lbl.text = Loc.f("+%d XP", int(e.get("xp", 0)))
 
+	_turntable_view.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	if _turntable_mesh != null and controller != null and controller.db != null:
 		var sp := controller.db.get_by_id(str(e.get("species_id", "")))
 		if not sp.is_empty():

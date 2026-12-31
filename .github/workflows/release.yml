@@ -38,7 +38,15 @@ jobs:
             echo "ERROR: godot --headless --import timed out after 180s" >&2
             exit 1
           fi
-          tools/run_godot_tests.sh
+          SKIP_IMPORT_CHECK=1 tools/run_godot_tests.sh
+
+      - name: Put the version of the tag into the exe
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          full="${GITHUB_REF_NAME#v}"
+          grep -q "config/version=\"${full}\"" game/project.godot || { echo "Tag ${GITHUB_REF_NAME} does not match config/version in game/project.godot" >&2; exit 1; }
+          number="$(echo "$full" | sed 's/-.*//').0"
+          sed -i "s/^application\/\(file\|product\)_version=.*/application\/\1_version=\"${number}\"/" game/export_presets.example.cfg
 
       - name: Export single-threaded Web and Windows Desktop builds
         run: |
@@ -46,6 +54,8 @@ jobs:
           mkdir -p exports/web exports/windows
           godot --headless --path game --export-release "Web" "../exports/web/index.html"
           godot --headless --path game --export-release "Windows Desktop" "../exports/windows/HarborHook.exe"
+          test -s exports/windows/HarborHook.exe && test -s exports/windows/HarborHook.pck
+          node tools/check-web-budget.mjs --dir exports/web --prepare
 
       - name: Upload Web build artifact
         uses: actions/upload-artifact@v4
@@ -58,3 +68,29 @@ jobs:
         with:
           name: harbor-hook-windows
           path: exports/windows/
+
+  clean-machine:
+    name: Start the Windows build on a PC without Godot
+    needs: export
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/windows_smoke.ps1
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: harbor-hook-windows
+          path: build
+
+      - name: Open the menu, walk round the harbor, quit, read the logs
+        shell: pwsh
+        run: ./tools/windows_smoke.ps1 build smoke
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-smoke
+          path: smoke/

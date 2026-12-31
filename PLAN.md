@@ -1184,6 +1184,29 @@ branch (not a clean pair, CPU load varied): `m11` High 14.0–14.5 fps / 230 dra
 | `m11` | 111.2 → **121.2** (cap) | 75.0 → **85.7** (+14%) | 13.3 → **11.7** (-12%) | 16.1 → 19.9 | 182.8k → **144.0k** (-21%) |
 | `fishing` | 116.4 → **118.6** | 77.6 → **82.5** (+6%) | 12.9 → **12.1** | 17.0 → **14.5** (-15%) | 37.9k → **35.2k** (-7%) |
 
+**Release pass (#109, #306, measured 2026-12-31).** RTX 3050 laptop. Desktop: High, vsync off.
+Web: headless Chrome on the Intel iGPU, Low, two runs each. `m11_walk` is a tour of the Tier 4
+harbor on foot with the HUD on.
+
+| Bench | Desktop 1920×1080 fps avg / 1% low | Draws | Web 1280×720 fps avg / 1% low | Web freeze ms | Draws |
+| --- | --- | --- | --- | --- | --- |
+| `m11_walk` | 239 / 159 | 264 | 57.5 / 43.3 | 347 | 207 |
+| `m11_walk_night` | not run | - | 56.7 / 31.8 | 121 | 190 |
+| `m11` | not run | - | 51.9 / 31.4 | 45 | 182 |
+| `m11_hud` | 240 / 120 | 355 | 49.2 / 28.1 | 56 | 297 |
+| `fishing` | 160 / 69 | 205 | 58.0 / 38.0 | 55 | 252 |
+
+Desktop holds its budget, also in winter, storm and night with the HUD on (283-360 draws, 189+ fps).
+Management panels are not part of the 400-draw limit: the tour of all 13 peaks at 1404 draws and still
+runs at 222 fps on desktop. They are the next thing to look at if the web build has to get faster. **The web build on this iGPU still averages 49-58 fps, short of 60**;
+runs swing by about 10 fps, and this headless setup has measured slower than a normal browser
+window before (see the Tier 4 gate). Desktop on the iGPU was not measured again. Fixed on the way:
+the first landed fish froze the browser for 0.6-0.7 s (the catch card's own 3D scene compiled its
+shader then; `FishingHUD` now draws it once while it is built), and the map marks took 147 draw
+calls (`MapMarks` draws them from one sheet). Diorama benches now start sampling after the HUD has
+built its panels, so `m11_hud` numbers from before are not comparable. The fishing bench reports
+`freeze_at`.
+
 ### 15.4 Save
 
 - Schema **v2** with a migration from v1 (`user://harbor_save_v1.json` →
@@ -1496,6 +1519,12 @@ day/night views stay under 400.
 
 Total ≈ 35 weeks (~8 months at 8–10 h/week). If time runs short, cut in this
 order: branch harbors → aquarium → fleet beyond 2 boats → legendaries beyond 3.
+
+**M18, the release build (#107, #109, 2026-12-31).** Version `1.0.0-rc.1`. The main menu and the
+ending have a Credits page (`CreditsPage`, `data/credits.json`), and `tools/check-licenses.mjs`
+checks in CI that every shipped file is credited. The release workflow exports Windows with icon
+and version, then starts it on a fresh Windows machine (`tools/windows_smoke.ps1`). The Steam part
+(store page, capsule art, screenshots, trailer) waits in its own issue.
 
 ---
 

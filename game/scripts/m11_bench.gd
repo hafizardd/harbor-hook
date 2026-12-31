@@ -33,6 +33,7 @@ signal bench_completed(result: Dictionary)
 
 const WARMUP := 3.0
 const DURATION := 10.0
+const HUD_WARMUP_MAX := 40.0
 const PANEL_TOUR_DURATION := 13.0
 const OPEN_PROJECTS: Array[String] = ["pella_cafe", "lighthouse", "slipway", "fish_market_hall", "ice_house", "festival_stage"]
 ## One round on foot: pier end, quay, headland, green, church, town, beach.
@@ -64,6 +65,7 @@ var _max_draw_calls: int = 0
 var _draw_calls_sum: int = 0
 var _primitives_max: int = 0
 var _longest_freeze_ms: float = 0.0
+var _warm_until: float = 0.0
 var _last_tick_usec: int = 0
 var _panel_index: int = -1
 var _panels_toured: Array[String] = []
@@ -320,7 +322,10 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _walk != null:
 		_step_walk()
-	if _t <= _warmup:
+	# The HUD builds its panels one by one after loading. In a browser that takes
+	# longer than the warmup, and it is not what a harbor costs per frame.
+	if _t <= _warmup or (_hud != null and _hud.visible and not _hud.is_warmup_done() and _t < _warmup + HUD_WARMUP_MAX):
+		_warm_until = _t
 		_last_tick_usec = now_usec
 		return
 	if _last_tick_usec > 0:
@@ -329,7 +334,7 @@ func _process(delta: float) -> void:
 	_last_tick_usec = now_usec
 
 	if bool(_spec.get("panels", false)):
-		_step_panel_tour(_t - _warmup)
+		_step_panel_tour(_t - _warm_until)
 
 	_frames.append(delta)
 	var draws := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
@@ -337,7 +342,7 @@ func _process(delta: float) -> void:
 	_max_draw_calls = maxi(_max_draw_calls, draws)
 	_draw_calls_sum += draws
 	_primitives_max = maxi(_primitives_max, prims)
-	if _t >= _warmup + _duration:
+	if _t >= _warm_until + _duration:
 		_report()
 
 

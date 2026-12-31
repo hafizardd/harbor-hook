@@ -21,7 +21,7 @@ const SETUP_LOOK_LOCAL := Vector3(-1.10, -0.05, 0.0)
 
 var selected_look: String = LookCreator.STARTER
 var selected_level: String = SimDifficulty.SUGGESTED
-var current_view: String = "home" # "home", "new", "load", "settings", "help"
+var current_view: String = "home" # "home", "new", "load", "settings", "help", "credits"
 
 var _audio: HarborAudio
 var _menu_loading: bool = false
@@ -56,6 +56,8 @@ var _load_picker: SaveSlotPicker
 var _settings_page: SettingsPage
 var _level_line: Label
 var _help_page: HelpPage
+var _credits_page: CreditsPage
+var _credits_btn: Button
 
 @onready var _left_col: VBoxContainer = $SafeMargin/MenuLayout/LeftColumn
 @onready var _title_block: VBoxContainer = $SafeMargin/MenuLayout/LeftColumn/TitleBlock
@@ -109,6 +111,14 @@ func _ready() -> void:
 	_language_btn.pressed.connect(func() -> void: get_node("/root/Settings").call("next_language"))
 	_footer_row.add_child(_language_btn)
 	_refresh_language()
+	_credits_btn = Button.new()
+	_credits_btn.name = "CreditsBtn"
+	_credits_btn.text = "Credits"
+	_credits_btn.custom_minimum_size = mute_btn.custom_minimum_size
+	_style_quiet_button(_credits_btn, "")
+	_credits_btn.add_theme_font_size_override("font_size", 12)
+	_credits_btn.pressed.connect(func() -> void: show_view("credits"))
+	_footer_row.add_child(_credits_btn)
 
 	_refresh_continue_state()
 	_refresh_mute_label()
@@ -211,7 +221,7 @@ func show_view(view_name: String, play_sfx: bool = true) -> void:
 	_title_block.visible = is_home
 	_footer_row.visible = is_home
 	_sub_card.visible = not is_home
-	var tall_sub := view_name in ["settings", "help"]
+	var tall_sub := view_name in ["settings", "help", "credits"]
 	_top_spacer.size_flags_stretch_ratio = 0.9 if is_home else (0.35 if tall_sub else 0.5)
 	_bottom_spacer.size_flags_stretch_ratio = 1.2 if is_home else (0.35 if tall_sub else 0.5)
 	# Keep Settings/Help comfortable in width and let setup/load fit cleanly on the left.
@@ -228,6 +238,10 @@ func show_view(view_name: String, play_sfx: bool = true) -> void:
 		_help_page.open()
 	else:
 		_help_page.close()
+	if view_name == "credits":
+		_credits_page.open()
+	else:
+		_credits_page.close()
 
 	match view_name:
 		"home":
@@ -257,6 +271,8 @@ func show_view(view_name: String, play_sfx: bool = true) -> void:
 			_last_view_btn = settings_btn
 		"help":
 			_last_view_btn = help_btn
+		"credits":
+			_last_view_btn = _credits_btn
 
 	if not is_home and leaving != view_name:
 		_sub_card.reset_size()
@@ -492,6 +508,10 @@ func _build_sub_views() -> void:
 	_help_page = HelpPage.new()
 	_sub_body.add_child(_help_page)
 	_help_page.back_pressed.connect(func() -> void: show_view("home"))
+
+	_credits_page = CreditsPage.new()
+	_sub_body.add_child(_credits_page)
+	_credits_page.back_pressed.connect(func() -> void: show_view("home"))
 
 
 func _build_new_harbor_view() -> void:

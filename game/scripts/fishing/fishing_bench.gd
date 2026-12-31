@@ -39,6 +39,7 @@ var _max_draw_calls: int = 0
 var _draw_calls_sum: int = 0
 var _primitives_max: int = 0
 var _longest_freeze_ms: float = 0.0
+var _freeze_at: String = "" # what went on in the longest freeze
 var _last_tick_usec: int = 0
 var _max_fish: int = 0
 var _phase_t: float = 0.0
@@ -207,7 +208,9 @@ func _process(delta: float) -> void:
 		return
 	if _last_tick_usec > 0:
 		var wall_ms := float(now_usec - _last_tick_usec) / 1000.0
-		_longest_freeze_ms = maxf(_longest_freeze_ms, wall_ms)
+		if wall_ms > _longest_freeze_ms:
+			_longest_freeze_ms = wall_ms
+			_freeze_at = "%s +%.2fs, %.1fs in" % [STATE_NAMES[_prev_state] if _prev_state >= 0 else "", _phase_t, _t]
 	_last_tick_usec = now_usec
 
 	_drive(delta)
@@ -281,6 +284,7 @@ func _report() -> void:
 		"frame_ms_max": float(stats["frame_ms_max"]),
 		"load_ms": _load_ms,
 		"longest_freeze_ms": snappedf(longest, 0.1),
+		"freeze_at": _freeze_at,
 		"draw_calls_max": _max_draw_calls,
 		"draw_calls_avg": snappedf(float(_draw_calls_sum) / float(maxi(n, 1)), 0.1),
 		"primitives_max": _primitives_max,

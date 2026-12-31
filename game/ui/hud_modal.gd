@@ -45,6 +45,7 @@ var _buttons: BoxContainer
 var _footer: HBoxContainer
 var _settings_page: SettingsPage
 var _help_page: HelpPage
+var _credits_page: CreditsPage
 var _menu: HarborMenu
 var _quest: QuestCompleteCard
 var _stage: VBoxContainer # the whole screen, for the stove
@@ -114,6 +115,9 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 	_settings_page.sim = sim
 	mv.add_child(_settings_page)
 	_settings_page.back_pressed.connect(close_pages)
+	_credits_page = CreditsPage.new()
+	mv.add_child(_credits_page)
+	_credits_page.back_pressed.connect(close_pages)
 	_help_page = HelpPage.new()
 	_help_page.can_replay = true
 	mv.add_child(_help_page)
@@ -269,13 +273,20 @@ func _open_page(open_page: Callable) -> void:
 	refit()
 
 
-## Back to the pause menu. False when neither settings nor help are open.
+## Back to the pause menu, or to the ending behind the credits. False when no page
+## is open.
 func close_pages() -> bool:
 	var from := "MenuSettings" if _settings_page.visible else "MenuHelp"
 	if _settings_page.visible:
 		_settings_page.close()
 	elif _help_page.visible:
 		_help_page.close()
+	elif _credits_page.visible:
+		_credits_page.close()
+		_show_menu_parts(true)
+		refit()
+		_focus_first.call_deferred()
+		return true
 	else:
 		return false
 	if _is_harbor_menu:
@@ -791,11 +802,7 @@ func show_ending_modal(result: Dictionary) -> void:
 		)
 		ng_btn.name = "EndingNGPlusBtn"
 		ng_btn.tooltip_text = "Start over and keep your Logbook and perks"
-	_add_quiet("Credits", func() -> void:
-		visible = false
-		hud.show_journal()
-		hud.show_toast("Harbor Hook Credits: Created for Skarra Isle. Thank you for playing!")
-	).name = "EndingCreditsBtn"
+	_add_quiet("Credits", _open_page.bind(_credits_page.open)).name = "EndingCreditsBtn"
 
 
 ## The demo ends here. No way back to the harbor, only out.
