@@ -55,6 +55,7 @@ var stage: CutsceneStage
 var festival: FestivalDay
 
 var _on: bool = false
+var _in_handoff: bool = false
 var _spots: Array[Dictionary] = [] # places that never move: {id, at, name, detail, action}
 var _near: Dictionary = {}
 var _look_t: float = 0.0
@@ -166,12 +167,20 @@ func set_on_foot(on: bool, quiet: bool = false) -> void:
 		hud.show_toast("Walk with W A S D or a click, hold Shift to run, press E to talk. R goes back to the view from above.")
 
 
+## Hides the walker while the camera is still swooping into the fishing view.
+func set_in_handoff(on: bool) -> void:
+	if _in_handoff == on:
+		return
+	_in_handoff = on
+	sync()
+
+
 ## Shows the right one of the walker and the camera's own view. Call it when the
 ## view, the harbor or a scene changes.
 func sync() -> void:
 	if festival.is_racing():
 		return # in the boat
-	var here := _on and sim.is_home_view() and rig.mode == DioramaCamera.ViewMode.DIORAMA and not hud.get_cutscene_player().is_playing()
+	var here := _on and not _in_handoff and sim.is_home_view() and rig.mode == DioramaCamera.ViewMode.DIORAMA and not hud.get_cutscene_player().is_playing()
 	if here == walker.visible and here == rig.is_following():
 		return
 	walker.visible = here
@@ -204,6 +213,7 @@ func set_paused(on: bool) -> void:
 
 func _process(delta: float) -> void:
 	if rig.mode == DioramaCamera.ViewMode.FISHING:
+		sync()
 		if _tag.visible:
 			_tag.visible = false
 		return # nobody sees the town from the water

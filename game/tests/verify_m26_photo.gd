@@ -429,6 +429,33 @@ func _test_catch() -> void:
 		_photo.close()
 		_scene.call("enter_view", "diorama")
 		await _frames(60)
+	# Fishing started while on foot must hide the walker so catch photo mode doesn't show two owners.
+	var walk: HarborWalk = _scene.call("get_walk")
+	var was_on_foot: bool = walk.is_on_foot()
+	var old_spot: Vector2 = walk.walker.spot()
+	var harbor_angler: Node3D = _scene.get("_angler_root")
+	walk.set_on_foot(true, true)
+	walk.walker.place(Vector2(4.2, 6.6))
+	await _frames(2)
+	_assert(walk.walker.visible, "the walker shows on the finger pier before fishing")
+	_scene.call("enter_view", "fishing", {"mode": "pier"})
+	await _frames(6)
+	_assert(not walk.walker.visible, "the walker hides while fishing from the pier")
+	_assert(not harbor_angler.visible, "the posed harbor angler hides while fishing from the pier")
+	var fishing_on_foot: Fishing3D = _scene.get("_fishing")
+	fishing_on_foot.controller.last_entry = {"species_id": "mackerel", "species_name": "Mackerel", "length_cm": 34.0, "weight_kg": 0.6, "morph": "normal", "grade": "A"}
+	fishing_on_foot.controller._set_state(FishingController.State.RESULT)
+	fishing_on_foot.hud.show_result(fishing_on_foot.controller.last_entry)
+	await _frames(2)
+	await _key(KEY_K)
+	_assert(_photo.is_open(), "K opens catch photo mode when fishing started on foot")
+	_assert(not walk.walker.visible and not harbor_angler.visible and fishing_on_foot.view.angler.visible, "only the posing angler appears in the catch photo")
+	_photo.close()
+	_scene.call("enter_view", "diorama")
+	await _frames(6)
+	_assert(walk.walker.visible and not harbor_angler.visible, "the walker comes back when returning from fishing on foot")
+	walk.walker.place(old_spot)
+	walk.set_on_foot(was_on_foot, true)
 
 
 func _test_leaving_open() -> void:
