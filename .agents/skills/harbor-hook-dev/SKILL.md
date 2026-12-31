@@ -86,7 +86,12 @@ Logs go to `game/.godot/test-logs/`.
 - New feature: add checks to the current milestone's `verify_m<N>_*.gd` file (or a
   new one), in the same style.
 - Before a release, also run the leak test on a real renderer:
-  `GODOT_ARGS="--rendering-driver opengl3" tools/run_godot_tests.sh verify_exit_clean`.
+  `GODOT_ARGS="--rendering-driver opengl3" tools/run_godot_tests.sh verify_exit_clean`,
+  on Windows through `tools/godot_hidden.ps1 -Command "..."` (runs any command on the hidden desktop).
+- A new asset needs a row in `game/assets/CREDITS.md`, and its author a line in
+  `game/data/credits.json` (the in-game Credits page). `node tools/check-licenses.mjs` checks both; CI runs it.
+- Exports strip the whitespace from data files (`game/addons/slim_data`), so JSON can stay
+  readable in the repo. The demo pack has about 100 KB left under its 7 MB limit.
 
 ## 4. Godot pitfalls that have broken this project before
 
@@ -187,6 +192,7 @@ skill checklist). Put screenshots in a temp folder, not in the repo.
   - diorama: `m11_hud`, `m11_night_hud`, `m11_tier1`, `m11_spring|summer|autumn|winter`
     (HUD visible) and `..._3d` (HUD hidden), `m11_storm`, `m11_storm_3d`, `m11_fog`,
     `m11_panels` (tours all 13 management panels), `m11_saltbridge`, `m11_kestrel`.
+  - on foot: `m11_walk`, `m11_walk_night` (a tour of the harbor with the HUD on; `places_reached`).
   - fishing: `fishing_pier`, `fishing_deep`, `fishing_hud_off`.
   Overrides: `--bench-warmup=<s>`, `--bench-duration=<s>`, `--bench-preset=low|medium|high`
   (web: `?bench_warmup=`, `?bench_duration=`, `?bench_preset=`; presets are not saved).

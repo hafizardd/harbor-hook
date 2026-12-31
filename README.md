@@ -90,21 +90,23 @@ godot --headless --path game -s res://tools/balance_run.gd -- <out_dir> angler|c
 
 - **M21 screenshots (lighthouse, crew at work, clue card):** `powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/capture_m21.gd <out_dir> 1280 720`
 
-- **Automated Web + Windows Release CI:** push a version tag (`v*`) or run [`.github/workflows/release.yml`](.github/workflows/release.yml) via `workflow_dispatch` to run every test and export Web + Windows artifacts.
+- **Automated Web + Windows Release CI:** push a version tag (`v*`) or run [`.github/workflows/release.yml`](.github/workflows/release.yml) via `workflow_dispatch` to run every test and export Web + Windows artifacts. A second job then starts the exported game on a fresh Windows machine without Godot (`tools/windows_smoke.ps1`): the menu, then a walk around a Tier 4 harbor. The `windows-smoke` artifact has its screenshot and logs.
 
 - **QA:** plan and player brief are in [docs/qa/](docs/qa/test-plan.md). `tools/qa_suite.sh <out_dir> 3` runs the suite in parallel with its own profiles; `node tools/qa_play.mjs` plays the real game hidden, by mouse, keyboard and screenshots.
 
 ### Release checklist
 
 1. `tools/run_godot_tests.sh` passes (headless, dummy renderer).
-2. **Exit-leak check on a real renderer.** Headless uses a dummy renderer, so before each release also run the exit test locally with OpenGL (opens a window for a few seconds):
+2. **Exit-leak check on a real renderer.** Headless uses a dummy renderer, so before each release also run the exit test locally with OpenGL. On Windows, run it on the hidden desktop with `tools/godot_hidden.ps1 -Command "..."` (otherwise a window opens for a few seconds):
 
    ```bash
    GODOT=/path/to/godot_console GODOT_ARGS="--rendering-driver opengl3" tools/run_godot_tests.sh verify_exit_clean
    ```
 
 3. Bug sweep (see [Bug-sweep checklist](#bug-sweep-checklist)).
-4. Tag `vX.Y.Z` and push; download the Web and Windows artifacts from the release workflow.
+4. `node tools/check-licenses.mjs` passes: every shipped file has a row in `game/assets/CREDITS.md` and every credited author is on the Credits page (`game/data/credits.json`).
+5. Set `config/version` in `game/project.godot` to the same version as the tag; the release workflow stops when they differ.
+6. Tag `vX.Y.Z` and push; download the Web and Windows artifacts from the release workflow.
 
 - **Fishing benchmark (#18):** open the web build as `index.html?bench=fishing`, or run desktop with `godot --path game -- --bench=fishing`. The game skips the menu, plays a boat day by itself for 23 s and reports `HARBOR_BENCH {fps_avg, fps_1pct_low, draw_calls_max, ...}` in the console (and `window.harborBench` on web). It never saves. Results so far are in PLAN.md §15.3.
 - **M11 Tier 4 benchmark (#53):** open `index.html?bench=m11` (web) or run desktop with `godot --path game -- --bench=m11`. It builds a Tier 4 port (plots E–H built, 6 town projects open, 2 staff) and prints `HARBOR_BENCH` with `draw_calls_max`, `fps_avg` and `fps_1pct_low` (also `window.harborBench` on web). `godot --path game --rendering-driver opengl3 -s res://tools/capture_m11.gd -- <out_dir>` prints `M11_PERF` (3D and HUD totals) plus screenshots. Results are in PLAN.md §15.3; web builds start on Low effects so integrated GPUs keep their frame rate.
@@ -133,8 +135,8 @@ node tools/export-assets.mjs
 Run before closing each milestone and before every release (PLAN.md v4 section 16, B3):
 
 - [ ] `tools/run_godot_tests.sh` passes, and the exit-leak test passes with `--rendering-driver opengl3`.
-- [ ] Play one full in-game year at 3× speed: events, all four festivals and the year-end review all appear and can be closed.
-- [ ] Save, quit and load **mid-trip**: the boat is still at sea, the crew are still marked at sea, and the trip lands.
+- [ ] Play one full in-game year at 3× speed (`verify_m46_full_year` does this in about a minute): events, all four festivals and the year-end review all appear and can be closed.
+- [ ] Save, quit and load **mid-trip** (`verify_m46_full_year` covers it): the boat is still at sea, the crew are still marked at sea, and the trip lands.
 - [ ] Load the newest save with **Continue** from the main menu; load each slot and the autosave from the Save & Load panel.
 - [ ] Resize the window to 1280×720 and 2560×1440: no HUD overlap, panels fit.
 - [ ] Web build: the browser console shows no errors; a save survives a page reload.
