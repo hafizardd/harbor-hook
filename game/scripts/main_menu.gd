@@ -57,6 +57,7 @@ var _settings_page: SettingsPage
 var _level_line: Label
 var _help_page: HelpPage
 var _credits_page: CreditsPage
+var _credits_layer: ColorRect # dims the menu behind the noticeboard
 var _credits_btn: Button
 
 @onready var _left_col: VBoxContainer = $SafeMargin/MenuLayout/LeftColumn
@@ -203,7 +204,7 @@ func _input(event: InputEvent) -> void:
 func _go_back() -> void:
 	if current_view == "new" and _harbor_step.visible:
 		show_new_step(1)
-	else:
+	elif not _credits_page.step_back():
 		show_view("home")
 
 
@@ -220,8 +221,9 @@ func show_view(view_name: String, play_sfx: bool = true) -> void:
 	_nav_col.visible = is_home
 	_title_block.visible = is_home
 	_footer_row.visible = is_home
-	_sub_card.visible = not is_home
-	var tall_sub := view_name in ["settings", "help", "credits"]
+	_sub_card.visible = not is_home and view_name != "credits"
+	_credits_layer.visible = view_name == "credits"
+	var tall_sub := view_name in ["settings", "help"]
 	_top_spacer.size_flags_stretch_ratio = 0.9 if is_home else (0.35 if tall_sub else 0.5)
 	_bottom_spacer.size_flags_stretch_ratio = 1.2 if is_home else (0.35 if tall_sub else 0.5)
 	# Keep Settings/Help comfortable in width and let setup/load fit cleanly on the left.
@@ -274,7 +276,10 @@ func show_view(view_name: String, play_sfx: bool = true) -> void:
 		"credits":
 			_last_view_btn = _credits_btn
 
-	if not is_home and leaving != view_name:
+	if view_name == "credits":
+		if leaving != view_name and not HudMotion.is_reduced(self):
+			HudMotion.pop_in(_credits_page, 0.0)
+	elif not is_home and leaving != view_name:
 		_sub_card.reset_size()
 		_sub_card.reset_size.call_deferred()
 		if not HudMotion.is_reduced(self):
@@ -510,7 +515,16 @@ func _build_sub_views() -> void:
 	_help_page.back_pressed.connect(func() -> void: show_view("home"))
 
 	_credits_page = CreditsPage.new()
-	_sub_body.add_child(_credits_page)
+	_credits_layer = ColorRect.new()
+	_credits_layer.name = "CreditsLayer"
+	_credits_layer.color = Color(0.05, 0.11, 0.15, 0.55)
+	_credits_layer.visible = false
+	_credits_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_credits_layer)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_credits_layer.add_child(center)
+	center.add_child(_credits_page)
 	_credits_page.back_pressed.connect(func() -> void: show_view("home"))
 
 

@@ -265,6 +265,12 @@ func open_help() -> void:
 	_open_page(_help_page.open)
 
 
+## The credits bring their own noticeboard, wider than any popup.
+func _open_credits() -> void:
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_open_page(_credits_page.open)
+
+
 func _open_page(open_page: Callable) -> void:
 	_show_menu_parts(false)
 	_menu.close()
@@ -283,6 +289,8 @@ func close_pages() -> bool:
 		_help_page.close()
 	elif _credits_page.visible:
 		_credits_page.close()
+		remove_theme_stylebox_override("panel")
+		custom_minimum_size.x = POPUP_WIDTH
 		_show_menu_parts(true)
 		refit()
 		_focus_first.call_deferred()
@@ -303,7 +311,7 @@ func go_back() -> bool:
 			if game.has_method("step_back"):
 				return bool(game.call("step_back"))
 		return false
-	if close_pages() or (_is_harbor_menu and _menu.go_back()):
+	if _credits_page.step_back() or close_pages() or (_is_harbor_menu and _menu.go_back()):
 		return true
 	if _dismiss_btn == null:
 		return false
@@ -802,7 +810,7 @@ func show_ending_modal(result: Dictionary) -> void:
 		)
 		ng_btn.name = "EndingNGPlusBtn"
 		ng_btn.tooltip_text = "Start over and keep your Logbook and perks"
-	_add_quiet("Credits", _open_page.bind(_credits_page.open)).name = "EndingCreditsBtn"
+	_add_quiet("Credits", _open_credits).name = "EndingCreditsBtn"
 
 
 ## The demo ends here. No way back to the harbor, only out.

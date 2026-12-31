@@ -326,6 +326,10 @@ func _look_at_menu() -> void:
 		menu.call("show_view", view, false)
 		await _frames(3)
 		_look("main menu " + view)
+	for which: String in CreditsPage.LICENSES:
+		(menu.find_child("CreditsPage", true, false) as CreditsPage).show_license(which)
+		await _frames(2)
+		_look("main menu license " + which)
 	menu.queue_free()
 	await _frames(3)
 

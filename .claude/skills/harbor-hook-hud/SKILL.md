@@ -19,6 +19,7 @@ shared harbor kit (reference mockups: `docs/mockups/ui-redesign/`):
 | **Net Loft** (Gear) | Pegboard with paper tags; a red tackle box for the lures | `pegboard + tackle box` |
 | **Logbook** | Open leather book over the harbor, no panel around it; index tabs, ribbon, folded corners | drawn in code, `LogbookArt` |
 | **Quest Journal** | Spiral-bound notebook with a red cloth cover, lined paper and four index tabs on the right edge | drawn in code, `PaperKit` |
+| **Credits** | Noticeboard with a pinned note per maker, 1168x640, over the main menu or the ending | `wood_frame` + `cork` + `paper`, `CreditsPage` |
 | **Sea Chart** | Folded paper chart, a paper slip and a boat tray on a wooden table | `chart_table` + `sea_chart.png`, `SeaChartArt` |
 
 The **top bar, dock, camera pill, and fishing screen stay as they are** (approved
