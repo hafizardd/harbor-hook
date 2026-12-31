@@ -84,6 +84,7 @@ func _run_checks() -> void:
 		(modal.find_child("EndingCreditsBtn", true, false) as Button).pressed.emit()
 		await process_frame
 		_assert((modal.find_child("CreditsPage", true, false) as Control).visible, "Credits open over the ending")
+		await _test_credits(modal)
 		_assert(modal.go_back() and modal.visible and (modal.find_child("EndingNGPlusBtn", true, false) as Button).is_visible_in_tree(), "and Esc leads back to its choices")
 
 		# After ending is reached, EndingGuide IS shown in TownPanel Restoration tab
@@ -129,3 +130,36 @@ func _finish() -> void:
 			app.call("quit", 1)
 		else:
 			quit(1)
+
+
+## The noticeboard: both makers, everything on it inside its note, and the licenses
+## one step deeper.
+func _test_credits(modal: HudModal) -> void:
+	await process_frame
+	await process_frame
+	var page := modal.find_child("CreditsPage", true, false) as CreditsPage
+	var texts: PackedStringArray = []
+	for lbl: Label in page.find_children("*", "Label", true, false):
+		texts.append(lbl.text)
+	for who: String in ["hafizardd", "Andhiki", "Kenney", "Quaternius", "Nunito", "Godot Engine"]:
+		_assert(who in texts, "The credits name %s" % who)
+	_assert(page.size.is_equal_approx(CreditsPage.BOARD), "The noticeboard keeps its size, it is %s" % page.size)
+	for note in page.find_child("CreditsNotes", true, false).get_children():
+		for col in note.find_children("*", "VBoxContainer", false, false):
+			_assert((col as Control).size.y <= (note as Control).size.y - 36.0 + 0.5, "Text stays on its note: %s" % str((col.get_child(0) as Control).get("text")))
+	(page.find_child("LicensesBtn", true, false) as Button).pressed.emit()
+	await process_frame
+	var legal := page.find_child("LicenseText", true, false) as Label
+	_assert(legal != null and legal.text.contains("SIL OPEN FONT LICENSE"), "The font license is there in full")
+	(page.find_child("License_engine", true, false) as Button).pressed.emit()
+	await process_frame
+	await process_frame
+	legal = page.find_child("LicenseText", true, false) as Label
+	_assert(legal != null and legal.text.contains("Permission is hereby granted"), "and the engine license")
+	var scroll := page.find_child("CreditsScroll", true, false) as ScrollContainer
+	var key := InputEventAction.new()
+	key.action = "ui_down"
+	key.pressed = true
+	page._input(key)
+	_assert(scroll.scroll_vertical > 0, "The keyboard scrolls it")
+	_assert(modal.go_back() and page.visible and (page.find_child("CreditsNotes", true, false) as Control).visible, "Esc leads from the licenses to the notes")

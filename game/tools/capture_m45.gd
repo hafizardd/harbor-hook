@@ -1,5 +1,5 @@
 extends SceneTree
-## Dev-only: the main menu with its footer, and the credits top, bottom and unfolded.
+## Dev-only: the main menu with its footer, the credits board and both licenses.
 ## godot_hidden.ps1 res://tools/capture_m45.gd <out_dir> [w h] [locale]
 
 
@@ -23,11 +23,9 @@ func _run() -> void:
 	await create_timer(0.6).timeout
 	await _shot(args[0], "credits")
 	var page := menu.find_child("CreditsPage", true, false) as CreditsPage
-	(page.find_child("License_ofl", true, false) as Button).button_pressed = true
-	await process_frame
-	await process_frame
-	(page.find_child("CreditsScroll", true, false) as ScrollContainer).scroll_vertical = 420
-	await _shot(args[0], "credits_license")
+	for which: String in CreditsPage.LICENSES:
+		page.show_license(which)
+		await _shot(args[0], "credits_" + which)
 	menu.queue_free()
 	await process_frame
 	print("M45_CAPTURE_OK")

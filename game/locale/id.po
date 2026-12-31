@@ -14462,38 +14462,38 @@ msgstr "Belum ada misi yang dipilih. Lihat Jurnal Misi."
 msgid "Side quest"
 msgstr "Misi sampingan"
 
-msgid "Characters, boats, nature, food and tools"
-msgstr "Tokoh, kapal, alam, makanan, dan peralatan"
-
 msgid "Design, code and art direction"
 msgstr "Desain, kode, dan arahan seni"
-
-msgid "Fish shapes for reference"
-msgstr "Acuan bentuk ikan"
 
 msgid "Fonts"
 msgstr "Huruf"
 
-msgid "Lowpoly Animated Fish. Free for everyone (CC0)."
-msgstr "Lowpoly Animated Fish. Bebas dipakai siapa saja (CC0)."
-
-msgid "Mini Characters, Watercraft Kit, Survival Kit, Pirate Kit, Food Kit and Nature Kit. Free for everyone (CC0)."
-msgstr "Mini Characters, Watercraft Kit, Survival Kit, Pirate Kit, Food Kit, dan Nature Kit. Bebas dipakai siapa saja (CC0)."
-
 msgid "Models and sounds"
 msgstr "Model dan suara"
-
-msgid "RPG Audio and Impact Sounds. Free for everyone (CC0)."
-msgstr "RPG Audio dan Impact Sounds. Bebas dipakai siapa saja (CC0)."
-
-msgid "The game"
-msgstr "Gimnya"
 
 msgid "Written for this game with AI help (Claude) and played with FluidSynth and the GeneralUser GS sound bank by S. Christian Collins."
 msgstr "Dibuat untuk gim ini dengan bantuan AI (Claude), dimainkan dengan FluidSynth dan bank suara GeneralUser GS karya S. Christian Collins."
 
-msgid "Read the license"
-msgstr "Baca lisensinya"
-
 msgid "Version %s"
 msgstr "Versi %s"
+
+msgid "Code, performance and fish art"
+msgstr "Kode, performa, dan gambar ikan"
+
+msgid "Fish shapes"
+msgstr "Bentuk ikan"
+
+msgid "People, boats, nature, food, tools and sound effects"
+msgstr "Orang, kapal, alam, makanan, peralatan, dan efek suara"
+
+msgid "Free for everyone (CC0)"
+msgstr "Bebas dipakai siapa saja (CC0)"
+
+msgid "Licenses"
+msgstr "Lisensi"
+
+msgid "Now playing"
+msgstr "Sedang diputar"
+
+msgid "Read the licenses"
+msgstr "Baca lisensinya"

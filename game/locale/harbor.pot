@@ -375,7 +375,7 @@ msgid "Trophy Broker"
 msgstr ""
 
 #: data/credits.json
-msgid "Characters, boats, nature, food and tools"
+msgid "Code, performance and fish art"
 msgstr ""
 
 #: data/credits.json
@@ -387,7 +387,7 @@ msgid "Engine"
 msgstr ""
 
 #: data/credits.json
-msgid "Fish shapes for reference"
+msgid "Fish shapes"
 msgstr ""
 
 #: data/credits.json
@@ -395,31 +395,19 @@ msgid "Fonts"
 msgstr ""
 
 #: data/credits.json
-msgid "Lowpoly Animated Fish. Free for everyone (CC0)."
-msgstr ""
-
-#: data/credits.json
-msgid "Mini Characters, Watercraft Kit, Survival Kit, Pirate Kit, Food Kit and Nature Kit. Free for everyone (CC0)."
+msgid "Free for everyone (CC0)"
 msgstr ""
 
 #: data/credits.json
 msgid "Models and sounds"
 msgstr ""
 
-#: data/credits.json ui/settings_page.gd
+#: data/credits.json ui/credits_page.gd ui/settings_page.gd
 msgid "Music"
 msgstr ""
 
 #: data/credits.json
-msgid "RPG Audio and Impact Sounds. Free for everyone (CC0)."
-msgstr ""
-
-#: data/credits.json ui/settings_page.gd
-msgid "Sound effects"
-msgstr ""
-
-#: data/credits.json
-msgid "The game"
+msgid "People, boats, nature, food, tools and sound effects"
 msgstr ""
 
 #: data/credits.json
@@ -13671,7 +13659,15 @@ msgid "Warming up"
 msgstr ""
 
 #: ui/credits_page.gd
-msgid "Read the license"
+msgid "Licenses"
+msgstr ""
+
+#: ui/credits_page.gd
+msgid "Now playing"
+msgstr ""
+
+#: ui/credits_page.gd
+msgid "Read the licenses"
 msgstr ""
 
 #: ui/credits_page.gd ui/hud_modal.gd
@@ -18504,6 +18500,10 @@ msgstr ""
 
 #: ui/settings_page.gd
 msgid "Sound"
+msgstr ""
+
+#: ui/settings_page.gd
+msgid "Sound effects"
 msgstr ""
 
 #: ui/settings_page.gd

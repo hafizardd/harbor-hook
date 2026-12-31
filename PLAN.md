@@ -1521,7 +1521,8 @@ Total ≈ 35 weeks (~8 months at 8–10 h/week). If time runs short, cut in this
 order: branch harbors → aquarium → fleet beyond 2 boats → legendaries beyond 3.
 
 **M18, the release build (#107, #109, 2026-12-31).** Version `1.0.0-rc.1`. The main menu and the
-ending have a Credits page (`CreditsPage`, `data/credits.json`), and `tools/check-licenses.mjs`
+ending have a Credits page (`CreditsPage`, `data/credits.json`): a harbor noticeboard with a pinned
+note for each maker, and the font and engine licenses one step deeper. Also, `tools/check-licenses.mjs`
 checks in CI that every shipped file is credited. The release workflow exports Windows with icon
 and version, then starts it on a fresh Windows machine (`tools/windows_smoke.ps1`). The Steam part
 (store page, capsule art, screenshots, trailer) waits in its own issue.
