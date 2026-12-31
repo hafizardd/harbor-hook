@@ -374,6 +374,58 @@ msgstr ""
 msgid "Trophy Broker"
 msgstr ""
 
+#: data/credits.json
+msgid "Characters, boats, nature, food and tools"
+msgstr ""
+
+#: data/credits.json
+msgid "Design, code and art direction"
+msgstr ""
+
+#: data/credits.json ids ui/boat_blueprint_view.gd
+msgid "Engine"
+msgstr ""
+
+#: data/credits.json
+msgid "Fish shapes for reference"
+msgstr ""
+
+#: data/credits.json
+msgid "Fonts"
+msgstr ""
+
+#: data/credits.json
+msgid "Lowpoly Animated Fish. Free for everyone (CC0)."
+msgstr ""
+
+#: data/credits.json
+msgid "Mini Characters, Watercraft Kit, Survival Kit, Pirate Kit, Food Kit and Nature Kit. Free for everyone (CC0)."
+msgstr ""
+
+#: data/credits.json
+msgid "Models and sounds"
+msgstr ""
+
+#: data/credits.json ui/settings_page.gd
+msgid "Music"
+msgstr ""
+
+#: data/credits.json
+msgid "RPG Audio and Impact Sounds. Free for everyone (CC0)."
+msgstr ""
+
+#: data/credits.json ui/settings_page.gd
+msgid "Sound effects"
+msgstr ""
+
+#: data/credits.json
+msgid "The game"
+msgstr ""
+
+#: data/credits.json
+msgid "Written for this game with AI help (Claude) and played with FluidSynth and the GeneralUser GS sound bank by S. Christian Collins."
+msgstr ""
+
 #: data/crew_perks.json
 msgid "Always brewing: morale decay from long shifts -50%."
 msgstr ""
@@ -9830,10 +9882,6 @@ msgstr ""
 msgid "Dishes"
 msgstr ""
 
-#: ids ui/boat_blueprint_view.gd ui/hud_modal.gd
-msgid "Engine"
-msgstr ""
-
 #: ids sim/species_db.gd
 msgid "Epic"
 msgstr ""
@@ -11670,7 +11718,7 @@ msgstr ""
 msgid "You know the way now. Open on the bar below: %s"
 msgstr ""
 
-#: scripts/main_menu.gd ui/harbor_menu.gd ui/help_page.gd
+#: scripts/main_menu.gd ui/credits_page.gd ui/harbor_menu.gd
 msgid "Back (Esc)"
 msgstr ""
 
@@ -11680,6 +11728,10 @@ msgstr ""
 
 #: scripts/main_menu.gd
 msgid "Choose a saved harbor (Slots 1-3 or Autosave)"
+msgstr ""
+
+#: scripts/main_menu.gd ui/credits_page.gd ui/hud_modal.gd
+msgid "Credits"
 msgstr ""
 
 #: scripts/main_menu.gd ui/settings_page.gd
@@ -13618,6 +13670,18 @@ msgstr ""
 msgid "Warming up"
 msgstr ""
 
+#: ui/credits_page.gd
+msgid "Read the license"
+msgstr ""
+
+#: ui/credits_page.gd ui/hud_modal.gd
+msgid "Thank you for playing!"
+msgstr ""
+
+#: ui/credits_page.gd
+msgid "Version %s"
+msgstr ""
+
 #: ui/dialogue_box.gd
 msgid "A letter"
 msgstr ""
@@ -13927,10 +13991,6 @@ msgid "Council lanterns"
 msgstr ""
 
 #: ui/hud_modal.gd
-msgid "Credits"
-msgstr ""
-
-#: ui/hud_modal.gd
 msgid "Crew XP"
 msgstr ""
 
@@ -14004,10 +14064,6 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "Harbor Event"
-msgstr ""
-
-#: ui/hud_modal.gd
-msgid "Harbor Hook Credits: Created for Skarra Isle. Thank you for playing!"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -14244,10 +14300,6 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "Tell us what you think"
-msgstr ""
-
-#: ui/hud_modal.gd
-msgid "Thank you for playing!"
 msgstr ""
 
 #: ui/hud_modal.gd
@@ -18427,10 +18479,6 @@ msgid "Medium"
 msgstr ""
 
 #: ui/settings_page.gd
-msgid "Music"
-msgstr ""
-
-#: ui/settings_page.gd
 msgid "Mute all sound"
 msgstr ""
 
@@ -18456,10 +18504,6 @@ msgstr ""
 
 #: ui/settings_page.gd
 msgid "Sound"
-msgstr ""
-
-#: ui/settings_page.gd
-msgid "Sound effects"
 msgstr ""
 
 #: ui/settings_page.gd

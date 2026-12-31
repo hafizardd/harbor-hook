@@ -36,6 +36,9 @@ jobs:
       - name: Check that every text is listed for translation
         run: node tools/i18n-collect.mjs --check
 
+      - name: Check that every shipped asset has a credit and a license
+        run: node tools/check-licenses.mjs
+
       - name: Check inline HTML scripts and verify asset manifest
         run: |
           node -e '

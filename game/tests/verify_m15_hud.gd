@@ -81,6 +81,10 @@ func _run_checks() -> void:
 		_assert(modal.find_child("EndingCreditsBtn", true, false) != null, "EndingCreditsBtn exists")
 		_assert(modal.find_child("EndingEndlessBtn", true, false) != null, "EndingEndlessBtn exists")
 		_assert(modal.find_child("EndingNGPlusBtn", true, false) != null, "EndingNGPlusBtn exists for Ending C")
+		(modal.find_child("EndingCreditsBtn", true, false) as Button).pressed.emit()
+		await process_frame
+		_assert((modal.find_child("CreditsPage", true, false) as Control).visible, "Credits open over the ending")
+		_assert(modal.go_back() and modal.visible and (modal.find_child("EndingNGPlusBtn", true, false) as Button).is_visible_in_tree(), "and Esc leads back to its choices")
 
 		# After ending is reached, EndingGuide IS shown in TownPanel Restoration tab
 		modal.visible = false

@@ -9,6 +9,7 @@
 
 # Binary assets
 *.png binary
+*.ico binary
 *.jpg binary
 *.jpeg binary
 *.webp binary

@@ -1,0 +1,21 @@
+{
+  "sections": [
+    {"title": "The game", "rows": [
+      {"title": "Design, code and art direction", "credit": "hafizardd"},
+      {"title": "Music", "credit": "Harbor Hook Original Soundtrack", "note": "Written for this game with AI help (Claude) and played with FluidSynth and the GeneralUser GS sound bank by S. Christian Collins."}
+    ]},
+    {"title": "Models and sounds", "rows": [
+      {"title": "Characters, boats, nature, food and tools", "credit": "Kenney (kenney.nl)", "note": "Mini Characters, Watercraft Kit, Survival Kit, Pirate Kit, Food Kit and Nature Kit. Free for everyone (CC0)."},
+      {"title": "Sound effects", "credit": "Kenney (kenney.nl)", "note": "RPG Audio and Impact Sounds. Free for everyone (CC0)."},
+      {"title": "Fish shapes for reference", "credit": "Quaternius (quaternius.com)", "note": "Lowpoly Animated Fish. Free for everyone (CC0)."}
+    ]},
+    {"title": "Fonts", "license": "ofl", "rows": [
+      {"credit": "Nunito", "legal": "Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)"},
+      {"credit": "Alfa Slab One", "legal": "Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl | info@jmsole.cl), with Reserved Font Name \"Alfa Slab\"."},
+      {"credit": "Patrick Hand", "legal": "Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)"}
+    ]},
+    {"title": "Engine", "license": "engine", "rows": [
+      {"credit": "Godot Engine (godotengine.org)", "legal": "Copyright (c) 2014-present Godot Engine contributors. Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur."}
+    ]}
+  ]
+}

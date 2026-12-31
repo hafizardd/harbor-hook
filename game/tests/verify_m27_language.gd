@@ -347,6 +347,8 @@ func _look(where: String) -> void:
 			continue
 		if node is Node3D and not (node as Node3D).is_visible_in_tree():
 			continue
+		if node.is_in_group("own_name"):
+			continue
 		var texts: Array[String] = []
 		if node is Control and (node as Control).tooltip_text != "":
 			texts.append((node as Control).tooltip_text)
@@ -377,7 +379,7 @@ func _judge(shown: String, where: String) -> void:
 
 
 ## Units, keys and names that are the same in every language.
-const KEPT: Array[String] = ["kg", "cm", "xp", "nm", "esc", "tab", "wasd", "fps", "en", "png"]
+const KEPT: Array[String] = ["kg", "cm", "xp", "nm", "esc", "tab", "wasd", "fps", "en", "png", "rc"]
 
 
 func _judge_place(node: Node, where: String) -> void:
