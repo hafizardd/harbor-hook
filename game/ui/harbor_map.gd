@@ -27,7 +27,6 @@ var picked: String = ""
 var _hint: String = ""
 var _hint_t: float = 0.0
 var _time: float = 0.0
-var _wait: float = 0.0
 var _turn: float = 0.0
 var _middle := Vector2.ZERO
 var _pictures: Dictionary = {} # path -> Texture2D; a canvas does not keep what it draws
@@ -49,10 +48,7 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_hint_t = maxf(0.0, _hint_t - delta)
-	_wait -= delta
-	if _wait <= 0.0:
-		_wait = 0.05
-		queue_redraw()
+	queue_redraw()
 
 
 ## A spot in the harbor to a point on this control.
@@ -105,7 +101,8 @@ func _draw() -> void:
 			continue
 		MapMarks.draw(self, MapMarks.place_key(place, picked), p, _place_radius() / MapMarks.PLACE_RADIUS)
 		taken.append(Rect2(p, Vector2.ZERO).grow(_place_radius()))
-		names.append([p, Loc.t(str(place["name"])), str(place["id"]) in [goal_id, picked]])
+		if whole:
+			names.append([p, Loc.t(str(place["name"])), str(place["id"]) in [goal_id, picked]])
 	for person in people:
 		var at := to_map(person["at"])
 		if Rect2(Vector2.ZERO, size).grow(9.0).has_point(at):

@@ -216,6 +216,12 @@ func _test_maps() -> void:
 	await _frames(20)
 	var guide := hud.map_guide
 	var mini := hud.get_mini_map().map
+	var draws: Array[int] = [0]
+	var on_draw := func() -> void: draws[0] += 1
+	mini.draw.connect(on_draw)
+	await _frames(4)
+	mini.draw.disconnect(on_draw)
+	_assert(draws[0] >= 3, "the minimap redraws every frame while visible: %d" % draws[0])
 	mini._aim_at(mini.size)
 	_assert(mini.to_map(walk.walker.spot()).distance_to(mini.size * 0.5) < 1.0, "the minimap follows the player")
 	var yaw := deg_to_rad(scene.camera_rig.get_yaw())
