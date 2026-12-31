@@ -602,6 +602,8 @@ func run_camera_transition(view: String, params: Dictionary = {}) -> void:
 		for n in [_angler_root, _fishing_line, _bobber]:
 			if n != null:
 				n.visible = false
+		if _walk != null:
+			_walk.set_in_handoff(true)
 		await camera_rig.glide_pov(from_xf, from_look, from_fov, to_xf, to_look, to_fov, DioramaCamera.FISHING_HANDOFF_TIME, DioramaCamera.HANDOFF_ARC_LIFT, from_fog, 0.0)
 		camera_rig.set_view_mode(DioramaCamera.ViewMode.FISHING, true)
 		camera_rig.camera.fov = camera_rig.fov_degrees
@@ -1718,10 +1720,14 @@ func _on_view_mode_changed(new_mode: DioramaCamera.ViewMode) -> void:
 	# Put unseen harbor scenery to sleep while fishing (#252): clock, crew & economy
 	# keep running in HarborSim/TimeOfDay, while fishing stops paying for hidden meshes.
 	_set_harbor_sleeping_for_fishing(in_fishing)
-	# The owner fishes in the fishing scene; hide the harbor's posed angler meanwhile.
+	# The owner fishes in the fishing scene; hide the harbor's posed angler and walker meanwhile.
+	if _walk != null:
+		_walk.set_in_handoff(false)
+		_walk.sync()
 	for n in [_angler_root, _fishing_line, _bobber]:
 		if n != null:
 			n.visible = not in_fishing
+	_sync_angler()
 	if _harbor_hud != null:
 		_harbor_hud.visible = not in_fishing
 	if not in_fishing and sim != null and sim.is_home_view() and _diorama != null:
