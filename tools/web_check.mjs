@@ -3,7 +3,7 @@
 //
 //   node tools/web_check.mjs <web_dir> <out_dir> chrome|firefox ["click 188 355; wait 3; shot new"]
 //
-// Steps: click X Y, key NAME, wait SECONDS, shot NAME. The page is 1280x720.
+// Steps: click X Y, key NAME, wait SECONDS, shot NAME, reload. The page is 1280x720.
 // Exits with 1 when the game does not start or the console has an error.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -146,6 +146,7 @@ try {
     const [what, a, b] = step.split(/\s+/);
     if (what === "click") await page.click(Number(a), Number(b));
     else if (what === "key") await page.key(a);
+    else if (what === "reload") await page.open();
     else if (what === "wait") await sleep(Number(a));
     else if (what === "shot") fs.writeFileSync(path.join(outDir, `${browser}_${a}.png`), Buffer.from(await page.shot(), "base64"));
     else throw new Error(`Unknown step: ${step}`);
