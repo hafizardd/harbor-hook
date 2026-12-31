@@ -14,7 +14,6 @@ const AREAS := {
 const SEA := Color("#7FB9BF")
 const DISC := Color("#FFFEF8")
 const INK := Color("#1C2B30")
-const TEAL := Color("#2B6F7C")
 const FONT := preload("res://ui/fonts/Nunito-800.ttf")
 const NAME_PX := 12
 const HINT_TIME := 5.0
@@ -97,15 +96,20 @@ func _draw() -> void:
 	var goal_id := str(goal.get("id", ""))
 	var taken: Array[Rect2] = []
 	var names: Array[Array] = []
-	for place in guide.places():
+	var places := guide.places()
+	var people := guide.people()
+	MapMarks.prepare(places, people, picked)
+	for place in places:
 		var p := to_map(place["at"])
 		if not Rect2(Vector2.ZERO, size).grow(10.0).has_point(p):
 			continue
-		_draw_place(p, place)
+		MapMarks.draw(self, MapMarks.place_key(place, picked), p, _place_radius() / MapMarks.PLACE_RADIUS)
 		taken.append(Rect2(p, Vector2.ZERO).grow(_place_radius()))
 		names.append([p, Loc.t(str(place["name"])), str(place["id"]) in [goal_id, picked]])
-	for person in guide.people():
-		_draw_person(to_map(person["at"]), person)
+	for person in people:
+		var at := to_map(person["at"])
+		if Rect2(Vector2.ZERO, size).grow(9.0).has_point(at):
+			MapMarks.draw(self, MapMarks.person_key(person), at, 1.0 if whole else 7.0 / MapMarks.PERSON_RADIUS)
 	var you := guide.you()
 	if whole:
 		if not you.is_empty():
@@ -116,7 +120,7 @@ func _draw() -> void:
 	if not goal.is_empty():
 		_draw_goal(to_map(goal["at"]))
 	if _hint_t > 0.0 and _hint != goal_id:
-		for place in guide.places():
+		for place in places:
 			if str(place["id"]) == _hint:
 				_draw_goal(to_map(place["at"]))
 	if you.is_empty():
@@ -128,39 +132,6 @@ func _draw() -> void:
 
 func _place_radius() -> float:
 	return 11.0 if whole else 8.5
-
-
-func _draw_place(p: Vector2, place: Dictionary) -> void:
-	var r := _place_radius()
-	var seen := bool(place["seen"])
-	draw_circle(p + Vector2(0.0, 1.5), r, Color(INK, 0.35), true, -1.0, true)
-	draw_circle(p, r, DISC if seen else Color("#E4DCC8"), true, -1.0, true)
-	draw_circle(p, r - 0.5, HarborKit.SELECT_YELLOW if str(place["id"]) == picked else (TEAL if seen else Color(INK, 0.45)), false, 2.0 if str(place["id"]) == picked else 1.5, true)
-	var half := r * 0.66
-	draw_texture_rect(HudIcons.get_icon(str(place["icon"])), Rect2(p - Vector2(half, half), Vector2(half, half) * 2.0), false, Color(1, 1, 1, 1.0 if seen else 0.4))
-	if not seen: # not been there yet
-		draw_circle(p + Vector2(r, -r) * 0.72, 3.5, DISC, true, -1.0, true)
-		draw_circle(p + Vector2(r, -r) * 0.72, 2.5, HarborKit.ORANGE_MAIN, true, -1.0, true)
-
-
-func _draw_person(p: Vector2, person: Dictionary) -> void:
-	var r := 9.0 if whole else 7.0
-	if not Rect2(Vector2.ZERO, size).grow(r).has_point(p):
-		return
-	var pts := PackedVector2Array()
-	var uvs := PackedVector2Array()
-	for i in 20:
-		var dir := Vector2.from_angle(TAU * float(i) / 20.0)
-		pts.append(p + dir * r)
-		uvs.append(Vector2(0.5, 0.42) + dir * 0.38)
-	draw_circle(p, r + 1.0, Color("#EBDFC7"), true, -1.0, true)
-	draw_colored_polygon(pts, Color.WHITE, uvs, _picture(str(person["picture"])))
-	draw_circle(p, r, Color("#8A6A45"), false, 1.5, true)
-	if str(person["mark"]) != "":
-		var at := p + Vector2(r, -r) * 0.75
-		draw_circle(at, 5.0, HarborKit.ORANGE_MAIN, true, -1.0, true)
-		draw_line(at + Vector2(0.0, -2.8), at + Vector2(0.0, 0.6), Color.WHITE, 1.6, true)
-		draw_circle(at + Vector2(0.0, 2.7), 0.9, Color.WHITE)
 
 
 ## A pin with its tip on the spot; at the edge, pointing there, when it is far.

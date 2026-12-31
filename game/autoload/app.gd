@@ -60,6 +60,7 @@ func clear_caches() -> void:
 	SeasonPaint.clear_caches()
 	Loc.clear_caches()
 	HudIcons.clear_cache()
+	MapMarks.clear_cache()
 	HarborKit.clear_caches()
 	FishMeshBuilder.clear_caches()
 	FishMaterials.clear_caches()
