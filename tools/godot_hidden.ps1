@@ -5,11 +5,15 @@
 #   powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 [-TimeoutSec 90] res://tools/capture_m15.gd C:/tmp/shots
 #
 # The first argument is the -s script, the rest reach it after "--".
+#
+# -Command runs any other command line on that desktop, for example the benchmark:
+#   tools/godot_hidden.ps1 -TimeoutSec 900 -Command "node tools/perf-bench.mjs --suite=quick --godot=D:/tools/godot/Godot_v4.8-stable_win64_console.exe"
 param(
 	[int]$TimeoutSec = 90,
 	[string]$Godot = $(if ($env:GODOT) { $env:GODOT } else { "D:\tools\godot\Godot_v4.8-stable_win64_console.exe" }),
 	[string]$EngineArgs = "",
-	[Parameter(Mandatory = $true, Position = 0)][string]$Script,
+	[string]$Command = "",
+	[Parameter(Position = 0)][string]$Script = "",
 	[Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest
 )
 $ErrorActionPreference = "Stop"
@@ -61,7 +65,12 @@ $game = (Resolve-Path (Join-Path $PSScriptRoot "..\game")).Path
 $log = Join-Path ([IO.Path]::GetTempPath()) "godot_hidden_$PID.log"
 $tail = ($Rest | ForEach-Object { '"' + $_ + '"' }) -join " "
 $cmd = "cmd.exe /d /s /c `"`"$Godot`" --path . --rendering-driver opengl3 --audio-driver Dummy $EngineArgs -s $Script -- $tail > `"$log`" 2>&1`""
-$code = [HiddenDesktop]::Run($cmd, $game, $TimeoutSec * 1000)
+$dir = $game
+if ($Command) {
+	$cmd = "cmd.exe /d /s /c `"$Command > `"$log`" 2>&1`""
+	$dir = Split-Path $game -Parent
+} elseif (-not $Script) { throw "Name a script or a -Command." }
+$code = [HiddenDesktop]::Run($cmd, $dir, $TimeoutSec * 1000)
 Get-Content $log
 Remove-Item $log -Confirm:$false
 if ($code -eq 124) { Write-Output "TIMED OUT after $TimeoutSec s" }

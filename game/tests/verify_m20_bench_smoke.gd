@@ -86,6 +86,7 @@ func _test_diorama_modes() -> void:
 		{"mode": "m11_winter", "hud": true, "season": "winter", "weather": "", "harbor": "skarra", "dur": 0.10},
 		{"mode": "m11_storm", "hud": true, "season": "", "weather": "storm", "harbor": "skarra", "dur": 0.10},
 		{"mode": "m11_panels", "hud": true, "season": "", "weather": "", "harbor": "skarra", "dur": 2.50},
+		{"mode": "m11_walk", "hud": true, "season": "", "weather": "", "harbor": "skarra", "dur": 1.00},
 		{"mode": "m11_saltbridge", "hud": true, "season": "", "weather": "", "harbor": "saltbridge", "dur": 0.10},
 		{"mode": "m11_kestrel", "hud": true, "season": "", "weather": "", "harbor": "kestrel_rock", "dur": 0.10},
 	]
@@ -102,6 +103,10 @@ func _test_diorama_modes() -> void:
 			var toured: Array = res.get("panels_toured", []) as Array
 			_assert(toured.size() == 13, "m11_panels tours all 13 major panels (got %d: %s)" % [toured.size(), str(toured)])
 			_assert(res.has("panel_open_ms_max"), "m11_panels reports panel_open_ms_max")
+		if m == "m11_walk":
+			var walk: HarborWalk = scene.call("get_walk")
+			_assert(walk.is_walking() and walk.walker.is_on_route() and walk.walker.spot().distance_to(HarborWalk.START) > 0.5, "m11_walk runs round the harbor on foot")
+			_assert(res.has("places_reached"), "m11_walk counts the places")
 
 	scene.queue_free()
 	await _frames(3)

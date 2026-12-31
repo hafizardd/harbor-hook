@@ -18,6 +18,9 @@ extends Node
 ## - `m11_storm_3d`   built Tier 4 Skarra in storm weather, HUD hidden
 ## - `m11_fog`        built Tier 4 Skarra in thick fog, HUD visible
 ## - `m11_panels`     built Tier 4 Skarra, HUD visible, tours all major management panels
+## - `m11_walk` / `m11_walk_night`
+##                    built Tier 4 Skarra on foot, HUD visible: the player runs through
+##                    every part of the harbor behind the walking camera (#306)
 ## - `m11_saltbridge` Saltbridge branch harbor, day, HUD visible
 ## - `m11_kestrel`    Kestrel Rock branch harbor, day, HUD visible
 ##
@@ -32,6 +35,12 @@ const WARMUP := 3.0
 const DURATION := 10.0
 const PANEL_TOUR_DURATION := 13.0
 const OPEN_PROJECTS: Array[String] = ["pella_cafe", "lighthouse", "slipway", "fish_market_hall", "ice_house", "festival_stage"]
+## One round on foot: pier end, quay, headland, green, church, town, beach.
+const WALK_DURATION := 45.0
+const WALK_TOUR: Array[Vector2] = [
+	Vector2(12.1, -2.9), Vector2(15.5, -7.2), Vector2(-0.6, -15.6), Vector2(-0.6, -17.6), Vector2(-3.7, -10.6),
+	Vector2(-14.4, 1.4), Vector2(-0.6, -6.0), Vector2(4.2, 6.6),
+]
 const PANEL_TOUR: Array[String] = [
 	"trip", "market", "stock", "staff", "build", "town",
 	"journal", "quests", "boatshed", "netloft", "aquarium", "branch", "sea_chart",
@@ -59,6 +68,9 @@ var _last_tick_usec: int = 0
 var _panel_index: int = -1
 var _panels_toured: Array[String] = []
 var _panel_open_ms_max: float = 0.0
+var _walk: HarborWalk
+var _walk_index: int = 0
+var _places_reached: int = 0
 var _done: bool = false
 var _label: Label
 
@@ -76,6 +88,7 @@ static func _mode_spec(mode: String, night_fallback: bool) -> Dictionary:
 		"weather": "",
 		"harbor": "skarra",
 		"panels": false,
+		"walk": false,
 		"bookmark": "headland" if night_fallback else "cove",
 	}
 	match m:
@@ -136,6 +149,10 @@ static func _mode_spec(mode: String, night_fallback: bool) -> Dictionary:
 		"m11_panels":
 			base["hud"] = true
 			base["panels"] = true
+		"m11_walk", "m11_walk_night":
+			base["night"] = m == "m11_walk_night"
+			base["hud"] = true
+			base["walk"] = true
 		"m11_saltbridge":
 			base["hud"] = true
 			base["harbor"] = "saltbridge"
@@ -160,7 +177,7 @@ func setup(host: Node3D, night: bool = false, mode_override: String = "", option
 	_spec = _mode_spec(resolved_mode, night)
 	_mode = str(_spec["mode"])
 
-	var default_dur := PANEL_TOUR_DURATION if bool(_spec["panels"]) else DURATION
+	var default_dur := PANEL_TOUR_DURATION if bool(_spec["panels"]) else (WALK_DURATION if bool(_spec["walk"]) else DURATION)
 	_warmup = float(options.get("warmup", float(FishingBench.arg_value("bench-warmup", str(WARMUP)))))
 	_duration = float(options.get("duration", float(FishingBench.arg_value("bench-duration", str(default_dur)))))
 	_auto_quit = bool(options.get("auto_quit", not OS.has_feature("web")))
@@ -259,6 +276,10 @@ func setup(host: Node3D, night: bool = false, mode_override: String = "", option
 		if target_harbor == "skarra":
 			cam.set_tier(target_tier, true)
 		cam.jump_to_bookmark(str(_spec["bookmark"]))
+	if bool(_spec["walk"]):
+		_walk = host.call("get_walk") as HarborWalk
+		_walk.set_on_foot(true, true)
+		_walk.walker.place(HarborWalk.START)
 
 	if not OS.has_feature("web") and bool(options.get("uncap_fps", true)):
 		# Desktop: uncapped, to show headroom over 60. (Browsers always pace to the display.)
@@ -297,6 +318,8 @@ func _process(delta: float) -> void:
 		return
 	var now_usec := Time.get_ticks_usec()
 	_t += delta
+	if _walk != null:
+		_step_walk()
 	if _t <= _warmup:
 		_last_tick_usec = now_usec
 		return
@@ -316,6 +339,18 @@ func _process(delta: float) -> void:
 	_primitives_max = maxi(_primitives_max, prims)
 	if _t >= _warmup + _duration:
 		_report()
+
+
+## On to the next place of the round, as soon as the last one is reached.
+func _step_walk() -> void:
+	if _walk.walker.is_on_route() or not _walk.is_walking():
+		return
+	var to := WALK_TOUR[_walk_index % WALK_TOUR.size()]
+	if _walk.walker.spot().distance_to(to) < 1.0:
+		_places_reached += 1
+		_walk_index += 1
+		to = WALK_TOUR[_walk_index % WALK_TOUR.size()]
+	_walk.walker.go_to(to, Callable(), true)
 
 
 func _step_panel_tour(sample_t: float) -> void:
@@ -381,6 +416,8 @@ func _report() -> void:
 	if bool(_spec.get("panels", false)):
 		result["panels_toured"] = _panels_toured.duplicate()
 		result["panel_open_ms_max"] = snappedf(_panel_open_ms_max, 0.1)
+	if _walk != null:
+		result["places_reached"] = _places_reached
 	last_result = result
 	var json := JSON.stringify(result)
 	print("HARBOR_BENCH " + json)

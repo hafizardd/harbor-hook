@@ -34,6 +34,7 @@ const SUITES = {
     "m11_winter",
     "m11_storm",
     "m11_panels",
+    "m11_walk",
     "m11_saltbridge",
     "m11_kestrel",
     "fishing",

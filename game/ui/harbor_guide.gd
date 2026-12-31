@@ -320,11 +320,14 @@ func skip() -> void:
 func next_step() -> void:
 	if not is_running():
 		return
+	var held := holds_clock()
 	var i := step_index() + 1
 	if i >= _steps.size():
 		_finish()
 	else:
 		sim.story.set_flag(SimStory.TUTORIAL_FLAG, i)
+	if held and not holds_clock():
+		hud.set_speed(1) # "Stop the clock" needs a clock that runs
 	_did.clear()
 	_all_done_t = 0.0
 	_scan_t = 0.0
