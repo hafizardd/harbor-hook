@@ -4,6 +4,11 @@ extends CanvasLayer
 ## Only instantiated when DevMode.active() is true; excluded from player i18n
 ## and hidden automatically while Photo Mode is open.
 
+## Where "Go To" puts the player on Skarra: ground x/z, as in WalkMap.
+const SPOTS := {
+	"Pier": Vector2(0.6, 3.1), "Town": Vector2(-1.4, -8.0),
+	"Beach": Vector2(-14.2, 2.0), "Headland": Vector2(14.0, -5.8),
+}
 const PANEL_WIDTH := 336.0
 const BG_COLOR := Color(0.08, 0.12, 0.15, 0.92)
 const CARD_COLOR := Color(0.13, 0.19, 0.23, 0.95)
@@ -22,6 +27,7 @@ var _stats_lbl: Label
 var _status_lbl: Label
 var _open: bool = false
 var _stats_timer: float = 0.0
+var _moving: bool = false # on the way to another view or harbor
 
 
 func _init() -> void:
@@ -154,9 +160,48 @@ func _build_ui() -> void:
 	body.add_theme_constant_override("separation", 8)
 	_scroll.add_child(body)
 
+	_add_section(body, "Unlock", [
+		["Unlock Everything", action_unlock_all],
+		["Swap Plot Buildings", action_swap_buildings],
+	], true)
+
+	var places: Array = [["Skarra Isle", action_sail.bind(SimHarbor.HOME)]]
+	for def in _sim().branches.defs:
+		places.append([str(def["name"]), action_sail.bind(str(def["id"]))])
+	for spot: String in SPOTS:
+		places.append(["Walk: " + spot, action_walk_to.bind(spot)])
+	_add_section(body, "Go To", places, true)
+
+	var grounds: Array = []
+	for ground: Dictionary in _sim().home.fleet.grounds:
+		grounds.append([str(ground["name"]), action_fish_at.bind(str(ground["id"]))])
+	_add_section(body, "Fish At", grounds, true)
+
+	var legends: Array = []
+	for leg in _sim().story.legends:
+		legends.append([str(leg["name"]), action_fish_legend.bind(str(leg["id"]))])
+	_add_section(body, "Events: Legendary Fish", legends)
+
+	var fests: Array = []
+	for fest in _sim().events.festivals:
+		fests.append([str(fest["name"]), action_start_festival.bind(str(fest["id"]))])
+	_add_section(body, "Events: Festivals", fests)
+
+	var scenes: Array = []
+	for cutscene_id: String in _sim().story.cutscenes:
+		var full := str((_sim().story.cutscenes[cutscene_id] as Dictionary).get("title", cutscene_id))
+		scenes.append([full.get_slice(": ", 1), action_play_cutscene.bind(cutscene_id)])
+	_add_section(body, "Events: Story Scenes", scenes)
+
+	_add_section(body, "Story & Endings", [
+		["Finish Story Step", action_finish_story_step],
+		["Play Ending A", action_play_ending.bind("A")],
+		["Play Ending B", action_play_ending.bind("B")],
+		["Play Ending C", action_play_ending.bind("C")],
+	])
+
 	_add_section(body, "Economy & Harbor", [
 		["+$10,000", action_add_money],
-		["Unlock All", action_unlock_all],
 		["Tier 1", func() -> void: action_set_tier(1)],
 		["Tier 2", func() -> void: action_set_tier(2)],
 		["Tier 3", func() -> void: action_set_tier(3)],
@@ -223,7 +268,8 @@ func _build_ui() -> void:
 	outer.add_child(_status_lbl)
 
 
-func _add_section(parent: VBoxContainer, heading: String, buttons: Array) -> void:
+## The heading folds its buttons away; only the first sections start open.
+func _add_section(parent: VBoxContainer, heading: String, buttons: Array, unfolded: bool = false) -> void:
 	var sec := PanelContainer.new()
 	sec.add_theme_stylebox_override("panel", _box_style(CARD_COLOR, Color(0.25, 0.34, 0.40, 0.7), 6, 6))
 	parent.add_child(sec)
@@ -231,22 +277,28 @@ func _add_section(parent: VBoxContainer, heading: String, buttons: Array) -> voi
 	vb.add_theme_constant_override("separation", 4)
 	sec.add_child(vb)
 
-	var lbl := Label.new()
-	lbl.text = heading
-	lbl.add_theme_font_size_override("font_size", 11)
-	lbl.add_theme_color_override("font_color", ACCENT_COLOR)
-	vb.add_child(lbl)
+	var head := _make_btn("", Callable())
+	head.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	head.add_theme_color_override("font_color", ACCENT_COLOR)
+	vb.add_child(head)
 
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 4)
 	grid.add_theme_constant_override("v_separation", 4)
 	vb.add_child(grid)
+	var fold := func(open: bool) -> void:
+		grid.visible = open
+		head.text = ("-  " if open else "+  ") + heading
+	head.pressed.connect(func() -> void: fold.call(not grid.visible))
+	fold.call(unfolded)
 
 	for spec: Variant in buttons:
 		var pair := spec as Array
 		var btn := _make_btn(str(pair[0]), pair[1] as Callable)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
+		btn.tooltip_text = btn.text
 		grid.add_child(btn)
 
 
@@ -263,7 +315,8 @@ func _make_btn(label_text: String, cb: Callable, accent: bool = false) -> Button
 	btn.add_theme_stylebox_override("normal", _box_style(base_bg, Color(0.35, 0.45, 0.52, 0.7), 5, 4))
 	btn.add_theme_stylebox_override("hover", _box_style(hover_bg, ACCENT_COLOR, 5, 4))
 	btn.add_theme_stylebox_override("pressed", _box_style(ACCENT_COLOR.darkened(0.1), ACCENT_COLOR, 5, 4))
-	btn.pressed.connect(cb)
+	if cb.is_valid():
+		btn.pressed.connect(cb)
 	return btn
 
 
@@ -329,6 +382,10 @@ func _cam() -> DioramaCamera:
 	return _scene.get("camera_rig") as DioramaCamera if _scene != null else null
 
 
+func _walk() -> HarborWalk:
+	return _scene.call("get_walk") as HarborWalk if _scene != null else null
+
+
 func _settings() -> Node:
 	return get_node_or_null("/root/Settings")
 
@@ -347,8 +404,175 @@ func action_unlock_all() -> void:
 	var sim := _sim()
 	if sim == null:
 		return
-	sim.unlocks.open_all()
-	_sync_all("Unlocked all gear, boats, buyers & grounds.")
+	_end_tutorial()
+	SimDevUnlock.open_all(sim)
+	_sync_places()
+	var left := SimDevUnlock.closed(sim)
+	_sync_all("Everything is open. Your story stays where it was." if left.is_empty() else "Still closed: " + ", ".join(left))
+
+
+## Skarra has four plots for seven buildings and a branch has one for three.
+func action_swap_buildings() -> void:
+	var sim := _sim()
+	if sim == null:
+		return
+	if not SimDevUnlock.closed(sim).is_empty():
+		_set_status("Press Unlock Everything first.")
+		return
+	_sync_all("On the plots now: %s." % ", ".join(SimDevUnlock.show_other_buildings(sim)))
+
+
+# --- Go anywhere ---
+
+func action_sail(harbor_id: String) -> void:
+	if await _go_to_harbor(harbor_id):
+		_set_status("You are at %s." % _sim().view_harbor().name)
+
+
+func action_walk_to(spot: String) -> void:
+	if not await _go_to_harbor(SimHarbor.HOME):
+		return
+	_end_tutorial()
+	var walk := _walk()
+	var at: Vector2 = SPOTS[spot]
+	var stand := walk.map.nearest_stand(at.x, at.y, 3.0)
+	walk.set_on_foot(true, true)
+	walk.walker.place(stand if stand != Vector2.INF else at)
+	walk.sync()
+	_set_status("On foot: %s." % spot)
+
+
+## A day of hand fishing on any ground, all its depths included.
+func action_fish_at(ground_id: String, legend_id: String = "") -> void:
+	var sim := _sim()
+	if sim == null:
+		return
+	var ground: Dictionary = sim.home.fleet.grounds_by_id[ground_id]
+	if not await _go_to_harbor(str(ground.get("harbor", SimHarbor.HOME)), true):
+		return
+	_end_tutorial()
+	if await _go_view("fishing", {"mode": "boat", "dev_spot": {"ground": ground_id, "legend": legend_id}}):
+		_set_status("Fishing at %s." % str(ground["name"]))
+		set_open(false) # out of the way of what it started
+
+
+func action_fish_legend(legend_id: String) -> void:
+	var sim := _sim()
+	if sim == null:
+		return
+	var leg := sim.story.get_legend(legend_id)
+	await action_fish_at(str((leg["grounds"] as Array)[0]), legend_id)
+
+
+## Closes what is open and brings that harbor on screen. False when it cannot now.
+## `passing` keeps the talk of a first visit for the day the player stays.
+func _go_to_harbor(harbor_id: String, passing: bool = false) -> bool:
+	var sim := _sim()
+	var hud := _hud()
+	if sim == null or hud == null or _moving:
+		return false
+	if hud.is_story_playing() or hud.is_modal_open():
+		_set_status("Finish the scene or window on screen first.")
+		return false
+	hud.close_panel()
+	hud.close_sea_chart()
+	sim.branches.unlock_branch(harbor_id)
+	var fishing := _cam().mode == DioramaCamera.ViewMode.FISHING
+	if sim.view_harbor().id == harbor_id and not fishing:
+		return true
+	var harbor := sim.get_harbor(harbor_id)
+	var visited := harbor.visited
+	harbor.visited = visited or passing
+	var there: bool = await _go_view("diorama", {"harbor": harbor_id})
+	if passing:
+		harbor.visited = visited
+	return there
+
+
+## This file is read before the autoloads exist, so the router comes from the tree.
+func _go_view(view: String, params: Dictionary) -> bool:
+	var router := get_node("/root/SceneRouter")
+	if _moving or not bool(router.call("go_to", view, params)):
+		_set_status("Wait until the view stops moving.")
+		return false
+	_moving = true
+	await Signal(router, "transition_finished")
+	_moving = false
+	return true
+
+
+func _end_tutorial() -> void:
+	var hud := _hud()
+	if hud != null and hud.guide != null:
+		hud.guide.skip()
+
+
+# --- Events ---
+
+## Jumps ahead to the festival's day and opens it as a new morning would.
+func action_start_festival(festival_id: String) -> void:
+	var sim := _sim()
+	if sim == null or not await _go_to_harbor(SimHarbor.HOME):
+		return
+	_end_tutorial()
+	var fest := sim.festivals.get_def(festival_id)
+	var now := SimAgenda.today(sim)
+	var ahead := posmod(SimAgenda.day_number(1, SimCalendar.SEASONS.find(str(fest["season"])), int(fest["day"])) - now, SimAgenda.YEAR_DAYS)
+	var date := SimAgenda.date_of(now + ahead)
+	sim.calendar.total_days += ahead
+	sim.calendar.year = date[0]
+	sim.calendar.season_index = date[1]
+	sim.calendar.day_of_season = date[2]
+	sim.weather._sync_from_calendar()
+	sim.weather_changed.emit(sim.weather.get_state_info())
+	_scene.call("_sync_season")
+	sim.festivals.joined.erase(festival_id)
+	sim.upgrades_changed.emit()
+	if bool(fest.get("contest", false)):
+		sim.festival_ready.emit(sim.get_festival_rivals())
+	else:
+		sim.festival_opened.emit(sim.festivals.today())
+	_sync_all("%s, %s." % [str(fest["name"]), sim.calendar.get_date_string()])
+	set_open(false)
+
+
+func action_play_cutscene(cutscene_id: String) -> void:
+	if not await _go_to_harbor(SimHarbor.HOME):
+		return
+	_end_tutorial()
+	_sim().story.request_cutscene(cutscene_id)
+	_set_status("Playing %s." % cutscene_id)
+	set_open(false)
+
+
+func action_finish_story_step() -> void:
+	if not await _go_to_harbor(SimHarbor.HOME):
+		return
+	_end_tutorial()
+	var title := _sim().quests.debug_finish_story_step()
+	_sync_all("No story step is active." if title == "" else "Finished: %s" % title)
+
+
+## Sets the harbor up for that ending and lets the council vote (or sells the bay).
+func action_play_ending(ending_id: String) -> void:
+	var sim := _sim()
+	if sim == null or not await _go_to_harbor(SimHarbor.HOME):
+		return
+	_end_tutorial()
+	sim.quests.on_hold = true
+	sim.story.buyout_accepted = false
+	sim.story.ending_reached = ""
+	if ending_id == "C":
+		sim.story.accept_buyout()
+	else:
+		for project: Dictionary in sim.town.projects:
+			sim.town.set_project_open(str(project["id"]), true)
+		sim.company.reputation = SimCompany.MAX_REPUTATION if ending_id == "A" else 3.0
+		action_set_sea_health(100.0 if ending_id == "A" else 40.0)
+		sim.story.trigger_council_vote()
+	sim.quests.on_hold = false
+	_sync_all("Ending %s." % sim.story.ending_reached)
+	set_open(false)
 
 
 func action_set_tier(tier: int) -> void:
@@ -686,6 +910,13 @@ func action_set_weather(state_id: String) -> void:
 	sim.weather._sync_from_calendar()
 	sim.weather_changed.emit(sim.weather.get_state_info())
 	_sync_all("Weather set to %s." % state_id)
+
+
+## The camera and the maps learn about new land and places.
+func _sync_places() -> void:
+	var hud := _hud()
+	if hud != null and hud.map_guide != null:
+		hud.map_guide.forget()
 
 
 func _sync_all(msg: String) -> void:

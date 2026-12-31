@@ -13,6 +13,8 @@ var _quitting: bool = false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().auto_accept_quit = false
+	if DevMode.active():
+		DevMode.use_own_saves()
 
 
 func _process(delta: float) -> void:

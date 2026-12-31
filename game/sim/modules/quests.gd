@@ -91,6 +91,8 @@ var completed: Dictionary = {}
 ## Gunnar's master rod hook: set once ten species are in the journal.
 var master_rod: bool = false
 var _dyn_seq: int = 1
+## Dev mode opens things without playing the story: nothing counts meanwhile.
+var on_hold: bool = false
 
 
 func module_id() -> String:
@@ -1024,7 +1026,7 @@ func _active_ids() -> Array[String]:
 
 
 func _add_progress(quest_id: String, obj_id: String, delta: float) -> bool:
-	if delta <= 0.0 or not quest_states.has(quest_id):
+	if on_hold or delta <= 0.0 or not quest_states.has(quest_id):
 		return false
 	var st: Dictionary = quest_states[quest_id] as Dictionary
 	var progress: Dictionary = st.get("progress", {}) as Dictionary
@@ -1036,7 +1038,7 @@ func _add_progress(quest_id: String, obj_id: String, delta: float) -> bool:
 
 
 func _set_progress(quest_id: String, obj_id: String, value: float) -> bool:
-	if not quest_states.has(quest_id):
+	if on_hold or not quest_states.has(quest_id):
 		return false
 	var st: Dictionary = quest_states[quest_id] as Dictionary
 	var progress: Dictionary = st.get("progress", {}) as Dictionary
@@ -1108,6 +1110,17 @@ func _complete_quest(quest_id: String) -> void:
 			_run_on_complete(after)
 		if str(def.get("type", "")) == "story":
 			_close_held_chapter(str(def.get("chapter", "")))
+
+
+## Dev mode: finishes the current story step as if it was played. Returns its title,
+## or "" when there is none.
+func debug_finish_story_step() -> String:
+	var id := _current_story_id()
+	if not is_quest_active(id):
+		return ""
+	var title := str(_quest_def_ref(id).get("title", id))
+	_complete_quest(id)
+	return title
 
 
 ## What finishing a quest leads to, for the completion card: the next story
@@ -1856,6 +1869,8 @@ func get_milestones() -> Array[Dictionary]:
 
 
 func check_milestones() -> void:
+	if on_hold:
+		return
 	var s := sim()
 	if s.ambitions != null:
 		s.ambitions.check()
