@@ -25,6 +25,7 @@ or any new asset, also read `../harbor-hook-assets/SKILL.md`.
 | `game/scripts/harbor_art.gd`, `harbor_set.gd`, `cutaway_room.gd`, `time_of_day.gd` | Art helpers, code-built harbor, rooms, day cycle |
 | `game/data/*.json` | Species, lures, grounds, buyers, events, staff, boats, crew perks, traits. Gameplay numbers go here, not into code |
 | `game/sim/modules/unlocks.gd`, `data/unlocks.json` | Tasks that open gear, boats, parts, buildings, buyers and grounds. Tests that stage late-game things call `sim.unlocks.open_all()` |
+| `game/scripts/dev_mode.gd`, `game/ui/dev_overlay.gd`, `game/sim/dev_unlock.gd` | Dev mode (`.\play -- --dev`). A new lock or place must also be opened by `SimDevUnlock.open_all()` and listed in `closed()`; `verify_dev_unlock` checks it |
 | `game/scripts/harbor_walk.gd`, `walker.gd`, `walk_map.gd` | Walking the harbor (`R`): the controller, the player's body, and the grid that says where people can stand. New buildings and props must be known to `WalkMap` (`verify_m36_walking`) |
 | `game/scripts/townsfolk.gd`, `data/townsfolk.json`, `sim/modules/talk.gd`, `data/talk.json` | Daily routines of the nine named people, and what they and the crew say |
 | `game/data/quests/hearts.json`, `data/dialogue/hearts.json`, `scripts/walk_finds.gd` | Personal stories at 3 and 4 hearts and the things they hide in the harbor. `find` objectives need a spot people can walk to (`verify_m37_heart_quests` checks every one) |

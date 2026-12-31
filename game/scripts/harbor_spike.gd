@@ -44,6 +44,7 @@ var _pier_rod_tiers: Vector3i = Vector3i.ZERO
 var _fishing_line: MeshInstance3D
 var _bobber: MeshInstance3D
 var _fishing_is_festival: bool = false
+var _dev_spot: Dictionary = {} # dev mode: {ground, legend} to fish anywhere
 var _fishing_mode: String = "pier"
 var _ending_active: bool = false
 var _festival_active: bool = false
@@ -560,6 +561,7 @@ func enter_view(view: String, params: Dictionary = {}) -> void:
 	match view:
 		"fishing":
 			_fishing_is_festival = bool(params.get("festival", false))
+			_dev_spot = params.get("dev_spot", {}) as Dictionary
 			_fishing_mode = "festival" if _fishing_is_festival else str(params.get("mode", "pier"))
 			if _fishing_is_festival:
 				sim.set_view_harbor(SimHarbor.HOME) # the contest is held in Skarra Cove
@@ -574,6 +576,7 @@ func enter_view(view: String, params: Dictionary = {}) -> void:
 func run_camera_transition(view: String, params: Dictionary = {}) -> void:
 	if view == "fishing":
 		_fishing_is_festival = bool(params.get("festival", false))
+		_dev_spot = params.get("dev_spot", {}) as Dictionary
 		_fishing_mode = "festival" if _fishing_is_festival else str(params.get("mode", "pier"))
 		if _fishing_is_festival:
 			sim.set_view_harbor(SimHarbor.HOME)
@@ -1480,6 +1483,9 @@ func fishing_config() -> Dictionary:
 		bands = waters["bands"]
 	elif sim != null:
 		bands = sim.fleet.reachable_bands(bands)
+	if not _dev_spot.is_empty():
+		ground = str(_dev_spot["ground"])
+		bands = (sim.fleet.grounds_by_id[ground]["bands"] as Array).duplicate()
 	var spot := "boat" if mode in ["boat", "trip"] else "pier"
 	var boat_parts := spot == "boat"
 	var duration := 60.0 if mode == "festival" else 120.0
@@ -1513,6 +1519,7 @@ func fishing_config() -> Dictionary:
 	var tod := "dawn" if (_time_of_day != null and _time_of_day.time < 0.08) else ("night" if _is_night else "day")
 	if sim != null:
 		var match_leg := sim.story.matching_legend_for({
+			"debug_legend_id": str(_dev_spot.get("legend", "")),
 			"ground": ground,
 			"season": sim.get_season(),
 			"weather": weather_tag,
@@ -1572,7 +1579,7 @@ func fishing_config() -> Dictionary:
 		"legend_phases": legend_phases,
 		"look": sim.company.owner_model() if sim != null else "character-worker",
 	}
-	if at_branch:
+	if at_branch or not _dev_spot.is_empty():
 		cfg["title"] = Loc.f("%s: %s", [sim.view_harbor().name, str((sim.fleet.grounds_by_id[ground] as Dictionary)["name"])])
 		cfg["location"] = ground
 	if not trip_info.is_empty():

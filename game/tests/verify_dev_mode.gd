@@ -19,6 +19,25 @@ func _assert(cond: bool, msg: String) -> void:
 		push_error("DEV MODE ASSERT FAILED: " + msg)
 
 
+func _check_saves() -> void:
+	var old_dir := SaveGame.save_dir
+	var old_v1 := SaveGame.legacy_v1_path
+	var base := "user://test_dev_saves"
+	SaveGame.save_dir = base + "/real"
+	SaveGame.write_file(SaveGame.slot_path("slot_1"), {"version": 2, "meta": {"player_name": "Real"}, "modules": {}})
+	DevMode.use_own_saves(base + "/dev")
+	_assert(SaveGame.slot_info("slot_1")["player_name"] == "Real", "Dev mode starts with a copy of the real saves")
+	SaveGame.write_file(SaveGame.slot_path("slot_1"), {"version": 2, "meta": {"player_name": "Dev"}, "modules": {}})
+	_assert(SaveGame.read_file(base + "/real/slot_1.json")["meta"]["player_name"] == "Real", "Saving in dev mode leaves the real save alone")
+	SaveGame.save_dir = base + "/real"
+	DevMode.use_own_saves(base + "/dev")
+	_assert(SaveGame.slot_info("slot_1")["player_name"] == "Dev", "Later starts keep the dev saves")
+	for path: String in ["/real/slot_1.json", "/dev/slot_1.json", "/real", "/dev", ""]:
+		DirAccess.remove_absolute(base + path)
+	SaveGame.save_dir = old_dir
+	SaveGame.legacy_v1_path = old_v1
+
+
 func _frames(count: int) -> void:
 	for _i in range(count):
 		await process_frame
@@ -132,6 +151,8 @@ func _run_checks() -> void:
 			scene.get_photo_mode().close()
 			await _frames(2)
 			_assert(overlay.visible, "closing Photo Mode restores DevOverlay")
+
+	_check_saves()
 
 	DevMode.forced = false
 	scene.queue_free()
