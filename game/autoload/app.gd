@@ -57,6 +57,7 @@ func quit(exit_code: int = 0) -> void:
 func clear_caches() -> void:
 	HarborArt.clear_caches()
 	CharacterLook.clear_caches()
+	Mood.clear_caches()
 	BoatModel.clear_caches()
 	BoatBlueprintView.clear_caches()
 	SeasonPaint.clear_caches()

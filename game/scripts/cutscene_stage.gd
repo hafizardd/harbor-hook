@@ -21,6 +21,8 @@ var _props: Array[Dictionary] = []
 var _hidden: Array[Node3D] = []
 var _t: float = 0.0
 var _speaking: String = ""
+var voice: Callable # is the line being said right now?
+var _still: bool = false
 var _eye: Vector2 = Vector2.INF # where the camera stands
 var _sight: SightLine # what stands around the cast
 
@@ -50,6 +52,7 @@ func actor(who: String) -> Node3D:
 func open(data: Dictionary, still: bool = false) -> void:
 	clear()
 	_t = 0.0
+	_still = still
 	for spec: Dictionary in data.get("cast", []) as Array:
 		_add_actor(spec, still)
 	for spec: Dictionary in data.get("props", []) as Array:
@@ -166,7 +169,7 @@ func _play(a: Dictionary, state: String) -> void:
 
 ## A line begins: who comes in now does, the speaker turns to the player, the
 ## others look at the speaker.
-func on_line(index: int, speaker: String, emote: String = "") -> void:
+func on_line(index: int, speaker: String, emote: String = "", mood: String = "calm", aloud: bool = true) -> void:
 	_speaking = speaker
 	for who: String in _cast:
 		var a: Dictionary = _cast[who]
@@ -177,6 +180,13 @@ func on_line(index: int, speaker: String, emote: String = "") -> void:
 				a["face"] = speaker
 			elif _cast.has("owner") and who != "owner":
 				a["face"] = "owner"
+	for who: String in _cast:
+		var acting := CharacterActing.of(_cast[who]["node"] as Node)
+		if acting == null:
+			continue
+		acting.still = _still
+		acting.voice = voice if aloud and who == speaker else Callable()
+		acting.feel(mood if who == speaker else Mood.answer(mood), who == speaker)
 	if emote != "" and _cast.has(speaker):
 		var s: Dictionary = _cast[speaker]
 		if (s["route"] as PackedVector2Array).is_empty():

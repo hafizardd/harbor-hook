@@ -62,6 +62,7 @@ var _look_t: float = 0.0
 var _tag: PanelContainer
 var _tag_name: Label
 var _tag_detail: Label
+var _partner: Node3D = null # who the player talks to face to face
 var _talking: String = "" # "npc:<id>" or "crew:<id>"
 var _paused: bool = false
 var _hinted_pause: bool = false
@@ -102,6 +103,7 @@ func setup(p_sim: HarborSim, p_hud: HarborHUD, p_rig: DioramaCamera, p_diorama: 
 	festival.setup(self, world)
 	hud.get_cutscene_player().stage = stage
 	hud.talk_stager = _stage_talk
+	hud.get_dialogue_box().line_shown.connect(func(_i: int, line: Dictionary) -> void: _act(line))
 	for sig: Signal in [sim.quest_accepted, sim.quest_updated, sim.quest_completed, sim.quest_failed, sim.board_changed, sim.catch_landed, sim.sale_completed,
 			sim.npc_hearts_changed, sim.day_advanced, sim.upgrades_changed, sim.story_flag_set, sim.ending_triggered, sim.festival_joined]:
 		var args := _signal_args(sig)
@@ -523,8 +525,10 @@ func _talk(id: String) -> void:
 		sim.talk.talk_to_crew(who)
 	if hud.is_story_playing():
 		_tag.visible = false
+		var other := folk.node_of(who) if id.begins_with("npc:") else _staff_node(who)
+		_partner = other
+		_act(hud.get_dialogue_box().current_line())
 		if walker.visible:
-			var other := folk.node_of(who) if id.begins_with("npc:") else _staff_node(who)
 			_watch_talk(Vector2(other.position.x, other.position.z), other)
 	else:
 		_end_talk()
@@ -589,6 +593,30 @@ func _end_talk() -> void:
 	diorama.get_world_labels().set_muted(false)
 	walker.show_marker(true)
 	_talking = ""
+	for person: Node3D in [_partner, walker]:
+		if is_instance_valid(person):
+			var acting := CharacterActing.of(person)
+			if acting != null:
+				acting.rest()
+	_partner = null
+
+
+## Both play the line: who says it, and who hears it.
+func _act(line: Dictionary) -> void:
+	if not is_instance_valid(_partner) or line.is_empty():
+		return
+	var mood := Mood.of_line(line)
+	var mine := str(line.get("kind", "speech")) != "speech" # the player reads, thinks or remembers
+	for person: Node3D in [_partner, walker]:
+		if not person.visible:
+			continue
+		var acting := CharacterActing.of(person)
+		if acting == null:
+			continue
+		var leads := mine == (person == walker)
+		acting.voice = hud.get_dialogue_box().is_voicing if leads and not mine else Callable()
+		acting.still = HudMotion.is_reduced(hud)
+		acting.feel(mood if leads else Mood.answer(mood), leads)
 
 
 func _staff_node(staff_id: String) -> Node3D:

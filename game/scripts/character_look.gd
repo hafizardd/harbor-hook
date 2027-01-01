@@ -62,6 +62,8 @@ const DEFAULTS := {
 static var _data: Dictionary = {}
 static var _meshes: Dictionary = {}
 static var _parts: Dictionary = {}
+static var _bare: Dictionary = {} # look id -> CharacterLook with everything but the face
+static var _faces: Dictionary = {}
 static var _material: StandardMaterial3D = null
 static var _portraits: Dictionary = {}
 
@@ -75,12 +77,15 @@ var _hat := false
 ## Hats sit a little wider over a fringe.
 var _wide := 1.0
 var _look: Dictionary = {}
+var _faceless := false
 
 
 static func clear_caches() -> void:
 	_data.clear()
 	_meshes.clear()
 	_parts.clear()
+	_bare.clear()
+	_faces.clear()
 	_portraits.clear()
 	_material = null
 
@@ -126,7 +131,25 @@ static func build(id: String) -> Node3D:
 		var maker := CharacterLook.new()
 		_meshes[id] = maker._make_mesh(look)
 	body.mesh = _meshes[id]
+	body.set_meta("look_id", id)
+	body.set_meta("person", weakref(inst))
 	return inst
+
+
+## The same person with a feeling on the face (CharacterActing): eyes shut or not, and
+## a mouth that is closed (0), half open (1) or open (2).
+static func face_mesh(id: String, mood: String, shut: bool, mouth: int) -> Mesh:
+	var key := "%s|%s|%d|%d" % [id, mood, int(shut), mouth]
+	if not _faces.has(key):
+		if not _bare.has(id):
+			var bare := CharacterLook.new()
+			bare._faceless = true
+			bare._make_mesh(get_look(id))
+			_bare[id] = bare
+		var maker := (_bare[id] as CharacterLook)._copy()
+		maker._draw_face(mood, shut, mouth)
+		_faces[key] = maker._commit()
+	return _faces[key]
 
 
 # --- The player's own look ---
@@ -257,7 +280,13 @@ func _make_mesh(look: Dictionary) -> ArrayMesh:
 	for extra: Variant in look.get("extras", []):
 		_bone = HEAD
 		_wide = 1.12 if str(extra) in HATS and str(look.get("head", "")).begins_with("female") else 1.0
+		if _faceless and str(extra) == "brows":
+			continue # the face brings its own
 		_add_extra(str(extra))
+	return null if _faceless else _commit()
+
+
+func _commit() -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _p
@@ -304,7 +333,7 @@ func _add_part(part: String, mesh_name: String, table: Dictionary) -> void:
 		var role := _role(rules, swatches[i], bones[i])
 		if mesh_name == "head-mesh" and swatches[i] == "7,3" and _is_face(points[i], points[index[t + 1]], points[index[t + 2]]):
 			role = "eyes"
-		if role == "tool" or role in hide:
+		if role == "tool" or role in hide or (_faceless and role == "eyes"):
 			continue
 		if _hat and role in ["hair", "band"] and _under_hat((points[i] + points[index[t + 1]] + points[index[t + 2]]) / 3.0):
 			continue
@@ -334,6 +363,159 @@ func _is_face(a: Vector3, b: Vector3, c: Vector3) -> bool:
 		if absf(v.z - 0.163) > 0.006 or absf(v.x) > 0.13 or v.y < 0.395 or v.y > 0.525:
 			return false
 	return true
+
+
+# --- Faces ---
+
+## Per feeling: brow height and tilt (+ lifts the inner end), eye width and height, what
+## cuts the eye ("arc" for eyes closed in joy, a number for a sloping lid), and the
+## mouth's width, curve (+ smiles), opening and lean to one side.
+const FACES := {
+	"calm": {"brow": [0.0, 0.0], "eye": [1.0, 1.0], "mouth": [0.045, 0.010, 0.0, 0.0]},
+	"happy": {"brow": [0.010, 0.05], "eye": [1.05, 1.05], "mouth": [0.058, 0.022, 0.35, 0.0], "blush": true},
+	"laugh": {"brow": [0.014, 0.10], "eye": [1.0, 1.0], "lid": "arc", "mouth": [0.062, 0.022, 1.0, 0.0], "blush": true},
+	"sad": {"brow": [0.004, 0.42], "eye": [1.0, 0.92], "lid": 0.45, "mouth": [0.040, -0.018, 0.0, 0.0]},
+	"worried": {"brow": [0.010, 0.34], "eye": [1.08, 1.10], "mouth": [0.034, -0.010, 0.25, 0.0]},
+	"angry": {"brow": [-0.012, -0.42], "eye": [1.05, 0.95], "lid": -0.5, "mouth": [0.046, -0.016, 0.15, 0.0]},
+	"surprised": {"brow": [0.026, 0.08], "eye": [1.22, 1.30], "mouth": [0.022, 0.0, 1.1, 0.0]},
+	"thinking": {"brow": [0.006, 0.0], "eye": [1.0, 0.85], "lid": 0.0, "mouth": [0.026, 0.002, 0.0, 0.016], "odd": 0.022},
+	"smug": {"brow": [0.0, -0.10], "eye": [1.05, 0.72], "lid": -0.12, "mouth": [0.044, 0.012, 0.0, 0.014], "odd": 0.020},
+	"tender": {"brow": [0.006, 0.22], "eye": [1.05, 1.0], "lid": "arc", "mouth": [0.046, 0.018, 0.0, 0.0], "blush": true},
+	"determined": {"brow": [-0.008, -0.24], "eye": [1.05, 1.0], "lid": -0.22, "mouth": [0.046, 0.004, 0.0, 0.0]},
+}
+const FACE_Z := 0.1612
+const EYE_AT := Vector2(0.072, 0.487)
+const EYE_SIZE := Vector2(0.028, 0.0255)
+const MOUTH_Y := 0.415
+const MOUTH_INSIDE := Color("#5a2029")
+const TONGUE := Color("#d9736b")
+
+
+func _copy() -> CharacterLook:
+	var c := CharacterLook.new()
+	c._look = _look
+	c._p = _p.duplicate()
+	c._n = _n.duplicate()
+	c._c = _c.duplicate()
+	c._b = _b.duplicate()
+	c._w = _w.duplicate()
+	return c
+
+
+func _draw_face(mood: String, shut: bool, mouth: int) -> void:
+	_bone = HEAD
+	var f: Dictionary = FACES.get(mood, FACES["calm"])
+	var extras: Array = _look.get("extras", [])
+	var lid: Variant = f.get("lid", null)
+	var size := Vector2(EYE_SIZE.x * float(f["eye"][0]), EYE_SIZE.y * float(f["eye"][1]))
+	for side: float in [-1.0, 1.0]:
+		var at := Vector2(EYE_AT.x * side, EYE_AT.y)
+		if shut or lid is String:
+			# A closed eye is a line: it smiles in joy and hangs when it only blinks.
+			var bow := 0.016 if lid is String else -0.006
+			_band(at - Vector2(0.0, 0.006), EYE_SIZE.x * 1.08, bow, 0.011, EYES)
+		else:
+			_eye(at, size, 9.0 if lid == null else size.y * 0.42, 0.0 if lid == null else float(lid) * side)
+		var lift := float(f["brow"][0]) + (float(f.get("odd", 0.0)) if side > 0.0 else 0.0)
+		var hair := _color("beard")
+		_brow(Vector2(0.074 * side, 0.533 + lift), float(f["brow"][1]) * -side, 0.019 if "brows" in extras else 0.014, hair.darkened(0.22 if hair.get_luminance() > 0.25 else 0.0))
+		if bool(f.get("blush", false)) and not "blush" in extras:
+			_patch(Vector2(0.122 * side, 0.437), Vector2(0.021, 0.012), _color("skin").lerp(Color("#d8543f"), 0.34), FACE_Z - 0.0006)
+	var m: Array = f["mouth"]
+	var open := float(m[2])
+	if mouth > 0:
+		open = maxf(open * (0.6 if mouth == 1 else 1.0), 0.42 if mouth == 1 else 0.85)
+	elif mood != "surprised" and mood != "laugh":
+		open = open * 0.6
+	_mouth(Vector2(float(m[3]), MOUTH_Y), float(m[0]) * (1.0 if mouth == 0 else 0.92), float(m[1]), open)
+
+
+func _point(at: Vector2, z: float, color: Color) -> void:
+	_p.append(Vector3(at.x, at.y, z))
+	_n.append(Vector3.BACK)
+	_c.append(color)
+	_b.append_array([_bone, 0, 0, 0])
+	_w.append_array([1.0, 0.0, 0.0, 0.0])
+
+
+## Points go clockwise as seen from the front.
+func _flat(a: Vector2, b: Vector2, c: Vector2, z: float, color: Color) -> void:
+	if (b - a).cross(c - a) > 0.0:
+		var swap := b
+		b = c
+		c = swap
+	_point(a, z, color)
+	_point(b, z, color)
+	_point(c, z, color)
+
+
+func _fan(points: PackedVector2Array, z: float, color: Color) -> void:
+	for i in range(1, points.size() - 1):
+		_flat(points[0], points[i], points[i + 1], z, color)
+
+
+## An eye, cut off above by a lid `top` over its middle that slopes.
+func _eye(at: Vector2, size: Vector2, top: float, slope: float) -> void:
+	var points := PackedVector2Array()
+	for i in 10:
+		var a := TAU * (float(i) + 0.5) / 10.0
+		var p := Vector2(cos(a) * size.x, sin(a) * size.y)
+		p.y = minf(p.y, top - slope * p.x)
+		points.append(at + p)
+	_fan(points, FACE_Z, EYES)
+	_patch(at + Vector2(0.009, minf(0.010, top - 0.008)), Vector2(0.0062, 0.0062), Color("#f4f1ea"), FACE_Z + 0.0006)
+
+
+func _patch(at: Vector2, half: Vector2, color: Color, z: float) -> void:
+	var points := PackedVector2Array()
+	for i in 8:
+		var a := TAU * (float(i) + 0.5) / 8.0
+		points.append(at + Vector2(cos(a) * half.x, sin(a) * half.y))
+	_fan(points, z, color)
+
+
+func _brow(at: Vector2, tilt: float, thick: float, color: Color) -> void:
+	var out := Vector2(cos(tilt), sin(tilt)) * 0.033
+	var up := Vector2(-sin(tilt), cos(tilt)) * thick * 0.5
+	_fan(PackedVector2Array([at - out - up * 0.7, at - out + up * 0.7, at + up * 1.3, at + out + up * 0.7, at + out - up * 0.7, at - up * 0.6]), FACE_Z + 0.0012, color)
+
+
+## A bent line: `bow` > 0 arches up in the middle.
+func _band(at: Vector2, half: float, bow: float, thick: float, color: Color, z: float = FACE_Z) -> void:
+	const STEPS := 6
+	var top := PackedVector2Array()
+	var low := PackedVector2Array()
+	for i in STEPS + 1:
+		var u := float(i) / STEPS * 2.0 - 1.0
+		var mid := at + Vector2(u * half, bow * (1.0 - u * u))
+		var h := thick * (0.35 + 0.65 * sqrt(maxf(0.0, 1.0 - u * u * u * u)))
+		top.append(mid + Vector2(0.0, h * 0.5))
+		low.append(mid - Vector2(0.0, h * 0.5))
+	for i in STEPS:
+		_flat(top[i], top[i + 1], low[i], z, color)
+		_flat(top[i + 1], low[i + 1], low[i], z, color)
+
+
+func _mouth(at: Vector2, half: float, curve: float, open: float) -> void:
+	if open <= 0.05:
+		_band(at + Vector2(0.0, curve * 0.5), half, -curve, 0.012, EYES)
+		return
+	# The upper lip keeps the curve, the lower one drops.
+	const STEPS := 8
+	var top := PackedVector2Array()
+	var low := PackedVector2Array()
+	var drop := 0.014 + 0.034 * open
+	for i in STEPS + 1:
+		var u := float(i) / STEPS * 2.0 - 1.0
+		var y := curve * 0.5 - curve * (1.0 - u * u) + 0.006
+		top.append(at + Vector2(u * half, y + 0.006 * (1.0 - u * u)))
+		low.append(at + Vector2(u * half, y - drop * sqrt(maxf(0.0, 1.0 - u * u))))
+	for i in STEPS:
+		_flat(top[i], top[i + 1], low[i], FACE_Z, MOUTH_INSIDE)
+		_flat(top[i + 1], low[i + 1], low[i], FACE_Z, MOUTH_INSIDE)
+	if open > 0.5:
+		var floor_y := (at.y + curve * 0.5 - curve + 0.006) - drop
+		_patch(Vector2(at.x, floor_y + drop * 0.24), Vector2(half * 0.52, drop * 0.2), TONGUE, FACE_Z + 0.0006)
 
 
 # --- Code-built extras, in the kit's own chunky, chamfered style ---

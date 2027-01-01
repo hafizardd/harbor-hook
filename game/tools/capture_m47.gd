@@ -43,10 +43,12 @@ func _run() -> void:
 	sim.ingest_catch_result(haul)
 	await _quiet()
 	hud.set_speed(0)
+	sim.company.player_look = "me:1,1,1,0,1,1,0"
+	hud.owner_look_changed.emit()
 	scene.pause_freezes_world = false
 	walk.set_on_foot(true, true)
 	await create_timer(1.5).timeout
-	for shot: String in ["toast", "journal", "hints", "pots", "summary"]:
+	for shot: String in ["toast", "journal", "hints", "pots", "summary", "talk", "scene"]:
 		if wanted.is_empty() or wanted.has(shot):
 			await call("_shoot_" + shot)
 	print("M47_CAPTURE_OK")
@@ -138,6 +140,36 @@ func _shoot_summary() -> void:
 	fishing_hud.show_summary(r)
 	await _shot("summary")
 	fishing_hud.queue_free()
+
+
+## Face to face on foot, and a scene with a cast.
+func _shoot_talk() -> void:
+	await _quiet()
+	for who: String in ["gunnar", "pella"]:
+		var at := walk.folk.spot_of(who)
+		walk.walker.place(at + Vector2(0.9, 0.9), 0.0)
+		walk._talk("npc:" + who)
+		await create_timer(1.1).timeout
+		await _shot("talk_" + who)
+		hud.get_dialogue_box().choose(0)
+		await create_timer(1.0).timeout
+		await _shot("talk_%s_2" % who)
+		await _quiet()
+
+
+func _shoot_scene() -> void:
+	sim.story.request_dialogue("heart_captain_hal_4_end")
+	await create_timer(1.6).timeout
+	await _shot("scene_1")
+	hud.get_dialogue_box().reveal_instant()
+	hud.get_dialogue_box().advance()
+	await create_timer(1.2).timeout
+	await _shot("scene_2")
+	hud.get_dialogue_box().reveal_instant()
+	hud.get_dialogue_box().advance()
+	await create_timer(0.8).timeout
+	await _shot("scene_3")
+	await _quiet()
 
 
 func _shot(shot_name: String) -> void:

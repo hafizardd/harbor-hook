@@ -9,23 +9,27 @@
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "tender",
           "text": "Ten winters dark, and look at her now. A warm finger of amber sweeping clear past Seal Rocks."
         },
         {
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "happy",
           "text": "Windows up on the slope are lighting one by one. Night fishing is safe again, and my glass gives you two full days of storm warning."
         },
         {
           "speaker": "Pella",
           "npc_id": "pella",
           "portrait": "res://assets/crew/pella.png",
+          "mood": "happy",
           "text": "I can see the sweep from the soup pot! Even the gulls look relieved."
         },
         {
           "speaker": "You",
           "kind": "thought",
+          "mood": "tender",
           "text": "So this is what she saw from the pier every night."
         }
       ]
@@ -38,6 +42,7 @@
           "speaker": "Calder Voss",
           "npc_id": "calder_voss",
           "portrait": "res://assets/crew/calder_voss.png",
+          "mood": "smug",
           "text": "Calder Voss, Northgate Trawling. You have a sound pier, a brave little lamp and no debts. That last part is very inconvenient for us."
         },
         {
@@ -81,6 +86,7 @@
               "next_line": 3
             }
           ],
+          "mood": "smug",
           "text": "We want the bay. All of it, for our boats only. I'm offering twelve thousand. Keep the shack, keep the view, and let steel trawlers do the work."
         },
         {
@@ -88,6 +94,7 @@
           "npc_id": "calder_voss",
           "portrait": "res://assets/crew/calder_voss.png",
           "end": true,
+          "mood": "thinking",
           "text": "Fair enough. Your aunt said the same, and she made better coffee. Do watch the Outer Shelf, though. We'll be fishing it."
         },
         {
@@ -95,6 +102,7 @@
           "npc_id": "calder_voss",
           "portrait": "res://assets/crew/calder_voss.png",
           "end": true,
+          "mood": "calm",
           "text": "The terms are on the desk. Sign only if you're ready to close the book on Lyngvik."
         }
       ]
@@ -107,24 +115,28 @@
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "smug",
           "text": "A hundred and four steps. Sit down, everybody does."
         },
         {
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "sad",
           "text": "The harbor paid for the oil, and the fleet paid the harbor. When the last boat left, the oil stopped. I've polished her every morning since. Ten years."
         },
         {
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "worried",
           "text": "Without a lamp the mainland boats go around us. No boats, no buyers. No buyers, no harbor. Northgate knows that well enough. They have asked the council twice to sell them this tower."
         },
         {
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "smug",
           "text": "So I took three pieces out of her, so nobody could sell her behind my back. Then I hid them so well that I can't find them. Would you?"
         }
       ]
@@ -137,12 +149,14 @@
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "thinking",
           "text": "The burner, the key and the wick box. I could have sworn the key was in the teapot."
         },
         {
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "smug",
           "text": "Now she needs glass, oil and somebody to pay for it. The town has half a wallet. I'm hoping you have the other half."
         }
       ]
@@ -155,12 +169,14 @@
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "tender",
           "text": "You've fished under her now, so you've earned this. Page two. I've read it until the folds gave out."
         },
         {
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
+          "mood": "thinking",
           "text": "The harbor had a loan at the mainland bank. When the fish went, we couldn't pay it. That winter the bank sold the loan, and the buyer was Northgate.",
           "kind": "logbook",
           "source": "Torn page, 2 of 5",
@@ -170,6 +186,7 @@
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
+          "mood": "worried",
           "text": "That is how they do it. They never buy a harbor. They buy what a harbor owes, and then they wait. I paid it back myself. It took nine years. I finished this March.",
           "kind": "logbook",
           "source": "Torn page, 2 of 5",
@@ -179,6 +196,7 @@
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "determined",
           "text": "Nine years of sardines. She never told the town, she thought they'd be ashamed. So Northgate has no paper on us any more. Now they need somebody to sign. That's you."
         }
       ]

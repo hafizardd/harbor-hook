@@ -38,6 +38,7 @@ var hud: HarborHUD
 var _panel: PanelContainer
 var _face_frame: PanelContainer
 var _portrait: TextureRect
+var _live: TalkPortrait # the speaker in the flesh, in the round frame
 var _slanted: FontVariation
 var _kind: String = "speech"
 var _pitch: float = 1.0
@@ -128,6 +129,7 @@ func _build_ui() -> void:
 	psb.set_border_width_all(2)
 	psb.set_corner_radius_all(99)
 	pframe.add_theme_stylebox_override("panel", psb)
+	pframe.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	_face_frame = pframe
 	root_h.add_child(pframe)
 	_portrait = TextureRect.new()
@@ -202,6 +204,10 @@ func _build_ui() -> void:
 
 func is_active() -> bool:
 	return _active
+
+
+func current_line() -> Dictionary:
+	return _lines[_line_idx] as Dictionary if _active and _line_idx < _lines.size() else {}
 
 
 func get_history() -> Array[Dictionary]:
@@ -288,6 +294,7 @@ func _show_kind(line: Dictionary) -> void:
 		_portrait.texture = sim.company.owner_portrait()
 	else:
 		_portrait.texture = load(face) as Texture2D if face != "" and ResourceLoader.exists(face) else null
+	_show_live(line, "" if on_paper else (sim.company.owner_model() if me else face.get_file().get_basename()))
 	_portrait.modulate = Color(1, 1, 1, 0.72) if in_head else Color.WHITE
 	var frame := _face_frame.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
 	frame.set_corner_radius_all(6 if on_paper else 53)
@@ -313,6 +320,25 @@ func _show_kind(line: Dictionary) -> void:
 	_speaker_lbl.add_theme_color_override("font_color", Color(1.0, 0.76, 0.52) if in_head else HarborHUD.ACCENT_ORANGE)
 	_title_lbl.add_theme_color_override("font_color", Color(0.72, 0.80, 0.84) if in_head else HarborHUD.INK_MUTED)
 	_text_lbl.queue_redraw()
+
+
+## The face on the card lives: it blinks, talks and feels what it says. The picture
+## stays for people without a look of their own.
+func _show_live(line: Dictionary, look_id: String) -> void:
+	if look_id == "" or not CharacterLook.has_look(look_id) or DisplayServer.get_name() == "headless":
+		if _live != null:
+			_live.stop()
+		return
+	if _live == null:
+		_live = TalkPortrait.new()
+		add_child(_live)
+	_live.show_person(look_id, Mood.of_line(line), not _kind in HEAD_KINDS, is_voicing, HudMotion.is_reduced(self))
+	_portrait.texture = _live.get_texture()
+
+
+## Somebody is talking right now: the letters run, and it is no letter or thought.
+func is_voicing() -> bool:
+	return _active and _kind == "speech" and _hold <= 0.0 and _text_lbl.visible_characters >= 0 and _text_lbl.visible_characters < _full_text.length()
 
 
 ## The lines of the page, under every row of writing it has room for.
@@ -635,6 +661,8 @@ func _rebuild_history() -> void:
 
 
 func finish() -> void:
+	if _live != null:
+		_live.stop()
 	if not _active:
 		return
 	var done_id := _current_id
