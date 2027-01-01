@@ -1,10 +1,12 @@
 class_name Demo
 extends RefCounted
-## The free demo (#106): Prologue and Chapter 1, then a thank-you card. The web
+## The free demo (#106): Prologue and Chapter 1 up to the podium at the festival,
+## where the story closes the chapter, then a thank-you card. The Dock after it is
+## hours of saving and belongs to the full game. The web
 ## export carries the feature tag "demo"; `-- --demo` tries it on desktop.
 
 const FEATURE := "demo"
-const LAST_QUEST := "ch1_04_unlock_dock"
+const LAST_QUEST := "ch1_03_festival_place"
 ## Empty until the page exists; its button stays away until then.
 const STORE_URL := ""
 const FEEDBACK_URL := ""

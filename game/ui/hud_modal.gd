@@ -815,7 +815,7 @@ func show_ending_modal(result: Dictionary) -> void:
 
 ## The demo ends here. No way back to the harbor, only out.
 func show_demo_end() -> void:
-	_begin("Thank you for playing!", "The café is lit and the Dock stands. Four more chapters wait in the full game.", "End of the demo")
+	_begin("Thank you for playing!", "Lyngvik stands behind you, and Northgate saw it. Four more chapters wait in the full game.", "End of the demo")
 	_hero_icon("lighthouse", true)
 	_add_section("Your harbor")
 	_add_tiles([

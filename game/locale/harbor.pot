@@ -14107,6 +14107,10 @@ msgid "Look around first"
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "Lyngvik stands behind you, and Northgate saw it. Four more chapters wait in the full game."
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "Main Menu"
 msgstr ""
 
@@ -14308,10 +14312,6 @@ msgstr ""
 
 #: ui/hud_modal.gd
 msgid "The boat is home"
-msgstr ""
-
-#: ui/hud_modal.gd
-msgid "The café is lit and the Dock stands. Four more chapters wait in the full game."
 msgstr ""
 
 #: ui/hud_modal.gd

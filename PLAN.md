@@ -58,8 +58,9 @@ Last updated: 2026-12-15
 - **Career:** 20 years → **5-year story + endless mode**.
 - **Web demo:** stays, but only as a **demo of Year 1** (prologue + Chapter 1).
   The full game is the Windows build. The web demo has its own size budget (§15).
-  It ends once the Dock stands ("Raise the Dock"): a thank-you card leads back to the
-  main menu, and loading that harbor shows the card again. Rules in `Demo`
+  It ends on the podium of the harbor contest ("Prove It at the Festival"), after the
+  scene with Northgate's man (user, 2027-01-01; it used to end with the Dock, which
+  took hours of saving): a thank-you card leads back to the main menu, and loading that harbor shows the card again. Rules in `Demo`
   (`game/scripts/demo.gd`); the `Web` export preset carries the feature tag `demo`.
 - **Still out of scope:** multiplayer, accounts, cloud save, mobile, AI rival
   companies, modding, paid DLC.
