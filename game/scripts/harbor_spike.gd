@@ -1212,6 +1212,7 @@ func _build_diorama() -> void:
 	_diorama = HarborDiorama.new()
 	_diorama.name = "HarborDiorama"
 	harbor_world.add_child(_diorama)
+	_diorama.office_room = _office_room
 	_diorama.setup(sim, _boat_pivot, _time_of_day)
 
 
@@ -1359,6 +1360,7 @@ func _build_fishing() -> void:
 	_fishing = FISHING_SCENE.instantiate() as Fishing3D
 	_fishing.name = "Fishing3D"
 	harbor_world.add_child(_fishing)
+	_fishing.hud.set_appraiser(func(e: Dictionary) -> float: return sim.market.appraise(e))
 	_fishing.session_completed.connect(_on_fishing_completed)
 	_fishing.fish_landed.connect(func(e: Dictionary) -> void:
 		if _audio != null:

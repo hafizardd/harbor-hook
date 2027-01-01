@@ -79,7 +79,9 @@ var _smoker_unbuilt_group: Node3D
 var _smoke: CPUParticles3D
 var _ember_light: OmniLight3D
 var _ember_mat: StandardMaterial3D
+var office_room: CutawayRoom # built by the host, which also owns the pier it stands on
 var _net_loft_upgrade_node: Node3D
+var _net_loft_first_node: Node3D
 var _net_loft_xf: Transform3D = Transform3D.IDENTITY
 var _berth_chip: Label3D
 var _labels: WorldLabels
@@ -810,10 +812,12 @@ func sync_upgrades() -> void:
 	if _net_loft_upgrade_node != null:
 		var was_up := _net_loft_upgrade_node.visible
 		_net_loft_upgrade_node.visible = sim.net_loft_level >= 2
+		_net_loft_first_node.visible = sim.net_loft_level < 2
 		if _net_loft_upgrade_node.visible and not was_up:
 			HarborArt.pop_in(_net_loft_upgrade_node)
 	sync_plot_rooms()
 	if _dressing != null:
+		_dressing.sync_room_level(office_room, RoomDecor.office_level(sim.get_harbor_tier()))
 		_dressing.sync_cold_store(_cold_room, sim.cold_store_level)
 		_dressing.sync_net_loft(_net_loft_xf, sim.net_loft_level)
 		for plot in sim.get_plots():
@@ -822,6 +826,8 @@ func sync_upgrades() -> void:
 				continue
 			var room := _plot_rooms.get(pid, null) as CutawayRoom
 			if room != null:
+				if room.room_kind == "aquarium" and sim.aquarium != null:
+					_dressing.sync_room_level(room, RoomDecor.aquarium_level(sim.aquarium.tank_capacity))
 				_dressing.sync_plot_room(pid, room, str(plot.get("building_id", "")), int(plot.get("level", 1)))
 	sync_fleet_boats()
 	_sync_tier()
@@ -2190,6 +2196,7 @@ func _build_rooms() -> void:
 	_smoke.mesh = puff
 	_smoke.emitting = false
 	_smoker_built_group.add_child(_smoke)
+	_smoker_built_group.add_child(RoomDecor.smokehouse().node("SmokerYard", HarborArt.shared_batch_material()))
 	# Trim, roof, eaves and racks -> one mesh (keeps shadow); brick body, ember glow and fish stay.
 	for fish_root in _hanging_fish:
 		HarborArt.set_cast_shadow(fish_root, false)
@@ -2259,28 +2266,27 @@ func _build_rooms() -> void:
 	add_child(lobster)
 	HarborArt.set_cast_shadow(lobster, false)
 
-	_net_loft_upgrade_node = Node3D.new()
-	_net_loft_upgrade_node.name = "NetLoftGearBox"
-	_net_loft_upgrade_node.position = b_xf * Vector3(0.3, 0.05, 0.2)
-	_net_loft_upgrade_node.rotation.y = b_rot
+	_net_loft_first_node = _add_loft_decor("NetLoftFirstGear", 1, b_xf)
+	_net_loft_upgrade_node = _add_loft_decor("NetLoftGearBox", 2, b_xf)
 	_net_loft_upgrade_node.visible = false
-	add_child(_net_loft_upgrade_node)
-	var gear_a := HarborArt.model("pirate-kit", "barrel", 0.36)
-	gear_a.position = Vector3(0.3, 0.0, 0.5)
-	_net_loft_upgrade_node.add_child(gear_a)
-	var gear_b := HarborArt.model("pirate-kit", "crate-bottles", 0.36)
-	gear_b.position = Vector3(0.0, 0.0, -0.3)
-	_net_loft_upgrade_node.add_child(gear_b)
-	var reel := HarborArt.cylinder("NetReel", 0.35, 0.5, Vector3(0.4, 0.4, -0.4), HarborArt.mat(Color(0.22, 0.40, 0.36), 0.9), 12)
-	reel.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	_net_loft_upgrade_node.add_child(reel)
-	HarborArt.set_cast_shadow(_net_loft_upgrade_node, false)
 
 	_build_edge_boardwalk()
 
 	_staff_root = Node3D.new()
 	_staff_root.name = "HiredStaff"
 	add_child(_staff_root)
+
+
+func _add_loft_decor(node_name: String, level: int, xf: Transform3D) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = node_name
+	holder.transform = xf
+	add_child(holder)
+	var glow := WorldBatch.glow_material(0.35)
+	if time_of_day != null:
+		time_of_day.register_glow_material(glow, 0.25, 1.6)
+	holder.add_child(RoomDecor.net_loft(level).node("LoftDecorMesh", glow))
+	return holder
 
 
 ## The parts of the diorama that stand outdoors follow the season (#116).

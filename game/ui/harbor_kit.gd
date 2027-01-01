@@ -472,6 +472,7 @@ static func make_fish_crate(item: Dictionary, selected: bool, on_select: Callabl
 	pill.add_theme_stylebox_override("panel", pill_sb)
 	pill_hb.add_child(pill_lbl)
 	top_row.add_child(pill)
+	top_row.visible = not bool(opts.get("hide_days", false))
 
 	if alive:
 		var apill := PanelContainer.new()
@@ -557,6 +558,10 @@ static func make_fish_crate(item: Dictionary, selected: bool, on_select: Callabl
 	meta_lbl.add_theme_color_override("font_color", INK_MUTED_DARK)
 	meta_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag_vb.add_child(meta_lbl)
+	if opts.has("meta"):
+		meta_lbl.text = str(opts["meta"])
+	if opts.has("footer"):
+		tag_vb.add_child(opts["footer"] as Control)
 
 	# Full-rect transparent hit button for mouse + keyboard focus (omitted for display-only crates)
 	if selectable:

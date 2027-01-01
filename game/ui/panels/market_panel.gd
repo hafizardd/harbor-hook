@@ -18,15 +18,16 @@ const CHALK_WARN := Color("#F9A391")
 const CHALK_WARN_CB := Color("#F5BE58")
 
 var _selected_id: int = 0
-var _tab: String = "market" # "market" | "stock"
+var _tab: String = "market" # "market" or one of ColdStorePages.TABS
 var _crate_page: int = 0
-var _stock_page: int = 0
+var _store: ColdStorePages
 var _keep_quest_crates: bool = true
 var _last_bulk_summary: String = ""
 
 
 func _init() -> void:
 	panel_id = "market"
+	_store = ColdStorePages.new(self)
 
 
 func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
@@ -35,7 +36,7 @@ func setup(p_hud: HarborHUD, p_sim: HarborSim) -> void:
 
 
 func get_title() -> String:
-	return "Cold Store" if _tab == "stock" else "Today's Catch"
+	return "Today's Catch" if _tab == "market" else "Cold Store"
 
 
 func get_tab() -> String:
@@ -43,9 +44,19 @@ func get_tab() -> String:
 
 
 func set_tab(tab_id: String) -> void:
-	_tab = tab_id
+	_select_tab(tab_id)
 	if visible:
 		refresh()
+
+
+func _select_tab(tab_id: String) -> void:
+	if tab_id == "cans" and not _store.has_cannery():
+		tab_id = "stock"
+	if tab_id != _tab:
+		_store.forget()
+	_tab = tab_id
+	if tab_id == "stock" and hud != null and hud.guide != null and not sim.cold_store.is_empty():
+		hud.guide.on_event("cold_store")
 
 
 func get_crate_page() -> int:
@@ -96,7 +107,7 @@ func _state_signature() -> String:
 	if sim == null:
 		return ""
 	var parts := PackedStringArray([
-		sim.view_harbor().id, _tab, str(_selected_id), str(_crate_page), str(_stock_page),
+		sim.view_harbor().id, _tab, str(_selected_id), str(_crate_page), _store.signature(),
 		"1" if _keep_quest_crates else "0", _last_bulk_summary,
 		"%.2f" % sim.money, "%.2f" % sim.reputation, str(sim.cold_store_level),
 		"1" if sim.smoker_unlocked else "0",
@@ -116,11 +127,10 @@ func _build(_box: VBoxContainer) -> void:
 	_clear_slot(top_slot)
 	_clear_slot(bottom_slot)
 	_build_tabs()
-	if _tab == "stock":
+	if _tab != "market":
 		if bottom_slot != null:
 			bottom_slot.visible = false
-		content.add_theme_constant_override("separation", 6)
-		StockPanel.build_stock_content(content, sim, hud, _stock_page, _on_stock_page_changed)
+		_store.build(_tab, content, bottom_slot if bottom_slot != null else content)
 		return
 
 	content.add_theme_constant_override("separation", 4)
@@ -147,11 +157,6 @@ func _build(_box: VBoxContainer) -> void:
 		_build_sell_all_bar(bottom_slot)
 
 
-func _on_stock_page_changed(new_page: int) -> void:
-	_stock_page = maxi(0, new_page)
-	refresh()
-
-
 func _clear_slot(slot: VBoxContainer) -> void:
 	if slot == null:
 		return
@@ -162,13 +167,10 @@ func _clear_slot(slot: VBoxContainer) -> void:
 
 func _build_tabs() -> void:
 	var host: VBoxContainer = top_slot if top_slot != null else content
-	var tabs := [
-		["market", Loc.f("Market (%d)", sim.cold_store.size() + sim.smoked_stock.size() + sim.canned_stock.size())],
-		["stock", Loc.f("Cold Store (%d)", sim.cold_store.size())],
-	]
+	var tabs := [["market", "Market"]]
+	tabs.append_array(_store.tabs())
 	host.add_child(HarborKit.make_tab_strip(tabs, _tab, func(tid: String) -> void:
-		_tab = tid
-		refresh()
+		set_tab(tid)
 	, "MarketTab"))
 
 
@@ -527,7 +529,7 @@ func _build_buyers_ledger(item: Dictionary) -> void:
 		warn_row.add_child(w_ic)
 		var w_lbl := _label(warn_row, 12, true, true)
 		w_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		w_lbl.text = StockPanel.last_day_text(str(item.get("grade", "D")), days_left)
+		w_lbl.text = ColdStorePages.last_day_text(str(item.get("grade", "D")), days_left)
 		w_lbl.add_theme_color_override("font_color", warn_col)
 
 	# Quote every buyer, sort eligible highest-price-first, unavailable/locked last.
@@ -841,7 +843,7 @@ func _crate_tooltip(item: Dictionary) -> String:
 		parts.append(Loc.t("Never spoils"))
 	else:
 		var d := int(item.get("days_until_spoil", 2))
-		parts.append(StockPanel.last_day_text(grade, d) if d <= 1 else Loc.f("Fresh for %d days", d))
+		parts.append(ColdStorePages.last_day_text(grade, d) if d <= 1 else Loc.f("Fresh for %d days", d))
 	return "\n".join(parts)
 
 

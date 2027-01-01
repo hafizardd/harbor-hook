@@ -103,7 +103,12 @@ and never stretches).
 - Boats: `BoatModel.create(hull_id, part_tiers, time_of_day)` for every hull, never a
   raw watercraft model. It bakes hull and fitted parts into one mesh.
 - Rods: `RodModel` for tiers 1–4, in the fishing view and on the pier angler.
-- Building levels: `UpgradeDressing` adds the level 2 look of Cold Store and Net Loft.
+- Building levels: every level has its own look. `RoomDecor.dress(kind, level, …)` fills
+  a `CutawayRoom`; each wall's furniture goes in that wall's batch, so it hides with the
+  wall. `CutawayRoom.set_level()` rebuilds a room and keeps what others put in it. The
+  office follows the harbor tier (shack, dock office, harbor house). `UpgradeDressing`
+  syncs the levels. Check with `game/tools/capture_building_levels.gd`. A full harbor is
+  at about 387 of 400 draw calls, so merge new props into the batches.
 - Fonts (`game/ui/fonts/`, all OFL): `Nunito-600.ttf` and `Nunito-800.ttf`
   (tabs, facts, small buttons, long text, and idle/fishing HUD),
   `AlfaSlabOne-Regular.ttf` (titles, prices, and the main action button), and

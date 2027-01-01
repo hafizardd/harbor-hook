@@ -14596,3 +14596,255 @@ msgstr "%d poin perk siap dipakai. Tekan P biar makin jago mancing."
 
 msgid "1 perk point to spend. Press P to get better at fishing."
 msgstr "1 poin perk siap dipakai. Tekan P biar makin jago mancing."
+
+msgid "Your fish wait here, and they get worse every few days. Press How it works, and I'll show you what to do with each grade."
+msgstr "Ikanmu menunggu di sini, dan mutunya turun tiap beberapa hari. Tekan Cara kerjanya, nanti kutunjukkan apa yang bisa kamu lakukan dengan tiap grade."
+
+msgid "%.1f cm long"
+msgstr "Panjang %.1f cm"
+
+msgid "%.2f kg heavier than your old best"
+msgstr "%.2f kg lebih berat dari rekor lamamu"
+
+msgid "+%d%% price"
+msgstr "Harga +%d%%"
+
+msgid "A new page in your Logbook"
+msgstr "Halaman baru di Logbook-mu"
+
+msgid "Clean fight"
+msgstr "Tarikan bersih"
+
+msgid "First catch!"
+msgstr "Tangkapan pertama!"
+
+msgid "Keep fishing (Space)"
+msgstr "Lanjut mancing (Space)"
+
+msgid "Keep fishing in %d"
+msgstr "Lanjut dalam %d"
+
+msgid "New record!"
+msgstr "Rekor baru!"
+
+msgid "Worth about"
+msgstr "Kira-kira laku"
+
+msgid "Your heaviest yet"
+msgstr "Yang terberat sejauh ini"
+
+msgid "Smoked stock: +60% base value & no spoilage"
+msgstr "Ikan asap: nilai dasar +60% & tidak busuk"
+
+msgid "1 crate is thrown out tonight"
+msgstr "1 peti dibuang malam ini"
+
+msgid "%d crates are thrown out tonight"
+msgstr "%d peti dibuang malam ini"
+
+msgid "1 crate loses a grade tonight"
+msgstr "1 peti turun grade malam ini"
+
+msgid "%d crates lose a grade tonight"
+msgstr "%d peti turun grade malam ini"
+
+msgid "%d crate%s, %d fish"
+msgstr "%1$d peti, %3$d ikan"
+
+msgid "%s and one night. Every grade sells at the same smoked price, so grade C and D gain the most."
+msgstr "%s dan satu malam. Semua grade laku dengan harga asap yang sama, jadi grade C dan D paling untung."
+
+msgid "%s and one night. Smoked fish never gets worse and has one price for every grade, so grade C and D gain the most."
+msgstr "%s dan satu malam. Mutu ikan asap tidak pernah turun dan harganya sama untuk semua grade, jadi grade C dan D paling untung."
+
+msgid "%s for up to %d crates. Every grade sells at the same price, and buyers hardly get tired of tins."
+msgstr "%s untuk paling banyak %d peti. Semua grade laku dengan harga sama, dan pembeli hampir tidak pernah bosan dengan ikan kaleng."
+
+msgid "%s. Sell this one fresh."
+msgstr "%s. Yang ini jual segar saja."
+
+msgid "1. Fish get worse"
+msgstr "1. Mutu ikan turun"
+
+msgid "1. Pick a fresh crate"
+msgstr "1. Pilih peti ikan segar"
+
+msgid "1. Pick up to %d crates"
+msgstr "1. Pilih paling banyak %d peti"
+
+msgid "2. In the cannery"
+msgstr "2. Sedang dikalengkan"
+
+msgid "2. In the smoker tonight"
+msgstr "2. Diasapi malam ini"
+
+msgid "2. Sell them while the grade is high"
+msgstr "2. Jual selagi grade-nya tinggi"
+
+msgid "3. Or smoke them"
+msgstr "3. Atau asapi"
+
+msgid "3. Smoked, keeps forever"
+msgstr "3. Sudah diasapi, awet selamanya"
+
+msgid "3. Tins, keep forever"
+msgstr "3. Kaleng, awet selamanya"
+
+msgid "4. Make bait from the rest"
+msgstr "4. Sisanya jadikan umpan"
+
+msgid "Alive, %.1f kg"
+msgstr "Hidup, %.1f kg"
+
+msgid "And %d more"
+msgstr "Dan %d lagi"
+
+msgid "Build it on the Harbor Board"
+msgstr "Bangun lewat Papan Pelabuhan"
+
+msgid "Can %d crate%s, %s"
+msgstr "Kalengkan %1$d peti, %3$s"
+
+msgid "Canning %d crate%s"
+msgstr "Mengalengkan %1$d peti"
+
+msgid "Cold Store, level %d of %d"
+msgstr "Cold Storage, level %d dari %d"
+
+msgid "Cut bait"
+msgstr "Umpan potong"
+
+msgid "Cut for bait"
+msgstr "Potong umpan"
+
+msgid "Cut this crate into %d bait."
+msgstr "Potong peti ini jadi %d umpan."
+
+msgid "Each crate drops one grade every %d days. Sell it, or smoke it to stop that."
+msgstr "Tiap peti turun satu grade setiap %d hari. Jual, atau asapi supaya berhenti turun."
+
+msgid "Every %d days a crate drops one grade, and a lower grade sells for less. After grade D it is thrown out."
+msgstr "Setiap %d hari satu peti turun satu grade, dan grade rendah lakunya lebih murah. Setelah grade D, ikannya dibuang."
+
+msgid "Every pot takes 1 bait. Bait hooks use it too."
+msgstr "Tiap bubu butuh 1 umpan. Kail umpan juga memakainya."
+
+msgid "Fish you can use"
+msgstr "Ikan yang bisa dipakai"
+
+msgid "For sale in Market"
+msgstr "Bisa dijual di Pasar"
+
+msgid "Fresh fish"
+msgstr "Ikan segar"
+
+msgid "Fresh fish get worse while they wait."
+msgstr "Mutu ikan segar turun selama menunggu."
+
+msgid "Fresh it sells for %s today, smoked for %s"
+msgstr "Hari ini laku %s segar, %s kalau diasapi"
+
+msgid "Grade D becomes cut bait, small hand-caught fish become live bait."
+msgstr "Grade D jadi umpan potong, ikan kecil hasil pancing jadi umpan hidup."
+
+msgid "Grade D fish make cut bait. Small hand-caught fish make live bait, the best there is."
+msgstr "Ikan Grade D jadi umpan potong. Ikan kecil hasil pancing jadi umpan hidup, umpan paling ampuh."
+
+msgid "Heatwave: today fish get worse twice as fast."
+msgstr "Gelombang panas: hari ini mutu ikan turun dua kali lebih cepat."
+
+msgid "How it works"
+msgstr "Cara kerjanya"
+
+msgid "Keeps each grade %d days. Level 1 kept it %d."
+msgstr "Tiap grade tahan %d hari. Di level 1 cuma %d."
+
+msgid "Keeps each grade %d days. Level 2 keeps it %d."
+msgstr "Tiap grade tahan %d hari. Di level 2 jadi %d."
+
+msgid "Live bait"
+msgstr "Umpan hidup"
+
+msgid "No buyer today"
+msgstr "Belum ada pembeli hari ini"
+
+msgid "No fresh crates. Land a catch first."
+msgstr "Tidak ada peti segar. Tangkap ikan dulu."
+
+msgid "None yet."
+msgstr "Belum ada."
+
+msgid "Nothing at the moment."
+msgstr "Sedang kosong."
+
+msgid "Nothing gets worse tonight"
+msgstr "Malam ini tidak ada yang turun"
+
+msgid "Nothing yet. Sell smoked fish whenever a buyer pays well."
+msgstr "Belum ada. Ikan asap bisa dijual kapan saja, tunggu harga bagus."
+
+msgid "Nothing. A crate takes one night."
+msgstr "Kosong. Satu peti butuh satu malam."
+
+msgid "One price for a batch, so fill it up"
+msgstr "Biayanya sama sekali jalan, jadi penuhi saja"
+
+msgid "Open the Net Loft"
+msgstr "Buka Net Loft"
+
+msgid "Pick a crate"
+msgstr "Pilih peti"
+
+msgid "Ready in %d days"
+msgstr "Siap %d hari lagi"
+
+msgid "Ready tomorrow"
+msgstr "Siap besok"
+
+msgid "Sell at the market"
+msgstr "Jual di pasar"
+
+msgid "Sells for %s"
+msgstr "Laku %s"
+
+msgid "Smoke %s, %s"
+msgstr "Asapi %s, %s"
+
+msgid "Smoke a crate and it never gets worse."
+msgstr "Ikan yang diasapi mutunya tidak pernah turun."
+
+msgid "Smoke this crate so it never gets worse."
+msgstr "Asapi peti ini supaya mutunya tidak pernah turun."
+
+msgid "Smoke, %s"
+msgstr "Asapi, %s"
+
+msgid "The Market tab shows who pays most today."
+msgstr "Tab Pasar menunjukkan siapa yang membayar paling tinggi hari ini."
+
+msgid "Tins"
+msgstr "Kaleng"
+
+msgid "Tins never get worse."
+msgstr "Mutu ikan kaleng tidak pernah turun."
+
+msgid "Turn poor fish into bait."
+msgstr "Jadikan ikan jelek umpan."
+
+msgid "You have no Smokehouse yet."
+msgstr "Kamu belum punya Rumah Asap."
+
+msgid "You need a Bait Station to make bait."
+msgstr "Kamu butuh Pos Umpan untuk membuat umpan."
+
+msgid "In %d days"
+msgstr "%d hari lagi"
+
+msgid "thrown out"
+msgstr "dibuang"
+
+msgid "Tonight"
+msgstr "Malam ini"
+
+msgid "Experience"
+msgstr "Pengalaman"

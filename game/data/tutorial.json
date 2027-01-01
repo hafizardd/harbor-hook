@@ -135,6 +135,7 @@
     {"id": "pot_hauled", "group": "Company", "title": "What pots bring in", "event": "pot_hauled", "text": "The crab is in the Cold Store, ready for the Market. One pot brings about one crab. Three on a string, hauled every 3 days, pay for themselves within a week or two."},
     {"id": "unlocks", "group": "Company", "title": "Unlock tasks", "event": "unlocks", "text": "You finished a task, so something new is for sale. The Unlocks tab in the Quest Journal shows what comes next.", "targets": ["TrackerCard"]},
     {"id": "quests", "group": "Company", "title": "Quest Journal", "panel": "quests", "text": "Side quests start when you accept them. The orange button takes you straight to the place."},
+    {"id": "cold_store", "group": "Company", "title": "Cold Store", "event": "cold_store", "text": "Your fish wait here, and they get worse every few days. Press How it works, and I'll show you what to do with each grade.", "targets": ["ColdStoreLesson"]},
     {"id": "spoil", "group": "Company", "title": "Spoil clock", "event": "spoil", "text": "A crate just lost a grade. Sell the oldest fish first. A smoker makes fish last.", "targets": ["Dock_market"]},
     {"id": "boatshed", "group": "Company", "title": "Boat Shed", "panel": "boatshed", "text": "Repair a worn hull before a long trip. Parts add room, speed and safety."},
     {"id": "build", "group": "Company", "title": "Harbor Board", "panel": "build", "text": "Pick a plot to build on it. A higher harbor tier opens more plots and bigger boats."},

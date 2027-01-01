@@ -159,6 +159,7 @@ func _sync_upgrade_dressing() -> void:
 	var cold := _rooms.get("b", null) as CutawayRoom
 	if cold != null:
 		_dressing.sync_cold_store(cold, sim.cold_store_level)
+	_dressing.sync_room_level(_rooms.get("a", null) as CutawayRoom, RoomDecor.office_level(sim.get_harbor_tier()))
 	var room_c := _rooms.get("c", null) as CutawayRoom
 	if room_c != null:
 		_dressing.sync_plot_room("c", room_c, str(sim.layout.plot_buildings.get("c", "")), int(sim.layout.plot_levels.get("c", 1)))

@@ -41,10 +41,15 @@ const KIND_LABELS: Dictionary = {
 @export var interior_light_color: Color = Color(1.0, 0.80, 0.55)
 @export var interior_light_energy: float = 0.9
 @export var door_wall: String = "South"
+## Which of the building's looks stands here (RoomDecor).
+@export var level: int = 1
 
 var time_of_day: TimeOfDay
 var _walls: Dictionary = {} # name -> { node: Node3D, stub: Node3D, normal: Vector3 }
 var _hidden_walls: PackedStringArray = PackedStringArray()
+var _built: Array[Node] = [] # what build_room() made; a rebuild leaves other children alone
+var _glow_mat: StandardMaterial3D # kept over rebuilds: TimeOfDay drives it
+var _lamp: OmniLight3D
 
 
 static func default_room_size(kind: String) -> Vector3:
@@ -119,11 +124,28 @@ func _load_tex(filename: String) -> Texture2D:
 	return null
 
 
+## Shows the building at another level. True when the room was rebuilt.
+func set_level(next: int) -> bool:
+	next = RoomDecor.clamp_level(room_kind, next)
+	if next == level:
+		return false
+	level = next
+	if not _walls.is_empty():
+		build_room()
+	return true
+
+
 func build_room() -> void:
 	_apply_kind_defaults()
-	for child in get_children():
-		child.queue_free()
+	level = RoomDecor.clamp_level(room_kind, level)
+	for old in _built:
+		remove_child(old)
+		old.queue_free()
+	_built.clear()
+	var guests := get_children()
 	_walls.clear()
+	var decor := RoomDecor.dress(room_kind, level, room_size, wall_thickness)
+	var shell := RoomDecor.shell(room_kind, level, wall_tint)
 	_props = WorldBatch.new()
 	_prop_shadows.clear()
 
@@ -134,19 +156,23 @@ func build_room() -> void:
 	var style := _style(room_kind)
 
 	# Floor slab (slightly proud of the walls so the base reads as a plinth)
-	var floor_tint: Color = style.get("floor_tint", Color(0.95, 0.88, 0.78))
+	var floor_tint: Color = shell.get("floor_tint", style.get("floor_tint", Color(0.95, 0.88, 0.78)))
+	var floor_tex := _load_tex(str(shell["floor"])) if shell.has("floor") else floor_texture
+	var wall_tex := _load_tex(str(shell["wall"])) if shell.has("wall") else wall_texture
 	var floor_node := HarborArt.box("Floor", Vector3(w + 0.12, 0.16, d + 0.12), Vector3(0.0, 0.08, 0.0),
-		HarborArt.tex_mat(floor_texture, floor_tint, Vector3(2.0, 2.0, 1.0), 0.8))
+		HarborArt.tex_mat(floor_tex, floor_tint, Vector3(2.0, 2.0, 1.0), 0.8))
 	floor_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(floor_node)
 	add_child(HarborArt.box("Skirting", Vector3(w + 0.16, 0.08, d + 0.16), Vector3(0.0, 0.02, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
 
-	var outer := HarborArt.tex_mat(wall_texture, wall_tint, Vector3(2.0, 1.5, 1.0), 0.9)
+	var outer := HarborArt.tex_mat(wall_tex, shell.get("tint", wall_tint), Vector3(2.0, 1.5, 1.0), 0.9)
 	var accent: Color = _accent_color(room_kind)
 	var glow_row := WorldBatch.GLOW_FROST if room_kind in ["cold", "aquarium"] else WorldBatch.GLOW_WARM
-	var trim_glow_mat := WorldBatch.glow_material(0.35)
-	if time_of_day != null:
-		time_of_day.register_glow_material(trim_glow_mat, 0.25, 1.6)
+	if _glow_mat == null:
+		_glow_mat = WorldBatch.glow_material(0.35)
+		if time_of_day != null:
+			time_of_day.register_glow_material(_glow_mat, 0.25, 1.6)
+	var trim_glow_mat := _glow_mat
 	var wall_defs := [
 		["North", Vector3(w, h, t), Vector3(0.0, 0.0, -d * 0.5 + t * 0.5), Vector3(0.0, 0.0, -1.0)],
 		["South", Vector3(w, h, t), Vector3(0.0, 0.0, d * 0.5 - t * 0.5), Vector3(0.0, 0.0, 1.0)],
@@ -196,17 +222,14 @@ func build_room() -> void:
 
 		if wall_name == door_wall:
 			_add_door_batched(wall, tb, gb, along_x, normal, h, t, accent)
-		else:
+		elif not (room_kind == "cold" and level >= 2 and wall_name == "North"): # the blower hangs there
 			_add_window_batched(wall, tb, gb, along_x, normal, h, t, accent)
 		_add_exterior_job_details(tb, gb, wall_name, along_x, normal, h, t, span, accent)
 		_add_wall_art(wall, wall_name, along_x, normal, h, t)
 		# Merge interior wall art + window/lantern glass into ONE TrimMesh draw call per wall (#252).
 		tb.absorb(HarborArt.merge_static(wall, "InteriorArtMesh"))
-		if not gb.is_empty():
-			tb.verts.append_array(gb.verts)
-			tb.normals.append_array(gb.normals)
-			tb.colors.append_array(gb.colors)
-			tb.uvs.append_array(gb.uvs)
+		tb.append(gb)
+		tb.append(decor.parts[wall_name], -pos)
 		var trim_node := tb.node("TrimMesh", trim_glow_mat, false)
 		wall.add_child(trim_node)
 		wall.set_meta("glass", trim_glow_mat)
@@ -227,24 +250,24 @@ func build_room() -> void:
 
 		_walls[wall_name] = {"node": wall, "stub": stub, "normal": normal}
 
-	var lamp := OmniLight3D.new()
-	lamp.name = "InteriorLight"
-	lamp.position = Vector3(0.0, h - 0.4, 0.0)
-	lamp.light_color = interior_light_color
-	lamp.light_energy = interior_light_energy
-	lamp.omni_range = maxf(w, d) * 0.95
-	lamp.omni_attenuation = 1.2
-	lamp.light_cull_mask = 1 # don't light the sea (layer 2)
-	add_child(lamp)
-	# Register with TimeOfDay so daytime skips 6 forward OmniLight passes (#252).
-	if time_of_day != null:
-		time_of_day.register_lantern(lamp, interior_light_energy)
+	if _lamp == null:
+		_lamp = OmniLight3D.new()
+		_lamp.name = "InteriorLight"
+		_lamp.position = Vector3(0.0, h - 0.4, 0.0)
+		_lamp.light_energy = interior_light_energy
+		_lamp.omni_range = maxf(w, d) * 0.95
+		_lamp.omni_attenuation = 1.2
+		_lamp.light_cull_mask = 1 # don't light the sea (layer 2)
+		add_child(_lamp)
+		guests.append(_lamp)
+		# Register with TimeOfDay so daytime skips 6 forward OmniLight passes (#252).
+		if time_of_day != null:
+			time_of_day.register_lantern(_lamp, interior_light_energy)
+	_lamp.light_color = shell.get("light", interior_light_color)
 
 	match room_kind:
-		"office":
-			_add_office_props()
 		"cold":
-			_add_cold_props()
+			_add_cold_mist()
 		"bait_station":
 			_add_bait_station_props()
 		"crew_mess":
@@ -260,14 +283,34 @@ func build_room() -> void:
 		"cannery":
 			_add_cannery_props()
 	# Skirting + every solid matte prop -> one vertex-coloured mesh per room.
-	_props.absorb(HarborArt.merge_static(self, "PropsMesh"))
-	add_child(_props.node("PropsMesh", trim_glow_mat if room_kind == "office" else HarborArt.batch_material()))
+	_props.absorb(_merge_loose_props(guests))
+	_props.append(decor.parts["Floor"])
+	add_child(_props.node("PropsMesh", trim_glow_mat))
 	if not _prop_shadows.is_empty():
 		add_child(HarborArt.blob_shadow_multimesh("PropShadows", _prop_shadows))
 	_props = null
+	for child in get_children():
+		if not guests.has(child):
+			_built.append(child)
+	if not _hidden_walls.is_empty():
+		_show_walls() # a rebuild keeps the cut the camera chose
 	var st := get_node_or_null("/root/Settings")
 	if st != null and st.has_method("is_low_effects") and bool(st.call("is_low_effects")):
 		set_low_effects(true)
+
+
+## Folds the props build_room() just made into one mesh, never what others put here.
+func _merge_loose_props(guests: Array[Node]) -> MeshInstance3D:
+	for g in guests:
+		g.set_meta("no_batch", true)
+	return HarborArt.merge_static(self, "PropsMesh")
+
+
+func _show_walls() -> void:
+	for wall_name: String in _walls:
+		var hide := _hidden_walls.has(wall_name)
+		(_walls[wall_name]["node"] as Node3D).visible = not hide
+		(_walls[wall_name]["stub"] as Node3D).visible = hide
 
 
 func set_low_effects(low: bool) -> void:
@@ -479,24 +522,7 @@ func _add_exterior_job_details(tb: WorldBatch, gb: WorldBatch, wall_name: String
 func _add_wall_art(wall: Node3D, wall_name: String, along_x: bool, normal: Vector3, h: float, t: float) -> void:
 	# Interior decor hangs on the inside face (-normal side) of the far walls.
 	var inside := -normal * (t * 0.5 + 0.03)
-	if room_kind == "office" and wall_name == "North":
-		var board := HarborArt.box("ChartBoard", Vector3(1.5, 0.9, 0.05), inside + Vector3(-1.4, h * 0.55, 0.0), HarborArt.mat(Color(0.86, 0.80, 0.62), 0.9))
-		wall.add_child(board)
-		wall.add_child(HarborArt.box("ChartSea", Vector3(1.2, 0.6, 0.06), inside + Vector3(-1.4, h * 0.55, 0.0), HarborArt.mat(Color(0.45, 0.66, 0.74), 0.9)))
-		wall.add_child(HarborArt.box("ChartIsland", Vector3(0.3, 0.2, 0.07), inside + Vector3(-1.5, h * 0.57, 0.0), HarborArt.mat(Color(0.56, 0.66, 0.40), 0.9)))
-		wall.add_child(HarborArt.box("Shelf", Vector3(1.4, 0.06, 0.3), inside * 2.0 + Vector3(1.3, h * 0.62, 0.0), HarborArt.mat(HarborArt.TIMBER_DARK, 0.9)))
-		for k in range(4):
-			wall.add_child(HarborArt.box("Book", Vector3(0.12, 0.3, 0.22), inside * 2.0 + Vector3(0.85 + k * 0.16, h * 0.62 + 0.18, 0.0),
-				HarborArt.mat([HarborArt.SHED_RED, HarborArt.SHED_SLATE, HarborArt.SHED_OCHRE, Color(0.36, 0.52, 0.36)][k], 0.85)))
-	elif room_kind == "cold" and (wall_name == "North" or wall_name == "East"):
-		# Steel racking with ice trays
-		var rack := HarborArt.mat(Color(0.70, 0.76, 0.80), 0.45)
-		for level in [0.7, 1.35]:
-			var size := Vector3(room_size.x - 0.6, 0.05, 0.4) if along_x else Vector3(0.4, 0.05, room_size.z - 0.6)
-			wall.add_child(HarborArt.box("Rack", size, -normal * (t * 0.5 + 0.26) + Vector3(0.0, level, 0.0), rack))
-			var ice := Vector3(size.x * 0.9, 0.08, size.z * 0.9)
-			wall.add_child(HarborArt.box("IceTray", ice, -normal * (t * 0.5 + 0.26) + Vector3(0.0, level + 0.07, 0.0), HarborArt.mat(Color(0.86, 0.95, 1.0), 0.3)))
-	elif wall_name == "North" and room_kind in ["bait_station", "crew_mess", "training_shed", "sales_counter", "boat_shed", "aquarium", "cannery"]:
+	if wall_name == "North" and room_kind in ["bait_station", "crew_mess", "training_shed", "sales_counter", "boat_shed", "aquarium", "cannery"]:
 		_add_new_kind_wall_art(wall, room_kind, along_x, inside, h, t)
 
 
@@ -539,70 +565,8 @@ func _add_new_kind_wall_art(wall: Node3D, kind: String, _along_x: bool, inside: 
 				wall.add_child(HarborArt.cylinder("ShelfCan", 0.07, 0.16, inside * 2.0 + Vector3(0.7 + k * 0.18, h * 0.7 + 0.11, 0.0), HarborArt.mat(HarborArt.STONE if k % 2 == 0 else HarborArt.CREAM, 0.5), 8))
 
 
-func _add_office_props() -> void:
-	var wood := HarborArt.mat(HarborArt.TIMBER, 0.85)
-	var dark := HarborArt.mat(HarborArt.TIMBER_DARK, 0.85)
-	# Rug
-	add_child(HarborArt.box("Rug", Vector3(2.4, 0.03, 1.7), Vector3(0.2, 0.175, 0.3), HarborArt.mat(Color(0.62, 0.26, 0.22), 1.0)))
-	add_child(HarborArt.box("RugBorder", Vector3(2.0, 0.035, 1.3), Vector3(0.2, 0.18, 0.3), HarborArt.mat(Color(0.86, 0.70, 0.42), 1.0)))
-	# Desk with legs
-	var desk := Node3D.new()
-	desk.name = "Desk"
-	desk.position = Vector3(0.6, 0.16, -0.7)
-	add_child(desk)
-	desk.add_child(HarborArt.box("Top", Vector3(1.8, 0.1, 0.9), Vector3(0, 0.8, 0), wood))
-	for lx in [-0.82, 0.82]:
-		for lz in [-0.38, 0.38]:
-			desk.add_child(HarborArt.box("Leg", Vector3(0.09, 0.76, 0.09), Vector3(lx, 0.38, lz), dark))
-	desk.add_child(HarborArt.box("Drawers", Vector3(0.5, 0.5, 0.8), Vector3(0.6, 0.5, 0), wood))
-	desk.add_child(HarborArt.box("Ledger", Vector3(0.5, 0.06, 0.36), Vector3(-0.3, 0.88, 0.05), HarborArt.mat(Color(0.20, 0.38, 0.30), 0.8)))
-	desk.add_child(HarborArt.box("LedgerPages", Vector3(0.46, 0.04, 0.32), Vector3(-0.3, 0.9, 0.05), HarborArt.mat(HarborArt.CREAM, 0.9)))
-	var mug := HarborArt.cylinder("Mug", 0.06, 0.12, Vector3(0.35, 0.91, -0.2), HarborArt.mat(HarborArt.SHED_RED, 0.6), 8)
-	desk.add_child(mug)
-	# Desk lamp shade & pendant lamp baked into PropsMesh with warm glow (-2 draws).
-	desk.add_child(HarborArt.cylinder("LampBase", 0.1, 0.04, Vector3(0.7, 0.87, -0.25), dark, 8))
-	desk.add_child(HarborArt.box("LampArm", Vector3(0.03, 0.4, 0.03), Vector3(0.7, 1.07, -0.25), dark))
-	_props.glow(WorldBatch.GLOW_WARM)
-	_props.cyl(0.14, 0.05, 0.14, Transform3D(Basis.IDENTITY, desk.position + Vector3(0.7, 1.20, -0.2)), Color(0.28, 0.45, 0.38), 10)
-	_props.glow(WorldBatch.GLOW_NONE)
-	# Chair
-	var chair := Node3D.new()
-	chair.name = "Chair"
-	chair.position = Vector3(0.4, 0.16, 0.1)
-	add_child(chair)
-	chair.add_child(HarborArt.box("Seat", Vector3(0.55, 0.08, 0.55), Vector3(0, 0.48, 0), wood))
-	chair.add_child(HarborArt.box("Back", Vector3(0.55, 0.6, 0.07), Vector3(0, 0.8, 0.25), wood))
-	for lx in [-0.23, 0.23]:
-		for lz in [-0.23, 0.23]:
-			chair.add_child(HarborArt.box("Leg", Vector3(0.06, 0.46, 0.06), Vector3(lx, 0.23, lz), dark))
-	# Filing cabinet
-	var cab := Node3D.new()
-	cab.position = Vector3(-2.1, 0.16, -1.6)
-	add_child(cab)
-	cab.add_child(HarborArt.box("Cabinet", Vector3(0.75, 1.5, 0.6), Vector3(0, 0.75, 0), HarborArt.mat(HarborArt.SHED_SLATE, 0.6)))
-	for k in range(3):
-		cab.add_child(HarborArt.box("Handle", Vector3(0.22, 0.04, 0.04), Vector3(0, 0.35 + k * 0.45, 0.32), HarborArt.mat(Color(0.85, 0.68, 0.28), 0.35)))
-	# Potted plant & barrel stool
-	var pot := HarborArt.cylinder("Pot", 0.2, 0.32, Vector3(-2.1, 0.32, 1.5), HarborArt.mat(Color(0.72, 0.40, 0.26), 0.9), 10)
-	add_child(pot)
-	_p_model("nature-kit", "plant_bush", 1.6, Vector3(-2.1, 0.46, 1.5))
-	_p_model("pirate-kit", "barrel", 0.38, Vector3(1.9, 0.16, 1.4), 0.0, 0.4)
-	# Pendant lamp over the desk (baked into PropsMesh)
-	add_child(HarborArt.box("PendantCord", Vector3(0.02, 0.9, 0.02), Vector3(0.6, room_size.y - 0.3, -0.4), dark))
-	_props.glow(WorldBatch.GLOW_WARM)
-	_props.cyl(0.28, 0.08, 0.22, Transform3D(Basis.IDENTITY, Vector3(0.6, room_size.y - 0.96, -0.4)), Color(0.20, 0.36, 0.30), 10)
-	_props.glow(WorldBatch.GLOW_NONE)
-	for n: Node3D in [desk, chair, cab]:
-		_p_shadow(0.7, n.position)
-
-
-func _add_cold_props() -> void:
-	# Drain grate & ice chest; crates are spawned live by HarborDiorama.
-	add_child(HarborArt.box("Drain", Vector3(0.6, 0.02, 0.6), Vector3(0.9, 0.17, 0.9), HarborArt.mat(Color(0.35, 0.40, 0.44), 0.5)))
-	var chest := HarborArt.box("IceChest", Vector3(0.9, 0.55, 0.6), Vector3(-0.9, 0.44, 1.05), HarborArt.mat(Color(0.88, 0.93, 0.96), 0.4))
-	add_child(chest)
-	add_child(HarborArt.box("IceChestLid", Vector3(0.94, 0.06, 0.64), Vector3(-0.9, 0.74, 1.05), HarborArt.mat(HarborArt.SHED_SLATE, 0.5)))
-	# Cold mist drifting low over the floor
+## Cold mist drifting low over the floor; crates are spawned live by HarborDiorama.
+func _add_cold_mist() -> void:
 	var mist := CPUParticles3D.new()
 	mist.name = "ColdMist"
 	mist.amount = 14

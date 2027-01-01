@@ -154,7 +154,7 @@ msgstr ""
 msgid "Trawler"
 msgstr ""
 
-#: data/branches.json data/plots.json scripts/fishing/fishing_hud.gd
+#: data/branches.json data/plots.json
 msgid "A"
 msgstr ""
 
@@ -198,7 +198,7 @@ msgstr ""
 msgid "Charter the outpost once Saltbridge is running."
 msgstr ""
 
-#: data/branches.json data/plots.json ui/panels/build_panel.gd
+#: data/branches.json data/plots.json data/tutorial.json
 msgid "Cold Store"
 msgstr ""
 
@@ -5026,7 +5026,7 @@ msgstr ""
 msgid "Sells fishing gear; upgrading sharpens crew skill."
 msgstr ""
 
-#: data/plots.json ui/panels/build_panel.gd ui/panels/crew_panel.gd
+#: data/plots.json ui/panels/build_panel.gd ui/panels/cold_store_pages.gd
 msgid "Smokehouse"
 msgstr ""
 
@@ -9423,6 +9423,10 @@ msgid "Your first pot"
 msgstr ""
 
 #: data/tutorial.json
+msgid "Your fish wait here, and they get worse every few days. Press How it works, and I'll show you what to do with each grade."
+msgstr ""
+
+#: data/tutorial.json
 msgid "Your pots are ready"
 msgstr ""
 
@@ -9898,7 +9902,7 @@ msgstr ""
 msgid "Clerk"
 msgstr ""
 
-#: ids scripts/fishing/fishing_hud.gd sim/species_db.gd
+#: ids scripts/fishing/catch_tag.gd sim/species_db.gd
 msgid "Common"
 msgstr ""
 
@@ -10354,6 +10358,78 @@ msgstr ""
 msgid "The pile needs %d bundles. You brought %d. Look on the shore and between the houses."
 msgstr ""
 
+#: scripts/fishing/catch_tag.gd
+msgid "%.1f cm long"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd scripts/fishing/fishing_hud.gd ui/hud_modal.gd
+msgid "%.2f kg"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd
+msgid "%.2f kg heavier than your old best"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd
+msgid "+%d XP"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd
+msgid "+%d%% price"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd
+msgid "A new page in your Logbook"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd
+msgid "Clean fight"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd
+msgid "Experience"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd
+msgid "First catch!"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd
+msgid "Handling"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd
+msgid "Keep fishing (Space)"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd
+msgid "Keep fishing in %d"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd
+msgid "New record!"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd
+msgid "Released"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd
+msgid "Take a Photo (K)"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd scripts/fishing/fishing_hud.gd scripts/harbor_spike.gd
+msgid "Unknown fish"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd
+msgid "Worth about"
+msgstr ""
+
+#: scripts/fishing/catch_tag.gd
+msgid "Your heaviest yet"
+msgstr ""
+
 #: scripts/fishing/fish_fight.gd
 msgid "A legend strikes!"
 msgstr ""
@@ -10378,7 +10454,7 @@ msgstr ""
 msgid "The line snapped! Let go before the red."
 msgstr ""
 
-#: scripts/fishing/fish_pond.gd ui/hud_modal.gd
+#: scripts/fishing/fish_pond.gd ui/hud_modal.gd ui/panels/cold_store_pages.gd
 msgid "%.1f kg"
 msgstr ""
 
@@ -10498,20 +10574,12 @@ msgstr ""
 msgid " (Auto-fished)"
 msgstr ""
 
-#: scripts/fishing/fishing_hud.gd ui/panels/fish_journal_panel.gd
-msgid "%.1f cm"
-msgstr ""
-
 #: scripts/fishing/fishing_hud.gd
 msgid "%.1f m"
 msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
 msgid "%.1f m/s"
-msgstr ""
-
-#: scripts/fishing/fishing_hud.gd ui/hud_modal.gd ui/panels/aquarium_panel.gd
-msgid "%.2f kg"
 msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
@@ -10532,10 +10600,6 @@ msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
 msgid "%s (Space)"
-msgstr ""
-
-#: scripts/fishing/fishing_hud.gd
-msgid "+%d XP"
 msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
@@ -10567,10 +10631,6 @@ msgid "Boat"
 msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
-msgid "CLEAN x%d, +%d%% PRICE"
-msgstr ""
-
-#: scripts/fishing/fishing_hud.gd
 msgid "CUT"
 msgstr ""
 
@@ -10595,15 +10655,7 @@ msgid "Click"
 msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
-msgid "Click or press Space to continue"
-msgstr ""
-
-#: scripts/fishing/fishing_hud.gd
 msgid "Close (Tab)"
-msgstr ""
-
-#: scripts/fishing/fishing_hud.gd
-msgid "Continue in %d"
 msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
@@ -10632,10 +10684,6 @@ msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
 msgid "End day (Esc)"
-msgstr ""
-
-#: scripts/fishing/fishing_hud.gd
-msgid "FIRST CATCH"
 msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
@@ -10670,20 +10718,12 @@ msgstr ""
 msgid "Good match"
 msgstr ""
 
-#: scripts/fishing/fishing_hud.gd ui/panels/plan_trip_panel.gd
-msgid "Grade"
-msgstr ""
-
 #: scripts/fishing/fishing_hud.gd
 msgid "Grade %s: %d"
 msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
 msgid "HOLD"
-msgstr ""
-
-#: scripts/fishing/fishing_hud.gd
-msgid "Handling"
 msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
@@ -10770,10 +10810,6 @@ msgstr ""
 msgid "Landed %d fish (%.2f kg)%s"
 msgstr ""
 
-#: scripts/fishing/fishing_hud.gd
-msgid "Length"
-msgstr ""
-
 #: scripts/fishing/fishing_hud.gd ui/guide_demo.gd
 msgid "Let go"
 msgstr ""
@@ -10812,10 +10848,6 @@ msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
 msgid "Mouse / WASD"
-msgstr ""
-
-#: scripts/fishing/fishing_hud.gd
-msgid "NEW RECORD"
 msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
@@ -10864,10 +10896,6 @@ msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
 msgid "Reeling it in"
-msgstr ""
-
-#: scripts/fishing/fishing_hud.gd
-msgid "Released"
 msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
@@ -10923,19 +10951,7 @@ msgid "Tackle bag (Tab): %s%s"
 msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
-msgid "Take a Photo (K)"
-msgstr ""
-
-#: scripts/fishing/fishing_hud.gd
 msgid "Time left"
-msgstr ""
-
-#: scripts/fishing/fishing_hud.gd scripts/harbor_spike.gd sim/modules/market.gd
-msgid "Unknown fish"
-msgstr ""
-
-#: scripts/fishing/fishing_hud.gd ui/hud_modal.gd
-msgid "Weight"
 msgstr ""
 
 #: scripts/fishing/fishing_hud.gd
@@ -11074,7 +11090,7 @@ msgstr ""
 msgid "%dd"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/panels/crew_panel.gd ui/panels/stock_panel.gd
+#: scripts/harbor_hud.gd ui/panels/crew_panel.gd ui/panels/town_panel.gd
 msgid "%dd left"
 msgstr ""
 
@@ -11374,7 +11390,7 @@ msgstr ""
 msgid "Map"
 msgstr ""
 
-#: scripts/harbor_hud.gd ui/panels/quest_panel.gd ui/quest_jump.gd
+#: scripts/harbor_hud.gd ui/panels/market_panel.gd ui/panels/quest_panel.gd
 msgid "Market"
 msgstr ""
 
@@ -12902,7 +12918,7 @@ msgstr ""
 msgid "a higher tier"
 msgstr ""
 
-#: sim/modules/inventory.gd
+#: sim/modules/inventory.gd ui/panels/cold_store_pages.gd
 msgid "A canning batch holds at most %d crates."
 msgstr ""
 
@@ -13075,7 +13091,7 @@ msgid "Restore the %s in Town first."
 msgstr ""
 
 #: sim/modules/market.gd
-msgid "Smoked stock: +45% base value & no spoilage"
+msgid "Smoked stock: +60% base value & no spoilage"
 msgstr ""
 
 #: sim/modules/market.gd
@@ -13126,7 +13142,7 @@ msgstr ""
 msgid "%d pots ready to haul in. Open the Sea Chart (M)."
 msgstr ""
 
-#: sim/modules/pots.gd ui/panels/stock_panel.gd
+#: sim/modules/pots.gd ui/panels/cold_store_pages.gd
 msgid "%dx %s"
 msgstr ""
 
@@ -13842,7 +13858,7 @@ msgstr ""
 msgid "End the day"
 msgstr ""
 
-#: ui/harbor_guide.gd
+#: ui/harbor_guide.gd ui/panels/cold_store_pages.gd
 msgid "Got it"
 msgstr ""
 
@@ -14455,6 +14471,10 @@ msgid "Weather"
 msgstr ""
 
 #: ui/hud_modal.gd
+msgid "Weight"
+msgstr ""
+
+#: ui/hud_modal.gd
 msgid "Year %d complete"
 msgstr ""
 
@@ -14930,7 +14950,7 @@ msgstr ""
 msgid "Need %s"
 msgstr ""
 
-#: ui/panels/boat_shed_panel.gd ui/panels/net_loft_panel.gd ui/panels/stock_panel.gd
+#: ui/panels/boat_shed_panel.gd ui/panels/cold_store_pages.gd ui/panels/net_loft_panel.gd
 msgid "Need %s."
 msgstr ""
 
@@ -15046,7 +15066,7 @@ msgstr ""
 msgid "%d %s, %dd"
 msgstr ""
 
-#: ui/panels/branch_panel.gd ui/panels/stock_panel.gd
+#: ui/panels/branch_panel.gd
 msgid "%d crate%s"
 msgstr ""
 
@@ -15166,7 +15186,7 @@ msgstr ""
 msgid "Give them the office and your standing rules"
 msgstr ""
 
-#: ui/panels/branch_panel.gd
+#: ui/panels/branch_panel.gd ui/panels/cold_store_pages.gd
 msgid "Grade %s"
 msgstr ""
 
@@ -15750,7 +15770,7 @@ msgstr ""
 msgid "Choose a goal"
 msgstr ""
 
-#: ui/panels/calendar_panel.gd
+#: ui/panels/calendar_panel.gd ui/panels/cold_store_pages.gd
 msgid "In %d days"
 msgstr ""
 
@@ -15782,8 +15802,364 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
-#: ui/panels/calendar_panel.gd
+#: ui/panels/calendar_panel.gd ui/panels/cold_store_pages.gd
 msgid "Tomorrow"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "%d crate%s, %d fish"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "%d crates are thrown out tonight"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "%d crates lose a grade tonight"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd ui/panels/net_loft_panel.gd
+msgid "%d cut bait"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd ui/panels/net_loft_panel.gd
+msgid "%d live bait"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd ui/panels/market_panel.gd
+msgid "%d to %d of %d crates"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "%s and one night. Every grade sells at the same smoked price, so grade C and D gain the most."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "%s and one night. Smoked fish never gets worse and has one price for every grade, so grade C and D gain the most."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "%s for up to %d crates. Every grade sells at the same price, and buyers hardly get tired of tins."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "%s. Sell this one fresh."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "1 crate is thrown out tonight"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "1 crate loses a grade tonight"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "1. Fish get worse"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "1. Pick a fresh crate"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "1. Pick up to %d crates"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "2. In the cannery"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "2. In the smoker tonight"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "2. Sell them while the grade is high"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "3. Or smoke them"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "3. Smoked, keeps forever"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "3. Tins, keep forever"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "4. Make bait from the rest"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Alive, %.1f kg"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "And %d more"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd ui/panels/net_loft_panel.gd
+msgid "Bait"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Build Smokehouse, %s"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Build it on the Harbor Board"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Can %d crate%s, %s"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Canning %d crate%s"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Cannot can"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd ui/panels/net_loft_panel.gd
+msgid "Cannot craft bait"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Cannot smoke"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Cold Store, level %d of %d"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd ui/panels/net_loft_panel.gd
+msgid "Cut %d bait."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Cut bait"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Cut for bait"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Cut this crate into %d bait."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Each crate drops one grade every %d days. Sell it, or smoke it to stop that."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Empty. Land a catch to fill it."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Every %d days a crate drops one grade, and a lower grade sells for less. After grade D it is thrown out."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Every pot takes 1 bait. Bait hooks use it too."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Fish you can use"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "For sale in Market"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Fresh fish"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Fresh fish get worse while they wait."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Fresh it sells for %s today, smoked for %s"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Grade D becomes cut bait, small hand-caught fish become live bait."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Grade D fish make cut bait. Small hand-caught fish make live bait, the best there is."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Heatwave: today fish get worse twice as fast."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "How it works"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Keeps each grade %d days. Level 1 kept it %d."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Keeps each grade %d days. Level 2 keeps it %d."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Live bait"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd ui/panels/net_loft_panel.gd
+msgid "Live bait: +%d."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Loses a grade today"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Loses a grade tomorrow"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd ui/panels/market_panel.gd
+msgid "Next crates"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "No buyer today"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd ui/panels/net_loft_panel.gd
+msgid "No fish for bait in the Cold Store."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "No fresh crates. Land a catch first."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "None yet."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Nothing at the moment."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Nothing gets worse tonight"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Nothing yet. Sell smoked fish whenever a buyer pays well."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Nothing. A crate takes one night."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "One price for a batch, so fill it up"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Open the Harbor Board to build the Smokehouse."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Open the Net Loft"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Pick a crate"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd ui/panels/market_panel.gd
+msgid "Previous crates"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Ready in %d days"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Ready tomorrow"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Sell at the market"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Sells for %s"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Smoke %s, %s"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Smoke a crate and it never gets worse."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Smoke this crate so it never gets worse."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Smoke, %s"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Spoils today!"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Spoils tomorrow!"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "The Market tab shows who pays most today."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Tins"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Tins never get worse."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Tonight"
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Turn poor fish into bait."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "Turn this small hand-caught fish into %d live bait."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "You have no Smokehouse yet."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "You need a Bait Station to make bait."
+msgstr ""
+
+#: ui/panels/cold_store_pages.gd
+msgid "thrown out"
 msgstr ""
 
 #: ui/panels/crew_panel.gd
@@ -15930,7 +16306,7 @@ msgstr ""
 msgid "Morale"
 msgstr ""
 
-#: ui/panels/crew_panel.gd ui/panels/net_loft_panel.gd ui/panels/stock_panel.gd
+#: ui/panels/crew_panel.gd ui/panels/net_loft_panel.gd
 msgid "Need $%d."
 msgstr ""
 
@@ -16020,6 +16396,10 @@ msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
 msgid "\"%s\" title"
+msgstr ""
+
+#: ui/panels/fish_journal_panel.gd
+msgid "%.1f cm"
 msgstr ""
 
 #: ui/panels/fish_journal_panel.gd
@@ -16546,20 +16926,12 @@ msgstr ""
 msgid "Your quest"
 msgstr ""
 
-#: ui/panels/market_panel.gd ui/panels/stock_panel.gd
-msgid "%d to %d of %d crates"
-msgstr ""
-
 #: ui/panels/market_panel.gd
 msgid "Aquarium income: +$%.0f a day ($%.0f total)"
 msgstr ""
 
 #: ui/panels/market_panel.gd
 msgid "Canned tins"
-msgstr ""
-
-#: ui/panels/market_panel.gd
-msgid "Cold Store (%d)"
 msgstr ""
 
 #: ui/panels/market_panel.gd
@@ -16619,15 +16991,7 @@ msgid "Locked"
 msgstr ""
 
 #: ui/panels/market_panel.gd
-msgid "Market (%d)"
-msgstr ""
-
-#: ui/panels/market_panel.gd
 msgid "Never spoils"
-msgstr ""
-
-#: ui/panels/market_panel.gd ui/panels/stock_panel.gd
-msgid "Next crates"
 msgstr ""
 
 #: ui/panels/market_panel.gd
@@ -16648,10 +17012,6 @@ msgstr ""
 
 #: ui/panels/market_panel.gd
 msgid "Nothing sold."
-msgstr ""
-
-#: ui/panels/market_panel.gd ui/panels/stock_panel.gd
-msgid "Previous crates"
 msgstr ""
 
 #: ui/panels/market_panel.gd
@@ -16715,10 +17075,6 @@ msgid "%d cut"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
-msgid "%d cut bait"
-msgstr ""
-
-#: ui/panels/net_loft_panel.gd
 msgid "%d in the water"
 msgstr ""
 
@@ -16728,10 +17084,6 @@ msgstr ""
 
 #: ui/panels/net_loft_panel.gd
 msgid "%d live"
-msgstr ""
-
-#: ui/panels/net_loft_panel.gd
-msgid "%d live bait"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
@@ -16764,10 +17116,6 @@ msgstr ""
 
 #: ui/panels/net_loft_panel.gd
 msgid "Add one to the tackle box."
-msgstr ""
-
-#: ui/panels/net_loft_panel.gd
-msgid "Bait"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
@@ -16806,10 +17154,6 @@ msgstr ""
 msgid "Cannot buy"
 msgstr ""
 
-#: ui/panels/net_loft_panel.gd ui/panels/stock_panel.gd
-msgid "Cannot craft bait"
-msgstr ""
-
 #: ui/panels/net_loft_panel.gd
 msgid "Cast reach"
 msgstr ""
@@ -16832,10 +17176,6 @@ msgstr ""
 
 #: ui/panels/net_loft_panel.gd
 msgid "Cut"
-msgstr ""
-
-#: ui/panels/net_loft_panel.gd ui/panels/stock_panel.gd
-msgid "Cut %d bait."
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
@@ -16910,10 +17250,6 @@ msgstr ""
 msgid "Line strength"
 msgstr ""
 
-#: ui/panels/net_loft_panel.gd ui/panels/stock_panel.gd
-msgid "Live bait: +%d."
-msgstr ""
-
 #: ui/panels/net_loft_panel.gd
 msgid "Log 10 species for Gunnar"
 msgstr ""
@@ -16932,10 +17268,6 @@ msgstr ""
 
 #: ui/panels/net_loft_panel.gd
 msgid "Need $%d for the Bait Station."
-msgstr ""
-
-#: ui/panels/net_loft_panel.gd
-msgid "No fish for bait in the Cold Store."
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
@@ -17100,6 +17432,10 @@ msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
 msgid "Full chart (M)"
+msgstr ""
+
+#: ui/panels/plan_trip_panel.gd
+msgid "Grade"
 msgstr ""
 
 #: ui/panels/plan_trip_panel.gd
@@ -17816,154 +18152,6 @@ msgstr ""
 
 #: ui/panels/sea_chart_panel.gd
 msgid "Whole sea"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "%.1f kg ready"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "%d crate%s, all hand-caught"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "%d crate(s) (%d fish) canning"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "+%d more smoked crates ready in Market."
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "0 crates"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Build Smokehouse, %s"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Can $%d"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Can %d crate(s), %s"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Can this crate into tins (1.5x value, low price pressure)."
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Can up to 4 crates into shelf-stable tins (1.5x value, low price pressure)."
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Canned, ready to sell"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Canning %d crate(s)!"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Cannot can"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Cannot smoke"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Cut Bait"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Cut this grade-D or bycatch crate into %d bait."
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Empty. Land a catch to fill it."
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "In the cannery"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "In the smoker"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Live Bait"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Loses a grade today"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Loses a grade tomorrow"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "No active batches."
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "No active canning batches."
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Open the Harbor Board to build the Smokehouse."
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Smoke $%d"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Smoke this crate so it never spoils."
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Smoked fish never spoils."
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Smoked, ready to sell"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Spoils today!"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Spoils tomorrow!"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Store level %d"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "The Bait Station turns small or grade D fish into bait."
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Tins never spoil and barely lower buyer prices."
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "Turn this small hand-caught fish into %d live bait."
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "cut bait"
-msgstr ""
-
-#: ui/panels/stock_panel.gd
-msgid "live bait"
 msgstr ""
 
 #: ui/panels/town_panel.gd

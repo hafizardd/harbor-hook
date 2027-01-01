@@ -88,6 +88,10 @@ dock. While a panel is open, banners use the gap in the top bar. Toasts are pape
 slips in the middle of the screen, above everything (asked for in the playtest of
 2027-01-01).
 
+Chosen from mockups the same day: a landed fish hangs over the water with a paper tag
+on a string; the Cold Store has one tab per job and explains each one; every building
+level looks different, and the office grows with the harbor tier at no extra cost.
+
 Fishing (PR 4, fight reworked in §0e): every species has 1-4 announced moves
 (`moves` in `species.json`). Rarity sets gauge speed, HP, pull, warning time and
 snap time (`FishFight.RARITY_RULES`). Rare, epic and 8 kg+ fish make a last stand.

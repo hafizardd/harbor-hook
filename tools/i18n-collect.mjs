@@ -11,7 +11,7 @@ const root = path.resolve(import.meta.dirname, "../game");
 const locale = path.join(root, "locale");
 const SKIP_CODE = /sim_debug|_bench|play_log|scripts\/loc\.gd|dev_mode|dev_overlay/;
 // Files whose one-word strings are words for the player, not node names.
-const WORDS_IN = /^(ui\/|sim\/|scripts\/(harbor_hud|harbor_spike|main_menu|photo_mode|hud_motion|cutscene_player|world_labels|fishing\/fishing_(hud|controller|lure)|fishing\/fish_fight))/;
+const WORDS_IN = /^(ui\/|sim\/|scripts\/(harbor_hud|harbor_spike|main_menu|photo_mode|hud_motion|cutscene_player|world_labels|fishing\/fishing_(hud|controller|lure)|fishing\/fish_fight|fishing\/catch_tag))/;
 // Data fields the player reads.
 const FIELDS = new Set(("name short_name short title description label text tagline specialty hint bonus bonus_short clue condition_summary banner role location bio gift_note " +
   "heart_bonus_short tip quest_label message flavor effect group cast reel strike fight result enough note where gives speaker place next buyer_name species_name trait species_label source ask thing line who recap card_tip wide_text").split(" "));

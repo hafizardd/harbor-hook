@@ -673,10 +673,12 @@ func _test_ui_panels() -> void:
 	await process_frame
 	_assert(mp.find_child("SellAllBestPriceButton", true, false) != null, "Market shows Sell All (Best Price) button normally")
 
-	# StockPanel (Cold Store tab): Spoils tomorrow! badge & Smoker link to Harbor Board.
+	# Cold Store tabs: Spoils tomorrow! badge & Smoker link to Harbor Board.
 	mp.set_tab("stock")
 	await process_frame
-	_assert(_contains_label_text(mp, "Loses a grade tomorrow"), "the Cold Store warns before a grade is lost")
+	_assert(_contains_label_text(mp, "tonight"), "the Cold Store warns before a grade is lost")
+	mp.set_tab("smoke")
+	await process_frame
 	_assert(mp.find_child("OpenHarborBoardSmokerBtn", true, false) != null, "Cold Store links to Harbor Board when Smoker is unbuilt")
 
 	hud.close_panel()
