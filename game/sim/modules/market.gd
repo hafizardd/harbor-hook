@@ -67,6 +67,22 @@ func best_buyer(item_id: int, is_smoked: bool = false, is_canned: bool = false) 
 	return best
 
 
+## What a catch or a crate brings from its best buyer today, fresh or smoked.
+## 0 when nobody takes it.
+func appraise(item: Dictionary, smoked: bool = false) -> float:
+	var lot := {"id": 0, "qty": int(item.get("qty", 1)), "alive": bool(item.get("alive", false)) and not smoked}
+	for key: String in ["species_id", "species_name", "grade", "weight_kg", "base_price", "hand_caught", "morph"]:
+		lot[key] = item.get(key)
+	if lot["base_price"] == null or lot["weight_kg"] == null:
+		return 0.0
+	var best := 0.0
+	for b in buyers:
+		var q := _quote_item(lot, str(b["id"]), smoked, buyer_pressure, false)
+		if bool(q.get("ok", false)):
+			best = maxf(best, float(q["net"]))
+	return best
+
+
 ## Why a buyer does not trade with this company yet, "" when they do.
 func buyer_lock_reason(buyer_id: String) -> String:
 	var s := sim()
@@ -247,7 +263,7 @@ func _quote_item(item: Dictionary, buyer_id: String, is_smoked: bool, pressure_m
 		if is_canned:
 			why.append("Canned tins: 1.5x base value, no spoilage, low price pressure")
 		elif is_smoked:
-			why.append("Smoked stock: +45% base value & no spoilage")
+			why.append("Smoked stock: +60% base value & no spoilage")
 		else:
 			why.append(Loc.f("Grade %s: ×%.2f", [item["grade"], g_mult]))
 			if floor_mult > float(GRADE_MULT.get(str(item["grade"]), 1.0)):

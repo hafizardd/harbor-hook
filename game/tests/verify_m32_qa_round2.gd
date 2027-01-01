@@ -128,7 +128,7 @@ func _test_scenes() -> void:
 
 func _test_reasons() -> void:
 	_assert(_sim.fleet.ground_lock_reason("widows_drop").contains("Kestrel"), "the chart names the harbor a ground belongs to (%s)" % _sim.fleet.ground_lock_reason("widows_drop"))
-	_assert(StockPanel.last_day_text("B", 1).contains("grade") and StockPanel.last_day_text("D", 1).contains("Spoils"), "only grade D spoils")
+	_assert(ColdStorePages.last_day_text("B", 1).contains("grade") and ColdStorePages.last_day_text("D", 1).contains("Spoils"), "only grade D spoils")
 	var meters := _hud.get_panel("town")
 	_assert(meters != null and not _sim.story.has_flag("buyout_refused"), "no offer was refused yet")
 

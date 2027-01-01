@@ -35,9 +35,21 @@ func stock_list(is_smoked: bool, is_canned: bool = false) -> Array[Dictionary]:
 	return smoked_stock if is_smoked else cold_store
 
 
-func get_spoil_interval_days() -> int:
+## Days a crate keeps its grade, in this Cold Store or in one of another level.
+func get_spoil_interval_days(level: int = 0) -> int:
 	# Level 1 = 2 days/step, Level 2 = 3 days/step; fewer on a harder level.
-	return maxi(1, int(round(float(1 + sim().layout.cold_store_level) * sim().difficulty.factor("spoil_days"))))
+	var store := level if level > 0 else sim().layout.cold_store_level
+	return maxi(1, int(round(float(1 + store) * sim().difficulty.factor("spoil_days"))))
+
+
+## A hot day ages fish twice as fast in a Cold Store without good walls.
+func is_heat_spoiling() -> bool:
+	var s := sim()
+	return (
+		s != null and s.weather != null and s.weather.is_heat_day()
+		and s.layout.cold_store_level < 2
+		and not (s.town != null and s.town.is_open("ice_house"))
+	)
 
 
 func ingest_catch_result(result: CatchResult, cost_basis: float = 0.0) -> Array[Dictionary]:
@@ -381,12 +393,7 @@ func tick_spoil_clock() -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	var s := sim()
 	var interval := get_spoil_interval_days()
-	# Summer heatwave speeds spoilage on basic un-insulated cold stores (M14 #78).
-	var heat_penalty := (
-		s != null and s.weather != null and s.weather.is_heat_day()
-		and s.layout.cold_store_level < 2
-		and not (s.town != null and s.town.is_open("ice_house"))
-	)
+	var heat_penalty := is_heat_spoiling() # summer heatwave (M14 #78)
 	var aged := age_crates(cold_store, 2 if heat_penalty else 1, interval, heat_penalty)
 	cold_store = aged["kept"]
 	events = aged["events"]

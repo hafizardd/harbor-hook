@@ -6,7 +6,7 @@ extends SceneTree
 
 const SIZES: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(2560, 1440)]
 const PANEL_TABS := {
-	"trip": [], "market": ["market", "stock"], "stock": [], "journal": [],
+	"trip": [], "market": ["market", "stock", "smoke", "bait"], "journal": [],
 	"staff": ["roster", "hire", "train"], "build": ["plots", "tier"], "saves": [], "netloft": ["gear", "lures", "pots"],
 	"boatshed": ["parts", "fleet", "buy"], "quests": ["story", "side", "unlocks", "awards"],
 	"town": ["npcs", "kitchen", "board", "town"], "aquarium": ["tanks", "trophies", "ledger"],

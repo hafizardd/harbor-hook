@@ -646,7 +646,7 @@ static func net_loft(level: int) -> WorldBatch:
 	# A striped roof with a vane: the upgrade shows from the pier, not only from inside
 	for side: float in [-1.0, 1.0]:
 		for z: float in [-1.16, -0.39, 0.39, 1.16]:
-			d._box(Vector3(1.6, 0.05, 0.38), Vector3(side * 0.7, 2.53, z), CREAM, Vector3(0, 0, -29.7 * side))
+			d._box(Vector3(1.6, 0.05, 0.38), Vector3(side * 0.7, 2.62, z), CREAM, Vector3(0, 0, -29.7 * side))
 	d._b.post(Vector3(0, 2.95, 0.0), 0.025, 0.62, HarborArt.IRON)
 	d._fish(Vector3(0.0, 3.5, 0.0), 0.6, 0.6, BRASS)
 	# Shelf wall with tackle boxes, a proper bench, a pot stack and lamps

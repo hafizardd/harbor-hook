@@ -81,32 +81,13 @@ var _auto_btn: Button
 var _end_btn: Button
 var _recall_btn: Button
 var _top_card: PanelContainer
-var _card: PanelContainer
-var _card_badges_row: HBoxContainer
-var _badge_first: PanelContainer
-var _badge_record: PanelContainer
-var _card_title: Label
-var _card_rarity_row: HBoxContainer
-var _card_stars: Array[TextureRect] = []
-var _card_rarity_lbl: Label
-var _card_morph_pill: PanelContainer
-var _card_morph_lbl: Label
-var _card_weight_lbl: Label
-var _card_length_lbl: Label
-var _card_grade_box: PanelContainer
-var _card_grade_lbl: Label
-var _card_handling_lbl: Label
-var _card_xp_lbl: Label
-var _card_hint: Label
+var _card: CatchTag
 var _again_btn: Button
 var _summary_shown_ms: int = 0
 const SUMMARY_KEY_DELAY_MS := 600
 var _again_text: String = "Fish another day"
 var _summary_note: String = ""
 var _last_summary: CatchResult
-var _turntable: Node3D
-var _turntable_mesh: MeshInstance3D
-var _turntable_view: SubViewport
 var _summary: PanelContainer
 var _summary_headline: Label
 var _summary_grades_row: HBoxContainer
@@ -134,7 +115,7 @@ var _clue_rows: Array[Dictionary] = []
 var _clue_sig: String = ""
 var _lure_luck_lbl: Label
 var _bag_gear_lbl: Label
-var _badge_clean: PanelContainer
+var _badge_clean: Control
 var _badge_clean_lbl: Label
 var _last_title: String = ""
 var _last_season: String = ""
@@ -148,7 +129,6 @@ var _last_banner_fight: int = -1
 var _last_banner_half: float = -1.0
 var _last_auto_dis: int = -1
 var _last_end_dis: int = -1
-var _last_card_hint_sec: int = -99
 var _last_hint_vis: int = -1
 var _last_hint_text: String = ""
 var _last_recall_pos: Vector2 = Vector2(-1.0, -1.0)
@@ -433,7 +413,8 @@ func _invalidate_hud_cache() -> void:
 	_last_banner_half = -1.0
 	_last_auto_dis = -1
 	_last_end_dis = -1
-	_last_card_hint_sec = -99
+	if _card != null:
+		_card.forget_text()
 	_last_hint_vis = -1
 	_last_hint_text = ""
 	_last_recall_pos = Vector2(-1.0, -1.0)
@@ -593,14 +574,7 @@ func _process(delta: float) -> void:
 		_last_end_dis = is_summary
 		_end_btn.disabled = is_summary == 1
 	if _card.visible:
-		var hold_sec := ceili(c.result_hold_left()) if c.result_hold_left() > 0.0 else 0
-		if hold_sec != _last_card_hint_sec:
-			_last_card_hint_sec = hold_sec
-			_card_hint.text = Loc.f("Continue in %d", hold_sec) if hold_sec > 0 else "Click or press Space to continue"
-	elif _last_card_hint_sec != -99:
-		_last_card_hint_sec = -99
-	if _turntable != null and _card.visible and not HudMotion.is_reduced(self):
-		_turntable.rotation.y += delta * 0.65
+		_card.set_hold(c.result_hold_left())
 	queue_redraw()
 
 
@@ -1781,263 +1755,24 @@ func _draw_ink(amount: float) -> void:
 # --- Result card and summary ------------------------------------------------
 
 func _build_card() -> void:
-	_card = PanelContainer.new()
-	_card.name = "ResultCard"
-	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_card.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_card.offset_left = -250
-	_card.offset_right = 250
-	_card.offset_top = -262
-	_card.offset_bottom = 262
-	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_card.visible = false
+	_card = CatchTag.new()
 	add_child(_card)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_card.add_child(v)
+	_card.photo_pressed.connect(func() -> void: photo_pressed.emit())
+	_card.continue_pressed.connect(func() -> void:
+		if controller != null:
+			controller.primary_pressed()
+			controller.primary_released())
+	_badge_clean = _card.clean_row
+	_badge_clean_lbl = _card.clean_label
 
-	_card_badges_row = HBoxContainer.new()
-	_card_badges_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_card_badges_row.add_theme_constant_override("separation", 6)
-	_card_badges_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(_card_badges_row)
-	_badge_first = _make_pill(ACCENT_ORANGE, ACCENT_ORANGE.darkened(0.25), 8, 8, 2, 1, 2)
-	var bf_lbl := _label(_badge_first, 12, true)
-	bf_lbl.text = "FIRST CATCH"
-	bf_lbl.add_theme_color_override("font_color", Color.WHITE)
-	_card_badges_row.add_child(_badge_first)
-	_badge_record = _make_pill(Color(0.84, 0.58, 0.12), Color(0.64, 0.42, 0.08), 8, 8, 2, 1, 2)
-	var br_lbl := _label(_badge_record, 12, true)
-	br_lbl.text = "NEW RECORD"
-	br_lbl.add_theme_color_override("font_color", Color.WHITE)
-	_card_badges_row.add_child(_badge_record)
-	_badge_clean = _make_pill(GRADE_COLORS["A"], GRADE_COLORS["A"].darkened(0.25), 8, 8, 2, 1, 2)
-	_badge_clean.name = "CleanBadge"
-	_badge_clean_lbl = _label(_badge_clean, 12, true)
-	_badge_clean_lbl.add_theme_color_override("font_color", Color.WHITE)
-	_card_badges_row.add_child(_badge_clean)
 
-	_card_title = _label(v, 24, true)
-	_card_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_card_rarity_row = HBoxContainer.new()
-	_card_rarity_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_card_rarity_row.add_theme_constant_override("separation", 4)
-	_card_rarity_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(_card_rarity_row)
-	_card_stars.clear()
-	for i in 5:
-		var star := TextureRect.new()
-		star.custom_minimum_size = Vector2(16, 16)
-		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_card_rarity_row.add_child(star)
-		_card_stars.append(star)
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(3, 0)
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_card_rarity_row.add_child(spacer)
-	_card_rarity_lbl = _label(_card_rarity_row, 16, true)
-	_card_morph_pill = _make_pill(Color(0.92, 0.87, 0.77), DRIFTWOOD, 8, 8, 2)
-	_card_morph_lbl = _label(_card_morph_pill, 12, true)
-	_card_morph_lbl.add_theme_color_override("font_color", Color(0.28, 0.36, 0.39))
-	_card_rarity_row.add_child(_card_morph_pill)
-
-	var svc := SubViewportContainer.new()
-	svc.custom_minimum_size = Vector2(460, 284)
-	svc.stretch = true
-	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(svc)
-	var sv := SubViewport.new()
-	sv.own_world_3d = true
-	sv.transparent_bg = true
-	var _st := get_node_or_null("/root/Settings")
-	sv.msaa_3d = _st.call("get_viewport_msaa") as Viewport.MSAA if _st != null and _st.has_method("get_viewport_msaa") else Viewport.MSAA_2X
-	svc.add_child(sv)
-	_turntable_view = sv
-	var env := Environment.new()
-	env.background_mode = Environment.BG_CLEAR_COLOR
-	env.background_color = Color(0.0, 0.0, 0.0, 0.0)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.84, 0.87, 0.90)
-	env.ambient_light_energy = 0.68
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.08
-	var we := WorldEnvironment.new()
-	we.environment = env
-	sv.add_child(we)
-	var cam := Camera3D.new()
-	cam.position = Vector3(0.0, 0.10, 1.15)
-	cam.fov = 34.0
-	cam.look_at_from_position(cam.position, Vector3.ZERO, Vector3.UP)
-	sv.add_child(cam)
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-34, 28, 0)
-	light.light_color = Color(1.0, 0.97, 0.92)
-	light.light_energy = 1.45
-	sv.add_child(light)
-	var fill := DirectionalLight3D.new()
-	fill.rotation_degrees = Vector3(16, -145, 0)
-	fill.light_color = Color(0.78, 0.88, 1.0)
-	fill.light_energy = 0.62
-	sv.add_child(fill)
-	var rim := DirectionalLight3D.new()
-	rim.rotation_degrees = Vector3(-12, 165, 0)
-	rim.light_color = Color(0.90, 0.96, 1.0)
-	rim.light_energy = 0.52
-	sv.add_child(rim)
-	_turntable = Node3D.new()
-	_turntable.rotation.y = -0.32
-	sv.add_child(_turntable)
-	_turntable_mesh = MeshInstance3D.new()
-	_turntable_mesh.name = "TurntableFish"
-	_turntable.add_child(_turntable_mesh)
-	# Drawn once unseen, so the shader for these three lights is ready before the
-	# first fish is landed (#109: it froze a browser for 0.6 s).
-	var sample := {"id": "cod", "body": "slim", "color": "#6d8892", "belly_color": "#ebeae2", "pattern": "mottled", "sheen": 0.55}
-	_turntable_mesh.mesh = FishMeshBuilder.mesh_for(sample, "normal")
-	_turntable_mesh.material_override = FishMaterials.surface_material(sample, "normal")
-	sv.render_target_update_mode = SubViewport.UPDATE_ONCE
-
-	var inset := _make_pill(INSET_BG, INSET_BORDER, 8, 12, 8, 1, 2)
-	v.add_child(inset)
-	var mh := HBoxContainer.new()
-	mh.add_theme_constant_override("separation", 12)
-	mh.alignment = BoxContainer.ALIGNMENT_CENTER
-	mh.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	inset.add_child(mh)
-	_card_weight_lbl = _make_stat_col(mh, "Weight", 16)
-	var vs1 := VSeparator.new()
-	vs1.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mh.add_child(vs1)
-	_card_length_lbl = _make_stat_col(mh, "Length", 16)
-	var vs2 := VSeparator.new()
-	vs2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mh.add_child(vs2)
-	var grade_wrap := HBoxContainer.new()
-	grade_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grade_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
-	grade_wrap.add_theme_constant_override("separation", 8)
-	grade_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mh.add_child(grade_wrap)
-	var grade_cap := _label(grade_wrap, 12, false)
-	grade_cap.text = "Grade"
-	grade_cap.add_theme_color_override("font_color", INK_MUTED)
-	_card_grade_box = _make_pill(GRADE_COLORS["A"], GRADE_COLORS["A"].darkened(0.25), 8, 0, 0, 1, 3)
-	_card_grade_box.custom_minimum_size = Vector2(34, 34)
-	grade_wrap.add_child(_card_grade_box)
-	_card_grade_lbl = _label(_card_grade_box, 20, true)
-	_card_grade_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_card_grade_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_card_grade_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_card_grade_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_card_grade_lbl.add_theme_color_override("font_color", Color.WHITE)
-
-	var foot_margin := MarginContainer.new()
-	foot_margin.add_theme_constant_override("margin_left", 4)
-	foot_margin.add_theme_constant_override("margin_right", 4)
-	foot_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(foot_margin)
-	var fh := HBoxContainer.new()
-	fh.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	foot_margin.add_child(fh)
-	var hand_row := HBoxContainer.new()
-	hand_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hand_row.add_theme_constant_override("separation", 6)
-	hand_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fh.add_child(hand_row)
-	var hand_cap := _label(hand_row, 14, false)
-	hand_cap.text = "Handling"
-	hand_cap.add_theme_color_override("font_color", INK_MUTED)
-	_card_handling_lbl = _label(hand_row, 14, true)
-	_card_xp_lbl = _label(fh, 14, true)
-	_card_xp_lbl.add_theme_color_override("font_color", ACCENT_ORANGE)
-
-	var photo := Button.new()
-	photo.name = "PhotoButton"
-	photo.text = "Take a Photo (K)"
-	photo.icon = HudIcons.get_icon("camera")
-	photo.add_theme_constant_override("icon_max_width", 18)
-	photo.focus_mode = Control.FOCUS_NONE
-	photo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	photo.pressed.connect(func() -> void: photo_pressed.emit())
-	v.add_child(photo)
-	_card_hint = _label(v, 12, false)
-	_card_hint.name = "ContinueHint"
-	_card_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_card_hint.modulate.a = 0.72
+func set_appraiser(appraise: Callable) -> void:
+	_card.appraise = appraise
 
 
 func show_result(e: Dictionary) -> void:
 	clear_banner()
-	var is_first := bool(e.get("is_first", false))
-	var is_record := bool(e.get("is_record", false))
-	_badge_first.visible = is_first
-	_badge_record.visible = is_record
-	var clean := int(e.get("clean", 0))
-	_badge_clean.visible = clean > 0
-	_badge_clean_lbl.text = Loc.f("CLEAN x%d, +%d%% PRICE", [clean, int(round(CatchResult.CLEAN_PRICE * 100.0 * float(clean)))])
-	_card_badges_row.visible = is_first or is_record or clean > 0
-	var morph := str(e.get("morph", "normal"))
-	var fish_name := str(e.get("species_name", "Unknown fish"))
-	_card_title.text = SpeciesDB.display_name(fish_name, morph)
-	var rarity: String = str(e.get("rarity", "common"))
-	var stars: int = clampi(int(SpeciesDB.RARITY_STARS.get(rarity, 1)), 1, 5)
-	var r_label: String = str(SpeciesDB.RARITY_LABEL.get(rarity, "Common"))
-	var r_col: Color = SpeciesDB.RARITY_COLOR.get(rarity, Color(0.56, 0.66, 0.72))
-	var star_tex := HudIcons.get_icon("star", Color.WHITE)
-	for i in _card_stars.size():
-		var st: TextureRect = _card_stars[i]
-		st.visible = i < stars
-		if st.visible:
-			st.texture = star_tex
-			st.modulate = r_col
-	_card_rarity_lbl.text = r_label
-	_card_rarity_lbl.add_theme_color_override("font_color", r_col.darkened(0.26))
-	if bool(e.get("released", false)):
-		_card_morph_pill.visible = true
-		_card_morph_lbl.text = "Released"
-	elif morph != "normal" and morph != "":
-		_card_morph_pill.visible = true
-		_card_morph_lbl.text = morph.capitalize()
-	else:
-		_card_morph_pill.visible = false
-
-	_card_weight_lbl.text = Loc.f("%.2f kg", float(e.get("weight_kg", 0.0)))
-	_card_length_lbl.text = Loc.f("%.1f cm", float(e.get("length_cm", 0.0)))
-	var grade := str(e.get("grade", "C"))
-	var g_col: Color = GRADE_COLORS.get(grade, GRADE_COLORS["C"])
-	_card_grade_box.add_theme_stylebox_override("panel", _make_box(g_col, g_col.darkened(0.25), 8, 0, 0, 1, 3))
-	_card_grade_lbl.text = grade
-	var handling := float(e.get("handling", 0.0))
-	var hpct := int(round(handling * 100.0))
-	_card_handling_lbl.text = "%d%%" % hpct
-	_card_handling_lbl.add_theme_color_override("font_color", GRADE_COLORS["A"] if hpct >= 80 else Color(0.11, 0.17, 0.19))
-	_card_xp_lbl.text = Loc.f("+%d XP", int(e.get("xp", 0)))
-
-	_turntable_view.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
-	if _turntable_mesh != null and controller != null and controller.db != null:
-		var sp := controller.db.get_by_id(str(e.get("species_id", "")))
-		if not sp.is_empty():
-			var m := FishMeshBuilder.mesh_for(sp, morph)
-			_turntable_mesh.mesh = m
-			_turntable_mesh.material_override = FishMaterials.surface_material(sp, morph)
-			var aabb := m.get_aabb()
-			var max_dim := maxf(0.25, maxf(aabb.size.x, maxf(aabb.size.y, aabb.size.z)))
-			var fit := 1.02 / max_dim
-			_turntable_mesh.scale = Vector3.ONE * fit
-			_turntable_mesh.position = -aabb.get_center() * fit
-			_turntable.rotation.y = -0.32
-
-	_card.visible = true
-	if HudMotion.is_reduced(self):
-		_card.scale = Vector2.ONE
-	else:
-		_card.scale = Vector2(0.85, 0.85)
-		_card.pivot_offset = _card.size * 0.5
-		create_tween().tween_property(_card, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_card.show_catch(e, controller.db if controller != null else null, controller.last_best if controller != null else 0.0)
 
 
 func _build_summary() -> void:

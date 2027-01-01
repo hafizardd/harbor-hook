@@ -67,8 +67,8 @@ Code recipes are in `references/recipes.md` in this skill folder.
      blueprint (Boat Shed), sharing one title, tab strip, and close button.
    - *Fishing skin* (action over water): stays as it is — dark translucent ink
      panels (`INK`) with paper-colored text and outlined labels, so they read
-     against moving water. Pop-up cards in fishing (result card, summary) still
-     use the parchment theme.
+     against moving water. The day's summary still uses the parchment
+     theme; a landed fish shows its paper tag (`CatchTag`).
 5. **Compare first.** Prices, effects, and risks of all choices show without a
    click; selecting an item only changes the detail area.
 6. **Never show the requirements for the best ending.** Players discover it.
@@ -104,7 +104,9 @@ right edge while retrieving; sonar at bottom-left; cast power at center-bottom.
 green and red zones, one status line, the clean streak, then Fish HP, the reel button
 and Distance. Only the warning pill (`_draw_callout`) sits by the fish: what it is
 doing, the answer, and a time bar.
-Result card and summary are centered.
+A landed fish hangs large over the water with a paper tag on a string (`CatchTag`): name,
+rarity, size, grade stamp and worth on the tag, no card behind the fish. Only a first
+catch or a record gets the brass banner and the light rays. The summary is centered.
 
 ## 3. Tokens
 
@@ -258,6 +260,11 @@ Crew portraits & fish sprites: display real 3D bust renders from `game/assets/cr
 via `SimCrew.portrait_texture(member)` (roster 68 px, hiring 58 px, training 36–38 px,
 chips 20 px) and fish card sprites from `game/assets/fish/<id>.png` in crates,
 Market, Cold Store and Journal.
+
+The Cold Store (`ColdStorePages`, drawn by `MarketPanel`) has one tab per job: Fresh fish,
+Smokehouse, Bait, and Tins once the Cannery stands. Every page opens with a cream box that
+says what the job is for and has one orange button. Crates show what they turn into and
+when. "How it works" opens the lesson.
 
 Idle live card behavior (`RightCol`): the title row uses a justify-between
 layout (orange title left, compact live summary + chevron icon right). Clicking

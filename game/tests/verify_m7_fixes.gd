@@ -309,7 +309,7 @@ func _test_hud_panels() -> void:
 	hud.open_panel("stock")
 	await process_frame
 	_assert(hud.get_active_panel() == "market" and (hud.get_panel("market") as MarketPanel).get_tab() == "stock", "Stock route opens Cold Store tab")
-	var smoke := _find_buttons(hud, "Smoke $4")
+	var smoke := _find_buttons(hud, "Smoke, $4")
 	_assert(smoke.size() == 1, "Cold Store tab should offer Smoke for the one crate")
 	if smoke.size() == 1:
 		smoke[0].pressed.emit()

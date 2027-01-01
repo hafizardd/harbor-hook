@@ -66,7 +66,7 @@ func _run() -> void:
 	hud.get_dialogue_box().finish()
 	hud.get_modal().visible = false
 	if part == "panels":
-		for spec: Array in [["trip"], ["boatshed"], ["market", "market", "stock"], ["staff", "roster", "hire", "train"], ["netloft", "gear", "lures", "pots"], ["build"],
+		for spec: Array in [["trip"], ["boatshed"], ["market", "market", "stock", "smoke", "bait"], ["staff", "roster", "hire", "train"], ["netloft", "gear", "lures", "pots"], ["build"],
 				["town", "town", "npcs", "board", "kitchen"], ["quests", "story", "unlocks"], ["aquarium", "tanks", "trophies", "ledger"], ["branch", "harbor", "freight", "reports"], ["journal"], ["calendar"]]:
 			hud.open_panel(str(spec[0]))
 			for tab: String in (spec.slice(1) if spec.size() > 1 else [""]):

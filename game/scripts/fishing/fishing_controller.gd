@@ -124,6 +124,8 @@ var biter: FishAgent
 var bite_t: float = 0.0
 var fight: FishFight
 var last_entry: Dictionary = {}
+## The heaviest of that species before the last catch.
+var last_best: float = 0.0
 var state_time: float = 0.0
 var reel_held: bool = false
 var _reel_toggle: bool = false
@@ -894,6 +896,7 @@ func _land_success() -> void:
 	var entry := result.add_hand_catch(sp, info)
 	discovered[sp_id] = true
 	records[sp_id] = maxf(best, biter.weight_kg)
+	last_best = best
 	last_entry = entry
 	play_log.on_landed(duration - remaining)
 	pond.remove(biter)
