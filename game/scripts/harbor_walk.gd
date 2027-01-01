@@ -68,6 +68,8 @@ var _hinted_pause: bool = false
 var _told_keys: bool = false
 var _stale: bool = true # marks and things to find need another look
 var _roam_t: float = 0.0
+var _peek: bool = false # a look from above that W A S D ends
+var _peek_left: float = 0.0 # seconds until it ends by itself; 0 = it waits for a key
 
 
 func setup(p_sim: HarborSim, p_hud: HarborHUD, p_rig: DioramaCamera, p_diorama: HarborDiorama, p_tod: TimeOfDay, p_world: Node3D, p_town: Node3D) -> void:
@@ -107,7 +109,7 @@ func setup(p_sim: HarborSim, p_hud: HarborHUD, p_rig: DioramaCamera, p_diorama: 
 	hud.walk_requested.connect(go_and_use)
 	_build_mirror()
 	_build_tag()
-	rig.follow_dropped.connect(func() -> void: set_on_foot(false))
+	rig.follow_dropped.connect(_start_peek)
 	hud.walk_toggled.connect(toggle)
 	hud.get_dialogue_box().dialogue_finished.connect(_on_dialogue_finished)
 	hud.owner_look_changed.connect(func() -> void: walker.set_look(sim.company.owner_model()))
@@ -156,6 +158,8 @@ func toggle() -> void:
 
 func set_on_foot(on: bool, quiet: bool = false) -> void:
 	var changed := on != _on
+	_peek = false
+	_peek_left = 0.0
 	_on = on
 	sim.talk.on_foot = on
 	sync()
@@ -165,6 +169,31 @@ func set_on_foot(on: bool, quiet: bool = false) -> void:
 	if on and changed and not quiet and not _told_keys and not (hud.guide != null and hud.guide.is_running()):
 		_told_keys = true
 		hud.show_toast("Walk with W A S D or a click, hold Shift to run, press E to talk. R goes back to the view from above.")
+
+
+## The camera jumped to a view from above (keys 1-3, a finished upgrade). Only R
+## leaves walking for good: here the next step goes back to the walker.
+func _start_peek() -> void:
+	set_on_foot(false, true)
+	sim.talk.on_foot = true # saved as walking
+	_peek = true
+
+
+## The harbor shows something by itself, then the player has their feet back.
+func end_peek_in(seconds: float) -> void:
+	if _peek:
+		_peek_left = seconds
+
+
+func _step_peek(delta: float) -> void:
+	if not _peek or not sim.is_home_view() or not _may_move():
+		return
+	var over := false
+	if _peek_left > 0.0:
+		_peek_left -= delta
+		over = _peek_left <= 0.0
+	if over or _wanted_direction() != Vector2.ZERO:
+		set_on_foot(true, true)
 
 
 ## Hides the walker while the camera is still swooping into the fishing view.
@@ -224,6 +253,7 @@ func _process(delta: float) -> void:
 	folk.show_marks(not hud.is_story_playing())
 	finds.step(WorldTime.scaled(delta))
 	folk.pin({"gunnar": [-0.1, -6.3]} if hud.guide != null and hud.guide.is_locked() else festival.pins())
+	_step_peek(delta)
 	var step := WorldTime.scaled(delta)
 	festival.step(step)
 	folk.step(step, TimeOfDay.hour_at(time_of_day.time), walker.spot() if is_walking() else Vector2.INF)

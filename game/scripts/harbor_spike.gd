@@ -76,6 +76,7 @@ var _load_complete: bool = false
 var _warmup_stats: Dictionary = {}
 
 const CHARACTER_SCALE := 1.75
+const TIER_REVEAL_TIME := 4.0
 
 
 func _ready() -> void:
@@ -1808,12 +1809,19 @@ func _on_harbor_tier_completed(tier_info: Dictionary) -> void:
 	if camera_rig == null:
 		return
 	var default_tier := sim.get_harbor_tier() if sim != null else 1
-	camera_rig.play_tier_reveal(int(tier_info.get("tier", default_tier)))
+	_reveal_tier(int(tier_info.get("tier", default_tier)))
 
 
 func _on_tier_reveal_requested(_tier_info: Dictionary) -> void:
 	if camera_rig != null and sim != null:
-		camera_rig.play_tier_reveal(sim.get_harbor_tier())
+		_reveal_tier(sim.get_harbor_tier())
+
+
+## Shows the new harbor from above for a moment; who was walking walks on after it.
+func _reveal_tier(tier: int) -> void:
+	camera_rig.play_tier_reveal(tier)
+	if _walk != null:
+		_walk.end_peek_in(TIER_REVEAL_TIME)
 
 
 func _on_new_game_plus_requested() -> void:
