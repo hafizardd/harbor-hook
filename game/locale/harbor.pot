@@ -5134,6 +5134,10 @@ msgstr ""
 msgid "Ice and Alder Smoke"
 msgstr ""
 
+#: data/quests/chapter_1.json
+msgid "Lead jig, down to the bottom: flounder weigh about 1 kg. Herring are too light."
+msgstr ""
+
 #: data/quests/chapter_1.json sim/modules/quests.gd
 msgid "Lights in the Café"
 msgstr ""
@@ -9251,6 +9255,10 @@ msgid "Pick a plot to build on it. A higher harbor tier opens more plots and big
 msgstr ""
 
 #: data/tutorial.json
+msgid "Press Haul in to lift your pots."
+msgstr ""
+
+#: data/tutorial.json
 msgid "Press Sell on a crate"
 msgstr ""
 
@@ -9340,6 +9348,10 @@ msgstr ""
 
 #: data/tutorial.json
 msgid "Turn the view"
+msgstr ""
+
+#: data/tutorial.json
+msgid "Under Brown Crab pots, press 1 to set one pot. It takes 1 bait."
 msgstr ""
 
 #: data/tutorial.json
