@@ -114,7 +114,7 @@ func _check_hud_hints_and_banners() -> void:
 
 	# Result turntable scaled up.
 	var svc := hud._card.find_children("*", "SubViewportContainer", true, false)
-	_assert(not svc.is_empty() and (svc[0] as Control).custom_minimum_size.y >= 200.0, "result card 3D turntable is enlarged")
+	_assert(not svc.is_empty() and (svc[0] as Control).size.y >= 200.0, "result card 3D turntable is enlarged")
 
 	# A fish at the pier goes straight to the result card, with no extra press,
 	# and clears any banner.
