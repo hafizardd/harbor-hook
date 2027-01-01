@@ -92,7 +92,7 @@ and unobstructed so the 3D harbor, boats and lighthouse stay the hero.
 | Left column (`LeftCol`) | `QuestTracker` (272 px paper cards: the quest, then today and the season goal) on top, `MiniMap` at the bottom, both hidden while a drawer is open | A shortcut for a panel goes through `hud.use_shortcut(id)`, a link through `hud.visit_panel(id)`: both respect places the player has not visited (`SimPlaces`) |
 | Left drawer (`DrawerLayer`) | `DRAWER_WIDTH := 568`, `DRAWER_TOP := 72`, `DRAWER_BOTTOM := 84`, subtle click-to-close backdrop | Holds one `548 px` management panel at a time (keeps top bar, dock and right column clear) |
 | Full-width overlay (`SeaChartLayer`) | `SeaChartPanel` over a dimmed navy click-to-close scrim (`SeaChartBackdrop`, alpha `0.62`) | Opened with `M` or `Chart` inside `Plan Trip` |
-| Center overlay (`CenterOverlays`) | `HudModal` (`EventModal`, 580 wide) over a full-screen `ModalBackdrop`, and the toast, always centered in the gap of the top bar (10 px from top), with or without a panel open | Centered headers + symmetric stat tiles. The backdrop blocks clicks, camera and hotkeys |
+| Center overlay (`CenterOverlays`) | `HudModal` (`EventModal`, 580 wide) over a full-screen `ModalBackdrop`, and the toast: a paper slip in the middle, at a fifth of the height, above every other layer. Clicks go through it | Centered headers + symmetric stat tiles. The backdrop blocks clicks, camera and hotkeys |
 
 Fishing HUD zones: title, clock and catch at top-left; Auto-fish / End day
 buttons at top-right; lure panel at bottom-left; hint line at bottom center (16 px,
@@ -212,7 +212,7 @@ CI runs it; `--fix` moves a number to the nearest step.
 | Text that must stay on one line | `HarborKit.make_fitted_label()`: a smaller size when the translation is longer | `ui/harbor_kit.gd` |
 | Picture of something locked | `HarborKit.picture(path, true)`: grey tones, always with a lock icon and its task next to it | `ui/harbor_kit.gd` |
 | Hover text or a nameplate in the world | Register it with `WorldLabels`, which spaces labels and hides the less important one | `scripts/world_labels.gd` |
-| Short feedback | `hud.show_toast("Sold 3x Cod for $42.00")`, one line, 3.2 s | |
+| Short feedback | `hud.show_toast("Sold 3x Cod for $42.00", "coin")`: short text, the `HudIcons` name that fits, 3.2 s. `TOAST_GOOD` and `TOAST_BAD` list the icons with a green or red badge | |
 | The one main action on a bar | `_style_primary_button(btn)` with a white-tinted icon | Only one per bar |
 | Feedback at a place in the world | `HarborArt.popup(parent, pos, "+$120", color)` or `world_label()` | |
 | New HUD layer or floating label | Photo mode must hide it: add the layer to the list in `harbor_spike.gd` `open_photo_mode()`, and make labels with `world_label()` (they join its group) | `scripts/photo_mode.gd` |
@@ -373,8 +373,11 @@ Keep motion short and springy. Nothing loops in the HUD except live gauges.
 - `Tab` with nothing focused starts at `HarborHUD.focus_first()`; `HudPanel.refresh()` keeps
   the keyboard's place. A panel sets `mouse_force_pass_scroll_events = false`, or the wheel
   zooms the harbor at the end of its list. Every dock button has a key.
-- `HarborHUD._place_popups()` keeps toasts and banners off open panels. Don't
+- `HarborHUD._place_popups()` places the toast and the banner. Don't
   position them anywhere else.
+- The player never sees how long a chapter is: no step counts or progress dots for the story.
+- A hint belongs where it is needed: a quest's `card_tip` shows on the quest card, `SimGear.advice()` on the
+  end-of-day card, `SimPots.status_line()` and unspent perk points under the quest card.
 - Fishing is one button: hold and let go. Don't add lure rhythms, drag, rod leaning or
   timing taps back (`PLAN.md` §0e).
 

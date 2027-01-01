@@ -259,7 +259,7 @@ func _journal_button(text: String) -> Button:
 func _fill_notes() -> void:
 	var points := sim.angler.perk_points()
 	if points > 0:
-		_note("TrackerPerk", "perk", "1 skill point to spend. Press P to grow your angler." if points == 1 else Loc.f("%d skill points to spend. Press P to grow your angler.", points))
+		_note("TrackerPerk", "perk", "1 perk point to spend. Press P to get better at fishing." if points == 1 else Loc.f("%d perk points to spend. Press P to get better at fishing.", points))
 	if sim.pots.status_line() != "":
 		_note("TrackerPots", "pot", sim.pots.status_line())
 	for text in sim.quests.waiting_lines():

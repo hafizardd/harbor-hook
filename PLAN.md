@@ -84,8 +84,9 @@ paper slip on the right tells more about the chosen ground, boat or harbor and h
 the one main button; a tray below has a place for every berth.
 
 The Logbook is an open book as wide as the screen between the top bar and the
-dock. Popups never cover a panel: while one is open, toasts and banners use the
-gap in the top bar, one at a time.
+dock. While a panel is open, banners use the gap in the top bar. Toasts are paper
+slips in the middle of the screen, above everything (asked for in the playtest of
+2027-01-01).
 
 Fishing (PR 4, fight reworked in §0e): every species has 1-4 announced moves
 (`moves` in `species.json`). Rarity sets gauge speed, HP, pull, warning time and

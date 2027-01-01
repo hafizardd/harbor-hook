@@ -69,3 +69,13 @@ basic render
 radeon graphics
 radeon rx
 This Font Software
+## Words that Mood looks for in a line
+how dare
+kind of you
+look at that
+never came back
+nobody left
+not fair
+thank you
+well done
+you remembered

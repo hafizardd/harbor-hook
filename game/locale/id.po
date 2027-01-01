@@ -14497,3 +14497,102 @@ msgstr "Sedang diputar"
 
 msgid "Read the licenses"
 msgstr "Baca lisensinya"
+
+msgid "Lead jig, down to the bottom: flounder weigh about 1 kg. Herring are too light."
+msgstr "Pakai Jig timah sampai ke dasar: berat ikan sebelah sekitar 1 kg. Herring terlalu ringan."
+
+msgid "Herring and sardines never weigh 1 kg. Fish the pier with the Lead jig and let it sink to the bottom: flounder weigh about 1 kg, and they lie there. Sea trout take the spoon and weigh more."
+msgstr "Herring dan sarden tidak pernah sampai 1 kg. Mancing di dermaga pakai Jig timah dan biarkan tenggelam sampai dasar. Di situ ada ikan sebelah, beratnya sekitar 1 kg. Sea trout suka spoon dan lebih berat lagi."
+
+msgid "A pot catches crab by itself. It needs no boat, only 1 bait. Open the Sea Chart (M), pick Harbor Shallows and set it under Brown Crab pots."
+msgstr "Bubu menangkap kepiting sendiri. Tidak perlu kapal, cukup 1 umpan. Buka Peta Laut (M), pilih Harbor Shallows, lalu pasang di bagian bubu kepiting."
+
+msgid "Under Brown Crab pots, press 1 to set one pot. It takes 1 bait."
+msgstr "Di bagian bubu kepiting, tekan 1 untuk memasang satu bubu. Butuh 1 umpan."
+
+msgid "Better gear, better fish"
+msgstr "Alat lebih bagus, ikan lebih bagus"
+
+msgid "Come back in 3 days and press Haul in on the Sea Chart. Day 3 to 5 is best. After that the bait runs out, and a storm can wreck a pot."
+msgstr "Kembali 3 hari lagi dan tekan Angkat di Peta Laut. Paling bagus hari ke-3 sampai ke-5. Setelah itu umpannya habis, dan badai bisa merusak bubu."
+
+msgid "Fishing earns XP, and each level gives a perk point. Spend it on your angler page (P): more time to strike, a wider green zone, stronger arms or better prices."
+msgstr "Mancing memberi XP, dan tiap naik level kamu dapat poin perk. Pakai di halaman pemancing (P): waktu strike lebih lama, zona hijau lebih lebar, lengan lebih kuat, atau harga lebih bagus."
+
+msgid "Now let it soak"
+msgstr "Sekarang tinggal tunggu"
+
+msgid "Open the Sea Chart (M), pick the ground where they lie and press Haul in. The quest card counts the days for you."
+msgstr "Buka Peta Laut (M), pilih lokasi bubumu, lalu tekan Angkat. Kartu quest menghitung harinya untukmu."
+
+msgid "Press Haul in to lift your pots."
+msgstr "Tekan Angkat untuk mengambil bubumu."
+
+msgid "The crab is in the Cold Store, ready for the Market. One pot brings about one crab. Three on a string, hauled every 3 days, pay for themselves within a week or two."
+msgstr "Kepitingnya sudah di Cold Storage, siap dijual di Pasar. Satu bubu biasanya dapat satu kepiting. Pasang tiga sekaligus dan angkat tiap 3 hari, dalam satu dua minggu modalnya kembali."
+
+msgid "The old rod only reaches the small fish. A better rod casts farther and keeps fights clean for a higher grade. A stronger reel and line hold the heavy ones. Look in the Net Loft (L)."
+msgstr "Joran lama cuma menjangkau ikan kecil. Joran yang lebih bagus melempar lebih jauh dan menarik ikan lebih bersih, jadi grade-nya naik. Reel dan senar yang kuat menahan ikan berat. Cek di Net Loft (L)."
+
+msgid "What pots bring in"
+msgstr "Hasil dari bubu"
+
+msgid "You can get better too"
+msgstr "Kamu juga bisa makin jago"
+
+msgid "Your first pot"
+msgstr "Bubu pertamamu"
+
+msgid "Your pots are ready"
+msgstr "Bubumu siap diangkat"
+
+msgid "%s Net Loft (L): %s, %s."
+msgstr "%s Net Loft (L): %s, %s."
+
+msgid "A better reel brings heavy fish in before they get away."
+msgstr "Reel yang lebih bagus menarik ikan berat sebelum sempat lepas."
+
+msgid "A better rod casts farther and finds rarer, heavier fish."
+msgstr "Joran yang lebih bagus melempar lebih jauh, ke ikan yang lebih langka dan berat."
+
+msgid "A better rod makes clean fights easier, and a clean fight raises the grade."
+msgstr "Joran yang lebih bagus bikin tarikan lebih bersih, dan tarikan bersih menaikkan grade."
+
+msgid "A stronger line holds the heavy fish."
+msgstr "Senar yang lebih kuat menahan ikan berat."
+
+msgid "%d pots ready to haul in. Open the Sea Chart (M)."
+msgstr "%d bubu siap diangkat. Buka Peta Laut (M)."
+
+msgid "1 pot ready to haul in. Open the Sea Chart (M)."
+msgstr "1 bubu siap diangkat. Buka Peta Laut (M)."
+
+msgid "Your pot is still on the quay. Set it on the Sea Chart (M)."
+msgstr "Bubumu masih di dermaga. Pasang di Peta Laut (M)."
+
+msgid "Your pots are ready in %d days."
+msgstr "Bubumu siap %d hari lagi."
+
+msgid "Your pots are ready tomorrow."
+msgstr "Bubumu siap besok."
+
+msgid "Haul it in after %d to %d days"
+msgstr "Angkat setelah %d sampai %d hari"
+
+msgid "Sell the %s, about %s each"
+msgstr "Jual %s, sekitar %s per ekor"
+
+msgid "Sell what crawled in"
+msgstr "Jual hasil tangkapannya"
+
+msgid "Set it on the Sea Chart (M), 1 bait each"
+msgstr "Pasang di Peta Laut (M), 1 umpan per bubu"
+
+msgid "Set your pots, or haul them in"
+msgstr "Pasang atau angkat bubumu"
+
+msgid "%d perk points to spend. Press P to get better at fishing."
+msgstr "%d poin perk siap dipakai. Tekan P biar makin jago mancing."
+
+msgid "1 perk point to spend. Press P to get better at fishing."
+msgstr "1 poin perk siap dipakai. Tekan P biar makin jago mancing."

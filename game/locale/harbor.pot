@@ -5111,10 +5111,6 @@ msgid "Five pages were cut out of the logbook. Gunnar promised to talk once the 
 msgstr ""
 
 #: data/quests/chapter_1.json
-msgid "Flounder lie near the bottom. Let the lure sink before you reel. Sea trout count too."
-msgstr ""
-
-#: data/quests/chapter_1.json
 msgid "Go to Pella's Kitchen in Town, pick a dish you have the fish for, and keep the pan at the right heat."
 msgstr ""
 
@@ -5128,6 +5124,10 @@ msgstr ""
 
 #: data/quests/chapter_1.json
 msgid "Hal sold his trawler to Northgate. Mara's family left on the last boat. Hear it from them."
+msgstr ""
+
+#: data/quests/chapter_1.json
+msgid "Herring and sardines never weigh 1 kg. Fish the pier with the Lead jig and let it sink to the bottom: flounder weigh about 1 kg, and they lie there. Sea trout take the spoon and weigh more."
 msgstr ""
 
 #: data/quests/chapter_1.json
@@ -9051,11 +9051,19 @@ msgid "A crate just lost a grade. Sell the oldest fish first. A smoker makes fis
 msgstr ""
 
 #: data/tutorial.json
+msgid "A pot catches crab by itself. It needs no boat, only 1 bait. Open the Sea Chart (M), pick Harbor Shallows and set it under Brown Crab pots."
+msgstr ""
+
+#: data/tutorial.json
 msgid "A storm is coming, and boats at sea can take damage. Check the storm odds before you set sail."
 msgstr ""
 
 #: data/tutorial.json
 msgid "At some levels you pick a perk for your crew. Tired crew need a day ashore."
+msgstr ""
+
+#: data/tutorial.json
+msgid "Better gear, better fish"
 msgstr ""
 
 #: data/tutorial.json
@@ -9072,6 +9080,10 @@ msgstr ""
 
 #: data/tutorial.json
 msgid "Choose the pier"
+msgstr ""
+
+#: data/tutorial.json
+msgid "Come back in 3 days and press Haul in on the Sea Chart. Day 3 to 5 is best. After that the bait runs out, and a storm can wreck a pot."
 msgstr ""
 
 #: data/tutorial.json
@@ -9112,6 +9124,10 @@ msgstr ""
 
 #: data/tutorial.json
 msgid "Fishing"
+msgstr ""
+
+#: data/tutorial.json
+msgid "Fishing earns XP, and each level gives a perk point. Spend it on your angler page (P): more time to strike, a wider green zone, stronger arms or better prices."
 msgstr ""
 
 #: data/tutorial.json
@@ -9194,6 +9210,10 @@ msgstr ""
 msgid "Northgate wants it too, but that's for another day. Your Quest card shows what's next."
 msgstr ""
 
+#: data/tutorial.json
+msgid "Now let it soak"
+msgstr ""
+
 #: data/tutorial.json ui/panels/plan_trip_panel.gd
 msgid "Open Crew"
 msgstr ""
@@ -9208,6 +9228,10 @@ msgstr ""
 
 #: data/tutorial.json
 msgid "Open Town"
+msgstr ""
+
+#: data/tutorial.json
+msgid "Open the Sea Chart (M), pick the ground where they lie and press Haul in. The quest card counts the days for you."
 msgstr ""
 
 #: data/tutorial.json ui/hud_modal.gd
@@ -9299,11 +9323,19 @@ msgid "That's enough for today."
 msgstr ""
 
 #: data/tutorial.json
+msgid "The crab is in the Cold Store, ready for the Market. One pot brings about one crab. Three on a string, hauled every 3 days, pay for themselves within a week or two."
+msgstr ""
+
+#: data/tutorial.json
 msgid "The harbor is yours"
 msgstr ""
 
 #: data/tutorial.json
 msgid "The mouse aims where the lure lands."
+msgstr ""
+
+#: data/tutorial.json
+msgid "The old rod only reaches the small fish. A better rod casts farther and keeps fights clean for a higher grade. A stronger reel and line hold the heavy ones. Look in the Net Loft (L)."
 msgstr ""
 
 #: data/tutorial.json
@@ -9347,7 +9379,15 @@ msgid "Walk-ins buy 4 oldest fresh fish each night at +30% (8 with a Clerk), ski
 msgstr ""
 
 #: data/tutorial.json
+msgid "What pots bring in"
+msgstr ""
+
+#: data/tutorial.json
 msgid "When it jumps, let go. When it dives, hold. When it runs, ease off. When it shakes its head, tap. A clean fight raises the grade and the price."
+msgstr ""
+
+#: data/tutorial.json
+msgid "You can get better too"
 msgstr ""
 
 #: data/tutorial.json
@@ -9364,6 +9404,14 @@ msgstr ""
 
 #: data/tutorial.json ui/help_page.gd
 msgid "Your first day"
+msgstr ""
+
+#: data/tutorial.json
+msgid "Your first pot"
+msgstr ""
+
+#: data/tutorial.json
+msgid "Your pots are ready"
 msgstr ""
 
 #: data/tutorial.json
@@ -12727,6 +12775,26 @@ msgid "That crew member is not here."
 msgstr ""
 
 #: sim/modules/gear.gd
+msgid "%s Net Loft (L): %s, %s."
+msgstr ""
+
+#: sim/modules/gear.gd
+msgid "A better reel brings heavy fish in before they get away."
+msgstr ""
+
+#: sim/modules/gear.gd
+msgid "A better rod casts farther and finds rarer, heavier fish."
+msgstr ""
+
+#: sim/modules/gear.gd
+msgid "A better rod makes clean fights easier, and a clean fight raises the grade."
+msgstr ""
+
+#: sim/modules/gear.gd
+msgid "A stronger line holds the heavy fish."
+msgstr ""
+
+#: sim/modules/gear.gd
 msgid "Gunnar's master rod: catch 10 species (%d/10)."
 msgstr ""
 
@@ -13042,8 +13110,16 @@ msgstr ""
 msgid "your boat"
 msgstr ""
 
+#: sim/modules/pots.gd
+msgid "%d pots ready to haul in. Open the Sea Chart (M)."
+msgstr ""
+
 #: sim/modules/pots.gd ui/panels/stock_panel.gd
 msgid "%dx %s"
+msgstr ""
+
+#: sim/modules/pots.gd
+msgid "1 pot ready to haul in. Open the Sea Chart (M)."
 msgstr ""
 
 #: sim/modules/pots.gd
@@ -13096,6 +13172,18 @@ msgstr ""
 
 #: sim/modules/pots.gd
 msgid "Those pots are already ashore."
+msgstr ""
+
+#: sim/modules/pots.gd
+msgid "Your pot is still on the quay. Set it on the Sea Chart (M)."
+msgstr ""
+
+#: sim/modules/pots.gd
+msgid "Your pots are ready in %d days."
+msgstr ""
+
+#: sim/modules/pots.gd
+msgid "Your pots are ready tomorrow."
 msgstr ""
 
 #: sim/modules/quests.gd
@@ -13754,7 +13842,7 @@ msgstr ""
 msgid "Skip the tour"
 msgstr ""
 
-#: ui/harbor_guide.gd ui/panels/quest_panel.gd ui/quest_tracker.gd
+#: ui/harbor_guide.gd
 msgid "Step %d of %d"
 msgstr ""
 
@@ -16194,7 +16282,7 @@ msgstr ""
 msgid "Season"
 msgstr ""
 
-#: ui/panels/fish_journal_panel.gd ui/panels/net_loft_panel.gd
+#: ui/panels/fish_journal_panel.gd
 msgid "Set them from the Sea Chart (M)."
 msgstr ""
 
@@ -16715,6 +16803,10 @@ msgid "Cast reach"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
+msgid "Chart (M)"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
 msgid "Claim"
 msgstr ""
 
@@ -16776,6 +16868,10 @@ msgstr ""
 
 #: ui/panels/net_loft_panel.gd
 msgid "Hand-caught, %.1f kg each"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Haul it in after %d to %d days"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd
@@ -16860,6 +16956,22 @@ msgstr ""
 
 #: ui/panels/net_loft_panel.gd
 msgid "Rod, reel and line"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Sell the %s, about %s each"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Sell what crawled in"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Set it on the Sea Chart (M), 1 bait each"
+msgstr ""
+
+#: ui/panels/net_loft_panel.gd
+msgid "Set your pots, or haul them in"
 msgstr ""
 
 #: ui/panels/net_loft_panel.gd ui/panels/sea_chart_panel.gd
@@ -17152,10 +17264,6 @@ msgstr ""
 
 #: ui/panels/quest_panel.gd
 msgid "%d of %d open"
-msgstr ""
-
-#: ui/panels/quest_panel.gd
-msgid "%d of %d steps done"
 msgstr ""
 
 #: ui/panels/quest_panel.gd
@@ -18176,6 +18284,14 @@ msgstr ""
 
 #: ui/quest_jump.gd
 msgid "this project"
+msgstr ""
+
+#: ui/quest_tracker.gd
+msgid "%d perk points to spend. Press P to get better at fishing."
+msgstr ""
+
+#: ui/quest_tracker.gd
+msgid "1 perk point to spend. Press P to get better at fishing."
 msgstr ""
 
 #: ui/quest_tracker.gd
