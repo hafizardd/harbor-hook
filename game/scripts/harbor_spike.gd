@@ -1212,6 +1212,7 @@ func _build_diorama() -> void:
 	_diorama = HarborDiorama.new()
 	_diorama.name = "HarborDiorama"
 	harbor_world.add_child(_diorama)
+	_diorama.office_room = _office_room
 	_diorama.setup(sim, _boat_pivot, _time_of_day)
 
 

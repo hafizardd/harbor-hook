@@ -8,8 +8,8 @@ extends SceneTree
 ##   powershell -ExecutionPolicy Bypass -File tools/godot_hidden.ps1 res://tools/render_harbor_board_previews.gd game/assets/harbor_board
 
 const BUILDINGS := [
-	{"id": "office", "kind": "office", "size": Vector3(4.0, 2.2, 3.4)},
-	{"id": "cold_store", "kind": "cold", "size": Vector3(3.2, 2.1, 3.1)},
+	{"id": "office", "kind": "office", "level": 2, "size": Vector3(5.2, 2.8, 4.4)},
+	{"id": "cold_store", "kind": "cold", "level": 2, "size": Vector3(3.2, 2.1, 3.1)},
 	{"id": "smoker", "kind": "smoker", "size": Vector3(3.0, 2.1, 2.4)},
 	{"id": "net_loft", "kind": "net_loft", "size": Vector3(2.6, 2.1, 2.6)},
 	{"id": "bait_station", "kind": "bait_station", "size": Vector3(2.8, 2.0, 2.6)},
@@ -103,6 +103,7 @@ func _run() -> void:
 		var room := CutawayRoom.new()
 		room.room_kind = str(spec["kind"])
 		room.room_size = spec["size"] as Vector3
+		room.level = int(spec.get("level", 1))
 		if bid == "office":
 			room.floor_texture = load("res://assets/textures/office_oak.png")
 			room.wall_texture = load("res://assets/textures/wall_clapboard.png")

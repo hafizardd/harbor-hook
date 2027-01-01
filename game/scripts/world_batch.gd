@@ -32,6 +32,14 @@ func is_empty() -> bool:
 	return verts.is_empty()
 
 
+## Adds everything another batch holds, moved by [param by].
+func append(other: WorldBatch, by := Vector3.ZERO) -> void:
+	verts.append_array(other.verts if by == Vector3.ZERO else Transform3D(Basis.IDENTITY, by) * other.verts)
+	normals.append_array(other.normals)
+	colors.append_array(other.colors)
+	uvs.append_array(other.uvs)
+
+
 # ------------------------------------------------------------------ solids ----
 
 ## Four corners, counter-clockwise seen from the front.

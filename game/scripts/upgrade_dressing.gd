@@ -26,11 +26,21 @@ func mark_primed() -> void:
 	_primed = true
 
 
+## Shows a room at its level; an upgrade the player just bought is celebrated.
+func sync_room_level(room: CutawayRoom, level: int) -> void:
+	if room == null:
+		return
+	var before := room.level
+	if room.set_level(level) and room.level > before and _primed:
+		_celebrate(room, room.global_position + Vector3(0.0, room.room_size.y + 0.4, 0.0))
+
+
 ## Cold Store Lv.2 exterior: condenser & insulated pipes on the North wall,
 ## brass trim badge above the South door, stacked ice crates tucked east.
 func sync_cold_store(room: CutawayRoom, level: int) -> void:
 	if room == null:
 		return
+	room.set_level(level)
 	var key := "cold_store"
 	var want := level >= 2
 	var entry: Dictionary = _entries.get(key, {})

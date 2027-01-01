@@ -973,12 +973,14 @@ func _build_backdrop_incremental() -> void:
 	# Stage 4: Cutaway office & cold store rooms.
 	_update_menu_loading(0.90, "Lighting the sheds...")
 	var office := CutawayRoom.new()
+	office.level = 2
 	office.position = Vector3(-1.4, 0.9, -0.7)
 	office.floor_texture = load("res://assets/textures/office_oak.png")
 	office.wall_texture = load("res://assets/textures/wall_clapboard.png")
 	_backdrop_world.add_child(office)
 	var cold := CutawayRoom.new()
 	cold.room_kind = "cold"
+	cold.level = 2
 	cold.room_size = Vector3(3.2, 2.1, 3.1)
 	cold.wall_thickness = 0.18
 	cold.floor_texture = load("res://assets/textures/cold_tile.png")
