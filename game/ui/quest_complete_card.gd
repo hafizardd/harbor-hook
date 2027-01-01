@@ -222,6 +222,8 @@ func _add_rewards(rewards: Dictionary) -> void:
 
 ## New places and the next quest, on one quiet strip.
 func _add_next(rewards: Dictionary) -> void:
+	if Demo.is_over(hud.sim):
+		return # the thank-you card is next, not another quest
 	var lines: Array[Array] = []
 	for raw: Variant in rewards.get("unlocks", []) as Array:
 		lines.append(["unlock", Loc.f("Unlocked: %s", str(raw))])

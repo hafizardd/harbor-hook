@@ -6812,8 +6812,8 @@ msgstr "Kapal yang memancing, hari langsung lewat"
 msgid "The boat is home"
 msgstr "Kapal sudah pulang"
 
-msgid "The café is lit and the Dock stands. Four more chapters wait in the full game."
-msgstr "Kafe sudah menyala dan Dermaga sudah berdiri. Empat bab lagi menunggu di versi penuh."
+msgid "Lyngvik stands behind you, and Northgate saw it. Four more chapters wait in the full game."
+msgstr "Lyngvik ada di pihakmu, dan Northgate melihatnya sendiri. Empat bab lagi menunggu di versi penuh."
 
 msgid "The story ends here"
 msgstr "Cerita berakhir di sini"
