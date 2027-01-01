@@ -152,23 +152,21 @@ func _check_book(sim: HarborSim, hud: HarborHUD) -> void:
 	_assert(panel.page_order().has("cod"), "a fish from another ground opens in its own chapter")
 	panel.back_to_journal()
 
-	# Popups stay in the top bar while a panel is open.
+	# A toast lies in the middle over the open panel; the banner waits in the top bar.
 	hud.show_toast("Landed 2 crate(s) in Cold Store!")
 	hud.show_completion_banner("Quest Complete: Three for the Pan", "+$40, +2 KH")
-	await process_frame
-	await process_frame
+	await create_timer(0.4).timeout
 	var toast := hud.find_child("ToastPanel", true, false) as Control
 	var banner := hud.find_child("QuestBanner", true, false) as Control
-	_assert(toast.visible and not toast.get_global_rect().intersects(rect), "a toast does not cover the book (%s)" % toast.get_global_rect())
-	_assert(not banner.visible, "the banner waits for the toast")
+	var mid := hud.size.x * 0.5
+	_assert(toast.visible and absf(toast.get_global_rect().get_center().x - mid) < 2.0 and toast.get_global_rect().position.y > 80.0, "a toast is centered, below the top bar (%s)" % toast.get_global_rect())
+	_assert(hud._toast_wrap.z_index > hud.get_modal().z_index and toast.mouse_filter == Control.MOUSE_FILTER_IGNORE, "over everything, and clicks go through")
 	hud._toast_timer = 0.01
 	await create_timer(0.1).timeout
-	_assert(banner.visible and not banner.get_global_rect().intersects(rect), "then it shows in the top bar (%s)" % banner.get_global_rect())
+	_assert(banner.visible and not banner.get_global_rect().intersects(rect), "the banner shows in the top bar (%s)" % banner.get_global_rect())
 	hud.show_toast("Old Ebbe says the herring run early this year, so set the nets before the ferry comes in on Thursday morning.")
-	await process_frame
-	await process_frame
-	_assert(not toast.get_global_rect().intersects((hud.find_child("TopRightTimeBar", true, false) as Control).get_global_rect()), "a long toast stays between the bars")
-	_assert(not toast.get_global_rect().intersects(rect), "and above the book (%s)" % toast.get_global_rect())
+	await create_timer(0.4).timeout
+	_assert(toast.size.x < 520.0 and absf(toast.get_global_rect().get_center().x - mid) < 2.0, "a long toast wraps (%s)" % toast.get_global_rect())
 	hud._toast_timer = 0.01
 	hud._banner_timer = 0.01
 	hud.close_panel()

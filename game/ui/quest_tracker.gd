@@ -118,7 +118,6 @@ func _heading(quest: Dictionary) -> Control:
 	var chapter := sim.quests.chapter_info()
 	if str(quest["type"]) == "story" and not chapter.is_empty():
 		kind.tooltip_text = Loc.f("%s: %s", [str(chapter["label"]), str(chapter["name"])])
-		top.add_child(PaperKit.body(Loc.f("Step %d of %d", [int(chapter["step"]), int(chapter["total"])]), 12, HarborKit.INK_MUTED_DARK))
 	var days := int(quest.get("days_left", -1))
 	if days >= 0:
 		top.add_child(PaperKit.bold(Loc.f("%d days left", days) if days != 1 else "1 day left", 12, HarborKit.WARN_RED if days <= 2 else HarborKit.INK_MUTED_DARK))

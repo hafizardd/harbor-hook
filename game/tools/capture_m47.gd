@@ -1,0 +1,93 @@
+extends SceneTree
+## Dev-only: what the playtest of 2027-01-01 asked for.
+## godot_hidden.ps1 res://tools/capture_m47.gd <out_dir> <w> <h> [shots, comma separated] [locale]
+
+var scene: Node
+var sim: HarborSim
+var hud: HarborHUD
+var walk: HarborWalk
+var out: String
+var wanted: PackedStringArray
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	out = args[0]
+	DirAccess.make_dir_recursive_absolute(out)
+	root.size = Vector2i(int(args[1]), int(args[2]))
+	wanted = args[3].split(",") if args.size() > 3 else PackedStringArray()
+	if args.size() > 4:
+		TranslationServer.set_locale(args[4])
+	SaveGame.save_dir = "user://capture_m47"
+	scene = (load("res://scenes/harbor_spike.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	await create_timer(0.6).timeout
+	sim = scene.sim
+	sim.autosave_enabled = false
+	walk = scene.get_walk()
+	hud = walk.hud
+	sim.story.begin_new_game(true)
+	await create_timer(0.3).timeout
+	hud.get_cutscene_player().skip()
+	hud.get_dialogue_box().finish()
+	hud.guide.skip()
+	sim.unlocks.open_all()
+	sim.company.money = 900.0
+	var haul := CatchResult.new()
+	for spec: Array in [["whiting", 0.5], ["sardine", 0.1], ["herring", 0.3], ["garfish", 0.5], ["mackerel", 0.6], ["cod", 2.6]]:
+		haul.add_hand_catch(sim.species_db.get_by_id(spec[0]), {"weight_kg": spec[1], "handling": 0.9})
+	sim.ingest_catch_result(haul)
+	await _quiet()
+	hud.set_speed(0)
+	scene.pause_freezes_world = false
+	walk.set_on_foot(true, true)
+	await create_timer(1.5).timeout
+	for shot: String in ["toast", "journal"]:
+		if wanted.is_empty() or wanted.has(shot):
+			await call("_shoot_" + shot)
+	print("M47_CAPTURE_OK")
+	root.get_node("App").call("quit", 0)
+
+
+## Ends every scene, talk and popup the staging set off.
+func _quiet() -> void:
+	for _i in 6:
+		hud._modal_queue.clear()
+		hud.get_modal().visible = false
+		if hud.get_cutscene_player().is_playing():
+			hud.get_cutscene_player().skip()
+		hud.get_dialogue_box().finish()
+		await create_timer(0.2).timeout
+
+
+func _shoot_toast() -> void:
+	hud.show_toast("Crew departed for Harbor Shallows", "boat")
+	await _shot("toast_idle")
+	hud.open_panel("market")
+	await create_timer(0.3).timeout
+	hud.show_toast("Landed 2 crates in the Cold Store!", "crate")
+	await _shot("toast_panel")
+	hud.close_panel()
+	hud.open_sea_chart()
+	await create_timer(0.3).timeout
+	hud.show_toast("Old Ebbe says the herring run early this year, so set the nets before the ferry comes in on Thursday morning.", "alert")
+	await _shot("toast_chart")
+	hud.close_sea_chart()
+	hud._toast_timer = 0.01
+
+
+func _shoot_journal() -> void:
+	hud.open_panel("quests")
+	await _shot("journal")
+	hud.close_panel()
+	await create_timer(0.3).timeout
+
+
+func _shot(shot_name: String) -> void:
+	await create_timer(0.5).timeout
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("%s/%s.png" % [out, shot_name])
