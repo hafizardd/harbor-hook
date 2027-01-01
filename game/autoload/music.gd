@@ -1,7 +1,7 @@
 extends Node
 ## Adaptive Music autoload (M17 #101, M20 #254, PLAN §14.1, §14.4).
 ##
-## Two AudioStreamPlayers crossfade between the 13 game states. (Not
+## Two AudioStreamPlayers crossfade between the 14 game states. (Not
 ## AudioStreamInteractive: it only knows the clips it had when playback began, so
 ## it could not switch to a track that was lazy-loaded later.)
 ##
@@ -41,6 +41,7 @@ const STATES: Array[String] = [
 	"storm",
 	"story",
 	"ending",
+	"cooking",
 ]
 
 ## These cut in quickly: something just happened.
@@ -62,14 +63,18 @@ const DEMO_STATES: Array[String] = [
 	"festival_winter",
 	"storm",
 	"story",
+	"cooking",
 ]
 
 const STINGERS: Array[String] = [
 	"first_catch",
 	"record",
 	"legendary",
+	"quest_complete",
 	"chapter_complete",
 	"level_up",
+	"dish_done",
+	"dish_rough",
 ]
 
 var current_state: String = ""
@@ -461,7 +466,7 @@ func _stop_players() -> void:
 		_player_b.stop()
 
 
-## Plays one of the 5 stingers (first_catch, record, legendary, chapter_complete, level_up)
+## Plays one of the STINGERS
 ## and ducks the music under it: a little for a jingle, nearly away for a fanfare
 ## that has its own chords.
 func play_stinger(stinger_name: String) -> bool:

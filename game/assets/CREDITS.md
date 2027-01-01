@@ -59,11 +59,15 @@ content survey asks to disclose the AI help.
 | `audio/music/storm.ogg` | Weather Over the Wall | Storm in the harbor |
 | `audio/music/story.ogg` | Solveig's Letter | Cutscenes |
 | `audio/music/ending.ogg` | Everyone Home | The endings |
+| `audio/music/cooking.ogg` | Steam on the Window | Cooking in Pella's kitchen |
 | `audio/stingers/first_catch.ogg` | First Catch | First catch of a species |
 | `audio/stingers/record.ogg` | Biggest Yet | A new record |
 | `audio/stingers/legendary.ogg` | The Old Name | A legend is seen, hooked or landed |
 | `audio/stingers/level_up.ogg` | One Rung Up | Level up |
+| `audio/stingers/quest_complete.ogg` | Well Done | A story quest is done |
 | `audio/stingers/chapter_complete.ogg` | Chapter Closed | A chapter ends |
+| `audio/stingers/dish_done.ogg` | Order Up | A good or perfect dish |
+| `audio/stingers/dish_rough.ogg` | Still Dinner | A rough dish |
 
 ## SFX & ambience (M17, CC0 1.0)
 
