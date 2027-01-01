@@ -609,6 +609,7 @@ func _view_from(quest_id: String, def: Dictionary, st: Dictionary) -> Dictionary
 		"giver": str(def.get("giver", "")),
 		"description": str(def.get("description", "")),
 		"tip": str(def.get("tip", "")),
+		"card_tip": str(def.get("card_tip", "")),
 		"state": str(st.get("state", "locked")),
 		"objectives": objs_out,
 		"rewards": (def.get("rewards", {}) as Dictionary).duplicate(true),

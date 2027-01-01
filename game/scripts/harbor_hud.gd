@@ -493,9 +493,9 @@ func get_modal() -> HudModal:
 	return _modal
 
 
-## A toast or banner is on screen.
-func is_popup_showing() -> bool:
-	return _toast_panel.visible or _banner_panel.visible
+## A big moment's banner is on screen. Over a wide panel it takes the top bar's gap.
+func is_banner_showing() -> bool:
+	return _banner_panel.visible
 
 
 ## Left and right edge of the free space in the top bar.
@@ -2292,6 +2292,12 @@ func open_sea_chart() -> void:
 	if _sea_chart_backdrop != null:
 		_sea_chart_backdrop.visible = true
 	_sea_chart.open()
+
+
+## Shows one ground on the open chart.
+func select_chart_ground(ground_id: String) -> void:
+	if _sea_chart != null and _sea_chart.visible:
+		_sea_chart.select_ground(ground_id)
 
 
 func close_sea_chart() -> void:

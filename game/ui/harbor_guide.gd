@@ -56,6 +56,7 @@ var _tips: Array = []
 var _replay: bool = false
 var _tip: Dictionary = {}
 var _tip_queue: Array[Dictionary] = []
+var _pots_seen: Array[int] = [0, 0] # pots owned, strings in the water
 var _shown_tips: Dictionary = {} # once per visit, also when not confirmed
 var _last_panel: String = ""
 var _target: Control
@@ -124,6 +125,10 @@ func setup(p_sim: HarborSim, p_hud: HarborHUD, p_fishing: Fishing3D, p_rig: Dior
 			on_event("boat_home")
 		if sim.needs_owner_sea_day():
 			on_event("sea_day")
+		if sim.angler.perk_points() > 0:
+			on_event("perk_point")
+		if _can_buy_gear():
+			on_event("gear")
 	)
 	sim.spoil_occurred.connect(func(ev: Array[Dictionary]) -> void:
 		if not ev.is_empty():
@@ -135,10 +140,37 @@ func setup(p_sim: HarborSim, p_hud: HarborHUD, p_fishing: Fishing3D, p_rig: Dior
 		if open and project_id == SimKitchen.PROJECT:
 			on_event("kitchen")
 	)
+	sim.pots_changed.connect(_on_pots_changed)
+	sim.pots_ready.connect(func(_i: Dictionary) -> void: on_event("pot_ready"))
+	_pots_seen = [sim.pots.owned, sim.pots.strings.size()]
 	sim.weather_changed.connect(func(_i: Dictionary) -> void:
 		if sim.weather.current_state == "storm":
 			on_event("storm")
 	)
+
+
+## The first better piece is open and there is money for it.
+func _can_buy_gear() -> bool:
+	for slot in SimGear.SLOTS:
+		if sim.gear.tier(slot) > 1:
+			return false
+	return SimGear.SLOTS.any(func(slot: String) -> bool:
+		return sim.unlocks.is_open("%s:2" % slot) and sim.company.money >= float(sim.gear.price(slot, 2)))
+
+
+## The first pot is taught one thing at a time: where it goes, when to come back,
+## and what it was worth.
+func _on_pots_changed() -> void:
+	var now: Array[int] = [sim.pots.owned, sim.pots.strings.size()]
+	if now[1] > _pots_seen[1]:
+		if str(_tip.get("event", "")) == "pot_bought":
+			confirm_tip() # done, so it was read
+		on_event("pot_set")
+	elif now[0] > _pots_seen[0]:
+		on_event("pot_bought")
+	elif now[1] < _pots_seen[1] and bool(sim.story.get_flag(SimPots.LEARNED_FLAG, false)):
+		on_event("pot_hauled")
+	_pots_seen = now
 
 
 # --- First day ---
@@ -529,7 +561,8 @@ func _process(delta: float) -> void:
 	_teach_fishing()
 	_advance_tried(delta)
 	_nudge_t = maxf(0.0, _nudge_t - delta)
-	if not is_running() and _tip.is_empty() and not _tip_queue.is_empty() and not _is_busy():
+	if not is_running() and _tip.is_empty() and not _tip_queue.is_empty() and not _is_busy() \
+			and (not _is_wide_open() or _place_of(_tip_queue[0]) != ""): # no room there for news from elsewhere
 		_tip = _tip_queue.pop_front()
 		# The panel it was about is gone again: offer it next time instead.
 		if _place_of(_tip) != "" and _place_of(_tip) != _open_place():
@@ -577,7 +610,7 @@ func _wants_card() -> bool:
 			return not _fishing_line().is_empty()
 		# The catch card has the screen to itself.
 		return not _tip.is_empty() and fishing.controller.is_running() and fishing.controller.state != FishingController.State.RESULT
-	if _is_wide_open() and hud.is_popup_showing():
+	if _is_wide_open() and hud.is_banner_showing():
 		return false # they share the gap in the top bar
 	if is_running():
 		return not hud.is_modal_open() or _is_in_modal(_target)
@@ -755,7 +788,7 @@ func _fill_card() -> void:
 			next_text = ""
 	else:
 		title = str(_tip["title"])
-		text = str(_tip["text"])
+		text = str(_tip.get("wide_text", _tip["text"]) if _is_wide_open() else _tip["text"])
 		next_text = "Got it"
 	if next_text != "" and not _in_fishing():
 		next_text = Loc.f("%s (Enter)", next_text)

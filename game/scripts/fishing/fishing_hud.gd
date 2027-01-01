@@ -116,6 +116,7 @@ var _sum_strikes_lbl: Label
 var _sum_lost_lbl: Label
 var _sum_xp_lbl: Label
 var _summary_note_lbl: Label
+var _summary_advice_lbl: Label
 var _flash: float = 0.0
 var _time: float = 0.0
 var _crank_angle: float = 0.0
@@ -2100,6 +2101,12 @@ func _build_summary() -> void:
 	_summary_note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary_note_lbl.add_theme_color_override("font_color", INK_MUTED)
 	_summary_note_lbl.visible = false
+	_summary_advice_lbl = _label(v, 14, true)
+	_summary_advice_lbl.name = "SummaryAdvice"
+	_summary_advice_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_summary_advice_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_summary_advice_lbl.add_theme_color_override("font_color", HudIcons.TEAL)
+	_summary_advice_lbl.visible = false
 
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -2130,6 +2137,12 @@ func set_summary_options(again_text: String, note: String) -> void:
 		_again_btn.visible = again_text != ""
 	if _last_summary != null and _summary.visible:
 		show_summary(_last_summary)
+
+
+## One line about what better gear would have changed today ("" hides it).
+func set_summary_advice(text: String) -> void:
+	_summary_advice_lbl.text = text
+	_summary_advice_lbl.visible = text != ""
 
 
 ## True once the summary has been up long enough to take keyboard input, so the

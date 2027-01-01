@@ -1642,6 +1642,7 @@ func _on_fishing_completed(result: CatchResult) -> void:
 	if sim != null:
 		# Wear, lost lures and bait leave the box whatever happens to the haul.
 		sim.tackle.apply_session(result)
+		_fishing.hud.set_summary_advice(sim.gear.advice(result))
 		# A sea day on an owner trip: the fish stay in the hold until the boat lands.
 		var at_sea := _fishing_mode == "trip" and sim.record_owner_sea_day(result)
 		if not at_sea:

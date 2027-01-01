@@ -8,6 +8,8 @@ extends SimModule
 
 const DATA_PATH := "res://data/pots.json"
 const UNLOCK := "gear:pots"
+## Set after the first haul: from then on the player knows where pots go.
+const LEARNED_FLAG := "pots_learned"
 
 static var _data: Dictionary = {}
 
@@ -74,6 +76,25 @@ static func soak_factor(days: int) -> float:
 	if days < number("ready_day") or days > number("empty_after"):
 		return 0.0
 	return 1.0 - float(data()["fade_per_day"]) * float(maxi(0, days - number("best_until")))
+
+
+## What the pots wait for, in one line for the quest card, or "".
+func status_line() -> String:
+	var ready := 0
+	var soonest := 0
+	for s in strings:
+		if is_ready(s):
+			ready += int(s["count"])
+		else:
+			var left := number("ready_day") - days_out(s)
+			soonest = left if soonest == 0 else mini(soonest, left)
+	if ready > 0:
+		return "1 pot ready to haul in. Open the Sea Chart (M)." if ready == 1 else Loc.f("%d pots ready to haul in. Open the Sea Chart (M).", ready)
+	if soonest > 0:
+		return "Your pots are ready tomorrow." if soonest == 1 else Loc.f("Your pots are ready in %d days.", soonest)
+	if owned > 0 and not bool(sim().story.get_flag(LEARNED_FLAG, false)):
+		return "Your pot is still on the quay. Set it on the Sea Chart (M)."
+	return ""
 
 
 ## "soaking", "best", "fading" or "empty".
@@ -180,6 +201,8 @@ func haul(string_id: int) -> Dictionary:
 		for sp in s.species_db.pot_species(ground_id):
 			_fill(result, sp, string, factor, fresh)
 	strings.erase(string)
+	if factor > 0.0:
+		s.story.set_flag(LEARNED_FLAG, true)
 	var crates: Array = s.with_harbor(harbor_id, func() -> Array[Dictionary]: return s.inventory.ingest_catch_result(result))
 	_changed()
 	return {"ok": true, "reason": "", "caught": result.catches.size(), "crates": crates, "text": _haul_text(result)}

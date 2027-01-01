@@ -265,7 +265,8 @@
       "title": "Down to the Bottom",
       "giver": "mara_quinn",
       "description": "The scales at the contest like heavy fish and don't care about excuses. Practice before anybody is watching.",
-      "tip": "Flounder lie near the bottom. Let the lure sink before you reel. Sea trout count too.",
+      "card_tip": "Lead jig, down to the bottom: flounder weigh about 1 kg. Herring are too light.",
+      "tip": "Herring and sardines never weigh 1 kg. Fish the pier with the Lead jig and let it sink to the bottom: flounder weigh about 1 kg, and they lie there. Sea trout take the spoon and weigh more.",
       "prereqs": [
         "ch1_08_lure_box"
       ],

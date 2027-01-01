@@ -46,7 +46,7 @@ func _run() -> void:
 	scene.pause_freezes_world = false
 	walk.set_on_foot(true, true)
 	await create_timer(1.5).timeout
-	for shot: String in ["toast", "journal"]:
+	for shot: String in ["toast", "journal", "hints", "pots", "summary"]:
 		if wanted.is_empty() or wanted.has(shot):
 			await call("_shoot_" + shot)
 	print("M47_CAPTURE_OK")
@@ -85,6 +85,59 @@ func _shoot_journal() -> void:
 	await _shot("journal")
 	hud.close_panel()
 	await create_timer(0.3).timeout
+
+
+## The quest card with the skill point, pot and heavy fish hints.
+func _shoot_hints() -> void:
+	sim.company.owner_xp = SimAngler.xp_for_level(3)
+	sim.tackle.bait_cut = 5
+	sim.pots.buy()
+	sim.quests.activate_quest("ch1_09_practice")
+	sim.quests.focus_quest("ch1_09_practice")
+	hud.refresh()
+	hud._toast_timer = 0.01
+	await create_timer(0.6).timeout
+	hud.guide.on_event("perk_point")
+	await _shot("hints_card")
+	hud.guide.confirm_tip()
+
+
+func _shoot_pots() -> void:
+	(hud.get_panel("netloft") as NetLoftPanel).set_tab("pots")
+	hud.open_panel("netloft")
+	await create_timer(0.5).timeout
+	hud.guide.confirm_tip()
+	(hud.find_child("BuyPot", true, false) as Button).pressed.emit()
+	await _shot("pots_shop")
+	(hud.find_child("PotsToChart", true, false) as Button).pressed.emit()
+	await create_timer(1.0).timeout
+	await _shot("pots_chart")
+	(hud.find_child("SetPots1", true, false) as Button).pressed.emit()
+	await create_timer(0.3).timeout
+	hud.close_sea_chart()
+	for _i in 4:
+		await create_timer(0.3).timeout
+		if str(hud.guide.current_tip().get("id", "")) in ["pot_set", ""]:
+			break
+		hud.guide.confirm_tip()
+	await _shot("pots_soak")
+	hud.guide.confirm_tip()
+
+
+func _shoot_summary() -> void:
+	var fishing_hud := FishingHUD.new()
+	root.add_child(fishing_hud)
+	await create_timer(0.3).timeout
+	var r := CatchResult.new()
+	r.add_hand_catch(sim.species_db.get_by_id("herring"), {"weight_kg": 0.3, "handling": 0.9})
+	r.lost_fish = 2
+	r.line_snaps = 1
+	r.bait_used = 6
+	fishing_hud.set_summary_options("Fish another day", "")
+	fishing_hud.set_summary_advice(sim.gear.advice(r))
+	fishing_hud.show_summary(r)
+	await _shot("summary")
+	fishing_hud.queue_free()
 
 
 func _shot(shot_name: String) -> void:
