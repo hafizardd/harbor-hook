@@ -238,7 +238,8 @@ func _on_line_shown(index: int, line: Dictionary) -> void:
 	if not _playing or stage == null or not stage.is_open():
 		return
 	_speaker = seen_in(line)
-	stage.on_line(index, _speaker, str(line.get("emote", "")))
+	stage.voice = dialogue_box.is_voicing
+	stage.on_line(index, _speaker, str(line.get("emote", "")), Mood.of_line(line), str(line.get("kind", "speech")) == "speech")
 	for cue: Dictionary in _current_data.get("sounds", []) as Array:
 		if int(cue.get("line", 0)) == index:
 			sound_wanted.emit(str(cue["sfx"]))

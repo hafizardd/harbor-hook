@@ -9,18 +9,21 @@
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
+          "mood": "tender",
           "text": "It has been a long road since Aunt Solveig's letter reached your door. Tonight Lyngvik votes on who holds stewardship of Skarra Bay."
         },
         {
           "speaker": "Dr. Noor Haddad",
           "npc_id": "noor_haddad",
           "portrait": "res://assets/crew/noor_haddad.png",
+          "mood": "determined",
           "text": "We tallied every restoration lantern, every crate sold with care, and the living health of the sea itself."
         },
         {
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
+          "mood": "determined",
           "text": "Light the lanterns. Let the island speak."
         }
       ]
@@ -33,12 +36,14 @@
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
+          "mood": "happy",
           "text": "Unanimous. The council grants Skarra Bay to the Lyngvik Harbor Cooperative under your stewardship."
         },
         {
           "speaker": "Pella",
           "npc_id": "pella",
           "portrait": "res://assets/crew/pella.png",
+          "mood": "happy",
           "text": "The old fleet families are sailing back into the cove! Children are pressing their noses against the aquarium glass!"
         },
         {
@@ -46,6 +51,7 @@
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
           "kind": "memory",
+          "mood": "tender",
           "text": "The sea still gives, if you listen. Thank you for listening."
         }
       ]
@@ -58,12 +64,14 @@
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
+          "mood": "thinking",
           "text": "It was a close count. Lyngvik keeps the sheltered cove; Northgate keeps the outer waters."
         },
         {
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "tender",
           "text": "Small, warm, and stubbornly alive. The café glows, the lamp turns, and your boats still come home full."
         }
       ]
@@ -76,12 +84,14 @@
           "speaker": "Calder Voss",
           "npc_id": "calder_voss",
           "portrait": "res://assets/crew/calder_voss.png",
+          "mood": "smug",
           "text": "Business is business. Steel trawlers will moor where the skiffs once bobbed, and the cove belongs to Northgate now."
         },
         {
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "sad",
           "text": "You kept Aunt Solveig's shack and a spot at the end of the pier. There is always another tide if you choose to try again."
         }
       ]
@@ -94,12 +104,14 @@
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
+          "mood": "worried",
           "text": "Thirty days in the red is hard on any skipper, but Lyngvik does not let its harbor sink. The island bank has authorized a low-interest rescue loan."
         },
         {
           "speaker": "Calder Voss",
           "npc_id": "calder_voss",
           "portrait": "res://assets/crew/calder_voss.png",
+          "mood": "smug",
           "text": "And if you are tired of fighting the ledger, my buyout offer still stands."
         }
       ]
@@ -112,18 +124,21 @@
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
+          "mood": "determined",
           "text": "The council has seven chairs. For the third time Northgate asks them to hand over the bay. This time they want a yes or a no, and so do I."
         },
         {
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
+          "mood": "thinking",
           "text": "I can't tell you how they'll vote. I've known them for thirty years, and I couldn't tell you what they'll have for lunch."
         },
         {
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
+          "mood": "worried",
           "text": "But you should know what you're up against. Go and ask Mr. Voss what happens after the signature. He'll tell you. I've never understood why, but he always does."
         }
       ]
@@ -136,29 +151,34 @@
           "speaker": "Calder Voss",
           "npc_id": "calder_voss",
           "portrait": "res://assets/crew/calder_voss.png",
+          "mood": "thinking",
           "text": "You want to know what comes after the signature. People rarely ask."
         },
         {
           "speaker": "Calder Voss",
           "npc_id": "calder_voss",
           "portrait": "res://assets/crew/calder_voss.png",
+          "mood": "sad",
           "text": "First the small boats stop. Nobody orders it, they simply can't keep up. Then the shop, then the school. It takes about six years. We leave the lighthouse on. It looks well in the brochure."
         },
         {
           "speaker": "Calder Voss",
           "npc_id": "calder_voss",
           "portrait": "res://assets/crew/calder_voss.png",
+          "mood": "tender",
           "text": "I'm not trying to frighten you. Your aunt made me promise to answer if anybody ever asked. She gave me coffee, and I gave her my word."
         },
         {
           "speaker": "Calder Voss",
           "npc_id": "calder_voss",
           "portrait": "res://assets/crew/calder_voss.png",
+          "mood": "thinking",
           "text": "She also told me there was a fifth page, and that I would never find it. \"Under the feet of whoever looks for it,\" she said. I have looked."
         },
         {
           "speaker": "You",
           "kind": "thought",
+          "mood": "worried",
           "text": "He looked at the water the whole time he was talking."
         }
       ]
@@ -171,6 +191,7 @@
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
+          "mood": "thinking",
           "text": "This is the last page, and it isn't about the fleet. There is a fish in this bay that is older than any of us. The Harbor King. My father saw him. I have seen him twice.",
           "kind": "logbook",
           "source": "Torn page, 5 of 5",
@@ -180,6 +201,7 @@
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
+          "mood": "tender",
           "text": "The year the boats left, I watched him turn at the breakwater and swim out. I took it personally. Then one evening this spring he was back, right under the pier, looking up at me like a landlord.",
           "kind": "logbook",
           "source": "Torn page, 5 of 5",
@@ -189,6 +211,7 @@
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
+          "mood": "tender",
           "text": "So the bay isn't finished. It was only waiting for somebody to be good to it. I'm too old to start again. You're not. Whatever you answer them, answer them out loud. S.",
           "kind": "logbook",
           "source": "Torn page, 5 of 5",
@@ -197,6 +220,7 @@
         {
           "speaker": "You",
           "kind": "thought",
+          "mood": "sad",
           "text": "Five pages, five people. She made sure I'd have to talk to every one of them."
         }
       ]
@@ -209,12 +233,14 @@
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "thinking",
           "text": "They want me to speak. I haven't spoken in that hall since the lamp went out."
         },
         {
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "determined",
           "text": "I'll say: I can see boats again. Then I'll sit down. If they need more than that, they're too young to vote."
         }
       ]
@@ -227,12 +253,14 @@
           "speaker": "Dr. Noor Haddad",
           "npc_id": "noor_haddad",
           "portrait": "res://assets/crew/noor_haddad.png",
+          "mood": "determined",
           "text": "I'm bringing forty years of her numbers and four of mine. And if they ask whether I'm sure..."
         },
         {
           "speaker": "Dr. Noor Haddad",
           "npc_id": "noor_haddad",
           "portrait": "res://assets/crew/noor_haddad.png",
+          "mood": "smug",
           "text": "\"Completely.\" I've been practicing in front of the mirror. The first ten times it sounded like a question."
         }
       ]
@@ -245,12 +273,14 @@
           "speaker": "Gunnar",
           "npc_id": "gunnar",
           "portrait": "res://assets/crew/gunnar.png",
+          "mood": "determined",
           "text": "I don't do speeches. I'll bring one plank from the old pier and one from the new one, and put them on the table."
         },
         {
           "speaker": "Gunnar",
           "npc_id": "gunnar",
           "portrait": "res://assets/crew/gunnar.png",
+          "mood": "smug",
           "text": "Anybody who has lived here can read wood."
         }
       ]
@@ -263,6 +293,7 @@
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
+          "mood": "thinking",
           "text": "Everybody who wants to speak has been to see me. Some of them twice. Shall I call the council together?"
         },
         {
@@ -288,6 +319,7 @@
               "next_line": 3
             }
           ],
+          "mood": "determined",
           "text": "Once I ring for them, it's four days. Anything you still want to put right, do it before then."
         },
         {
@@ -295,6 +327,7 @@
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
           "end": true,
+          "mood": "tender",
           "text": "Four days, then. I'll have the lanterns hung on the green. Get some sleep, one of us should."
         },
         {
@@ -302,6 +335,7 @@
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
           "end": true,
+          "mood": "tender",
           "text": "Take the time you need. I'll be here. I'm always here."
         }
       ]

@@ -30,6 +30,7 @@ var _branch_dioramas: Dictionary = {}
 var _branch: BranchDiorama
 var _harbor_hud: HarborHUD
 var _walk: HarborWalk
+var _chapter_closed_at: int = -10000
 var _fishing: Fishing3D
 var _photo: PhotoMode
 var _dev_overlay: DevOverlay
@@ -76,6 +77,7 @@ var _load_complete: bool = false
 var _warmup_stats: Dictionary = {}
 
 const CHARACTER_SCALE := 1.75
+const TIER_REVEAL_TIME := 4.0
 
 
 func _ready() -> void:
@@ -1255,6 +1257,7 @@ func _build_hud() -> void:
 		_clear_hover()
 	)
 	_harbor_hud.quest_celebrated.connect(_on_quest_celebrated)
+	_harbor_hud.cafe_changed.connect(_on_cafe_changed)
 	_harbor_hud.harbor_loaded.connect(_on_harbor_loaded)
 	if _is_loaded_game:
 		_harbor_hud.mark_saved()
@@ -1288,9 +1291,16 @@ func _on_auction_bell_rung() -> void:
 
 func _on_quest_celebrated(quest: Dictionary) -> void:
 	if str(quest.get("type", "")) == "story":
-		_play_stinger("chapter_complete")
+		if Time.get_ticks_msec() - _chapter_closed_at > 4000: # the chapter has its own fanfare
+			_play_stinger("quest_complete")
 	else:
 		_audio.play_sfx("coin_bag")
+
+
+func _on_cafe_changed(tier: String) -> void:
+	_sync_music_state()
+	if tier != "":
+		_play_stinger("dish_rough" if tier == "rough" else "dish_done")
 
 
 ## A save loaded from the pause menu: what _ready does after the main menu.
@@ -1396,6 +1406,7 @@ func _build_fishing() -> void:
 	sim.chapter_changed.connect(func(ch: String) -> void:
 		_sync_northgate()
 		if ch != "" and ch != "prologue":
+			_chapter_closed_at = Time.get_ticks_msec()
 			_play_stinger("chapter_complete")
 	)
 	sim.crew_level_up.connect(func(_info: Dictionary) -> void:
@@ -1631,6 +1642,7 @@ func _on_fishing_completed(result: CatchResult) -> void:
 	if sim != null:
 		# Wear, lost lures and bait leave the box whatever happens to the haul.
 		sim.tackle.apply_session(result)
+		_fishing.hud.set_summary_advice(sim.gear.advice(result))
 		# A sea day on an owner trip: the fish stay in the hold until the boat lands.
 		var at_sea := _fishing_mode == "trip" and sim.record_owner_sea_day(result)
 		if not at_sea:
@@ -1808,12 +1820,19 @@ func _on_harbor_tier_completed(tier_info: Dictionary) -> void:
 	if camera_rig == null:
 		return
 	var default_tier := sim.get_harbor_tier() if sim != null else 1
-	camera_rig.play_tier_reveal(int(tier_info.get("tier", default_tier)))
+	_reveal_tier(int(tier_info.get("tier", default_tier)))
 
 
 func _on_tier_reveal_requested(_tier_info: Dictionary) -> void:
 	if camera_rig != null and sim != null:
-		camera_rig.play_tier_reveal(sim.get_harbor_tier())
+		_reveal_tier(sim.get_harbor_tier())
+
+
+## Shows the new harbor from above for a moment; who was walking walks on after it.
+func _reveal_tier(tier: int) -> void:
+	camera_rig.play_tier_reveal(tier)
+	if _walk != null:
+		_walk.end_peek_in(TIER_REVEAL_TIME)
 
 
 func _on_new_game_plus_requested() -> void:
@@ -1939,6 +1958,8 @@ func desired_music_state() -> String:
 	var cp := _harbor_hud.get_cutscene_player() if _harbor_hud != null else null
 	if cp != null and cp.is_playing():
 		return "story"
+	if _harbor_hud != null and _harbor_hud.is_cafe_open():
+		return "cooking"
 	if _fishing_is_festival or _festival_active:
 		return "festival"
 	if camera_rig != null and camera_rig.mode == DioramaCamera.ViewMode.FISHING:

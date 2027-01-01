@@ -64,7 +64,7 @@ func _test_story() -> void:
 	await _frames(2)
 	var card := _find("QuestCard_pro_02_first_sale")
 	_assert(card != null, "the current story quest is on the page")
-	_assert(_text(_find("ChapterSteps")).contains("Step 2 of 5") and _text(_panel).contains("Prologue"), "the page says step and chapter")
+	_assert(_find("ChapterName") != null and not _text(_panel).contains("Step 2 of") and _text(_panel).contains("Prologue"), "the page says the chapter, not how long it is")
 	_assert(_text(card).contains("$0 of $10") and _find("QuestHint") != null, "goal, progress and hint show")
 	_assert(_button("GoQuest_pro_02_first_sale").text == "Go to Market" and _main_buttons() == 1, "one main button says where it goes")
 	var done := _find("QuestCard_pro_01_catch_three")

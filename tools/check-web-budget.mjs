@@ -66,6 +66,7 @@ const DEMO_MUSIC_TRACKS = [
   "festival_winter.ogg",
   "storm.ogg",
   "story.ogg",
+  "cooking.ogg",
 ];
 
 function fmtMB(bytes) {

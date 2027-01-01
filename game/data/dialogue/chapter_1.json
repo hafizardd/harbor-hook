@@ -9,12 +9,14 @@
           "speaker": "Pella",
           "npc_id": "pella",
           "portrait": "res://assets/crew/pella.png",
+          "mood": "surprised",
           "text": "I heard an engine out past the marker buoys and nearly dropped the soup pot. Are you really reopening Solveig's pier?"
         },
         {
           "speaker": "Pella",
           "npc_id": "pella",
           "portrait": "res://assets/crew/pella.png",
+          "mood": "determined",
           "text": "If you bring fish, I will open the café again. Three clean deliveries of Grade B or better and I will hang the lantern out front.",
           "choices": [
             {
@@ -54,6 +56,7 @@
           "speaker": "Pella",
           "npc_id": "pella",
           "portrait": "res://assets/crew/pella.png",
+          "mood": "happy",
           "text": "Music to my ears! Fresh hand-caught mackerel is always worth extra at my counter.",
           "end": true
         },
@@ -61,6 +64,7 @@
           "speaker": "Pella",
           "npc_id": "pella",
           "portrait": "res://assets/crew/pella.png",
+          "mood": "happy",
           "text": "Mackerel for lunch, sea trout for Sunday, and smoked fillets when the fog rolls in. Keep it fresh!",
           "end": true
         }
@@ -74,23 +78,27 @@
           "speaker": "Mara Quinn",
           "npc_id": "mara_quinn",
           "portrait": "res://assets/crew/mara_quinn.png",
+          "mood": "smug",
           "text": "Solveig's kid. Not bad. Not bad at all. The whole slope came down to look at the scales."
         },
         {
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
+          "mood": "happy",
           "text": "Sixty-one people. I counted them twice. The council has approved the plans for a real dock, and nobody even asked what it costs."
         },
         {
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
+          "mood": "worried",
           "text": "Did you see the man at the back, with the very clean boots? He didn't clap. He wrote something down. That was Northgate."
         },
         {
           "speaker": "You",
           "kind": "thought",
+          "mood": "determined",
           "text": "They came because she's gone. They thought there would be nobody here."
         }
       ]
@@ -103,6 +111,7 @@
           "speaker": "Pella",
           "npc_id": "pella",
           "portrait": "res://assets/crew/pella.png",
+          "mood": "happy",
           "text": "A good cup of coffee tastes twice as fine when a boat comes home full. Check the Notice Board if you want extra orders for the chalk menu.",
           "choices": [
             {
@@ -126,6 +135,7 @@
           "speaker": "Pella",
           "npc_id": "pella",
           "portrait": "res://assets/crew/pella.png",
+          "mood": "happy",
           "text": "Bright mackerel, sea trout, or john dory! Every heart we share means I pay even better for hand-caught crates.",
           "end": true
         },
@@ -133,6 +143,7 @@
           "speaker": "Pella",
           "npc_id": "pella",
           "portrait": "res://assets/crew/pella.png",
+          "mood": "happy",
           "text": "Fair winds out there!",
           "end": true
         }
@@ -146,6 +157,7 @@
           "speaker": "Gunnar",
           "npc_id": "gunnar",
           "portrait": "res://assets/crew/gunnar.png",
+          "mood": "thinking",
           "text": "Planks swell, bolts rust, and captains always claim the rock moved. Anything rattling on the skiff?",
           "choices": [
             {
@@ -180,6 +192,7 @@
           "speaker": "Gunnar",
           "npc_id": "gunnar",
           "portrait": "res://assets/crew/gunnar.png",
+          "mood": "happy",
           "text": "She holds tight for coastal work. Bring me cod or haddock sometime and I will keep shaving your gear bills down.",
           "end": true
         },
@@ -187,6 +200,7 @@
           "speaker": "Gunnar",
           "npc_id": "gunnar",
           "portrait": "res://assets/crew/gunnar.png",
+          "mood": "smug",
           "text": "Come back when a cleat pops loose.",
           "end": true
         }
@@ -200,12 +214,14 @@
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "tender",
           "text": "The brass lamp still shines when I polish it. One day we will light that tower again and push back the dark across the cove."
         },
         {
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "thinking",
           "text": "Keep an eye on the gulls. Low circling means rain; quiet water before sunset means a squall is hiding past the horizon.",
           "effects": [
             {
@@ -224,12 +240,14 @@
           "speaker": "Dr. Noor Haddad",
           "npc_id": "noor_haddad",
           "portrait": "res://assets/crew/noor_haddad.png",
+          "mood": "calm",
           "text": "Every fish in your journal is a data point for the whole bay. Resting a ground lets slow species recover before they crash."
         },
         {
           "speaker": "Dr. Noor Haddad",
           "npc_id": "noor_haddad",
           "portrait": "res://assets/crew/noor_haddad.png",
+          "mood": "happy",
           "text": "Bring me squid or kelp wrasse when you can, and I will gladly share my stock survey notes with your Sea Chart.",
           "effects": [
             {
@@ -248,12 +266,14 @@
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
+          "mood": "happy",
           "text": "Every restoration project we reopen lights another window on the slope. The council watches both your ledger and your care for the bay."
         },
         {
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
+          "mood": "determined",
           "text": "Keep the harbor thriving and Northgate Trawling will have a hard time convincing anyone to sell.",
           "effects": [
             {
@@ -272,12 +292,14 @@
           "speaker": "Juno Park",
           "npc_id": "juno_park",
           "portrait": "res://assets/crew/juno_park.png",
+          "mood": "happy",
           "text": "Mainland docks pay well when the crates arrive cold. Give me steady trade and I will cut your ferry freight rates every step of the way."
         },
         {
           "speaker": "Juno Park",
           "npc_id": "juno_park",
           "portrait": "res://assets/crew/juno_park.png",
+          "mood": "smug",
           "text": "I have a soft spot for pollock and whiting on long crossings.",
           "effects": [
             {
@@ -296,12 +318,14 @@
           "speaker": "Mara Quinn",
           "npc_id": "mara_quinn",
           "portrait": "res://assets/crew/mara_quinn.png",
+          "mood": "determined",
           "text": "My family fished Skarra waters for three generations. Nothing wakes up a rival like seeing Solveig's pier open for business again."
         },
         {
           "speaker": "Mara Quinn",
           "npc_id": "mara_quinn",
           "portrait": "res://assets/crew/mara_quinn.png",
+          "mood": "smug",
           "text": "Keep your rod ready for Autumn Day 15. I am not handing over the Harbor Cup for free.",
           "effects": [
             {
@@ -320,12 +344,14 @@
           "speaker": "Pella",
           "npc_id": "pella",
           "portrait": "res://assets/crew/pella.png",
+          "mood": "happy",
           "text": "The stove is lit, and it is yours whenever you like. Choose a dish and I will tell you what goes in it."
         },
         {
           "speaker": "Pella",
           "npc_id": "pella",
           "portrait": "res://assets/crew/pella.png",
+          "mood": "determined",
           "text": "Bring me good fish from your Cold Store, Grade B or better. Then keep the pan at the right heat, and I will sell the plate tomorrow."
         }
       ]
@@ -338,12 +364,14 @@
           "speaker": "Pella",
           "npc_id": "pella",
           "portrait": "res://assets/crew/pella.png",
+          "mood": "tender",
           "text": "Look at that. The first plate out of this kitchen since Solveig used to stand where you are standing."
         },
         {
           "speaker": "Pella",
           "npc_id": "pella",
           "portrait": "res://assets/crew/pella.png",
+          "mood": "happy",
           "text": "Cook a dish well and I will learn it from you. Come by often, and I will show you a few of mine. And change the menu now and then: people here get bored of the same supper."
         }
       ]
@@ -356,12 +384,14 @@
           "speaker": "Captain Hal",
           "npc_id": "captain_hal",
           "portrait": "res://assets/crew/captain_hal.png",
+          "mood": "thinking",
           "text": "Seal Rocks looks calm in the morning, but the tide flips like a trout. Always train your deckhands before sending them out past the shelf."
         },
         {
           "speaker": "Captain Hal",
           "npc_id": "captain_hal",
           "portrait": "res://assets/crew/captain_hal.png",
+          "mood": "tender",
           "text": "Respect the fish, keep ice tight, and your crew will stick with you through winter.",
           "effects": [
             {
@@ -380,12 +410,14 @@
           "speaker": "Calder Voss",
           "npc_id": "calder_voss",
           "portrait": "res://assets/crew/calder_voss.png",
+          "mood": "smug",
           "text": "Charming timber you have here. Small harbors look lovely on postcards, though steel trawlers pay the island's bills faster."
         },
         {
           "speaker": "Calder Voss",
           "npc_id": "calder_voss",
           "portrait": "res://assets/crew/calder_voss.png",
+          "mood": "smug",
           "text": "Prove me wrong if you like. I am patient, and the bay stays valuable either way.",
           "effects": [
             {
@@ -404,18 +436,21 @@
           "speaker": "Gunnar",
           "npc_id": "gunnar",
           "portrait": "res://assets/crew/gunnar.png",
+          "mood": "tender",
           "text": "The café is warm again, then. I said I'd wait for that."
         },
         {
           "speaker": "Gunnar",
           "npc_id": "gunnar",
           "portrait": "res://assets/crew/gunnar.png",
+          "mood": "thinking",
           "text": "She cut five pages out of the logbook last autumn and gave each to somebody she trusted. This one was mine."
         },
         {
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
+          "mood": "sad",
           "text": "Forty boats in the spring. Then thirty-one, then nineteen, and today none. Nobody threw them out. The cod was gone from the Shelf, the bank wanted its money, and a man from Northgate paid cash for empty boats.",
           "kind": "logbook",
           "source": "Torn page, 1 of 5",
@@ -425,6 +460,7 @@
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
+          "mood": "sad",
           "text": "I stood on the pier and waved to every one of them. One day somebody will ask why they left, and everybody will have a different answer. I wrote mine on five pages.",
           "kind": "logbook",
           "source": "Torn page, 1 of 5",
@@ -452,6 +488,7 @@
               "next_line": 6
             }
           ],
+          "mood": "worried",
           "text": "It started with fish rotting on the quay. Two hot summers and not enough ice. She always said a real cold store and a smoker would have bought us time."
         },
         {
@@ -459,6 +496,7 @@
           "npc_id": "gunnar",
           "portrait": "res://assets/crew/gunnar.png",
           "end": true,
+          "mood": "sad",
           "text": "She didn't tell me, and I didn't ask. They'll come to you when it's time. Start with the ice."
         },
         {
@@ -466,6 +504,7 @@
           "npc_id": "gunnar",
           "portrait": "res://assets/crew/gunnar.png",
           "end": true,
+          "mood": "happy",
           "text": "Now that's a sentence I like. I'll get my hammer."
         }
       ]
@@ -478,12 +517,14 @@
           "speaker": "Gunnar",
           "npc_id": "gunnar",
           "portrait": "res://assets/crew/gunnar.png",
+          "mood": "tender",
           "text": "Smell that? Alder. The whole slope used to smell like this in autumn. I'd forgotten."
         },
         {
           "speaker": "Gunnar",
           "npc_id": "gunnar",
           "portrait": "res://assets/crew/gunnar.png",
+          "mood": "thinking",
           "text": "Hal came down to look. He didn't say a word, he just stood there and breathed in. Go and talk to him. And to Mara Quinn, before she comes to you."
         }
       ]
@@ -496,24 +537,28 @@
           "speaker": "Captain Hal",
           "npc_id": "captain_hal",
           "portrait": "res://assets/crew/captain_hal.png",
+          "mood": "thinking",
           "text": "You want to know why I sold my trawler. They all do. They ask it with their eyebrows."
         },
         {
           "speaker": "Captain Hal",
           "npc_id": "captain_hal",
           "portrait": "res://assets/crew/captain_hal.png",
+          "mood": "sad",
           "text": "Three years of nets coming up half empty. We blamed the seals. We blamed the weather. We never blamed the big trawlers we were so proud of, and mine was the biggest."
         },
         {
           "speaker": "Captain Hal",
           "npc_id": "captain_hal",
           "portrait": "res://assets/crew/captain_hal.png",
+          "mood": "sad",
           "text": "By the end I owed more than she was worth. Northgate paid on the day. A week later she had a new name, and she was fishing our own Shelf at night."
         },
         {
           "speaker": "Captain Hal",
           "npc_id": "captain_hal",
           "portrait": "res://assets/crew/captain_hal.png",
+          "mood": "determined",
           "text": "So don't fish the way I did. Catch fewer. Catch better."
         }
       ]
@@ -526,18 +571,21 @@
           "speaker": "Mara Quinn",
           "npc_id": "mara_quinn",
           "portrait": "res://assets/crew/mara_quinn.png",
+          "mood": "smug",
           "text": "So you're what Solveig left us. I thought you'd be taller."
         },
         {
           "speaker": "Mara Quinn",
           "npc_id": "mara_quinn",
           "portrait": "res://assets/crew/mara_quinn.png",
+          "mood": "thinking",
           "text": "My mother fished here, and so did hers. We were the last to leave and I was the first to come back. I'd like it to have been worth the fare."
         },
         {
           "speaker": "Mara Quinn",
           "npc_id": "mara_quinn",
           "portrait": "res://assets/crew/mara_quinn.png",
+          "mood": "determined",
           "text": "There's a contest, the Harbor Cup. Four boats entered last year and one of them sank. Win something, and people here will look up from their windows again."
         },
         {
@@ -567,6 +615,7 @@
               "next_line": 5
             }
           ],
+          "mood": "smug",
           "text": "Your aunt had a box of lures that nobody else was allowed to touch. If I were you, I'd find that before I found me."
         },
         {
@@ -574,6 +623,7 @@
           "npc_id": "mara_quinn",
           "portrait": "res://assets/crew/mara_quinn.png",
           "end": true,
+          "mood": "smug",
           "text": "Good. Bring something better than that shiny spoon."
         },
         {
@@ -581,6 +631,7 @@
           "npc_id": "mara_quinn",
           "portrait": "res://assets/crew/mara_quinn.png",
           "end": true,
+          "mood": "happy",
           "text": "Somebody to beat. Do you know how dull it is to win against yourself?"
         }
       ]
@@ -593,6 +644,7 @@
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
+          "mood": "thinking",
           "text": "To whoever opens this: the big ones at the bottom aren't shy. They're slow. Let the lure sink, count to five and wait.",
           "kind": "letter",
           "source": "A note inside the lid"
@@ -601,6 +653,7 @@
           "speaker": "Aunt Solveig",
           "npc_id": "solveig",
           "portrait": "res://assets/crew/solveig.png",
+          "mood": "smug",
           "text": "The red one belonged to Mara's grandmother. I won it fairly. Don't mention it to Mara.",
           "kind": "letter",
           "source": "A note inside the lid",
@@ -615,6 +668,7 @@
         {
           "speaker": "You",
           "kind": "thought",
+          "mood": "determined",
           "text": "Two lead jigs, dry as the day she put them away. Down to the bottom, then."
         }
       ]
@@ -627,12 +681,14 @@
           "speaker": "Mara Quinn",
           "npc_id": "mara_quinn",
           "portrait": "res://assets/crew/mara_quinn.png",
+          "mood": "smug",
           "text": "I watched you from the quay. You reel like someone with a ferry to catch. But the fish stayed on."
         },
         {
           "speaker": "Mara Quinn",
           "npc_id": "mara_quinn",
           "portrait": "res://assets/crew/mara_quinn.png",
+          "mood": "happy",
           "text": "Word is out, by the way. Pella is borrowing chairs. You'd better see Ingrid before she writes a speech."
         }
       ]
@@ -645,23 +701,27 @@
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
+          "mood": "sad",
           "text": "The festival used to have forty tables. Last year it had one. It was mine, and it was biscuits."
         },
         {
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
+          "mood": "angry",
           "text": "Do you know what Northgate calls us in its letters? \"An area without active use.\" They don't want the town. They want the bay with nobody in it, so nobody can see what they take."
         },
         {
           "speaker": "Mayor Ingrid Moen",
           "npc_id": "mayor_moen",
           "portrait": "res://assets/crew/mayor_moen.png",
+          "mood": "determined",
           "text": "If the green is full for one evening, I can put that letter in the stove. So I'm not waiting for the calendar. We hang up the lanterns this week. Bring your rod."
         },
         {
           "speaker": "You",
           "kind": "thought",
+          "mood": "tender",
           "text": "She said \"we\". I think that's the first time anybody here has."
         }
       ]
@@ -674,12 +734,14 @@
           "speaker": "Gunnar",
           "npc_id": "gunnar",
           "portrait": "res://assets/crew/gunnar.png",
+          "mood": "happy",
           "text": "Room for two boats, and she doesn't creak. I stood on her at five this morning to be sure."
         },
         {
           "speaker": "Old Ebbe",
           "npc_id": "old_ebbe",
           "portrait": "res://assets/crew/old_ebbe.png",
+          "mood": "tender",
           "text": "From up here I can see your lamp at night. You can't see mine. Climb up to me when you have breath to spare, and I'll tell you why."
         }
       ]

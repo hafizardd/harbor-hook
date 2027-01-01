@@ -557,7 +557,10 @@ func _build_pots(box: VBoxContainer) -> void:
 	col.add_child(HarborKit.make_fitted_label("Crab and lobster pots", HarborKit.font_alfa(), 20, HarborKit.INK_DARK, 306.0))
 	# Being short of money shows on the button; the rest needs a sentence.
 	var blocked := why != "" and task.is_empty() and (sim.pots.owned >= top or sim.pots.pot_grounds().is_empty())
-	col.add_child(HarborKit.make_label(why if blocked else "Set them from the Sea Chart (M).", HarborKit.font_body(), 14, HarborKit.INK_DARK, true))
+	if blocked:
+		col.add_child(HarborKit.make_label(why, HarborKit.font_body(), 14, HarborKit.INK_DARK, true))
+	else:
+		col.add_child(_pot_steps())
 	if task.is_empty():
 		var pegs := HBoxContainer.new()
 		pegs.name = "PotPlaces"
@@ -586,7 +589,41 @@ func _build_pots(box: VBoxContainer) -> void:
 	buy.pressed.connect(func() -> void:
 		var res := sim.pots.buy()
 		hud.show_toast("Bought a pot. Set it from the Sea Chart (M)." if bool(res["ok"]) else str(res["reason"])))
+	if sim.pots.owned > 0 and not sim.pots.pot_grounds().is_empty():
+		var go := _quiet_button("PotsToChart", "Chart (M)")
+		go.tooltip_text = "Set your pots, or haul them in"
+		go.pressed.connect(func() -> void:
+			var ground := str(sim.pots.pot_grounds()[0]["id"])
+			if not sim.pots.strings.is_empty():
+				ground = str(sim.pots.strings[0]["ground_id"])
+			hud.visit_panel("chart")
+			hud.select_chart_ground(ground))
+		foot.add_child(go)
 	foot.add_child(buy)
+
+
+## How a pot works, from bait to money, in three lines.
+func _pot_steps() -> VBoxContainer:
+	var steps := VBoxContainer.new()
+	steps.name = "PotSteps"
+	steps.add_theme_constant_override("separation", 0)
+	var grounds := sim.pots.pot_grounds()
+	var catch_line := "Sell what crawled in"
+	if not grounds.is_empty():
+		var sp: Dictionary = sim.species_db.pot_species(str(grounds[0]["id"]))[0]
+		catch_line = Loc.f("Sell the %s, about %s each", [str(sp["name"]), Money.text(float(sp["base_price"]))])
+	var lines: Array[String] = [
+		"Set it on the Sea Chart (M), 1 bait each",
+		Loc.f("Haul it in after %d to %d days", [SimPots.number("ready_day"), SimPots.number("best_until")]),
+		catch_line,
+	]
+	for i in lines.size():
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 6)
+		line.add_child(HarborKit.make_label(str(i + 1), HarborKit.font_heading(), 14, HarborKit.ORANGE_MAIN))
+		line.add_child(HarborKit.make_label(lines[i], HarborKit.font_body(), 14, HarborKit.INK_DARK))
+		steps.add_child(line)
+	return steps
 
 
 ## One of the harbor's places for a pot: ashore, in the water, or free.

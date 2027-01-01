@@ -2,7 +2,7 @@ class_name QuestPanel
 extends HudPanel
 ## The Quest Journal (M13 #67, #71; M20 #175; #271): a spiral-bound notebook with a
 ## red cloth cover, lined paper and four index tabs on its right edge.
-## - Story: the chapter's steps, the current quest with the giver's photo, a to-do
+## - Story: the chapter's name, the current quest with the giver's photo, a to-do
 ##   list, the hint, the reward and one button to the right place; finished steps below.
 ## - Side quests: one list (Doing, On offer, Finished); the taped note shows the chosen one.
 ## - Unlocks: what opens next, where, and how far it is.
@@ -245,7 +245,7 @@ func _build_story() -> void:
 		_build_story_so_far()
 		return
 	var active := sim.quests.get_quests_by_type("story", "active")
-	_build_steps()
+	_build_chapter_name()
 	if not sim.quests.get_quests_by_type("story", "completed").is_empty():
 		content.add_child(_reading_button("Story so far", "book", true))
 	if sim.story.is_over():
@@ -267,33 +267,14 @@ func _build_story() -> void:
 		content.add_child(_done_row(q))
 
 
-## The chapter's name, "Step 2 of 5" and its path. A chapter's next steps show no names.
-func _build_steps() -> void:
+## Only the chapter's name: how long it goes on is part of the story.
+func _build_chapter_name() -> void:
 	var info := sim.quests.chapter_info()
 	if info.is_empty():
 		return
-	var ids := sim.quests.chapter_steps(str(info["id"]))
-	var states: Array[String] = []
-	for quest_id in ids:
-		states.append(sim.quests.get_quest_state(quest_id))
-	var row := HBoxContainer.new()
-	row.name = "ChapterSteps"
-	content.add_child(row)
-	var words := VBoxContainer.new()
-	words.add_theme_constant_override("separation", -2)
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(words)
 	var name_lbl := PaperKit.hand(str(info["name"]), 24, HarborKit.INK_DARK)
 	name_lbl.name = "ChapterName"
-	words.add_child(name_lbl)
-	var text := Loc.f("Step %d of %d", [int(info["step"]), int(info["total"])]) if states.has("active") else Loc.f("%d of %d steps done", [int(info["done"]), int(info["total"])])
-	words.add_child(PaperKit.bold(text, 14))
-	var path := StepPath.new()
-	path.states = states
-	path.custom_minimum_size = Vector2(minf(250.0, 62.0 * (ids.size() - 1) + 28.0), 28.0)
-	path.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	path.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(path)
+	content.add_child(name_lbl)
 
 
 func _build_story_quest(q: Dictionary, first: bool) -> void:
@@ -1003,35 +984,6 @@ class SpiralRings extends Control:
 			for j in shine.size():
 				shine[j] += Vector2(0.0, -0.8)
 			draw_polyline(shine, Color("#F4DB92"), 1.4, true)
-
-
-class StepPath extends Control:
-	var states: Array[String] = []
-
-	func _draw() -> void:
-		var r := 12.0
-		var y := size.y * 0.5
-		var step := (size.x - r * 2.0 - 4.0) / maxf(1.0, states.size() - 1)
-		var font := HarborKit.font_hand()
-		for i in states.size():
-			var at := Vector2(size.x - r - 2.0 - step * (states.size() - 1 - i), y)
-			if i > 0:
-				draw_dashed_line(at + Vector2(-step + r + 2.0, 0.0), at + Vector2(-r - 2.0, 0.0), HarborKit.INK_DARK, 1.5, 6.0)
-			match states[i]:
-				"completed":
-					draw_circle(at, r, Color("#FFFDF5"), true, -1.0, true)
-					draw_arc(at, r, 0.0, TAU, 32, HarborKit.INK_DARK, 2.0, true)
-					PaperKit.draw_tick(self, Rect2(at - Vector2(7, 7), Vector2(14, 14)), HarborKit.SAFE_GREEN, 3.0)
-					continue
-				"active":
-					draw_circle(at, r + 2.0, HarborKit.SELECT_YELLOW, true, -1.0, true)
-					draw_arc(at, r + 2.0, 0.0, TAU, 32, HarborKit.INK_DARK, 2.0, true)
-				_:
-					for part in 8:
-						draw_arc(at, r, TAU * part / 8.0, TAU * (part + 0.6) / 8.0, 6, HarborKit.INK_DARK, 1.6, true)
-			var text := str(i + 1)
-			var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20).x
-			draw_string(font, at + Vector2(-width * 0.5, 6.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 20, HarborKit.INK_DARK)
 
 
 ## An award: a perforated stamp when earned, else a dashed place with a pencil picture.

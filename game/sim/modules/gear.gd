@@ -89,6 +89,38 @@ func tier_name(slot: String, p_tier: int = -1) -> String:
 	return str(tier_entry(slot, p_tier).get("name", slot.capitalize()))
 
 
+## What better gear would have changed about this fishing day, in one line with
+## the next piece and its price, or "" when nothing went wrong or nothing is left
+## to buy. Gear does not make a fish heavier: it reaches and holds the heavy ones,
+## and a wider green zone keeps the fight clean, which raises the grade.
+func advice(result: CatchResult) -> String:
+	var low := 0
+	var heavy := false
+	for c in result.catches:
+		low += int(str(c["grade"]) in ["C", "D"])
+		heavy = heavy or float(c["weight_kg"]) >= 1.0
+	var why := ""
+	var slot := ""
+	if result.line_snaps > 0:
+		slot = "line"
+		why = "A stronger line holds the heavy fish."
+	elif result.lost_fish > 0:
+		slot = "reel"
+		why = "A better reel brings heavy fish in before they get away."
+	elif low * 2 > result.catches.size():
+		slot = "rod"
+		why = "A better rod makes clean fights easier, and a clean fight raises the grade."
+	elif not result.catches.is_empty() and not heavy:
+		slot = "rod"
+		why = "A better rod casts farther and finds rarer, heavier fish."
+	if slot == "" or next_tier(slot) == 0:
+		return ""
+	var next := next_tier(slot)
+	if not sim().unlocks.is_open("%s:%d" % [slot, next]) or price(slot, next) <= 0:
+		return why
+	return Loc.f("%s Net Loft (L): %s, %s.", [why, tier_name(slot, next), Money.text(price(slot, next))])
+
+
 ## Buy the next tier of a slot. The master rod (rod tier 4) is Gunnar's quest
 ## reward: free once ten species are in the journal.
 func buy(slot: String) -> Dictionary:

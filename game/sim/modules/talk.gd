@@ -344,7 +344,7 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(data: Dictionary) -> void:
-	on_foot = bool(data.get("on_foot", false))
+	on_foot = bool(data.get("on_foot", true))
 	said = SimModule.copy_dict(data.get("said", {}))
 	done = SimModule.copy_dict(data.get("done", {}))
 	later = SimModule.copy_dict(data.get("later", {}))

@@ -71,6 +71,8 @@ var _frozen: bool = false
 
 # Procedural additive bone offsets (radians), cleared or updated externally (e.g. FishingView)
 var procedural_bone_offsets: Dictionary = {} # bone_name -> Vector3 euler radians
+## Bones led to a turn of their own over the clip: bone_name -> [Quaternion, weight] (CharacterActing).
+var limb_blends: Dictionary = {}
 var _bone_indices: Dictionary = {} # bone_name -> int
 var _bone_attachments: Dictionary = {} # bone_name -> BoneAttachment3D
 var _registered_states: Dictionary = {} # state_name -> anim_name
@@ -329,6 +331,10 @@ func get_lod_level() -> int:
 	return _lod_level
 
 
+func is_lod_enabled() -> bool:
+	return _lod_enabled
+
+
 func set_lod_enabled(enabled: bool) -> void:
 	_lod_enabled = enabled
 	if not enabled:
@@ -492,6 +498,18 @@ func _process(delta: float) -> void:
 			var base_rot: Quaternion = skeleton.get_bone_pose_rotation(bidx)
 			var add_rot := Quaternion.from_euler(euler)
 			skeleton.set_bone_pose_rotation(bidx, (base_rot * add_rot).normalized())
+	if not limb_blends.is_empty():
+		_blend_limbs()
+
+
+func _blend_limbs() -> void:
+	if skeleton == null:
+		return
+	for bone: String in limb_blends:
+		if _bone_indices.has(bone):
+			var at := int(_bone_indices[bone])
+			var to: Array = limb_blends[bone]
+			skeleton.set_bone_pose_rotation(at, skeleton.get_bone_pose_rotation(at).slerp(to[0] as Quaternion, float(to[1])))
 
 
 func _start_idle_variety() -> void:

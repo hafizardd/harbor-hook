@@ -62,12 +62,15 @@ var _look_t: float = 0.0
 var _tag: PanelContainer
 var _tag_name: Label
 var _tag_detail: Label
+var _partner: Node3D = null # who the player talks to face to face
 var _talking: String = "" # "npc:<id>" or "crew:<id>"
 var _paused: bool = false
 var _hinted_pause: bool = false
 var _told_keys: bool = false
 var _stale: bool = true # marks and things to find need another look
 var _roam_t: float = 0.0
+var _peek: bool = false # a look from above that W A S D ends
+var _peek_left: float = 0.0 # seconds until it ends by itself; 0 = it waits for a key
 
 
 func setup(p_sim: HarborSim, p_hud: HarborHUD, p_rig: DioramaCamera, p_diorama: HarborDiorama, p_tod: TimeOfDay, p_world: Node3D, p_town: Node3D) -> void:
@@ -100,6 +103,7 @@ func setup(p_sim: HarborSim, p_hud: HarborHUD, p_rig: DioramaCamera, p_diorama: 
 	festival.setup(self, world)
 	hud.get_cutscene_player().stage = stage
 	hud.talk_stager = _stage_talk
+	hud.get_dialogue_box().line_shown.connect(func(_i: int, line: Dictionary) -> void: _act(line))
 	for sig: Signal in [sim.quest_accepted, sim.quest_updated, sim.quest_completed, sim.quest_failed, sim.board_changed, sim.catch_landed, sim.sale_completed,
 			sim.npc_hearts_changed, sim.day_advanced, sim.upgrades_changed, sim.story_flag_set, sim.ending_triggered, sim.festival_joined]:
 		var args := _signal_args(sig)
@@ -107,7 +111,7 @@ func setup(p_sim: HarborSim, p_hud: HarborHUD, p_rig: DioramaCamera, p_diorama: 
 	hud.walk_requested.connect(go_and_use)
 	_build_mirror()
 	_build_tag()
-	rig.follow_dropped.connect(func() -> void: set_on_foot(false))
+	rig.follow_dropped.connect(_start_peek)
 	hud.walk_toggled.connect(toggle)
 	hud.get_dialogue_box().dialogue_finished.connect(_on_dialogue_finished)
 	hud.owner_look_changed.connect(func() -> void: walker.set_look(sim.company.owner_model()))
@@ -156,6 +160,8 @@ func toggle() -> void:
 
 func set_on_foot(on: bool, quiet: bool = false) -> void:
 	var changed := on != _on
+	_peek = false
+	_peek_left = 0.0
 	_on = on
 	sim.talk.on_foot = on
 	sync()
@@ -165,6 +171,31 @@ func set_on_foot(on: bool, quiet: bool = false) -> void:
 	if on and changed and not quiet and not _told_keys and not (hud.guide != null and hud.guide.is_running()):
 		_told_keys = true
 		hud.show_toast("Walk with W A S D or a click, hold Shift to run, press E to talk. R goes back to the view from above.")
+
+
+## The camera jumped to a view from above (keys 1-3, a finished upgrade). Only R
+## leaves walking for good: here the next step goes back to the walker.
+func _start_peek() -> void:
+	set_on_foot(false, true)
+	sim.talk.on_foot = true # saved as walking
+	_peek = true
+
+
+## The harbor shows something by itself, then the player has their feet back.
+func end_peek_in(seconds: float) -> void:
+	if _peek:
+		_peek_left = seconds
+
+
+func _step_peek(delta: float) -> void:
+	if not _peek or not sim.is_home_view() or not _may_move():
+		return
+	var over := false
+	if _peek_left > 0.0:
+		_peek_left -= delta
+		over = _peek_left <= 0.0
+	if over or _wanted_direction() != Vector2.ZERO:
+		set_on_foot(true, true)
 
 
 ## Hides the walker while the camera is still swooping into the fishing view.
@@ -224,6 +255,7 @@ func _process(delta: float) -> void:
 	folk.show_marks(not hud.is_story_playing())
 	finds.step(WorldTime.scaled(delta))
 	folk.pin({"gunnar": [-0.1, -6.3]} if hud.guide != null and hud.guide.is_locked() else festival.pins())
+	_step_peek(delta)
 	var step := WorldTime.scaled(delta)
 	festival.step(step)
 	folk.step(step, TimeOfDay.hour_at(time_of_day.time), walker.spot() if is_walking() else Vector2.INF)
@@ -493,8 +525,10 @@ func _talk(id: String) -> void:
 		sim.talk.talk_to_crew(who)
 	if hud.is_story_playing():
 		_tag.visible = false
+		var other := folk.node_of(who) if id.begins_with("npc:") else _staff_node(who)
+		_partner = other
+		_act(hud.get_dialogue_box().current_line())
 		if walker.visible:
-			var other := folk.node_of(who) if id.begins_with("npc:") else _staff_node(who)
 			_watch_talk(Vector2(other.position.x, other.position.z), other)
 	else:
 		_end_talk()
@@ -559,6 +593,30 @@ func _end_talk() -> void:
 	diorama.get_world_labels().set_muted(false)
 	walker.show_marker(true)
 	_talking = ""
+	for person: Node3D in [_partner, walker]:
+		if is_instance_valid(person):
+			var acting := CharacterActing.of(person)
+			if acting != null:
+				acting.rest()
+	_partner = null
+
+
+## Both play the line: who says it, and who hears it.
+func _act(line: Dictionary) -> void:
+	if not is_instance_valid(_partner) or line.is_empty():
+		return
+	var mood := Mood.of_line(line)
+	var mine := str(line.get("kind", "speech")) != "speech" # the player reads, thinks or remembers
+	for person: Node3D in [_partner, walker]:
+		if not person.visible:
+			continue
+		var acting := CharacterActing.of(person)
+		if acting == null:
+			continue
+		var leads := mine == (person == walker)
+		acting.voice = hud.get_dialogue_box().is_voicing if leads and not mine else Callable()
+		acting.still = HudMotion.is_reduced(hud)
+		acting.feel(mood if leads else Mood.answer(mood), leads)
 
 
 func _staff_node(staff_id: String) -> Node3D:

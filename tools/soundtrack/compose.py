@@ -37,7 +37,7 @@ DRUMS = -1
 NOTE = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
 CHORDS = {
     "D": "d f# a", "G": "g b d", "A": "a c# e", "Bm": "b d f#", "Em": "e g b", "F#m": "f# a c#", "C": "c e g",
-    "Dm": "d f a", "Bb": "bb d f", "Cm": "c eb g", "F": "f a c", "Gm": "g bb d",
+    "Dm": "d f a", "Bb": "bb d f", "Cm": "c eb g", "F": "f a c", "Gm": "g bb d", "Am": "a c e",
 }
 
 
@@ -181,7 +181,7 @@ TRIM = {
     "menu": {"melody": 3},
     "harbor_day": {"melody": 4, "percussion": 10}, "festival": {"melody": 3.5}, "festival_spring": {"melody": 3}, "festival_summer": {"melody": 3},
     "festival_winter": {"melody": 3}, "fishing_legendary": {"bed": 1.5}, "fishing_fight": {"melody": 2, "percussion": 2},
-    "first_catch": {"melody": 4}, "chapter_complete": {"melody": 3, "percussion": 4},
+    "cooking": {"melody": 2, "percussion": 15}, "quest_complete": {"melody": 5}, "first_catch": {"melody": 4}, "chapter_complete": {"melody": 3, "percussion": 4},
 }
 
 
@@ -816,6 +816,50 @@ def ending():
     return s
 
 
+KITCHEN_A = """g5:.5 b5:.5 d6:1 b5:1 | c6:.5 b5:.5 a5:.5 g5:.5 e5:1 | d5:.5 g5:.5 b5:1 g5:1 | a5:2 r:1
+               g5:.5 b5:.5 d6:1 b5:1 | c6:.5 d6:.5 e6:1 c6:1 | b5:.5 a5:.5 f#5:1 a5:1 | g5:2 r:1"""
+KITCHEN_B = """e5:.5 g5:.5 b5:1 g5:1 | f#5:1.5 e5:.5 d5:1 | e5:.5 g5:.5 c6:1 b5:1 | d6:1.5 b5:.5 g5:1
+               a5:.5 c6:.5 e6:1 c6:1 | d6:.5 c6:.5 a5:1 f#5:1 | g5:.5 a5:.5 b5:.5 a5:.5 g5:1 | a5:2 d5:1"""
+
+
+def cooking():
+    """Pella's stove: a small waltz in an apron, with a knife on the board for a drum."""
+    s = Song("cooking", "Steam on the Window", 128, 24 * 3, 3, lufs=-17.5, rate="72k")
+    s.chords = "G C G D G C D G".split() * 2 + "Em Bm C G Am D Em D".split()
+    nyl = s.part("melody", NYLON, 104, 58, 40)
+    whi = s.part("melody", WHISTLE, 84, 74, 55)
+    acc = s.part("melody", ACCORDION, 76, 50, 45)
+    gtr = s.part("bed", STEEL, 74, 84, 35)
+    hrp = s.part("bed", HARP, 70, 40, 55)
+    bas = s.part("bed", BASS, 90, 64, 15)
+    kit = s.part("percussion", DRUMS, 78, 70, 25)
+    nyl.tune(0, KITCHEN_A, vel=88, legato=0.9, accent=8)
+    whi.tune(24, KITCHEN_A, vel=82, legato=0.9, accent=6)
+    acc.tune(48, KITCHEN_B, vel=82, legato=0.92, swell=True)
+    second_voice(s, acc, nyl, 48, 72, 60, swell=False)
+    for b, ch in enumerate(s.chords):
+        at, tones = b * 3, pcs(ch)
+        low = near(tones[0], 38)
+        bas.add(at, 1.1, low, 88)
+        if b % 2:
+            bas.add(at + 2, 0.8, near(tones[2], 36), 70)
+        for beat in (1, 2):
+            for t in tones:
+                gtr.add(at + beat, 0.45, near(t, 57), 62 if beat == 1 else 54)
+        if b >= 8:
+            for i, t in enumerate((tones[0], tones[1], tones[2], tones[1])):
+                hrp.add(at + i * 0.5, 1.2, near(t, 67), 50 - i * 3)
+        # The knife: a quick chop that stops to scrape the board.
+        for i, v in enumerate((58, 30, 44, 26, 44, 30)):
+            if b % 4 != 3 or i < 3:
+                kit.add(at + i * 0.5, 0.1, 76 if i % 2 == 0 else 77, v)
+        if b % 4 == 3:
+            kit.add(at + 2, 0.5, 70, 52)
+        if b % 8 == 0:
+            kit.add(at, 1.5, 81, 34)
+    return s
+
+
 def record():
     s = Song("record", "Biggest Yet", 138, 3.5, 4, loop=False, lufs=-17.0, tail=0.9)
     dul = s.part("melody", DULCIMER, 104, 60, 55)
@@ -867,33 +911,76 @@ def first_catch():
     return s
 
 
+def quest_complete():
+    """Every quest ends on this, so it says yes and is gone (the chapter has the fanfare)."""
+    s = Song("quest_complete", "Well Done", 132, 3, 4, loop=False, lufs=-18.0, tail=0.8)
+    dul = s.part("melody", DULCIMER, 100, 58, 50)
+    glo = s.part("melody", GLOCK, 58, 72, 65)
+    acc = s.part("bed", ACCORDION, 62, 54, 50)
+    nyl = s.part("bed", NYLON, 92, 48, 40)
+    dul.tune(0, "f#5:.5 a5:.25 b5:.25 d6:1.6", vel=96)
+    glo.tune(1, "d6:1.5", vel=78)
+    for i, t in enumerate(("d3", "a3", "d4", "f#4")):
+        nyl.add(1 + i * 0.03, 1.6, pitch(t), 84)
+    for t in ("f#4", "a4", "d5"):
+        acc.add(1, 1.3, pitch(t), 72)
+    return s
+
+
 def chapter_complete():
-    s = Song("chapter_complete", "Chapter Closed", 100, 12, 3, loop=False, lufs=-17.0)
-    s.chords = ["D", "G", "A", "D"]
+    s = Song("chapter_complete", "Chapter Closed", 112, 6, 3, loop=False, lufs=-17.0, tail=1.2)
+    s.chords = ["A", "D"]
     fid = s.part("melody", FIDDLE, 84, 76, 70)
     acc = s.part("melody", ACCORDION, 88, 52, 60)
     gtr = s.part("bed", NYLON, 100, 44, 50)
     stg = s.part("bed", STRINGS, 64, 64, 90)
     bas = s.part("bed", BASS, 90, 64, 20)
     bod = s.part("percussion", TAIKO, 70, 64, 60)
-    acc.tune(0, "d5:1.5 e5:.5 f#5:1 | b5:1.5 a5:.5 g5:1 | f#5:.5 e5:.5 c#5:1 e5:1 | d5:3", vel=94, swell=True)
-    second_voice(s, acc, fid, 0, 12, 80)
+    acc.tune(0, "f#5:.5 e5:.5 c#5:1 e5:1 | d5:2.6", vel=94, swell=True)
+    second_voice(s, acc, fid, 0, 6, 80)
     for n, c in enumerate(s.chords):
         at, tones = n * 3, pcs(c)
-        bas.add(at, 2.6, near(tones[0], 38), 90)
+        bas.add(at, 2.4, near(tones[0], 38), 90)
         for t in tones:
-            stg.add(at, 2.9, near(t, 57), 66 + n * 5)
+            stg.add(at, 2.6, near(t, 57), 70 + n * 8)
         low = near(tones[0], 45)
         for i, p in enumerate((low, near(tones[2], low), near(tones[0], low + 8), near(tones[1], low + 12), near(tones[2], low + 14))):
-            gtr.add(at + (i * 0.5 if n < 3 else i * 0.06), 1.5 if n < 3 else 3, p, 80)
-    for at, v in ((8, 50), (8.5, 62), (9, 96)):
+            gtr.add(at + (i * 0.5 if n == 0 else i * 0.06), 1.5 if n == 0 else 2.5, p, 80)
+    for at, v in ((2, 50), (2.5, 62), (3, 96)):
         bod.add(at, 1, 43, v)
     return s
 
 
+def dish_done():
+    """The bell on the counter, and a plate that came out well."""
+    s = Song("dish_done", "Order Up", 138, 4, 3, loop=False, lufs=-17.5, tail=0.7)
+    nyl = s.part("melody", NYLON, 100, 56, 40)
+    whi = s.part("melody", WHISTLE, 80, 70, 55)
+    glo = s.part("melody", GLOCK, 70, 76, 70)
+    acc = s.part("bed", ACCORDION, 64, 50, 45)
+    nyl.tune(0, "d5:.5 g5:.25 b5:.25 a5:.5 b5:.5 g5:2", vel=92)
+    whi.tune(1, "a5:.5 b5:.5 d6:1.8", vel=80)
+    for at in (2, 2.5):
+        glo.add(at, 1.4, pitch("g6"), 86)
+    for t in ("g4", "b4", "d5"):
+        acc.add(2, 1.7, pitch(t), 76)
+    return s
+
+
+def dish_rough():
+    """A shrug: it is still dinner."""
+    s = Song("dish_rough", "Still Dinner", 120, 2.5, 3, loop=False, lufs=-19.0, tail=0.6)
+    nyl = s.part("melody", NYLON, 98, 60, 40)
+    acc = s.part("bed", ACCORDION, 60, 52, 45)
+    nyl.tune(0, "b4:.5 a4:.5 f#4:.5 g4:1", vel=82)
+    for t in ("b3", "d4"):
+        acc.add(1.5, 0.8, pitch(t), 62)
+    return s
+
+
 SONGS = [menu, harbor_day, harbor_night, fishing_calm, fishing_fight, fishing_legendary, festival,
-         festival_spring, festival_summer, festival_winter, storm, story, ending,
-         first_catch, record, legendary, chapter_complete, level_up]
+         festival_spring, festival_summer, festival_winter, storm, story, ending, cooking,
+         first_catch, record, legendary, quest_complete, chapter_complete, level_up, dish_done, dish_rough]
 
 if __name__ == "__main__":
     pick = [f() for f in SONGS if len(sys.argv) < 2 or any(a in f.__name__ for a in sys.argv[1:])]

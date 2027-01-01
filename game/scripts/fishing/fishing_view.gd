@@ -325,6 +325,13 @@ func make_current(instant: bool = false) -> void:
 	tw.tween_property(camera, "global_transform", _cam_base, 0.9)
 
 
+## The face of the angler goes along with the fight.
+func _feel(mood: String, seconds: float) -> void:
+	var acting := CharacterActing.of(_owner_model)
+	if acting != null:
+		acting.flash(mood, seconds)
+
+
 func _connect_controller() -> void:
 	if controller.cast_landed.is_connected(_on_cast_landed):
 		return
@@ -342,6 +349,7 @@ func _connect_controller() -> void:
 		_impact(1.0)
 		_spray(a.pos, 0.8)
 		_splash(Vector3(a.pos.x, 0.0, a.pos.z), 1.0)
+		_feel("determined", 60.0)
 	)
 	controller.fight_event.connect(_on_fight_event)
 	controller.fish_landed.connect(func(_e: Dictionary) -> void:
@@ -350,6 +358,7 @@ func _connect_controller() -> void:
 		_spray(_tip() + Vector3(0, 0, 0.6), 0.8)
 		if _owner_anim != null:
 			_owner_anim.trigger_oneshot("FishGaff" if _lands_with_gaff() else "FishNet", "FishHoldRod")
+		_feel("laugh" if str(_e.get("rarity", "common")) in ["epic", "legendary"] else "happy", 4.0)
 	)
 	controller.fish_lost.connect(func(reason: String) -> void:
 		if reason in ["snap", "escaped"]:
@@ -357,6 +366,7 @@ func _connect_controller() -> void:
 			_impact(0.6)
 		if _owner_anim != null:
 			_owner_anim.trigger_oneshot("Sad", "FishHoldRod")
+		_feel("sad", 2.5)
 	)
 
 

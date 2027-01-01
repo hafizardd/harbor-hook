@@ -41,11 +41,17 @@ signal harbor_loaded
 signal owner_look_changed
 ## Walk the harbor, or go back to the view from above (#306).
 signal walk_toggled
+signal cafe_changed(tier: String) ## Pella's kitchen opened or closed (""), or a dish came out (its tier)
 ## Walk to a person ("npc:<id>") or a thing ("find:<quest>:<objective>") and use it.
 signal walk_requested(id: String)
 ## Somebody asked for a panel whose place is not known yet.
 signal place_hinted(place_id: String)
 
+const TOAST_HEIGHT := 0.2 # of the screen, down from the top
+const TOAST_TEXT_WIDTH := 400.0
+const TOAST_Z := 60 # over the chart, the popups and the words of a talk
+const TOAST_GOOD: Array[String] = ["coin", "trophy", "star", "check", "unlock", "perk", "heart"]
+const TOAST_BAD: Array[String] = ["alert", "storm"]
 const ACCENT_ORANGE := HarborKit.ORANGE_MAIN
 const ACCENT_ORANGE_HOVER := Color(0.643, 0.212, 0.047) # pressed, and orange text that must stand out more
 const INK_MUTED := Color(0.337, 0.408, 0.424, 1.0)
@@ -147,6 +153,8 @@ var _panels: Dictionary = {} # panel id -> HudPanel
 var _modal: HudModal
 var _toast_panel: PanelContainer
 var _toast_label: Label
+var _toast_icon: TextureRect
+var _toast_badge: StyleBoxFlat
 var _toast_timer: float = 0.0
 var _toast_tween: Tween
 var _modal_backdrop: ColorRect
@@ -187,24 +195,24 @@ func setup(p_sim: HarborSim) -> void:
 	)
 	sim.ambitions_changed.connect(func() -> void: _on_sim_changed())
 	sim.ambition_reached.connect(func(medal: String, goal: String, pay: Dictionary) -> void:
-		show_toast(Loc.f("%s medal: %s (+%s)", [medal, goal, Money.text(float(pay["money"]))]))
+		show_toast(Loc.f("%s medal: %s (+%s)", [medal, goal, Money.text(float(pay["money"]))]), "trophy")
 		_on_sim_changed()
 	)
 	sim.trip_updated.connect(func(_t: Dictionary) -> void: _on_sim_changed())
 	sim.catch_landed.connect(func(crates: Array[Dictionary]) -> void:
-		show_toast(Loc.f("Landed %d crate%s in the Cold Store!", [crates.size(), "" if crates.size() == 1 else "s"]))
+		show_toast(Loc.f("Landed %d crate%s in the Cold Store!", [crates.size(), "" if crates.size() == 1 else "s"]), "crate")
 		_on_sim_changed()
 	)
 	sim.spoil_occurred.connect(func(ev: Array[Dictionary]) -> void:
 		if not ev.is_empty():
-			show_toast(Loc.f("Spoil clock: %s dropped to %s", [ev[0]["species"], ev[0]["to"]]))
+			show_toast(Loc.f("Spoil clock: %s dropped to %s", [ev[0]["species"], ev[0]["to"]]), "alert")
 			if _motion != null:
 				var anchor := _stock_card_lbl.get_parent().get_parent() as Control if _stock_card_lbl != null else null
 				_motion.play_grade_flip(str(ev[0].get("from", "A")), str(ev[0].get("to", "B")), str(ev[0].get("species", "Crate")), anchor)
 		_on_sim_changed()
 	)
 	sim.sale_completed.connect(func(rep: Dictionary) -> void:
-		show_toast(Loc.f("Sold %dx %s for $%.2f (%s)", [int(rep["qty"]), rep["species_name"], float(rep["net"]), rep["buyer_name"]]))
+		show_toast(Loc.f("Sold %dx %s for $%.2f (%s)", [int(rep["qty"]), rep["species_name"], float(rep["net"]), rep["buyer_name"]]), "coin")
 		if _motion != null and _money_lbl != null:
 			var origin := Vector2(260.0, 280.0) if _drawer_open else get_viewport_rect().size * 0.5
 			_motion.play_coin_fly(origin, _money_lbl.get_parent() as Control, float(rep.get("net", 10.0)))
@@ -213,17 +221,17 @@ func setup(p_sim: HarborSim) -> void:
 	sim.staff_changed.connect(func(_h: Array[Dictionary]) -> void: _on_sim_changed())
 	sim.crew_level_up.connect(_on_crew_level_up)
 	sim.training_completed.connect(func(info: Dictionary) -> void:
-		show_toast(Loc.f("%s finished %s (+%d XP)!", [str(info.get("name", "Crew")), str(info.get("course", "training")), int(info.get("xp", 0))]))
+		show_toast(Loc.f("%s finished %s (+%d XP)!", [str(info.get("name", "Crew")), str(info.get("course", "training")), int(info.get("xp", 0))]), "train")
 		_on_sim_changed()
 	)
 	sim.fleet_changed.connect(func() -> void: _on_sim_changed())
 	sim.pots_changed.connect(func() -> void: _on_sim_changed())
-	sim.pots_ready.connect(func(info: Dictionary) -> void: show_toast(_pots_text(info)))
+	sim.pots_ready.connect(func(info: Dictionary) -> void: show_toast(_pots_text(info), "pot"))
 	sim.kitchen_changed.connect(func() -> void: _on_sim_changed())
-	sim.dish_sold.connect(func(info: Dictionary) -> void: show_toast(Loc.f("Pella sold your %s for $%.0f.", [str(info["name"]), float(info["pay"])])))
-	sim.pots_wrecked.connect(func(info: Dictionary) -> void: show_toast(_pots_text(info)))
+	sim.dish_sold.connect(func(info: Dictionary) -> void: show_toast(Loc.f("Pella sold your %s for $%.0f.", [str(info["name"]), float(info["pay"])]), "coin"))
+	sim.pots_wrecked.connect(func(info: Dictionary) -> void: show_toast(_pots_text(info), "alert"))
 	sim.standing_order_triggered.connect(func(_bid: String, trip: Dictionary) -> void:
-		show_toast(Loc.f("Auto-sail: %s departed for %s", [str(trip.get("boat_name", "Boat")), str(trip.get("ground_name", ""))]))
+		show_toast(Loc.f("Auto-sail: %s departed for %s", [str(trip.get("boat_name", "Boat")), str(trip.get("ground_name", ""))]), "boat")
 		_on_sim_changed()
 	)
 	sim.upgrades_changed.connect(func() -> void: _on_sim_changed())
@@ -237,16 +245,16 @@ func setup(p_sim: HarborSim) -> void:
 		if slot == sim.current_slot: # the autosave leaves the player's own slot as old as it was
 			mark_saved()
 		if reason in ["weekly", "periodic"]:
-			show_toast("Autosaved.")
+			show_toast("Autosaved.", "save")
 		elif reason == "chapter_start":
-			show_toast("Chapter start: autosaved.")
+			show_toast("Chapter start: autosaved.", "save")
 		_on_sim_changed()
 	)
 	sim.quest_accepted.connect(func(_q: Dictionary) -> void: _on_sim_changed())
 	sim.quest_updated.connect(func(_q: Dictionary) -> void: _on_sim_changed())
 	sim.quest_completed.connect(_on_quest_completed)
 	sim.quest_failed.connect(func(q: Dictionary, reason: String) -> void:
-		show_toast(Loc.f("%s failed: %s", [str(q.get("title", "Quest")), reason]))
+		show_toast(Loc.f("%s failed: %s", [str(q.get("title", "Quest")), reason]), "alert")
 		_on_sim_changed()
 	)
 	sim.milestone_unlocked.connect(_on_milestone_unlocked)
@@ -258,7 +266,7 @@ func setup(p_sim: HarborSim) -> void:
 	sim.weather_changed.connect(func(_info: Dictionary) -> void: _on_sim_changed())
 	sim.aquarium_updated.connect(func() -> void: _on_sim_changed())
 	sim.legend_spotted.connect(func(leg: Dictionary) -> void:
-		show_toast(Loc.f("A legend stirs nearby: %s", str(leg.get("name", "Legend"))))
+		show_toast(Loc.f("A legend stirs nearby: %s", str(leg.get("name", "Legend"))), "fish")
 	)
 	sim.branch_opened.connect(func(hid: String) -> void:
 		show_completion_banner(Loc.f("%s is open", sim.get_harbor(hid).name), "Sail there from the Sea Chart (M) or Harbors (B)")
@@ -275,7 +283,7 @@ func setup(p_sim: HarborSim) -> void:
 	)
 	sim.freight_departed.connect(func(_sh: Dictionary) -> void: _on_sim_changed())
 	sim.freight_arrived.connect(func(sh: Dictionary) -> void:
-		show_toast(Loc.f("Ferry in at %s: %s.", [sim.get_harbor(str(sh["to"])).name, BranchPanel.describe_load(sh)]))
+		show_toast(Loc.f("Ferry in at %s: %s.", [sim.get_harbor(str(sh["to"])).name, BranchPanel.describe_load(sh)]), "boat")
 	)
 	sim.harbor_switched.connect(_on_harbor_switched)
 	sim.remote_event.connect(_on_remote_event)
@@ -418,6 +426,7 @@ func _process(delta: float) -> void:
 	_step_beat = maxf(0.0, _step_beat - delta)
 	_place_popups()
 	if _toast_timer > 0.0:
+		_toast_panel.pivot_offset = _toast_panel.size * 0.5
 		_toast_timer = maxf(0.0, _toast_timer - delta)
 		if _toast_panel != null:
 			if _toast_timer <= 0.0:
@@ -456,7 +465,7 @@ func advance_day() -> void:
 	var info := sim.tick_day()
 	var walkin: Dictionary = info.get("walkin_sale", {}) as Dictionary
 	if int(walkin.get("qty", 0)) > 0 and str(walkin.get("summary", "")) != "":
-		show_toast(str(walkin["summary"]))
+		show_toast(str(walkin["summary"]), "coin")
 
 
 ## +1d: one day, also while paused.
@@ -484,9 +493,9 @@ func get_modal() -> HudModal:
 	return _modal
 
 
-## A toast or banner is on screen.
-func is_popup_showing() -> bool:
-	return _toast_panel.visible or _banner_panel.visible
+## A big moment's banner is on screen. Over a wide panel it takes the top bar's gap.
+func is_banner_showing() -> bool:
+	return _banner_panel.visible
 
 
 ## Left and right edge of the free space in the top bar.
@@ -597,6 +606,7 @@ func open_cafe(recipe_id: String, species: Array[Dictionary]) -> CafeKitchen:
 	_cafe.setup(recipe_id, species, sim.company.owner_model(), str(sim.town.get_npc("pella").get("model", "")), _cutscene_player.time_of_day.time if _cutscene_player.time_of_day != null else 0.4)
 	add_child(_cafe)
 	move_child(_cafe, _modal_backdrop.get_index() + 1)
+	cafe_changed.emit("")
 	return _cafe
 
 
@@ -604,6 +614,7 @@ func open_cafe(recipe_id: String, species: Array[Dictionary]) -> CafeKitchen:
 func serve_in_cafe(tier: String) -> void:
 	if _cafe != null:
 		_cafe.serve(tier)
+		cafe_changed.emit(tier)
 		_center_layer.offset_left = size.x * 0.36
 
 
@@ -618,6 +629,11 @@ func close_cafe() -> void:
 		_cafe.queue_free()
 		_cafe = null
 		_center_layer.offset_left = 0.0
+		cafe_changed.emit("")
+
+
+func is_cafe_open() -> bool:
+	return _cafe != null
 
 
 ## The dimmed bars and panels behind a modal take no keyboard focus either.
@@ -672,14 +688,14 @@ func back_from_modal() -> void:
 func save_to_slot(slot: String) -> bool:
 	var ok := sim.save_slot(slot)
 	if not ok:
-		show_toast(Loc.f("Could not save to %s. Your harbor is still here.", SaveGame.slot_label(slot)))
+		show_toast(Loc.f("Could not save to %s. Your harbor is still here.", SaveGame.slot_label(slot)), "alert")
 	return ok
 
 
 ## Loads a slot in place. The clock runs at 1x, as after the main menu.
 func load_from_slot(slot: String) -> bool:
 	if not sim.load_slot(slot):
-		show_toast(Loc.f("Could not load %s.", SaveGame.slot_label(slot)))
+		show_toast(Loc.f("Could not load %s.", SaveGame.slot_label(slot)), "alert")
 		return false
 	var home := SaveGame.home_slot(slot)
 	if home != "":
@@ -704,7 +720,7 @@ func load_from_slot(slot: String) -> bool:
 	refresh()
 	harbor_loaded.emit()
 	_modal.resume_event()
-	show_toast(Loc.f("Loaded %s: %s, %s", [SaveGame.slot_label(slot), sim.player_name, sim.calendar.get_date_string()]))
+	show_toast(Loc.f("Loaded %s: %s, %s", [SaveGame.slot_label(slot), sim.player_name, sim.calendar.get_date_string()]), "save")
 	return true
 
 
@@ -861,7 +877,7 @@ func is_panel_known(panel_id: String) -> bool:
 func use_shortcut(panel_id: String) -> void:
 	if not is_panel_known(panel_id):
 		if not is_story_playing():
-			show_toast(lock_reason(panel_id))
+			show_toast(lock_reason(panel_id), "lock")
 			place_hinted.emit(sim.places.place_for(panel_id))
 	elif panel_id == "chart":
 		toggle_sea_chart()
@@ -996,20 +1012,26 @@ func get_active_panel() -> String:
 	return _active_panel
 
 
-func show_toast(msg: String) -> void:
+## A short message. `icon` says what it is about before it is read; "alert" turns it red.
+func show_toast(msg: String, icon: String = "talk") -> void:
 	if _toast_label == null or _toast_panel == null:
 		return
 	_toast_label.text = msg
+	_toast_icon.texture = HudIcons.get_icon(icon, Color.WHITE)
+	_toast_badge.bg_color = HudIcons.RED if icon in TOAST_BAD else (GOOD_GREEN if icon in TOAST_GOOD else HudIcons.TEAL)
 	_toast_panel.visible = true
 	_toast_timer = maxf(3.2, float(msg.length()) * 0.055) # long enough to read
 	if _toast_tween != null and _toast_tween.is_valid():
 		_toast_tween.kill()
-	if HudMotion.is_reduced(self):
-		_toast_panel.modulate.a = 1.0
-	else:
+	_toast_panel.scale = Vector2.ONE
+	_toast_panel.modulate.a = 1.0
+	if not HudMotion.is_reduced(self):
 		_toast_panel.modulate.a = 0.0
-		_toast_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_toast_tween.tween_property(_toast_panel, "modulate:a", 1.0, 0.16)
+		_toast_panel.pivot_offset = _toast_panel.size * 0.5
+		_toast_panel.scale = Vector2(0.92, 0.92)
+		_toast_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_toast_tween.tween_property(_toast_panel, "modulate:a", 1.0, 0.16).set_trans(Tween.TRANS_CUBIC)
+		_toast_tween.tween_property(_toast_panel, "scale", Vector2.ONE, 0.25)
 
 
 ## Something picked up on a walk: what it is and what it was good for.
@@ -1019,9 +1041,9 @@ func show_find(got: Dictionary) -> void:
 	show_toast(words + (" (%s)" % notes if notes != "" else ""))
 
 
-## Popups never cover a panel's buttons: the toast always sits in the top bar's
-## center channel so it appears in the exact same place whether idle or browsing
-## a panel; completion banners move there while a panel or Sea Chart is open.
+## The toast lies in the middle, over whatever is open, and never takes a click.
+## A completion banner has the place above it, or the top bar's gap while a panel
+## or the Sea Chart is open.
 func _place_popups() -> void:
 	if _level_burst_pending and is_visible_in_tree() and _motion != null:
 		var pill := _level_lbl.get_parent() as Control
@@ -1032,33 +1054,30 @@ func _place_popups() -> void:
 	var busy := modal or _drawer_open or (_sea_chart != null and _sea_chart.visible)
 	var toast_vis := _toast_panel.visible
 	var banner_active := _banner_timer > 0.0
-	if not toast_vis and not banner_active and _last_popup_layout.size() == 7 and bool(_last_popup_layout[0]) == busy and not bool(_last_popup_layout[3]) and not bool(_last_popup_layout[5]) and is_equal_approx(float(_last_popup_layout[6]), size.x):
+	if not toast_vis and not banner_active and _last_popup_layout.size() == 10 and bool(_last_popup_layout[0]) == busy and not bool(_last_popup_layout[3]) and not bool(_last_popup_layout[5]) and is_equal_approx(float(_last_popup_layout[6]), size.x):
 		return
 	var gap := top_bar_gap()
-	var toast_left := gap.x
-	var toast_right := gap.y - size.x
-	var banner_left := toast_left if busy else 0.0
-	var banner_right := toast_right if busy else 0.0
 	var toast_txt := _toast_label.text if toast_vis else ""
-	var state := [busy, toast_left, toast_right, toast_vis, toast_txt, banner_active, size.x]
+	var state := [busy, gap.x, gap.y, toast_vis, toast_txt, banner_active, size.x, size.y, _banner_panel.size.y, modal]
 	if state == _last_popup_layout:
 		return
 	_last_popup_layout = state
-	_toast_wrap.offset_left = toast_left
-	_toast_wrap.offset_right = toast_right
-	_toast_wrap.offset_top = 10.0
-	_banner_wrap.offset_left = banner_left
-	_banner_wrap.offset_right = banner_right
+	_banner_wrap.offset_left = gap.x if busy else 0.0
+	_banner_wrap.offset_right = gap.y - size.x if busy else 0.0
 	_banner_wrap.offset_top = 4.0 if busy else 112.0
 	if not toast_vis and not banner_active:
 		return
-	# Long messages wrap instead of running over the bar.
+	# Long messages wrap instead of running across the screen.
 	var text_w := HEADING_FONT.get_string_size(Loc.t(_toast_label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, _toast_label.get_theme_font_size("font_size")).x + 2.0
-	var room := maxf(80.0, size.x + toast_right - toast_left - 56.0)
+	var room := minf(TOAST_TEXT_WIDTH, size.x - 120.0)
 	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if text_w > room else TextServer.AUTOWRAP_OFF
-	_toast_label.custom_minimum_size.x = minf(text_w, room) if text_w > room else 0.0
+	_toast_label.custom_minimum_size.x = room if text_w > room else 0.0
 	if banner_active:
-		_banner_panel.visible = not modal and not (busy and toast_vis)
+		_banner_panel.visible = not modal
+	_toast_wrap.offset_top = roundf(size.y * TOAST_HEIGHT)
+	if banner_active and _banner_panel.visible and not busy:
+		_toast_wrap.offset_top = maxf(_toast_wrap.offset_top, 120.0 + _banner_panel.size.y)
+	_toast_wrap.offset_bottom = _toast_wrap.offset_top
 
 
 ## Another language: labels follow by themselves, sentences with values are made again.
@@ -1666,13 +1685,13 @@ func _build_layout() -> void:
 	_modal.fishing_spot_chosen.connect(choose_fishing)
 	_modal.new_game_plus_chosen.connect(func() -> void: new_game_plus_requested.emit())
 
-	# Toast fixed in the top bar's center channel (same place idle or with any panel open)
+	# Toast: a paper slip in the middle, a little above the center, over everything else.
 	var toast_wrap := HBoxContainer.new()
 	_toast_wrap = toast_wrap
 	toast_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
 	toast_wrap.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	toast_wrap.offset_top = 10.0
+	toast_wrap.z_index = TOAST_Z
 	add_child(toast_wrap)
 
 	_toast_panel = PanelContainer.new()
@@ -1680,44 +1699,42 @@ func _build_layout() -> void:
 	_toast_panel.visible = false
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var toast_style := StyleBoxFlat.new()
-	toast_style.bg_color = Color(0.11, 0.17, 0.20, 0.96)
-	toast_style.border_color = Color(0.24, 0.35, 0.39, 1.0)
-	toast_style.border_width_left = 1
-	toast_style.border_width_top = 1
-	toast_style.border_width_right = 1
+	toast_style.bg_color = HarborKit.PAPER_BG
+	toast_style.border_color = Color("#CDB78F")
+	toast_style.set_border_width_all(1)
 	toast_style.border_width_bottom = 3
-	toast_style.set_corner_radius_all(8)
-	toast_style.content_margin_left = 12.0
+	toast_style.set_corner_radius_all(12)
+	toast_style.set_content_margin_all(8.0)
 	toast_style.content_margin_right = 16.0
-	toast_style.content_margin_top = 6.0
-	toast_style.content_margin_bottom = 8.0
-	toast_style.shadow_color = Color(0.04, 0.10, 0.14, 0.24)
-	toast_style.shadow_size = 8
-	toast_style.shadow_offset = Vector2(0, 3)
-	toast_style.anti_aliasing_size = 1.2
+	toast_style.shadow_color = Color(0.04, 0.10, 0.14, 0.38)
+	toast_style.shadow_size = 12
+	toast_style.shadow_offset = Vector2(0, 4)
 	_toast_panel.add_theme_stylebox_override("panel", toast_style)
 	toast_wrap.add_child(_toast_panel)
 	var toast_row := HBoxContainer.new()
 	toast_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	toast_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	toast_row.add_theme_constant_override("separation", 8)
+	toast_row.add_theme_constant_override("separation", 12)
 	_toast_panel.add_child(toast_row)
-	var toast_dot := Panel.new()
-	toast_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	toast_dot.custom_minimum_size = Vector2(8, 8)
-	toast_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var dot_sb := StyleBoxFlat.new()
-	dot_sb.bg_color = Color(0.941, 0.769, 0.298, 1.0)
-	dot_sb.set_corner_radius_all(4)
-	dot_sb.anti_aliasing_size = 1.0
-	toast_dot.add_theme_stylebox_override("panel", dot_sb)
-	toast_row.add_child(toast_dot)
+	var badge := PanelContainer.new()
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_toast_badge = StyleBoxFlat.new()
+	_toast_badge.set_corner_radius_all(99)
+	_toast_badge.set_content_margin_all(8.0)
+	badge.add_theme_stylebox_override("panel", _toast_badge)
+	toast_row.add_child(badge)
+	_toast_icon = TextureRect.new()
+	_toast_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_icon.custom_minimum_size = Vector2(20, 20)
+	_toast_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_toast_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	badge.add_child(_toast_icon)
 	_toast_label = Label.new()
 	_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_label.add_theme_color_override("font_color", Color(0.99, 0.96, 0.90))
+	_toast_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_toast_label.add_theme_color_override("font_color", HarborKit.INK_DARK)
 	_toast_label.add_theme_font_override("font", HEADING_FONT)
-	_toast_label.add_theme_font_size_override("font_size", 14)
+	_toast_label.add_theme_font_size_override("font_size", 16)
 	toast_row.add_child(_toast_label)
 
 	# --- QUEST / MILESTONE COMPLETION BANNER (M13 #67) ---
@@ -2275,6 +2292,12 @@ func open_sea_chart() -> void:
 	if _sea_chart_backdrop != null:
 		_sea_chart_backdrop.visible = true
 	_sea_chart.open()
+
+
+## Shows one ground on the open chart.
+func select_chart_ground(ground_id: String) -> void:
+	if _sea_chart != null and _sea_chart.visible:
+		_sea_chart.select_ground(ground_id)
 
 
 func close_sea_chart() -> void:

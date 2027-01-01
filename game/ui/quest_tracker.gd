@@ -71,7 +71,8 @@ func _process(delta: float) -> void:
 func signature() -> String:
 	var quest := sim.quests.get_focused_quest()
 	var parts: Array = [quest.get("id", ""), quest.get("title", ""), quest.get("days_left", -1), sim.story.is_over(), sim.quests.chapter_info(),
-		sim.ambitions.get_current(), sim.today.line(), sim.quests.waiting_lines(), _where(), sim.places.seen.size(), sim.is_home_view()]
+		sim.ambitions.get_current(), sim.today.line(), sim.quests.waiting_lines(), _where(), sim.places.seen.size(), sim.is_home_view(),
+		sim.angler.perk_points(), sim.pots.status_line()]
 	for obj: Dictionary in quest.get("objectives", []) as Array:
 		parts.append([obj.get("label", ""), snappedf(float(obj.get("current", 0.0)), 0.01), obj.get("target", 1.0), obj.get("done", false)])
 	if not quest.is_empty():
@@ -118,7 +119,6 @@ func _heading(quest: Dictionary) -> Control:
 	var chapter := sim.quests.chapter_info()
 	if str(quest["type"]) == "story" and not chapter.is_empty():
 		kind.tooltip_text = Loc.f("%s: %s", [str(chapter["label"]), str(chapter["name"])])
-		top.add_child(PaperKit.body(Loc.f("Step %d of %d", [int(chapter["step"]), int(chapter["total"])]), 12, HarborKit.INK_MUTED_DARK))
 	var days := int(quest.get("days_left", -1))
 	if days >= 0:
 		top.add_child(PaperKit.bold(Loc.f("%d days left", days) if days != 1 else "1 day left", 12, HarborKit.WARN_RED if days <= 2 else HarborKit.INK_MUTED_DARK))
@@ -201,6 +201,18 @@ func _steps(quest: Dictionary) -> Control:
 		line.add_child(ChoiceCard.icon_rect("pin", 16.0))
 		line.add_child(PaperKit.body(where, 14, HarborKit.INK_MUTED_DARK))
 		col.add_child(line)
+	var tip := str(quest.get("card_tip", ""))
+	if tip != "":
+		var hint := HBoxContainer.new()
+		hint.name = "TrackerTip"
+		hint.add_theme_constant_override("separation", 8)
+		var bulb := ChoiceCard.icon_rect("help", 16.0)
+		bulb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		hint.add_child(bulb)
+		var words := PaperKit.body(tip, 12, HarborKit.INK_DARK, true)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hint.add_child(words)
+		col.add_child(hint)
 	return col
 
 
@@ -245,6 +257,11 @@ func _journal_button(text: String) -> Button:
 # --- Today and the season ---
 
 func _fill_notes() -> void:
+	var points := sim.angler.perk_points()
+	if points > 0:
+		_note("TrackerPerk", "perk", "1 perk point to spend. Press P to get better at fishing." if points == 1 else Loc.f("%d perk points to spend. Press P to get better at fishing.", points))
+	if sim.pots.status_line() != "":
+		_note("TrackerPots", "pot", sim.pots.status_line())
 	for text in sim.quests.waiting_lines():
 		_note("TrackerWait", "calendar", text)
 	if sim.today.line() != "":

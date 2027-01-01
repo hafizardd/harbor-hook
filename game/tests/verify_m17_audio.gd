@@ -6,10 +6,10 @@ const MAX_MUSIC_DEMO_BYTES := 8 * 1024 * 1024 # 8 MB budget (PLAN §14.4, #102)
 const EXPECTED_BUSES: Array[String] = ["Master", "Music", "Ambience", "SFX", "UI"]
 const EXPECTED_STATES: Array[String] = [
 	"menu", "harbor_day", "harbor_night", "fishing_calm", "fishing_fight", "fishing_legendary",
-	"festival", "festival_spring", "festival_summer", "festival_winter", "storm", "story", "ending",
+	"festival", "festival_spring", "festival_summer", "festival_winter", "storm", "story", "ending", "cooking",
 ]
 const EXPECTED_STINGERS: Array[String] = [
-	"first_catch", "record", "legendary", "chapter_complete", "level_up",
+	"first_catch", "record", "legendary", "quest_complete", "chapter_complete", "level_up", "dish_done", "dish_rough",
 ]
 const EXPECTED_AMBIENCE: Array[String] = [
 	"waves", "gulls", "rain", "wind", "town_chatter", "rope_creak",
@@ -63,7 +63,7 @@ func _test_audio_buses_and_settings() -> void:
 	settings.call("load_settings")
 
 
-# --- #101: Adaptive Music autoload (10 states + 5 stingers) ---
+# --- #101: Adaptive Music autoload (every state and stinger) ---
 
 func _test_music_autoload() -> void:
 	var music := root.get_node_or_null("Music")
@@ -91,7 +91,7 @@ func _test_music_autoload() -> void:
 	music.connect("stinger_played", func(sg: String) -> void: seen_stingers.append(sg))
 	for sg in EXPECTED_STINGERS:
 		_assert(bool(music.call("play_stinger", sg)), "Music.play_stinger('%s') succeeds" % sg)
-	_assert(seen_stingers.size() == EXPECTED_STINGERS.size(), "All 5 stingers played")
+	_assert(seen_stingers.size() == EXPECTED_STINGERS.size(), "Every stinger played")
 	var fanfare: Vector2 = music.call("duck_for", 9.2)
 	var jingle: Vector2 = music.call("duck_for", 0.8)
 	_assert(fanfare.x < jingle.x and fanfare.y > 8.0, "The music makes room for a long fanfare until it ends")
